@@ -4,28 +4,25 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import re
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 from pydantic import ValidationError
-from raes._runtime_service_families import RUNTIME_SERVICE_FAMILIES
+from raes.schema_catalogs import RUNTIME_SERVICE_FAMILIES
+from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
-from raes_contracts.json_pointer import array_index
+from raes_contracts.json_pointer import array_index, unescape_token
 from raes_contracts.operational_logging import run_application
 from raes_contracts.provenance import SDL_LINEAGE_LEDGER_FILENAME, LineageDisposition, SDLLineageLedgerModel
 
+from tools import REPO_ROOT
 from tools.check_schema_publication import load_schema_publication_catalog
-from tools.policy.common import PolicyFailure, safe_repo_path
+from tools.policy.common import PolicyFailure, decode_bounded_json, safe_repo_path
 
 LEDGER_PATH = f"contracts/provenance/{SDL_LINEAGE_LEDGER_FILENAME}"
 AUTHORING_SCHEMA_PATH = "contracts/schemas/sdl/sdl-authoring-input-v1.json"
@@ -63,19 +60,7 @@ def _load_json(repo_root: Path, rel_path: str) -> object:
     if path is None or not path.is_file():
         raise InvalidInputError(f"missing or unsafe repository artifact {rel_path!r}")
 
-    def bounded_integer(literal: str) -> int:
-        # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-        try:
-            return int(literal)
-        except ValueError as exc:
-            raise InvalidInputError(f"{rel_path!r} contains an integer beyond the digit limit") from exc
-
-    text = path.read_text(encoding="utf-8")
-    try:
-        return json.loads(text, parse_int=bounded_integer)
-    except RecursionError as exc:
-        # Without a depth limit, the recursive decoder stops at the interpreter recursion limit.
-        raise InvalidInputError(f"{rel_path!r} nests beyond the JSON decoder depth") from exc
+    return decode_bounded_json(path.read_text(encoding="utf-8"), repr(rel_path))
 
 
 def _canonical_subjects(repo_root: Path) -> set[str]:
@@ -102,7 +87,7 @@ def _resolve_json_pointer(document: object, pointer: str) -> bool:
         return False
     current = document
     for raw_part in pointer[2:].split("/"):
-        part = raw_part.replace("~1", "/").replace("~0", "~")
+        part = unescape_token(raw_part)
         if isinstance(current, dict) and part in current:
             current = current[part]
         elif isinstance(current, list) and (position := array_index(part, len(current))) is not None:
@@ -192,7 +177,7 @@ def _source_capture_paths(repo_root: Path, ledger: SDLLineageLedgerModel) -> tup
             continue
         refs.add(capture.artifact)
         path = safe_repo_path(repo_root, capture.artifact)
-        if path is not None and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() != capture.sha256:
+        if path is not None and path.is_file() and sha256_hex(path.read_bytes()) != capture.sha256:
             failures.append(
                 _failure("lineage-source-capture-digest", f"source {source.source_id!r} capture digest differs")
             )

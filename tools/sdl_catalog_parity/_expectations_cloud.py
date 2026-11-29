@@ -1,6 +1,6 @@
 """Cloud reference expectations for the existing identity and application owners."""
 
-from tools.sdl_catalog_parity._paths import _SEMANTIC
+from tools.sdl_catalog_parity._paths import SEMANTIC
 
 _CLOUD_IDENTITY = "nodes.*.runtime.identity_authorities[]"
 _CLOUD_APPLICATION = "nodes.*.runtime.platform_applications[]"
@@ -10,7 +10,7 @@ _SUBJECT_TARGET = "runtime:subjects"
 _RESOURCE_TARGET = "derived:cloud-resource"
 
 CLOUD_RESOURCE_EXPECTATIONS: dict[str, tuple[(str, str, str)]] = {
-    path: (target, _SEMANTIC, "fatal dangling, wrong kind, or conflicting ancestry")
+    path: (target, SEMANTIC, "fatal dangling, wrong kind, or conflicting ancestry")
     for path, target in (
         (
             f"{_CLOUD_IDENTITY}.resource_scopes[].audit_logs[].exempted_principal_refs[]",

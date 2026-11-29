@@ -273,7 +273,7 @@ def test_new_specification_capture_analyses_bind_their_own_snapshot_identities()
     import json
 
     from paths import REPO_ROOT
-    from tools.specification_coverage._analysis import _validate_analysis
+    from tools.specification_coverage._analysis import validate_analysis
 
     scope = json.loads((REPO_ROOT / "docs/governance/requirement-scopes/1370.json").read_text())
     captures = [
@@ -289,5 +289,5 @@ def test_new_specification_capture_analyses_bind_their_own_snapshot_identities()
             for key in ("protocol", "snapshot", "analysis")
         )
         failures = []
-        _validate_analysis(protocol, snapshot, analysis, failures, path)
+        validate_analysis(protocol, snapshot, analysis, failures, path)
         assert failures == [], [(item.rule_id, item.message) for item in failures]

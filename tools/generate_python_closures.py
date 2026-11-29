@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import sys
 import tomllib
@@ -14,18 +16,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from packaging.tags import Tag, compatible_tags, cpython_tags, mac_platforms
+from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+from raes_contracts.digests import sha256_hex
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.operational_logging import run_application
 
-from packaging.tags import Tag, compatible_tags, cpython_tags, mac_platforms  # noqa: E402
-from packaging.utils import InvalidWheelFilename, parse_wheel_filename  # noqa: E402
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.generate_python_closures_locks import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.generate_python_closures_locks import (
     lock_list,
     lock_mappings,
     lock_table,
@@ -179,7 +177,7 @@ def render_build_constraints(lock: Mapping[str, Any], *, repo_root: Path = REPO_
     return "\n".join(lines) + "\n"
 
 
-def _platform_tags(platform: str) -> list[str]:
+def platform_tags(platform: str) -> list[str]:
     if platform.endswith("apple-darwin"):
         arch = "arm64" if platform.startswith("aarch64") else "x86_64"
         return list(mac_platforms(version=(15, 0), arch=arch))
@@ -192,7 +190,7 @@ def _platform_tags(platform: str) -> list[str]:
 
 def _supported_tags(python_version: str, abi: str, platform: str) -> tuple[Tag, ...]:
     version = tuple(int(part) for part in python_version.split("."))
-    platforms = _platform_tags(platform)
+    platforms = platform_tags(platform)
     return tuple(
         dict.fromkeys(
             [
@@ -304,8 +302,8 @@ def render_target(request: _TargetRequest) -> tuple[str, str]:
         "schema_version": "raes-python-wheelhouse-manifest/v1",
         "python_closure_profile_id": request.profile_id,
         "lock_path": request.lock_path.relative_to(request.repo_root).as_posix(),
-        "lock_sha256": hashlib.sha256(request.lock_path.read_bytes()).hexdigest(),
-        "requirements_sha256": hashlib.sha256(requirements.encode()).hexdigest(),
+        "lock_sha256": sha256_hex(request.lock_path.read_bytes()),
+        "requirements_sha256": sha256_hex(requirements.encode()),
         "artifacts": artifacts,
     }
     return requirements, json.dumps(manifest, indent=2, sort_keys=True) + "\n"

@@ -4,23 +4,27 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import sys
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 import yaml
-from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
-from tools.policy.common import PolicyFailure, apply_exceptions, failures_to_json, load_exceptions
+from tools.policy.record_shape import non_empty_string_list
+from tools.policy.checker_cli import (
+    add_json_option,
+    add_repo_root_option,
+    apply_repository_waivers,
+    parse,
+    run_failure_check,
+)
+from tools.policy.common import PolicyFailure
+from tools import REPO_ROOT
 
 AGENT_GUIDANCE_RELATIVE_PATH = "specs/agent-guidance/agent-guidance.yaml"
 POLICY_VALUE = "raes-agent-guidance"
@@ -51,14 +55,6 @@ REQUIRED_ENTRY_FIELDS: tuple[str, ...] = (
 
 def _fail(rule_id: str, message: str, path: str | None = AGENT_GUIDANCE_RELATIVE_PATH) -> PolicyFailure:
     return PolicyFailure(rule_id, message, path)
-
-
-def _str_list(value: Any) -> list[str] | None:
-    if not isinstance(value, list):
-        return None
-    if not all(isinstance(item, str) and item for item in value):
-        return None
-    return list(value)
 
 
 def _load_yaml(path: Path) -> tuple[dict[str, Any] | None, list[PolicyFailure]]:
@@ -108,10 +104,10 @@ def _check_top_level(raw: dict[str, Any]) -> list[PolicyFailure]:
         failures.append(_fail("agent-guidance-version", "version must be a positive integer"))
 
     for field in ("requirement_refs", "source_refs", "recommended_workflow"):
-        if field in raw and _str_list(raw[field]) is None:
+        if field in raw and non_empty_string_list(raw[field]) is None:
             failures.append(_fail("agent-guidance-field-type", f"{field} must be a list of non-empty strings"))
 
-    requirement_refs = _str_list(raw.get("requirement_refs"))
+    requirement_refs = non_empty_string_list(raw.get("requirement_refs"))
     if requirement_refs is not None and REQUIREMENT_REF not in requirement_refs:
         failures.append(_fail("agent-guidance-requirement-ref", f"requirement_refs must include {REQUIREMENT_REF}"))
 
@@ -159,7 +155,7 @@ def _check_entry(category: str, index: int, entry: Any, seen_ids: set[str]) -> l
     else:
         seen_ids.add(entry_id)
 
-    audience = _str_list(entry.get("audience"))
+    audience = non_empty_string_list(entry.get("audience"))
     if audience is None:
         failures.append(
             _fail("agent-guidance-entry-audience", f"{entry_id or category} audience must be a string list")
@@ -173,7 +169,7 @@ def _check_entry(category: str, index: int, entry: Any, seen_ids: set[str]) -> l
         )
 
     for field in ("surfaces", "source_refs"):
-        if _str_list(entry.get(field)) is None:
+        if non_empty_string_list(entry.get(field)) is None:
             failures.append(
                 _fail("agent-guidance-entry-field-type", f"{entry_id or category} {field} must be a string list")
             )
@@ -197,34 +193,19 @@ def evaluate_agent_guidance(repo_root: Path = REPO_ROOT) -> list[PolicyFailure]:
 
 def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate the AUT-811 agent guidance profile.")
-    parser.add_argument(
-        "--repo-root",
-        type=Path,
-        default=REPO_ROOT,
-        help="Repository root (defaults to the repo containing this file).",
-    )
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
-    return parser.parse_args(list(argv) if argv is not None else None)
+    add_repo_root_option(parser, REPO_ROOT)
+    add_json_option(parser)
+    return parse(parser, argv)
 
 
 def main(argv: Iterable[str] | None = None) -> int:
     args = parse_args(argv)
     failures = evaluate_agent_guidance(args.repo_root)
-    exceptions_file = args.repo_root / "tools" / "policy" / "exceptions.yaml"
-    if exceptions_file.is_file():
-        try:
-            failures = apply_exceptions(failures, load_exceptions(args.repo_root))
-        except InvalidInputError as exc:
-            print(f"agent-guidance: {exc}", file=sys.stderr)
-            return 1
-    if failures:
-        if args.json:
-            print(failures_to_json(failures))
-        else:
-            for failure in failures:
-                print(failure.render(), file=sys.stderr)
-        return 1
-    return 0
+    return run_failure_check(
+        lambda: apply_repository_waivers(failures, args.repo_root, optional=True),
+        label="agent-guidance",
+        as_json=args.json,
+    )
 
 
 if __name__ == "__main__":

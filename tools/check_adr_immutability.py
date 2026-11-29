@@ -38,34 +38,30 @@ the shared ``tools/policy/exceptions.yaml`` waiver mechanism like the other
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import posixpath
 import re
 import subprocess
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 import yaml
+from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
 from tools.policy.adr import parse_adr_file
+from tools.policy.checker_cli import add_json_option, parse, run_failure_check
+from tools.policy.common import apply_exceptions, load_exceptions
 from tools.policy.common import (
     YAML_CONTENT_FAILURES,
     PolicyFailure,
-    apply_exceptions,
-    failures_to_json,
-    load_exceptions,
     load_yaml,
     safe_repo_path,
 )
+from tools import REPO_ROOT
 
 ADR_DIR = "docs/decisions/adrs"
 MANIFEST_PATH = f"{ADR_DIR}/adr-index.yaml"
@@ -140,7 +136,7 @@ def canonical_content(text: str) -> str:
 
 def content_hash(text: str) -> str:
     # surrogateescape gives text that was read with it its exact bytes back; other text encodes unchanged.
-    return hashlib.sha256(canonical_content(text).encode("utf-8", "surrogateescape")).hexdigest()
+    return sha256_hex(canonical_content(text).encode("utf-8", "surrogateescape"))
 
 
 def amendment_refs(text: str) -> list[str]:
@@ -168,7 +164,7 @@ def amendment_refs(text: str) -> list[str]:
     return refs
 
 
-def _coerce_manifest(raw: object, manifest_rel: str) -> tuple[list[dict] | None, list[PolicyFailure]]:
+def coerce_manifest(raw: object, manifest_rel: str) -> tuple[list[dict] | None, list[PolicyFailure]]:
     """Validate the manifest shape. Returns ``(entries, [])`` on success, or
     ``(None, failures)`` when the manifest is malformed — shape errors are
     reported before any hash comparison so a broken manifest fails cleanly."""
@@ -412,7 +408,7 @@ def evaluate_adr_immutability(
         # constructor cannot build, is a clean failure, not a traceback.
         return [PolicyFailure(RULE_MALFORMED, "ADR pin manifest is not valid YAML", manifest_rel)]
 
-    entries, failures = _coerce_manifest(raw, manifest_rel)
+    entries, failures = coerce_manifest(raw, manifest_rel)
     if entries is None:
         return failures
 
@@ -498,30 +494,20 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Enforce ADR-059 acceptance-content pins for accepted ADRs.")
     parser.add_argument("--staged", action="store_true", help="Compare staged content against HEAD.")
     parser.add_argument("--base-rev", type=_git_revision, help="Compare against a specific git revision.")
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
+    add_json_option(parser)
     # Accepted for CLI parity with the other policy entry points. The pin gate
     # always evaluates the whole accepted-ADR corpus — a partial path list could
     # not prove corpus-wide coverage — so an explicit path list is not consulted.
     parser.add_argument("--paths", nargs="*", help=argparse.SUPPRESS)
-    return parser.parse_args(argv)
+    return parse(parser, argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     failures = evaluate_adr_immutability(REPO_ROOT, base_rev=args.base_rev, staged=args.staged)
-    try:
-        failures = apply_exceptions(failures, load_exceptions(REPO_ROOT))
-    except InvalidInputError as exc:
-        print(f"adr-immutability: {exc}", file=sys.stderr)
-        return 1
-    if failures:
-        if args.json:
-            print(failures_to_json(failures))
-        else:
-            for failure in failures:
-                print(failure.render(), file=sys.stderr)
-        return 1
-    return 0
+    return run_failure_check(
+        lambda: apply_exceptions(failures, load_exceptions(REPO_ROOT)), label="adr-immutability", as_json=args.json
+    )
 
 
 if __name__ == "__main__":

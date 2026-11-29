@@ -3,18 +3,11 @@
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError
 
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-
-from tools.policy.common import load_bounded_json_object, safe_repo_path  # noqa: E402
+from tools.policy.common import load_bounded_json_object, safe_repo_path
 
 _REVISION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 

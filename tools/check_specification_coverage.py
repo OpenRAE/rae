@@ -10,47 +10,45 @@ surface the test suite and nox lanes rely on.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import sys
 from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
 
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
 from tools.evidence_bundle_index import load_index_records
 from tools.policy.common import (
+    sha256_file,
     PolicyFailure,
     load_bounded_json_object,
     safe_repo_path,
 )
-from tools.specification_coverage._analysis import (
-    _validate_analysis,
+from tools.specification_coverage import (
+    validate_analysis,
     recompute_analysis,
 )
-from tools.specification_coverage._keys import (
-    _MANIFEST_KEYS,
-    _MAX_FILE_BYTES,
-    _SHA256_RE,
+from tools.specification_coverage import (
+    MANIFEST_KEYS,
+    MAX_FILE_BYTES,
+    SHA256_RE,
     EXPECTED_CLASSIFICATIONS,
     EXPECTED_STRATA,
     MANIFEST_PATH,
     MANIFEST_SCHEMA_VERSION,
 )
-from tools.specification_coverage._primitives import _failure, _sha256
-from tools.specification_coverage._protocol import _validate_protocol
-from tools.specification_coverage._snapshot import _validate_snapshot
+from tools.specification_coverage import validate_protocol
+from tools.specification_coverage import validate_snapshot
 from tools.research_evidence import (
     latest_recorded_release_path,
     evidence_key,
     validate_inventory,
 )
+from tools import REPO_ROOT
 
 __all__ = [
     "EXPECTED_CLASSIFICATIONS",
@@ -76,9 +74,9 @@ def validate_bundle(
     failures: list[PolicyFailure] = []
     snapshot_path = str(manifest.get("snapshot_path"))
     analysis_path = str(manifest.get("analysis_path"))
-    catalogs = _validate_protocol(repo_root, protocol, failures)
-    _validate_snapshot(repo_root, protocol, snapshot, catalogs, failures, snapshot_path)
-    _validate_analysis(protocol, snapshot, analysis, failures, analysis_path)
+    catalogs = validate_protocol(repo_root, protocol, failures)
+    validate_snapshot(repo_root, protocol, snapshot, catalogs, failures, snapshot_path)
+    validate_analysis(protocol, snapshot, analysis, failures, analysis_path)
     return failures
 
 
@@ -105,7 +103,7 @@ def _load_bundle_index(repo_root: Path) -> list[tuple[str, dict[str, object]]]:
         index_path=MANIFEST_PATH,
         schema_version=MANIFEST_SCHEMA_VERSION,
         directory_key="bundles_directory",
-        max_bytes=_MAX_FILE_BYTES,
+        max_bytes=MAX_FILE_BYTES,
     )
     validate_inventory(repo_root, "specification-coverage", records)
     return records
@@ -116,9 +114,9 @@ def _load_bundle_record(
     manifest_path: str,
     manifest: dict[str, object],
 ) -> tuple[dict[str, object], dict[str, object], dict[str, object], dict[str, object]]:
-    if set(manifest) != _MANIFEST_KEYS:
+    if set(manifest) != MANIFEST_KEYS:
         raise InvalidInputError(
-            f"{manifest_path!r} fields must exactly match {sorted(_MANIFEST_KEYS)}; got {sorted(manifest)}"
+            f"{manifest_path!r} fields must exactly match {sorted(MANIFEST_KEYS)}; got {sorted(manifest)}"
         )
     evidence_key(manifest.get("revision"))
     loaded: list[dict[str, object]] = []
@@ -128,11 +126,11 @@ def _load_bundle_record(
         resolved = safe_repo_path(repo_root, path_value) if isinstance(path_value, str) else None
         if resolved is None or not resolved.is_file():
             raise InvalidInputError(f"{manifest_path!r} contains unsafe or missing {label}_path")
-        if not isinstance(sha_value, str) or not _SHA256_RE.fullmatch(sha_value):
+        if not isinstance(sha_value, str) or not SHA256_RE.fullmatch(sha_value):
             raise InvalidInputError(f"{manifest_path!r} contains invalid {label}_sha256")
-        if _sha256(resolved) != sha_value:
+        if sha256_file(resolved) != sha_value:
             raise InvalidInputError(f"{manifest_path!r} contains stale {label}_sha256")
-        loaded.append(load_bounded_json_object(repo_root, path_value, max_bytes=_MAX_FILE_BYTES))
+        loaded.append(load_bounded_json_object(repo_root, path_value, max_bytes=MAX_FILE_BYTES))
     return manifest, loaded[0], loaded[1], loaded[2]
 
 
@@ -145,7 +143,7 @@ def evaluate(repo_root: Path = REPO_ROOT) -> list[PolicyFailure]:
             for manifest_path, manifest in records
         ]
     except (OSError, InvalidInputError) as exc:
-        return [_failure("specification-coverage-bundle-invalid", str(exc), MANIFEST_PATH)]
+        return [PolicyFailure("specification-coverage-bundle-invalid", str(exc), MANIFEST_PATH)]
     failures: list[PolicyFailure] = []
     for manifest_path, (manifest, protocol, snapshot, analysis) in bundles:
         validator = validate_bundle if manifest_path == current_path else validate_historical_bundle
@@ -164,8 +162,8 @@ def validate_historical_bundle(
     failures: list[PolicyFailure] = []
     snapshot_path = str(manifest.get("snapshot_path"))
     analysis_path = str(manifest.get("analysis_path"))
-    catalogs = _validate_protocol(repo_root, protocol, failures)
-    _validate_snapshot(
+    catalogs = validate_protocol(repo_root, protocol, failures)
+    validate_snapshot(
         repo_root,
         protocol,
         snapshot,
@@ -174,7 +172,7 @@ def validate_historical_bundle(
         snapshot_path,
         replay_current=False,
     )
-    _validate_analysis(protocol, snapshot, analysis, failures, analysis_path)
+    validate_analysis(protocol, snapshot, analysis, failures, analysis_path)
     return failures
 
 

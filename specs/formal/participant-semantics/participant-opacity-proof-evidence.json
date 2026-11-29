@@ -338,13 +338,22 @@
         "path": "implementations/tooling/schemas/selector-bindings.schema.json"
       },
       {
+        "path": "tools/__init__.py"
+      },
+      {
         "path": "tools/check_tooling_artifact_policy.py"
+      },
+      {
+        "path": "tools/direct_launch.py"
       },
       {
         "path": "tools/generate_python_closures.py"
       },
       {
         "path": "tools/generate_python_closures_locks.py"
+      },
+      {
+        "path": "tools/policy/checker_cli.py"
       },
       {
         "path": "tools/policy/common.py"

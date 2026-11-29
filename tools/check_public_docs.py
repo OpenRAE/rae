@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -13,18 +15,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from defusedxml import DefusedXmlException, ElementTree
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.operational_logging import run_application
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.policy.common import PolicyFailure, failures_to_json, safe_repo_path  # noqa: E402
-from tools.public_docs_markup import directive_targets, markdown_link_targets  # noqa: E402
+from tools import REPO_ROOT
+from tools.policy.checker_cli import add_json_option, report_failures
+from tools.policy.common import PolicyFailure, bounded_integer_parser, safe_repo_path, sha256_file
+from tools.public_docs_markup import directive_targets, markdown_link_targets
 
 PUBLIC_DOCS_ROOT = Path("docs/public")
 MAX_SOURCE_BYTES = 1_000_000
@@ -96,12 +93,7 @@ def _redirects_path(public_root: Path) -> Path:
     return public_root / "redirects.json"
 
 
-def _json_integer(literal: str) -> int:
-    # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-    try:
-        return int(literal)
-    except ValueError as exc:
-        raise InvalidInputError("JSON contains an integer beyond the digit limit") from exc
+_json_integer = bounded_integer_parser(lambda: InvalidInputError("JSON contains an integer beyond the digit limit"))
 
 
 def _load_redirects(public_root: Path) -> dict[str, str]:
@@ -439,11 +431,6 @@ def evaluate_public_output(repo_root: Path, output_root: Path) -> list[PolicyFai
     return failures
 
 
-def _file_digest(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
 def evaluate_published_assets(repo_root: Path, output_root: Path) -> list[PolicyFailure]:
     """Return failures when a published download or image is not a copy of a docs/public file."""
 
@@ -452,7 +439,7 @@ def evaluate_published_assets(repo_root: Path, output_root: Path) -> list[Policy
         return []
     resolved_output = output_root.resolve()
     public_digests = {
-        _file_digest(path)
+        sha256_file(path)
         for path in public_root.rglob("*")
         if path.is_file()
         and not path.is_symlink()
@@ -467,26 +454,21 @@ def evaluate_published_assets(repo_root: Path, output_root: Path) -> list[Policy
         )
         for directory in PUBLISHED_ASSET_DIRECTORIES
         for asset in sorted((output_root / directory).rglob("*"))
-        if asset.is_file() and _file_digest(asset) not in public_digests
+        if asset.is_file() and sha256_file(asset) not in public_digests
     ]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="Also validate a generated Sphinx HTML directory.")
-    parser.add_argument("--json", action="store_true", help="Emit failures as JSON.")
+    add_json_option(parser, help="Emit failures as JSON.")
     args = parser.parse_args()
 
     failures = [*evaluate_public_sources(REPO_ROOT), *evaluate_public_boundary(REPO_ROOT)]
     if not failures and args.output is not None:
         failures.extend(evaluate_public_output(REPO_ROOT, args.output))
         failures.extend(evaluate_published_assets(REPO_ROOT, args.output))
-    if args.json:
-        print(failures_to_json(failures))
-    else:
-        for failure in failures:
-            print(failure.render())
-    return 1 if failures else 0
+    return report_failures(failures, as_json=args.json, stream=sys.stdout, empty_json=True)
 
 
 if __name__ == "__main__":

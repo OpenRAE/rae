@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import ast
 import re
@@ -11,22 +14,13 @@ import tomllib
 from pathlib import Path
 
 import yaml
+from raes_contracts.operational_logging import run_application
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.policy.common import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.policy.checker_cli import add_json_option, apply_repository_waivers, run_failure_check
+from tools.policy.common import (
     YAML_CONTENT_FAILURES,
     PolicyFailure,
-    apply_exceptions,
-    failures_to_json,
-    load_exceptions,
     safe_repo_path,
 )
 
@@ -250,20 +244,16 @@ def validate_project_positioning(repo_root: Path) -> list[PolicyFailure]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true", help="Emit failures as JSON.")
+    add_json_option(parser, help="Emit failures as JSON.")
     args = parser.parse_args()
 
-    try:
-        failures = apply_exceptions(validate_project_positioning(REPO_ROOT), load_exceptions(REPO_ROOT))
-    except InvalidInputError as exc:
-        print(f"project-positioning: {exc}", file=sys.stderr)
-        return 1
-    if args.json:
-        print(failures_to_json(failures))
-    else:
-        for failure in failures:
-            print(failure.render())
-    return 1 if failures else 0
+    return run_failure_check(
+        lambda: apply_repository_waivers(validate_project_positioning(REPO_ROOT), REPO_ROOT),
+        label="project-positioning",
+        as_json=args.json,
+        stream=sys.stdout,
+        empty_json=True,
+    )
 
 
 if __name__ == "__main__":

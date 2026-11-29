@@ -127,7 +127,7 @@ def test_crossing_cli_keeps_a_build_defect_out_of_the_refusal(tmp_path, monkeypa
     def defect(*_args):
         raise ValueError(_SECRET)
 
-    monkeypatch.setattr(export, "_validate_graph", defect)
+    monkeypatch.setattr(export, "validate_graph", defect)
     monkeypatch.setattr(export, "check", lambda _root: check(root))
 
     assert run_application(lambda: __main__.main([])) == 1
@@ -552,20 +552,20 @@ def test_schema_coverage_embedded_source_with_a_non_index_token_is_unresolved_ev
 
 @pytest.mark.parametrize("token", _NON_INDEX_TOKENS, ids=["superscript", "arabic-indic", "digit-limit"])
 def test_specification_coverage_pointer_with_a_non_index_token_resolves_to_nothing(token):
-    from tools.specification_coverage._primitives import _json_pointer_get
+    from tools.specification_coverage._primitives import json_pointer_get
 
-    assert _json_pointer_get({"items": [0, 1, 2, 3]}, f"/items/{token}") == (False, None)
+    assert json_pointer_get({"items": [0, 1, 2, 3]}, f"/items/{token}") == (False, None)
 
 
 def test_specification_coverage_pointer_keeps_ascii_list_indexes():
-    from tools.specification_coverage._primitives import _json_pointer_get
+    from tools.specification_coverage._primitives import json_pointer_get
 
     document = {"items": [0, 1, 2], "pair": (5, 6)}
-    assert _json_pointer_get(document, "/items/2") == (True, 2)
-    assert _json_pointer_get(document, "/items/0002") == (False, None)
-    assert _json_pointer_get(document, "/pair/1") == (True, 6)
-    assert _json_pointer_get(document, "/items/3") == (False, None)
-    assert _json_pointer_get(document, "/items/-1") == (False, None)
+    assert json_pointer_get(document, "/items/2") == (True, 2)
+    assert json_pointer_get(document, "/items/0002") == (False, None)
+    assert json_pointer_get(document, "/pair/1") == (True, 6)
+    assert json_pointer_get(document, "/items/3") == (False, None)
+    assert json_pointer_get(document, "/items/-1") == (False, None)
 
 
 # Installer and toolchain tools.
@@ -973,7 +973,7 @@ def test_identity_cutover_reports_a_manifest_integer_beyond_the_digit_limit(tmp_
 
     _nox_write(tmp_path / cutover.MANIFEST_PATH, f'{{"note": "{_NOX_SENTINEL}", "records": {_NOX_LONG_INTEGER}}}')
 
-    records, bindings, generated, failures = cutover._load_historical_records(tmp_path)
+    records, bindings, generated, failures = cutover.load_historical_records(tmp_path)
 
     assert (records, bindings, generated) == ({}, {}, {})
     assert [failure.rule_id for failure in failures] == [cutover.RULE_MANIFEST]
@@ -1744,6 +1744,8 @@ def test_example_library_reports_an_unreadable_catalog(tmp_path, content):
 @_YAML_CASES
 def test_assurance_policy_reports_unreadable_yaml_authorities(tmp_path, content):
     from tools import check_assurance_policy as gate
+    from tools.assurance_policy.classification import check_fm_classification_ledger
+    from tools.assurance_policy.fulfillment import check_assurance_fulfillment
 
     for relative in (
         gate.ASSURANCE_POLICY_RELATIVE_PATH,
@@ -1755,10 +1757,10 @@ def test_assurance_policy_reports_unreadable_yaml_authorities(tmp_path, content)
     assert _rules(gate.evaluate_assurance_policy(tmp_path)) == [
         ("assurance-policy-parse", gate.ASSURANCE_POLICY_RELATIVE_PATH)
     ]
-    assert _rules(gate._check_fm_classification_ledger(tmp_path, [])) == [
+    assert _rules(check_fm_classification_ledger(tmp_path, [])) == [
         ("fm-classification-ledger-parse", gate.FM_CLASSIFICATION_LEDGER_RELATIVE_PATH)
     ]
-    assert _rules(gate._check_assurance_fulfillment(tmp_path, [])) == [
+    assert _rules(check_assurance_fulfillment(tmp_path, [])) == [
         ("assurance-fulfillment-parse", gate.ASSURANCE_FULFILLMENT_RELATIVE_PATH)
     ]
 
@@ -1850,7 +1852,7 @@ def test_vocabulary_gate_refuses_an_undecodable_source(tmp_path, monkeypatch, ca
     with pytest.raises(InvalidInputError, match="source.json"):
         load_json(path)
 
-    monkeypatch.setattr(gate.sys, "argv", [module_name])
+    monkeypatch.setattr(sys, "argv", [module_name])
     monkeypatch.setattr(gate, "_load_json", lambda _path: load_json(path))
     assert gate.main() == 1
     assert _BEYOND_DIGIT_LIMIT not in capsys.readouterr().err
@@ -1921,8 +1923,8 @@ def test_public_docs_guard_refuses_a_url_that_urllib_cannot_parse():
 @pytest.mark.parametrize(
     ("module_name", "function_name", "rule_id"),
     [
-        ("dsl_language_evaluation._shape", "_validate_https_locator", "dsl-evaluation-source-locator"),
-        ("check_related_work_comparison", "_validate_locator", "related-work-source-locator"),
+        ("dsl_language_evaluation._shape", "validate_https_locator", "dsl-evaluation-source-locator"),
+        ("related_work_comparison.protocol", "validate_locator", "related-work-source-locator"),
     ],
 )
 def test_source_locator_that_urllib_cannot_parse_is_a_locator_failure(module_name, function_name, rule_id):
@@ -1942,24 +1944,26 @@ def test_source_locator_that_urllib_cannot_parse_is_a_locator_failure(module_nam
 )
 def test_assurance_policy_reports_a_malformed_level_id(level_id):
     from tools import check_assurance_policy as gate
+    from tools.assurance_policy.levels import check_levels
 
     policy = yaml.safe_load((ROOT / gate.ASSURANCE_POLICY_RELATIVE_PATH).read_text(encoding="utf-8"))
     levels = [*policy["levels"], {**policy["levels"][-1], "id": level_id}]
 
-    failures = gate._check_levels(levels, gate.ASSURANCE_POLICY_RELATIVE_PATH)
+    failures = check_levels(levels, gate.ASSURANCE_POLICY_RELATIVE_PATH)
     assert _rules(failures) == [("assurance-policy-level-id", gate.ASSURANCE_POLICY_RELATIVE_PATH)]
     assert failures[0].message == f"level {len(levels) - 1} id must be FM followed by ASCII digits"
 
 
 def test_assurance_policy_orders_a_long_fm_level_id_without_converting_it():
     from tools import check_assurance_policy as gate
+    from tools.assurance_policy.levels import check_levels
 
     policy = yaml.safe_load((ROOT / gate.ASSURANCE_POLICY_RELATIVE_PATH).read_text(encoding="utf-8"))
     canonical = policy["levels"]
     long_level = {**canonical[-1], "id": "FM" + _BEYOND_DIGIT_LIMIT}
 
-    assert gate._check_levels([*canonical, long_level], gate.ASSURANCE_POLICY_RELATIVE_PATH) == []
-    out_of_order = gate._check_levels([long_level, *canonical], gate.ASSURANCE_POLICY_RELATIVE_PATH)
+    assert check_levels([*canonical, long_level], gate.ASSURANCE_POLICY_RELATIVE_PATH) == []
+    out_of_order = check_levels([long_level, *canonical], gate.ASSURANCE_POLICY_RELATIVE_PATH)
     assert [failure.rule_id for failure in out_of_order] == ["assurance-policy-level-order"]
 
 
@@ -2039,7 +2043,7 @@ def test_adr_amendment_check_keeps_distinct_bytes_of_a_revision_that_is_not_utf8
     assert gate.content_hash(texts[0]) != gate.content_hash(texts[1])
     assert (
         gate.content_hash("# ADR\nvalid\n")
-        == gate.hashlib.sha256(gate.canonical_content("# ADR\nvalid\n").encode("utf-8")).hexdigest()
+        == hashlib.sha256(gate.canonical_content("# ADR\nvalid\n").encode("utf-8")).hexdigest()
     )
 
 
@@ -2660,7 +2664,7 @@ def test_bootstrap_fetch_refuses_a_payload_it_cannot_read_back(tmp_path: Path, m
 
     _installers2_fetch_selection(monkeypatch)
     monkeypatch.setattr(bootstrap_profile, "run_curl_qualification", _installers2_transfer("passed", b"payload"))
-    monkeypatch.setattr(bootstrap_profile, "_sha256", _installers2_host_failure)
+    monkeypatch.setattr(bootstrap_profile, "sha256_file", _installers2_host_failure)
     with pytest.raises(OperationalError, match="^bootstrap payload raw payload failed exact verification$"):
         bootstrap_profile.fetch_bootstrap_payloads("host", tmp_path, ["payload"])
     assert not (tmp_path / "archives" / "payload" / "payload.tar.gz").exists()
@@ -2717,7 +2721,7 @@ def test_bootstrap_python_install_refuses_an_archive_it_cannot_read(
     from tools import bootstrap_profile
 
     kit = _installers2_kit(tmp_path, monkeypatch, "cpython", _installers2_archive(_INSTALLERS2_PYTHON_ARCHIVE))
-    monkeypatch.setattr(bootstrap_profile, "_sha256", _installers2_host_failure)
+    monkeypatch.setattr(bootstrap_profile, "sha256_file", _installers2_host_failure)
     with pytest.raises(OperationalError, match="^bootstrap Python archive could not be read$"):
         bootstrap_profile.install_python_payload("host", kit, "cpython")
 
@@ -3607,7 +3611,7 @@ def test_identity_cutover_record_with_an_unhashable_class_is_a_manifest_failure(
     }
     _nox2_write(tmp_path / cutover.MANIFEST_PATH, json.dumps(manifest))
 
-    records, bindings, generated, failures = cutover._load_historical_records(tmp_path)
+    records, bindings, generated, failures = cutover.load_historical_records(tmp_path)
 
     assert (records, bindings, generated) == ({}, {}, {})
     assert [failure.rule_id for failure in failures] == [cutover.RULE_MANIFEST]
@@ -4224,10 +4228,10 @@ def test_research2_fixture_with_an_unhashable_schema_version_carries_no_contract
 
 @pytest.mark.parametrize("locator", ["https://[::1", "https://[not-an-address]/x"])
 def test_research2_malformed_https_locator_is_an_invalid_locator(locator):
-    from tools.specification_coverage._primitives import _validate_https_locator
+    from tools.specification_coverage._primitives import validate_https_locator
 
-    assert _validate_https_locator(locator) is False
-    assert _validate_https_locator("https://example.org/spec?draft=1") is True
+    assert validate_https_locator(locator) is False
+    assert validate_https_locator("https://example.org/spec?draft=1") is True
 
 
 def test_research2_coverage_source_with_a_malformed_locator_reports_the_locator_failure(tmp_path):
@@ -4485,11 +4489,11 @@ def test_research2_malformed_historical_corpus_fails_retention(tmp_path, cases):
 
 
 def test_research2_participant_test_reference_to_non_utf8_source_is_invalid(tmp_path):
-    from tools.formal_semantic_validation._replay import _validate_test_ref
+    from tools.formal_semantic_validation._replay import validate_test_ref
 
     (tmp_path / "test_fixture.py").write_bytes(b"def test_case():\n    pass\n\xff\n")
 
-    assert _validate_test_ref(tmp_path, "test_fixture.py::test_case") is False
+    assert validate_test_ref(tmp_path, "test_fixture.py::test_case") is False
 
 
 _RESEARCH2_MALFORMED_SCHEMAS = {

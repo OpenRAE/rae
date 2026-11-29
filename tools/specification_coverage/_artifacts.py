@@ -4,32 +4,25 @@ from __future__ import annotations
 
 import base64
 import binascii
-import hashlib
 import re
 from dataclasses import asdict
 from pathlib import Path
 
 from pydantic import ValidationError
+from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
 
-from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
+from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path, sha256_file
+from tools.policy.record_shape import exact_keys, hashable, member
 from tools.specification_coverage._keys import (
-    _ARTIFACT_KEYS,
-    _IMPLEMENTATION_SURFACE_KEYS,
-    _MAX_FILE_BYTES,
-    _SHA256_RE,
+    ARTIFACT_KEYS,
     HISTORICAL_IMPLEMENTATION_SURFACE_PATHS,
+    IMPLEMENTATION_SURFACE_KEYS,
     IMPLEMENTATION_SURFACE_PATHS,
+    MAX_FILE_BYTES,
+    SHA256_RE,
 )
-from tools.specification_coverage._primitives import (
-    _bounded_list,
-    _exact_keys,
-    _failure,
-    _hashable,
-    _member,
-    _record_ids,
-    _sha256,
-)
+from tools.specification_coverage._primitives import bounded_list, record_ids
 
 
 def _surface_entry_failures(
@@ -39,10 +32,10 @@ def _surface_entry_failures(
     path: str,
 ) -> None:
     surface_id = surface.get("surface_id")
-    hashable_id = _hashable(surface_id)
+    hashable_id = hashable(surface_id)
     expected_path = IMPLEMENTATION_SURFACE_PATHS.get(surface_id) if hashable_id else None
     recorded_path = surface.get("path")
-    if not _member(
+    if not member(
         recorded_path,
         {
             expected_path,
@@ -50,7 +43,7 @@ def _surface_entry_failures(
         },
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-implementation-identity",
                 f"implementation surface {surface_id!r} path is not the registered execution boundary",
                 path,
@@ -60,7 +53,7 @@ def _surface_entry_failures(
     resolved = safe_repo_path(repo_root, expected_path) if expected_path is not None else None
     if resolved is None or not resolved.is_dir():
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-implementation-identity",
                 f"implementation surface {surface_id!r} is unsafe or missing",
                 path,
@@ -68,9 +61,9 @@ def _surface_entry_failures(
         )
         return
     expected_sha = surface.get("content_sha256")
-    if not isinstance(expected_sha, str) or not _SHA256_RE.fullmatch(expected_sha):
+    if not isinstance(expected_sha, str) or not SHA256_RE.fullmatch(expected_sha):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-implementation-identity",
                 f"implementation surface {surface_id!r} historical digest is invalid",
                 expected_path,
@@ -78,20 +71,20 @@ def _surface_entry_failures(
         )
 
 
-def _validate_implementation_surfaces(
+def validate_implementation_surfaces(
     repo_root: Path,
     snapshot: dict[str, object],
     failures: list[PolicyFailure],
     path: str,
 ) -> None:
-    surfaces = _bounded_list(
+    surfaces = bounded_list(
         snapshot.get("implementation_surfaces"),
         failures,
         rule_id="specification-coverage-implementation-identity",
         label="implementation_surfaces",
         path=path,
     )
-    surface_ids = _record_ids(
+    surface_ids = record_ids(
         surfaces,
         "surface_id",
         failures,
@@ -101,16 +94,16 @@ def _validate_implementation_surfaces(
     )
     if surface_ids != set(IMPLEMENTATION_SURFACE_PATHS):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-implementation-identity",
                 "implementation surfaces must bind every executed production package exactly once",
                 path,
             )
         )
     for index, surface in enumerate(surfaces):
-        if _exact_keys(
+        if exact_keys(
             surface,
-            _IMPLEMENTATION_SURFACE_KEYS,
+            IMPLEMENTATION_SURFACE_KEYS,
             failures,
             rule_id="specification-coverage-implementation-identity",
             label=f"implementation_surfaces[{index}]",
@@ -169,7 +162,7 @@ def _execute_artifact(repo_root: Path, kind: str, path: Path) -> dict[str, objec
         return _execute_sdl_artifact(path)
     if kind == "documentation":
         return {}
-    payload = load_bounded_json_object(repo_root, path.relative_to(repo_root).as_posix(), max_bytes=_MAX_FILE_BYTES)
+    payload = load_bounded_json_object(repo_root, path.relative_to(repo_root).as_posix(), max_bytes=MAX_FILE_BYTES)
     return _executed_contract_payload(kind, payload)
 
 
@@ -180,19 +173,19 @@ def _artifact_digest_failures(
     failures: list[PolicyFailure],
 ) -> None:
     expected_sha = artifact.get("sha256")
-    if not isinstance(expected_sha, str) or not _SHA256_RE.fullmatch(expected_sha):
+    if not isinstance(expected_sha, str) or not SHA256_RE.fullmatch(expected_sha):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-artifact-digest",
                 "artifact digest is invalid",
                 artifact_path,
             )
         )
         return
-    actual_sha = _sha256(resolved)
+    actual_sha = sha256_file(resolved)
     if actual_sha != expected_sha:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-artifact-digest",
                 "artifact digest is stale",
                 artifact_path,
@@ -211,7 +204,7 @@ def _record_artifact_execution(
     kind = artifact.get("kind")
     if not isinstance(kind, str):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-artifacts",
                 "artifact kind is invalid",
                 artifact_path,
@@ -222,7 +215,7 @@ def _record_artifact_execution(
         executed[artifact_path] = _execute_artifact(repo_root, kind, resolved)
     except (OSError, InvalidInputError, ValidationError) as exc:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-artifact-execution",
                 f"artifact {artifact.get('artifact_id')!r} failed its production boundary: {exc}",
                 artifact_path,
@@ -230,7 +223,7 @@ def _record_artifact_execution(
         )
 
 
-def _validate_artifacts(
+def validate_artifacts(
     repo_root: Path,
     snapshot: dict[str, object],
     failures: list[PolicyFailure],
@@ -238,14 +231,14 @@ def _validate_artifacts(
     *,
     replay_current: bool = True,
 ) -> tuple[dict[str, dict[str, object]], dict[str, dict[str, object]]]:
-    artifacts = _bounded_list(
+    artifacts = bounded_list(
         snapshot.get("artifacts"),
         failures,
         rule_id="specification-coverage-artifacts",
         label="artifacts",
         path=path,
     )
-    artifact_ids = _record_ids(
+    artifact_ids = record_ids(
         artifacts,
         "artifact_id",
         failures,
@@ -256,9 +249,9 @@ def _validate_artifacts(
     by_path: dict[str, dict[str, object]] = {}
     executed: dict[str, dict[str, object]] = {}
     for index, artifact in enumerate(artifacts):
-        if not _exact_keys(
+        if not exact_keys(
             artifact,
-            _ARTIFACT_KEYS,
+            ARTIFACT_KEYS,
             failures,
             rule_id="specification-coverage-artifacts",
             label=f"artifacts[{index}]",
@@ -269,7 +262,7 @@ def _validate_artifacts(
         resolved = safe_repo_path(repo_root, artifact_path) if isinstance(artifact_path, str) else None
         if resolved is None or (replay_current and not resolved.is_file()):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "specification-coverage-artifact-path",
                     f"artifact {artifact.get('artifact_id')!r} path is unsafe or missing",
                     path,
@@ -277,7 +270,7 @@ def _validate_artifacts(
             )
             continue
         if artifact_path in by_path:
-            failures.append(_failure("specification-coverage-artifacts", "duplicate artifact path", path))
+            failures.append(PolicyFailure("specification-coverage-artifacts", "duplicate artifact path", path))
         else:
             by_path[artifact_path] = artifact
         if replay_current:
@@ -304,12 +297,12 @@ def _historical_artifact_failures(repo_root: Path, artifact: dict[str, object], 
     digest = artifact.get("sha256")
     path = artifact.get("path")
     try:
-        if not isinstance(digest, str) or not _SHA256_RE.fullmatch(digest):
+        if not isinstance(digest, str) or not SHA256_RE.fullmatch(digest):
             raise InvalidInputError("invalid historical source pin")
         archive = load_bounded_json_object(
             repo_root,
             f"docs/research/specification-coverage/historical-artifacts/{digest}.json",
-            max_bytes=_MAX_FILE_BYTES,
+            max_bytes=MAX_FILE_BYTES,
         )
         if (
             set(archive) != {"artifact_path", "recovered_from_revision", "content_base64"}
@@ -322,11 +315,11 @@ def _historical_artifact_failures(repo_root: Path, artifact: dict[str, object], 
         ):
             raise InvalidInputError("invalid historical archive")
         content = base64.b64decode(archive["content_base64"], validate=True)
-        if hashlib.sha256(content).hexdigest() != digest:
+        if sha256_hex(content) != digest:
             raise InvalidInputError("archive bytes differ from the frozen source pin")
     except OSError, InvalidInputError, binascii.Error:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-artifact-digest",
                 "historical source archive is missing or does not match its exact pin",
                 path,

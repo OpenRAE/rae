@@ -8,13 +8,14 @@ the reviewed digest and every entry on disk matches that manifest exactly.
 
 from __future__ import annotations
 
-import hashlib
 import os
 import stat
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from typing import BinaryIO, Protocol
+
+from raes_contracts.digests import sha256_hasher, sha256_hex
 
 from tools import verified_tree_archive as archive
 from tools.verified_tree_archive import (
@@ -121,7 +122,7 @@ def _raw_state_is_admissible(state: os.stat_result, entry: ManifestEntry, mode: 
 
 
 def digest_stream(stream: BinaryIO, size: int) -> tuple[int, str]:
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     total = 0
     while chunk := stream.read(min(archive.CHUNK_BYTES, size + 1 - total)):
         total += len(chunk)
@@ -282,7 +283,7 @@ def validated_installation(target: Path, selection: TreeSelection) -> Path:
     ):
         raise _failure("tree-integrity-failure")
     payload = _read_manifest(target / TREE_MANIFEST_NAME)
-    if hashlib.sha256(payload).hexdigest() != descriptor.manifest_sha256:
+    if sha256_hex(payload) != descriptor.manifest_sha256:
         raise _failure("tree-integrity-failure")
     entries = parse_manifest(payload, descriptor)
     require_installed_manifest(selection, entries)

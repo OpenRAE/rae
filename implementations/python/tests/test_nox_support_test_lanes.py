@@ -39,7 +39,7 @@ def _record_pytest(
     monkeypatch: pytest.MonkeyPatch, module: ModuleType
 ) -> list[tuple[tuple[str, ...], dict[str, object]]]:
     calls: list[tuple[tuple[str, ...], dict[str, object]]] = []
-    monkeypatch.setattr(module, "_run_pytest", lambda _session, *args, **kwargs: calls.append((args, kwargs)))
+    monkeypatch.setattr(module, "run_pytest", lambda _session, *args, **kwargs: calls.append((args, kwargs)))
     return calls
 
 
@@ -50,7 +50,7 @@ def test_default_test_lane_runs_the_parallel_quiet_suite_with_coverage(
     calls = _record_pytest(monkeypatch, test_lanes)
     reporter = _Reporter()
 
-    test_lanes._run_tests(object(), reporter, Path("coverage-file"), finalize_coverage=False)
+    test_lanes.run_tests(object(), reporter, Path("coverage-file"), finalize_coverage=False)
 
     assert calls == [
         (("-q",), {"coverage_file": Path("coverage-file"), "finalize_coverage": False, "xdist": "worksteal"})
@@ -65,7 +65,7 @@ def test_explicit_test_selection_runs_serially_with_the_selected_arguments(
     calls = _record_pytest(monkeypatch, test_lanes)
     reporter = _Reporter()
 
-    test_lanes._run_tests(object(), reporter, Path("coverage-file"), ["tests/test_a.py", "-k", "case"])
+    test_lanes.run_tests(object(), reporter, Path("coverage-file"), ["tests/test_a.py", "-k", "case"])
 
     assert calls == [
         (
@@ -83,8 +83,8 @@ def test_fuzz_and_integration_lanes_select_their_markers_and_coverage(
     calls = _record_pytest(monkeypatch, test_lanes)
     reporter = _Reporter()
 
-    test_lanes._run_fuzz(object(), reporter)
-    test_lanes._run_integration_tests(
+    test_lanes.run_fuzz(object(), reporter)
+    test_lanes.run_integration_tests(
         object(),
         reporter,
         coverage_file=Path("integration-coverage"),
@@ -129,12 +129,12 @@ def test_installation_qualification_lane_runs_its_harness_in_a_resolved_private_
     def fake_run(_session: object, *args: str, **_kwargs: object) -> None:
         invocations.append(args)
 
-    monkeypatch.setattr(test_lanes, "_run", fake_run)
+    monkeypatch.setattr(test_lanes, "run_external", fake_run)
     monkeypatch.setattr(test_lanes, "_restore_owner_write", restored.append)
     monkeypatch.setattr(test_lanes.tempfile, "tempdir", str(alias))
     reporter = _Reporter()
 
-    test_lanes._run_installation_qualification(object(), reporter, name, ["--output", "evidence.json"])
+    test_lanes.run_installation_qualification(object(), reporter, name, ["--output", "evidence.json"])
 
     harness, detail = INSTALLATION_QUALIFICATION_HARNESSES[name]
     (invocation,) = invocations
@@ -159,14 +159,14 @@ def test_failed_qualification_still_restores_owner_write_for_cleanup(
     def failing_run(_session: object, *args: str, **_kwargs: object) -> None:
         raise RuntimeError("harness failed")
 
-    monkeypatch.setattr(test_lanes, "_run", failing_run)
+    monkeypatch.setattr(test_lanes, "run_external", failing_run)
     monkeypatch.setattr(test_lanes, "_restore_owner_write", restored.append)
     monkeypatch.setattr(test_lanes.tempfile, "tempdir", str(tmp_path))
 
     session = object()
     reporter = _Reporter()
     with pytest.raises(RuntimeError, match="harness failed"):
-        test_lanes._run_installation_qualification(session, reporter, "proof-input-qualification", [])
+        test_lanes.run_installation_qualification(session, reporter, "proof-input-qualification", [])
     assert len(restored) == 1
     assert restored[0].resolve().parent == tmp_path.resolve()
 
@@ -215,7 +215,7 @@ def test_shard_lane_constructs_the_deterministic_partition_invocation(
     calls = _record_pytest(monkeypatch, test_lanes)
     reporter = _Reporter()
 
-    test_lanes._run_shard_tests(
+    test_lanes.run_shard_tests(
         object(),
         reporter,
         Path("cov/.coverage.shard-1"),
@@ -268,11 +268,11 @@ def test_coverage_reduce_proves_completeness_before_combining(
             ),
         )
 
-    monkeypatch.setattr(test_lanes, "_sync_project", lambda _session: None)
+    monkeypatch.setattr(test_lanes, "sync_project", lambda _session: None)
     monkeypatch.setattr(test_lanes, "_collect_canonical_nodeids", lambda _session: list(suite))
     events: list[object] = []
-    monkeypatch.setattr(test_lanes, "_run", lambda *_a, **_k: events.append("combine"))
-    monkeypatch.setattr(test_lanes, "_write_and_check_coverage", lambda *_a, **_k: events.append("report"))
+    monkeypatch.setattr(test_lanes, "run_external", lambda *_a, **_k: events.append("combine"))
+    monkeypatch.setattr(test_lanes, "write_and_check_coverage", lambda *_a, **_k: events.append("report"))
 
     verify_calls: list[tuple[int, int, object]] = []
     real_verify = test_lanes.verify_shard_partition
@@ -284,7 +284,7 @@ def test_coverage_reduce_proves_completeness_before_combining(
 
     monkeypatch.setattr(test_lanes, "verify_shard_partition", _spy)
 
-    test_lanes._run_coverage_reduce(_FakeSession(), _Reporter(), tmp_path, shard_count=2, source_sha="sha1")
+    test_lanes.run_coverage_reduce(_FakeSession(), _Reporter(), tmp_path, shard_count=2, source_sha="sha1")
 
     assert verify_calls == [(2, 2, "sha1")]
     # The completeness proof must run before any combine/report work.
@@ -296,14 +296,14 @@ def test_coverage_reduce_fails_closed_without_manifests(
     test_lanes: ModuleType,
     tmp_path: Path,
 ) -> None:
-    monkeypatch.setattr(test_lanes, "_sync_project", lambda _session: None)
+    monkeypatch.setattr(test_lanes, "sync_project", lambda _session: None)
     combined: list[object] = []
-    monkeypatch.setattr(test_lanes, "_run", lambda *_a, **_k: combined.append("combine"))
+    monkeypatch.setattr(test_lanes, "run_external", lambda *_a, **_k: combined.append("combine"))
 
     session = _FakeSession()
     reporter = _Reporter()
     with pytest.raises(EvidenceIntegrityError, match="no shard manifests"):
-        test_lanes._run_coverage_reduce(session, reporter, tmp_path, shard_count=2, source_sha="x")
+        test_lanes.run_coverage_reduce(session, reporter, tmp_path, shard_count=2, source_sha="x")
 
     assert combined == []
 
@@ -368,11 +368,11 @@ def test_changed_test_modules_accept_a_module_that_collects_nothing_in_this_lane
     from tools.nox_support import runner
 
     calls: list[tuple[tuple[str, ...], dict[str, object]]] = []
-    monkeypatch.setattr(runner, "_sync_project", lambda _session: None)
-    monkeypatch.setattr(runner, "_run", lambda _session, *args, **kwargs: calls.append((args, kwargs)))
+    monkeypatch.setattr(runner, "sync_project", lambda _session: None)
+    monkeypatch.setattr(runner, "run_external", lambda _session, *args, **kwargs: calls.append((args, kwargs)))
     session = SimpleNamespace(chdir=lambda _path: nullcontext())
 
-    runner._run_changed_test_modules(session, ["implementations/python/tests/test_x.py"])
+    runner.run_changed_test_modules(session, ["implementations/python/tests/test_x.py"])
 
     assert calls == [
         (

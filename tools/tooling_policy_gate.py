@@ -13,6 +13,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from tools import REPO_ROOT
 from tools.tooling_installed_tree import (
     SHA256_PATTERN,
     ArtifactPolicyError,
@@ -21,7 +22,6 @@ from tools.tooling_installed_tree import (
 )
 from tools.tooling_oci_selection import LockedOciGraph, locked_oci_graph
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 # Evidence producers bind the validator that this launcher executes, including
 # its shared policy readers and schema authorities, rather than only this file.
 VALIDATION_SOURCE_PATHS = tuple(
@@ -32,7 +32,10 @@ VALIDATION_SOURCE_PATHS = tuple(
                 path.relative_to(REPO_ROOT).as_posix()
                 for path in (REPO_ROOT / "implementations/tooling/schemas").glob("*.json")
             ),
+            "tools/__init__.py",
             "tools/check_tooling_artifact_policy.py",
+            "tools/direct_launch.py",
+            "tools/policy/checker_cli.py",
             "tools/policy/common.py",
             "tools/generate_python_closures.py",
             "tools/generate_python_closures_locks.py",

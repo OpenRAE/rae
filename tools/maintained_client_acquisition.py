@@ -6,21 +6,14 @@ import os
 import re
 import stat
 import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass
-from hashlib import sha256
 from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import OperationalError  # noqa: E402
+from raes_contracts.digests import sha256_hasher, sha256_hex
+from raes_contracts.errors import OperationalError
 
 SYSTEM_CURL = Path("/usr/bin/curl")
 PROBE_TIMEOUT_SECONDS = 15
@@ -289,7 +282,7 @@ def _read_bounded_regular_file(path: Path, *, max_bytes: int) -> bytes:
 
 
 def _matches_lock(payload: bytes, expected: LockedRawObject) -> bool:
-    return len(payload) == expected.size and sha256(payload).hexdigest() == expected.sha256
+    return len(payload) == expected.size and sha256_hex(payload) == expected.sha256
 
 
 def acquire_locked_bytes(
@@ -350,7 +343,7 @@ def _copy_bounded_regular_file(source: Path, destination: Path, *, expected: Loc
     """Copy one opened source inode into a caller-owned file while hashing it."""
 
     descriptor, opened = _open_regular_no_follow(source)
-    digest = sha256()
+    digest = sha256_hasher()
     total = 0
     with os.fdopen(descriptor, "rb") as stream:
         if opened.st_size != expected.size:
@@ -376,7 +369,7 @@ def _copy_bounded_regular_file(source: Path, destination: Path, *, expected: Loc
 
 def _regular_file_matches_lock(path: Path, expected: LockedRawObject) -> bool:
     descriptor, opened = _open_regular_no_follow(path)
-    digest = sha256()
+    digest = sha256_hasher()
     total = 0
     with os.fdopen(descriptor, "rb") as stream:
         if opened.st_size != expected.size:

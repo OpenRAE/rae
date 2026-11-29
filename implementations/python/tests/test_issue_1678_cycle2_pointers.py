@@ -620,12 +620,12 @@ def test_runtime_enforcement_maps_authority_failures(monkeypatch, loader):
 
 
 def test_crossing_export_refuses_an_unpackaged_catalog_revision_as_invalid_input():
-    from implementations.formal.participant_crossing import export
+    from implementations.formal.participant_crossing import model_export
     from raes_contracts.behavioral_authority_errors import BehavioralAuthorityUnsupportedError
     from raes_contracts.errors import InvalidInputError
 
     with pytest.raises(InvalidInputError, match="does not resolve") as refused:
-        export._profile_catalog("rev-unpackaged")
+        model_export.profile_catalog("rev-unpackaged")
     assert isinstance(refused.value.__cause__, BehavioralAuthorityUnsupportedError)
 
 

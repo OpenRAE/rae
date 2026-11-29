@@ -3,25 +3,22 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import re
 import subprocess
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.policy.common import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.policy.checker_cli import add_json_option, report_failures
+from tools.policy.common import (
     PolicyFailure,
-    failures_to_json,
     load_bounded_json_object,
     safe_repo_path,
 )
@@ -96,7 +93,7 @@ def _manifest_failure(message: str) -> PolicyFailure:
     return PolicyFailure(RULE_MANIFEST, message, MANIFEST_PATH)
 
 
-def _load_historical_records(
+def load_historical_records(
     repo_root: Path,
 ) -> tuple[
     dict[str, HistoricalRecord],
@@ -362,7 +359,7 @@ def _evaluate_generated_history(
 
 
 def evaluate_identity_cutover(repo_root: Path = REPO_ROOT) -> list[PolicyFailure]:
-    records, bindings, generated, failures = _load_historical_records(repo_root)
+    records, bindings, generated, failures = load_historical_records(repo_root)
     tracked_paths, tracked_failures = _tracked_paths(repo_root)
     failures.extend(tracked_failures)
     if failures:
@@ -459,16 +456,10 @@ def evaluate_identity_cutover(repo_root: Path = REPO_ROOT) -> list[PolicyFailure
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true", help="Emit failures as JSON.")
+    add_json_option(parser, help="Emit failures as JSON.")
     args = parser.parse_args()
 
-    failures = evaluate_identity_cutover(REPO_ROOT)
-    if args.json:
-        print(failures_to_json(failures))
-    else:
-        for failure in failures:
-            print(failure.render(), file=sys.stderr)
-    return 1 if failures else 0
+    return report_failures(evaluate_identity_cutover(REPO_ROOT), as_json=args.json, empty_json=True)
 
 
 if __name__ == "__main__":

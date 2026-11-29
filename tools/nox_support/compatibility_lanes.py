@@ -11,6 +11,7 @@ from pathlib import Path
 import nox
 from raes_contracts.errors import InvalidInputError, OperationalError
 
+from tools import REPO_ROOT
 from tools.nox_support.config import (
     EXPECT_FREE_THREADED_ENV,
     EXPECTED_PYTHON_ENV,
@@ -18,13 +19,12 @@ from tools.nox_support.config import (
     PYTHON_CLOSURE_PROFILE_ENV,
     PYTHON_CLOSURE_WHEELHOUSE_ENV,
     PYTHON_COMPATIBILITY_SMOKE_ONLY_ENV,
-    REPO_ROOT,
 )
 from tools.nox_support.runner import (
     SessionReporter,
-    _run,
-    _run_pytest,
-    _sync_project,
+    run_external,
+    run_pytest,
+    sync_project,
 )
 
 _BUILD_CONSTRAINTS = "implementations/tooling/python/build-constraints.txt"
@@ -100,7 +100,7 @@ def _compatibility_runtime_stages(
         )
         reporter.run(
             "python compatibility / exact runtime",
-            lambda: _run(
+            lambda: run_external(
                 session,
                 selector,
                 "-c",
@@ -112,12 +112,12 @@ def _compatibility_runtime_stages(
         return
     reporter.run(
         "python compatibility / frozen sync",
-        lambda: _sync_project(session),
+        lambda: sync_project(session),
         detail=f"selector={selector}",
     )
     reporter.run(
         "python compatibility / exact runtime",
-        lambda: _run(
+        lambda: run_external(
             session,
             "uv",
             "run",
@@ -135,7 +135,7 @@ def _compatibility_runtime_stages(
     if not smoke_only:
         reporter.run(
             "python compatibility / hermetic tests",
-            lambda: _run_pytest(session, "-q", xdist="worksteal"),
+            lambda: run_pytest(session, "-q", xdist="worksteal"),
             detail="xdist auto, max 8, worksteal",
         )
 
@@ -150,7 +150,7 @@ def _uv_build(
 ) -> None:
     """Run one constrained uv build of the project or a source distribution."""
 
-    _run(
+    run_external(
         session,
         "uv",
         "build",
@@ -228,7 +228,7 @@ def _verify_compatibility_install(
 
     reporter.run(
         f"python compatibility / install {label}",
-        lambda: _run(
+        lambda: run_external(
             session,
             sys.executable,
             "-m",
@@ -250,25 +250,27 @@ def _verify_compatibility_install(
     raes = scripts_dir / ("raes.exe" if os.name == "nt" else "raes")
     reporter.run(
         f"python compatibility / {label} metadata and imports",
-        lambda: _run(session, str(python), "-c", _INSTALLED_ASSERTION, expected),
+        lambda: run_external(session, str(python), "-c", _INSTALLED_ASSERTION, expected),
     )
     reporter.run(
         f"python compatibility / {label} CLI version",
-        lambda: _run(session, str(raes), "--version"),
+        lambda: run_external(session, str(raes), "--version"),
     )
     reporter.run(
         f"python compatibility / {label} CLI help",
-        lambda: _run(session, str(raes), "--help"),
+        lambda: run_external(session, str(raes), "--help"),
     )
     # The installed candidate compiles its own consumer inputs; no compiled plan is committed (#1944).
     inputs_dir = environment_dir.parent / f"{environment_dir.name}-assigned-trial"
     reporter.run(
         f"python compatibility / {label} assigned trial inputs",
-        lambda: _run(session, str(python), str(PROJECT_ROOT / "tests" / "assigned_trial_inputs.py"), str(inputs_dir)),
+        lambda: run_external(
+            session, str(python), str(PROJECT_ROOT / "tests" / "assigned_trial_inputs.py"), str(inputs_dir)
+        ),
     )
     reporter.run(
         f"python compatibility / {label} assigned trial processes",
-        lambda: _run(
+        lambda: run_external(
             session,
             str(python),
             "-I",
@@ -302,7 +304,7 @@ def _compatibility_distribution_stages(
         wheelhouse_operation = "wheelhouse-verify" if configured_wheelhouse else "materialize"
         reporter.run(
             f"python compatibility / {wheelhouse_operation} dependency wheelhouse",
-            lambda: _run(
+            lambda: run_external(
                 session,
                 sys.executable,
                 "-m",
@@ -328,7 +330,7 @@ def _compatibility_distribution_stages(
             )
 
 
-def _run_python_compatibility(session: nox.Session, reporter: SessionReporter) -> None:
+def run_python_compatibility(session: nox.Session, reporter: SessionReporter) -> None:
     expected = os.environ.get(EXPECTED_PYTHON_ENV, "")
     selector = os.environ.get("UV_PYTHON", "")
     if expected not in _SUPPORTED_FEATURE_RELEASES:
@@ -363,4 +365,4 @@ def _run_python_compatibility(session: nox.Session, reporter: SessionReporter) -
     _compatibility_distribution_stages(session, reporter, selector=selector, expected=expected)
 
 
-__all__ = ("_run_python_compatibility",)
+__all__ = ("run_python_compatibility",)

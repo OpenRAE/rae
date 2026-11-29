@@ -4,15 +4,16 @@ import ast
 import fnmatch
 import json
 import subprocess
-from collections.abc import Hashable, Iterable
+from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 import yaml
+from raes_contracts.digests import sha256_hasher
 from raes_contracts.errors import InvalidInputError, OperationalError
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+from tools import REPO_ROOT
 
 # The safe constructor raises these, not a YAMLError, for a scalar that it cannot build, such as an
 # impossible date, an integer beyond the interpreter digit limit, an unknown !!bool value or an
@@ -130,6 +131,36 @@ def load_bounded_json_object(
     return parse_bounded_json_object(text, rel_path)
 
 
+def bounded_integer_parser(error: Callable[[], Exception]) -> Callable[[str], int]:
+    """Return a ``json.loads`` ``parse_int`` hook that raises ``error()`` beyond the interpreter digit limit."""
+
+    def parse(literal: str) -> int:
+        # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
+        try:
+            return int(literal)
+        except ValueError as exc:
+            raise error() from exc
+
+    return parse
+
+
+def decode_bounded_json(text: str, label: str) -> object:
+    """Decode JSON text whose integers and nesting stay within the interpreter limits.
+
+    Raise ``InvalidInputError`` for an integer beyond the interpreter digit limit
+    or nesting beyond the decoder depth; ``label`` names the source in the message.
+    ``json.JSONDecodeError`` reports text that is not JSON. Duplicate keys keep
+    the ``json`` module behavior.
+    """
+
+    parse_int = bounded_integer_parser(lambda: InvalidInputError(f"{label} contains an integer beyond the digit limit"))
+    try:
+        return json.loads(text, parse_int=parse_int)
+    except RecursionError as exc:
+        # Without a depth limit, the recursive decoder stops at the interpreter recursion limit.
+        raise InvalidInputError(f"{label} nests beyond the JSON decoder depth") from exc
+
+
 def parse_bounded_json_object(text: str, rel_path: str) -> dict[str, object]:
     """Parse one JSON object with duplicate-key and integer-digit checks.
 
@@ -146,13 +177,9 @@ def parse_bounded_json_object(text: str, rel_path: str) -> dict[str, object]:
             result[key] = value
         return result
 
-    def bounded_integer(literal: str) -> int:
-        # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-        try:
-            return int(literal)
-        except ValueError as exc:
-            raise InvalidInputError(f"{rel_path!r} contains an integer beyond the digit limit") from exc
-
+    bounded_integer = bounded_integer_parser(
+        lambda: InvalidInputError(f"{rel_path!r} contains an integer beyond the digit limit")
+    )
     try:
         payload = json.loads(text, object_pairs_hook=object_without_duplicates, parse_int=bounded_integer)
     except json.JSONDecodeError as exc:
@@ -165,6 +192,25 @@ def parse_bounded_json_object(text: str, rel_path: str) -> dict[str, object]:
     if not isinstance(payload, dict):
         raise InvalidInputError(f"{rel_path!r} must contain a JSON object")
     return payload
+
+
+def read_text_or_none(path: Path) -> str | None:
+    """Return the UTF-8 text of ``path``, or None when it cannot be read or decoded."""
+
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def sha256_file(path: Path) -> str:
+    """Return the lowercase hexadecimal SHA-256 of a file that the caller already admitted, read in bounded chunks."""
+
+    digest = sha256_hasher()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def run_git(args: list[str], repo_root: Path = REPO_ROOT) -> str:
