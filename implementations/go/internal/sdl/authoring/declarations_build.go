@@ -83,7 +83,7 @@ func (d *declarationIndex) entities(entities map[string]any, prefix string, toke
 	for _, name := range d.keys(entities, tokens...) {
 		qualified, item := prefix+name, object(entities[name])
 		path := appendPath(tokens, name)
-		d.add(entitiesField+"."+qualified, qualified, declaration{target: true, authority: true, action: true, kind: entitiesField, value: item, tokens: path, collisionKind: "entity"})
+		d.add(entitiesField+"."+qualified, qualified, declaration{target: true, authority: true, action: true, kind: entitiesField, value: item, tokens: path, collisionKind: termEntity})
 		d.entities(object(item[entitiesField]), qualified+".", appendPath(path, entitiesField))
 	}
 }

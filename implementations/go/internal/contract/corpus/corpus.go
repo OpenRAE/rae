@@ -19,6 +19,10 @@ var pieces embed.FS
 // Open returns the packaged corpus. Corrupt or missing resources are errors.
 func Open() (fs.FS, error) { return openPieces(pieces) }
 
+// Unpack opens another archive in the packaged piece format: hex-encoded
+// pieces under data/. Other embedded resource owners share this decoder.
+func Unpack(source fs.FS) (fs.FS, error) { return openPieces(source) }
+
 func openPieces(source fs.FS) (fs.FS, error) {
 	entries, err := fs.ReadDir(source, "data")
 	if err != nil || len(entries) > 64 {

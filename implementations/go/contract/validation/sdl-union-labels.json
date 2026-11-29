@@ -1,4 +1,8 @@
 {
+  "#/$defs/Content/properties/service_materialization": [
+    "tagged-union[ServiceMaterialization,ServiceSearchIndexSchemaMaterialization]",
+    "function-after[_validate_child_ids(), function-after[_validate_child_ids(), DomainProfileBindingModel]]"
+  ],
   "#/$defs/ParticipantBehaviorSpecification/properties/autonomous_execution": [
     "ParticipantAutonomousExecutionPolicyV1",
     "function-after[_validate_candidate_graph(), ParticipantAutonomousExecutionPolicyV2]",

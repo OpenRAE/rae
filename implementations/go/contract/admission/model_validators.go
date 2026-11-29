@@ -55,18 +55,23 @@ func definitionRules() map[string]func(any) error {
 		"ParticipantControlContextAssetModel": func(v any) error {
 			return controlContextLocal(termParticipantControlContextAssetV1, v)
 		},
-		"AugmentationScopePolicy":                augmentationScopeModel,
-		"IdentityDomain":                         sdlIdentityDomain,
-		"ArtifactConstraint":                     sdlUniqueLists("allowed_values"),
-		"ArtifactMechanismProfile":               sdlArtifactProfile,
-		"ParticipantBehaviorSpecification":       behaviorSpecificationModel,
-		"ImageConfig":                            imageConfigShape,
-		"ContainerImageBuildProvenance":          imageBuildShape,
-		"ImageBuildArg":                          imageEnvironmentName,
-		"ImageEnvironmentDefault":                imageEnvironmentName,
-		"ImageSourceInput":                       imageSourceInput,
-		"ImageCopiedSource":                      imageCopiedSource,
-		"ParticipantControlContextReference":     func(v any) error { work := 0; return require(materializationConcrete(at(v, "asset_ref"), &work)) },
+		"AugmentationScopePolicy":          augmentationScopeModel,
+		"IdentityDomain":                   sdlIdentityDomain,
+		"ArtifactConstraint":               sdlUniqueLists("allowed_values"),
+		"ArtifactMechanismProfile":         sdlArtifactProfile,
+		"ParticipantBehaviorSpecification": behaviorSpecificationModel,
+		"ImageConfig":                      imageConfigShape,
+		"ContainerImageBuildProvenance":    imageBuildShape,
+		"ImageBuildArg":                    imageEnvironmentName,
+		"ImageEnvironmentDefault":          imageEnvironmentName,
+		"ImageSourceInput":                 imageSourceInput,
+		"ImageCopiedSource":                imageCopiedSource,
+		"ParticipantControlContextReference": func(v any) error {
+			if work := 0; materializationConcrete(at(v, "asset_ref"), &work) {
+				return nil
+			}
+			return memberInvalid("asset_ref")
+		},
 		"TimeDomain":                             sdlTimeDomain,
 		"TimeDomainMapping":                      sdlTimeMapping,
 		"TimeProgressionPolicy":                  sdlTimeProgression,

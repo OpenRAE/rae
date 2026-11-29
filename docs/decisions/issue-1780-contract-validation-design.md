@@ -377,13 +377,13 @@ The owning design commits to the expanded content, not the list of filenames.
 This changes storage, with no omitted types or weaker architecture comparison.
 Targeted tests cover changed declarations, path refusals and read budgets.
 
-<!-- go-api implementations/go/internal/contract/corpus a354155ee7280ffe18807e1e647515621c7625ac683a5090e01864afc94ac274 -->
+<!-- go-api implementations/go/internal/contract/corpus b98903f9325e59185af08c364c449c378e40a8c6ad6a5acb993ae2686b425433 -->
 
 <!-- go-api implementations/go/contract/binding 2d8a35b64dd1fc296047088b4347ee3ff22ef4368240766245e2aa3930a0875a -->
 
-<!-- go-api implementations/go/contract/validation 89639104e1afefd8bd19513f686e02f916fe771e1fb1914f72db1b0ced3ae875 -->
+<!-- go-api implementations/go/contract/validation a2417749b05f60969d3e1808e5bc6a32a41c1fa977164c59349ba91231ab055e -->
 
-<!-- go-api implementations/tooling/go/contractgen 87666ceb97f022789f40a56348e27f85ee3d5d861f37920162f2ad7e027ebabe -->
+<!-- go-api implementations/tooling/go/contractgen a124096793b5528da05d79e58acc932f5205108421c08ce9e16e8e45c432f2d6 -->
 
 <!-- go-api implementations/tooling/go/cmd/contractgen dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
 

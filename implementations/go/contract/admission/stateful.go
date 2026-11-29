@@ -4,6 +4,7 @@ import (
 	"math"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -58,13 +59,11 @@ func generatedArtifacts(i validation.Invocation) error {
 }
 func generatedArtifact(v any) error {
 	outputs, consumers := array(at(v, "outputs")), array(at(v, "consumers"))
+	if err := generatedMembers(outputs, consumers); err != nil {
+		return err
+	}
 	if len(rowSet(outputs, termName)) != len(outputs) || len(rowSet(outputs, "path")) != len(outputs) || len(rowTupleSet(consumers, termNode, "mount_destination")) != len(consumers) || !fieldsUnique(v, termOrderingDependencies, termRefreshDependencies) {
 		return invalid()
-	}
-	for _, output := range outputs {
-		if !containedPath(stringAt(output, "path"), false) {
-			return invalid()
-		}
 	}
 	selected, err := generatedSelections(v)
 	if err != nil {
@@ -73,6 +72,30 @@ func generatedArtifact(v any) error {
 	if err := sshSelectedOutputs(v, selected); err != nil {
 		return err
 	}
+	return generatedRandomValue(v, outputs)
+}
+
+// generatedMembers checks each output and consumer as the reference does,
+// before the artifact.
+func generatedMembers(outputs, consumers []any) error {
+	for i, output := range outputs {
+		if !containedPath(stringAt(output, "path"), false) {
+			return memberInvalid("outputs", strconv.Itoa(i), "path")
+		}
+	}
+	for i, consumer := range consumers {
+		if !containedPath(stringAt(consumer, "mount_destination"), true) {
+			return memberInvalid("consumers", strconv.Itoa(i), "mount_destination")
+		}
+		if !fieldsUnique(consumer, "selected_outputs") {
+			return memberInvalid("consumers", strconv.Itoa(i))
+		}
+	}
+	return nil
+}
+
+// generatedRandomValue checks the random value recipe of a random generator.
+func generatedRandomValue(v any, outputs []any) error {
 	if stringAt(v, "generator") != "random_value" {
 		return require(at(v, "random_value") == nil && at(v, "regeneration_scope") == nil)
 	}
@@ -88,7 +111,7 @@ func generatedArtifact(v any) error {
 func generatedSelections(v any) (map[string]bool, error) {
 	selected := map[string]bool{}
 	for _, consumer := range array(at(v, "consumers")) {
-		if !containedPath(stringAt(consumer, "mount_destination"), true) || stringAt(consumer, "access_mode") != "read_only" || !fieldsUnique(consumer, "selected_outputs") {
+		if stringAt(consumer, "access_mode") != "read_only" {
 			return nil, invalid()
 		}
 		if (object(at(v, "generator")) != nil || stringAt(v, "generator") == "ssh_key_bundle") && len(array(at(consumer, "selected_outputs"))) == 0 {
@@ -178,14 +201,16 @@ func randomAlphabetSize(alphabet string) (int, error) {
 
 func persistentVolume(v any) error {
 	consumers := array(at(v, "consumers"))
+	for i, consumer := range consumers {
+		if !containedPath(stringAt(consumer, "mount_destination"), true) {
+			return memberInvalid("consumers", strconv.Itoa(i), "mount_destination")
+		}
+	}
 	if len(rowTupleSet(consumers, termNode, "mount_destination")) != len(consumers) || !fieldsUnique(v, termOrderingDependencies, termRefreshDependencies) {
 		return invalid()
 	}
 	writers := map[string]bool{}
 	for _, consumer := range consumers {
-		if !containedPath(stringAt(consumer, "mount_destination"), true) {
-			return invalid()
-		}
 		if stringAt(consumer, "access_mode") == "read_write" {
 			writers[stringAt(consumer, termNode)] = true
 		}

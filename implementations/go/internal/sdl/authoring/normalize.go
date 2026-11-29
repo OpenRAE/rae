@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 	"github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer"
 	"github.com/OpenRAE/rae/implementations/go/internal/sdl/source"
 )
@@ -81,6 +82,10 @@ func (w *normalizer) intersectionModel(schema map[string]any) (map[string]any, s
 }
 func (w *normalizer) walk(schema map[string]any, pointer string, value any, path []string, policy scalarPolicy, view source.View) (result any, failure error) {
 	discriminator := modelDiscriminator(schema, value)
+	if w.parser.unionLabels[pointer] != nil {
+		// A labeled union locates each member under its label, not under a nested tag.
+		discriminator = ""
+	}
 	defer func() {
 		if failure == nil {
 			result, failure = w.shareScalar(result)
@@ -112,7 +117,7 @@ func (w *normalizer) walk(schema map[string]any, pointer string, value any, path
 
 // scalarShape applies the string type and constant keywords before any branch selection.
 func scalarShape(schema map[string]any, value any) error {
-	if _, text := value.(string); schema["type"] == stringType && !text {
+	if _, text := value.(string); schema[termType] == stringType && !text {
 		return invalid()
 	}
 	if expected, constant := schema["const"]; constant && expected != value {
@@ -166,7 +171,12 @@ func (w *normalizer) walkValue(schema map[string]any, pointer string, value any,
 	}
 }
 func (w *normalizer) sequence(schema map[string]any, pointer string, items []any, path []string, policy scalarPolicy, view source.View) (any, error) {
+	if minimum, ok := schema["minItems"].(float64); ok && float64(len(items)) < minimum {
+		// The reference checks the list length with the list field.
+		return nil, invalid()
+	}
 	result := make([]any, len(items))
+	var failures []error
 	for i, item := range items {
 		child := object(schema["items"])
 		if positional := array(schema["prefixItems"]); i < len(positional) {
@@ -174,9 +184,14 @@ func (w *normalizer) sequence(schema map[string]any, pointer string, items []any
 		}
 		value, err := w.walk(child, pointer+"/items", item, appendPath(path, strconv.Itoa(i)), childPolicy(policy.Items), view.Child(strconv.Itoa(i)))
 		if err != nil {
-			return nil, err
+			// The reference reports every refused item, in item order.
+			failures = append(failures, err)
+			continue
 		}
 		result[i] = value
+	}
+	if len(failures) > 0 {
+		return nil, &modelError{causes: failures, cause: invalid()}
 	}
 	return result, nil
 }
@@ -215,23 +230,23 @@ func schemaMatches(schema map[string]any, value any) bool {
 	case map[string]any:
 		return objectMatches(schema, v)
 	case []any:
-		return schema["type"] == "array"
+		return schema[termType] == "array"
 	case string:
-		return schema["type"] == stringType || schema["enum"] != nil
+		return schema[termType] == stringType || schema["enum"] != nil
 	case bool:
-		return schema["type"] == booleanType
+		return schema[termType] == booleanType
 	case float64:
-		return schema["type"] == numberType || schema["type"] == integerType
+		return schema[termType] == numberType || schema[termType] == integerType
 	case json.Number:
-		return schema["type"] == numberType || schema["type"] == integerType
+		return schema[termType] == numberType || schema[termType] == integerType
 	case nil:
-		return schema["type"] == nullType
+		return schema[termType] == nullType
 	default:
 		return len(schema) == 0
 	}
 }
 func objectMatches(schema, value map[string]any) bool {
-	if text(schema["type"]) != termObject && schema["properties"] == nil {
+	if text(schema[termType]) != termObject && schema["properties"] == nil {
 		return false
 	}
 	for _, required := range array(schema["required"]) {
@@ -257,6 +272,9 @@ func (w *normalizer) mapping(schema map[string]any, pointer string, value map[st
 		delete(value, "schema_digest")
 	}
 	presentation := w.parser.layoutFor(w.id, pointer)
+	if err := w.beforeModel(schema, pointer, value, path, mappingPresentation{layout: presentation, inherited: policy}, view); err != nil {
+		return nil, err
+	}
 	keys, missing := missingRequired(schema, pointer, value, w.keys(value, path, view))
 	result := make(ordered, 0, len(value))
 	failures := []error{}
@@ -282,9 +300,38 @@ func (w *normalizer) mapping(schema map[string]any, pointer string, value map[st
 		return nil, err
 	}
 	if err := w.modelCheck(pointer, object(result)); err != nil {
-		return nil, err
+		return nil, modelCheckError(err, path)
 	}
 	return result, nil
+}
+
+// beforeModel applies the reference checks that run before any field of a
+// model: removed fields, then the fields that the model parses itself. Both
+// refusals name the model.
+func (w *normalizer) beforeModel(schema map[string]any, pointer string, value map[string]any, path []string, presentation mappingPresentation, view source.View) error {
+	if err := legacyFieldRefusal(presentation.layout.ModelType, value, path); err != nil {
+		return err
+	}
+	if presentation.layout.ModelType == "ExecutionPolicy" && !strictRetryAttempts(value) {
+		// The reference checks the raw retry attempts before it converts them.
+		return locatedModelError(invalid(), appendPath(path, "retry"))
+	}
+	for _, name := range modelParsedFields[presentation.layout.ModelType] {
+		if raw, present := value[name]; present {
+			if _, err := w.mappingField(schema, pointer, name, raw, path, presentation, view); err != nil {
+				return locatedModelError(invalid(), path)
+			}
+		}
+	}
+	return nil
+}
+
+// modelCheckError locates a model check refusal; a field refusal names its field.
+func modelCheckError(err error, path []string) error {
+	if member, ok := errors.AsType[*memberError](err); ok {
+		return locatedModelError(member, appendPath(path, member.field))
+	}
+	return err
 }
 
 // missingRequired appends each absent required field to the presented keys.
@@ -478,6 +525,8 @@ type modelError struct {
 	cause                            error
 	causes                           []error
 	discriminator, discriminatorPath string
+	// code is the typed diagnostic code of a located refusal. Empty means sdl.model.invalid.
+	code string
 }
 
 func (e *modelError) Error() string { return "sdl model rejected" }
@@ -487,12 +536,13 @@ func (e *modelError) SourceDiagnostics() []source.Diagnostic {
 	result := []source.Diagnostic{}
 	for _, err := range e.causes {
 		result = append(result, source.Diagnostics(err)...)
-		if len(result) >= 20 {
-			return result[:20]
-		}
 	}
 	if len(result) == 0 {
-		result = append(result, source.Diagnostic{Code: "sdl.model.invalid", Pointer: e.path, Severity: termError})
+		code := e.code
+		if code == "" {
+			code = "sdl.model.invalid"
+		}
+		result = append(result, source.Diagnostic{Code: code, Pointer: e.path, Severity: termError})
 	}
 	if e.discriminator != "" {
 		for i := range result {
@@ -506,6 +556,9 @@ func (e *modelError) SourceDiagnostics() []source.Diagnostic {
 }
 
 func modelDiscriminator(schema map[string]any, value any) string {
+	if tag, selected := mixedControlForm(schema, value); selected {
+		return tag
+	}
 	selector := object(schema["discriminator"])
 	property := text(selector["propertyName"])
 	if tag, ok := object(value)[property].(string); ok && object(selector["mapping"])[tag] != nil {
@@ -517,4 +570,110 @@ func modelDiscriminator(schema map[string]any, value any) string {
 		}
 	}
 	return ""
+}
+
+// constructionError locates a contract construction refusal at the input
+// instances that the contract check names.
+func constructionError(err error, view source.View) error {
+	pointers := authoredUndeclaredOrder(validation.InstancePointers(err), validation.UndeclaredPointers(err), view)
+	if len(pointers) == 0 {
+		return &modelError{cause: err}
+	}
+	identifiers := validation.IdentifierPointers(err)
+	causes := make([]error, len(pointers))
+	for i, pointer := range pointers {
+		cause := &modelError{path: pointer, cause: err}
+		if slices.Contains(identifiers, pointer) {
+			cause.code = identifierInvalidCode
+		}
+		causes[i] = cause
+	}
+	return &modelError{cause: err, causes: causes}
+}
+
+// authoredUndeclaredOrder orders each run of undeclared fields with one
+// parent by authored key order, as the reference reports them. Other
+// refusals keep their positions.
+func authoredUndeclaredOrder(pointers, undeclared []string, view source.View) []string {
+	parent := func(pointer string) string { return pointer[:max(strings.LastIndex(pointer, "/"), 0)] }
+	for start := 0; start < len(pointers); {
+		end := start + 1
+		for end < len(pointers) && parent(pointers[end]) == parent(pointers[start]) {
+			end++
+		}
+		var slots []int
+		for i := start; i < end; i++ {
+			if slices.Contains(undeclared, pointers[i]) {
+				slots = append(slots, i)
+			}
+		}
+		order := authoredKeys(view, parent(pointers[start]))
+		fields := make([]string, len(slots))
+		for i, slot := range slots {
+			fields[i] = pointers[slot]
+		}
+		slices.SortStableFunc(fields, func(a, b string) int {
+			return rank(order, a) - rank(order, b)
+		})
+		for i, slot := range slots {
+			pointers[slot] = fields[i]
+		}
+		start = end
+	}
+	return pointers
+}
+
+// authoredKeys returns the authored keys at a refusal pointer. Union labels
+// and tags have no source node, so the walk skips them.
+func authoredKeys(view source.View, pointer string) []string {
+	for _, token := range jsonpointer.Tokens(pointer) {
+		if child := view.Child(token); child.Kind() != "" {
+			view = child
+		}
+	}
+	return view.Keys()
+}
+
+// rank returns the authored position of the last token of a pointer.
+func rank(order []string, pointer string) int {
+	tokens := jsonpointer.Tokens(pointer)
+	if len(tokens) > 0 {
+		if index := slices.Index(order, tokens[len(tokens)-1]); index >= 0 {
+			return index
+		}
+	}
+	return len(order)
+}
+
+// mixedControlForm returns the tag that the reference mixed-control selector
+// chooses: the legacy form when semantics is absent, else the pinned
+// semantics. It reports false for any other union.
+func mixedControlForm(schema map[string]any, value any) (string, bool) {
+	members := array(schema["oneOf"])
+	if len(members) != 2 || text(object(members[0])["$ref"]) != "#/$defs/MixedControlParticipantOperation" || text(object(members[1])["$ref"]) != "#/$defs/MixedControlPolicy" {
+		return "", false
+	}
+	semantics, present := object(value)["semantics"]
+	if !present {
+		return "fixed-coordinate-v1", true
+	}
+	if semantics == "mixed-control-policy-occurrence/rev1" {
+		return "mixed-control-policy-occurrence/rev1", true
+	}
+	return "", false
+}
+
+// strictRetryAttempts reports an absent retry policy, or a retry policy whose
+// attempts are a strict integer from 1 to 2^53-1.
+func strictRetryAttempts(policy map[string]any) bool {
+	raw, present := policy["retry"]
+	if !present {
+		return true
+	}
+	attempts, ok := object(raw)["max_attempts"].(json.Number)
+	if !ok {
+		return false
+	}
+	count, err := strconv.ParseInt(string(attempts), 10, 64)
+	return err == nil && count >= 1 && count <= 9007199254740991
 }

@@ -3,6 +3,8 @@ package admission
 import (
 	_ "embed" // Required by go:embed for the packaged compatibility records.
 	"encoding/json"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
@@ -59,11 +61,15 @@ func sdlFieldWrapper(operation string) (string, string, bool) {
 func withSDLFieldRules(rules map[string]func(any) error, models map[string]map[string]string) map[string]func(any) error {
 	for name, fields := range models {
 		prior := rules[name]
+		names := slices.Sorted(maps.Keys(fields))
 		rules[name] = func(v any) error {
-			for field, operation := range fields {
+			// A fixed field order keeps the reported member deterministic.
+			for _, field := range names {
+				operation := fields[field]
 				value, present := object(v)[field]
 				if present && !sdlFieldValue(value, operation) {
-					return invalid()
+					// A reference field type refuses the field itself.
+					return memberInvalid(field)
 				}
 			}
 			if prior != nil {

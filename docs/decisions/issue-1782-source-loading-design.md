@@ -147,7 +147,7 @@ No full formatter-command or issue-completion claim is made by this source compo
 
 ## API commitments
 
-<!-- go-api implementations/go/internal/sdl/source a2a5ad5613ae85f6def674c8cba57a9cf95af77ab4cac72145dceb290d80b340 -->
+<!-- go-api implementations/go/internal/sdl/source 1c77315d2acd078a75acadd8055ad6d4d4400d920ca03e41758d30b42343fcd5 -->
 
 ## Expanded formatter prerequisite design
 

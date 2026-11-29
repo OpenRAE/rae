@@ -6,20 +6,35 @@
   },
   "name": "contracts/fixtures/sdl/runtime-package-repository-v1/invalid/unpinned-key.yaml",
   "result": {
-    "content": [
-      {
-        "text": {
+    "decision": "maintainer-1786-2026-11-29",
+    "go": {
+      "content": [
+        {
+          "text": null,
+          "type": "text"
+        }
+      ],
+      "is_error": false,
+      "structured_content": {
+        "result": null
+      }
+    },
+    "reference": {
+      "content": [
+        {
+          "text": {
+            "PARSE ERROR": null,
+            "SDL model validation failed at /nodes/manager/runtime/packages/0/repository/apt/signing_key/digest": "Field required"
+          },
+          "type": "text"
+        }
+      ],
+      "is_error": false,
+      "structured_content": {
+        "result": {
           "PARSE ERROR": null,
           "SDL model validation failed at /nodes/manager/runtime/packages/0/repository/apt/signing_key/digest": "Field required"
-        },
-        "type": "text"
-      }
-    ],
-    "is_error": false,
-    "structured_content": {
-      "result": {
-        "PARSE ERROR": null,
-        "SDL model validation failed at /nodes/manager/runtime/packages/0/repository/apt/signing_key/digest": "Field required"
+        }
       }
     }
   },

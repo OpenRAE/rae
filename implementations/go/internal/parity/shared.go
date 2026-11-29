@@ -66,7 +66,7 @@ func shared(_ context.Context, c Case) (json.RawMessage, error) {
 	case termDigest:
 		result = map[string]any{validField: digest.Valid(request.Text)}
 	case "log":
-		result = map[string]any{"text": logrecord.Escape(request.Text)}
+		result = map[string]any{termText: logrecord.Escape(request.Text)}
 	case "fault":
 		result = sharedFault()
 	case "clock":
@@ -107,7 +107,7 @@ func sharedTimestamp(request sharedRequest) map[string]any {
 		}
 		return map[string]any{"ok": false, codeField: code}
 	}
-	return map[string]any{"ok": true, "text": parsed.String()}
+	return map[string]any{"ok": true, termText: parsed.String()}
 }
 
 func sharedVersion(request sharedRequest) (map[string]any, error) {

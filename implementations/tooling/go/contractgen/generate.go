@@ -246,20 +246,25 @@ func Check(output fs.FS, want map[string][]byte) error {
 			return fmt.Errorf("generated file differs: %s", name)
 		}
 	}
-	if err := checkExtra(output, bindingRoot, want); err != nil {
-		return err
+	for _, root := range []string{bindingRoot, corpusRoot, resourceRoot} {
+		if err := checkExtra(output, root, want); err != nil {
+			return err
+		}
 	}
-	return checkExtra(output, corpusRoot, want)
+	return nil
 }
 
 // checkExtra refuses a generated file below root that want does not contain.
 // Every file below the corpus root is generated.
 func checkExtra(output fs.FS, root string, want map[string][]byte) error {
 	return fs.WalkDir(output, strings.TrimSuffix(root, "/"), func(name string, d fs.DirEntry, err error) error {
+		if errors.Is(err, fs.ErrNotExist) && name == strings.TrimSuffix(root, "/") {
+			return fs.SkipAll
+		}
 		if err != nil {
 			return err
 		}
-		generated := !d.IsDir() && (strings.HasSuffix(name, "_generated.go") || root == corpusRoot)
+		generated := !d.IsDir() && (strings.HasSuffix(name, "_generated.go") || root == corpusRoot || root == resourceRoot)
 		if generated && want[name] == nil {
 			return fmt.Errorf("extra generated file: %s", name)
 		}

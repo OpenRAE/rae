@@ -135,7 +135,7 @@ func participantDecisionIssue(payload map[string]any, author *participantMigrati
 	}
 	required := map[string]bool{}
 	for name, raw := range object(payload[objectivesSection]) {
-		if _, legacy := object(raw)["entity"]; legacy {
+		if _, legacy := object(raw)[termEntity]; legacy {
 			required[jsonpointer.FromTokens([]string{objectivesSection, name})] = true
 		}
 	}
@@ -196,7 +196,7 @@ func detachParticipantDeclarations(mapping map[string]any) map[string]any {
 	return detached
 }
 func adoptAgentRelation(value map[string]any) string {
-	if _, legacy := value["entity"]; !legacy {
+	if _, legacy := value[termEntity]; !legacy {
 		return ""
 	}
 	if _, present := value["affiliations"]; present {
@@ -205,17 +205,17 @@ func adoptAgentRelation(value map[string]any) string {
 	if _, present := value["role"]; present {
 		return termConflictingFields
 	}
-	entity, ok := value["entity"].(string)
+	entity, ok := value[termEntity].(string)
 	if !ok || entity == "" {
 		return termSourceInvalid
 	}
-	delete(value, "entity")
+	delete(value, termEntity)
 	value["affiliations"] = []any{entity}
 	return ""
 }
 func adoptObjectiveRelation(value map[string]any, pointer string, author *participantMigrationContext) string {
 	_, oldAgent := value["agent"]
-	_, oldEntity := value["entity"]
+	_, oldEntity := value[termEntity]
 	if !oldAgent && !oldEntity {
 		return ""
 	}
@@ -228,7 +228,7 @@ func adoptObjectiveRelation(value map[string]any, pointer string, author *partic
 	if oldAgent && oldEntity {
 		return termConflictingFields
 	}
-	field, target := "entity", termOwner
+	field, target := termEntity, termOwner
 	if oldAgent {
 		field, target = "agent", "assigned_participant"
 	}

@@ -8,6 +8,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"maps"
 	"path"
@@ -62,6 +63,7 @@ type Parser struct {
 	schemas           map[string]map[string]any
 	layouts           map[string]map[string]layout
 	unionLabels       map[string][]string
+	editor            editorTables
 }
 
 type layout struct {
@@ -117,7 +119,11 @@ func loadPackagedAuthority() (*Parser, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Parser{models: models, authority: authority, schemas: map[string]map[string]any{}, unionLabels: unionLabels}
+	editor, err := loadEditorTables()
+	if err != nil {
+		return nil, err
+	}
+	p := &Parser{models: models, authority: authority, schemas: map[string]map[string]any{}, unionLabels: unionLabels, editor: editor}
 	p.evidenceContracts, err = manifestEvidenceContracts(packaged)
 	if err != nil {
 		return nil, err
@@ -240,6 +246,10 @@ func (p *Parser) FormatContext(ctx context.Context, request Request) (Result, er
 		return Result{}, err
 	}
 	d, err := p.decode(request.Source, request.Name, termAccept)
+	if _, model := errors.AsType[*modelError](err); model {
+		// The reference reports a contract mismatch of format input without a location.
+		return Result{}, invalid()
+	}
 	if err != nil {
 		return Result{}, err
 	}
@@ -292,6 +302,9 @@ func (p *Parser) decodeDocument(raw []byte, name, policy string, imported bool) 
 		return nil, invalid()
 	}
 	value := object(parsed.NormalizedValue())
+	if variableKey(value, false) {
+		return nil, invalid()
+	}
 	hints := map[string][]string{}
 	if err = shorthands(value, hints); err != nil {
 		return nil, err
@@ -301,24 +314,28 @@ func (p *Parser) decodeDocument(raw []byte, name, policy string, imported bool) 
 		return nil, err
 	}
 
+	if err = admitRootShape(value, name, imported); err != nil {
+		return nil, err
+	}
 	id := authoringContract
 	if _, present := value["materialization_provenance"]; present {
 		id = materializedContract
 	}
 	if id == authoringContract {
 		if err = authoredReferences(value, nil); err != nil {
-			return nil, err
+			return nil, locateModelFindings(err, parsed)
 		}
 	}
 	if containsVariable(value[controlAssetsSection]) {
-		return nil, invalid()
+		// Control context assets are concrete; the reference refuses the section.
+		return nil, locateModelFindings(&modelError{path: "/" + controlAssetsSection, cause: invalid()}, parsed)
 	}
 	if err = p.precheckComposition(value, imported); err != nil {
 		return nil, err
 	}
 	encoded, modelData, err := p.construct(value, id, hints, parsed)
 	if err != nil {
-		return nil, err
+		return nil, locateModelFindings(err, parsed)
 	}
 	warnings := append(parsed.Diagnostics(), migrated...)
 	return &Document{compositionValue: value, contract: id, data: encoded, modelData: modelData, source: parsed, sourceName: name, warnings: warnings}, nil
@@ -355,7 +372,7 @@ func (p *Parser) constructValue(value map[string]any, id string, hints map[strin
 	}
 	err = p.models.CheckSDLConstruction(id, "#", encoded, modelLimits(encoded))
 	if err != nil {
-		return nil, nil, &modelError{path: "", cause: err}
+		return nil, nil, constructionError(err, parsed.View())
 	}
 	return normalized, encoded, nil
 }

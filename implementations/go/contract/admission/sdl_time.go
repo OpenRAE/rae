@@ -11,8 +11,15 @@ func nonblankSDLFields(v any, fields ...string) bool {
 	return true
 }
 func sdlTimeDomain(v any) error {
+	// The reference checks the exact ratio type and the description before the domain.
+	if !reducedRatio(at(v, "tick_period_seconds")) {
+		return memberInvalid("tick_period_seconds")
+	}
+	if !nonblankSDLFields(v, termDescription) {
+		return memberInvalid(termDescription)
+	}
 	kind, epoch := stringAt(v, termKind), stringAt(v, "epoch")
-	return require(nonblankSDLFields(v, termDescription) && reducedRatio(at(v, "tick_period_seconds")) && (kind != termWallClock || epoch == epochUnix) && (kind != termMonotonic || epoch != epochUnix))
+	return require((kind != termWallClock || epoch == epochUnix) && (kind != termMonotonic || epoch != epochUnix))
 }
 func sdlTimeMapping(v any) error {
 	if !nonblankSDLFields(v, "source_domain_ref", "target_domain_ref", termDescription) || stringAt(v, "source_domain_ref") == stringAt(v, "target_domain_ref") {

@@ -122,7 +122,7 @@ func referenceNullable(node map[string]any) (map[string]any, bool) {
 		if !ok {
 			return nil, false
 		}
-		if candidate[keywordType] == "null" {
+		if candidate[keywordType] == jsonNull {
 			nulls++
 		} else {
 			selected = candidate

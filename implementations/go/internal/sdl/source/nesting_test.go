@@ -28,18 +28,12 @@ func TestBlockDepthCountsActiveAncestors(t *testing.T) {
 	}
 }
 
-func TestLiteralMappingKeysRejectVariableTokens(t *testing.T) {
-	for _, key := range []string{"${name}", "prefix-${name}", "${demo.__private.name}"} {
-		raw := []byte("labels: {'" + key + "': text}\n")
-		_, err := Decode(raw, DefaultOptions())
-		findings := Diagnostics(err)
-		if len(findings) != 1 || findings[0].Code != identifierInvalidCode {
-			t.Fatalf("variable mapping key findings = %+v", findings)
-		}
-	}
-	for _, raw := range []string{"labels: {'${UPPER}': text}\n", "profile_value: {'${name}': text}\n"} {
+// The reference refuses a variable placeholder in a literal key after key
+// analysis, without a source finding, so the source owner admits it.
+func TestLiteralMappingKeysKeepVariableTokens(t *testing.T) {
+	for _, raw := range []string{"labels: {'${name}': text}\n", "labels: {'prefix-${name}': text}\n", "labels: {'${UPPER}': text}\n", "profile_value: {'${name}': text}\n"} {
 		if _, err := Decode([]byte(raw), DefaultOptions()); err != nil {
-			t.Fatalf("literal or opaque-data key refused: %v", err)
+			t.Fatalf("Decode(%q) error = %v", raw, err)
 		}
 	}
 }

@@ -9,6 +9,7 @@ import (
 )
 
 func shorthands(value map[string]any, hints map[string][]string) error {
+	expandSources(value, false, false)
 	infrastructure := object(value[infrastructureField])
 	for key, item := range infrastructure {
 		if _, ok := item.(json.Number); ok || variable(item) {
@@ -63,30 +64,51 @@ func migrateVM(value map[string]any, document *source.Document, policy, name str
 		}
 	}
 	nodes := object(value[nodesSection])
-	var warnings []source.Diagnostic
-	for _, key := range document.View().Child(nodesSection).Keys() {
-		if !strings.EqualFold(text(object(nodes[key])["type"]), "vm") {
-			continue
-		}
-		if policy != "accept" {
-			return nil, invalid()
-		}
+	legacy := legacyVMNodes(nodes, document)
+	diagnostics := legacyVMFindings(legacy, document, policy, name)
+	if len(legacy) > 0 && policy != termAccept {
+		// Strict source reports every legacy node before any migration.
+		return nil, &sourceLocatedModelError{cause: invalid(), findings: diagnostics}
+	}
+	for _, key := range legacy {
 		realization, err := vmRealization(value)
 		if err != nil {
 			return nil, err
 		}
-		pointer := "/nodes/" + jsonpointer.EscapeToken(key)
-		if err = addVMConstraint(realization, pointer); err != nil {
+		if err = addVMConstraint(realization, "/nodes/"+jsonpointer.EscapeToken(key)); err != nil {
 			return nil, err
 		}
-		object(nodes[key])["type"] = computeType
-		span, ok := document.View().Child(nodesSection).Child(key).Child("type").Range()
+		object(nodes[key])[termType] = computeType
+	}
+	return diagnostics, nil
+}
+
+// legacyVMNodes returns the authored names of the legacy vm nodes, in source order.
+func legacyVMNodes(nodes map[string]any, document *source.Document) []string {
+	var legacy []string
+	for _, key := range document.View().Child(nodesSection).Keys() {
+		if strings.EqualFold(text(object(nodes[key])[termType]), "vm") {
+			legacy = append(legacy, key)
+		}
+	}
+	return legacy
+}
+
+// legacyVMFindings locates each legacy vm type. Accepted migration reports warnings.
+func legacyVMFindings(legacy []string, document *source.Document, policy, name string) []source.Diagnostic {
+	severity := "warning"
+	if policy != termAccept {
+		severity = termError
+	}
+	diagnostics := make([]source.Diagnostic, 0, len(legacy))
+	for _, key := range legacy {
+		span, ok := document.View().Child(nodesSection).Child(key).Child(termType).Range()
 		if !ok {
 			span = source.Range{Start: source.Position{Line: 1, Column: 1}, End: source.Position{Line: 1, Column: 1}}
 		}
-		warnings = append(warnings, source.Diagnostic{Code: "sdl.legacy_node_type_vm", Pointer: pointer + "/type", Range: span, Severity: "warning", Source: name})
+		diagnostics = append(diagnostics, source.Diagnostic{Code: "sdl.legacy_node_type_vm", Pointer: "/nodes/" + jsonpointer.EscapeToken(key) + "/type", Range: span, Severity: severity, Source: name})
 	}
-	return warnings, nil
+	return diagnostics
 }
 func vmRealization(value map[string]any) (map[string]any, error) {
 	realization := object(value["realization"])
@@ -113,4 +135,39 @@ func addVMConstraint(realization map[string]any, pointer string) error {
 	}
 	realization["constraints"] = append(array(realization["constraints"]), map[string]any{fieldPointerField: pointer, "concern": "compute-substrate", "posture": exactTerm, termDomain: map[string]any{kindField: exactTerm, valueField: "virtual-machine"}, "provenance": "legacy-node-type-vm"})
 	return nil
+}
+
+// sourceReference reports a section whose source fields are plain
+// references, not packages.
+func sourceReference(key string) bool {
+	switch key {
+	case "relationships", "agents", importsField, "runtime":
+		return true
+	default:
+		return false
+	}
+}
+
+// expandSources expands each package source shorthand, "name", to its
+// mapping with any version, outside the sections where source is a reference.
+func expandSources(value any, literal, skip bool) {
+	switch typed := value.(type) {
+	case []any:
+		for _, item := range typed {
+			expandSources(item, literal, skip)
+		}
+	case map[string]any:
+		for key, item := range typed {
+			switch {
+			case literal:
+				expandSources(item, false, skip)
+			case key == sourceField && !skip:
+				if name, ok := item.(string); ok {
+					typed[key] = map[string]any{nameField: name, versionField: "*"}
+				}
+			default:
+				expandSources(item, source.LiteralKeys(key, item), skip || sourceReference(key))
+			}
+		}
+	}
 }

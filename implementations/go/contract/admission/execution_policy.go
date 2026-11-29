@@ -3,6 +3,7 @@ package admission
 import (
 	"math/big"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/base/address"
@@ -52,11 +53,12 @@ func executionPolicy(v any) error {
 		return invalid()
 	}
 	retry := defaultMember(v, termRetry, defaultOperationRetry())
+	// The reference retry model refuses its own members.
 	if err := retryPolicy(retry); err != nil {
-		return err
+		return validation.AtMember(err, termRetry)
 	}
 	if err := operationRetryBounds(retry); err != nil {
-		return err
+		return validation.AtMember(err, termRetry)
 	}
 	attempts, _ := number(at(retry, termMaxAttempts))
 	repeats := attempts.Cmp(big.NewRat(1, 1)) > 0
@@ -126,13 +128,13 @@ func policyDocument(i validation.Invocation) error {
 	v := i.Instance
 	if at(v, termDefault) != nil {
 		if err := executionPolicy(at(v, termDefault)); err != nil {
-			return err
+			return validation.AtMember(err, termDefault)
 		}
 	}
 	identities := []string{}
-	for _, rule := range array(at(v, "scopes")) {
+	for index, rule := range array(at(v, "scopes")) {
 		if err := executionPolicy(at(rule, termPolicy)); err != nil {
-			return err
+			return validation.AtMember(err, "scopes", strconv.Itoa(index), termPolicy)
 		}
 		if !canonicalPointer(stringAt(rule, processLimitScopeField)) {
 			return invalid()

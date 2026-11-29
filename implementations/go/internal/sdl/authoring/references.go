@@ -2,8 +2,11 @@ package authoring
 
 import (
 	"regexp"
+
 	"slices"
 	"strings"
+
+	"github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer"
 )
 
 var variableTokens = regexp.MustCompile(`\$\{((?:(?:[a-z0-9][a-z0-9_-]{0,63}|__private)\.)*[a-z0-9][a-z0-9_-]{0,63})\}`)
@@ -25,27 +28,35 @@ func authoredReferenceFields() []referenceFields {
 }
 func authoredReferences(value, generated any) error {
 	for _, rule := range authoredReferenceFields() {
-		if err := referenceRecords(value, generated, rule.path, rule.fields); err != nil {
+		if err := referenceRecords(value, generated, rule.path, rule.fields, nil); err != nil {
 			return err
 		}
 	}
 	return nil
 }
-func referenceRecords(value, generated any, path, fields []string) error {
+
+// referenceRecords refuses an authored reference to a private member. The
+// refusal names the field; a declaration reference is a portable identifier.
+func referenceRecords(value, generated any, path, fields, at []string) error {
 	current, baseline := object(value), object(generated)
 	if len(path) == 0 {
 		for _, name := range fields {
-			if !privateReferenceAllowed(current[name], baseline[name]) {
-				return invalid()
+			if privateReferenceAllowed(current[name], baseline[name]) {
+				continue
 			}
+			refusal := &modelError{path: jsonpointer.FromTokens(appendPath(at, name)), cause: invalid()}
+			if name == declarationRefField {
+				refusal.code = identifierInvalidCode
+			}
+			return refusal
 		}
 		return nil
 	}
 	if path[0] != "*" {
-		return referenceRecords(current[path[0]], baseline[path[0]], path[1:], fields)
+		return referenceRecords(current[path[0]], baseline[path[0]], path[1:], fields, appendPath(at, path[0]))
 	}
-	for key, child := range current {
-		if err := referenceRecords(child, baseline[key], path[1:], fields); err != nil {
+	for _, key := range sortedKeys(current) {
+		if err := referenceRecords(current[key], baseline[key], path[1:], fields, appendPath(at, key)); err != nil {
 			return err
 		}
 	}

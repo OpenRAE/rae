@@ -31,7 +31,7 @@ func (d *Document) ReferenceBindingsFor(purpose string) (map[string][]string, er
 	if !d.Validated() {
 		return nil, semanticInvalid()
 	}
-	if purpose == "declared" {
+	if purpose == termDeclared {
 		return d.ReferenceBindings()
 	}
 	if purpose == "operating-scope" {
@@ -50,7 +50,7 @@ func (d *Document) ReferenceBindingsFor(purpose string) (map[string][]string, er
 	switch purpose {
 	case "observation-subject":
 		selected = referenceObservation
-	case "targetable":
+	case termTargetable:
 		selected = referenceTarget
 	case "action-target":
 		selected = referenceActionTarget

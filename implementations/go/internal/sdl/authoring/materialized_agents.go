@@ -5,10 +5,10 @@ func operatingScopeIndex(value map[string]any) *declarationIndex {
 	category := declaration{target: true}
 	for name, raw := range object(value[nodesSection]) {
 		node := object(raw)
-		if node["type"] == computeType {
+		if node[termType] == computeType {
 			index.add(nodesPrefix+name, name, category)
 		}
-		if node["type"] == switchType && object(value[infrastructureField])[name] != nil {
+		if node[termType] == switchType && object(value[infrastructureField])[name] != nil {
 			index.add("infrastructure."+name, name, category)
 		}
 		index.namedItems(array(node[servicesField]), nodesPrefix+name+".services.", true, servicesField, "service", []string{nodesSection, name, servicesField})

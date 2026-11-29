@@ -1,7 +1,9 @@
 package validation
 
 import (
+	"errors"
 	"net/url"
+	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
@@ -47,7 +49,33 @@ func (c contract) visitInstance(id string, current visit, root any, check func(S
 		}
 	}
 	if err := check(SchemaInstance{id, "#" + location.Fragment, current.path, discriminator, root, current.value}); err != nil {
-		return failure(fault.InvalidInput, "contract-model-mismatch")
+		pointer := current.path
+		if strings.HasSuffix(location.Fragment, "/propertyNames") {
+			// The reference checks declaration names in its root model.
+			pointer = ""
+		}
+		if member, ok := errors.AsType[*memberError](err); ok {
+			pointer += instancePointer(member.tokens)
+		}
+		return located(failure(fault.InvalidInput, "contract-model-mismatch"), pointer)
 	}
 	return nil
+}
+
+// memberTag returns the reference tag of a tagged union member instance.
+func (c contract) memberTag(current visit) (string, bool) {
+	location, err := url.Parse(current.schema.Location)
+	if err != nil {
+		return "", false
+	}
+	schemaPointer := "#" + location.Fragment
+	if tag, selected := selectedUnionTags[schemaPointer]; selected {
+		return tag, true
+	}
+	if c.members == nil {
+		return "", false
+	}
+	property, member := c.members()[schemaPointer]
+	tag, _ := jsonObject(current.value)[property].(string)
+	return tag, member && tag != ""
 }

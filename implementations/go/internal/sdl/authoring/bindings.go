@@ -123,7 +123,7 @@ func bindingCandidate(name string, definition, parameters map[string]any) (any, 
 		}
 		return nil, false, nil
 	}
-	if !variableType(candidate, text(definition["type"])) || !allowedValue(candidate, array(definition[allowedValuesField])) {
+	if !variableType(candidate, text(definition[termType])) || !allowedValue(candidate, array(definition[allowedValuesField])) {
 		return nil, false, importError(parameterRefusedCode)
 	}
 	return candidate, true, nil

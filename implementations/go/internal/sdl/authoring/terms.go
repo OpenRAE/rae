@@ -206,3 +206,17 @@ const (
 	targetRefField    = "target_ref"
 	versionField      = "version"
 )
+
+// Terms that the reference results repeat.
+const (
+	termCarrierPlacement       = "carrier_placement"
+	termDeclared               = "declared"
+	termEntity                 = "entity"
+	termIdentityDomainEndpoint = "identity_domain_endpoint"
+	termIdentityForestEndpoint = "identity_forest_endpoint"
+	termNodeEndpoint           = "node_endpoint"
+	termParticipantEndpoint    = "participant_endpoint"
+	termReferences             = "references"
+	termTargetable             = "targetable"
+	termType                   = "type"
+)

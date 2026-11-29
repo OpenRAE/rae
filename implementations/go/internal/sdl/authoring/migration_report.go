@@ -9,7 +9,7 @@ type migrationReportProfile struct {
 
 func simpleMigrationReport(data []byte, output *Document, profile migrationReportProfile, policyDigest string, affected []string, diagnostics []any) (map[string]any, error) {
 	sourceDigest := digest.SHA256(data)
-	derivation, err := jsonIdentity(map[string]any{"operation": profile.operation, "source": sourceDigest, policyField: policyDigest})
+	derivation, err := jsonIdentity(map[string]any{"operation": profile.operation, sourceField: sourceDigest, policyField: policyDigest})
 	if err != nil {
 		return nil, err
 	}

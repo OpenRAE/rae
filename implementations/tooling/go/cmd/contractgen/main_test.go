@@ -25,6 +25,15 @@ func TestCommandGeneratesAndChecks(t *testing.T) {
 		"contracts/schemas/example-v1.json":                    `{"type":"object"}`,
 		"specs/conformance/contract-invariant-rules.json":      `{"specification":"raes-contract-invariant-rules/v1","rules":[]}`,
 	}
+	for _, name := range []string{
+		"specs/agent-guidance/agent-guidance.yaml",
+		"docs/explain/sdl/sections.md", "docs/explain/sdl/parser.md", "docs/explain/sdl/validation.md",
+		"examples/scenarios/hospital-ransomware-surgery-day.sdl.yaml", "examples/scenarios/satcom-release-poisoning.sdl.yaml",
+		"examples/scenarios/port-authority-surge-response.sdl.yaml", "examples/experiments/techvault-red-tactic-sweep.exp.yaml",
+		"examples/experiments/techvault-smoke-run.exp.yaml", "examples/experiments/techvault-variation-selection.exp.yaml",
+	} {
+		files[name] = "resource"
+	}
 	for name, data := range files {
 		if err := os.MkdirAll(filepath.Dir(name), 0750); err != nil {
 			t.Fatal(err)

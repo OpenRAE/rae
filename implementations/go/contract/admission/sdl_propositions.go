@@ -36,24 +36,29 @@ func stringPredicateShape(v any) error {
 	}
 	return require(!list || len(items) > 0 && unique(stringsOf(items)))
 }
+
+// behaviorReferences applies the reference field validators of a behavior
+// specification. Each refusal names its field.
 func behaviorReferences(v any) error {
-	if sdlBlank(stringAt(v, "semantic_version")) || sdlBlank(text(defaultMember(v, "extension_policy", "governed-extension"))) {
-		return invalid()
+	for _, field := range []string{"semantic_version", "extension_policy"} {
+		if sdlBlank(text(defaultMember(v, field, "governed-extension"))) {
+			return memberInvalid(field)
+		}
 	}
 	for _, field := range []string{"behavior_mode", "realization_profile_ref"} {
 		if at(v, field) != nil && sdlBlank(stringAt(v, field)) {
-			return invalid()
+			return memberInvalid(field)
 		}
 	}
 	for _, field := range []string{"participant_refs", "participant_role_refs", "action_contract_refs", "observation_boundary_refs", "outcome_interpretation_rule_refs", fieldAuthorityScopeRefs, "backend_feature_support_refs", "evidence_contract_refs"} {
 		refs := stringsOf(at(v, field))
 		if !unique(refs) || slices.ContainsFunc(refs, sdlBlank) {
-			return invalid()
+			return memberInvalid(field)
 		}
 	}
 	for key := range object(at(v, "extensions")) {
 		if !behaviorExtensionKey.MatchString(key) {
-			return invalid()
+			return memberInvalid("extensions")
 		}
 	}
 	return nil

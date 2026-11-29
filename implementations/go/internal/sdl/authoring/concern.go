@@ -59,10 +59,10 @@ func (p *Parser) NormalizeConcern(section string, path []string, data []byte) ([
 }
 
 func defaultConcernType(record map[string]any, section string) {
-	if _, present := record["type"]; !present && section != infrastructureField {
-		record["type"] = "compute"
+	if _, present := record[termType]; !present && section != infrastructureField {
+		record[termType] = "compute"
 		if section == contentField {
-			record["type"] = "dataset"
+			record[termType] = "dataset"
 		}
 	}
 }

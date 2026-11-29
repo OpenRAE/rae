@@ -22,7 +22,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError  # noqa: E402
 from raes.scenario import Scenario  # noqa: E402
 
 SCHEMA = ROOT / "contracts/schemas/sdl/sdl-authoring-input-v1.json"
-OUTPUT = ROOT / "implementations/go/internal/sdl/authoring/model_union_labels.json"
+OUTPUT = ROOT / "implementations/go/contract/validation/sdl-union-labels.json"
 
 
 def _strip(annotation: object) -> object:
@@ -76,7 +76,12 @@ def record() -> dict[str, list[str]]:
         for name, field in model.model_fields.items():
             members = _members(field.annotation)
             schema = definitions.get(model.__name__, {}).get("properties", {}).get(name, {})
-            if len(members) >= 2 and all(_model(item) for item in members) and "discriminator" not in schema:
+            # A member may itself be a discriminated union of models; it has one label.
+            if (
+                len(members) >= 2
+                and all(_model(item) or _members(item) for item in members)
+                and "discriminator" not in schema
+            ):
                 result[f"#/$defs/{model.__name__}/properties/{name}"] = _labels(field.annotation)
             found: list[type[BaseModel]] = []
             _models_in(field.annotation, found)

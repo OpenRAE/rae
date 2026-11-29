@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -169,7 +171,8 @@ func (v *Validator) checkSDLConstruction(id, pointer string, data []byte, limits
 		return failure(fault.InvalidInput, "contract-number-limit")
 	}
 	if err = schema.Validate(root); err != nil {
-		return failure(fault.InvalidInput, codeContractSchemaMismatch)
+		pointers, identifiers, undeclared := failureLocations(err, entry.raw, root, data, id == sdlMaterializedContract)
+		return &locatedError{cause: failure(fault.InvalidInput, codeContractSchemaMismatch), pointers: pointers, identifiers: identifiers, undeclared: undeclared}
 	}
 	return v.checkConstructionInstances(id, schema, entry, root, data, check)
 }
@@ -222,16 +225,59 @@ func (v *Validator) checkConstructionInstances(id string, schema *jsonschema.Sch
 	if len(data) <= math.MaxInt/entry.constructionWork {
 		bound = len(data) * entry.constructionWork
 	}
-	invoked := map[ruleIdentity]bool{}
-	options := semanticInvocationOptions{source: string(data)}
+	var visits []visit
 	if err := walkSchemaBound(visit{schema, root, ""}, bound, func(current visit) error {
-		return v.invoke(id, current, root, nil, entry.annotations, invoked, options)
+		visits = append(visits, current)
+		return nil
 	}); err != nil {
 		return err
 	}
-	return walkSchemaBound(visit{schema, root, ""}, bound, func(current visit) error {
-		return entry.visitInstance(id, current, root, check)
-	})
+	// The reference validates a member before the model that holds it, so
+	// the first refusal is the innermost one. A reversed depth-first order
+	// visits every member before its holder and keeps the field order.
+	tags := map[string]string{}
+	for _, current := range visits {
+		if tag, ok := entry.memberTag(current); ok {
+			tags[current.path] = tag
+		}
+	}
+	invoked := map[ruleIdentity]bool{}
+	options := semanticInvocationOptions{source: string(data)}
+	for _, current := range slices.Backward(visits) {
+		if err := located(v.invoke(id, current, root, nil, entry.annotations, invoked, options), current.path); err != nil {
+			return retag(err, tags)
+		}
+	}
+	for _, current := range slices.Backward(visits) {
+		if err := located(entry.visitInstance(id, current, root, check), current.path); err != nil {
+			return retag(err, tags)
+		}
+	}
+	return nil
+}
+
+// retag places the tag of each tagged union member below the member path, as
+// the reference locates its refusals.
+func retag(err error, tags map[string]string) error {
+	failure, ok := errors.AsType[*locatedError](err)
+	if !ok || len(tags) == 0 {
+		return err
+	}
+	for i, pointer := range failure.pointers {
+		var out, prefix strings.Builder
+		for _, token := range strings.Split(pointer, "/")[1:] {
+			if tag, tagged := tags[prefix.String()]; tagged {
+				out.WriteString("/" + escape(tag))
+			}
+			prefix.WriteString("/" + token)
+			out.WriteString("/" + token)
+		}
+		if tag, tagged := tags[prefix.String()]; tagged {
+			out.WriteString("/" + escape(tag))
+		}
+		failure.pointers[i] = out.String()
+	}
+	return err
 }
 
 // Compilation uses only the packaged finite schema graph. A parsed JSON

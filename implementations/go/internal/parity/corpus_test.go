@@ -82,6 +82,10 @@ func expectedResult(t *testing.T, c Case) json.RawMessage {
 	case "shared carrier":
 		decision = "maintainer-1779-2026-10-31"
 	}
+	if c.Surface == "mcp" && governedProse(expected) {
+		// A reference prose refusal that parses as YAML is free text, not machine data.
+		decision = "maintainer-1786-2026-11-29"
+	}
 	if decision != "" {
 		var governed struct {
 			Decision  string          `json:"decision"`
@@ -97,4 +101,12 @@ func expectedResult(t *testing.T, c Case) json.RawMessage {
 		expected = governed.Go
 	}
 	return expected
+}
+
+// governedProse reports a recorded MCP prose refusal with a maintainer decision.
+func governedProse(result json.RawMessage) bool {
+	var governed struct {
+		Decision string `json:"decision"`
+	}
+	return json.Unmarshal(result, &governed) == nil && governed.Decision == "maintainer-1786-2026-11-29"
 }

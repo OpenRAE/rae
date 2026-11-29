@@ -2,6 +2,7 @@ package validation
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 	"net/url"
 	"reflect"
@@ -176,10 +177,20 @@ func (v *Validator) invoke(id string, current visit, root, context any, annotati
 			return failure(fault.InvalidInput, "contract-semantic-context-required")
 		}
 		if err := rule.Check(Invocation{Key: key, Path: current.path, Root: root, Instance: current.value, Context: context, Inputs: slices.Clone(row.Inputs), Source: options.source}); err != nil {
-			return failure(fault.InvalidInput, "contract-semantic-mismatch")
+			return ruleRefusal(err, current.path)
 		}
 	}
 	return nil
+}
+
+// ruleRefusal redacts a rule error. A rule that names a member locates the
+// refusal at that member, as the reference does.
+func ruleRefusal(err error, path string) error {
+	refusal := failure(fault.InvalidInput, "contract-semantic-mismatch")
+	if member, ok := errors.AsType[*memberError](err); ok {
+		return located(refusal, path+instancePointer(member.tokens))
+	}
+	return refusal
 }
 
 func applicable(current visit) []visit {

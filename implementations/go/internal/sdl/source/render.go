@@ -161,14 +161,17 @@ func (e *emitter) scalar(value any, indent int) string {
 	case json.Number:
 		return string(v)
 	case float64:
-		return pythonFloat(v)
+		return FloatText(v)
 	case string:
 		return e.string(v, indent)
 	default:
 		panic("source value invariant")
 	}
 }
-func pythonFloat(value float64) string {
+
+// FloatText writes a finite float as the reference safe-dump presentation. The
+// text always resolves to a float when read back as SDL source.
+func FloatText(value float64) string {
 	format := byte('f')
 	absolute := math.Abs(value)
 	if absolute != 0 && (absolute < 1e-4 || absolute >= 1e16) {

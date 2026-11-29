@@ -73,7 +73,7 @@ func (w *importConstraintWalk) derivation(text string, path, names []string) {
 		}
 		name := text[match[2]:match[3]]
 		definition := object(w.variables[name])
-		segments = append(segments, map[string]any{kindField: variationParameterKind, variationParameterKind: []any{name}, "variable_type": definition["type"], allowedValuesField: append([]any{}, array(definition[allowedValuesField])...)})
+		segments = append(segments, map[string]any{kindField: variationParameterKind, variationParameterKind: []any{name}, "variable_type": definition[termType], allowedValuesField: append([]any{}, array(definition[allowedValuesField])...)})
 		offset = match[1]
 	}
 	if offset < len(text) {
