@@ -21,11 +21,9 @@ def ensure_vale(
 ) -> Path:
     return installation.ensure_locked_tool(
         repo_root,
-        artifact_id="vale",
-        label="Vale",
+        installation.LockedTool("vale", "Vale", installation.materialize_tar_gz),
         version=version,
         acquire=acquire_locked_bytes,
-        materialize=installation.materialize_tar_gz,
         legacy_path=vale_binary_path(repo_root, version=version),
         local_input=local_input,
         installation_root=installation_root,

@@ -99,7 +99,8 @@ def test_a_tool_launched_by_path_from_another_directory_imports_the_checkout(tmp
 def test_a_tool_loaded_from_its_file_location_does_not_take_the_path_launch_branch() -> None:
     # A spec loaded by file location has an empty __package__ but a set __spec__.
     spec = importlib.util.spec_from_file_location("check_project_positioning", REPO_ROOT / TOOL)
-    assert spec is not None and spec.loader is not None
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
 
     spec.loader.exec_module(module)

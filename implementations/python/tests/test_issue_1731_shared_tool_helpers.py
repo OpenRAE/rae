@@ -163,11 +163,9 @@ def test_ensure_locked_tool_selects_the_host_profile_and_threads_the_lock_into_a
 
     result = installation.ensure_locked_tool(
         tmp_path,
-        artifact_id="demo-tool",
-        label="demo",
+        installation.LockedTool("demo-tool", "demo", installation.materialize_direct),
         version="1.2.3",
         acquire=acquire,
-        materialize=installation.materialize_direct,
         legacy_path=tmp_path / "legacy",
         local_input=local_input,
         installation_root=tmp_path / "installations",
@@ -203,14 +201,13 @@ def test_ensure_locked_tool_refuses_a_lock_that_is_not_one_source_one_asset_one_
     def never(**_kwargs: object) -> bytes:
         raise AssertionError("acquisition must not run")
 
+    tool = installation.LockedTool("demo-tool", "demo", installation.materialize_tar_gz)
     with pytest.raises(tooling_policy_gate.ArtifactPolicyError) as excinfo:
         installation.ensure_locked_tool(
             tmp_path,
-            artifact_id="demo-tool",
-            label="demo",
+            tool,
             version="1",
             acquire=never,
-            materialize=installation.materialize_tar_gz,
             legacy_path=tmp_path / "legacy",
         )
     assert str(excinfo.value) == "demo lock selection must contain one source, raw asset, and installed binary"
@@ -323,10 +320,9 @@ def test_require_verify_remote_names_every_local_input_option() -> None:
     vocabulary_snapshots.require_verify_remote(
         parser, parser.parse_args(["--verify-remote", "--a-input", "x"]), "--a-input"
     )
+    arguments = parser.parse_args(["--b-input", "x"])
     with pytest.raises(SystemExit):
-        vocabulary_snapshots.require_verify_remote(
-            parser, parser.parse_args(["--b-input", "x"]), "--a-input", "--b-input"
-        )
+        vocabulary_snapshots.require_verify_remote(parser, arguments, "--a-input", "--b-input")
 
 
 def test_require_verify_remote_message_matches_the_option_count(capsys: pytest.CaptureFixture[str]) -> None:
@@ -338,8 +334,9 @@ def test_require_verify_remote_message_matches_the_option_count(capsys: pytest.C
         (("--a-input",), "--a-input requires --verify-remote"),
         (("--a-input", "--b-input"), "--a-input and --b-input require --verify-remote"),
     ):
+        arguments = parser.parse_args(["--a-input", "x"])
         with pytest.raises(SystemExit):
-            vocabulary_snapshots.require_verify_remote(parser, parser.parse_args(["--a-input", "x"]), *options)
+            vocabulary_snapshots.require_verify_remote(parser, arguments, *options)
         assert capsys.readouterr().err.rstrip().endswith(f"error: {message}")
 
 
@@ -414,3 +411,47 @@ def test_sha256_file_reads_the_file_in_chunks(tmp_path: Path) -> None:
     path.write_bytes(payload)
 
     assert common.sha256_file(path) == hashlib.sha256(payload).hexdigest()
+
+
+# --- hardened boundaries ---
+
+
+def test_a_selection_identity_that_starts_with_a_dash_reaches_the_validator_as_a_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    observed: list[list[str]] = []
+
+    def run(argv: list[str], **_kwargs: object) -> SimpleNamespace:
+        observed.append(argv)
+        return SimpleNamespace(returncode=1, stdout="", stderr="")
+
+    monkeypatch.setattr(tooling_policy_gate.shutil, "which", lambda _name: "/usr/bin/uv")
+    monkeypatch.setattr(tooling_policy_gate.subprocess, "run", run)
+
+    with pytest.raises(tooling_policy_gate.ArtifactPolicyError):
+        tooling_policy_gate.load_tooling_artifact_selection(
+            artifact_id="--select-host-profile=x",
+            version="-v",
+            platform_id="--json",
+            profile_id="-h",
+        )
+
+    selection_arguments = observed[0][-4:]
+    assert selection_arguments == [
+        "--select-artifact=--select-host-profile=x",
+        "--version=-v",
+        "--platform-id=--json",
+        "--profile-id=-h",
+    ]
+
+
+def test_safe_repo_path_refuses_an_escape_before_and_after_link_resolution(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    (root / "inside").mkdir(parents=True)
+    (tmp_path / "outside").mkdir()
+    (root / "link").symlink_to(tmp_path / "outside")
+
+    assert common.safe_repo_path(root, "inside") == (root / "inside").resolve()
+    assert common.safe_repo_path(root, "../outside") is None
+    assert common.safe_repo_path(root, "/etc") is None
+    assert common.safe_repo_path(root, "link") is None

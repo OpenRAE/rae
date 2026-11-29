@@ -17,36 +17,32 @@ def check_artifact_keyword_drift(
     """Verify each YAML-required artifact has at least one keyword variant in the doc.
 
     Applied only to MUTABLE downstream docs. ADR-007 is exempt because it is
-    immutable; that boundary is the same one `_baseline_drift_targets` enforces.
+    immutable; that boundary is the same one `baseline_drift_targets` enforces.
+    A slug without keywords passes: the keyword map is the contributor-facing
+    surface, and new slugs are added alongside the YAML edit. The match is
+    case-insensitive, so the keyword "invariant" matches "Invariants" and
+    "INVARIANT LIST".
     """
     doc_path = repo_root / doc_rel
+    # `check_doc_drift` already reports a missing document.
     if not doc_path.is_file():
-        return []  # missing-doc failure already raised by `_check_doc_drift`.
+        return []
     text = doc_path.read_text(encoding="utf-8").lower()
-    missing_slugs: list[str] = []
-    for slug in sorted(required_artifacts):
-        keywords = ARTIFACT_DOC_KEYWORDS.get(slug)
-        if not keywords:
-            # Slug not in the keyword map yet — silently pass rather than
-            # bake an implicit "every new artifact slug must update the
-            # keyword map AND the doc". The keyword map is the
-            # contributor-facing surface; new slugs should be added
-            # alongside the YAML edit.
-            continue
-        # Case-insensitive match: docs may use "Invariants" or "invariant
-        # list" or "INVARIANT LIST" -- the keyword "invariant" should match
-        # all of them.
-        if not any(keyword.lower() in text for keyword in keywords):
-            missing_slugs.append(slug)
-    if missing_slugs:
-        return [
-            fail(
-                drift_rule_id,
-                f"{doc_rel} no longer mentions every required artifact; missing keywords for: {missing_slugs}",
-                doc_rel,
-            )
-        ]
-    return []
+    missing_slugs = [
+        slug
+        for slug in sorted(required_artifacts)
+        if ARTIFACT_DOC_KEYWORDS.get(slug)
+        and not any(keyword.lower() in text for keyword in ARTIFACT_DOC_KEYWORDS[slug])
+    ]
+    if not missing_slugs:
+        return []
+    return [
+        fail(
+            drift_rule_id,
+            f"{doc_rel} no longer mentions every required artifact; missing keywords for: {missing_slugs}",
+            doc_rel,
+        )
+    ]
 
 
 def check_doc_drift(
@@ -61,27 +57,9 @@ def check_doc_drift(
         return [fail(missing_rule_id, f"{doc_rel} is missing — the policy references it", doc_rel)]
     text = doc_path.read_text(encoding="utf-8")
     normalized = " ".join(text.split())
-    missing_ids: list[str] = []
-    missing_names: list[str] = []
-    unpaired: list[tuple[str, str]] = []
-    for level_id, level_name in targets:
-        if level_id not in text:
-            missing_ids.append(level_id)
-        canonical_name = " ".join(level_name.split()) if level_name else ""
-        if canonical_name and canonical_name not in normalized:
-            missing_names.append(level_name)
-        # Pair check: the id and its canonical name must co-occur within a
-        # narrow window somewhere in the doc, so it is not enough that the
-        # doc mentions every id AND every name -- they must be bound
-        # together. This catches the exact "FM2 | Dynamic Semantic Rules"
-        # drift mode where the wrong name is paired with the right id.
-        # Well-formed bindings sit within ~10 chars ("### FM2 Semantic
-        # Graph / Constraint", "FM2 (Semantic Graph / Constraint)"); a
-        # Markdown table that mis-pairs across adjacent rows leaves ~50+
-        # chars between the id and the wrong-row name.
-        if canonical_name and level_id in text and canonical_name in normalized:
-            if not _id_name_paired(normalized, level_id, canonical_name):
-                unpaired.append((level_id, level_name))
+    missing_ids = [level_id for level_id, _name in targets if level_id not in text]
+    missing_names = [name for _id, name in targets if name and " ".join(name.split()) not in normalized]
+    unpaired = [(level_id, name) for level_id, name in targets if _unpaired(text, normalized, level_id, name)]
     failures: list[PolicyFailure] = []
     if missing_ids:
         failures.append(
@@ -110,6 +88,27 @@ def check_doc_drift(
             )
         )
     return failures
+
+
+def _unpaired(text: str, normalized: str, level_id: str, level_name: str) -> bool:
+    """Return whether a mentioned id and its mentioned name never sit together.
+
+    The id and its canonical name must co-occur within a narrow window somewhere
+    in the doc, so it is not enough that the doc mentions every id AND every name
+    -- they must be bound together. This catches the exact "FM2 | Dynamic Semantic
+    Rules" drift mode where the wrong name is paired with the right id.
+    Well-formed bindings sit within ~10 chars ("### FM2 Semantic Graph /
+    Constraint", "FM2 (Semantic Graph / Constraint)"); a Markdown table that
+    mis-pairs across adjacent rows leaves ~50+ chars between the id and the
+    wrong-row name.
+    """
+    canonical_name = " ".join(level_name.split()) if level_name else ""
+    return bool(
+        canonical_name
+        and level_id in text
+        and canonical_name in normalized
+        and not _id_name_paired(normalized, level_id, canonical_name)
+    )
 
 
 def _id_name_paired(normalized_text: str, level_id: str, level_name: str, window: int = 40) -> bool:

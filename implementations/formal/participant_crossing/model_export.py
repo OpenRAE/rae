@@ -53,7 +53,7 @@ def json_line(value: object) -> bytes:
 
 
 def admit_profile(
-    profile_bytes: bytes, parameters_type: type, *, contract_message: str, parameters_message: str
+    profile_bytes: bytes, parameters_type: type[object], *, contract_message: str, parameters_message: str
 ) -> BehavioralRelationProfileModel:
     """Admit the profile bytes; refuse a profile whose parameters are not ``parameters_type``."""
 
@@ -94,16 +94,20 @@ def check_independence(
             raise InvalidInputError("models must use independent transition authorities")
         path = _MODULE_DIRECTORY + module.__name__.rsplit(".", 1)[1] + ".py"
         for node in ast.walk(ast.parse(sources[path])):
-            if isinstance(node, ast.Import) or isinstance(node, ast.ImportFrom) and node.module not in allowed_modules:
-                raise InvalidInputError("models must use independent transition dependencies")
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id in {"eval", "exec", "__import__"}
-            ):
-                raise InvalidInputError(static_message)
+            _check_static_dependency(node, allowed_modules, static_message)
     if abstract.successors is concrete.successors or abstract.build is concrete.build:
         raise InvalidInputError("models must use independent transition authorities")
+
+
+def _check_static_dependency(node: ast.AST, allowed_modules: frozenset[str], static_message: str) -> None:
+    if isinstance(node, ast.Import) or isinstance(node, ast.ImportFrom) and node.module not in allowed_modules:
+        raise InvalidInputError("models must use independent transition dependencies")
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id in {"eval", "exec", "__import__"}
+    ):
+        raise InvalidInputError(static_message)
 
 
 def validate_graph(graph, module) -> None:

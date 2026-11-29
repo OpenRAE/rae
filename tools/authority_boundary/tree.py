@@ -31,9 +31,7 @@ def _dir_has_content(directory: Path) -> bool:
     return False
 
 
-def check_root_exists(
-    repo_root: Path, authority_roots: list[dict], non_normative_roots: list[dict]
-) -> list[PolicyFailure]:
+def check_root_exists(repo_root: Path, authority_roots: list[dict[str, str]]) -> list[PolicyFailure]:
     """Authority roots MUST exist with real content (they are the contract).
     Non-normative roots are CLASSIFIED but not required to exist on disk —
     `research/` and `notes/` are gitignored in this repo, so requiring them
@@ -61,7 +59,7 @@ def check_root_exists(
                 )
             )
     # Non-normative roots are not required to exist on disk. The classified
-    # set still feeds into _check_unclassified_top_level so a non-normative
+    # set still feeds into check_unclassified_top_level so a non-normative
     # dir that DOES exist on disk is accepted rather than flagged.
     return failures
 
@@ -85,8 +83,8 @@ def check_legacy_dirs_absent(repo_root: Path, legacy_dirs: list[str]) -> list[Po
 
 
 def check_root_categorisation_overlap(
-    authority_roots: list[dict],
-    non_normative_roots: list[dict],
+    authority_roots: list[dict[str, str]],
+    non_normative_roots: list[dict[str, str]],
     legacy_dirs: list[str],
 ) -> list[PolicyFailure]:
     """Reject any root that is classified into more than one category.
@@ -102,93 +100,97 @@ def check_root_categorisation_overlap(
     root ``implementations/`` because the former would force the latter to
     bear partial authority.
     """
-    failures: list[PolicyFailure] = []
+    return [
+        *_exact_root_overlaps(authority_roots, non_normative_roots),
+        *_legacy_root_overlaps(authority_roots, non_normative_roots, legacy_dirs),
+        *_ancestor_root_overlaps(authority_roots, non_normative_roots),
+    ]
 
+
+def _overlap(message: str) -> PolicyFailure:
+    return PolicyFailure("authority-boundary-categorisation-overlap", message, AUTHORITY_BOUNDARY_RELATIVE_PATH)
+
+
+def _exact_root_overlaps(
+    authority_roots: list[dict[str, str]], non_normative_roots: list[dict[str, str]]
+) -> list[PolicyFailure]:
+    # Exact-root collisions across the categories.
     authority_by_root = {entry["root"]: entry for entry in authority_roots}
     non_normative_by_root = {entry["root"]: entry for entry in non_normative_roots}
+    return [
+        _overlap(
+            f"root '{root_path}' is classified as both authority "
+            f"(id={entry['id']!r}) and non-normative "
+            f"(id={non_normative_by_root[root_path]['id']!r}); each root must have exactly one "
+            "classification"
+        )
+        for root_path, entry in authority_by_root.items()
+        if root_path in non_normative_by_root
+    ]
 
-    # Exact-root collisions across the three categories.
-    for root_path, entry in authority_by_root.items():
-        if root_path in non_normative_by_root:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-categorisation-overlap",
-                    (
-                        f"root '{root_path}' is classified as both authority "
-                        f"(id={entry['id']!r}) and non-normative "
-                        f"(id={non_normative_by_root[root_path]['id']!r}); each root must have exactly one "
-                        "classification"
-                    ),
-                    AUTHORITY_BOUNDARY_RELATIVE_PATH,
-                )
-            )
 
+def _legacy_root_overlaps(
+    authority_roots: list[dict[str, str]], non_normative_roots: list[dict[str, str]], legacy_dirs: list[str]
+) -> list[PolicyFailure]:
     # Legacy-vs-classified overlap: the legacy floor names top-level dirs
     # (no trailing slash). If any authority or non-normative root has the
     # same first path segment as a legacy entry, the legacy floor is
     # contradicted (the dir is both "must not exist" and "is classified
     # somewhere").
     legacy_set = set(legacy_dirs)
+    failures: list[PolicyFailure] = []
     for entry in authority_roots + non_normative_roots:
         root_path = entry["root"]
         first_segment = Path(root_path).parts[0] if Path(root_path).parts else ""
         if first_segment and first_segment in legacy_set:
             category = "authority" if entry in authority_roots else "non-normative"
             failures.append(
-                PolicyFailure(
-                    "authority-boundary-categorisation-overlap",
-                    (
-                        f"{category} root '{root_path}' (id={entry['id']!r}) shares its top-level segment "
-                        f"'{first_segment}' with legacy_top_level_dirs; legacy dirs must remain absent and "
-                        "may not host a classified root"
-                    ),
-                    AUTHORITY_BOUNDARY_RELATIVE_PATH,
+                _overlap(
+                    f"{category} root '{root_path}' (id={entry['id']!r}) shares its top-level segment "
+                    f"'{first_segment}' with legacy_top_level_dirs; legacy dirs must remain absent and "
+                    "may not host a classified root"
                 )
             )
-
-    # Ancestor/descendant overlaps across the authority vs non-normative
-    # lists. e.g. authority `implementations/python/foo/` would force the
-    # non-normative `implementations/` to bear partial authority.
-    def _is_strict_ancestor(parent: str, child: str) -> bool:
-        return child != parent and child.startswith(parent)
-
-    cross_pairs = [
-        ("authority", entry, "non-normative", other) for entry in authority_roots for other in non_normative_roots
-    ]
-    for parent_label, parent_entry, child_label, child_entry in cross_pairs:
-        a_root = parent_entry["root"]
-        b_root = child_entry["root"]
-        if _is_strict_ancestor(a_root, b_root):
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-categorisation-overlap",
-                    (
-                        f"{parent_label} root '{a_root}' (id={parent_entry['id']!r}) is an ancestor of "
-                        f"{child_label} root '{b_root}' (id={child_entry['id']!r}); a child of a "
-                        "normative root cannot be non-normative"
-                    ),
-                    AUTHORITY_BOUNDARY_RELATIVE_PATH,
-                )
-            )
-        elif _is_strict_ancestor(b_root, a_root):
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-categorisation-overlap",
-                    (
-                        f"{child_label} root '{b_root}' (id={child_entry['id']!r}) is an ancestor of "
-                        f"{parent_label} root '{a_root}' (id={parent_entry['id']!r}); a child of a "
-                        "non-normative root cannot be authority"
-                    ),
-                    AUTHORITY_BOUNDARY_RELATIVE_PATH,
-                )
-            )
-
     return failures
 
 
+def _ancestor_root_overlaps(
+    authority_roots: list[dict[str, str]], non_normative_roots: list[dict[str, str]]
+) -> list[PolicyFailure]:
+    # Ancestor/descendant overlaps across the authority vs non-normative
+    # lists. e.g. authority `implementations/python/foo/` would force the
+    # non-normative `implementations/` to bear partial authority.
+    failures: list[PolicyFailure] = []
+    for authority_entry in authority_roots:
+        for other in non_normative_roots:
+            message = _ancestor_overlap_message(authority_entry, other)
+            if message is not None:
+                failures.append(_overlap(message))
+    return failures
+
+
+def _ancestor_overlap_message(authority_entry: dict[str, str], other: dict[str, str]) -> str | None:
+    a_root = authority_entry["root"]
+    b_root = other["root"]
+    message = None
+    if b_root != a_root and b_root.startswith(a_root):
+        message = (
+            f"authority root '{a_root}' (id={authority_entry['id']!r}) is an ancestor of "
+            f"non-normative root '{b_root}' (id={other['id']!r}); a child of a "
+            "normative root cannot be non-normative"
+        )
+    elif a_root != b_root and a_root.startswith(b_root):
+        message = (
+            f"non-normative root '{b_root}' (id={other['id']!r}) is an ancestor of "
+            f"authority root '{a_root}' (id={authority_entry['id']!r}); a child of a "
+            "non-normative root cannot be authority"
+        )
+    return message
+
+
 def _classify_top_level_dir_names(
-    authority_roots: list[dict],
-    non_normative_roots: list[dict],
+    authority_roots: list[dict[str, str]],
+    non_normative_roots: list[dict[str, str]],
     legacy_dirs: list[str],
 ) -> set[str]:
     """Return the set of top-level directory names that the YAML classifies.
@@ -210,8 +212,8 @@ def _classify_top_level_dir_names(
 
 def check_unclassified_top_level(
     repo_root: Path,
-    authority_roots: list[dict],
-    non_normative_roots: list[dict],
+    authority_roots: list[dict[str, str]],
+    non_normative_roots: list[dict[str, str]],
     legacy_dirs: list[str],
 ) -> list[PolicyFailure]:
     failures: list[PolicyFailure] = []

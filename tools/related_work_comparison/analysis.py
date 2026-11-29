@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 
 from tools.policy.common import PolicyFailure
 from tools.policy.record_shape import bounded_list, bounded_text, exact_keys, valid_id
@@ -161,50 +162,67 @@ def _expected_claim_statement(
         name = system.get("name")
         return name if isinstance(name, str) else str(system_id)
 
-    if kind == "no-overall-winner":
-        scope_count = len(derivation["scope_strata"])
-        profile_count = len(derivation["profile_winners"])
-        return (
-            f"No overall winner is supported: the {_count_word(scope_count)} declared scope strata are analyzed "
-            f"separately, and the scenario-authoring first-ranked system changes across the "
-            f"{_count_word(profile_count)} declared weight profiles."
-        )
-    if kind == "scope-qualified-breadth":
-        system_scores = derivation["system_scores"]
-        leaders = derivation["leading_system_ids"]
-        leader_name = system_name(leaders[0]) if isinstance(leaders, list) and len(leaders) == 1 else "No system"
-        return (
-            f"Within the {_count_word(len(system_scores))}-system scenario-authoring stratum and this frozen "
-            f"rubric, {leader_name} is the sole expressive-breadth leader at level {derivation['max_score']}. "
-            "This is the broadest combined surface observed in this corpus; `highest quality` is not supported, "
-            "and standardization or maturity do not follow from breadth."
-        )
-    if kind == "maturity-governance":
-        comparisons = {
-            comparison["left_system_id"]: comparison
-            for comparison in derivation["comparisons"]
-            if isinstance(comparison, dict)
-        }
-        historical_level = comparisons["cacao-v2"]["right_score"]
-        return (
-            f"Against {system_name(HISTORICAL_SYSTEM_ID)}'s recorded level {historical_level}, "
-            f"{system_name('cacao-v2')} and "
-            f"{system_name('cyber-fom')} each record level {comparisons['cacao-v2']['left_score']} for governance "
-            f"and community, while {system_name('cyborg')} records level {comparisons['cyborg']['left_score']} "
-            f"and {system_name('ocr-sdl')} level {comparisons['ocr-sdl']['left_score']} for implementation "
-            "maturity. These are axis-specific evidence comparisons, not cross-scope overall rankings or "
-            "adoption claims."
-        )
-    if kind == "sensitivity":
-        winners = derivation["profile_winners"]
-        return (
-            "Across the declared scenario-authoring profiles, breadth and composition ranks "
-            f"{system_name(winners['breadth-and-composition'])} first, formal rigor ranks "
-            f"{system_name(winners['formal-rigor'])} first, and maturity and governance ranks "
-            f"{system_name(winners['maturity-and-governance'])} first; this observed reversal prohibits a "
-            "weight-independent winner claim."
-        )
-    return ""
+    render = _CLAIM_STATEMENTS.get(kind)
+    return render(derivation, system_name) if render is not None else ""
+
+
+def _no_winner_statement(derivation: Mapping[str, object], _system_name: Callable[[object], str]) -> str:
+    scope_count = len(derivation["scope_strata"])
+    profile_count = len(derivation["profile_winners"])
+    return (
+        f"No overall winner is supported: the {_count_word(scope_count)} declared scope strata are analyzed "
+        f"separately, and the scenario-authoring first-ranked system changes across the "
+        f"{_count_word(profile_count)} declared weight profiles."
+    )
+
+
+def _breadth_statement(derivation: Mapping[str, object], system_name: Callable[[object], str]) -> str:
+    system_scores = derivation["system_scores"]
+    leaders = derivation["leading_system_ids"]
+    leader_name = system_name(leaders[0]) if isinstance(leaders, list) and len(leaders) == 1 else "No system"
+    return (
+        f"Within the {_count_word(len(system_scores))}-system scenario-authoring stratum and this frozen "
+        f"rubric, {leader_name} is the sole expressive-breadth leader at level {derivation['max_score']}. "
+        "This is the broadest combined surface observed in this corpus; `highest quality` is not supported, "
+        "and standardization or maturity do not follow from breadth."
+    )
+
+
+def _maturity_statement(derivation: Mapping[str, object], system_name: Callable[[object], str]) -> str:
+    comparisons = {
+        comparison["left_system_id"]: comparison
+        for comparison in derivation["comparisons"]
+        if isinstance(comparison, dict)
+    }
+    historical_level = comparisons["cacao-v2"]["right_score"]
+    return (
+        f"Against {system_name(HISTORICAL_SYSTEM_ID)}'s recorded level {historical_level}, "
+        f"{system_name('cacao-v2')} and "
+        f"{system_name('cyber-fom')} each record level {comparisons['cacao-v2']['left_score']} for governance "
+        f"and community, while {system_name('cyborg')} records level {comparisons['cyborg']['left_score']} "
+        f"and {system_name('ocr-sdl')} level {comparisons['ocr-sdl']['left_score']} for implementation "
+        "maturity. These are axis-specific evidence comparisons, not cross-scope overall rankings or "
+        "adoption claims."
+    )
+
+
+def _sensitivity_statement(derivation: Mapping[str, object], system_name: Callable[[object], str]) -> str:
+    winners = derivation["profile_winners"]
+    return (
+        "Across the declared scenario-authoring profiles, breadth and composition ranks "
+        f"{system_name(winners['breadth-and-composition'])} first, formal rigor ranks "
+        f"{system_name(winners['formal-rigor'])} first, and maturity and governance ranks "
+        f"{system_name(winners['maturity-and-governance'])} first; this observed reversal prohibits a "
+        "weight-independent winner claim."
+    )
+
+
+_CLAIM_STATEMENTS: dict[str, Callable[[Mapping[str, object], Callable[[object], str]], str]] = {
+    "no-overall-winner": _no_winner_statement,
+    "scope-qualified-breadth": _breadth_statement,
+    "maturity-governance": _maturity_statement,
+    "sensitivity": _sensitivity_statement,
+}
 
 
 def _validate_claim_evidence_gate(
@@ -223,39 +241,11 @@ def _validate_claim_evidence_gate(
         issues.append("corpus-bounded public claims must retain evidence_status='partial'")
     if not bounded_text_list(raw_claim["threats_to_validity"]):
         issues.append("threats_to_validity must be a non-empty bounded text list")
-
     falsification = raw_claim["falsification"]
     if not isinstance(falsification, dict) or set(falsification) != FALSIFICATION_KEYS:
         issues.append(f"falsification fields must exactly match {sorted(FALSIFICATION_KEYS)}")
     else:
-        if not bounded_text(falsification["protocol"], maximum=TEXT_LIMIT):
-            issues.append("falsification protocol must be non-empty bounded text")
-        for field in ("objective_pass_criteria", "objective_fail_criteria"):
-            if not bounded_text_list(falsification[field]):
-                issues.append(f"{field} must be a non-empty bounded text list")
-        allowed = falsification["allowed_evidence_classes"]
-        disallowed = falsification["disallowed_evidence_classes"]
-        if not bounded_text_list(allowed) or not bounded_text_list(disallowed):
-            issues.append("allowed and disallowed evidence classes must be non-empty bounded text lists")
-        else:
-            allowed_set = set(allowed)
-            disallowed_set = set(disallowed)
-            source_classes = {
-                source.get("evidence_class")
-                for source in snapshot.get("sources", [])
-                if isinstance(source, dict) and isinstance(source.get("evidence_class"), str)
-            }
-            if not source_classes.issubset(allowed_set):
-                issues.append(f"allowed evidence omits frozen source classes {sorted(source_classes - allowed_set)}")
-            if allowed_set & disallowed_set:
-                issues.append("allowed and disallowed evidence classes overlap")
-        expected_artifacts = [
-            protocol.get("revision"),
-            snapshot.get("snapshot_id"),
-            analysis.get("analysis_id"),
-        ]
-        if falsification["evidence_artifact_refs"] != expected_artifacts:
-            issues.append(f"named evidence artifacts must exactly match {expected_artifacts}")
+        issues.extend(_falsification_issues(protocol, snapshot, analysis, falsification))
     if issues:
         failures.append(
             PolicyFailure(
@@ -264,6 +254,50 @@ def _validate_claim_evidence_gate(
                 ANALYSIS_PATH,
             )
         )
+
+
+def _falsification_issues(
+    protocol: Mapping[str, object],
+    snapshot: Mapping[str, object],
+    analysis: Mapping[str, object],
+    falsification: Mapping[str, object],
+) -> list[str]:
+    issues: list[str] = []
+    if not bounded_text(falsification["protocol"], maximum=TEXT_LIMIT):
+        issues.append("falsification protocol must be non-empty bounded text")
+    issues.extend(
+        f"{field} must be a non-empty bounded text list"
+        for field in ("objective_pass_criteria", "objective_fail_criteria")
+        if not bounded_text_list(falsification[field])
+    )
+    issues.extend(_evidence_class_issues(snapshot, falsification))
+    expected_artifacts = [
+        protocol.get("revision"),
+        snapshot.get("snapshot_id"),
+        analysis.get("analysis_id"),
+    ]
+    if falsification["evidence_artifact_refs"] != expected_artifacts:
+        issues.append(f"named evidence artifacts must exactly match {expected_artifacts}")
+    return issues
+
+
+def _evidence_class_issues(snapshot: Mapping[str, object], falsification: Mapping[str, object]) -> list[str]:
+    allowed = falsification["allowed_evidence_classes"]
+    disallowed = falsification["disallowed_evidence_classes"]
+    if not bounded_text_list(allowed) or not bounded_text_list(disallowed):
+        return ["allowed and disallowed evidence classes must be non-empty bounded text lists"]
+    issues: list[str] = []
+    allowed_set = set(allowed)
+    source_classes = {
+        source.get("evidence_class")
+        for source in snapshot.get("sources", [])
+        if isinstance(source, dict) and isinstance(source.get("evidence_class"), str)
+    }
+    if not source_classes.issubset(allowed_set):
+        issues.append(f"allowed evidence omits frozen source classes {sorted(source_classes - allowed_set)}")
+    if allowed_set & set(disallowed):
+        issues.append("allowed and disallowed evidence classes overlap")
+    return issues
 
 
 def validate_analysis(
@@ -294,8 +328,25 @@ def validate_analysis(
                 ANALYSIS_PATH,
             )
         )
+    context = _AnalysisContext(system_by_id=system_by_id, axis_ids=axis_ids, scores=scores)
+    _validate_pareto_groups(analysis["pareto_groups"], context, failures)
+    profile_ids, winners, profile_winner_by_id = _validate_weight_profiles(
+        analysis["weight_profiles"], context, failures
+    )
+    _validate_sensitivity(analysis["sensitivity"], profile_ids, winners, failures)
+    _validate_claims(protocol, snapshot, analysis, context, profile_winner_by_id, failures)
+
+
+@dataclass(frozen=True)
+class _AnalysisContext:
+    system_by_id: Mapping[str, Mapping[str, object]]
+    axis_ids: set[str]
+    scores: Mapping[tuple[str, str], int | None]
+
+
+def _validate_pareto_groups(raw_groups: object, context: _AnalysisContext, failures: list[PolicyFailure]) -> None:
     pareto_groups = bounded_list(
-        analysis["pareto_groups"],
+        raw_groups,
         MAX_SYSTEMS,
         failures,
         rule_id="related-work-pareto-shape",
@@ -304,7 +355,7 @@ def validate_analysis(
     )
     for index, raw_group in enumerate(pareto_groups):
         label = f"pareto_groups[{index}]"
-        if not exact_keys(
+        if exact_keys(
             raw_group,
             PARETO_KEYS,
             failures,
@@ -312,47 +363,29 @@ def validate_analysis(
             label=label,
             path=ANALYSIS_PATH,
         ):
-            continue
-        system_ids = raw_group["system_ids"]
-        group_axis_ids = raw_group["axis_ids"]
-        if not isinstance(system_ids, list) or not isinstance(group_axis_ids, list):
-            failures.append(
-                PolicyFailure(
-                    "related-work-pareto-shape",
-                    f"{label}: ids must be lists",
-                    ANALYSIS_PATH,
-                )
-            )
-            continue
-        if any(system_id not in system_by_id for system_id in system_ids) or any(
-            axis_id not in axis_ids for axis_id in group_axis_ids
-        ):
-            failures.append(
-                PolicyFailure(
-                    "related-work-pareto-shape",
-                    f"{label}: unknown system or axis",
-                    ANALYSIS_PATH,
-                )
-            )
-            continue
-        if any(system_by_id[system_id]["scope_stratum"] != raw_group["scope_stratum"] for system_id in system_ids):
-            failures.append(
-                PolicyFailure(
-                    "related-work-pareto-scope",
-                    f"{label}: mixed scope strata",
-                    ANALYSIS_PATH,
-                )
-            )
-        if any(scores.get((system_id, axis_id)) is None for system_id in system_ids for axis_id in group_axis_ids):
-            failures.append(
-                PolicyFailure(
-                    "related-work-pareto-scope",
-                    f"{label}: includes out-of-scope cells",
-                    ANALYSIS_PATH,
-                )
-            )
-            continue
-        expected_frontier = _pareto_frontier(system_ids, group_axis_ids, scores)
+            failures.extend(_pareto_group_failures(label, raw_group, context))
+
+
+def _pareto_group_failures(
+    label: str, raw_group: Mapping[str, object], context: _AnalysisContext
+) -> list[PolicyFailure]:
+    system_ids = raw_group["system_ids"]
+    group_axis_ids = raw_group["axis_ids"]
+    if not isinstance(system_ids, list) or not isinstance(group_axis_ids, list):
+        return [PolicyFailure("related-work-pareto-shape", f"{label}: ids must be lists", ANALYSIS_PATH)]
+    if any(system_id not in context.system_by_id for system_id in system_ids) or any(
+        axis_id not in context.axis_ids for axis_id in group_axis_ids
+    ):
+        return [PolicyFailure("related-work-pareto-shape", f"{label}: unknown system or axis", ANALYSIS_PATH)]
+    failures: list[PolicyFailure] = []
+    if any(context.system_by_id[system_id]["scope_stratum"] != raw_group["scope_stratum"] for system_id in system_ids):
+        failures.append(PolicyFailure("related-work-pareto-scope", f"{label}: mixed scope strata", ANALYSIS_PATH))
+    if any(context.scores.get((system_id, axis_id)) is None for system_id in system_ids for axis_id in group_axis_ids):
+        failures.append(
+            PolicyFailure("related-work-pareto-scope", f"{label}: includes out-of-scope cells", ANALYSIS_PATH)
+        )
+    else:
+        expected_frontier = _pareto_frontier(system_ids, group_axis_ids, context.scores)
         if raw_group["frontier_system_ids"] != expected_frontier:
             failures.append(
                 PolicyFailure(
@@ -361,9 +394,19 @@ def validate_analysis(
                     ANALYSIS_PATH,
                 )
             )
+    return failures
 
+
+def _validate_weight_profiles(
+    raw_profiles: object, context: _AnalysisContext, failures: list[PolicyFailure]
+) -> tuple[list[str], list[str], dict[str, str]]:
+    """Check each weight profile.
+
+    Return the profile ids in order, the recomputed winner of each ranked profile in order, and the
+    winner by profile id.
+    """
     profiles = bounded_list(
-        analysis["weight_profiles"],
+        raw_profiles,
         MAX_CASES,
         failures,
         rule_id="related-work-weight-shape",
@@ -371,8 +414,8 @@ def validate_analysis(
         path=ANALYSIS_PATH,
     )
     profile_ids: list[str] = []
-    winners: list[str] = []
     profile_winner_by_id: dict[str, str] = {}
+    winners: list[str] = []
     for index, raw_profile in enumerate(profiles):
         label = f"weight_profiles[{index}]"
         if not exact_keys(
@@ -384,52 +427,53 @@ def validate_analysis(
             path=ANALYSIS_PATH,
         ):
             continue
-        profile_id = raw_profile["profile_id"]
-        profile_ids.append(profile_id)
-        weights = raw_profile["weights"]
-        if (
-            not isinstance(weights, dict)
-            or set(weights) != axis_ids
-            or any(not isinstance(weight, int) or weight < 0 or weight > 10 for weight in weights.values())
-        ):
-            failures.append(
-                PolicyFailure(
-                    "related-work-weight-shape",
-                    f"{label}: weights must cover all axes with bounded non-negative integers",
-                    ANALYSIS_PATH,
-                )
-            )
-            continue
-        if not any(weights.values()):
-            failures.append(
-                PolicyFailure(
-                    "related-work-weight-shape",
-                    f"{label}: at least one weight is required",
-                    ANALYSIS_PATH,
-                )
-            )
-            continue
-        systems = sorted(
-            system_id
-            for system_id, system in system_by_id.items()
-            if system["scope_stratum"] == raw_profile["scope_stratum"]
-        )
-        expected_totals = _weighted_totals(systems, weights, scores)
-        expected_ranking = _ranking(expected_totals)
-        if raw_profile["totals"] != expected_totals or raw_profile["ranking"] != expected_ranking:
-            failures.append(
-                PolicyFailure(
-                    "related-work-weight-drift",
-                    f"{label}: totals/ranking do not match recomputation",
-                    ANALYSIS_PATH,
-                )
-            )
-        if expected_ranking:
-            winners.append(expected_ranking[0])
-            profile_winner_by_id[profile_id] = expected_ranking[0]
+        profile_ids.append(raw_profile["profile_id"])
+        winner, profile_failures = _weight_profile_winner(label, raw_profile, context)
+        failures.extend(profile_failures)
+        if winner is not None:
+            winners.append(winner)
+            profile_winner_by_id[raw_profile["profile_id"]] = winner
+    return profile_ids, winners, profile_winner_by_id
 
-    sensitivity = analysis["sensitivity"]
-    if exact_keys(
+
+def _weight_profile_winner(
+    label: str, raw_profile: Mapping[str, object], context: _AnalysisContext
+) -> tuple[str | None, list[PolicyFailure]]:
+    weights = raw_profile["weights"]
+    problem = None
+    if (
+        not isinstance(weights, dict)
+        or set(weights) != context.axis_ids
+        or any(not isinstance(weight, int) or weight < 0 or weight > 10 for weight in weights.values())
+    ):
+        problem = "weights must cover all axes with bounded non-negative integers"
+    elif not any(weights.values()):
+        problem = "at least one weight is required"
+    if problem is not None:
+        return None, [PolicyFailure("related-work-weight-shape", f"{label}: {problem}", ANALYSIS_PATH)]
+    systems = sorted(
+        system_id
+        for system_id, system in context.system_by_id.items()
+        if system["scope_stratum"] == raw_profile["scope_stratum"]
+    )
+    expected_totals = _weighted_totals(systems, weights, context.scores)
+    expected_ranking = _ranking(expected_totals)
+    failures: list[PolicyFailure] = []
+    if raw_profile["totals"] != expected_totals or raw_profile["ranking"] != expected_ranking:
+        failures.append(
+            PolicyFailure(
+                "related-work-weight-drift",
+                f"{label}: totals/ranking do not match recomputation",
+                ANALYSIS_PATH,
+            )
+        )
+    return (expected_ranking[0] if expected_ranking else None), failures
+
+
+def _validate_sensitivity(
+    sensitivity: object, profile_ids: list[str], winners: list[str], failures: list[PolicyFailure]
+) -> None:
+    if not exact_keys(
         sensitivity,
         SENSITIVITY_KEYS,
         failures,
@@ -437,21 +481,34 @@ def validate_analysis(
         label="sensitivity",
         path=ANALYSIS_PATH,
     ):
-        expected_winners = sorted(set(winners))
-        reversal = len(expected_winners) > 1
-        if (
-            sensitivity["profile_ids"] != profile_ids
-            or sensitivity["winning_systems"] != expected_winners
-            or sensitivity["ranking_reversal_observed"] is not reversal
-        ):
-            failures.append(
-                PolicyFailure(
-                    "related-work-sensitivity-drift",
-                    "sensitivity record hides or misstates recomputed profile reversals",
-                    ANALYSIS_PATH,
-                )
+        return
+    expected_winners = sorted(set(winners))
+    reversal = len(expected_winners) > 1
+    if (
+        sensitivity["profile_ids"] != profile_ids
+        or sensitivity["winning_systems"] != expected_winners
+        or sensitivity["ranking_reversal_observed"] is not reversal
+    ):
+        failures.append(
+            PolicyFailure(
+                "related-work-sensitivity-drift",
+                "sensitivity record hides or misstates recomputed profile reversals",
+                ANALYSIS_PATH,
             )
+        )
 
+
+_REQUIRED_CLAIM_KINDS = {"no-overall-winner", "scope-qualified-breadth", "maturity-governance", "sensitivity"}
+
+
+def _validate_claims(
+    protocol: Mapping[str, object],
+    snapshot: Mapping[str, object],
+    analysis: Mapping[str, object],
+    context: _AnalysisContext,
+    profile_winner_by_id: Mapping[str, str],
+    failures: list[PolicyFailure],
+) -> None:
     claims = bounded_list(
         analysis["claims"],
         MAX_CASES,
@@ -460,7 +517,7 @@ def validate_analysis(
         label="claims",
         path=ANALYSIS_PATH,
     )
-    expected_derivations = _expected_claim_derivations(system_by_id, scores, profile_winner_by_id)
+    expected_derivations = _expected_claim_derivations(context.system_by_id, context.scores, profile_winner_by_id)
     claim_kinds: set[str] = set()
     claim_ids: set[str] = set()
     for index, raw_claim in enumerate(claims):
@@ -474,131 +531,135 @@ def validate_analysis(
             path=ANALYSIS_PATH,
         ):
             continue
-        claim_id = raw_claim["claim_id"]
-        kind = raw_claim["kind"]
-        if not valid_id(claim_id) or claim_id in claim_ids:
-            failures.append(
-                PolicyFailure(
-                    "related-work-claim-shape",
-                    f"{label}: claim_id must be unique and use the closed id grammar",
-                    ANALYSIS_PATH,
-                )
-            )
-        else:
-            claim_ids.add(claim_id)
-        if not isinstance(kind, str) or kind not in expected_derivations:
-            failures.append(
-                PolicyFailure(
-                    "related-work-claim-shape",
-                    f"{label}: unknown claim kind {kind!r}",
-                    ANALYSIS_PATH,
-                )
-            )
+        kind = _admitted_claim_kind(label, raw_claim, claim_ids, expected_derivations, failures)
+        if kind is None:
             continue
         claim_kinds.add(kind)
-        statement = raw_claim["statement"]
-        if not isinstance(statement, str):
+        if not isinstance(raw_claim["statement"], str):
             failures.append(
-                PolicyFailure(
-                    "related-work-claim-shape",
-                    f"{label}: statement must be text",
-                    ANALYSIS_PATH,
-                )
+                PolicyFailure("related-work-claim-shape", f"{label}: statement must be text", ANALYSIS_PATH)
             )
             continue
         _validate_claim_evidence_gate(protocol, snapshot, analysis, raw_claim, label, failures)
-
-        raw_derivation = raw_claim["derivation"]
-        expected_derivation = expected_derivations[kind]
-        expected_derivation_keys = CLAIM_DERIVATION_KEYS[kind]
-        if not isinstance(raw_derivation, dict) or set(raw_derivation) != expected_derivation_keys:
-            failures.append(
-                PolicyFailure(
-                    "related-work-claim-derivation",
-                    f"{label}: derivation fields must exactly match {sorted(expected_derivation_keys)}",
-                    ANALYSIS_PATH,
-                )
-            )
-        elif raw_derivation != expected_derivation:
-            failures.append(
-                PolicyFailure(
-                    "related-work-claim-derivation",
-                    f"{label}: derivation does not match recomputed observations and profiles",
-                    ANALYSIS_PATH,
-                )
-            )
-
-        expected_statement = _expected_claim_statement(kind, expected_derivation, system_by_id)
-        if statement != expected_statement:
-            failures.append(
-                PolicyFailure(
-                    "related-work-claim-derivation",
-                    f"{label}: statement is not the canonical rendering of its recomputed derivation",
-                    ANALYSIS_PATH,
-                )
-            )
-
-        expected_system_ids: set[str]
-        expected_axis_ids: set[str]
-        if kind == "no-overall-winner":
-            expected_system_ids = set(system_by_id)
-            expected_axis_ids = set(axis_ids)
-        elif kind == "scope-qualified-breadth":
-            expected_system_ids = set(expected_derivation["system_scores"])
-            expected_axis_ids = {str(expected_derivation["axis_id"])}
-        elif kind == "maturity-governance":
-            comparisons = expected_derivation["comparisons"]
-            expected_system_ids = {
-                str(comparison[field]) for comparison in comparisons for field in ("left_system_id", "right_system_id")
-            }
-            expected_axis_ids = {str(comparison["axis_id"]) for comparison in comparisons}
-        else:
-            profile_winners = expected_derivation["profile_winners"]
-            expected_system_ids = {str(system_id) for system_id in profile_winners.values()}
-            expected_axis_ids = set(axis_ids)
-        raw_system_ids = raw_claim["system_ids"]
-        raw_axis_ids = raw_claim["axis_ids"]
-        valid_raw_system_ids = isinstance(raw_system_ids, list) and all(
-            isinstance(system_id, str) for system_id in raw_system_ids
-        )
-        valid_raw_axis_ids = isinstance(raw_axis_ids, list) and all(
-            isinstance(axis_id, str) for axis_id in raw_axis_ids
-        )
-        if (
-            not valid_raw_system_ids
-            or len(raw_system_ids) != len(set(raw_system_ids))
-            or set(raw_system_ids) != expected_system_ids
-            or not valid_raw_axis_ids
-            or len(raw_axis_ids) != len(set(raw_axis_ids))
-            or set(raw_axis_ids) != expected_axis_ids
-        ):
-            failures.append(
-                PolicyFailure(
-                    "related-work-claim-derivation",
-                    f"{label}: declared systems and axes do not match the recomputed derivation",
-                    ANALYSIS_PATH,
-                )
-            )
-        folded = statement.casefold()
-        if "highest quality" in folded and "not supported" not in folded:
-            failures.append(
-                PolicyFailure(
-                    "related-work-claim-overreach",
-                    f"{label}: highest-quality claim is not supported",
-                    ANALYSIS_PATH,
-                )
-            )
-    required_claim_kinds = {
-        "no-overall-winner",
-        "scope-qualified-breadth",
-        "maturity-governance",
-        "sensitivity",
-    }
-    if not required_claim_kinds.issubset(claim_kinds):
+        failures.extend(_claim_derivation_failures(label, raw_claim, kind, expected_derivations[kind], context))
+    if not _REQUIRED_CLAIM_KINDS.issubset(claim_kinds):
         failures.append(
             PolicyFailure(
                 "related-work-claim-coverage",
-                f"claims must distinguish {sorted(required_claim_kinds)}",
+                f"claims must distinguish {sorted(_REQUIRED_CLAIM_KINDS)}",
                 ANALYSIS_PATH,
             )
         )
+
+
+def _admitted_claim_kind(
+    label: str,
+    raw_claim: Mapping[str, object],
+    claim_ids: set[str],
+    expected_derivations: Mapping[str, object],
+    failures: list[PolicyFailure],
+) -> str | None:
+    claim_id = raw_claim["claim_id"]
+    kind = raw_claim["kind"]
+    if not valid_id(claim_id) or claim_id in claim_ids:
+        failures.append(
+            PolicyFailure(
+                "related-work-claim-shape",
+                f"{label}: claim_id must be unique and use the closed id grammar",
+                ANALYSIS_PATH,
+            )
+        )
+    else:
+        claim_ids.add(claim_id)
+    if not isinstance(kind, str) or kind not in expected_derivations:
+        failures.append(
+            PolicyFailure("related-work-claim-shape", f"{label}: unknown claim kind {kind!r}", ANALYSIS_PATH)
+        )
+        return None
+    return kind
+
+
+def _claim_derivation_failures(
+    label: str,
+    raw_claim: Mapping[str, object],
+    kind: str,
+    expected_derivation: Mapping[str, object],
+    context: _AnalysisContext,
+) -> list[PolicyFailure]:
+    failures: list[PolicyFailure] = []
+    raw_derivation = raw_claim["derivation"]
+    expected_derivation_keys = CLAIM_DERIVATION_KEYS[kind]
+    if not isinstance(raw_derivation, dict) or set(raw_derivation) != expected_derivation_keys:
+        failures.append(
+            PolicyFailure(
+                "related-work-claim-derivation",
+                f"{label}: derivation fields must exactly match {sorted(expected_derivation_keys)}",
+                ANALYSIS_PATH,
+            )
+        )
+    elif raw_derivation != expected_derivation:
+        failures.append(
+            PolicyFailure(
+                "related-work-claim-derivation",
+                f"{label}: derivation does not match recomputed observations and profiles",
+                ANALYSIS_PATH,
+            )
+        )
+    statement = raw_claim["statement"]
+    if statement != _expected_claim_statement(kind, expected_derivation, context.system_by_id):
+        failures.append(
+            PolicyFailure(
+                "related-work-claim-derivation",
+                f"{label}: statement is not the canonical rendering of its recomputed derivation",
+                ANALYSIS_PATH,
+            )
+        )
+    expected_system_ids, expected_axis_ids = _claim_scope(kind, expected_derivation, context)
+    if not _declared_ids_match(raw_claim["system_ids"], expected_system_ids) or not _declared_ids_match(
+        raw_claim["axis_ids"], expected_axis_ids
+    ):
+        failures.append(
+            PolicyFailure(
+                "related-work-claim-derivation",
+                f"{label}: declared systems and axes do not match the recomputed derivation",
+                ANALYSIS_PATH,
+            )
+        )
+    folded = statement.casefold()
+    if "highest quality" in folded and "not supported" not in folded:
+        failures.append(
+            PolicyFailure(
+                "related-work-claim-overreach", f"{label}: highest-quality claim is not supported", ANALYSIS_PATH
+            )
+        )
+    return failures
+
+
+def _claim_scope(
+    kind: str, expected_derivation: Mapping[str, object], context: _AnalysisContext
+) -> tuple[set[str], set[str]]:
+    """Return the system and axis ids that a recomputed claim of ``kind`` covers."""
+    if kind == "no-overall-winner":
+        scope = (set(context.system_by_id), set(context.axis_ids))
+    elif kind == "scope-qualified-breadth":
+        scope = (set(expected_derivation["system_scores"]), {str(expected_derivation["axis_id"])})
+    elif kind == "maturity-governance":
+        comparisons = expected_derivation["comparisons"]
+        scope = (
+            {str(comparison[field]) for comparison in comparisons for field in ("left_system_id", "right_system_id")},
+            {str(comparison["axis_id"]) for comparison in comparisons},
+        )
+    else:
+        profile_winners = expected_derivation["profile_winners"]
+        scope = ({str(system_id) for system_id in profile_winners.values()}, set(context.axis_ids))
+    return scope
+
+
+def _declared_ids_match(raw_ids: object, expected: set[str]) -> bool:
+    """Return whether ``raw_ids`` is a duplicate-free list of strings equal to ``expected`` as a set."""
+    return (
+        isinstance(raw_ids, list)
+        and all(isinstance(item, str) for item in raw_ids)
+        and len(raw_ids) == len(set(raw_ids))
+        and set(raw_ids) == expected
+    )

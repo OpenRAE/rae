@@ -91,6 +91,8 @@ A missing `tools/policy/exceptions.yaml` keeps its current effect for each check
 | A changed tool source keeps an old digest. | Re-record each live capture. Keep historical captures unchanged. | Evidence store | Evidence pin checks in CI. |
 | A change to the PR-body guard breaks its pinned bundle. | `check_pr_body.py` and `pr_body_issue_scope.py` do not change. | CI workflow | Workflow digest checks. |
 | A shared exporter step weakens model independence. | `check_independence` keeps the allowed imports and messages of each exporter. | Model sources | Existing exporter tests. |
+| A selection identity that starts with `-` names a validator option. | The gate passes each identity in `--option=value` form. | Gate to validator process | Shared helper test. |
+| A path from repository content or the command line reaches the filesystem unconfined. | `safe_repo_path` confines the path lexically before it resolves links. Operator paths are made absolute without following links. | Host process | Shared helper test; existing installer tests. |
 
 Residual risk: `tools/__init__.py` changes `sys.path` at import time. Any
 importer of `tools` receives the RAES package root. This is the current

@@ -17,6 +17,7 @@ import tempfile
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
@@ -829,12 +830,10 @@ def ensure_verified_installation(
 
 def ensure_locked_tool(
     repo_root: Path,
+    tool: LockedTool,
     *,
-    artifact_id: str,
-    label: str,
     version: str,
     acquire: Callable[..., bytes],
-    materialize: Callable[[bytes, ArtifactSelection], Mapping[str, bytes]],
     legacy_path: Path,
     local_input: Path | None = None,
     installation_root: Path | None = None,
@@ -844,31 +843,40 @@ def ensure_locked_tool(
     The lock selection must name one source, one raw asset and one installed
     binary. ``acquire`` is the maintained-client acquirer that the caller
     supplies; it receives the locked source, the expected raw asset and the
-    optional approved local input. ``label`` names the tool in the refusal.
+    optional approved local input.
     """
 
     platform_id = tooling_policy_gate.host_platform_id()
     selection = tooling_policy_gate.load_tooling_artifact_selection(
-        artifact_id=artifact_id,
+        artifact_id=tool.artifact_id,
         version=version,
         platform_id=platform_id,
         profile_id=f"public-{platform_id}",
     )
     if len(selection.source_urls) != 1 or len(selection.raw_manifest) != 1 or len(selection.installed_manifest) != 1:
         raise tooling_policy_gate.ArtifactPolicyError(
-            f"{label} lock selection must contain one source, raw asset, and installed binary"
+            f"{tool.label} lock selection must contain one source, raw asset, and installed binary"
         )
     raw = selection.raw_manifest[0]
     return ensure_verified_installation(
         repo_root,
         selection,
         acquire=lambda: acquire(
-            artifact_id=artifact_id,
+            artifact_id=tool.artifact_id,
             source_url=selection.source_urls[0],
             expected=raw,
             local_input=local_input,
         ),
-        materialize=materialize,
+        materialize=tool.materialize,
         legacy_path=legacy_path,
         installation_root=installation_root,
     )
+
+
+@dataclass(frozen=True)
+class LockedTool:
+    """One single-binary tool in the artifact lock: its id, its name in refusals and its carrier."""
+
+    artifact_id: str
+    label: str
+    materialize: Callable[[bytes, ArtifactSelection], Mapping[str, bytes]]

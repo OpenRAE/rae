@@ -90,6 +90,8 @@ def describe_archive_tree(
 ) -> dict[str, object]:
     """Return the reviewable installed-tree descriptor of one lock-verified archive."""
 
+    # The archive is an operator path; use its normalized absolute form without following links.
+    archive_path = Path(os.path.abspath(archive_path))
     try:
         with validation.opened_verified_raw(archive_path, raw_entry, mode="input") as stream:
             entries = archive.admit_archive_stream(stream, archive.CEILING_LIMITS, None, archive_format=archive_format)

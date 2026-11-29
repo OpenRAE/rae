@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from tools.policy.common import PolicyFailure
@@ -22,8 +24,9 @@ CONTRACTS_README_RELATIVE_PATH = "contracts/README.md"
 SPECS_README_RELATIVE_PATH = "specs/README.md"
 
 REQUIREMENT_REF = "ASR-517"
-ADR_SOURCE_REF = "ADR-009"  # the authority decision (immutable)
-ADR_SEAM_REF = "ADR-019"  # the canonical-seam decision that governs THIS file
+# ADR-009 is the immutable authority decision; ADR-019 is the canonical-seam decision that governs this file.
+ADR_SOURCE_REF = "ADR-009"
+ADR_SEAM_REF = "ADR-019"
 ADR_REFS: tuple[str, ...] = (ADR_SOURCE_REF, ADR_SEAM_REF)
 POLICY_VALUE = "normative-artifact-authority"
 
@@ -125,87 +128,44 @@ _SCHEMA_FORBIDDEN_ROOTS_FLOOR: frozenset[str] = frozenset({"implementations/"})
 INTERNAL_TOOLING_SCHEMA_ROOT = "implementations/tooling/schemas/"
 
 
-def check_top_level_fields(raw: dict, source_path: str) -> list[PolicyFailure]:
-    failures: list[PolicyFailure] = []
-    for field in _REQUIRED_TOP_LEVEL_FIELDS:
-        if field not in raw:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-field",
-                    f"required top-level field is missing: {field}",
-                    source_path,
-                )
-            )
+def check_top_level_fields(raw: dict[str, object], source_path: str) -> list[PolicyFailure]:
+    failures = [
+        PolicyFailure("authority-boundary-field", f"required top-level field is missing: {field}", source_path)
+        for field in _REQUIRED_TOP_LEVEL_FIELDS
+        if field not in raw
+    ]
     # Type-strict checks on the present fields. A missing field is reported
     # above; a present-but-wrong-type field is reported here.
-    if "policy" in raw and not isinstance(raw["policy"], str):
-        failures.append(
-            PolicyFailure(
-                "authority-boundary-field-type",
-                f"policy must be a string; got {type(raw['policy']).__name__}",
-                source_path,
-            )
-        )
-    if "requirement_refs" in raw and string_list(raw["requirement_refs"]) is None:
-        failures.append(
-            PolicyFailure(
-                "authority-boundary-field-type",
-                "requirement_refs must be a list of strings",
-                source_path,
-            )
-        )
-    if "adr_refs" in raw and string_list(raw["adr_refs"]) is None:
-        failures.append(
-            PolicyFailure(
-                "authority-boundary-field-type",
-                "adr_refs must be a list of strings",
-                source_path,
-            )
-        )
-    if "authority_roots" in raw and not isinstance(raw["authority_roots"], list):
-        failures.append(
-            PolicyFailure(
-                "authority-boundary-field-type",
-                f"authority_roots must be a list; got {type(raw['authority_roots']).__name__}",
-                source_path,
-            )
-        )
-    if "non_normative_roots" in raw and not isinstance(raw["non_normative_roots"], list):
-        failures.append(
-            PolicyFailure(
-                "authority-boundary-field-type",
-                f"non_normative_roots must be a list; got {type(raw['non_normative_roots']).__name__}",
-                source_path,
-            )
-        )
-    if "legacy_top_level_dirs" in raw and string_list(raw["legacy_top_level_dirs"]) is None:
-        failures.append(
-            PolicyFailure(
-                "authority-boundary-field-type",
-                "legacy_top_level_dirs must be a list of strings",
-                source_path,
-            )
-        )
-    if "schema_authority" in raw and not isinstance(raw["schema_authority"], dict):
-        failures.append(
-            PolicyFailure(
-                "authority-boundary-field-type",
-                f"schema_authority must be a mapping; got {type(raw['schema_authority']).__name__}",
-                source_path,
-            )
-        )
-    if "normative_artifact_families" in raw and not isinstance(raw["normative_artifact_families"], list):
-        failures.append(
-            PolicyFailure(
-                "authority-boundary-field-type",
-                f"normative_artifact_families must be a list; got {type(raw['normative_artifact_families']).__name__}",
-                source_path,
-            )
-        )
+    failures.extend(
+        PolicyFailure("authority-boundary-field-type", message.format(type=type(raw[field]).__name__), source_path)
+        for field, admitted, message in _TOP_LEVEL_FIELD_TYPES
+        if field in raw and not admitted(raw[field])
+    )
     return failures
 
 
-def check_refs(raw: dict, source_path: str) -> list[PolicyFailure]:
+def _is_string_list(value: object) -> bool:
+    return string_list(value) is not None
+
+
+# Each present top-level field, its type predicate and the refusal; ``{type}`` names the found type.
+_TOP_LEVEL_FIELD_TYPES: tuple[tuple[str, Callable[[object], bool], str], ...] = (
+    ("policy", lambda value: isinstance(value, str), "policy must be a string; got {type}"),
+    ("requirement_refs", _is_string_list, "requirement_refs must be a list of strings"),
+    ("adr_refs", _is_string_list, "adr_refs must be a list of strings"),
+    ("authority_roots", lambda value: isinstance(value, list), "authority_roots must be a list; got {type}"),
+    ("non_normative_roots", lambda value: isinstance(value, list), "non_normative_roots must be a list; got {type}"),
+    ("legacy_top_level_dirs", _is_string_list, "legacy_top_level_dirs must be a list of strings"),
+    ("schema_authority", lambda value: isinstance(value, dict), "schema_authority must be a mapping; got {type}"),
+    (
+        "normative_artifact_families",
+        lambda value: isinstance(value, list),
+        "normative_artifact_families must be a list; got {type}",
+    ),
+)
+
+
+def check_refs(raw: dict[str, object], source_path: str) -> list[PolicyFailure]:
     failures: list[PolicyFailure] = []
 
     requirement_refs = string_list(raw.get("requirement_refs"))
@@ -243,238 +203,136 @@ def check_refs(raw: dict, source_path: str) -> list[PolicyFailure]:
 
 def check_root_path_shape(root: str) -> str | None:
     """Return the reason ``root`` is malformed, or None if it is well-formed."""
-    if not root:
-        return "must be a non-empty string"
-    if root.startswith("/"):
-        return f"must be a repo-relative path; got {root!r}"
-    if ".." in Path(root).parts:
-        return f"must not traverse parent directories; got {root!r}"
-    if not root.endswith("/"):
-        return f"must end with '/'; got {root!r}"
-    return None
+    problems = (
+        (lambda: not root, "must be a non-empty string"),
+        (lambda: root.startswith("/"), f"must be a repo-relative path; got {root!r}"),
+        (lambda: ".." in Path(root).parts, f"must not traverse parent directories; got {root!r}"),
+        (lambda: not root.endswith("/"), f"must end with '/'; got {root!r}"),
+    )
+    return next((reason for found, reason in problems if found()), None)
 
 
-def check_authority_roots(raw: dict, source_path: str) -> tuple[list[dict], list[PolicyFailure]]:
+def check_authority_roots(raw: dict[str, object], source_path: str) -> tuple[list[dict[str, str]], list[PolicyFailure]]:
     """Validate the authority_roots list and return the validated entries."""
-    failures: list[PolicyFailure] = []
     raw_entries = raw.get("authority_roots")
+    # A list of another type is already reported as a type-level failure.
     if not isinstance(raw_entries, list):
-        return [], failures  # type-level failure already reported
-
-    validated: list[dict] = []
-    seen_ids: set[str] = set()
-    seen_roots: set[str] = set()
-    for index, entry in enumerate(raw_entries):
-        if not isinstance(entry, dict):
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-entry-field",
-                    f"authority_roots[{index}] must be a mapping; got {type(entry).__name__}",
-                    source_path,
-                )
-            )
-            continue
-
-        entry_ok = True
-        for field in REQUIRED_AUTHORITY_ROOT_FIELDS:
-            if field not in entry:
-                failures.append(
-                    PolicyFailure(
-                        "authority-boundary-entry-field",
-                        f"authority_roots[{index}] is missing required field: {field}",
-                        source_path,
-                    )
-                )
-                entry_ok = False
-            elif not isinstance(entry[field], str) or not entry[field]:
-                failures.append(
-                    PolicyFailure(
-                        "authority-boundary-entry-field",
-                        f"authority_roots[{index}].{field} must be a non-empty string",
-                        source_path,
-                    )
-                )
-                entry_ok = False
-        if not entry_ok:
-            continue
-
-        root_id = entry["id"]
-        root_path = entry["root"]
-
-        path_problem = check_root_path_shape(root_path)
-        if path_problem is not None:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-root-shape",
-                    f"authority_roots[{index}].root {path_problem}",
-                    source_path,
-                )
-            )
-            continue
-
-        if root_id in seen_ids:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-entry-duplicate",
-                    f"authority_roots[{index}].id '{root_id}' is duplicated",
-                    source_path,
-                )
-            )
-            continue
-        if root_path in seen_roots:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-entry-duplicate",
-                    f"authority_roots[{index}].root '{root_path}' is duplicated",
-                    source_path,
-                )
-            )
-            continue
-
-        seen_ids.add(root_id)
-        seen_roots.add(root_path)
-        validated.append(
-            {
-                "id": root_id,
-                "root": root_path,
-                "authority": entry["authority"],
-                "family": entry["family"],
-            }
-        )
-
+        return [], []
+    validated, failures = _validated_roots(
+        raw_entries, "authority_roots", REQUIRED_AUTHORITY_ROOT_FIELDS, ("authority", "family"), source_path
+    )
     validated_by_id = {entry["id"]: entry for entry in validated}
-    for canonical_id, (
-        expected_root,
-        expected_family,
-    ) in CANONICAL_AUTHORITY_ROOT_BINDING.items():
-        if canonical_id not in seen_ids:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-canonical-root-missing",
-                    f"authority_roots is missing canonical entry: {canonical_id}",
-                    source_path,
-                )
-            )
+    for canonical_id, (expected_root, expected_family) in CANONICAL_AUTHORITY_ROOT_BINDING.items():
+        entry = validated_by_id.get(canonical_id)
+        if entry is None:
+            failures.append(_canonical_root_missing("authority_roots", canonical_id, source_path))
             continue
-        entry = validated_by_id[canonical_id]
-        if entry["root"] != expected_root:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-canonical-root-binding",
-                    (
-                        f"authority_roots entry '{canonical_id}' must declare root={expected_root!r}; "
-                        f"got {entry['root']!r}"
-                    ),
-                    source_path,
-                )
+        failures.extend(
+            PolicyFailure(
+                "authority-boundary-canonical-root-binding",
+                f"authority_roots entry '{canonical_id}' must declare {key}={expected!r}; got {entry[key]!r}",
+                source_path,
             )
-        if entry["family"] != expected_family:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-canonical-root-binding",
-                    (
-                        f"authority_roots entry '{canonical_id}' must declare family={expected_family!r}; "
-                        f"got {entry['family']!r}"
-                    ),
-                    source_path,
-                )
-            )
-
+            for key, expected in (("root", expected_root), ("family", expected_family))
+            if entry[key] != expected
+        )
     return validated, failures
 
 
-def check_non_normative_roots(raw: dict, source_path: str) -> tuple[list[dict], list[PolicyFailure]]:
-    failures: list[PolicyFailure] = []
-    raw_entries = raw.get("non_normative_roots")
-    if not isinstance(raw_entries, list):
-        return [], failures
+def _canonical_root_missing(list_name: str, canonical_id: str, source_path: str) -> PolicyFailure:
+    return PolicyFailure(
+        "authority-boundary-canonical-root-missing",
+        f"{list_name} is missing canonical entry: {canonical_id}",
+        source_path,
+    )
 
-    validated: list[dict] = []
+
+def _validated_roots(
+    raw_entries: list[object],
+    list_name: str,
+    required_fields: tuple[str, ...],
+    kept_fields: tuple[str, ...],
+    source_path: str,
+) -> tuple[list[dict[str, str]], list[PolicyFailure]]:
+    """Validate root entries in order; return the admitted entries with ``id``, ``root`` and ``kept_fields``."""
+    validated: list[dict[str, str]] = []
+    failures: list[PolicyFailure] = []
     seen_ids: set[str] = set()
     seen_roots: set[str] = set()
     for index, entry in enumerate(raw_entries):
-        if not isinstance(entry, dict):
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-entry-field",
-                    f"non_normative_roots[{index}] must be a mapping; got {type(entry).__name__}",
-                    source_path,
-                )
+        failure = _root_entry_failure(index, entry, list_name, required_fields, seen_ids, seen_roots, source_path)
+        if isinstance(failure, list):
+            failures.extend(failure)
+            continue
+        seen_ids.add(entry["id"])
+        seen_roots.add(entry["root"])
+        validated.append({"id": entry["id"], "root": entry["root"], **{key: entry[key] for key in kept_fields}})
+    return validated, failures
+
+
+def _root_entry_failure(
+    index: int,
+    entry: object,
+    list_name: str,
+    required_fields: tuple[str, ...],
+    seen_ids: set[str],
+    seen_roots: set[str],
+    source_path: str,
+) -> list[PolicyFailure] | None:
+    """Return the failures that refuse one root entry, or None when the entry is admitted."""
+    if not isinstance(entry, dict):
+        return [
+            PolicyFailure(
+                "authority-boundary-entry-field",
+                f"{list_name}[{index}] must be a mapping; got {type(entry).__name__}",
+                source_path,
             )
-            continue
+        ]
+    field_failures = required_string_field_failures(
+        entry, f"{list_name}[{index}]", required_fields, "authority-boundary-entry-field", source_path
+    )
+    if field_failures:
+        return field_failures
+    root_id, root_path = entry["id"], entry["root"]
+    path_problem = check_root_path_shape(root_path)
+    refusal = None
+    if path_problem is not None:
+        refusal = ("authority-boundary-root-shape", f"{list_name}[{index}].root {path_problem}")
+    elif root_id in seen_ids:
+        refusal = ("authority-boundary-entry-duplicate", f"{list_name}[{index}].id '{root_id}' is duplicated")
+    elif root_path in seen_roots:
+        refusal = ("authority-boundary-entry-duplicate", f"{list_name}[{index}].root '{root_path}' is duplicated")
+    return None if refusal is None else [PolicyFailure(*refusal, source_path)]
 
-        entry_ok = True
-        for field in REQUIRED_NON_NORMATIVE_ROOT_FIELDS:
-            if field not in entry:
-                failures.append(
-                    PolicyFailure(
-                        "authority-boundary-entry-field",
-                        f"non_normative_roots[{index}] is missing required field: {field}",
-                        source_path,
-                    )
-                )
-                entry_ok = False
-            elif not isinstance(entry[field], str) or not entry[field]:
-                failures.append(
-                    PolicyFailure(
-                        "authority-boundary-entry-field",
-                        f"non_normative_roots[{index}].{field} must be a non-empty string",
-                        source_path,
-                    )
-                )
-                entry_ok = False
-        if not entry_ok:
-            continue
 
-        root_id = entry["id"]
-        root_path = entry["root"]
-        path_problem = check_root_path_shape(root_path)
-        if path_problem is not None:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-root-shape",
-                    f"non_normative_roots[{index}].root {path_problem}",
-                    source_path,
-                )
-            )
-            continue
+def required_string_field_failures(
+    entry: dict[str, object], label: str, required_fields: tuple[str, ...], rule_id: str, source_path: str
+) -> list[PolicyFailure]:
+    """Report each required field of ``entry`` that is missing or not a non-empty string, in field order."""
+    failures: list[PolicyFailure] = []
+    for field in required_fields:
+        if field not in entry:
+            failures.append(PolicyFailure(rule_id, f"{label} is missing required field: {field}", source_path))
+        elif not isinstance(entry[field], str) or not entry[field]:
+            failures.append(PolicyFailure(rule_id, f"{label}.{field} must be a non-empty string", source_path))
+    return failures
 
-        if root_id in seen_ids:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-entry-duplicate",
-                    f"non_normative_roots[{index}].id '{root_id}' is duplicated",
-                    source_path,
-                )
-            )
-            continue
-        if root_path in seen_roots:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-entry-duplicate",
-                    f"non_normative_roots[{index}].root '{root_path}' is duplicated",
-                    source_path,
-                )
-            )
-            continue
 
-        seen_ids.add(root_id)
-        seen_roots.add(root_path)
-        validated.append({"id": root_id, "root": root_path, "note": entry["note"]})
-
+def check_non_normative_roots(
+    raw: dict[str, object], source_path: str
+) -> tuple[list[dict[str, str]], list[PolicyFailure]]:
+    raw_entries = raw.get("non_normative_roots")
+    if not isinstance(raw_entries, list):
+        return [], []
+    validated, failures = _validated_roots(
+        raw_entries, "non_normative_roots", REQUIRED_NON_NORMATIVE_ROOT_FIELDS, ("note",), source_path
+    )
     validated_by_id = {entry["id"]: entry for entry in validated}
     for canonical_id, expected_root in CANONICAL_NON_NORMATIVE_ROOT_BINDING.items():
-        if canonical_id not in seen_ids:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-canonical-root-missing",
-                    f"non_normative_roots is missing canonical entry: {canonical_id}",
-                    source_path,
-                )
-            )
-            continue
-        entry = validated_by_id[canonical_id]
-        if entry["root"] != expected_root:
+        entry = validated_by_id.get(canonical_id)
+        if entry is None:
+            failures.append(_canonical_root_missing("non_normative_roots", canonical_id, source_path))
+        elif entry["root"] != expected_root:
             failures.append(
                 PolicyFailure(
                     "authority-boundary-canonical-root-binding",
@@ -485,144 +343,130 @@ def check_non_normative_roots(raw: dict, source_path: str) -> tuple[list[dict], 
                     source_path,
                 )
             )
-
     return validated, failures
 
 
-def check_schema_authority_block(raw: dict, source_path: str) -> list[PolicyFailure]:
-    failures: list[PolicyFailure] = []
+def check_schema_authority_block(raw: dict[str, object], source_path: str) -> list[PolicyFailure]:
     block = raw.get("schema_authority")
+    # A block of another type is already reported as a type-level failure.
     if not isinstance(block, dict):
-        return failures  # type-level failure already reported
-
-    for field in REQUIRED_SCHEMA_AUTHORITY_FIELDS:
-        if field not in block:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-entry-field",
-                    f"schema_authority is missing required field: {field}",
-                    source_path,
-                )
-            )
-
+        return []
+    failures = [
+        PolicyFailure(
+            "authority-boundary-entry-field", f"schema_authority is missing required field: {field}", source_path
+        )
+        for field in REQUIRED_SCHEMA_AUTHORITY_FIELDS
+        if field not in block
+    ]
     # normative_root and publication_manifest must each be a non-empty
     # string AND match the canonical value. A non-string value used to be
     # ignored by these two checks; surface it as a field-type failure so a
     # malformed value can't sneak through "the mismatch check was skipped".
-    if "normative_root" in block:
-        normative_root = block["normative_root"]
-        if not isinstance(normative_root, str) or not normative_root:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-field-type",
-                    f"schema_authority.normative_root must be a non-empty string; got {normative_root!r}",
-                    source_path,
-                )
-            )
-        elif normative_root != SCHEMA_NORMATIVE_ROOT:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-schema-authority-mismatch",
-                    f"schema_authority.normative_root must equal {SCHEMA_NORMATIVE_ROOT!r}; got {normative_root!r}",
-                    source_path,
-                )
-            )
+    for field, expected in (
+        ("normative_root", SCHEMA_NORMATIVE_ROOT),
+        ("publication_manifest", SCHEMA_PUBLICATION_MANIFEST),
+    ):
+        failure = _canonical_string_failure(block, field, expected, source_path)
+        if failure is not None:
+            failures.append(failure)
+    failures.extend(_forbidden_root_failures(block, source_path))
+    failures.extend(_forbidden_suffix_failures(block, source_path))
+    return failures
 
-    if "publication_manifest" in block:
-        manifest = block["publication_manifest"]
-        if not isinstance(manifest, str) or not manifest:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-field-type",
-                    f"schema_authority.publication_manifest must be a non-empty string; got {manifest!r}",
-                    source_path,
-                )
-            )
-        elif manifest != SCHEMA_PUBLICATION_MANIFEST:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-schema-authority-mismatch",
-                    (
-                        f"schema_authority.publication_manifest must equal "
-                        f"{SCHEMA_PUBLICATION_MANIFEST!r}; got {manifest!r}"
-                    ),
-                    source_path,
-                )
-            )
 
+def _canonical_string_failure(
+    block: dict[str, object], field: str, expected: str, source_path: str
+) -> PolicyFailure | None:
+    value = block.get(field)
+    refusal = None
+    if field in block and (not isinstance(value, str) or not value):
+        refusal = (
+            "authority-boundary-field-type",
+            f"schema_authority.{field} must be a non-empty string; got {value!r}",
+        )
+    elif field in block and value != expected:
+        refusal = (
+            "authority-boundary-schema-authority-mismatch",
+            f"schema_authority.{field} must equal {expected!r}; got {value!r}",
+        )
+    return None if refusal is None else PolicyFailure(*refusal, source_path)
+
+
+def _forbidden_root_failures(block: dict[str, object], source_path: str) -> list[PolicyFailure]:
     forbidden = string_list(block.get("forbidden_authority_roots"))
     if forbidden is None:
-        # Either missing (already reported above) or wrong type — surface
-        # a separate failure for the type case so the operator sees the
-        # right corrective action.
-        if "forbidden_authority_roots" in block:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-field-type",
-                    "schema_authority.forbidden_authority_roots must be a list of strings",
-                    source_path,
-                )
+        # Either missing (already reported) or wrong type: report the type case
+        # separately so the operator sees the right corrective action.
+        if "forbidden_authority_roots" not in block:
+            return []
+        return [
+            PolicyFailure(
+                "authority-boundary-field-type",
+                "schema_authority.forbidden_authority_roots must be a list of strings",
+                source_path,
             )
-    else:
-        for index, root_value in enumerate(forbidden):
-            problem = check_root_path_shape(root_value)
-            if problem is not None:
-                failures.append(
-                    PolicyFailure(
-                        "authority-boundary-root-shape",
-                        f"schema_authority.forbidden_authority_roots[{index}] {problem}",
-                        source_path,
-                    )
-                )
-        missing_floor = _SCHEMA_FORBIDDEN_ROOTS_FLOOR - set(forbidden)
-        if missing_floor:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-schema-authority-forbidden-roots",
-                    (
-                        "schema_authority.forbidden_authority_roots must include the baseline floor "
-                        f"{sorted(_SCHEMA_FORBIDDEN_ROOTS_FLOOR)}; missing {sorted(missing_floor)}"
-                    ),
-                    source_path,
-                )
-            )
-
-    suffixes = string_list(block.get("forbidden_schema_filename_suffixes"))
-    if suffixes is None and "forbidden_schema_filename_suffixes" in block:
+        ]
+    failures = [
+        PolicyFailure(
+            "authority-boundary-root-shape",
+            f"schema_authority.forbidden_authority_roots[{index}] {problem}",
+            source_path,
+        )
+        for index, root_value in enumerate(forbidden)
+        if (problem := check_root_path_shape(root_value)) is not None
+    ]
+    missing_floor = _SCHEMA_FORBIDDEN_ROOTS_FLOOR - set(forbidden)
+    if missing_floor:
         failures.append(
+            PolicyFailure(
+                "authority-boundary-schema-authority-forbidden-roots",
+                (
+                    "schema_authority.forbidden_authority_roots must include the baseline floor "
+                    f"{sorted(_SCHEMA_FORBIDDEN_ROOTS_FLOOR)}; missing {sorted(missing_floor)}"
+                ),
+                source_path,
+            )
+        )
+    return failures
+
+
+def _forbidden_suffix_failures(block: dict[str, object], source_path: str) -> list[PolicyFailure]:
+    suffixes = string_list(block.get("forbidden_schema_filename_suffixes"))
+    if suffixes is None:
+        if "forbidden_schema_filename_suffixes" not in block:
+            return []
+        return [
             PolicyFailure(
                 "authority-boundary-field-type",
                 "schema_authority.forbidden_schema_filename_suffixes must be a list of strings",
                 source_path,
             )
-        )
-    elif suffixes is not None:
-        if not suffixes:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-field-type",
-                    "schema_authority.forbidden_schema_filename_suffixes must be a non-empty list",
-                    source_path,
-                )
+        ]
+    failures: list[PolicyFailure] = []
+    if not suffixes:
+        failures.append(
+            PolicyFailure(
+                "authority-boundary-field-type",
+                "schema_authority.forbidden_schema_filename_suffixes must be a non-empty list",
+                source_path,
             )
-        for index, suffix in enumerate(suffixes):
-            # A suffix must be a non-empty string that begins with `.` so it
-            # can be safely passed to `str.endswith`. An empty suffix would
-            # match every file and turn the schema-misplaced check into a
-            # blanket reject; a suffix that doesn't begin with `.` is
-            # almost certainly a malformed entry.
-            if not suffix or not suffix.startswith(".") or len(suffix) < 2:
-                failures.append(
-                    PolicyFailure(
-                        "authority-boundary-field-type",
-                        (
-                            f"schema_authority.forbidden_schema_filename_suffixes[{index}] must be a "
-                            f"non-empty extension starting with '.'; got {suffix!r}"
-                        ),
-                        source_path,
-                    )
-                )
-
+        )
+    # A suffix must be a non-empty string that begins with `.` so it can be
+    # safely passed to `str.endswith`. An empty suffix would match every file
+    # and turn the schema-misplaced check into a blanket reject; a suffix that
+    # doesn't begin with `.` is almost certainly a malformed entry.
+    failures.extend(
+        PolicyFailure(
+            "authority-boundary-field-type",
+            (
+                f"schema_authority.forbidden_schema_filename_suffixes[{index}] must be a "
+                f"non-empty extension starting with '.'; got {suffix!r}"
+            ),
+            source_path,
+        )
+        for index, suffix in enumerate(suffixes)
+        if not suffix or not suffix.startswith(".") or len(suffix) < 2
+    )
     return failures
 
 
@@ -630,25 +474,23 @@ def check_schema_authority_block(raw: dict, source_path: str) -> list[PolicyFail
 def _check_artifact_path_shape(artifact: str) -> str | None:
     """Return why ``artifact`` is a malformed repo-relative file path, or None.
 
-    Mirrors ``_check_root_path_shape`` but for files: a classified artifact is a
+    Mirrors ``check_root_path_shape`` but for files: a classified artifact is a
     concrete file, so it must NOT end with ``/`` (the root rule is inverted).
     """
-    if not artifact:
-        return "must be a non-empty string"
-    if artifact.startswith("/"):
-        return f"must be a repo-relative path; got {artifact!r}"
-    if ".." in Path(artifact).parts:
-        return f"must not traverse parent directories; got {artifact!r}"
-    if artifact.endswith("/"):
-        return f"must be a file path, not a directory; got {artifact!r}"
-    return None
+    problems = (
+        (lambda: not artifact, "must be a non-empty string"),
+        (lambda: artifact.startswith("/"), f"must be a repo-relative path; got {artifact!r}"),
+        (lambda: ".." in Path(artifact).parts, f"must not traverse parent directories; got {artifact!r}"),
+        (lambda: artifact.endswith("/"), f"must be a file path, not a directory; got {artifact!r}"),
+    )
+    return next((reason for found, reason in problems if found()), None)
 
 
 def check_normative_artifact_families(
     repo_root: Path,
-    raw: dict,
-    authority_roots: list[dict],
-    non_normative_roots: list[dict],
+    raw: dict[str, object],
+    authority_roots: list[dict[str, str]],
+    non_normative_roots: list[dict[str, str]],
     source_path: str,
 ) -> list[PolicyFailure]:
     """Validate the ``normative_artifact_families`` block (CA-4).
@@ -662,119 +504,104 @@ def check_normative_artifact_families(
     there is no parent/child ambiguity. The canonical bindings are pinned so
     the classification cannot be silently dropped or relabelled.
     """
-    failures: list[PolicyFailure] = []
     raw_entries = raw.get("normative_artifact_families")
+    # A missing field or a block of another type is already reported.
     if not isinstance(raw_entries, list):
-        return failures  # missing-field / type-level failure already reported
-
-    authority_prefixes = [entry["root"] for entry in authority_roots]
-    non_normative_prefixes = [entry["root"] for entry in non_normative_roots]
-
-    validated: list[dict] = []
+        return []
+    context = _FamilyContext(
+        repo_root=repo_root,
+        authority_prefixes=[entry["root"] for entry in authority_roots],
+        non_normative_prefixes=[entry["root"] for entry in non_normative_roots],
+        source_path=source_path,
+    )
+    validated: list[dict[str, str]] = []
+    failures: list[PolicyFailure] = []
     seen_ids: set[str] = set()
     for index, entry in enumerate(raw_entries):
-        if not isinstance(entry, dict):
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-artifact-family-entry-field",
-                    f"normative_artifact_families[{index}] must be a mapping; got {type(entry).__name__}",
-                    source_path,
-                )
+        admitted, entry_failures = _artifact_family_entry(index, entry, seen_ids, context)
+        failures.extend(entry_failures)
+        if admitted is not None:
+            validated.append(admitted)
+    failures.extend(_canonical_family_failures(validated, source_path))
+    return failures
+
+
+@dataclass(frozen=True)
+class _FamilyContext:
+    repo_root: Path
+    authority_prefixes: list[str]
+    non_normative_prefixes: list[str]
+    source_path: str
+
+
+def _artifact_family_entry(
+    index: int, entry: object, seen_ids: set[str], context: _FamilyContext
+) -> tuple[dict[str, str] | None, list[PolicyFailure]]:
+    """Return the admitted classification of one entry, or None, with the failures found."""
+    rule = "authority-boundary-artifact-family-entry-field"
+    label = f"normative_artifact_families[{index}]"
+    if not isinstance(entry, dict):
+        return None, [
+            PolicyFailure(rule, f"{label} must be a mapping; got {type(entry).__name__}", context.source_path)
+        ]
+    failures = required_string_field_failures(entry, label, REQUIRED_ARTIFACT_FAMILY_FIELDS, rule, context.source_path)
+    # requirement_refs is optional, but when present it carries the same
+    # list-of-strings strictness as the top-level refs.
+    if "requirement_refs" in entry and string_list(entry["requirement_refs"]) is None:
+        failures.append(PolicyFailure(rule, f"{label}.requirement_refs must be a list of strings", context.source_path))
+    if failures:
+        return None, failures
+    return _classified_artifact(label, entry, seen_ids, context)
+
+
+def _classified_artifact(
+    label: str, entry: dict[str, str], seen_ids: set[str], context: _FamilyContext
+) -> tuple[dict[str, str] | None, list[PolicyFailure]]:
+    failures: list[PolicyFailure] = []
+    entry_id = entry["id"]
+    if entry_id in seen_ids:
+        failures.append(
+            PolicyFailure(
+                "authority-boundary-artifact-family-duplicate",
+                f"{label}.id '{entry_id}' is duplicated",
+                context.source_path,
             )
-            continue
+        )
+    seen_ids.add(entry_id)
+    refusal = _artifact_location_refusal(label, entry["artifact"], context)
+    if refusal is not None:
+        return None, [*failures, refusal]
+    return {"id": entry_id, "artifact": entry["artifact"], "family": entry["family"]}, failures
 
-        entry_ok = True
-        for field in REQUIRED_ARTIFACT_FAMILY_FIELDS:
-            if field not in entry:
-                failures.append(
-                    PolicyFailure(
-                        "authority-boundary-artifact-family-entry-field",
-                        f"normative_artifact_families[{index}] is missing required field: {field}",
-                        source_path,
-                    )
-                )
-                entry_ok = False
-            elif not (isinstance(entry[field], str) and entry[field]):
-                failures.append(
-                    PolicyFailure(
-                        "authority-boundary-artifact-family-entry-field",
-                        f"normative_artifact_families[{index}].{field} must be a non-empty string",
-                        source_path,
-                    )
-                )
-                entry_ok = False
 
-        # requirement_refs is optional, but when present it carries the same
-        # list-of-strings strictness as the top-level refs.
-        if "requirement_refs" in entry and string_list(entry["requirement_refs"]) is None:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-artifact-family-entry-field",
-                    f"normative_artifact_families[{index}].requirement_refs must be a list of strings",
-                    source_path,
-                )
-            )
-            entry_ok = False
+def _artifact_location_refusal(label: str, artifact: str, context: _FamilyContext) -> PolicyFailure | None:
+    shape_problem = _check_artifact_path_shape(artifact)
+    refusal = None
+    if shape_problem is not None:
+        refusal = ("authority-boundary-artifact-family-path-shape", f"{label}.artifact {shape_problem}")
+    # A governed surface must live under a NORMATIVE authority root — it
+    # cannot be classified into a tree that only consumes authority.
+    elif not any(artifact.startswith(prefix) for prefix in context.authority_prefixes):
+        under_non_normative = any(artifact.startswith(prefix) for prefix in context.non_normative_prefixes)
+        detail = (
+            "is under a non-normative root"
+            if under_non_normative
+            else "is not under any declared normative authority root"
+        )
+        refusal = ("authority-boundary-artifact-family-non-normative", f"{label}.artifact '{artifact}' {detail}")
+    elif not (context.repo_root / artifact).is_file():
+        refusal = (
+            "authority-boundary-artifact-family-missing",
+            f"{label}.artifact '{artifact}' does not exist on disk",
+        )
+    return None if refusal is None else PolicyFailure(*refusal, context.source_path)
 
-        if not entry_ok:
-            continue
 
-        entry_id = entry["id"]
-        if entry_id in seen_ids:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-artifact-family-duplicate",
-                    f"normative_artifact_families[{index}].id '{entry_id}' is duplicated",
-                    source_path,
-                )
-            )
-        seen_ids.add(entry_id)
-
-        artifact = entry["artifact"]
-        shape_problem = _check_artifact_path_shape(artifact)
-        if shape_problem is not None:
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-artifact-family-path-shape",
-                    f"normative_artifact_families[{index}].artifact {shape_problem}",
-                    source_path,
-                )
-            )
-            continue
-
-        # A governed surface must live under a NORMATIVE authority root — it
-        # cannot be classified into a tree that only consumes authority.
-        if not any(artifact.startswith(prefix) for prefix in authority_prefixes):
-            under_non_normative = any(artifact.startswith(prefix) for prefix in non_normative_prefixes)
-            detail = (
-                "is under a non-normative root"
-                if under_non_normative
-                else "is not under any declared normative authority root"
-            )
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-artifact-family-non-normative",
-                    f"normative_artifact_families[{index}].artifact '{artifact}' {detail}",
-                    source_path,
-                )
-            )
-            continue
-
-        if not (repo_root / artifact).is_file():
-            failures.append(
-                PolicyFailure(
-                    "authority-boundary-artifact-family-missing",
-                    f"normative_artifact_families[{index}].artifact '{artifact}' does not exist on disk",
-                    source_path,
-                )
-            )
-            continue
-
-        validated.append({"id": entry_id, "artifact": artifact, "family": entry["family"]})
-
+def _canonical_family_failures(validated: list[dict[str, str]], source_path: str) -> list[PolicyFailure]:
     # Pin the canonical artifact-family bindings, mirroring the canonical-root
     # binding floor: each must be present with its expected family.
     by_artifact = {entry["artifact"]: entry for entry in validated}
+    failures: list[PolicyFailure] = []
     for canon_artifact, canon_family in CANONICAL_ARTIFACT_FAMILY_BINDING.items():
         entry = by_artifact.get(canon_artifact)
         if entry is None:
@@ -788,8 +615,7 @@ def check_normative_artifact_families(
                     source_path,
                 )
             )
-            continue
-        if entry["family"] != canon_family:
+        elif entry["family"] != canon_family:
             failures.append(
                 PolicyFailure(
                     "authority-boundary-artifact-family-canonical-binding",
@@ -800,5 +626,4 @@ def check_normative_artifact_families(
                     source_path,
                 )
             )
-
     return failures

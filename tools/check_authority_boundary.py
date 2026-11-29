@@ -179,7 +179,7 @@ def evaluate_authority_boundary(repo_root: Path) -> list[PolicyFailure]:
     # classification is a YAML-level error, independent of disk state.
     failures.extend(check_root_categorisation_overlap(authority_roots, non_normative_roots, legacy_dirs))
 
-    failures.extend(check_root_exists(repo_root, authority_roots, non_normative_roots))
+    failures.extend(check_root_exists(repo_root, authority_roots))
     failures.extend(check_legacy_dirs_absent(repo_root, legacy_dirs))
     failures.extend(check_unclassified_top_level(repo_root, authority_roots, non_normative_roots, legacy_dirs))
 

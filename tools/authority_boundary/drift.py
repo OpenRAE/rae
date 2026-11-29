@@ -16,7 +16,7 @@ from tools.authority_boundary.manifest import (
 from tools.policy.common import PolicyFailure, read_text_or_none
 
 
-def check_adr_drift(repo_root: Path, authority_roots: list[dict]) -> list[PolicyFailure]:
+def check_adr_drift(repo_root: Path, authority_roots: list[dict[str, str]]) -> list[PolicyFailure]:
     failures: list[PolicyFailure] = []
 
     adr_path = repo_root / ADR_AUTHORITY_RELATIVE_PATH

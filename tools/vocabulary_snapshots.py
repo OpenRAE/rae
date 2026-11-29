@@ -17,18 +17,20 @@ import sys
 import urllib.parse
 from collections.abc import Callable, Collection, Iterable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from tools.policy.common import decode_bounded_json
 
 if TYPE_CHECKING:
+    from raes_contracts.contracts import ControlledVocabularyDefinitionModel
+
     from tools.tooling_policy_gate import LockedArtifactSelection
 
 URL_MISMATCH = "source URL differs from the reviewed lock selection"
 LOCAL_INPUT_HELP = "Admit an approved local raw object instead of a fresh network transfer (no network fallback)."
 
 
-def load_source_json(path: Path) -> Any:
+def load_source_json(path: Path) -> object:
     """Load a committed snapshot or catalog; the limit messages name the file."""
 
     return decode_bounded_json(path.read_text(encoding="utf-8"), path.name)
@@ -50,7 +52,9 @@ def citation_failures(prefix: str, citations: Collection[str], required: Iterabl
     return [f"{prefix}citation_urls must include {url}" for url in required if url not in citations]
 
 
-def closed_catalog_failures(catalog_path: str, vocabulary_id: str, vocabulary: Any) -> list[str]:
+def closed_catalog_failures(
+    catalog_path: str, vocabulary_id: str, vocabulary: ControlledVocabularyDefinitionModel
+) -> list[str]:
     """Require an optional source catalog with no governed scope and a closed extension policy."""
 
     failures: list[str] = []
@@ -64,7 +68,11 @@ def closed_catalog_failures(catalog_path: str, vocabulary_id: str, vocabulary: A
 
 
 def tactic_term_failures(
-    catalog_path: str, vocabulary_id: str, vocabulary: Any, source_terms: list[dict[str, str]], authority: str
+    catalog_path: str,
+    vocabulary_id: str,
+    vocabulary: ControlledVocabularyDefinitionModel,
+    source_terms: list[dict[str, str]],
+    authority: str,
 ) -> list[str]:
     """Compare the catalog terms with the pinned tactic snapshot of an ATT&CK-shaped matrix, in matrix order."""
 

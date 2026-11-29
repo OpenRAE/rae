@@ -164,63 +164,72 @@ def amendment_refs(text: str) -> list[str]:
     return refs
 
 
-def coerce_manifest(raw: object, manifest_rel: str) -> tuple[list[dict] | None, list[PolicyFailure]]:
+def coerce_manifest(raw: object, manifest_rel: str) -> tuple[list[dict[str, object]] | None, list[PolicyFailure]]:
     """Validate the manifest shape. Returns ``(entries, [])`` on success, or
     ``(None, failures)`` when the manifest is malformed — shape errors are
     reported before any hash comparison so a broken manifest fails cleanly."""
 
-    def fail(message: str) -> PolicyFailure:
-        return PolicyFailure(RULE_MALFORMED, message, manifest_rel)
-
-    if not isinstance(raw, dict):
-        return None, [fail("manifest root must be a mapping")]
-    if "hash_algorithm" in raw:
-        return None, [fail("hash_algorithm is retired; git holds ADR history (issue #1929)")]
-    entries = raw.get("adrs")
-    if not isinstance(entries, list):
-        return None, [fail("'adrs' must be a list")]
-
+    root_problem = _manifest_root_problem(raw)
+    if root_problem is not None:
+        return None, [PolicyFailure(RULE_MALFORMED, root_problem, manifest_rel)]
     failures: list[PolicyFailure] = []
-    normalized: list[dict] = []
+    normalized: list[dict[str, object]] = []
     seen_ids: set[str] = set()
-    for index, entry in enumerate(entries):
-        if not isinstance(entry, dict):
-            failures.append(fail(f"adrs[{index}] must be a mapping"))
+    for index, entry in enumerate(raw["adrs"]):
+        problem = _manifest_entry_problem(index, entry, seen_ids)
+        if problem is not None:
+            failures.append(PolicyFailure(RULE_MALFORMED, problem, manifest_rel))
             continue
-        adr_id = entry.get("id")
-        path = entry.get("path")
-        if not isinstance(adr_id, str) or not ADR_ID_RE.match(adr_id):
-            failures.append(fail(f"adrs[{index}].id must match ADR-NNN; got {adr_id!r}"))
-            continue
-        if adr_id in seen_ids:
-            failures.append(fail(f"duplicate manifest entry for {adr_id}"))
-            continue
-        seen_ids.add(adr_id)
-        if not isinstance(path, str) or not path:
-            failures.append(fail(f"{adr_id}: path must be a non-empty string"))
-            continue
-        if "pin" in entry:
-            failures.append(fail(f"{adr_id}: pin is retired; the base-revision check detects an edit"))
-            continue
-        amendments = entry.get("amendments") or []
-        if not isinstance(amendments, list):
-            failures.append(fail(f"{adr_id}: amendments must be a list"))
-            continue
-        refs: list[str] = []
-        malformed_amendment = False
-        for aindex, amendment in enumerate(amendments):
-            if not isinstance(amendment, dict) or not isinstance(amendment.get("ref"), str):
-                failures.append(fail(f"{adr_id}: amendments[{aindex}] must be a mapping with a string 'ref'"))
-                malformed_amendment = True
-                break
-            refs.append(amendment["ref"])
-        if malformed_amendment:
-            continue
-        normalized.append({"id": adr_id, "path": path, "amendment_refs": refs})
+        refs = [amendment["ref"] for amendment in entry.get("amendments") or []]
+        normalized.append({"id": entry["id"], "path": entry["path"], "amendment_refs": refs})
+    return (None, failures) if failures else (normalized, [])
 
-    if failures:
-        return None, failures
-    return normalized, []
+
+def _manifest_root_problem(raw: object) -> str | None:
+    problem = None
+    if not isinstance(raw, dict):
+        problem = "manifest root must be a mapping"
+    elif "hash_algorithm" in raw:
+        problem = "hash_algorithm is retired; git holds ADR history (issue #1929)"
+    elif not isinstance(raw.get("adrs"), list):
+        problem = "'adrs' must be a list"
+    return problem
+
+
+def _manifest_entry_problem(index: int, entry: object, seen_ids: set[str]) -> str | None:
+    """Return why one manifest entry is malformed, or None; a valid id is recorded in ``seen_ids``."""
+    if not isinstance(entry, dict):
+        return f"adrs[{index}] must be a mapping"
+    adr_id = entry.get("id")
+    if not isinstance(adr_id, str) or not ADR_ID_RE.match(adr_id):
+        return f"adrs[{index}].id must match ADR-NNN; got {adr_id!r}"
+    return _manifest_entry_body_problem(adr_id, entry, seen_ids)
+
+
+def _manifest_entry_body_problem(adr_id: str, entry: dict[str, object], seen_ids: set[str]) -> str | None:
+    duplicate = adr_id in seen_ids
+    seen_ids.add(adr_id)
+    path = entry.get("path")
+    amendments = entry.get("amendments") or []
+    problem = None
+    if duplicate:
+        problem = f"duplicate manifest entry for {adr_id}"
+    elif not isinstance(path, str) or not path:
+        problem = f"{adr_id}: path must be a non-empty string"
+    elif "pin" in entry:
+        problem = f"{adr_id}: pin is retired; the base-revision check detects an edit"
+    elif not isinstance(amendments, list):
+        problem = f"{adr_id}: amendments must be a list"
+    else:
+        problem = next(
+            (
+                f"{adr_id}: amendments[{aindex}] must be a mapping with a string 'ref'"
+                for aindex, amendment in enumerate(amendments)
+                if not isinstance(amendment, dict) or not isinstance(amendment.get("ref"), str)
+            ),
+            None,
+        )
+    return problem
 
 
 def _rel(repo_root: Path, path: Path) -> str:

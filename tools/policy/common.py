@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 import fnmatch
 import json
+import os
 import subprocess
 from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass
@@ -96,6 +97,10 @@ def safe_repo_path(repo_root: Path, rel_path: str) -> Path | None:
     from PR-controlled config or the changed-file list."""
     candidate = Path(rel_path)
     if candidate.is_absolute() or any(part == ".." for part in candidate.parts):
+        return None
+    # Confine the joined path lexically before any filesystem access, then again after symlink resolution.
+    root = os.path.abspath(repo_root)
+    if os.path.commonpath([root, os.path.normpath(os.path.join(root, candidate))]) != root:
         return None
     try:
         resolved = (repo_root / candidate).resolve()

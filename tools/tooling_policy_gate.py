@@ -252,23 +252,20 @@ def _validator_stdout(
     platform_id: str,
     profile_id: str,
 ) -> str:
+    # The option=value form keeps a selection identity that starts with "-" from naming a validator option.
     return _validator_response(
         [
             *validator_command,
-            "--select-artifact",
-            artifact_id,
-            "--version",
-            version,
-            "--platform-id",
-            platform_id,
-            "--profile-id",
-            profile_id,
+            f"--select-artifact={artifact_id}",
+            f"--version={version}",
+            f"--platform-id={platform_id}",
+            f"--profile-id={profile_id}",
         ]
     )
 
 
 def _validator_host_stdout(validator_command: list[str], *, host_profile_id: str) -> str:
-    return _validator_response([*validator_command, "--select-host-profile", host_profile_id])
+    return _validator_response([*validator_command, f"--select-host-profile={host_profile_id}"])
 
 
 def _selection_document(payload: str, invalid_response: str = _INVALID_SELECTION_RESPONSE) -> dict[str, object]:

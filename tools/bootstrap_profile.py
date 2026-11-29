@@ -632,6 +632,8 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
     later runs the frozen validator.
     """
 
+    # The kit root is an operator path; work from its normalized absolute form without following links.
+    kit_root = Path(os.path.abspath(kit_root))
     _host, artifacts, _policy_sha256 = _load_host_selection(host_profile_id)
     artifact = artifacts.get(uv_artifact_id)
     if artifact is None:

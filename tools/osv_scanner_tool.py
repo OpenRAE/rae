@@ -45,11 +45,9 @@ def ensure_osv_scanner(
 ) -> Path:
     return installation.ensure_locked_tool(
         repo_root,
-        artifact_id="osv-scanner",
-        label="osv-scanner",
+        installation.LockedTool("osv-scanner", "osv-scanner", installation.materialize_direct),
         version=version,
         acquire=acquire_locked_bytes,
-        materialize=installation.materialize_direct,
         legacy_path=osv_scanner_binary_path(repo_root, version=version),
         local_input=local_input,
         installation_root=installation_root,

@@ -37,11 +37,9 @@ def ensure_conftest(
 ) -> Path:
     return installation.ensure_locked_tool(
         repo_root,
-        artifact_id="conftest",
-        label="conftest",
+        installation.LockedTool("conftest", "conftest", installation.materialize_tar_gz),
         version=version,
         acquire=acquire_locked_bytes,
-        materialize=installation.materialize_tar_gz,
         legacy_path=conftest_binary_path(repo_root, version=version),
         local_input=local_input,
         installation_root=installation_root,
