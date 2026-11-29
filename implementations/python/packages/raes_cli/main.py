@@ -1,6 +1,6 @@
 """Typer application and command registry for the RAES CLI."""
 
-from enum import Enum
+from enum import StrEnum
 
 import typer
 from raes_contracts.operational_logging import set_application_log_level
@@ -21,7 +21,7 @@ app.add_typer(semantic.app, name="semantic")
 app.add_typer(runtime.app, name="runtime")
 
 
-class LogLevel(str, Enum):
+class LogLevel(StrEnum):
     """Minimum level of the operational log records on standard error."""
 
     DEBUG = "DEBUG"

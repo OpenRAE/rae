@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -15,9 +15,10 @@ from pydantic import (
 )
 from pydantic import JsonValue as PydanticJsonValue
 
-from ._base import ContractModel, NonEmptyString, PrefixedDigestString
+from ._base import FrozenContractModel, NonEmptyString, PrefixedDigestString
 from ._domain_profile_schema_identity import _validate_inert_uri, _validate_schema_vocabularies
 from ._sealing import sealing_active
+from ._validation import require_distinct, require_sorted_unique
 from .canonical import JsonValue, canonical_json_digest
 from .versions import (
     DOMAIN_PROFILE_ADMISSION_POLICY_SCHEMA_VERSION,
@@ -36,11 +37,7 @@ DomainProfileIdentifier = Annotated[str, Field(pattern=_IDENTIFIER_PATTERN, max_
 DomainProfileRevision = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._+-]*$", max_length=128)]
 
 
-class _FrozenContractModel(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-class DomainProfileIdentityModel(_FrozenContractModel):
+class DomainProfileIdentityModel(FrozenContractModel):
     """Authority-qualified logical identity at one exact revision."""
 
     namespace: DomainProfileNamespace
@@ -60,7 +57,7 @@ class DomainProfileCoordinateModel(DomainProfileIdentityModel):
     definition_digest: PrefixedDigestString
 
 
-class DomainProfileSemanticContractModel(_FrozenContractModel):
+class DomainProfileSemanticContractModel(FrozenContractModel):
     """Exact identity of pre-installed semantic behavior, never executable data."""
 
     authority: NonEmptyString
@@ -74,7 +71,7 @@ class DomainProfileSemanticContractModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileSchemaModel(_FrozenContractModel):
+class DomainProfileSchemaModel(FrozenContractModel):
     """Pinned inert JSON Schema carried by a profile definition."""
 
     dialect: Literal[_DRAFT_2020_12] = _DRAFT_2020_12
@@ -108,7 +105,7 @@ class DomainProfileSchemaModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileDefinitionDraftModel(_FrozenContractModel):
+class DomainProfileDefinitionDraftModel(FrozenContractModel):
     """Unsealed definition payload used only as input to the digest helper."""
 
     identity: DomainProfileIdentityModel
@@ -118,12 +115,11 @@ class DomainProfileDefinitionDraftModel(_FrozenContractModel):
 
     @model_validator(mode="after")
     def _validate_contexts(self) -> DomainProfileDefinitionDraftModel:
-        if self.allowed_contexts != tuple(sorted(set(self.allowed_contexts))):
-            raise ValueError("domain profile allowed contexts must be sorted and unique")
+        require_sorted_unique(self.allowed_contexts, "domain profile allowed contexts must be sorted and unique")
         return self
 
 
-class DomainProfileDefinitionModel(_FrozenContractModel):
+class DomainProfileDefinitionModel(FrozenContractModel):
     """Immutable standard-or-private definition using the shared contract."""
 
     schema_version: Literal[DOMAIN_PROFILE_DEFINITION_SCHEMA_VERSION] = DOMAIN_PROFILE_DEFINITION_SCHEMA_VERSION
@@ -134,8 +130,7 @@ class DomainProfileDefinitionModel(_FrozenContractModel):
 
     @model_validator(mode="after")
     def _validate_definition(self) -> DomainProfileDefinitionModel:
-        if self.allowed_contexts != tuple(sorted(set(self.allowed_contexts))):
-            raise ValueError("domain profile allowed contexts must be sorted and unique")
+        require_sorted_unique(self.allowed_contexts, "domain profile allowed contexts must be sorted and unique")
         if not sealing_active() and self.coordinate.definition_digest != canonical_domain_profile_definition_digest(
             self
         ):
@@ -143,7 +138,7 @@ class DomainProfileDefinitionModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileDefinitionProvenanceModel(_FrozenContractModel):
+class DomainProfileDefinitionProvenanceModel(FrozenContractModel):
     """Source and trust decision for one locally admitted definition."""
 
     source_locator: NonEmptyString
@@ -156,7 +151,7 @@ class DomainProfileDefinitionProvenanceModel(_FrozenContractModel):
         return self
 
 
-class AdmittedDomainProfileDefinitionModel(_FrozenContractModel):
+class AdmittedDomainProfileDefinitionModel(FrozenContractModel):
     """A definition paired with its separate local admission provenance."""
 
     definition: DomainProfileDefinitionModel
@@ -169,7 +164,7 @@ class AdmittedDomainProfileDefinitionModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileNamespaceAdmissionModel(_FrozenContractModel):
+class DomainProfileNamespaceAdmissionModel(FrozenContractModel):
     """Local trust decision binding a namespace to one authority."""
 
     namespace: DomainProfileNamespace
@@ -182,7 +177,7 @@ class DomainProfileNamespaceAdmissionModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileOperation(str, Enum):
+class DomainProfileOperation(StrEnum):
     STRUCTURAL_VALIDATION = "structural-validation"
     SEMANTIC_VALIDATION = "semantic-validation"
     REFINEMENT = "refinement"
@@ -192,7 +187,7 @@ class DomainProfileOperation(str, Enum):
     TYPED_REPORT = "typed-report"
 
 
-class DomainProfileLimitsModel(_FrozenContractModel):
+class DomainProfileLimitsModel(FrozenContractModel):
     max_definitions: int = Field(default=256, ge=1, le=4096)
     max_bindings: int = Field(default=256, ge=1, le=4096)
     max_depth: int = Field(default=16, ge=1, le=64)
@@ -203,12 +198,10 @@ class DomainProfileLimitsModel(_FrozenContractModel):
     max_diagnostics: int = Field(default=64, ge=1, le=256)
 
 
-class DomainProfileSupportDeclarationModel(_FrozenContractModel):
+class DomainProfileSupportDeclarationModel(FrozenContractModel):
     """Exact operation-specific support; never a handler or plugin record."""
 
     model_config = ConfigDict(
-        extra="forbid",
-        frozen=True,
         json_schema_extra={
             "allOf": [
                 {
@@ -228,7 +221,7 @@ class DomainProfileSupportDeclarationModel(_FrozenContractModel):
                     },
                 }
             ]
-        },
+        }
     )
 
     schema_version: Literal[DOMAIN_PROFILE_SUPPORT_DECLARATION_SCHEMA_VERSION] = (
@@ -262,7 +255,7 @@ class DomainProfileSupportDeclarationModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileResolutionContextModel(_FrozenContractModel):
+class DomainProfileResolutionContextModel(FrozenContractModel):
     """Immutable caller-supplied local definitions, trust, and support."""
 
     schema_version: Literal[DOMAIN_PROFILE_RESOLUTION_CONTEXT_SCHEMA_VERSION] = (
@@ -284,7 +277,7 @@ class DomainProfileResolutionContextModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileResolutionOutcome(str, Enum):
+class DomainProfileResolutionOutcome(StrEnum):
     RESOLVED = "resolved"
     NAMESPACE_UNADMITTED = "namespace-unadmitted"
     NAMESPACE_COLLISION = "namespace-collision"
@@ -294,25 +287,23 @@ class DomainProfileResolutionOutcome(str, Enum):
     COORDINATE_COLLISION = "coordinate-collision"
 
 
-class DomainProfileBindingUse(str, Enum):
+class DomainProfileBindingUse(StrEnum):
     CONSTRAINT = "constraint"
     TYPED_REPORT = "typed-report"
     ANNOTATION = "annotation"
     OPAQUE_EXCHANGE = "opaque-exchange"
 
 
-class DomainProfileBindingBasis(str, Enum):
+class DomainProfileBindingBasis(StrEnum):
     AUTHOR_SUPPLIED = "author-supplied"
     BACKEND_SELECTED = "backend-selected"
     OBSERVED = "observed"
 
 
-class DomainProfileBindingProvenanceModel(_FrozenContractModel):
+class DomainProfileBindingProvenanceModel(FrozenContractModel):
     """Basis of a bound value, separate from definition trust provenance."""
 
     model_config = ConfigDict(
-        extra="forbid",
-        frozen=True,
         json_schema_extra={
             "allOf": [
                 {
@@ -333,7 +324,7 @@ class DomainProfileBindingProvenanceModel(_FrozenContractModel):
                     "then": {"properties": {"evidence_refs": {"maxItems": 0}}},
                 },
             ]
-        },
+        }
     )
 
     basis: DomainProfileBindingBasis
@@ -342,8 +333,7 @@ class DomainProfileBindingProvenanceModel(_FrozenContractModel):
 
     @model_validator(mode="after")
     def _validate_evidence_basis(self) -> DomainProfileBindingProvenanceModel:
-        if self.evidence_refs != tuple(sorted(set(self.evidence_refs))):
-            raise ValueError("domain profile binding evidence refs must be sorted and unique")
+        require_sorted_unique(self.evidence_refs, "domain profile binding evidence refs must be sorted and unique")
         if self.basis is DomainProfileBindingBasis.OBSERVED and not self.evidence_refs:
             raise ValueError("observed domain profile bindings require evidence refs")
         if self.basis is not DomainProfileBindingBasis.OBSERVED and self.evidence_refs:
@@ -351,7 +341,7 @@ class DomainProfileBindingProvenanceModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileBindingOwnerModel(_FrozenContractModel):
+class DomainProfileBindingOwnerModel(FrozenContractModel):
     """Explicit core owner, phase, context, and use for profile data."""
 
     owning_contract_id: NonEmptyString
@@ -362,7 +352,7 @@ class DomainProfileBindingOwnerModel(_FrozenContractModel):
     use: DomainProfileBindingUse
 
 
-class DomainProfileBindingModel(_FrozenContractModel):
+class DomainProfileBindingModel(FrozenContractModel):
     """Typed profile data attached to one explicit host owner."""
 
     schema_version: Literal[DOMAIN_PROFILE_BINDING_SCHEMA_VERSION] = DOMAIN_PROFILE_BINDING_SCHEMA_VERSION
@@ -389,12 +379,11 @@ class DomainProfileBindingModel(_FrozenContractModel):
     @model_validator(mode="after")
     def _validate_child_ids(self) -> DomainProfileBindingModel:
         child_ids = [child.binding_id for child in self.children]
-        if len(child_ids) != len(set(child_ids)):
-            raise ValueError("nested domain profile binding ids must be unique among siblings")
+        require_distinct(child_ids, "nested domain profile binding ids must be unique among siblings")
         return self
 
 
-class DomainProfileAdmissionPolicyModel(_FrozenContractModel):
+class DomainProfileAdmissionPolicyModel(FrozenContractModel):
     """Host-owned use policy; profile data cannot grant opaque carriage."""
 
     schema_version: Literal[DOMAIN_PROFILE_ADMISSION_POLICY_SCHEMA_VERSION] = (
@@ -410,7 +399,7 @@ class DomainProfileAdmissionPolicyModel(_FrozenContractModel):
         return self
 
 
-class DomainProfileAdmissionOutcome(str, Enum):
+class DomainProfileAdmissionOutcome(StrEnum):
     VALIDATED = "validated"
     OPAQUE_PRESERVED = "opaque-preserved"
     RESOLUTION_REFUSED = "resolution-refused"

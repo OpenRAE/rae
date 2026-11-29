@@ -1,7 +1,7 @@
 """Observed runtime filesystem inventory models for SDL nodes."""
 
 import re
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import ConfigDict, ValidationInfo, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -16,7 +16,7 @@ from raes_contracts.sdl_model import SDLModel
 from raes_contracts.variable_references import is_variable_ref, parse_int_or_var
 
 
-class RuntimeMountPropagation(str, Enum):
+class RuntimeMountPropagation(StrEnum):
     """Portable propagation mode for a runtime filesystem mount."""
 
     PRIVATE = "private"
@@ -29,7 +29,7 @@ class RuntimeMountPropagation(str, Enum):
     OTHER = "other"
 
 
-class RuntimeFilesystemEntryType(str, Enum):
+class RuntimeFilesystemEntryType(StrEnum):
     """Observed type of a runtime filesystem inventory entry."""
 
     FILE = "file"
@@ -42,7 +42,7 @@ class RuntimeFilesystemEntryType(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeFilesystemPresence(str, Enum):
+class RuntimeFilesystemPresence(StrEnum):
     """Observed presence state for a runtime filesystem inventory entry.
 
     ``present`` is the default and preserves prior behavior. ``expected_absent``
@@ -59,7 +59,7 @@ class RuntimeFilesystemPresence(str, Enum):
     OTHER = "other"
 
 
-class RuntimeFilesystemStability(str, Enum):
+class RuntimeFilesystemStability(StrEnum):
     """Stability class for an observed runtime filesystem or mount fact."""
 
     STABLE = "stable"

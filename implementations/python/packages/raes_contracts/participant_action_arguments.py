@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from ._validation import require_distinct
+
 _ACTION_CONTRACT_PREFIX = "participant.action-contract."
 
 type ParticipantActionArgumentScalar = str | int | float | bool
@@ -22,9 +24,7 @@ def _string_tuple(value: Iterable[str], field_name: str) -> tuple[str, ...]:
     values = tuple(value)
     if any(not isinstance(item, str) or not item for item in values):
         raise TypeError(f"{field_name} entries must be non-empty strings")
-    if len(set(values)) != len(values):
-        raise ValueError(f"{field_name} entries must be unique")
-    return values
+    return require_distinct(values, "{field_name} entries must be unique", field_name=field_name)
 
 
 @dataclass(frozen=True)
@@ -51,8 +51,7 @@ class ParticipantValidatedActionSelection:
         names = tuple(name for name, _ in self.normalized_arguments)
         if any(not isinstance(name, str) or not name for name in names):
             raise TypeError("normalized argument names must be non-empty strings")
-        if len(set(names)) != len(names):
-            raise ValueError("normalized argument names must be unique")
+        require_distinct(names, "normalized argument names must be unique")
         if names != tuple(sorted(names)):
             raise ValueError("normalized arguments must use canonical name order")
         for field_name in (

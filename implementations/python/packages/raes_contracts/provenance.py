@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -12,6 +12,7 @@ from pydantic import Field, model_validator
 
 from raes_contracts._base import ContractModel, NonEmptyString
 
+from ._validation import require_distinct
 from .corpus import PROVENANCE, corpus_family_root
 from .versions import SDL_LINEAGE_LEDGER_SCHEMA_VERSION
 
@@ -21,45 +22,45 @@ FragmentPointer = Annotated[str, Field(pattern=r"^#[^\s]*$")]
 IsoDate = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 
-class LineageSourceKind(str, Enum):
+class LineageSourceKind(StrEnum):
     GIT = "git"
     STANDARD = "standard"
     PUBLICATION = "publication"
 
 
-class LineagePlane(str, Enum):
+class LineagePlane(StrEnum):
     SYNTAX = "syntax"
     SEMANTICS = "semantics"
     ARTIFACT_CODE = "artifact_code"
     EXAMPLE = "example"
 
 
-class LineageClassification(str, Enum):
+class LineageClassification(StrEnum):
     ADOPTED_SYNTAX = "adopted_syntax"
     ADOPTED_SEMANTICS = "adopted_semantics"
     ADAPTED = "adapted"
     RAES_NATIVE = "raes_native"
 
 
-class LineageDisposition(str, Enum):
+class LineageDisposition(StrEnum):
     CURRENT = "current"
     REMOVED = "removed"
     PLANNED = "planned"
 
 
-class CompatibilityStatus(str, Enum):
+class CompatibilityStatus(StrEnum):
     NOT_APPLICABLE = "not_applicable"
     NONE = "none"
     PARTIAL = "partial"
     COMPATIBLE = "compatible"
 
 
-class CompatibilityDirection(str, Enum):
+class CompatibilityDirection(StrEnum):
     RAES_RELATIVE_TO_SOURCE = "raes_relative_to_source"
     NOT_APPLICABLE = "not_applicable"
 
 
-class NoticeDecision(str, Enum):
+class NoticeDecision(StrEnum):
     REQUIRED_INCLUDED = "required_included"
     NOT_REQUIRED = "not_required"
     UNKNOWN = "unknown"
@@ -273,8 +274,7 @@ class SDLLineageLedgerModel(ContractModel):
 
     @staticmethod
     def _unique_ids(label: str, values: list[str]) -> set[str]:
-        if len(set(values)) != len(values):
-            raise ValueError(f"{label} ids must be unique")
+        require_distinct(values, "{label} ids must be unique", label=label)
         return set(values)
 
     @staticmethod

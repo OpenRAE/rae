@@ -6,12 +6,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from .._validation import require_distinct
+
 
 def _validate_provenance_string_tuple(field_name: str, values: object) -> None:
     if not isinstance(values, tuple) or any(not isinstance(item, str) or not item for item in values):
         raise TypeError(f"{field_name} must be a tuple of non-empty strings")
-    if len(values) != len(set(values)):
-        raise ValueError(f"{field_name} entries must be unique")
+    require_distinct(values, "{field_name} entries must be unique", field_name=field_name)
 
 
 @dataclass(frozen=True)

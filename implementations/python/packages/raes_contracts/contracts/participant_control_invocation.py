@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Self
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-from .base import ContractModel, PrefixedDigestString
+from .base import FrozenContractModel, PrefixedDigestString
 from .participant_control_applicability import (
     ControlMechanismBindingV2Model,
     ControlResultSlotV2Model,
@@ -21,7 +21,7 @@ from .participant_control_coordinates import (
     Evidence,
     ResultKind,
     require_kind,
-    require_unique,
+    require_unique_control_identities,
 )
 from .participant_control_decisions_v2 import ControlEffectRequestV2Model
 from .participant_control_results import (
@@ -38,18 +38,16 @@ ControlResultPayloadV2 = Annotated[
 ]
 
 
-class ControlPredecessorInputV2Model(ContractModel):
+class ControlPredecessorInputV2Model(FrozenContractModel):
     """Content-bound reference to one detached, typed predecessor result."""
 
-    model_config = ConfigDict(frozen=True)
     slot_id: ControlRef
     kind: ResultKind
     result_id: ControlRef
     result_digest: PrefixedDigestString
 
 
-class ControlStateInputV2Model(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlStateInputV2Model(FrozenContractModel):
     scope: ControlStateScopeV2Model
     state: ControlArtifactReferenceModel
     source: Literal["committed", "tentative"]
@@ -63,10 +61,9 @@ class ControlStateInputV2Model(ContractModel):
         return self
 
 
-class ControlInvocationV2Model(ContractModel):
+class ControlInvocationV2Model(FrozenContractModel):
     """One slot/stage call with immutable, disclosure-authorized inputs."""
 
-    model_config = ConfigDict(frozen=True)
     invocation_id: ControlRef
     instance_id: ControlRef
     requested_slot_ids: Annotated[tuple[ControlRef, ...], Field(min_length=1, max_length=256)]
@@ -78,8 +75,8 @@ class ControlInvocationV2Model(ContractModel):
 
     @model_validator(mode="after")
     def _identities(self) -> Self:
-        require_unique(self.requested_slot_ids)
-        require_unique(tuple(item.slot_id for item in self.predecessor_inputs))
+        require_unique_control_identities(self.requested_slot_ids)
+        require_unique_control_identities(tuple(item.slot_id for item in self.predecessor_inputs))
         require_kind(self.projection, "projection")
         return self
 
@@ -108,10 +105,9 @@ class ControlMechanismResultV2Model(ControlMechanismResultModel):
         return self
 
 
-class ControlLostAdviceV2Model(ContractModel):
+class ControlLostAdviceV2Model(FrozenContractModel):
     """Safe, bounded evidence for a discarded optional contribution."""
 
-    model_config = ConfigDict(frozen=True)
     slot_id: ControlRef
     reason: Literal["malformed", "missing", "unknown", "stale", "failed", "weakened", "unsupported", "conflict"]
     evidence: Evidence
@@ -255,9 +251,9 @@ def validate_control_invocations_v2(
 
     calls = tuple(ControlInvocationV2Model.model_validate(item) for item in invocations)
     outputs = tuple(ControlMechanismResultV2Model.model_validate(item) for item in results)
-    require_unique(tuple(call.invocation_id for call in calls))
-    require_unique(tuple(result.result_id for result in outputs))
-    require_unique(tuple(result.slot_id for result in outputs))
+    require_unique_control_identities(tuple(call.invocation_id for call in calls))
+    require_unique_control_identities(tuple(result.result_id for result in outputs))
+    require_unique_control_identities(tuple(result.slot_id for result in outputs))
     slots = {slot.slot_id: slot for slot in request.selection.slots}
     bindings = {binding.instance_id: binding for binding in request.selection.bindings}
     by_slot: dict[str, ControlInvocationV2Model] = {}

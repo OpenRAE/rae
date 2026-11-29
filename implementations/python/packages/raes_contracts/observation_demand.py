@@ -9,14 +9,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from ._base import ContractModel, NonEmptyString
+from ._base import ContractModel, NonEmptyString, resolved_json_schema
+from ._validation import require_distinct
 from .diagnostics import Diagnostic
 from .observation_demand_schema import effective_observation_schema
 from .realization_structure import (
@@ -27,7 +28,7 @@ OBSERVATION_SCOPE_PROFILE = "recursive-realization-constraint/v1"
 SemanticScope = Annotated[str, Field(pattern=r"^(?:/(?:[^~/]|~[01])*)*$", max_length=4096)]
 
 
-class ObservationPurpose(str, Enum):
+class ObservationPurpose(StrEnum):
     """Authority plane for requested data use."""
 
     EXPERIMENTAL = "experimental"
@@ -35,7 +36,7 @@ class ObservationPurpose(str, Enum):
     OPERATIONAL = "operational"
 
 
-class ObservationDemandMode(str, Enum):
+class ObservationDemandMode(StrEnum):
     """Selection posture at a named semantic scope."""
 
     INHERIT = "inherit"
@@ -45,7 +46,7 @@ class ObservationDemandMode(str, Enum):
     EXHAUSTIVE = "exhaustive"
 
 
-class ObservationLifecycleStage(str, Enum):
+class ObservationLifecycleStage(StrEnum):
     """Independently governed data-lifecycle stages."""
 
     COLLECTION = "collection"
@@ -53,7 +54,7 @@ class ObservationLifecycleStage(str, Enum):
     EXPORT = "export"
 
 
-class ObservationLifecycleDecision(str, Enum):
+class ObservationLifecycleDecision(StrEnum):
     """One local lifecycle preference or monotone prohibition."""
 
     INHERIT = "inherit"
@@ -62,7 +63,7 @@ class ObservationLifecycleDecision(str, Enum):
     REQUIRE = "require"
 
 
-class ObservationBasis(str, Enum):
+class ObservationBasis(StrEnum):
     """Truthful basis requested for a reportable value."""
 
     BACKEND_SELECTED = "backend-selected"
@@ -87,8 +88,7 @@ class ObservationSelector(ContractModel):
     def _validate_unique_values(self) -> ObservationSelector:
         for field_name in ("excluded_scopes", "component_refs", "names", "window_refs"):
             values = getattr(self, field_name)
-            if len(values) != len(set(values)):
-                raise ValueError(f"observation selector {field_name} must be unique")
+            require_distinct(values, "observation selector {field_name} must be unique", field_name=field_name)
         if any(
             scope == self.semantic_scope or not semantic_address_contains(self.semantic_scope, scope)
             for scope in self.excluded_scopes
@@ -100,8 +100,7 @@ class ObservationSelector(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler(core_schema)
-        schema = handler.resolve_ref_schema(schema)
+        schema = resolved_json_schema(core_schema, handler)
         schema.setdefault("allOf", []).extend(
             [
                 {
@@ -159,8 +158,7 @@ class ObservationDemandRule(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler(core_schema)
-        schema = handler.resolve_ref_schema(schema)
+        schema = resolved_json_schema(core_schema, handler)
         schema.setdefault("allOf", []).append(
             {
                 "anyOf": [
@@ -241,8 +239,7 @@ class ObservationDemandDocument(ContractModel):
     @model_validator(mode="after")
     def _validate_unique_rules(self) -> ObservationDemandDocument:
         ids = [rule.rule_id for rule in self.rules]
-        if len(ids) != len(set(ids)):
-            raise ValueError("observation demand rule ids must be unique")
+        require_distinct(ids, "observation demand rule ids must be unique")
         return self
 
 
@@ -269,8 +266,7 @@ class EffectiveObservationDemand(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-
-        return effective_observation_schema(handler.resolve_ref_schema(handler(core_schema)))
+        return effective_observation_schema(resolved_json_schema(core_schema, handler))
 
 
 @dataclass(frozen=True)
@@ -350,8 +346,7 @@ def validate_observation_lifecycle_plan(
 
 
 def _require_unique_prohibited_stages(rule: ObservationDemandRule) -> None:
-    if len(rule.prohibited_stages) != len(set(rule.prohibited_stages)):
-        raise ValueError("observation demand prohibited_stages must be unique")
+    require_distinct(rule.prohibited_stages, "observation demand prohibited_stages must be unique")
 
 
 def _require_declared_policy_axis(rule: ObservationDemandRule) -> None:

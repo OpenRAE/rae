@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -21,7 +21,7 @@ from raes_contracts.diagnostics import Diagnostic
 from raes_conformance.conformance.diagnostics import conformance_diagnostic, sanitized_failure_message
 
 
-class BackendCapabilityProfile(str, Enum):
+class BackendCapabilityProfile(StrEnum):
     """Known backend capability profile ids the runner can map to known runtime surfaces.
 
     The published ``contracts/profiles/backend/*.json`` corpus is the authority

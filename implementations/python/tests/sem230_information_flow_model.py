@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 
-class Label(str, Enum):
+class Label(StrEnum):
     PROPOSAL = "proposal"
     APPROVAL = "approval"
     DENIAL = "denial"
@@ -34,19 +34,19 @@ class Label(str, Enum):
     AUDIT = "audit"
 
 
-class CrossingKind(str, Enum):
+class CrossingKind(StrEnum):
     DISCLOSURE = "disclosure"
     CONCEALMENT = "concealment"
     REVOCATION = "revocation"
     TRANSFORMATION = "transformation"
 
 
-class Decision(str, Enum):
+class Decision(StrEnum):
     DISCLOSED = "disclosed"
     WITHHELD = "withheld"
 
 
-class ParticipantMemoryScope(str, Enum):
+class ParticipantMemoryScope(StrEnum):
     EPISODE_LOCAL_RESET = "episode_local_reset"
     PERSISTENT_ACROSS_EPISODES = "persistent_across_episodes"
 

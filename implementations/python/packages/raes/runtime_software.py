@@ -1,6 +1,6 @@
 """Declarative runtime software component requirements for SDL nodes."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -20,7 +20,7 @@ from .runtime_packages import RuntimePackage
 from .runtime_software_profiles import RuntimeSoftwareComponentRefinement, RuntimeSoftwarePackageReference
 
 
-class RuntimeSoftwareComponentType(str, Enum):
+class RuntimeSoftwareComponentType(StrEnum):
     """Portable type for a software component required on a runtime node."""
 
     APPLICATION = "application"
@@ -38,7 +38,7 @@ class RuntimeSoftwareComponentType(str, Enum):
     OTHER = "other"
 
 
-class RuntimeSoftwareComponentProvenance(str, Enum):
+class RuntimeSoftwareComponentProvenance(StrEnum):
     """Required source origin for a runtime software component."""
 
     PACKAGE_MANAGER = "package_manager"

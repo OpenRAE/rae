@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Protocol
 
 from raes_contracts.diagnostics import Diagnostic
@@ -12,7 +12,7 @@ from raes_contracts.realization_envelope import RealizationConcern
 from raes_contracts.realization_observation import RealizationObservation
 
 
-class ExecutionBasis(str, Enum):
+class ExecutionBasis(StrEnum):
     """Execution substrate used by one conformance case."""
 
     FIXTURE_ONLY = "fixture-only"
@@ -20,7 +20,7 @@ class ExecutionBasis(str, Enum):
     NATIVE_LIVE = "native-live"
 
 
-class ProbeOutcome(str, Enum):
+class ProbeOutcome(StrEnum):
     """Closed outcome vocabulary for realization probes."""
 
     PASSED = "passed"

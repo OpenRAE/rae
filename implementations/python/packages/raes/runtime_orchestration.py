@@ -16,7 +16,7 @@ execution authority; selected operations require separately admitted capability,
 access and a resolvable interface before mutation.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -35,7 +35,7 @@ __all__ = [
 ]
 
 
-class RuntimeOrchestrationEngine(str, Enum):
+class RuntimeOrchestrationEngine(StrEnum):
     """Open taxonomy for the orchestration engine/runtime family.
 
     Open taxonomy: carries both ``unknown`` and ``other`` per the DSL-139
@@ -51,7 +51,7 @@ class RuntimeOrchestrationEngine(str, Enum):
     OTHER = "other"
 
 
-class RuntimeOrchestrationPrivilegeClass(str, Enum):
+class RuntimeOrchestrationPrivilegeClass(StrEnum):
     """Open taxonomy for the privilege an orchestration authority commands.
 
     ``host_root_equivalent`` denotes an authority whose spawn surface is

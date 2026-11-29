@@ -4,30 +4,30 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from types import MappingProxyType
 
 
-class ControlPlaneProfile(str, Enum):
+class ControlPlaneProfile(StrEnum):
     P0 = "P0"
     P1 = "P1"
     P2 = "P2"
     P3 = "P3"
 
 
-class ControlPlaneActorBoundary(str, Enum):
+class ControlPlaneActorBoundary(StrEnum):
     EMBEDDER = "embedder"
     AUTHENTICATED_HTTP = "authenticated-http"
     UNAVAILABLE = "unavailable"
 
 
-class RecoveryObservationRequirement(str, Enum):
+class RecoveryObservationRequirement(StrEnum):
     NOT_APPLICABLE = "not-applicable"
     OPTIONAL_INDETERMINATE = "optional-indeterminate"
     FUTURE_UNSPECIFIED = "future-unspecified"
 
 
-class ControlPlaneCapability(str, Enum):
+class ControlPlaneCapability(StrEnum):
     STORE_EPHEMERAL = "store.ephemeral"
     STORE_DURABLE = "store.durable"
     STORE_ATOMIC_CLAIMS = "store.atomic-claims"

@@ -1,9 +1,9 @@
 """Participant time domains and temporal event points (SEM-213)."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class ParticipantTimeDomain(str, Enum):
+class ParticipantTimeDomain(StrEnum):
     """Distinct SEM-213 time domains."""
 
     EPISODE_STEP = "episode_step"
@@ -13,7 +13,7 @@ class ParticipantTimeDomain(str, Enum):
     WALL_CLOCK_TIME = "wall_clock_time"
 
 
-class ParticipantTemporalEventPoint(str, Enum):
+class ParticipantTemporalEventPoint(StrEnum):
     """Named participant event points used by temporal contracts."""
 
     SUBMIT = "submit"

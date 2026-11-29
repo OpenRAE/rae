@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
+from .._base import Sha256DigestString
 from ..canonical import canonical_json_digest
 from ._common import json_equal
 from ._models import StructureModel
@@ -31,9 +32,7 @@ class RealizationRecord(StructureModel):
 class RealizationCollection(StructureModel):
     kind: Literal["collection"]
     identity_fields: tuple[str, ...] = Field(min_length=1, max_length=8)
-    members: dict[Annotated[str, Field(pattern=r"^sha256:[a-f0-9]{64}$")], RealizationStructure] = Field(
-        max_length=4096
-    )
+    members: dict[Sha256DigestString, RealizationStructure] = Field(max_length=4096)
     additional: bool = False
 
 

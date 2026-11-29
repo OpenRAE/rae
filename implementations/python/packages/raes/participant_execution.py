@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, Field, field_validator, model_validator
@@ -35,14 +35,14 @@ _CooldownTicks = Annotated[
 ]
 
 
-class ParticipantExecutionFailurePolicy(str, Enum):
+class ParticipantExecutionFailurePolicy(StrEnum):
     """Disposition after a native participant action fails."""
 
     CONTINUE = "continue"
     STOP = "stop"
 
 
-class ParticipantEvaluationAuthorityMode(str, Enum):
+class ParticipantEvaluationAuthorityMode(StrEnum):
     """Whether a participant may contribute to evaluator-plane authority."""
 
     NONE = "none"

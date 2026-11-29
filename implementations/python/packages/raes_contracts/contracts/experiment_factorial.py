@@ -12,6 +12,7 @@ from pydantic_core import to_jsonable_python
 from raes_contracts.identifiers import PortableIdentifier
 
 from .._canonical import canonical_json_bytes, canonical_json_digest
+from .._validation import require_distinct
 from .base import ContractModel
 from .experiment_bindings import (
     BindingOwnerModel,
@@ -389,8 +390,7 @@ def expand_treatment_input(payload: dict[str, Any], design: ExperimentFactorialT
         points = [selection.target.variation_point_id for selection in selections]
         points.extend(binding.target.variation_point_id for binding in bindings if binding.target.plane == "scenario")
         points.extend(policy.point_ref for policy in fixed)
-        if len(points) != len(set(points)):
-            raise ValueError("factorial effects and fixed policies must not repeat a point")
+        require_distinct(points, "factorial effects and fixed policies must not repeat a point")
         point_sets.add(tuple(sorted(points)))
         descriptors.extend(bindings)
         assignments[condition_id] = ExperimentConditionAssignmentModel(

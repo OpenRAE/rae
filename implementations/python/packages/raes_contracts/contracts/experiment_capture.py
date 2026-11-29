@@ -13,7 +13,7 @@ from ..evidence_output_validation import validate_evidence_media_declaration
 from ..observation_demand import ObservationDemandRule
 from ..timestamps import parse_rfc3339_datetime
 from ..versions import EXPERIMENT_CAPTURE_SPEC_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, resolved_json_schema
 from .experiment_artifacts import (
     ExperimentArtifactRefModel,
     ExperimentChecksumModel,
@@ -76,8 +76,7 @@ class ExperimentCaptureWindowModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("anyOf", []).extend(
             [
                 {"required": ["starts_at"], "properties": {"starts_at": {"not": {"type": "null"}}}},
@@ -135,8 +134,7 @@ class ExperimentCaptureRequirementModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {"properties": {"sensitivity": {"const": "redacted"}}, "required": ["sensitivity"]},
@@ -197,8 +195,7 @@ class ExperimentCaptureSpecModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "capture-requirement-key-matches-requirement-id",
@@ -234,8 +231,7 @@ class ExperimentRawEvidenceContentModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("anyOf", []).extend(
             [
                 {"required": ["artifact_ref"], "properties": {"artifact_ref": {"not": {"type": "null"}}}},

@@ -8,8 +8,9 @@ from pydantic import Field, GetJsonSchemaHandler, StrictInt, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..uri_safety import validate_safe_absolute_uri
-from .base import ContractModel, Sha256DigestString
+from .base import ContractModel, Sha256DigestString, resolved_json_schema
 from .experiment_artifacts import ExperimentArtifactRefModel
 from .participant_decision_state_cut import ParticipantDecisionSurfaceStateCutModel
 from .schema_invariants import add_raes_invariant
@@ -30,7 +31,7 @@ class _ControlContextModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "control-context-trusted-agreement",
@@ -68,8 +69,7 @@ class ParticipantControlContextAssetModel(_ControlContextModel):
         if not self.participant_addresses and not self.role_refs:
             raise ValueError("control-context applicability is required")
         for values in (self.participant_addresses, self.role_refs, self.provenance_refs):
-            if len(values) != len(set(values)):
-                raise ValueError("control-context references must be unique")
+            require_distinct(values, "control-context references must be unique")
         validate_safe_absolute_uri(self.content.uri, field_name="control-context content locator")
         return self
 
@@ -115,8 +115,7 @@ class ParticipantControlContextRecordModel(_ControlContextModel):
             if (getattr(self, name) is not None) != (name in self._required_disposition_fields(self.disposition)):
                 raise ValueError("control-context disposition and evidence fields disagree")
         for values in (self.evidence_refs, self.provenance_refs):
-            if len(values) != len(set(values)):
-                raise ValueError("control-context evidence references must be unique")
+            require_distinct(values, "control-context evidence references must be unique")
         return self
 
     @staticmethod
@@ -176,8 +175,7 @@ class ParticipantControlContextChangeModel(_ControlContextModel):
         ):
             raise ValueError("replacement requires a distinct version of the same asset")
         for values in (self.evidence_refs, self.provenance_refs):
-            if len(values) != len(set(values)):
-                raise ValueError("control-context change references must be unique")
+            require_distinct(values, "control-context change references must be unique")
         return self
 
     @classmethod

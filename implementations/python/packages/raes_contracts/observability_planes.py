@@ -10,10 +10,10 @@ SDL sections and runtime families get their plane in
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class ObservabilityEvidencePlane(str, Enum):
+class ObservabilityEvidencePlane(StrEnum):
     """The five named observability/evidence planes (ADR-066)."""
 
     SCENARIO_NATIVE_OBSERVABILITY = "scenario_native_observability"

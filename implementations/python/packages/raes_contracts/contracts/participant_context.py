@@ -8,7 +8,8 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .._validation import require_distinct
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, resolved_json_schema
 from .schema_invariants import add_raes_invariant
 
 ParticipantContextAudienceScope = Literal[
@@ -75,8 +76,7 @@ class ParticipantContextSourceLayerModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {
@@ -124,8 +124,7 @@ class ParticipantContextComparabilityModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {
@@ -177,8 +176,7 @@ class ParticipantContextViewModel(ContractModel):
     @model_validator(mode="after")
     def _validate_sem214_source_binding(self) -> ParticipantContextViewModel:
         source_ids = [source.source_id for source in self.source_layers]
-        if len(set(source_ids)) != len(source_ids):
-            raise ValueError("context view source_layers source_id values must be unique")
+        require_distinct(source_ids, "context view source_layers source_id values must be unique")
         unknown_inputs = sorted(set(self.transformation.input_source_ids) - set(source_ids))
         if unknown_inputs:
             raise ValueError(
@@ -247,8 +245,7 @@ class ParticipantContextViewModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {

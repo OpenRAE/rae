@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
 from ..assessment import AssessmentResourceKind
 from ..objectives import (
@@ -14,7 +14,7 @@ from ..objectives import (
 )
 
 
-class ObjectiveReferenceKind(str, Enum):
+class ObjectiveReferenceKind(StrEnum):
     """Kinds of cross-resource reference an objective carries."""
 
     OWNER = "owner"

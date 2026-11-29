@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from raes import (
     SDL_SOURCE_FORMAT,
@@ -34,7 +34,7 @@ from ._semantic_result import (
 )
 
 
-class TransformProfile(str, Enum):
+class TransformProfile(StrEnum):
     """Closed transformations owned by the RAES semantic layer."""
 
     CANONICAL = "canonical"

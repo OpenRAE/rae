@@ -5,9 +5,9 @@ from __future__ import annotations
 from graphlib import CycleError, TopologicalSorter
 from typing import Annotated, Literal, Self
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-from .base import ContractModel, PrefixedDigestString
+from .base import FrozenContractModel, PrefixedDigestString
 from .participant_control_coordinates import (
     ControlArtifactReferenceModel,
     ControlCount,
@@ -16,14 +16,13 @@ from .participant_control_coordinates import (
     Evidence,
     ResultKind,
     require_kind,
-    require_unique,
+    require_unique_control_identities,
 )
 from .participant_control_profiles import validate_control_profile_reference
 from .participant_crossing_vocab import ParticipantCrossingSubjectKind
 
 
-class ControlApplicabilityModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlApplicabilityModel(FrozenContractModel):
     participant_address: ControlRef
     episode_id: ControlRef
     direction: Literal["ingress", "egress"]
@@ -32,8 +31,7 @@ class ControlApplicabilityModel(ContractModel):
     subject_kind: ParticipantCrossingSubjectKind
 
 
-class ControlMechanismBindingModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlMechanismBindingModel(FrozenContractModel):
     instance_id: ControlRef
     profiles: Evidence
     mechanism: ControlArtifactReferenceModel
@@ -57,10 +55,10 @@ class ControlMechanismBindingModel(ContractModel):
             require_kind(getattr(self, name), kind)
         for name, kind in (("profiles", "profile"), ("evidence", "evidence"), ("limitations", "limitation")):
             values = getattr(self, name)
-            require_unique(values)
+            require_unique_control_identities(values)
             for value in values:
                 require_kind(value, kind)
-        require_unique(self.applicability)
+        require_unique_control_identities(self.applicability)
         for profile in self.profiles:
             validate_control_profile_reference(profile)
             if (
@@ -68,18 +66,16 @@ class ControlMechanismBindingModel(ContractModel):
                 and self.protocol_revision != "participant-control-provider/v2"
             ):
                 raise ValueError("owner flow profile requires participant-control provider v2")
-        require_unique(tuple(profile.ref for profile in self.profiles))
+        require_unique_control_identities(tuple(profile.ref for profile in self.profiles))
         return self
 
 
-class ControlSlotDependencyModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlSlotDependencyModel(FrozenContractModel):
     slot_id: ControlRef
     kind: ResultKind
 
 
-class ControlResultSlotModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlResultSlotModel(FrozenContractModel):
     slot_id: ControlRef
     instance_id: ControlRef
     kind: ResultKind
@@ -87,8 +83,7 @@ class ControlResultSlotModel(ContractModel):
     dependencies: Annotated[tuple[ControlSlotDependencyModel, ...], Field(max_length=256)]
 
 
-class ControlCausalBoundsModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlCausalBoundsModel(FrozenContractModel):
     max_depth: ControlCount
     max_effects: ControlCount
     max_fanout: ControlCount
@@ -97,10 +92,9 @@ class ControlCausalBoundsModel(ContractModel):
     expires_at_order: ControlCount
 
 
-class ParticipantControlSelectionModel(ContractModel):
+class ParticipantControlSelectionModel(FrozenContractModel):
     """Exact finite selection; this document cannot install a provider."""
 
-    model_config = ConfigDict(frozen=True)
     schema_version: Literal["participant-control-selection/v1"]
     selection_id: ControlRef
     semantic_revision: Literal["sem-235/rev1"]
@@ -114,9 +108,9 @@ class ParticipantControlSelectionModel(ContractModel):
     @model_validator(mode="after")
     def _selection_graph(self) -> Self:
         require_kind(self.apparatus, "apparatus")
-        require_unique(self.required_profiles)
-        require_unique(tuple(binding.instance_id for binding in self.bindings))
-        require_unique(tuple(slot.slot_id for slot in self.slots))
+        require_unique_control_identities(self.required_profiles)
+        require_unique_control_identities(tuple(binding.instance_id for binding in self.bindings))
+        require_unique_control_identities(tuple(slot.slot_id for slot in self.slots))
         profiles = {profile.ref for binding in self.bindings for profile in binding.profiles}
         if not set(self.required_profiles) <= profiles:
             raise ValueError("required participant control profile is absent")
@@ -126,7 +120,7 @@ class ParticipantControlSelectionModel(ContractModel):
         for slot in self.slots:
             if slot.instance_id not in instances:
                 raise ValueError("participant control slot instance is absent")
-            require_unique(tuple(dep.slot_id for dep in slot.dependencies))
+            require_unique_control_identities(tuple(dep.slot_id for dep in slot.dependencies))
             for dep in slot.dependencies:
                 if dep.slot_id not in slots or slots[dep.slot_id].kind != dep.kind:
                     raise ValueError("participant control dependency is absent or mistyped")

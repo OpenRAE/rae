@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Set
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import Field, field_validator
 
+from .._validation import require_sorted_unique
 from .base import ContractModel, NonEmptyString
 
 CanonicalSDLRef = Annotated[
@@ -16,7 +17,7 @@ CanonicalSDLRef = Annotated[
 ]
 
 
-class SynthesisContributionKind(str, Enum):
+class SynthesisContributionKind(StrEnum):
     IMPORTED_ASSERTION = "imported-assertion"
     TRANSFORMATION_ASSUMPTION = "transformation-assumption"
     INFERRED_STRUCTURE = "inferred-structure"
@@ -49,8 +50,7 @@ class CandidateSynthesisConstructTraceModel(ContractModel):
             SynthesisContributionKind.GOVERNED_POLICY_DECISION: 5,
         }
         keys = tuple((order[item.kind], item.ref_id) for item in value)
-        if keys != tuple(sorted(set(keys))):
-            raise ValueError("construct contributions must use stable kind/ref ordering")
+        require_sorted_unique(keys, "construct contributions must use stable kind/ref ordering")
         return value
 
 

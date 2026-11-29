@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
-from enum import Enum, auto
+from enum import StrEnum, auto
 from typing import Literal
 
 from pydantic import Field, StrictBool, StrictFloat, StrictInt, StrictStr, field_validator, model_validator
 
+from .._validation import require_distinct
 from ..versions import RUNTIME_FACT_BINDING_PLANE_V1_SCHEMA_VERSION
 from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
 
 
-class _LowercaseNameEnum(str, Enum):
-    @staticmethod
-    def _generate_next_value_(name: str, start: int, count: int, last_values: list[str]) -> str:
-        return name.lower()
-
-
-class RuntimeFactValueType(str, Enum):
+class RuntimeFactValueType(StrEnum):
     STRING = "string"
     INTEGER = "integer"
     NUMBER = "number"
@@ -25,40 +20,40 @@ class RuntimeFactValueType(str, Enum):
     REFERENCE = "reference"
 
 
-class RuntimeFactSourceKind(_LowercaseNameEnum):
+class RuntimeFactSourceKind(StrEnum):
     OBSERVATION = "observation"
     DERIVED = "derived"
     TOOL_RESULT = "tool_result"
     SECRET_REFERENCE = auto()
 
 
-class RuntimeFactScopeKind(str, Enum):
+class RuntimeFactScopeKind(StrEnum):
     RUN = "run"
     PARTICIPANT = "participant"
     EPISODE = "episode"
     WORKFLOW = "workflow"
 
 
-class RuntimeFactSensitivity(_LowercaseNameEnum):
+class RuntimeFactSensitivity(StrEnum):
     PUBLIC = "public"
     INTERNAL = "internal"
     RESTRICTED = "restricted"
     SECRET = auto()
 
 
-class RuntimeFactAudience(str, Enum):
+class RuntimeFactAudience(StrEnum):
     PARTICIPANT = "participant"
     WORKFLOW = "workflow"
     PROTECTED_SINK = "protected_sink"
 
 
-class RuntimeFactAbsenceDisposition(str, Enum):
+class RuntimeFactAbsenceDisposition(StrEnum):
     BLOCK = "block"
     FAIL = "fail"
     INAPPLICABLE = "inapplicable"
 
 
-class RuntimeFactBindingDisposition(_LowercaseNameEnum):
+class RuntimeFactBindingDisposition(StrEnum):
     BOUND = "bound"
     ABSENT = "absent"
     STALE = "stale"
@@ -75,9 +70,7 @@ RuntimeFactScalar = StrictBool | StrictInt | StrictFloat | StrictStr
 
 
 def _unique(values: list[str], field_name: str) -> list[str]:
-    if len(values) != len(set(values)):
-        raise ValueError(f"{field_name} entries must be unique")
-    return values
+    return require_distinct(values, "{field_name} entries must be unique", field_name=field_name)
 
 
 class RuntimeFactVisibilityModel(ContractModel):
