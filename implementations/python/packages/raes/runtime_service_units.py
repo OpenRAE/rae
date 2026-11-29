@@ -17,7 +17,7 @@ backend inspector payloads. ``ExecStart`` evidence is bounded and must be
 classified ``redacted`` when the underlying command carries secret arguments.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import (
     ConfigDict,
@@ -66,7 +66,7 @@ _SYSTEMD_PROFILE_DEFAULTS: dict[str, object] = {
 }
 
 
-class ServiceManagerKind(str, Enum):
+class ServiceManagerKind(StrEnum):
     """Kind of service manager whose unit inventory is being recorded.
 
     Initially scoped to ``systemd``; ``other`` is the escape hatch for managers
@@ -79,7 +79,7 @@ class ServiceManagerKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class ServiceUnitKind(str, Enum):
+class ServiceUnitKind(StrEnum):
     """Type of service-manager unit (systemd unit kinds with ``other`` escape)."""
 
     SERVICE = "service"
@@ -97,7 +97,7 @@ class ServiceUnitKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class ServiceUnitLoadState(str, Enum):
+class ServiceUnitLoadState(StrEnum):
     """Observed unit *load* state (``systemctl list-units`` LOAD column)."""
 
     LOADED = "loaded"
@@ -111,7 +111,7 @@ class ServiceUnitLoadState(str, Enum):
     OTHER = "other"
 
 
-class ServiceUnitActiveState(str, Enum):
+class ServiceUnitActiveState(StrEnum):
     """Observed unit *active* state (``systemctl list-units`` ACTIVE column)."""
 
     ACTIVE = "active"
@@ -124,7 +124,7 @@ class ServiceUnitActiveState(str, Enum):
     OTHER = "other"
 
 
-class ServiceUnitEnabledState(str, Enum):
+class ServiceUnitEnabledState(StrEnum):
     """Observed unit-file enable state (``systemctl is-enabled``)."""
 
     ENABLED = "enabled"
@@ -140,7 +140,7 @@ class ServiceUnitEnabledState(str, Enum):
     OTHER = "other"
 
 
-class ServiceUnitResult(str, Enum):
+class ServiceUnitResult(StrEnum):
     """Observed last-run unit result class (systemd ``Result=`` values)."""
 
     SUCCESS = "success"
@@ -157,7 +157,7 @@ class ServiceUnitResult(str, Enum):
     UNKNOWN = "unknown"
 
 
-class ServiceUnitExecStartKind(str, Enum):
+class ServiceUnitExecStartKind(StrEnum):
     """How a service-manager unit's ``ExecStart`` command is carried.
 
     ``absolute_path`` records a concrete executable path; ``redacted`` records

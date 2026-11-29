@@ -6,6 +6,7 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from ..canonical import canonical_json_digest
 from ..operation_lifecycle import OperationState
 from ..versions import INJECT_OCCURRENCE_CORRELATION_SCHEMA_VERSION, INJECT_OCCURRENCE_OUTCOME_SCHEMA_VERSION
@@ -86,8 +87,7 @@ class InjectOccurrenceOutcomeModel(OperationContractModel):
         if self.occurrence.contract_id != "inject-occurrence-v1":
             raise ValueError("inject outcome must name a claimed inject occurrence")
         selected = [(item.binding.binding, item.binding.instance) for item in self.bindings]
-        if len(selected) != len(set(selected)):
-            raise ValueError("inject outcome reports each selected binding instance once")
+        require_distinct(selected, "inject outcome reports each selected binding instance once")
         if self.effect != inject_occurrence_effect(self.bindings):
             raise ValueError("inject outcome effect must aggregate every binding's reported facts")
         message = self.response.message

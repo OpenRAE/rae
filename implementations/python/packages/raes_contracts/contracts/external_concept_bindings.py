@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import Field, GetJsonSchemaHandler, field_validator, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..uri_safety import validate_safe_absolute_uri
 from ..versions import EXTERNAL_CONCEPT_BINDINGS_SCHEMA_VERSION
 from ..vocabulary import ExternalKnowledgeBindingEffect
@@ -18,6 +19,7 @@ from .base import (
     NonEmptyString,
     PrefixedDigestString,
     Rfc3339DateTimeString,
+    resolved_json_schema,
 )
 from .experiment_manifest_references import (
     ExperimentEvidenceRecordReferenceModel,
@@ -40,7 +42,7 @@ def _string_branch(schema: JsonSchemaValue) -> JsonSchemaValue:
     return schema
 
 
-class ExternalConceptRelationshipKind(str, Enum):
+class ExternalConceptRelationshipKind(StrEnum):
     EQUIVALENT_TO = "equivalent-to"
     BROADER_THAN = "broader-than"
     NARROWER_THAN = "narrower-than"
@@ -48,20 +50,20 @@ class ExternalConceptRelationshipKind(str, Enum):
     INSTANCE_OF = "instance-of"
 
 
-class ExternalConceptConfidencePosture(str, Enum):
+class ExternalConceptConfidencePosture(StrEnum):
     UNKNOWN = "unknown"
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
 
 
-class ExternalConceptApproximationPosture(str, Enum):
+class ExternalConceptApproximationPosture(StrEnum):
     EXACT = "exact"
     APPROXIMATE = "approximate"
     LOSSY = "lossy"
 
 
-class ExternalConceptReviewStatus(str, Enum):
+class ExternalConceptReviewStatus(StrEnum):
     UNREVIEWED = "unreviewed"
     IN_REVIEW = "in-review"
     ACCEPTED = "accepted"
@@ -69,13 +71,13 @@ class ExternalConceptReviewStatus(str, Enum):
     SUPERSEDED = "superseded"
 
 
-class ExternalConceptParticipantAvailabilityKind(str, Enum):
+class ExternalConceptParticipantAvailabilityKind(StrEnum):
     """Eligibility declaration; never an exposure or delivery record."""
 
     ELIGIBILITY_ONLY = "eligibility-only"
 
 
-class ExternalConceptLifecyclePhase(str, Enum):
+class ExternalConceptLifecyclePhase(StrEnum):
     NORMALIZED_AUTHORING = "normalized-authoring"
     EXPANDED_AUTHORING = "expanded-authoring"
     INSTANTIATED = "instantiated"
@@ -130,7 +132,7 @@ class ExternalConceptSchemeCoordinateModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         locator_schema = _string_branch(json_schema["properties"]["source_locator"])
         locator_schema.setdefault("allOf", []).extend(
             [
@@ -193,9 +195,7 @@ class ExternalConceptParticipantAvailabilityModel(ContractModel):
     @field_validator("participant_refs")
     @classmethod
     def _validate_unique_participants(cls, value: list[str]) -> list[str]:
-        if len(value) != len(set(value)):
-            raise ValueError("external concept participant_refs must be unique")
-        return value
+        return require_distinct(value, "external concept participant_refs must be unique")
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -203,7 +203,7 @@ class ExternalConceptParticipantAvailabilityModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema["properties"]["participant_refs"]["uniqueItems"] = True
         return json_schema
 
@@ -239,7 +239,7 @@ class ExternalConceptConfidenceModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -285,7 +285,7 @@ class ExternalConceptApproximationModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {
@@ -325,7 +325,7 @@ class ExternalConceptReviewModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -403,7 +403,7 @@ class ExternalConceptBindingDocumentModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         invariants = (
             (
                 "external-concept-source-locator-safe",

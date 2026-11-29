@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
@@ -10,12 +10,12 @@ from pydantic_core import CoreSchema
 
 from ..uri_safety import validate_safe_absolute_uri
 from ..versions import ASSOCIATED_ARTIFACT_MANIFEST_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, Sha256DigestString, resolved_json_schema
 from .experiment_artifacts import ExperimentArtifactRefModel
 from .experiment_references import AssociatedArtifactParentReferenceModel
 from .schema_invariants import add_raes_invariant
 
-AssociatedArtifactSetDigestString = Annotated[str, Field(pattern=r"^sha256:[a-f0-9]{64}$")]
+AssociatedArtifactSetDigestString = Sha256DigestString
 
 
 def _validate_associated_artifact_uri(artifact_id: str, uri: str) -> None:
@@ -89,8 +89,7 @@ class AssociatedArtifactManifestModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {

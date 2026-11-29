@@ -81,7 +81,7 @@ KNOWN_VIOLATIONS: set[str] = set()
 KNOWN_PROFILE_GUARD_VIOLATIONS: set[str] = set()
 
 
-class GuardlessProfileKind(str, enum.Enum):
+class GuardlessProfileKind(enum.StrEnum):
     """Open discriminator for the synthetic required-profile lint target.
 
     The ``example_kind`` discriminator selects a required profile; the class is

@@ -10,7 +10,7 @@ from pydantic_core import CoreSchema
 
 from ..observation_demand import ObservationDemandDocument
 from ..versions import EXPERIMENT_TASK_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 from .experiment_artifacts import ExperimentArtifactRefModel
 from .experiment_capture import ExperimentValidityNoteModel
 from .experiment_disclosure import (
@@ -63,8 +63,7 @@ class ExperimentTaskModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         _add_carrier_validation_basis_disclosure_invariant(
             json_schema, contract_id="experiment-task-v1", subject_kind="experiment_task"
         )

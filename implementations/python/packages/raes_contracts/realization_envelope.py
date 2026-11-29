@@ -23,8 +23,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
-from enum import Enum
-from typing import Annotated, Any, Literal
+from enum import StrEnum
+from typing import Any, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
@@ -54,7 +54,9 @@ from raes_contracts.realization_posture import Posture as Posture
 from raes_contracts.versions import REALIZATION_ENVELOPE_SCHEMA_VERSION
 from raes_contracts.vocabulary import Closure, ObservationStrength
 
+from ._base import Sha256DigestString, resolved_json_schema
 from ._sealing import sealing_active
+from ._validation import require_distinct
 from .json_serialization import sorted_json_digest
 
 _ENVELOPE_PATH_RE = re.compile(r"^[^.\[\]]+(?:\.[^.\[\]]+|\[\d+\])*$")
@@ -67,7 +69,7 @@ def _require_envelope_path(path: str, *, allow_root: bool) -> None:
         raise ValueError("path must use the complete canonical SDL path grammar")
 
 
-class EnvelopeScope(str, Enum):
+class EnvelopeScope(StrEnum):
     """Semantic extent where a posture or closure applies (most local first)."""
 
     FIELD = "field"
@@ -275,10 +277,8 @@ def _is_singleton_domain(descriptor: DomainDescriptor) -> bool:
 _NODE_ARCHITECTURE_VOCABULARY = "provisioner-node-architectures"
 _COMPUTE_SUBSTRATE_VOCABULARY = "compute-substrates"
 
-DigestString = Annotated[str, Field(pattern=r"^sha256:[a-f0-9]{64}$")]
 
-
-class ConcernDisposition(str, Enum):
+class ConcernDisposition(StrEnum):
     """How the selected realizer treats a governed concern."""
 
     REALIZED = "realized"
@@ -287,7 +287,7 @@ class ConcernDisposition(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class RealizationConcern(str, Enum):
+class RealizationConcern(StrEnum):
     """Closed concern taxonomy shared by backend envelope artifacts."""
 
     TOPOLOGY = "topology"
@@ -304,7 +304,7 @@ class RealizationConcern(str, Enum):
     OPERATING_SYSTEM = "operating-system"
 
 
-class TransformationKind(str, Enum):
+class TransformationKind(StrEnum):
     """Portable disclosure of a material realization transformation."""
 
     BOUNDED_NORMALIZATION = "bounded-normalization"
@@ -331,7 +331,7 @@ class RealizerConfigurationModel(ContractModel):
     """Secret-free material configuration identity for one realizer mode."""
 
     mode: NonEmptyString
-    configuration_digest: DigestString
+    configuration_digest: Sha256DigestString
     architecture: NonEmptyString
     image_policy: NonEmptyString
     network_policy: NonEmptyString
@@ -356,14 +356,11 @@ class RealizerConfigurationModel(ContractModel):
             "supported_domain_profiles",
         ):
             values = getattr(self, field_name)
-            if len(values) != len(set(values)):
-                raise ValueError(f"{field_name} must not contain duplicates")
+            require_distinct(values, "{field_name} must not contain duplicates", field_name=field_name)
         resources = [capability.resource for capability in self.process_resource_limits]
-        if len(resources) != len(set(resources)):
-            raise ValueError("process_resource_limits must not contain duplicate resource terms")
+        require_distinct(resources, "process_resource_limits must not contain duplicate resource terms")
         os_keys = [(entry.family, entry.distribution) for entry in self.operating_systems]
-        if len(os_keys) != len(set(os_keys)):
-            raise ValueError("operating_systems must not contain duplicate family/distribution rows")
+        require_distinct(os_keys, "operating_systems must not contain duplicate family/distribution rows")
         undeclared_families = {
             entry.family for entry in self.operating_systems if entry.family not in self.supported_os_families
         }
@@ -389,7 +386,7 @@ class RealizerConfigurationModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         properties = json_schema.get("properties", {})
         for field_name in (
             "supported_node_types",
@@ -405,8 +402,7 @@ class RealizerConfigurationModel(ContractModel):
 
 
 def _validate_transformation_coupling(model: RealizationConcernDisclosureModel) -> None:
-    if len(model.transformations) != len(set(model.transformations)):
-        raise ValueError("transformations must not contain duplicates")
+    require_distinct(model.transformations, "transformations must not contain duplicates")
     if model.disposition is ConcernDisposition.TRANSFORMED and not model.transformations:
         raise ValueError("transformed disposition requires transformations")
     if model.disposition is not ConcernDisposition.TRANSFORMED and model.transformations:
@@ -448,7 +444,7 @@ class RealizationConcernDisclosureModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema["properties"]["transformations"]["uniqueItems"] = True
         json_schema.setdefault("allOf", []).extend(
             [
@@ -532,13 +528,12 @@ class BackendRealizationEnvelopeModel(ContractModel):
     expression: RealizationEnvelopeModel
     configuration: RealizerConfigurationModel
     concerns: list[RealizationConcernDisclosureModel] = Field(min_length=1)
-    digest: DigestString
+    digest: Sha256DigestString
 
     @model_validator(mode="after")
     def _validate_carrier(self) -> BackendRealizationEnvelopeModel:
         concern_values = [claim.concern for claim in self.concerns]
-        if len(concern_values) != len(set(concern_values)):
-            raise ValueError("concerns must not contain duplicate concern values")
+        require_distinct(concern_values, "concerns must not contain duplicate concern values")
         missing_concerns = set(RealizationConcern) - set(concern_values)
         if missing_concerns:
             missing = ", ".join(sorted(concern.value for concern in missing_concerns))
@@ -582,7 +577,7 @@ class BackendRealizationEnvelopeModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         concerns = json_schema["properties"]["concerns"]
         concern_count = len(RealizationConcern)
         concerns["minItems"] = concern_count

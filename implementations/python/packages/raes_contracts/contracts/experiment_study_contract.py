@@ -10,10 +10,11 @@ from pydantic_core import CoreSchema
 
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel
 
+from .._validation import require_distinct
 from ..behavioral_authority_errors import BehavioralAuthorityArtifactError
 from ..behavioral_relations import validate_behavioral_claim_binding
 from ..versions import EXPERIMENT_STUDY_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 from .experiment_artifacts import ExperimentArtifactRefModel
 from .experiment_capture import ExperimentValidityNoteModel
 from .experiment_difficulty import add_adaptive_study_invariant, validate_adaptive_difficulty_treatment
@@ -94,8 +95,7 @@ class ExperimentStudyModel(ContractModel):
 
         self._validate_definition_reference()
         relation_ids = [claim.relation_id for claim in self.behavioral_claims]
-        if len(relation_ids) != len(set(relation_ids)):
-            raise ValueError("study behavioral claim relation ids must be unique")
+        require_distinct(relation_ids, "study behavioral claim relation ids must be unique")
         try:
             for claim in self.behavioral_claims:
                 validate_behavioral_claim_binding(claim)
@@ -176,8 +176,7 @@ class ExperimentStudyModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         _add_claim_bearing_study_schema(json_schema)
         add_raes_invariant(
             json_schema,

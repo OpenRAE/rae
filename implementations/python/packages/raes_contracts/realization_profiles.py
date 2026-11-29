@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import Field
 
-from ._base import ContractModel
+from ._base import FrozenContractModel, Sha256DigestString
 from .addressing import require_compiled_address
 from .canonical import canonical_json_digest
 from .domain_profiles import (
@@ -46,16 +46,15 @@ def profile_context_digest(context: DomainProfileResolutionContextModel) -> str:
     return canonical_json_digest({"host": PLAN_PROFILE_CONTRACT, "context": context.model_dump(mode="json")})
 
 
-class ProfileBindingConstraint(ContractModel):
+class ProfileBindingConstraint(FrozenContractModel):
     """One recursive value authority for an exact path in the binding tree."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     binding_path: tuple[str, ...] = Field(min_length=1, max_length=16)
     document: RealizationConstraintDocument
-    source_binding: str = Field(pattern=r"^sha256:[a-f0-9]{64}$")
+    source_binding: Sha256DigestString
 
 
-class PlanProfileAuthority(ContractModel):
+class PlanProfileAuthority(FrozenContractModel):
     """Public values and immutable definitions, not executable support claims.
 
     Bindings are an explicit publication-safe programmatic input. Credentials,
@@ -63,7 +62,6 @@ class PlanProfileAuthority(ContractModel):
     Source/trust provenance remains distinct from selected value provenance.
     """
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     contract_id: Literal["plan-realization-profiles-v1"] = PLAN_PROFILE_CONTRACT
     definitions: tuple[AdmittedDomainProfileDefinitionModel, ...] = Field(min_length=1, max_length=256)
     bindings: tuple[DomainProfileBindingModel, ...] = Field(min_length=1, max_length=256)

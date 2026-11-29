@@ -232,7 +232,6 @@ ignore = [
     "S603",   # subprocess without shell=True is fine
     "S607",   # partial executable path is fine
     "E501",   # line length handled by formatter, not linter
-    "UP042",  # (str, Enum) is the established pattern; StrEnum migration is separate
     "SIM102", # nested if merging — harms readability in complex conditionals
 ]
 

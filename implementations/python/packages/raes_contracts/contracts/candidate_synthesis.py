@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, field_validator, model_validator
@@ -12,6 +12,7 @@ from pydantic_core import CoreSchema
 from raes_contracts.canonical import canonical_json_digest
 
 from .._sealing import sealing_active
+from .._validation import require_sorted_unique
 from ..versions import (
     SDL_CANDIDATE_SYNTHESIS_INPUT_SCHEMA_VERSION,
     SDL_CANDIDATE_SYNTHESIS_RECORD_SCHEMA_VERSION,
@@ -20,7 +21,7 @@ from .artifact_transformations import (
     ArtifactTransformationReportModel,
     ArtifactTransformationStatus,
 )
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from .candidate_synthesis_profiles import (
     CandidateSynthesisProfileCoordinateModel,
     CandidateSynthesisProfileDefinitionModel,
@@ -66,8 +67,7 @@ class CandidateSynthesisSourceModel(ContractModel):
         value: tuple[CandidateSynthesisProfileCoordinateModel, ...],
     ) -> tuple[CandidateSynthesisProfileCoordinateModel, ...]:
         keys = tuple((item.profile_id, item.version, item.digest) for item in value)
-        if keys != tuple(sorted(set(keys))):
-            raise ValueError("information-flow policy references must be sorted and unique")
+        require_sorted_unique(keys, "information-flow policy references must be sorted and unique")
         return value
 
 
@@ -111,9 +111,7 @@ class ParameterizationSourceAssertionModel(ContractModel):
     @field_validator("candidate_values")
     @classmethod
     def _validate_values(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        if value != tuple(sorted(set(value))):
-            raise ValueError("parameter candidate_values must be sorted and unique")
-        return value
+        return require_sorted_unique(value, "parameter candidate_values must be sorted and unique")
 
 
 class ExampleSourceAssertionModel(ContractModel):
@@ -147,9 +145,7 @@ class CandidateSynthesisAssumptionModel(ContractModel):
     @field_validator("assertion_ids")
     @classmethod
     def _validate_assertion_ids(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        if value != tuple(sorted(set(value))):
-            raise ValueError("assumption assertion_ids must be sorted and unique")
-        return value
+        return require_sorted_unique(value, "assumption assertion_ids must be sorted and unique")
 
 
 class CandidateSynthesisDecisionModel(ContractModel):
@@ -164,9 +160,7 @@ class CandidateSynthesisDecisionModel(ContractModel):
     @field_validator("assertion_ids")
     @classmethod
     def _validate_assertion_ids(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        if value != tuple(sorted(set(value))):
-            raise ValueError("decision assertion_ids must be sorted and unique")
-        return value
+        return require_sorted_unique(value, "decision assertion_ids must be sorted and unique")
 
     @field_validator("target_ref")
     @classmethod
@@ -217,8 +211,7 @@ def _validate_source_assertion_join(
     assertions: tuple[SourceAssertion, ...],
 ) -> tuple[str, ...]:
     assertion_ids = tuple(item.assertion_id for item in assertions)
-    if assertion_ids != tuple(sorted(set(assertion_ids))):
-        raise ValueError("assertions must be sorted and unique by assertion_id")
+    require_sorted_unique(assertion_ids, "assertions must be sorted and unique by assertion_id")
     if not sealing_active() and source.assertion_set_digest != assertion_set_digest(assertions):
         raise ValueError("assertion_set_digest does not match the complete assertion set")
     known = set(assertion_ids)
@@ -259,14 +252,11 @@ class CandidateSynthesisInputModel(ContractModel):
         assertion_ids = _validate_source_assertion_join(self.source, self.assertions)
         known = set(assertion_ids)
         assumption_ids = tuple(item.assumption_id for item in self.assumptions)
-        if assumption_ids != tuple(sorted(set(assumption_ids))):
-            raise ValueError("assumptions must be sorted and unique by assumption_id")
+        require_sorted_unique(assumption_ids, "assumptions must be sorted and unique by assumption_id")
         decision_ids = tuple(item.decision_id for item in self.decisions)
-        if decision_ids != tuple(sorted(set(decision_ids))):
-            raise ValueError("decisions must be sorted and unique by decision_id")
+        require_sorted_unique(decision_ids, "decisions must be sorted and unique by decision_id")
         targets = tuple(item.target_ref for item in self.decisions)
-        if targets != tuple(sorted(set(targets))):
-            raise ValueError("decision target_ref values must be sorted and unique")
+        require_sorted_unique(targets, "decision target_ref values must be sorted and unique")
         for item in (*self.assumptions, *self.decisions):
             if not set(item.assertion_ids) <= known:
                 raise ValueError("assumption and decision references must resolve inside the assertion set")
@@ -278,7 +268,7 @@ class CandidateSynthesisInputModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "candidate-synthesis-pinned-source-join",
@@ -296,7 +286,7 @@ class CandidateSynthesisInputModel(ContractModel):
         return schema
 
 
-class CandidateSynthesisDisposition(str, Enum):
+class CandidateSynthesisDisposition(StrEnum):
     SUCCESS = "success"
     REQUIRES_DECISION = "requires-decision"
     UNSUPPORTED = "unsupported"
@@ -304,7 +294,7 @@ class CandidateSynthesisDisposition(str, Enum):
     NON_REPRODUCIBLE = "non-reproducible"
 
 
-class CandidateSynthesisReason(str, Enum):
+class CandidateSynthesisReason(StrEnum):
     AMBIGUOUS_ORDERING = "ambiguous-ordering"
     MISSING_NATIVE_SEMANTICS = "missing-native-semantics"
     UNSUPPORTED_RELATION = "unsupported-relation"
@@ -321,10 +311,8 @@ class CandidateSynthesisChoiceModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_ordering(self) -> CandidateSynthesisChoiceModel:
-        if self.assertion_ids != tuple(sorted(set(self.assertion_ids))):
-            raise ValueError("choice assertion_ids must be sorted and unique")
-        if self.alternatives != tuple(sorted(set(self.alternatives))):
-            raise ValueError("choice alternatives must be sorted and unique")
+        require_sorted_unique(self.assertion_ids, "choice assertion_ids must be sorted and unique")
+        require_sorted_unique(self.alternatives, "choice alternatives must be sorted and unique")
         return self
 
 
@@ -398,11 +386,9 @@ class CandidateSynthesisRecordModel(ContractModel):
 
     def _validate_record_ordering(self) -> None:
         choice_ids = tuple(item.choice_id for item in self.unresolved_choices)
-        if choice_ids != tuple(sorted(set(choice_ids))):
-            raise ValueError("unresolved choices must be sorted and unique by choice_id")
+        require_sorted_unique(choice_ids, "unresolved choices must be sorted and unique by choice_id")
         trace_refs = tuple(item.target_ref for item in self.construct_traces)
-        if trace_refs != tuple(sorted(set(trace_refs))):
-            raise ValueError("construct traces must be sorted and unique by target_ref")
+        require_sorted_unique(trace_refs, "construct traces must be sorted and unique by target_ref")
 
     def _validate_construct_contributions(self) -> None:
         if self.profile is None:
@@ -450,7 +436,7 @@ class CandidateSynthesisRecordModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "candidate-synthesis-all-or-none",

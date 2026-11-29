@@ -12,7 +12,7 @@ from pydantic import Field, GetJsonSchemaHandler, ValidationError, model_validat
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from raes_contracts._base import ContractModel, NonEmptyString, PrefixedDigestString
+from raes_contracts._base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from raes_contracts.behavioral_claims import BehavioralTaxonomyRevision
 from raes_contracts.identifiers import is_portable_identifier
 
@@ -29,6 +29,7 @@ from ._participant_crossing_profile import (
     crossing_profile_schema_join,
     validate_crossing_profile_join,
 )
+from ._validation import require_sorted_unique
 from .behavioral_authority_errors import BehavioralAuthorityArtifactError, BehavioralAuthorityUnsupportedError
 from .canonical import canonical_json_digest
 from .corpus import PROFILES, corpus_family_root
@@ -51,8 +52,7 @@ Revision = Annotated[
 
 
 def _require_sorted_unique(values: tuple[str, ...], label: str) -> None:
-    if values != tuple(sorted(set(values))):
-        raise ValueError(f"{label} must be unique and use canonical sorted order")
+    require_sorted_unique(values, "{label} must be unique and use canonical sorted order", label=label)
 
 
 def _carrier_kind_condition(kind: str, *, nested: bool = False) -> dict[str, object]:
@@ -316,7 +316,7 @@ class ParticipantPredicateOpacityParametersModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -395,7 +395,7 @@ class BehavioralRelationProfileModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(crossing_profile_schema_join())
         json_schema["allOf"].append(multi_crossing_profile_schema_join())
         json_schema.setdefault("allOf", []).extend(

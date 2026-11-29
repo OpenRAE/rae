@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, model_validator
 
+from .._validation import require_distinct
 from ..canonical import canonical_json_digest
 from ..domain_profiles import (
     DomainProfileBindingBasis,
@@ -27,14 +28,14 @@ from ..realization_structure import (
     validate_realization_value,
 )
 from ..timestamps import parse_rfc3339_datetime
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .base import FrozenContractModel, NonEmptyString, Rfc3339DateTimeString
 from .experiment_references import ExperimentReferenceModel
 
 DescriptionPointer = Annotated[str, Field(pattern=r"^(?:/(?:[^~/]|~[01])*)*$", max_length=4096)]
 
 
-class DescriptionModel(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+class DescriptionModel(FrozenContractModel):
+    model_config = ConfigDict(allow_inf_nan=False)
 
     @model_validator(mode="before")
     @classmethod
@@ -72,8 +73,6 @@ class DescriptionFactModel(DescriptionModel):
     """One assertion; different sources at the same subject remain separate facts."""
 
     model_config = ConfigDict(
-        extra="forbid",
-        frozen=True,
         json_schema_extra={
             "allOf": [
                 {
@@ -82,7 +81,7 @@ class DescriptionFactModel(DescriptionModel):
                     "else": {"properties": {"value": {"type": "null"}, "profile_bindings": {"maxItems": 0}}},
                 }
             ]
-        },
+        }
     )
 
     fact_id: NonEmptyString
@@ -153,8 +152,7 @@ class TypedRealizationDescriptionModel(DescriptionModel):
 def _validate_coverage_references(
     coverage: DescriptionCoverageModel, facts: Mapping[str, DescriptionFactModel]
 ) -> None:
-    if len(coverage.fact_ids) != len(set(coverage.fact_ids)):
-        raise ValueError("coverage fact ids must be unique")
+    require_distinct(coverage.fact_ids, "coverage fact ids must be unique")
     if any(
         fact_id not in facts or not semantic_address_contains(coverage.subject, facts[fact_id].subject)
         for fact_id in coverage.fact_ids

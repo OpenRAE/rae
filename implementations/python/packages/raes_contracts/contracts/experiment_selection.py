@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from raes_contracts.contracts.random_stream_profiles import load_random_stream_profile
 from raes_contracts.identifiers import PortableIdentifier
 
+from .._validation import require_distinct
 from ..graphs import has_cycle
 from .base import ContractModel, NonEmptyString, PositiveInteger, SemanticProfileId
 from .experiment_bindings import LiteralBindingValueModel
@@ -48,8 +49,7 @@ class ExperimentSelectionSubsetOutcomeModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_unique_members(self) -> ExperimentSelectionSubsetOutcomeModel:
-        if len(self.member_ids) != len(set(self.member_ids)):
-            raise ValueError("selection subset member_ids must be unique")
+        require_distinct(self.member_ids, "selection subset member_ids must be unique")
         return self
 
 
@@ -61,8 +61,7 @@ class ExperimentSelectionOrderOutcomeModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_unique_members(self) -> ExperimentSelectionOrderOutcomeModel:
-        if len(self.member_ids) != len(set(self.member_ids)):
-            raise ValueError("selection order member_ids must be unique")
+        require_distinct(self.member_ids, "selection order member_ids must be unique")
         return self
 
 
@@ -94,8 +93,7 @@ class ExperimentFixedSelectionPolicyModel(ContractModel):
     def _validate_fixed(self) -> ExperimentFixedSelectionPolicyModel:
         if self.output_bound != 1:
             raise ValueError("fixed selection policy output_bound must equal one")
-        if len(self.binding_descriptor_refs) != len(set(self.binding_descriptor_refs)):
-            raise ValueError(_BINDING_REFS_UNIQUE_ERROR)
+        require_distinct(self.binding_descriptor_refs, _BINDING_REFS_UNIQUE_ERROR)
         return self
 
 
@@ -114,8 +112,7 @@ class ExperimentEnumerateSelectionPolicyModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_binding_refs(self) -> ExperimentEnumerateSelectionPolicyModel:
-        if len(self.binding_descriptor_refs) != len(set(self.binding_descriptor_refs)):
-            raise ValueError(_BINDING_REFS_UNIQUE_ERROR)
+        require_distinct(self.binding_descriptor_refs, _BINDING_REFS_UNIQUE_ERROR)
         return self
 
 
@@ -133,8 +130,7 @@ class ExperimentProductSelectionPolicyModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_unique_policy_refs(self) -> ExperimentProductSelectionPolicyModel:
-        if len(self.policy_refs) != len(set(self.policy_refs)):
-            raise ValueError("product policy_refs must be unique")
+        require_distinct(self.policy_refs, "product policy_refs must be unique")
         return self
 
 
@@ -211,8 +207,7 @@ class ExperimentSampleSelectionPolicyModel(ContractModel):
     def _validate_sample(self) -> ExperimentSampleSelectionPolicyModel:
         if self.sample_count != self.output_bound:
             raise ValueError("sample_count must equal sample policy output_bound")
-        if len(self.binding_descriptor_refs) != len(set(self.binding_descriptor_refs)):
-            raise ValueError(_BINDING_REFS_UNIQUE_ERROR)
+        require_distinct(self.binding_descriptor_refs, _BINDING_REFS_UNIQUE_ERROR)
         return self
 
 
@@ -231,8 +226,7 @@ def _validate_selection_policy_registry(run_plan: ExperimentRunPlanModel) -> Non
     if mismatched:
         raise ValueError("selection policy map keys must match embedded policy_id")
     control_ids = [control.control_id for control in run_plan.stochastic_controls]
-    if len(control_ids) != len(set(control_ids)):
-        raise ValueError("run_plan stochastic control ids must be unique")
+    require_distinct(control_ids, "run_plan stochastic control ids must be unique")
     total_runs = (
         len(run_plan.allocation.compared_conditions) * run_plan.allocation.target_runs_per_condition
         if run_plan.allocation is not None

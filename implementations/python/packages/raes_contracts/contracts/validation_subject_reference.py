@@ -15,6 +15,7 @@ from pydantic import GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .base import resolved_json_schema
 from .experiment_references import ExperimentReferenceModel, PrunedReferenceFieldsMixin
 
 # Every ValidationSubjectReferenceModel.ref_kind value except scenario-snapshot,
@@ -93,8 +94,7 @@ class ValidationSubjectReferenceModel(ExperimentReferenceModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {

@@ -10,6 +10,7 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct, require_non_blank
 from ..corpus import CONCEPT_AUTHORITY, corpus_family_root
 from ..published_schemas import published_contract_ids, published_schema
 from ..versions import (
@@ -18,7 +19,7 @@ from ..versions import (
     UCO_ALIGNMENT_SCHEMA_VERSION,
 )
 from ..vocabulary import ConceptFamilyId, ConceptProvenanceCategory
-from .base import ContractModel, InstancePath, JsonPointerString, NonEmptyString
+from .base import ContractModel, InstancePath, JsonPointerString, NonEmptyString, resolved_json_schema
 from .schema_resolution import resolve_instance_path_schema, resolve_ref_schema, resolve_schema_pointer
 
 
@@ -65,8 +66,7 @@ class ConceptFamilyDefinitionModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -136,8 +136,7 @@ class ConceptFamilyCatalogModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         families_schema = json_schema.get("properties", {}).get("families")
         if isinstance(families_schema, dict):
             families_schema.setdefault("propertyNames", {"minLength": 1})
@@ -160,8 +159,7 @@ class ReferenceModelDefinitionModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_reference_model_definition(self) -> ReferenceModelDefinitionModel:
-        if len(self.key_fields) != len(set(self.key_fields)):
-            raise ValueError("reference model key_fields must not contain duplicates")
+        require_distinct(self.key_fields, "reference model key_fields must not contain duplicates")
 
         authoritative_key = (
             self.authoritative_schema.contract_id,
@@ -171,8 +169,7 @@ class ReferenceModelDefinitionModel(ContractModel):
         reused_keys = [
             (binding.contract_id, binding.schema_pointer, binding.instance_path) for binding in self.reused_schemas
         ]
-        if len(reused_keys) != len(set(reused_keys)):
-            raise ValueError("reference model reused_schemas must not contain duplicate schema bindings")
+        require_distinct(reused_keys, "reference model reused_schemas must not contain duplicate schema bindings")
         if authoritative_key in set(reused_keys):
             raise ValueError("reference model reused_schemas must not repeat authoritative_schema")
         return self
@@ -225,8 +222,7 @@ class ReferenceModelCatalogModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         models_schema = json_schema.get("properties", {}).get("models")
         if isinstance(models_schema, dict):
             models_schema.setdefault("propertyNames", {"minLength": 1})
@@ -275,8 +271,9 @@ class UcoFamilyAlignmentModel(ContractModel):
                 f"adopted uco alignment family {self.concept_family!r} must record an empty divergences list"
             )
         uco_classes = [uco_type.uco_class for uco_type in self.uco_types]
-        if len(uco_classes) != len(set(uco_classes)):
-            raise ValueError(f"uco alignment family {self.concept_family!r} must not repeat a uco_class")
+        require_distinct(
+            uco_classes, "uco alignment family {self.concept_family!r} must not repeat a uco_class", self=self
+        )
         return self
 
 
@@ -290,8 +287,7 @@ class UcoAlignmentCatalogModel(ContractModel):
     @model_validator(mode="after")
     def _validate_alignment_catalog(self) -> UcoAlignmentCatalogModel:
         for family_id, alignment in self.alignments.items():
-            if not family_id.strip():
-                raise ValueError("uco alignment family identifiers must be non-empty")
+            require_non_blank(family_id, "uco alignment family identifiers must be non-empty")
             if alignment.concept_family != family_id:
                 raise ValueError(
                     f"uco alignment entry key {family_id!r} must match its concept_family {alignment.concept_family!r}"
@@ -323,8 +319,7 @@ class UcoAlignmentCatalogModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         alignments_schema = json_schema.get("properties", {}).get("alignments")
         if isinstance(alignments_schema, dict):
             alignments_schema.setdefault("propertyNames", {"minLength": 1})

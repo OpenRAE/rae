@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -61,7 +61,7 @@ app = typer.Typer(help="Processor declarations and compatibility surfaces.")
 _MANIFEST_MAX_BYTES = 1 * 1024 * 1024
 
 
-class PlanOutputFormat(str, Enum):
+class PlanOutputFormat(StrEnum):
     """Serialization format for the compiled plan."""
 
     JSON = "json"

@@ -12,10 +12,10 @@ executable conditions are probe realizations and are not success resources.
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class AssessmentResourceKind(str, Enum):
+class AssessmentResourceKind(StrEnum):
     """Resource kinds an objective's success may reference (post ADR-073)."""
 
     ASSERTION = "assertion"

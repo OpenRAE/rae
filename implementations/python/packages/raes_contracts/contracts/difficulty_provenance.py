@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from ..canonical import canonical_json_digest
 from ..diagnostics import DiagnosticModel
 from .base import ContractModel, NonEmptyString
@@ -88,8 +89,7 @@ class DifficultyRunProvenanceModel(ContractModel):
 
     def _validate_decision_ids(self) -> None:
         decision_ids = [decision.decision_id for decision in self.decisions]
-        if len(decision_ids) != len(set(decision_ids)):
-            raise ValueError("difficulty decision ids must be unique")
+        require_distinct(decision_ids, "difficulty decision ids must be unique")
 
     def _validate_decision_policy_identity(self, decision: DifficultyDecisionRecordModel) -> None:
         identity_matches = (
@@ -139,8 +139,7 @@ class DifficultyRunProvenanceModel(ContractModel):
     def _validate_interventions(self) -> None:
         decisions = {decision.decision_id: decision for decision in self.decisions}
         intervention_ids = [intervention.intervention_id for intervention in self.interventions]
-        if len(intervention_ids) != len(set(intervention_ids)):
-            raise ValueError("difficulty intervention ids must be unique")
+        require_distinct(intervention_ids, "difficulty intervention ids must be unique")
         for intervention in self.interventions:
             self._validate_intervention(intervention, decisions)
 

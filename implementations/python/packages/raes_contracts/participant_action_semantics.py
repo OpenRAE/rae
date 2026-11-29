@@ -1,13 +1,15 @@
 """Typed participant action precondition/effect/failure models (SEM-211)."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 
 from raes_contracts.sdl_model import SDLModel
 
+from ._validation import require_distinct, require_non_blank
 
-class ParticipantPreconditionClass(str, Enum):
+
+class ParticipantPreconditionClass(StrEnum):
     """SEM-211 precondition classes for participant action applicability."""
 
     AUTHORITY = "authority"
@@ -20,7 +22,7 @@ class ParticipantPreconditionClass(str, Enum):
     REALIZATION = "realization"
 
 
-class ParticipantEffectClass(str, Enum):
+class ParticipantEffectClass(StrEnum):
     """SEM-211 effect classes for participant action results."""
 
     INTENDED_EFFECT = "intended_effect"
@@ -33,7 +35,7 @@ class ParticipantEffectClass(str, Enum):
     UNKNOWN_EFFECT = "unknown_effect"
 
 
-class ParticipantFailureClass(str, Enum):
+class ParticipantFailureClass(StrEnum):
     """SEM-211 portable failure classes for participant action attempts."""
 
     PRECONDITION_UNSATISFIED = "precondition_unsatisfied"
@@ -62,19 +64,14 @@ class ParticipantActionPrecondition(SDLModel):
     @field_validator("precondition_id", "description")
     @classmethod
     def _require_non_empty(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("participant action precondition fields must be non-empty")
-        return value
+        return require_non_blank(value, "participant action precondition fields must be non-empty")
 
     @field_validator("support_refs", "evidence_refs")
     @classmethod
     def _require_non_empty_refs(cls, values: list[str]) -> list[str]:
         for value in values:
-            if not value.strip():
-                raise ValueError("participant action precondition refs must be non-empty")
-        if len(set(values)) != len(values):
-            raise ValueError("participant action precondition refs must be unique")
-        return values
+            require_non_blank(value, "participant action precondition refs must be non-empty")
+        return require_distinct(values, "participant action precondition refs must be unique")
 
 
 class ParticipantActionEffect(SDLModel):
@@ -89,19 +86,14 @@ class ParticipantActionEffect(SDLModel):
     @field_validator("effect_id", "description")
     @classmethod
     def _require_non_empty(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("participant action effect fields must be non-empty")
-        return value
+        return require_non_blank(value, "participant action effect fields must be non-empty")
 
     @field_validator("target_refs", "evidence_refs")
     @classmethod
     def _require_non_empty_refs(cls, values: list[str]) -> list[str]:
         for value in values:
-            if not value.strip():
-                raise ValueError("participant action effect refs must be non-empty")
-        if len(set(values)) != len(values):
-            raise ValueError("participant action effect refs must be unique")
-        return values
+            require_non_blank(value, "participant action effect refs must be non-empty")
+        return require_distinct(values, "participant action effect refs must be unique")
 
     @model_validator(mode="after")
     def _validate_effect_evidence(self) -> ParticipantActionEffect:
@@ -121,12 +113,10 @@ class ParticipantBackendFailureMapping(SDLModel):
     @field_validator("backend_error_code", "diagnostic")
     @classmethod
     def _require_non_empty(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("participant backend failure mapping fields must be non-empty")
-        return value
+        return require_non_blank(value, "participant backend failure mapping fields must be non-empty")
 
 
-class ParticipantInteractionClass(str, Enum):
+class ParticipantInteractionClass(StrEnum):
     """SEM-209 interaction classes for multi-participant behavior."""
 
     COORDINATION = "coordination"

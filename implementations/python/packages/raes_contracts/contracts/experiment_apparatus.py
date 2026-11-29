@@ -16,7 +16,7 @@ from ..versions import (
     PROCESSOR_MANIFEST_V2_SCHEMA_VERSION,
 )
 from . import experiment_task as _experiment_task
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, casefold_digest
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, casefold_digest, resolved_json_schema
 from .capabilities import ApparatusIdentityModel
 from .experiment_artifacts import (
     ExperimentApparatusCompatibilityReferenceModel,
@@ -133,8 +133,7 @@ class ExperimentApparatusContextModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         components_schema = json_schema.get("properties", {}).get("components")
         if isinstance(components_schema, dict):
             components_schema.setdefault("required", ["processor", "backend"])

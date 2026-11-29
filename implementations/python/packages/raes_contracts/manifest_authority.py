@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from ._validation import require_distinct
 from .versions import BACKEND_OPERATION_CONTRACT_IDS, MIXED_BACKEND_CONTRACT_IDS, WORKFLOW_DISPATCH_CONTRACTS
 
 PROCESSOR_SUPPORTED_SDL_VERSION_IDS = ("sdl-authoring-input-v1",)
@@ -322,8 +323,7 @@ def _validate_allowed_values(
     allowed_label: str,
 ) -> None:
     materialized = list(values)
-    if len(materialized) != len(set(materialized)):
-        raise ValueError(f"{field_name} must not contain duplicates")
+    require_distinct(materialized, "{field_name} must not contain duplicates", field_name=field_name)
 
     allowed = frozenset(allowed_values)
     unknown = sorted(set(materialized) - allowed)

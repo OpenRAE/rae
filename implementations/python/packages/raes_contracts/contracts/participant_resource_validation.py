@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 
+from .._validation import require_distinct
+
 
 class _Quantity(Protocol):
     resource_kind: str
@@ -127,10 +129,8 @@ def validate_budget_policy(
 ) -> None:
     owner_ids = [owner.owner_id for owner in owners]
     budget_ids = [demand.budget_id for demand in demands]
-    if len(owner_ids) != len(set(owner_ids)):
-        raise ValueError("resource-budget policy owner ids must be unique")
-    if len(budget_ids) != len(set(budget_ids)):
-        raise ValueError("resource-budget policy budget ids must be unique")
+    require_distinct(owner_ids, "resource-budget policy owner ids must be unique")
+    require_distinct(budget_ids, "resource-budget policy budget ids must be unique")
     owners_by_id = {owner.owner_id: owner for owner in owners}
     demands_by_id = {demand.budget_id: demand for demand in demands}
     missing = sorted(required_resource_kinds - {demand.quantity.resource_kind for demand in demands})
@@ -151,8 +151,7 @@ def validate_budget_policy(
         )
         for demand in demands
     ]
-    if len(pool_keys) != len(set(pool_keys)):
-        raise ValueError("resource-budget demands cannot alias the same canonical resource pool")
+    require_distinct(pool_keys, "resource-budget demands cannot alias the same canonical resource pool")
 
 
 def _require_unique_fields(capabilities: _Capabilities) -> None:
@@ -168,8 +167,7 @@ def _require_unique_fields(capabilities: _Capabilities) -> None:
     )
     for field_name in field_names:
         values = getattr(capabilities, field_name)
-        if len(values) != len(set(values)):
-            raise ValueError(f"{field_name} must be unique")
+        require_distinct(values, "{field_name} must be unique", field_name=field_name)
 
 
 def _validate_cross_range_pools(capabilities: _Capabilities) -> None:
@@ -197,8 +195,7 @@ def _validate_configured_pool(pool: _Pool, capabilities: _Capabilities) -> None:
 def validate_budget_capabilities(capabilities: _Capabilities) -> None:
     _require_unique_fields(capabilities)
     keys = [(pool.pool_ref, pool.resource_kind, pool.meter_profile_ref) for pool in capabilities.configured_pools]
-    if len(keys) != len(set(keys)):
-        raise ValueError("configured pool resource entries must be unique")
+    require_distinct(keys, "configured pool resource entries must be unique")
     _validate_cross_range_pools(capabilities)
     for pool in capabilities.configured_pools:
         _validate_configured_pool(pool, capabilities)

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Protocol
 
 from raes_contracts.operation_lifecycle import OperationKind
 from raes_contracts.runtime_state import RuntimeSnapshot, validate_changed_addresses
 
 
-class RecoveryEffectClassification(str, Enum):
+class RecoveryEffectClassification(StrEnum):
     """Closed operational classification for an interrupted effect."""
 
     EFFECT_ABSENT = "effect-absent"

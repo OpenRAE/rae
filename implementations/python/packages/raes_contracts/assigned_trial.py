@@ -6,8 +6,10 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import NAMESPACE_URL, uuid5
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, model_validator
+from pydantic import ConfigDict, Field, StrictBool, ValidationError, model_validator
 
+from ._base import FrozenContractModel, StrictSha256DigestString
+from ._validation import require_distinct
 from .canonical import canonical_json_digest
 from .contracts import AdmittedTrialPlanModel, RuntimeSnapshotEnvelopeModel, TrialProcessorPlanReferenceModel
 from .contracts.admitted_trial_plan_ingress import revalidate_admitted_trial_plan
@@ -21,7 +23,6 @@ from .trial_observations import TrialObservation
 from .trial_parallelism import MAX_TRIAL_PARALLELISM
 
 Identity = Annotated[str, Field(strict=True, min_length=1, max_length=256)]
-Digest = Annotated[str, Field(strict=True, pattern=r"^sha256:[a-f0-9]{64}$")]
 PhaseState = Literal["unobserved", "succeeded", "failed", "cancelled", "indeterminate"]
 
 
@@ -29,8 +30,8 @@ def trial_attempt_id(experiment_id: str, entry_id: str, ordinal: int) -> str:
     return "attempt:" + str(uuid5(NAMESPACE_URL, experiment_id + ":" + entry_id + ":" + str(ordinal)))
 
 
-class TrialHandoffModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, revalidate_instances="always", hide_input_in_errors=True)
+class TrialHandoffModel(FrozenContractModel):
+    model_config = ConfigDict(revalidate_instances="always", hide_input_in_errors=True)
 
     @model_validator(mode="before")
     @classmethod
@@ -74,7 +75,7 @@ class TrialAssignmentModel(TrialHandoffModel):
     target_scope: Identity
     owner_id: Identity
     owner_generation: Annotated[int, Field(strict=True, ge=1, le=1)] = 1
-    instantiated_sdl_digest: Digest
+    instantiated_sdl_digest: StrictSha256DigestString
     processor_plan_refs: tuple[TrialProcessorPlanReferenceModel, ...] = Field(min_length=3, max_length=3, repr=False)
     effective_parallelism: Annotated[int, Field(strict=True, ge=1, le=MAX_TRIAL_PARALLELISM)] = 1
 
@@ -203,7 +204,7 @@ class TrialOutcomeModel(TrialHandoffModel):
         }
     )
     schema_version: Literal["trial-outcome/v1"] = "trial-outcome/v1"
-    assignment_digest: Digest
+    assignment_digest: StrictSha256DigestString
     facts: tuple[TrialFactModel, ...] = Field(default=(), max_length=5, repr=False)
     operations: tuple[TrialOperationModel, ...] = Field(default=(), max_length=4096, repr=False)
     configuration_state: PhaseState = "unobserved"
@@ -214,11 +215,9 @@ class TrialOutcomeModel(TrialHandoffModel):
     @model_validator(mode="after")
     def unique_facts(self) -> TrialOutcomeModel:
         kinds = [fact.observation.kind for fact in self.facts]
-        if len(kinds) != len(set(kinds)):
-            raise ValueError("trial outcome contains duplicate observation kinds")
+        require_distinct(kinds, "trial outcome contains duplicate observation kinds")
         ids = [item.receipt.operation_id for item in self.operations]
-        if len(ids) != len(set(ids)):
-            raise ValueError("trial outcome contains duplicate operations")
+        require_distinct(ids, "trial outcome contains duplicate operations")
         if self.progress == "completed" and not {"execution", "cleanup"} <= set(kinds):
             raise ValueError("completed trial requires execution and cleanup observations")
         return self
@@ -226,7 +225,7 @@ class TrialOutcomeModel(TrialHandoffModel):
 
 class TrialAssignmentControlModel(TrialHandoffModel):
     schema_version: Literal["assigned-trial-control/v1"] = "assigned-trial-control/v1"
-    assignment_digest: Digest
+    assignment_digest: StrictSha256DigestString
     cancelled: StrictBool
     prepare_retry: StrictBool = False
 

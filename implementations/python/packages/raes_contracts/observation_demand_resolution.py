@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from ._validation import require_distinct
 from .diagnostics import Diagnostic
 from .observation_demand import (
     EffectiveObservationDemand,
@@ -378,8 +379,7 @@ def normalize_observation_demands(
 
     if not target_scopes or len(target_scopes) > limits.max_members:
         raise ValueError("observation-demand-limit-exceeded")
-    if len(set(target_scopes)) != len(target_scopes):
-        raise ValueError("observation-demand-duplicate-scope")
+    require_distinct(target_scopes, "observation-demand-duplicate-scope")
     rules = document.rules if document is not None else ()
     if len(rules) > limits.max_nodes:
         raise ValueError("observation-demand-limit-exceeded")

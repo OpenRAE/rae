@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -23,7 +23,7 @@ ClauseId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9._:-]*$", max_length=256)
 SymbolId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9._:-]*$", max_length=256)]
 
 
-class ConstraintSort(str, Enum):
+class ConstraintSort(StrEnum):
     """Closed scalar sorts admitted by the v1 finite-domain theory."""
 
     STRING = "string"
@@ -31,14 +31,14 @@ class ConstraintSort(str, Enum):
     BOOLEAN = "boolean"
 
 
-class ConstraintClauseKind(str, Enum):
+class ConstraintClauseKind(StrEnum):
     """Meaning of a normalized finite-domain membership clause."""
 
     DECLARED_DOMAIN = "declared-domain"
     TARGET_DOMAIN = "target-domain"
 
 
-class SatisfiabilityOutcome(str, Enum):
+class SatisfiabilityOutcome(StrEnum):
     """Completed outcomes exposed by the governed analysis boundary."""
 
     SATISFIABLE = "satisfiable"

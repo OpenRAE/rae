@@ -6,7 +6,7 @@ remain owned by :mod:`raes.participant_action_semantics`; temporal payloads by
 :mod:`raes.participant_temporal_semantics`.
 """
 
-from enum import Enum
+from enum import StrEnum
 from math import isfinite
 
 from pydantic import Field, field_validator, model_validator
@@ -30,7 +30,7 @@ from ..participant_temporal_semantics import (
 )
 
 
-class ParticipantActionLifecycle(str, Enum):
+class ParticipantActionLifecycle(StrEnum):
     """Governance lifecycle for participant action contracts."""
 
     DRAFT = "draft"
@@ -38,7 +38,7 @@ class ParticipantActionLifecycle(str, Enum):
     DEPRECATED = "deprecated"
 
 
-class ParticipantActionGranularity(str, Enum):
+class ParticipantActionGranularity(StrEnum):
     """Behavioral granularity of a participant action contract."""
 
     ATOMIC = "atomic"
@@ -46,7 +46,7 @@ class ParticipantActionGranularity(str, Enum):
     AGGREGATE = "aggregate"
 
 
-class ParticipantActionArgumentValueType(str, Enum):
+class ParticipantActionArgumentValueType(StrEnum):
     """Portable JSON value families admitted by an action argument."""
 
     STRING = "string"
@@ -56,21 +56,21 @@ class ParticipantActionArgumentValueType(str, Enum):
     REFERENCE = "reference"
 
 
-class ParticipantActionArgumentCardinality(str, Enum):
+class ParticipantActionArgumentCardinality(StrEnum):
     """Whether an action argument carries one value or a bounded collection."""
 
     ONE = "one"
     MANY = "many"
 
 
-class ParticipantActionArgumentNormalization(str, Enum):
+class ParticipantActionArgumentNormalization(StrEnum):
     """Portable normalization operations with explicit disclosure."""
 
     IDENTITY = "identity"
     TRIM = "trim"
 
 
-class ParticipantActionArgumentOmission(str, Enum):
+class ParticipantActionArgumentOmission(StrEnum):
     """Portable handling for an omitted action argument."""
 
     REJECT = "reject"

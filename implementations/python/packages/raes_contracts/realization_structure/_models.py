@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -17,18 +17,19 @@ from pydantic import (
     model_validator,
 )
 
-from .._base import ContractModel
+from .._base import FrozenContractModel
+from .._validation import require_distinct
 from ..bounded_domains import GovernedReferenceDomain, NullableDomainDescriptor
 from ..canonical import canonical_json_digest
 
 JSON_POINTER_PATTERN = r"^(?:/(?:[^~/]|~[01])*)*$"
 
 
-class StructureModel(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+class StructureModel(FrozenContractModel):
+    pass
 
 
-class RealizationPresence(str, Enum):
+class RealizationPresence(StrEnum):
     """Whether the addressed member must, may, or must not exist."""
 
     REQUIRED = "required"
@@ -36,7 +37,7 @@ class RealizationPresence(str, Enum):
     FORBIDDEN = "forbidden"
 
 
-class RealizationOrigin(str, Enum):
+class RealizationOrigin(StrEnum):
     """Authority origin retained independently of the represented value."""
 
     AUTHOR = "author"
@@ -46,7 +47,7 @@ class RealizationOrigin(str, Enum):
     OBSERVATION = "observation"
 
 
-class RealizationClosurePosture(str, Enum):
+class RealizationClosurePosture(StrEnum):
     """Local collection or record posture before lexical inheritance."""
 
     OPEN = "open"
@@ -54,7 +55,7 @@ class RealizationClosurePosture(str, Enum):
     UNDEFINED = "undefined"
 
 
-class RealizationRelationStatus(str, Enum):
+class RealizationRelationStatus(StrEnum):
     """Diagnostic-bearing result of a recursive semantic relation."""
 
     CONFORMANT = "conformant"
@@ -69,8 +70,6 @@ class RealizationClosure(StructureModel):
     """One local posture in an explicitly named semantic universe."""
 
     model_config = ConfigDict(
-        extra="forbid",
-        frozen=True,
         json_schema_extra={
             "allOf": [
                 {
@@ -88,7 +87,7 @@ class RealizationClosure(StructureModel):
                     "then": {"properties": {"universe": {"type": "null"}, "profile": {"type": "null"}}},
                 },
             ]
-        },
+        }
     )
 
     posture: RealizationClosurePosture = RealizationClosurePosture.UNDEFINED
@@ -104,7 +103,7 @@ class RealizationClosure(StructureModel):
 
 
 class RecursiveStructureModel(StructureModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False)
 
     presence: RealizationPresence = RealizationPresence.REQUIRED
     origin: RealizationOrigin = RealizationOrigin.AUTHOR
@@ -199,23 +198,20 @@ class RealizationKeyedCollectionConstraint(RecursiveStructureModel):
 
     @model_validator(mode="after")
     def _validate_collection(self) -> RealizationKeyedCollectionConstraint:
-        if len(self.identity_fields) != len(set(self.identity_fields)):
-            raise ValueError("collection identity_fields must be unique")
+        require_distinct(self.identity_fields, "collection identity_fields must be unique")
         if self.min_items > self.max_items:
             raise ValueError("collection min_items must not exceed max_items")
         if any(len(member.identity) != len(self.identity_fields) for member in self.members):
             raise ValueError("collection member identity arity must match identity_fields")
         identities = [identity_key(member.identity) for member in self.members]
-        if len(identities) != len(set(identities)):
-            raise ValueError("collection members must have unique semantic identities")
+        require_distinct(identities, "collection members must have unique semantic identities")
         if any(
             len(alias.identity) != len(self.identity_fields) or len(alias.target) != len(self.identity_fields)
             for alias in self.aliases
         ):
             raise ValueError("collection alias identity arity must match identity_fields")
         alias_identities = [identity_key(alias.identity) for alias in self.aliases]
-        if len(alias_identities) != len(set(alias_identities)):
-            raise ValueError("collection alias identities must be unique")
+        require_distinct(alias_identities, "collection alias identities must be unique")
         if set(alias_identities) & set(identities):
             raise ValueError("collection alias identities must not collide with canonical member identities")
         if any(identity_key(alias.target) not in identities for alias in self.aliases):
@@ -305,8 +301,7 @@ class RealizationCollectionProfile(StructureModel):
 
     @model_validator(mode="after")
     def _validate_profile(self) -> RealizationCollectionProfile:
-        if len(self.identity_fields) != len(set(self.identity_fields)):
-            raise ValueError("collection profile identity_fields must be unique")
+        require_distinct(self.identity_fields, "collection profile identity_fields must be unique")
         if self.closure.posture is RealizationClosurePosture.UNDEFINED:
             raise ValueError("collection profile closure must be open or closed")
         return self
@@ -325,8 +320,7 @@ class RealizationConstraintDocument(StructureModel):
     @model_validator(mode="after")
     def _validate_unique_scopes(self) -> RealizationConstraintDocument:
         pointers = [scope.field_pointer for scope in self.scopes]
-        if len(pointers) != len(set(pointers)):
-            raise ValueError("realization scopes must have unique field_pointer values")
+        require_distinct(pointers, "realization scopes must have unique field_pointer values")
         return self
 
 

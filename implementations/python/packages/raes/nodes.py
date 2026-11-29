@@ -4,7 +4,7 @@ Ports the OCR SDL Node/Compute/Switch/Resources/Role structs with
 backend-agnostic Source references.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from pydantic.json_schema import GetJsonSchemaHandler, JsonSchemaValue
@@ -189,7 +189,7 @@ __all__ = [
 MAX_NODE_NAME_LENGTH = 35
 
 
-class NodeType(str, Enum):
+class NodeType(StrEnum):
     """Structural resource kind, independent of its realization mechanism."""
 
     COMPUTE = "compute"
@@ -224,7 +224,7 @@ class Role(SDLModel):
     entities: list[str] = Field(default_factory=list)
 
 
-class OSFamily(str, Enum):
+class OSFamily(StrEnum):
     """Operating system family. Vocabulary from OCSF Device.os."""
 
     WINDOWS = "windows"
@@ -234,7 +234,7 @@ class OSFamily(str, Enum):
     OTHER = "other"
 
 
-class AssetValueLevel(str, Enum):
+class AssetValueLevel(StrEnum):
     """CIA triad value level. Adapted from CybORG ConfidentialityValue."""
 
     NONE = "none"

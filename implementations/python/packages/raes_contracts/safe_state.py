@@ -4,7 +4,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BeforeValidator, ConfigDict, Field, model_validator
 
-from ._base import ContractModel
+from ._base import FrozenContractModel
+from ._validation import require_distinct
 from .evidence_requirements import EvidenceRequirement
 from .execution_policy import PolicyNamespace
 from .observation_demand import SemanticScope
@@ -16,10 +17,11 @@ from .safe_state_schema import safe_state_schema
 SafeStateReference = Annotated[str, Field(min_length=1, max_length=2048, pattern=r"^\S+$")]
 
 
-class SafeState(ContractModel):
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=safe_state_schema
-    )
+class _SafeStateContractModel(FrozenContractModel):
+    model_config = ConfigDict(revalidate_instances="always", json_schema_extra=safe_state_schema)
+
+
+class SafeState(_SafeStateContractModel):
     schema_version: Literal["safe-state/v1"] = "safe-state/v1"
     kind: Literal["safe-hold", "controlled-stop", "continue"]
     continuing_mode: SafeStateReference | None = None
@@ -29,24 +31,17 @@ class SafeState(ContractModel):
     def _complete_state(self) -> Self:
         if (self.kind == "continue") != (self.continuing_mode is not None):
             raise ValueError("continuing mode is required only for a continuing safe state")
-        if len(set(self.assertion_refs)) != len(self.assertion_refs):
-            raise ValueError("safe-state assertions must be unique")
+        require_distinct(self.assertion_refs, "safe-state assertions must be unique")
         return self
 
 
-class SafeStateScope(ContractModel):
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=safe_state_schema
-    )
+class SafeStateScope(_SafeStateContractModel):
     namespace: tuple[PolicyNamespace, ...] = Field(default=(), max_length=31)
     scope: SemanticScope = ""
     state: SafeState
 
 
-class SafeStateDocument(ContractModel):
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=safe_state_schema
-    )
+class SafeStateDocument(_SafeStateContractModel):
     default: SafeState | None = None
     scopes: tuple[SafeStateScope, ...] = Field(default=(), max_length=256)
 
@@ -58,10 +53,7 @@ class SafeStateDocument(ContractModel):
         return self
 
 
-class SafeStateProof(ContractModel):
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=safe_state_schema
-    )
+class SafeStateProof(_SafeStateContractModel):
     assertion: Assertion
     proposition: Proposition
     evidence_requirements: dict[SafeStateReference, EvidenceRequirement] = Field(min_length=1, max_length=64)
@@ -83,10 +75,7 @@ class SafeStateProof(ContractModel):
         return self
 
 
-class ResolvedSafeState(ContractModel):
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=safe_state_schema
-    )
+class ResolvedSafeState(_SafeStateContractModel):
     target_ref: SafeStateReference
     scope: SemanticScope
     governing_scope: Annotated[str, Field(min_length=1, max_length=8192)]
