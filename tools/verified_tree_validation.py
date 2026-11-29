@@ -136,7 +136,8 @@ def _open_verified_raw(path: Path, entry: ManifestEntry, mode: str) -> tuple[Bin
     before = path.lstat()
     if stat.S_ISLNK(before.st_mode) or not _raw_state_is_admissible(before, entry, mode):
         raise _failure("raw-manifest-mismatch")
-    stream = os.fdopen(os.open(path, open_flags()), "rb")
+    # The operator names the local archive; the descriptor is admitted only after its size and digest match the lock.
+    stream = os.fdopen(os.open(path, open_flags()), "rb")  # NOSONAR -- operator-chosen input, digest-verified.
     try:
         opened = os.fstat(stream.fileno())
         same_inode = stat.S_ISREG(opened.st_mode) and os.path.samestat(before, opened)

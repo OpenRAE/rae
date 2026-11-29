@@ -105,7 +105,8 @@ def safe_repo_path(repo_root: Path, rel_path: str) -> Path | None:
         and os.path.commonpath([root, os.path.normpath(os.path.join(root, candidate))]) == root
     ):
         try:
-            resolved = (repo_root / candidate).resolve()
+            # The lexical check above confines the path to the repository before this first filesystem access.
+            resolved = (repo_root / candidate).resolve()  # NOSONAR -- lexically confined to repo_root above.
             resolved.relative_to(repo_root.resolve())
         except (ValueError, OSError):
             resolved = None

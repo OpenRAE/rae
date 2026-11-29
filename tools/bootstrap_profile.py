@@ -647,7 +647,8 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
         raise InvalidInputError("bootstrap uv archive differs from the validated lock")
     destination = kit_root / "bin"
     try:
-        destination.mkdir(parents=True, exist_ok=True)
+        # The operator names the kit root; the tool creates only its bin directory, with the rights of the caller.
+        destination.mkdir(parents=True, exist_ok=True)  # NOSONAR -- operator-chosen kit root, no privilege boundary.
     except OSError as exc:
         raise OperationalError("bootstrap uv destination could not be created") from exc
     installed: list[str] = []
