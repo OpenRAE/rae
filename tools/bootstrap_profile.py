@@ -8,8 +8,10 @@ it never evaluates policy data as shell input and never implements HTTP.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import os
 import platform as runtime_platform
@@ -24,21 +26,16 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError, OperationalError
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import InvalidInputError, OperationalError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools import maintained_client_acquisition  # noqa: E402
-from tools.tooling_policy_gate import (  # noqa: E402
+from tools import maintained_client_acquisition
+from tools.policy.common import sha256_file
+from tools.tooling_policy_gate import (
     ArtifactPolicyError,
     safe_tooling_cache_parent,
 )
-from tools.tooling_policy_gate import (  # noqa: E402
+from tools.tooling_policy_gate import (
     load_tooling_host_profile_selection_with_current_interpreter as load_tooling_host_profile_selection,
 )
 
@@ -209,7 +206,7 @@ def observe_executable(  # NOSONAR -- explicit fail-closed outcomes are part of 
 
 def _file_identity_result(capability_id: str, path: Path, unavailable_reason: str) -> dict[str, str]:
     try:
-        identity = _sha256(path)
+        identity = sha256_file(path)
     except OSError:
         return {
             "capability_id": capability_id,
@@ -453,14 +450,6 @@ def qualify_generic_tools(
     }
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:  # NOSONAR -- callers bind this bounded regular file to a repo or kit root.
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _transfer_budget(
     artifact: dict[str, object],
 ) -> maintained_client_acquisition.TransferBudget:
@@ -475,7 +464,7 @@ def _payload_verified(transfer: dict[str, str], target: Path, expected: dict[str
     if transfer.get("outcome") != "passed" or not target.is_file() or target.is_symlink():
         return False
     try:
-        return target.stat().st_size == expected["size"] and _sha256(target) == expected["sha256"]
+        return target.stat().st_size == expected["size"] and sha256_file(target) == expected["sha256"]
     except OSError:
         # A payload that cannot be read back is not verified, so the fetch refuses it.
         return False
@@ -485,7 +474,7 @@ def _archive_matches(archive: Path, raw: dict[str, object], label: str) -> bool:
     if not archive.is_file() or archive.is_symlink():
         return False
     try:
-        return archive.stat().st_size == raw["size"] and _sha256(archive) == raw["sha256"]
+        return archive.stat().st_size == raw["size"] and sha256_file(archive) == raw["sha256"]
     except OSError as exc:
         raise OperationalError(f"bootstrap {label} archive could not be read") from exc
 
@@ -643,6 +632,8 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
     later runs the frozen validator.
     """
 
+    # The kit root is an operator path; work from its normalized absolute form without following links.
+    kit_root = Path(os.path.abspath(kit_root))
     _host, artifacts, _policy_sha256 = _load_host_selection(host_profile_id)
     artifact = artifacts.get(uv_artifact_id)
     if artifact is None:
@@ -656,7 +647,8 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
         raise InvalidInputError("bootstrap uv archive differs from the validated lock")
     destination = kit_root / "bin"
     try:
-        destination.mkdir(parents=True, exist_ok=True)
+        # The operator names the kit root; the tool creates only its bin directory, with the rights of the caller.
+        destination.mkdir(parents=True, exist_ok=True)  # NOSONAR -- operator-chosen kit root, no privilege boundary.
     except OSError as exc:
         raise OperationalError("bootstrap uv destination could not be created") from exc
     installed: list[str] = []

@@ -7,9 +7,9 @@ from statistics import median
 
 from raes_contracts.errors import InvalidInputError
 
-from tools.dsl_language_evaluation._claims import _attempt_matches_scope
-from tools.dsl_language_evaluation._keys import _STRATUM_ROLES
-from tools.dsl_language_evaluation._shape import _protocol_records_by_id, _string_list
+from tools.dsl_language_evaluation._claims import attempt_matches_scope
+from tools.dsl_language_evaluation._keys import STRATUM_ROLES
+from tools.dsl_language_evaluation._shape import protocol_records_by_id, string_list
 
 _AGGREGATIONS = {"proportion", "median", "count"}
 _THRESHOLD_OPERATORS = {
@@ -19,7 +19,7 @@ _THRESHOLD_OPERATORS = {
 }
 
 
-def _measure_stage_ids(
+def measure_stage_ids(
     measure: Mapping[str, object],
     task_id: str,
     variant_id: str,
@@ -33,8 +33,8 @@ def _measure_stage_ids(
     for declaration in declarations:
         if not isinstance(declaration, Mapping) or declaration.get("task_id") != task_id:
             continue
-        variant_ids = _string_list(declaration.get("variant_ids"), non_empty=True)
-        stage_ids = _string_list(declaration.get("artifact_stage_ids"), non_empty=True)
+        variant_ids = string_list(declaration.get("variant_ids"), non_empty=True)
+        stage_ids = string_list(declaration.get("artifact_stage_ids"), non_empty=True)
         if variant_ids is not None and variant_id in variant_ids and stage_ids is not None:
             matches.append(stage_ids)
     if len(matches) != 1:
@@ -48,7 +48,7 @@ def _scoped_measures(
     protocol: Mapping[str, object],
     scope_sets: Mapping[str, set[str]] | None,
 ) -> dict[str, Mapping[str, object]]:
-    measures = _protocol_records_by_id(protocol, "measures", "measure_id")
+    measures = protocol_records_by_id(protocol, "measures", "measure_id")
     if scope_sets is None:
         return measures
     return {
@@ -82,7 +82,7 @@ def _attempt_in_scope(
 ) -> bool:
     if scope_sets is None:
         return True
-    in_scope = _attempt_matches_scope(attempt, scope_sets)
+    in_scope = attempt_matches_scope(attempt, scope_sets)
     if in_scope and "experience_band_ids" in scope_sets:
         subject = subjects_by_id.get(attempt.get("subject_id"))
         in_scope = isinstance(subject, Mapping) and subject.get("experience_band") in scope_sets["experience_band_ids"]
@@ -102,13 +102,13 @@ def _attempt_opportunities(
     opportunities: list[tuple[Mapping[str, object], Mapping[str, object], str, bool]] = []
     expected_keys: set[tuple[str, str, str]] = set()
     for measure in measures.values():
-        task_ids = _string_list(measure.get("task_ids"), non_empty=True)
+        task_ids = string_list(measure.get("task_ids"), non_empty=True)
         if task_ids is None or task_id not in task_ids:
             continue
         measure_id = measure.get("measure_id")
         if not isinstance(measure_id, str):
             continue
-        for artifact_stage in _measure_stage_ids(measure, task_id, variant_id):
+        for artifact_stage in measure_stage_ids(measure, task_id, variant_id):
             if scope_sets is not None and artifact_stage not in scope_sets.get("artifact_stage_ids", set()):
                 continue
             opportunities.append((attempt, measure, artifact_stage, withdrawn))
@@ -206,7 +206,7 @@ def _measure_opportunities(
 ]:
     """Derive every attempt-measure-stage opportunity and frozen observation."""
 
-    tasks = _protocol_records_by_id(protocol, "tasks", "task_id")
+    tasks = protocol_records_by_id(protocol, "tasks", "task_id")
     scope_sets = {field: set(values) for field, values in scope.items()} if scope is not None else None
     measures = _scoped_measures(protocol, scope_sets)
     attempts = snapshot.get("attempts", [])
@@ -438,7 +438,7 @@ def recompute_stratum_results(
         stratum_id = stratum.get("stratum_id")
         role = stratum.get("role")
         scope = stratum.get("scope")
-        if not isinstance(stratum_id, str) or role not in _STRATUM_ROLES or not isinstance(scope, Mapping):
+        if not isinstance(stratum_id, str) or role not in STRATUM_ROLES or not isinstance(scope, Mapping):
             raise InvalidInputError("invalid resolved claim stratum")
         measures = recompute_measure_results(protocol, snapshot, scope=scope)
         measure_results = [

@@ -278,7 +278,7 @@ def test_parallel_coverage_command_is_capped_and_worker_safe(
 
     session = FakeSession()
     coverage_file = tmp_path / ".coverage"
-    nox_runner._run_pytest(
+    nox_runner.run_pytest(
         session,
         "-q",
         coverage_file=coverage_file,
@@ -304,7 +304,7 @@ def test_parallel_coverage_command_is_capped_and_worker_safe(
 
     session.commands.clear()
     monkeypatch.setattr(nox_runner, "_enforce_line_coverage", lambda _path: 90.0)
-    nox_runner._run_pytest(
+    nox_runner.run_pytest(
         session,
         "-m",
         "integration",
@@ -338,8 +338,8 @@ def test_parallel_command_uses_the_requested_xdist_distribution(monkeypatch: pyt
         def chdir(self, _path: Path):
             return nullcontext()
 
-    monkeypatch.setattr(nox_runner, "_sync_project", lambda _session: None)
-    nox_runner._run_pytest(FakeSession(), "-m", "integration", xdist="loadfile")
+    monkeypatch.setattr(nox_runner, "sync_project", lambda _session: None)
+    nox_runner.run_pytest(FakeSession(), "-m", "integration", xdist="loadfile")
 
     assert commands == [
         (
@@ -458,30 +458,30 @@ def test_policy_lanes_route_commands_and_report_skips(monkeypatch: pytest.Monkey
     reporter = ImmediateReporter()
     commands: list[tuple[str, ...]] = []
 
-    monkeypatch.setattr(nox_policy_lanes, "_sync_project", lambda _session: commands.append(("sync",)))
+    monkeypatch.setattr(nox_policy_lanes, "sync_project", lambda _session: commands.append(("sync",)))
     monkeypatch.setattr(
         nox_policy_lanes,
-        "_run",
+        "run_external",
         lambda _session, *args, **_kwargs: commands.append(tuple(args)),
     )
     monkeypatch.setattr(
         nox_policy_lanes,
-        "_run_project_python",
+        "run_project_python",
         lambda _session, *args: commands.append(tuple(args)),
     )
     monkeypatch.setattr(
         nox_policy_lanes,
-        "_run_pre_commit_hook",
+        "run_pre_commit_hook",
         lambda _session, command, *args, paths: commands.append((command, *args, *paths)),
     )
     monkeypatch.setattr(
         nox_policy_lanes,
-        "_run_gitleaks_dir_scan",
+        "run_gitleaks_dir_scan",
         lambda _session, paths: commands.append(("gitleaks", *paths)),
     )
     monkeypatch.setattr(
         nox_policy_lanes,
-        "_run_ruff",
+        "run_ruff",
         lambda _session, *args, **_kwargs: commands.append(("ruff", *args)),
     )
 
@@ -489,13 +489,13 @@ def test_policy_lanes_route_commands_and_report_skips(monkeypatch: pytest.Monkey
         paths=["README.md", "config.yaml", "data.json"],
         source="test selection",
     )
-    monkeypatch.setattr(nox_policy_lanes, "_parse_hygiene_posargs", lambda *_args, **_kwargs: selection)
-    monkeypatch.setattr(nox_policy_lanes, "_text_paths", lambda paths: paths[:1])
-    nox_policy_lanes._run_hygiene(session, reporter, posargs=[], default_all_files=False)
+    monkeypatch.setattr(nox_policy_lanes, "parse_hygiene_posargs", lambda *_args, **_kwargs: selection)
+    monkeypatch.setattr(nox_policy_lanes, "select_text_paths", lambda paths: paths[:1])
+    nox_policy_lanes.run_hygiene(session, reporter, posargs=[], default_all_files=False)
 
-    nox_policy_lanes._run_policy(session, reporter, "--base-rev", "base", "--requirement-uid", "ASR-1")
-    nox_policy_lanes._run_policy(session, reporter, "--staged", "--skip-requirement")
-    nox_policy_lanes._run_contracts(
+    nox_policy_lanes.run_policy(session, reporter, "--base-rev", "base", "--requirement-uid", "ASR-1")
+    nox_policy_lanes.run_policy(session, reporter, "--staged", "--skip-requirement")
+    nox_policy_lanes.run_contracts(
         session,
         reporter,
         "--staged",
@@ -507,14 +507,14 @@ def test_policy_lanes_route_commands_and_report_skips(monkeypatch: pytest.Monkey
         "--unknown",
         "artifact.json",
     )
-    nox_policy_lanes._run_lint(session, reporter)
-    nox_policy_lanes._run_changed_lint(
+    nox_policy_lanes.run_lint(session, reporter)
+    nox_policy_lanes.run_changed_lint(
         session,
         reporter,
         ["implementations/python/tests/test_example.py", "tools/check_example.py", "noxfile.py"],
     )
-    nox_policy_lanes._run_changed_lint(session, reporter, [])
-    nox_policy_lanes._run_participant_opacity_proof(session, reporter)
+    nox_policy_lanes.run_changed_lint(session, reporter, [])
+    nox_policy_lanes.run_participant_opacity_proof(session, reporter)
 
     assert ("tools/check_schema_publication.py", "--base-rev", "base") in commands
     assert ("tools/check_json_artifacts.py", "--staged", "--base-rev", "base", "artifact.json") in commands
@@ -543,13 +543,13 @@ def test_hygiene_lane_handles_empty_and_non_text_selections(monkeypatch: pytest.
             nox_runner.HygieneSelection(paths=["binary.dat"], source="binary"),
         ]
     )
-    monkeypatch.setattr(nox_policy_lanes, "_parse_hygiene_posargs", lambda *_args, **_kwargs: next(selections))
-    monkeypatch.setattr(nox_policy_lanes, "_text_paths", lambda _paths: [])
-    monkeypatch.setattr(nox_policy_lanes, "_run_pre_commit_hook", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(nox_policy_lanes, "_run_gitleaks_dir_scan", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(nox_policy_lanes, "parse_hygiene_posargs", lambda *_args, **_kwargs: next(selections))
+    monkeypatch.setattr(nox_policy_lanes, "select_text_paths", lambda _paths: [])
+    monkeypatch.setattr(nox_policy_lanes, "run_pre_commit_hook", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(nox_policy_lanes, "run_gitleaks_dir_scan", lambda *_args, **_kwargs: None)
 
-    nox_policy_lanes._run_hygiene(types.SimpleNamespace(), reporter, posargs=[], default_all_files=False)
-    nox_policy_lanes._run_hygiene(types.SimpleNamespace(), reporter, posargs=[], default_all_files=False)
+    nox_policy_lanes.run_hygiene(types.SimpleNamespace(), reporter, posargs=[], default_all_files=False)
+    nox_policy_lanes.run_hygiene(types.SimpleNamespace(), reporter, posargs=[], default_all_files=False)
 
     assert ("hygiene / candidate path resolution", "no files selected from empty") in reporter.skips
     skipped_stages = {name for name, _reason in reporter.skips}
@@ -573,11 +573,11 @@ def test_parallel_graph_executes_success_and_reports_all_failures(
     session = FakeSession()
     reporter = ImmediateReporter()
     calls: list[str] = []
-    monkeypatch.setattr(nox_graph, "_sync_project", lambda _session: calls.append("sync"))
+    monkeypatch.setattr(nox_graph, "sync_project", lambda _session: calls.append("sync"))
     monkeypatch.setattr(nox_graph, "ensure_conftest", lambda _repo_root: calls.append("toolchain"))
     monkeypatch.setattr(
         nox_graph,
-        "_finalize_parallel_coverage",
+        "finalize_parallel_coverage",
         lambda _session, _path: calls.append("coverage"),
     )
     monkeypatch.setattr(nox_graph, "_available_cpu_count", lambda: 8)
@@ -587,7 +587,7 @@ def test_parallel_graph_executes_success_and_reports_all_failures(
         types.SimpleNamespace(name="contracts", returncode=0, output="", duration_s=0.02),
     ]
     monkeypatch.setattr(nox_graph, "run_verification_lanes", lambda *_args, **_kwargs: results)
-    nox_graph._run_parallel_verification(session, reporter, include_policy=True)
+    nox_graph.run_parallel_verification(session, reporter, include_policy=True)
 
     assert calls == ["sync", "toolchain", "coverage"]
     assert any("lane unit-tests: PASS" in message for message in session.messages)
@@ -607,7 +607,7 @@ def test_parallel_graph_executes_success_and_reports_all_failures(
     )
     failure_reporter = ImmediateReporter()
     with pytest.raises(OperationalError, match=r"unit-tests \(exit 2\), contracts \(exit 3\)"):
-        nox_graph._run_parallel_verification(session, failure_reporter, include_policy=False)
+        nox_graph.run_parallel_verification(session, failure_reporter, include_policy=False)
     assert any(
         "failure summary unit-tests: FAILED tests/test_runtime.py::test_atomic_commit" in message
         for message in session.messages
@@ -618,17 +618,17 @@ def test_local_changed_graph_never_selects_the_full_suite(monkeypatch: pytest.Mo
     session = types.SimpleNamespace(log=lambda _message: None)
     reporter = ImmediateReporter()
     calls: list[object] = []
-    monkeypatch.setattr(nox_graph, "_run_fast_feedback", lambda *args: calls.append(args))
+    monkeypatch.setattr(nox_graph, "run_fast_feedback", lambda *args: calls.append(args))
     monkeypatch.setattr(
-        nox_graph, "_run_parallel_verification", lambda *_args, **_kwargs: pytest.fail("full local suite")
+        nox_graph, "run_parallel_verification", lambda *_args, **_kwargs: pytest.fail("full local suite")
     )
     monkeypatch.setattr(nox_graph, "collect_git_changes", lambda *_args: [])
-    for name in ("_run_hygiene", "_run_policy", "_run_lint", "_run_contracts"):
+    for name in ("run_hygiene", "run_policy", "run_lint", "run_contracts"):
         monkeypatch.setattr(nox_graph, name, lambda *_args, **_kwargs: None, raising=False)
     monkeypatch.setattr(
-        nox_graph, "_run_tests", lambda *_args, **_kwargs: pytest.fail("full local suite"), raising=False
+        nox_graph, "run_tests", lambda *_args, **_kwargs: pytest.fail("full local suite"), raising=False
     )
-    nox_graph._run_changed_verification(session, reporter, ["--base-rev", "base"])
+    nox_graph.run_changed_verification(session, reporter, ["--base-rev", "base"])
     assert calls == [(session, reporter, ["--base-rev", "base"])]
 
 
@@ -636,10 +636,8 @@ def test_completion_uses_targeted_feedback(monkeypatch: pytest.MonkeyPatch) -> N
     noxfile = load_noxfile_with_fake_nox(monkeypatch)
     calls: list[object] = []
     monkeypatch.setattr(noxfile, "SessionReporter", lambda *_args: types.SimpleNamespace(summary=lambda: None))
-    monkeypatch.setattr(noxfile, "_run_fast_feedback", lambda *args: calls.append(args[-1]))
-    monkeypatch.setattr(
-        noxfile, "_run_parallel_verification", lambda *_args, **_kwargs: pytest.fail("full local suite")
-    )
+    monkeypatch.setattr(noxfile, "run_fast_feedback", lambda *args: calls.append(args[-1]))
+    monkeypatch.setattr(noxfile, "run_parallel_verification", lambda *_args, **_kwargs: pytest.fail("full local suite"))
     noxfile.verify_completion(types.SimpleNamespace(posargs=["--base-rev", "base"]))
     assert calls == [["--base-rev", "base"]]
 
@@ -714,8 +712,8 @@ def test_canonical_verify_does_not_use_change_aware_selection(monkeypatch: pytes
     noxfile = load_noxfile_with_fake_nox(monkeypatch)
     source = inspect.getsource(noxfile.verify)
 
-    assert "_run_changed_verification" not in source
-    assert "_run_parallel_verification" in source
+    assert "run_changed_verification" not in source
+    assert "run_parallel_verification" in source
 
     lanes = nox_graph._verification_lanes(
         posargs=["--base-rev", "base"],
@@ -777,7 +775,7 @@ def test_parallel_coverage_is_combined_before_reporting(
 
     session = FakeSession()
     monkeypatch.setattr(nox_runner, "_enforce_line_coverage", lambda _path: 90.0)
-    nox_test_lanes._finalize_parallel_coverage(session, tmp_path)
+    nox_test_lanes.finalize_parallel_coverage(session, tmp_path)
 
     coverage_commands = [
         (command, options)
@@ -793,7 +791,7 @@ def test_parallel_coverage_is_combined_before_reporting(
 
 
 def test_policy_session_split_routes_base_revision_to_both_policy_layers() -> None:
-    repo_args, requirement_args, skip_requirement = nox_runner._split_policy_session_args(
+    repo_args, requirement_args, skip_requirement = nox_runner.split_policy_session_args(
         ["--base-rev", "origin/dev", "--requirement-uid", "API-404"]
     )
 
@@ -846,15 +844,15 @@ def _exercise_python_compatibility(
         monkeypatch.setenv(nox_config.PYTHON_CLOSURE_WHEELHOUSE_ENV, "/verified-wheelhouse")
     else:
         monkeypatch.delenv(nox_config.PYTHON_CLOSURE_WHEELHOUSE_ENV, raising=False)
-    monkeypatch.setattr(nox_compatibility_lanes, "_run", fake_run)
-    monkeypatch.setattr(nox_compatibility_lanes, "_sync_project", sync_calls.append)
+    monkeypatch.setattr(nox_compatibility_lanes, "run_external", fake_run)
+    monkeypatch.setattr(nox_compatibility_lanes, "sync_project", sync_calls.append)
     monkeypatch.setattr(
         nox_compatibility_lanes,
-        "_run_pytest",
+        "run_pytest",
         lambda _session, *args, **_kwargs: pytest_calls.append(tuple(args)),
     )
     reporter = nox_runner.SessionReporter(FakeSession(), "python-compatibility")
-    nox_compatibility_lanes._run_python_compatibility(reporter.session, reporter)
+    nox_compatibility_lanes.run_python_compatibility(reporter.session, reporter)
     return commands, pytest_calls, reporter.results, sync_calls
 
 
@@ -1009,7 +1007,7 @@ def test_python_compatibility_rejects_unsupported_or_missing_interpreter_selecti
     reporter = nox_runner.SessionReporter(types.SimpleNamespace(log=lambda _message: None), "python-compatibility")
 
     with pytest.raises(InvalidInputError, match=message):
-        nox_compatibility_lanes._run_python_compatibility(reporter.session, reporter)
+        nox_compatibility_lanes.run_python_compatibility(reporter.session, reporter)
 
 
 def test_python_compatibility_rejects_profile_for_another_interpreter(
@@ -1022,7 +1020,7 @@ def test_python_compatibility_rejects_profile_for_another_interpreter(
     reporter = nox_runner.SessionReporter(types.SimpleNamespace(log=lambda _message: None), "python-compatibility")
 
     with pytest.raises(InvalidInputError, match="must match the selected interpreter"):
-        nox_compatibility_lanes._run_python_compatibility(reporter.session, reporter)
+        nox_compatibility_lanes.run_python_compatibility(reporter.session, reporter)
 
 
 def test_python_compatibility_rejects_incomplete_distribution_build(
@@ -1040,12 +1038,12 @@ def test_python_compatibility_and_osv_session_wrappers_always_summarize(
     session = types.SimpleNamespace(log=logs.append, posargs=[])
     monkeypatch.setattr(
         nox_compatibility_lanes,
-        "_run_python_compatibility",
+        "run_python_compatibility",
         lambda _session, _reporter: calls.append("python"),
     )
     monkeypatch.setattr(
         nox_test_lanes,
-        "_run_osv_scan",
+        "run_osv_scan",
         lambda _session, _reporter, **_kwargs: calls.append("osv"),
     )
     noxfile = load_noxfile_with_fake_nox(monkeypatch)
@@ -1124,14 +1122,14 @@ def test_make_policy_delegates_requirement_context_to_the_shared_nox_gate() -> N
 def test_hook_policy_context_skips_only_requirement_free_branches(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("RAES_REQUIREMENT_UID", raising=False)
     monkeypatch.setattr(nox_runner, "current_requirement_branch", lambda _root: "1104-minimal-coverage-policy")
-    assert nox_runner._requirement_aware_policy_args("--staged") == ["--staged", "--skip-requirement"]
+    assert nox_runner.requirement_aware_policy_args("--staged") == ["--staged", "--skip-requirement"]
 
     monkeypatch.setattr(nox_runner, "current_requirement_branch", lambda _root: "1104-ASR-505-coverage-policy")
-    assert nox_runner._requirement_aware_policy_args("--staged") == ["--staged"]
+    assert nox_runner.requirement_aware_policy_args("--staged") == ["--staged"]
 
     monkeypatch.setenv("RAES_REQUIREMENT_UID", "ASR-505")
     monkeypatch.setattr(nox_runner, "current_requirement_branch", lambda _root: "1104-minimal-coverage-policy")
-    assert nox_runner._requirement_aware_policy_args("--staged") == ["--staged"]
+    assert nox_runner.requirement_aware_policy_args("--staged") == ["--staged"]
 
 
 def test_docs_graph_uses_curated_root_and_reader_style_gate(
@@ -1159,12 +1157,12 @@ def test_docs_graph_uses_curated_root_and_reader_style_gate(
     monkeypatch.setattr(nox_test_lanes, "DOCS_BUILD_ROOT", tmp_path / "docs" / "_build")
     monkeypatch.setattr(
         nox_test_lanes,
-        "_run_docs_prose",
+        "run_docs_prose",
         lambda _session, stage_reporter: stage_reporter.skip("docs / Vale changed prose", "isolated selection fixture"),
     )
     reporter = nox_runner.SessionReporter(FakeSession(), "docs")
 
-    nox_test_lanes._run_docs(reporter.session, reporter)
+    nox_test_lanes.run_docs(reporter.session, reporter)
 
     assert [result.name for result in reporter.results] == [
         "docs / Vale changed prose",
@@ -1217,12 +1215,12 @@ def test_local_docs_graph_excludes_external_link_check(
     monkeypatch.setattr(nox_test_lanes, "DOCS_BUILD_ROOT", tmp_path / "docs" / "_build")
     monkeypatch.setattr(
         nox_test_lanes,
-        "_run_docs_prose",
+        "run_docs_prose",
         lambda _session, stage_reporter: stage_reporter.skip("docs / Vale changed prose", "isolated selection fixture"),
     )
     reporter = nox_runner.SessionReporter(FakeSession(), "docs-local")
 
-    nox_test_lanes._run_docs(reporter.session, reporter, include_external_links=False)
+    nox_test_lanes.run_docs(reporter.session, reporter, include_external_links=False)
 
     assert "docs / Vale changed prose" in [result.name for result in reporter.results]
     assert "docs / Sphinx link check" not in [result.name for result in reporter.results]
@@ -1327,11 +1325,11 @@ def test_hygiene_parser_ignores_policy_only_verify_args(monkeypatch: pytest.Monk
 
     monkeypatch.setattr(nox_runner, "_changed_paths", fake_changed_paths)
 
-    skip_selection = nox_runner._parse_hygiene_posargs(
+    skip_selection = nox_runner.parse_hygiene_posargs(
         ["--base-rev", "origin/dev", "--skip-requirement"],
         default_all_files=False,
     )
-    uid_selection = nox_runner._parse_hygiene_posargs(
+    uid_selection = nox_runner.parse_hygiene_posargs(
         ["--base-rev", "origin/dev", "--requirement-uid", "GOV-918"],
         default_all_files=False,
     )
@@ -1356,9 +1354,9 @@ def test_policy_arg_parsers_reject_missing_option_values(
     args = [option, *trailing]
 
     with pytest.raises(InvalidInputError, match=rf"^{option} requires a value$"):
-        nox_runner._split_policy_session_args(args)
+        nox_runner.split_policy_session_args(args)
     with pytest.raises(InvalidInputError, match=rf"^{option} requires a value$"):
-        nox_runner._parse_hygiene_posargs(args, default_all_files=False)
+        nox_runner.parse_hygiene_posargs(args, default_all_files=False)
 
 
 def test_structural_policy_runner_receives_policy_input(tmp_path: Path) -> None:
@@ -3338,7 +3336,7 @@ def _run_nox_osv_scan(
     monkeypatch.setattr(nox_test_lanes, "run_osv_scanner", fake_run_osv_scanner)
     session = FakeSession()
     reporter = nox_runner.SessionReporter(session, "osv_scan")
-    nox_test_lanes._run_osv_scan(session, reporter)
+    nox_test_lanes.run_osv_scan(session, reporter)
     return reporter
 
 

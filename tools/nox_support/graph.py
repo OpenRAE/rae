@@ -11,25 +11,21 @@ from pathlib import Path
 import nox
 from raes_contracts.errors import InvalidInputError, OperationalError
 
-from tools.nox_support.config import (
-    JSON_SCHEMA_WORKERS_ENV,
-    REPO_ROOT,
-    VERIFY_COVERAGE_FILE_ENV,
-    VERIFY_PROJECT_SYNCED_ENV,
-)
+from tools import REPO_ROOT
+from tools.nox_support.config import JSON_SCHEMA_WORKERS_ENV, VERIFY_COVERAGE_FILE_ENV, VERIFY_PROJECT_SYNCED_ENV
 from tools.nox_support.policy_lanes import (
-    _run_changed_lint,
-    _run_hygiene,
-    _run_policy,
+    run_changed_lint,
+    run_hygiene,
+    run_policy,
 )
 from tools.nox_support.runner import (
     SessionReporter,
-    _requirement_aware_policy_args,
-    _run_changed_test_modules,
-    _sync_project,
+    requirement_aware_policy_args,
+    run_changed_test_modules,
+    sync_project,
 )
 from tools.nox_support.test_lanes import (
-    _finalize_parallel_coverage,
+    finalize_parallel_coverage,
 )
 from tools.parallel_verification import VerificationLane, run_verification_lanes
 from tools.policy.conftest_tool import ensure_conftest
@@ -153,7 +149,7 @@ def _execute_verification_lanes(
         raise OperationalError(f"parallel verification lanes failed: {failed}")
 
 
-def _run_parallel_verification(
+def run_parallel_verification(
     session: nox.Session,
     reporter: SessionReporter,
     *,
@@ -161,7 +157,7 @@ def _run_parallel_verification(
 ) -> None:
     reporter.run(
         "verify / locked project environment",
-        lambda: _sync_project(session),
+        lambda: sync_project(session),
         detail="one synchronization shared by all isolated lanes",
     )
     reporter.run(
@@ -192,12 +188,12 @@ def _run_parallel_verification(
         )
         reporter.run(
             "verify / combined coverage",
-            lambda: _finalize_parallel_coverage(session, coverage_dir),
+            lambda: finalize_parallel_coverage(session, coverage_dir),
             detail="unit + integration data files",
         )
 
 
-def _run_fast_feedback(
+def run_fast_feedback(
     session: nox.Session,
     reporter: SessionReporter,
     posargs: list[str],
@@ -222,19 +218,19 @@ def _run_fast_feedback(
     # Linters and pytest consume current files, not deleted or rename-source paths.
     changed_paths = [change.path for change in changes if change.status != "D"]
     base_policy_args = ["--base-rev", base_rev] if base_rev is not None else []
-    policy_args = _requirement_aware_policy_args(*base_policy_args)
+    policy_args = requirement_aware_policy_args(*base_policy_args)
     if base_rev is not None:
-        _run_hygiene(session, reporter, posargs=["--base-rev", base_rev], default_all_files=False)
+        run_hygiene(session, reporter, posargs=["--base-rev", base_rev], default_all_files=False)
     else:
-        _run_hygiene(session, reporter, posargs=["--all-files"], default_all_files=True)
-    _run_policy(session, reporter, *policy_args)
-    _run_changed_lint(session, reporter, changed_paths)
+        run_hygiene(session, reporter, posargs=["--all-files"], default_all_files=True)
+    run_policy(session, reporter, *policy_args)
+    run_changed_lint(session, reporter, changed_paths)
 
     changed_tests = select_changed_python_tests(changed_paths)
     if changed_tests:
         reporter.run(
             "fast-feedback / directly changed pytest modules",
-            lambda: _run_changed_test_modules(session, changed_tests),
+            lambda: run_changed_test_modules(session, changed_tests),
             detail=" ".join(changed_tests),
         )
     else:
@@ -244,10 +240,10 @@ def _run_fast_feedback(
         )
 
 
-def _run_changed_verification(
+def run_changed_verification(
     session: nox.Session,
     reporter: SessionReporter,
     posargs: list[str],
 ) -> None:
     """Compatibility entry point for targeted local feedback; full suites belong to CI/CD."""
-    _run_fast_feedback(session, reporter, posargs)
+    run_fast_feedback(session, reporter, posargs)

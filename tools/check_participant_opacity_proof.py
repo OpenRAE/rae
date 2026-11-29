@@ -1,30 +1,28 @@
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.behavioral_claims import BehavioralClaimBindingModel  # noqa: E402
-from raes_contracts.behavioral_relation_profiles import (  # noqa: E402
+from raes_contracts.behavioral_claims import BehavioralClaimBindingModel
+from raes_contracts.behavioral_relation_profiles import (
     load_behavioral_relation_profile_revision,
 )
-from raes_contracts.behavioral_relations import (  # noqa: E402
+from raes_contracts.behavioral_relations import (
     load_behavioral_relation_catalog_revision,
     validate_behavioral_claim_binding,
 )
-from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError, OperationalError  # noqa: E402
-from raes_contracts.json_ingress import parse_bounded_json_object  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
+from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError, OperationalError
+from raes_contracts.json_ingress import parse_bounded_json_object
+from raes_contracts.operational_logging import run_application
 
-from tools.isabelle_tool import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.isabelle_tool import (
     ISABELLE_BUILD_TIMEOUT_SECONDS,
     ISABELLE_FILE_LIMIT_BYTES,
     ISABELLE_JAVA_MAX_HEAP_MIB,
@@ -36,8 +34,8 @@ from tools.isabelle_tool import (  # noqa: E402
     expected_isabelle_result,
     run_isabelle_build,
 )
-from tools.tool_versions import ISABELLE_VERSION  # noqa: E402
-from tools.tooling_policy_gate import (  # noqa: E402
+from tools.tool_versions import ISABELLE_VERSION
+from tools.tooling_policy_gate import (
     VALIDATION_SOURCE_PATHS,
     LockedManifestEntry,
     load_tooling_artifact_selection,

@@ -9,6 +9,7 @@ session registry.
 from __future__ import annotations
 
 import os
+import runpy
 import tempfile
 from pathlib import Path
 
@@ -18,17 +19,14 @@ nox.options.default_venv_backend = "none"
 nox.options.reuse_existing_virtualenvs = True
 nox.options.sessions = ["verify-fast-feedback"]
 
-REPO_ROOT = Path(__file__).resolve().parent
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-import sys
-
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+# Nox loads this file by path and puts only its own bin directory on sys.path.
+# The tools launch module makes this checkout importable (ADR-123).
+runpy.run_path(str(Path(__file__).resolve().parent / "tools" / "direct_launch.py"))
 
 from raes_contracts.errors import InvalidInputError
 
-from tools.nox_support.compatibility_lanes import _run_python_compatibility
+
+from tools.nox_support.compatibility_lanes import run_python_compatibility
 from tools.nox_support.machine_check_lane import run_machine_check
 from tools.nox_support.config import (
     CONTRACT_TRIGGER_PREFIXES,
@@ -43,37 +41,37 @@ from tools.nox_support.config import (
     VERIFY_COVERAGE_FILE_ENV,
 )
 from tools.nox_support.policy_lanes import (
-    _run_changed_lint,
-    _run_contracts,
-    _run_hygiene,
-    _run_lint,
-    _run_participant_opacity_proof,
-    _run_policy,
+    run_changed_lint,
+    run_contracts,
+    run_hygiene,
+    run_lint,
+    run_participant_opacity_proof,
+    run_policy,
 )
 from tools.nox_support.graph import (
-    _run_changed_verification,
-    _run_fast_feedback,
-    _run_parallel_verification,
+    run_changed_verification,
+    run_fast_feedback,
+    run_parallel_verification,
 )
 from tools.nox_support.runner import (
     SessionReporter,
-    _paths_trigger,
-    _requirement_aware_policy_args,
-    _run_changed_test_modules,
-    _run_pytest,
-    _sync_project,
+    paths_trigger,
+    requirement_aware_policy_args,
+    run_changed_test_modules,
+    run_pytest,
+    sync_project,
 )
 from tools.nox_support.test_lanes import (
-    _run_installation_qualification,
-    _run_coverage_reduce,
-    _run_docs,
-    _run_docs_linkcheck,
-    _run_docs_prose,
-    _run_fuzz,
-    _run_integration_tests,
-    _run_osv_scan,
-    _run_shard_tests,
-    _run_tests,
+    run_installation_qualification,
+    run_coverage_reduce,
+    run_docs,
+    run_docs_linkcheck,
+    run_docs_prose,
+    run_fuzz,
+    run_integration_tests,
+    run_osv_scan,
+    run_shard_tests,
+    run_tests,
 )
 
 from tools.verification_plan import (
@@ -85,7 +83,7 @@ from tools.verification_plan import (
 def hygiene(session: nox.Session) -> None:
     reporter = SessionReporter(session, "hygiene")
     try:
-        _run_hygiene(session, reporter, posargs=session.posargs, default_all_files=True)
+        run_hygiene(session, reporter, posargs=session.posargs, default_all_files=True)
     finally:
         reporter.summary()
 
@@ -94,7 +92,7 @@ def hygiene(session: nox.Session) -> None:
 def policy(session: nox.Session) -> None:
     reporter = SessionReporter(session, "policy")
     try:
-        _run_policy(session, reporter, *session.posargs)
+        run_policy(session, reporter, *session.posargs)
     finally:
         reporter.summary()
 
@@ -103,7 +101,7 @@ def policy(session: nox.Session) -> None:
 def lint(session: nox.Session) -> None:
     reporter = SessionReporter(session, "lint")
     try:
-        _run_lint(session, reporter)
+        run_lint(session, reporter)
     finally:
         reporter.summary()
 
@@ -112,7 +110,7 @@ def lint(session: nox.Session) -> None:
 def contracts(session: nox.Session) -> None:
     reporter = SessionReporter(session, "contracts")
     try:
-        _run_contracts(session, reporter, *session.posargs)
+        run_contracts(session, reporter, *session.posargs)
     finally:
         reporter.summary()
 
@@ -123,7 +121,7 @@ def participant_opacity_proof(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "participant-opacity-proof")
     try:
-        _run_participant_opacity_proof(session, reporter)
+        run_participant_opacity_proof(session, reporter)
     finally:
         reporter.summary()
 
@@ -146,7 +144,7 @@ def local_installation_qualification(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "local-installation-qualification")
     try:
-        _run_installation_qualification(session, reporter, "local-installation-qualification", list(session.posargs))
+        run_installation_qualification(session, reporter, "local-installation-qualification", list(session.posargs))
     finally:
         reporter.summary()
 
@@ -157,7 +155,7 @@ def proof_input_qualification(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "proof-input-qualification")
     try:
-        _run_installation_qualification(session, reporter, "proof-input-qualification", list(session.posargs))
+        run_installation_qualification(session, reporter, "proof-input-qualification", list(session.posargs))
     finally:
         reporter.summary()
 
@@ -167,7 +165,7 @@ def tests(session: nox.Session) -> None:
     reporter = SessionReporter(session, "tests")
     try:
         with tempfile.TemporaryDirectory(prefix="raes-coverage-") as coverage_dir:
-            _run_tests(
+            run_tests(
                 session,
                 reporter,
                 Path(coverage_dir) / ".coverage",
@@ -183,7 +181,7 @@ def python_compatibility(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "python-compatibility")
     try:
-        _run_python_compatibility(session, reporter)
+        run_python_compatibility(session, reporter)
     finally:
         reporter.summary()
 
@@ -192,7 +190,7 @@ def python_compatibility(session: nox.Session) -> None:
 def fuzz(session: nox.Session) -> None:
     reporter = SessionReporter(session, "fuzz")
     try:
-        _run_fuzz(session, reporter)
+        run_fuzz(session, reporter)
     finally:
         reporter.summary()
 
@@ -207,8 +205,8 @@ def integration(session: nox.Session) -> None:
     """
     reporter = SessionReporter(session, "integration")
     try:
-        _sync_project(session)
-        _run_integration_tests(session, reporter)
+        sync_project(session)
+        run_integration_tests(session, reporter)
     finally:
         reporter.summary()
 
@@ -217,7 +215,7 @@ def integration(session: nox.Session) -> None:
 def docs(session: nox.Session) -> None:
     reporter = SessionReporter(session, "docs")
     try:
-        _run_docs(session, reporter)
+        run_docs(session, reporter)
     finally:
         reporter.summary()
 
@@ -228,7 +226,7 @@ def docs_local(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "docs-local")
     try:
-        _run_docs(session, reporter, include_external_links=False)
+        run_docs(session, reporter, include_external_links=False)
     finally:
         reporter.summary()
 
@@ -238,8 +236,8 @@ def docs_prose(session: nox.Session) -> None:
     """Run the existing style linter on selected maintained prose only."""
     reporter = SessionReporter(session, "docs-prose")
     try:
-        _sync_project(session)
-        _run_docs_prose(session, reporter)
+        sync_project(session)
+        run_docs_prose(session, reporter)
     finally:
         reporter.summary()
 
@@ -250,7 +248,7 @@ def docs_links(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "docs-links")
     try:
-        _run_docs_linkcheck(session, reporter)
+        run_docs_linkcheck(session, reporter)
     finally:
         reporter.summary()
 
@@ -266,7 +264,7 @@ def osv_scan(session: nox.Session) -> None:
     """
     reporter = SessionReporter(session, "osv_scan")
     try:
-        _run_osv_scan(session, reporter)
+        run_osv_scan(session, reporter)
     finally:
         reporter.summary()
 
@@ -277,29 +275,29 @@ def hook_pre_commit(session: nox.Session) -> None:
     changed = [Path(arg).as_posix() for arg in session.posargs if not arg.startswith("-")]
     changed_tests = select_changed_python_tests(changed)
     try:
-        _run_hygiene(session, reporter, posargs=changed, default_all_files=False)
-        _run_policy(session, reporter, *_requirement_aware_policy_args("--staged"))
-        _run_changed_lint(session, reporter, changed)
-        if _paths_trigger(changed, CONTRACT_TRIGGER_PREFIXES):
-            _run_contracts(session, reporter)
+        run_hygiene(session, reporter, posargs=changed, default_all_files=False)
+        run_policy(session, reporter, *requirement_aware_policy_args("--staged"))
+        run_changed_lint(session, reporter, changed)
+        if paths_trigger(changed, CONTRACT_TRIGGER_PREFIXES):
+            run_contracts(session, reporter)
         else:
             reporter.skip("contracts / generated schema drift", "no contract-bearing changes")
             reporter.skip("contracts / json artifact validation", "no contract-bearing changes")
         if changed_tests:
             reporter.run(
                 "tests / directly changed pytest modules",
-                lambda: _run_changed_test_modules(session, changed_tests),
+                lambda: run_changed_test_modules(session, changed_tests),
                 detail=" ".join(changed_tests),
             )
-        elif _paths_trigger(changed, FULL_TEST_TRIGGER_PREFIXES):
+        elif paths_trigger(changed, FULL_TEST_TRIGGER_PREFIXES):
             reporter.skip(
                 "tests / pytest",
                 "no directly changed test module; select relevant tests explicitly; full regression runs in CI/CD",
             )
-        elif _paths_trigger(changed, TOOLING_TEST_TRIGGER_PREFIXES):
+        elif paths_trigger(changed, TOOLING_TEST_TRIGGER_PREFIXES):
             reporter.run(
                 "tests / targeted tooling tests",
-                lambda: _run_pytest(session, *TARGETED_POLICY_TESTS, "-q"),
+                lambda: run_pytest(session, *TARGETED_POLICY_TESTS, "-q"),
                 detail=" ".join(TARGETED_POLICY_TESTS),
             )
         else:
@@ -315,7 +313,7 @@ def hook_pre_commit(session: nox.Session) -> None:
 def hook_pre_push(session: nox.Session) -> None:
     reporter = SessionReporter(session, "hook-pre-push")
     try:
-        _run_changed_verification(session, reporter, list(session.posargs))
+        run_changed_verification(session, reporter, list(session.posargs))
     finally:
         reporter.summary()
 
@@ -327,7 +325,7 @@ def verify_fast_feedback(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "verify-fast-feedback")
     try:
-        _run_fast_feedback(session, reporter, list(session.posargs))
+        run_fast_feedback(session, reporter, list(session.posargs))
     finally:
         reporter.summary()
 
@@ -338,7 +336,7 @@ def verify_changed(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "verify-changed")
     try:
-        _run_changed_verification(session, reporter, list(session.posargs))
+        run_changed_verification(session, reporter, list(session.posargs))
     finally:
         reporter.summary()
 
@@ -376,15 +374,15 @@ def verify_static_lane(session: nox.Session) -> None:
     if include_policy:
         posargs.remove("--include-policy")
     try:
-        _run_hygiene(
+        run_hygiene(
             session,
             reporter,
             posargs=posargs or ["--all-files"],
             default_all_files=True,
         )
         if include_policy:
-            _run_policy(session, reporter, *posargs)
-        _run_lint(session, reporter)
+            run_policy(session, reporter, *posargs)
+        run_lint(session, reporter)
     finally:
         reporter.summary()
 
@@ -395,7 +393,7 @@ def verify_tests_lane(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "verify-tests-lane")
     try:
-        _run_tests(
+        run_tests(
             session,
             reporter,
             _required_coverage_file(),
@@ -411,7 +409,7 @@ def verify_integration_lane(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "verify-integration-lane")
     try:
-        _run_integration_tests(
+        run_integration_tests(
             session,
             reporter,
             coverage_file=_required_coverage_file(),
@@ -433,7 +431,7 @@ def verify_shard(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "verify-shard")
     try:
-        _run_shard_tests(
+        run_shard_tests(
             session,
             reporter,
             _required_coverage_file(),
@@ -456,7 +454,7 @@ def verify_coverage_reduce(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "verify-coverage-reduce")
     try:
-        _run_coverage_reduce(
+        run_coverage_reduce(
             session,
             reporter,
             Path(_required_env(COVERAGE_REDUCE_DIR_ENV)),
@@ -472,7 +470,7 @@ def verify(session: nox.Session) -> None:
     """Full verification graph for CI/CD; local work uses targeted feedback."""
     reporter = SessionReporter(session, "verify")
     try:
-        _run_parallel_verification(session, reporter, include_policy=True)
+        run_parallel_verification(session, reporter, include_policy=True)
     finally:
         reporter.summary()
 
@@ -483,6 +481,6 @@ def verify_completion(session: nox.Session) -> None:
 
     reporter = SessionReporter(session, "verify-completion")
     try:
-        _run_fast_feedback(session, reporter, list(session.posargs))
+        run_fast_feedback(session, reporter, list(session.posargs))
     finally:
         reporter.summary()

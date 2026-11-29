@@ -2,25 +2,22 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import platform
-import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import EvidenceIntegrityError, OperationalError, RaesError
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import EvidenceIntegrityError, OperationalError, RaesError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.bounded_tool_process import run_bounded  # noqa: E402
-from tools.tool_versions import MCRL2_VERSION  # noqa: E402
-from tools.tooling_policy_gate import LockedArtifactSelection, load_tooling_artifact_selection  # noqa: E402
+from tools import REPO_ROOT
+from tools.bounded_tool_process import run_bounded
+from tools.tool_versions import MCRL2_VERSION
+from tools.tooling_policy_gate import LockedArtifactSelection, load_tooling_artifact_selection
 
 MODES = ("bisim", "weak-bisim", "branching-bisim", "dpbranching-bisim")
 FORMULA_MODES = frozenset({"bisim", "branching-bisim"})

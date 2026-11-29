@@ -252,7 +252,7 @@ def test_policy_lane_runs_the_gate_on_the_working_tree_and_skips_it_when_staged(
     monkeypatch: pytest.MonkeyPatch, policy_lanes: ModuleType
 ) -> None:
     scripts: list[str] = []
-    monkeypatch.setattr(policy_lanes, "_run_project_python", lambda _session, script, *_args: scripts.append(script))
+    monkeypatch.setattr(policy_lanes, "run_project_python", lambda _session, script, *_args: scripts.append(script))
 
     working_tree = _Reporter()
     policy_lanes._run_working_tree_policies(SimpleNamespace(), working_tree, staged=False, adr_pin_args=[])

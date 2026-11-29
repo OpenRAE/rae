@@ -6,21 +6,16 @@ from collections.abc import Mapping
 from itertools import product
 
 from tools.dsl_language_evaluation._keys import (
-    _STRATUM_GROUP_KEYS,
-    _STRATUM_PARTITION_AXES,
-    _STRATUM_ROLES,
+    STRATUM_GROUP_KEYS,
+    STRATUM_PARTITION_AXES,
+    STRATUM_ROLES,
 )
-from tools.dsl_language_evaluation._shape import (
-    _exact_keys,
-    _failure,
-    _protocol_records_by_id,
-    _string_list,
-    _valid_id,
-)
+from tools.dsl_language_evaluation._shape import protocol_records_by_id, string_list
 from tools.policy.common import PolicyFailure
+from tools.policy.record_shape import exact_keys, valid_id
 
 
-def _thresholds_by_dimension(protocol: Mapping[str, object]) -> dict[object, Mapping[str, object]]:
+def thresholds_by_dimension(protocol: Mapping[str, object]) -> dict[object, Mapping[str, object]]:
     return {
         threshold.get("dimension_id"): threshold
         for threshold in protocol.get("thresholds", [])
@@ -28,7 +23,7 @@ def _thresholds_by_dimension(protocol: Mapping[str, object]) -> dict[object, Map
     }
 
 
-def _threshold_measures(threshold: Mapping[str, object] | None) -> set[object]:
+def threshold_measures(threshold: Mapping[str, object] | None) -> set[object]:
     conditions = threshold.get("conditions", []) if isinstance(threshold, Mapping) else []
     return {
         condition.get("measure_id")
@@ -50,17 +45,17 @@ def _validated_group_filters(
 
     group_id = group["group_id"]
     role = group["role"]
-    partition_by = _string_list(group["partition_by"])
-    persona_ids = _string_list(group["persona_ids"], non_empty=True)
-    band_ids = _string_list(group["experience_band_ids"], non_empty=True)
-    condition_ids = _string_list(group["tooling_condition_ids"], non_empty=True)
-    identity_valid = _valid_id(group_id) and isinstance(group_id, str)
-    role_valid = isinstance(role, str) and role in _STRATUM_ROLES
+    partition_by = string_list(group["partition_by"])
+    persona_ids = string_list(group["persona_ids"], non_empty=True)
+    band_ids = string_list(group["experience_band_ids"], non_empty=True)
+    condition_ids = string_list(group["tooling_condition_ids"], non_empty=True)
+    identity_valid = valid_id(group_id) and isinstance(group_id, str)
+    role_valid = isinstance(role, str) and role in STRATUM_ROLES
     valid = all(
         (
             identity_valid,
             role_valid,
-            _unique_subset(partition_by, _STRATUM_PARTITION_AXES),
+            _unique_subset(partition_by, STRATUM_PARTITION_AXES),
             _unique_subset(persona_ids, scope.get("persona_ids", set())),
             _unique_subset(band_ids, experience_bands),
             _unique_subset(condition_ids, scope.get("tooling_condition_ids", set())),
@@ -75,7 +70,7 @@ def _validated_group_filters(
     return group_id, role, partition_by, persona_ids, band_ids, condition_ids
 
 
-def _expanded_strata(
+def expanded_strata(
     protocol: Mapping[str, object],
     scope: Mapping[str, set[str]],
     groups: list[object],
@@ -85,12 +80,12 @@ def _expanded_strata(
     experience_bands = set()
     sampling_plan = protocol.get("sampling_plan")
     if isinstance(sampling_plan, Mapping):
-        experience_bands = set(_string_list(sampling_plan.get("experience_bands"), non_empty=True) or [])
+        experience_bands = set(string_list(sampling_plan.get("experience_bands"), non_empty=True) or [])
     expanded: list[dict[str, object]] = []
     for index, group in enumerate(groups):
-        if not _exact_keys(
+        if not exact_keys(
             group,
-            _STRATUM_GROUP_KEYS,
+            STRATUM_GROUP_KEYS,
             failures,
             rule_id="dsl-evaluation-claim-strata",
             label=f"claim binding strata[{index}]",
@@ -101,7 +96,7 @@ def _expanded_strata(
         filters = _validated_group_filters(group, scope, experience_bands)
         if filters is None:
             failures.append(
-                _failure(
+                PolicyFailure(
                     "dsl-evaluation-claim-strata",
                     f"claim stratum group {group['group_id']!r} has invalid role, partition axes, or catalog filters",
                     path,
@@ -112,7 +107,7 @@ def _expanded_strata(
     return expanded
 
 
-def _expanded_strata_failures(
+def expanded_strata_failures(
     groups: list[object],
     group_ids: set[str],
     expanded: list[dict[str, object]],
@@ -122,14 +117,14 @@ def _expanded_strata_failures(
     expanded_ids = [str(item["stratum_id"]) for item in expanded]
     if len(group_ids) != len(groups) or len(expanded_ids) != len(set(expanded_ids)) or not expanded:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-claim-strata",
                 "claim binding requires unique groups and expanded stratum ids",
                 path,
             )
         )
     if not any(item["role"] == "gating" for item in expanded):
-        failures.append(_failure("dsl-evaluation-claim-strata", "claim binding requires a gating stratum", path))
+        failures.append(PolicyFailure("dsl-evaluation-claim-strata", "claim binding requires a gating stratum", path))
 
 
 def _expanded_group_strata(
@@ -156,7 +151,7 @@ def _expanded_group_strata(
         stratum_scope = _combination_scope(protocol, scope, filters, selected)
         if _incomplete_stratum(stratum_id, stratum_scope):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "dsl-evaluation-claim-strata",
                     f"claim stratum {stratum_id!r} has no complete task/measure/dimension slice",
                     path,
@@ -187,7 +182,7 @@ def _combination_scope(
 
 def _incomplete_stratum(stratum_id: str, stratum_scope: Mapping[str, set[str]]) -> bool:
     return (
-        not _valid_id(stratum_id)
+        not valid_id(stratum_id)
         or not stratum_scope["task_ids"]
         or not stratum_scope["measure_ids"]
         or not stratum_scope["dimension_ids"]
@@ -226,13 +221,13 @@ def _stratum_tasks(
     persona_ids: set[str],
     tooling_condition_ids: set[str],
 ) -> set[str]:
-    tasks = _protocol_records_by_id(protocol, "tasks", "task_id")
+    tasks = protocol_records_by_id(protocol, "tasks", "task_id")
     return {
         task_id
         for task_id, task in tasks.items()
         if task_id in claim_scope.get("task_ids", set())
-        and set(_string_list(task.get("persona_ids"), non_empty=True) or []) & persona_ids
-        and set(_string_list(task.get("tooling_condition_ids"), non_empty=True) or []) & tooling_condition_ids
+        and set(string_list(task.get("persona_ids"), non_empty=True) or []) & persona_ids
+        and set(string_list(task.get("tooling_condition_ids"), non_empty=True) or []) & tooling_condition_ids
     }
 
 
@@ -241,7 +236,7 @@ def _stratum_variants(
     claim_scope: Mapping[str, set[str]],
     selected_tasks: set[str],
 ) -> set[str]:
-    variants = _protocol_records_by_id(protocol, "variants", "variant_id")
+    variants = protocol_records_by_id(protocol, "variants", "variant_id")
     return {
         variant_id
         for variant_id, variant in variants.items()
@@ -254,12 +249,12 @@ def _stratum_measures(
     claim_scope: Mapping[str, set[str]],
     selected_tasks: set[str],
 ) -> set[str]:
-    measures = _protocol_records_by_id(protocol, "measures", "measure_id")
+    measures = protocol_records_by_id(protocol, "measures", "measure_id")
     return {
         measure_id
         for measure_id, measure in measures.items()
         if measure_id in claim_scope.get("measure_ids", set())
-        and set(_string_list(measure.get("task_ids"), non_empty=True) or []) & selected_tasks
+        and set(string_list(measure.get("task_ids"), non_empty=True) or []) & selected_tasks
     }
 
 
@@ -268,10 +263,10 @@ def _stratum_dimensions(
     claim_scope: Mapping[str, set[str]],
     selected_measures: set[str],
 ) -> set[str]:
-    thresholds = _thresholds_by_dimension(protocol)
+    thresholds = thresholds_by_dimension(protocol)
     selected_dimensions = set()
     for dimension_id in claim_scope.get("dimension_ids", set()):
-        required_measures = _threshold_measures(thresholds.get(dimension_id))
+        required_measures = threshold_measures(thresholds.get(dimension_id))
         if required_measures and required_measures.issubset(selected_measures):
             selected_dimensions.add(dimension_id)
     return selected_dimensions

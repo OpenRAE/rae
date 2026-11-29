@@ -9,39 +9,37 @@ from pathlib import Path
 from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError, OperationalError
 
 from tools.formal_semantic_validation._shape import (
-    _closed_object,
-    _failure,
-    _hashable,
-    _is_sequence,
-    _lookup,
-    _nonempty_string,
-    _sha256_file,
-    _stable_ids,
-    _string_list,
+    closed_object,
+    is_sequence,
+    lookup,
+    nonempty_string,
+    stable_ids,
+    string_list,
 )
 from tools.formal_semantic_validation._types import (
-    _COMMAND_KEYS,
-    _CURRENT_SATISFIABILITY_PROFILE,
-    _HISTORICAL_CLI,
-    _HISTORICAL_SATISFIABILITY_ANALYSIS_PROFILE,
-    _HISTORICAL_SATISFIABILITY_EXECUTION_PROFILE,
-    _HISTORICAL_SATISFIABILITY_PROFILE,
-    _SATISFIABILITY_ANALYSIS_KEYS,
-    _SATISFIABILITY_CASE_KEYS,
-    _SATISFIABILITY_CONTROL_OUTCOMES,
-    _SATISFIABILITY_OBSERVATION_KEYS,
-    _SATISFIABILITY_SNAPSHOT_KEYS,
-    _SHA256_RE,
+    COMMAND_KEYS,
+    CURRENT_SATISFIABILITY_PROFILE,
+    HISTORICAL_CLI,
+    HISTORICAL_SATISFIABILITY_ANALYSIS_PROFILE,
+    HISTORICAL_SATISFIABILITY_EXECUTION_PROFILE,
+    HISTORICAL_SATISFIABILITY_PROFILE,
     MANIFEST_PATH,
-    _JsonObject,
+    SATISFIABILITY_ANALYSIS_KEYS,
+    SATISFIABILITY_CASE_KEYS,
+    SATISFIABILITY_CONTROL_OUTCOMES,
+    SATISFIABILITY_OBSERVATION_KEYS,
+    SATISFIABILITY_SNAPSHOT_KEYS,
+    SHA256_RE,
+    JsonObject,
 )
-from tools.policy.common import PolicyFailure, safe_repo_path
+from tools.policy.common import PolicyFailure, safe_repo_path, sha256_file
+from tools.policy.record_shape import hashable
 
 
 @dataclass(frozen=True)
 class _SatisfiabilityScope:
     repo_root: Path
-    snapshot: _JsonObject
+    snapshot: JsonObject
     observations_by_case: dict[object, Mapping[str, object]]
     path: str
     snapshot_path: str
@@ -50,9 +48,9 @@ class _SatisfiabilityScope:
 
 def validate_satisfiability_analysis(
     repo_root: Path,
-    manifest: _JsonObject,
-    snapshot: _JsonObject,
-    analysis: _JsonObject,
+    manifest: JsonObject,
+    snapshot: JsonObject,
+    analysis: JsonObject,
     *,
     replay_current: bool = True,
 ) -> list[PolicyFailure]:
@@ -62,18 +60,18 @@ def validate_satisfiability_analysis(
     path = str(manifest.get("satisfiability_analysis_path"))
     snapshot_path = str(manifest.get("satisfiability_snapshot_path"))
     _manifest_revision_failures(manifest, failures)
-    if not _closed_object(
+    if not closed_object(
         analysis,
-        _SATISFIABILITY_ANALYSIS_KEYS,
+        SATISFIABILITY_ANALYSIS_KEYS,
         rule_id="formal-satisfiability-analysis-shape",
         label="satisfiability analysis",
         failures=failures,
         path=path,
     ):
         return failures
-    snapshot_shape_valid = _closed_object(
+    snapshot_shape_valid = closed_object(
         snapshot,
-        _SATISFIABILITY_SNAPSHOT_KEYS,
+        SATISFIABILITY_SNAPSHOT_KEYS,
         rule_id="formal-satisfiability-snapshot-shape",
         label="satisfiability execution snapshot",
         failures=failures,
@@ -96,10 +94,10 @@ def validate_satisfiability_analysis(
     return failures
 
 
-def _manifest_revision_failures(manifest: _JsonObject, failures: list[PolicyFailure]) -> None:
+def _manifest_revision_failures(manifest: JsonObject, failures: list[PolicyFailure]) -> None:
     if manifest.get("revision") != "2.0.0":
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-manifest-revision",
                 "the satisfiability supplement requires bundle revision 2.0.0",
                 MANIFEST_PATH,
@@ -111,21 +109,21 @@ def _cases_by_id(cases: list[object]) -> dict[object, Mapping[str, object]]:
     return {
         item.get("case_id"): item
         for item in cases
-        if isinstance(item, Mapping) and _nonempty_string(item.get("case_id"))
+        if isinstance(item, Mapping) and nonempty_string(item.get("case_id"))
     }
 
 
-def _satisfiability_scope_failures(analysis: _JsonObject, failures: list[PolicyFailure], path: str) -> None:
+def _satisfiability_scope_failures(analysis: JsonObject, failures: list[PolicyFailure], path: str) -> None:
     if (
-        analysis.get("profile") != _HISTORICAL_SATISFIABILITY_ANALYSIS_PROFILE
+        analysis.get("profile") != HISTORICAL_SATISFIABILITY_ANALYSIS_PROFILE
         or analysis.get("revision") != "1.0.0"
         or analysis.get("issue_number") != 826
         or analysis.get("requirement_uid") != "ASR-530"
-        or analysis.get("analysis_profile") != _HISTORICAL_SATISFIABILITY_PROFILE
+        or analysis.get("analysis_profile") != HISTORICAL_SATISFIABILITY_PROFILE
         or analysis.get("claim_class_id") != "constraint-satisfiability"
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-scope",
                 "the supplement must remain bound to issue 826, ASR-530, and the v1 finite-domain profile",
                 path,
@@ -133,29 +131,29 @@ def _satisfiability_scope_failures(analysis: _JsonObject, failures: list[PolicyF
         )
 
 
-def _snapshot_binding_valid(snapshot: _JsonObject, analysis: _JsonObject) -> bool:
+def _snapshot_binding_valid(snapshot: JsonObject, analysis: JsonObject) -> bool:
     return (
-        snapshot.get("profile") == _HISTORICAL_SATISFIABILITY_EXECUTION_PROFILE
+        snapshot.get("profile") == HISTORICAL_SATISFIABILITY_EXECUTION_PROFILE
         and snapshot.get("revision") == "1.0.0"
         and snapshot.get("execution_id") == analysis.get("execution_id")
         and snapshot.get("revision") == analysis.get("snapshot_revision")
         and snapshot.get("analysis_profile") == analysis.get("analysis_profile")
-        and _nonempty_string(snapshot.get("captured_at"))
-        and _nonempty_string(snapshot.get("solver_configuration_digest"))
+        and nonempty_string(snapshot.get("captured_at"))
+        and nonempty_string(snapshot.get("solver_configuration_digest"))
         and snapshot.get("deviations") == []
     )
 
 
 def _satisfiability_join_failures(
-    snapshot: _JsonObject,
-    analysis: _JsonObject,
+    snapshot: JsonObject,
+    analysis: JsonObject,
     failures: list[PolicyFailure],
     path: str,
     snapshot_path: str,
 ) -> None:
     if not _snapshot_binding_valid(snapshot, analysis):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-snapshot-join",
                 "the execution snapshot must bind the analysis, profile, configuration, and no-deviation run",
                 snapshot_path,
@@ -163,11 +161,11 @@ def _satisfiability_join_failures(
         )
     if (
         analysis.get("evidence_status") != "demonstrated"
-        or not _nonempty_string(analysis.get("scope"))
-        or not _string_list(analysis.get("limitations"))
+        or not nonempty_string(analysis.get("scope"))
+        or not string_list(analysis.get("limitations"))
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-disclosure",
                 "the bounded demonstrated result requires a scope and non-empty limitations",
                 path,
@@ -176,14 +174,14 @@ def _satisfiability_join_failures(
 
 
 def _validated_satisfiability_cases(
-    analysis: _JsonObject,
+    analysis: JsonObject,
     failures: list[PolicyFailure],
     path: str,
 ) -> list[object] | None:
     cases = analysis.get("cases")
-    if not _is_sequence(cases) or len(cases) != len(_SATISFIABILITY_CONTROL_OUTCOMES):
+    if not is_sequence(cases) or len(cases) != len(SATISFIABILITY_CONTROL_OUTCOMES):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-control-coverage",
                 "the supplement requires exactly one positive, negative, and unsupported control",
                 path,
@@ -191,16 +189,16 @@ def _validated_satisfiability_cases(
         )
         return None
     controls = [item.get("control") for item in cases if isinstance(item, Mapping)]
-    case_ids, unique_case_ids = _stable_ids(cases, "case_id")
+    case_ids, unique_case_ids = stable_ids(cases, "case_id")
     if (
-        not all(_hashable(control) for control in controls)
-        or set(controls) != set(_SATISFIABILITY_CONTROL_OUTCOMES)
+        not all(hashable(control) for control in controls)
+        or set(controls) != set(SATISFIABILITY_CONTROL_OUTCOMES)
         or len(controls) != len(set(controls))
         or len(case_ids) != len(cases)
         or not unique_case_ids
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-control-coverage",
                 "controls and case ids must be complete, unique, and stable",
                 path,
@@ -210,17 +208,17 @@ def _validated_satisfiability_cases(
 
 
 def _satisfiability_command_failures(
-    snapshot: _JsonObject,
+    snapshot: JsonObject,
     cases_by_id: dict[object, Mapping[str, object]],
-    analysis: _JsonObject,
+    analysis: JsonObject,
     failures: list[PolicyFailure],
     snapshot_path: str,
 ) -> None:
     commands = snapshot.get("commands")
-    command_ids, unique_command_ids = _stable_ids(commands, "command_id")
-    if not _is_sequence(commands) or command_ids != set(cases_by_id) or not unique_command_ids:
+    command_ids, unique_command_ids = stable_ids(commands, "command_id")
+    if not is_sequence(commands) or command_ids != set(cases_by_id) or not unique_command_ids:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-snapshot-commands",
                 "the snapshot requires one fixed-argv command per satisfiability case",
                 snapshot_path,
@@ -228,9 +226,9 @@ def _satisfiability_command_failures(
         )
         commands = []
     for command in commands:
-        if not _closed_object(
+        if not closed_object(
             command,
-            _COMMAND_KEYS,
+            COMMAND_KEYS,
             rule_id="formal-satisfiability-command-shape",
             label="satisfiability command",
             failures=failures,
@@ -239,7 +237,7 @@ def _satisfiability_command_failures(
             continue
         case = cases_by_id.get(command.get("command_id"))
         expected_argv = [
-            _HISTORICAL_CLI,
+            HISTORICAL_CLI,
             "processor",
             "satisfiability",
             case.get("fixture_path") if isinstance(case, Mapping) else None,
@@ -248,7 +246,7 @@ def _satisfiability_command_failures(
         ]
         if command.get("argv") != expected_argv or command.get("network") != "disabled":
             failures.append(
-                _failure(
+                PolicyFailure(
                     "formal-satisfiability-snapshot-commands",
                     f"command {command.get('command_id')!r} drifted from its fixed offline invocation",
                     snapshot_path,
@@ -257,16 +255,16 @@ def _satisfiability_command_failures(
 
 
 def _satisfiability_observations(
-    snapshot: _JsonObject,
+    snapshot: JsonObject,
     cases_by_id: dict[object, Mapping[str, object]],
     failures: list[PolicyFailure],
     snapshot_path: str,
 ) -> dict[object, Mapping[str, object]]:
     observations = snapshot.get("observations")
-    observation_ids, unique_observation_ids = _stable_ids(observations, "case_id")
-    if not _is_sequence(observations) or observation_ids != set(cases_by_id) or not unique_observation_ids:
+    observation_ids, unique_observation_ids = stable_ids(observations, "case_id")
+    if not is_sequence(observations) or observation_ids != set(cases_by_id) or not unique_observation_ids:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-snapshot-coverage",
                 "the snapshot requires one observation per satisfiability case",
                 snapshot_path,
@@ -275,9 +273,9 @@ def _satisfiability_observations(
         observations = []
     observations_by_case: dict[object, Mapping[str, object]] = {}
     for observation in observations:
-        if not _closed_object(
+        if not closed_object(
             observation,
-            _SATISFIABILITY_OBSERVATION_KEYS,
+            SATISFIABILITY_OBSERVATION_KEYS,
             rule_id="formal-satisfiability-observation-shape",
             label="satisfiability observation",
             failures=failures,
@@ -288,10 +286,10 @@ def _satisfiability_observations(
         if (
             observation.get("evidence_profile") != "scenario-satisfiability-evidence/v1"
             or observation.get("replayable") is not True
-            or not _nonempty_string(observation.get("limitation"))
+            or not nonempty_string(observation.get("limitation"))
         ):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "formal-satisfiability-snapshot-disclosure",
                     f"observation {observation.get('case_id')!r} lacks replay or limitation disclosure",
                     snapshot_path,
@@ -307,7 +305,7 @@ def _normalized_case_digest_matches(evidence: object, item: Mapping[str, object]
 def _observation_drifted(
     observation: Mapping[str, object] | None,
     evidence: object,
-    snapshot: _JsonObject,
+    snapshot: JsonObject,
 ) -> bool:
     if observation is None:
         return True
@@ -331,7 +329,7 @@ def _control_evidence_failures(
 ) -> None:
     if control == "positive" and evidence.witness is None:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-evidence-shape",
                 "positive control lacks a witness",
                 path,
@@ -339,7 +337,7 @@ def _control_evidence_failures(
         )
     elif control == "negative" and evidence.unsat_core is None:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-evidence-shape",
                 "negative control lacks a core",
                 path,
@@ -347,7 +345,7 @@ def _control_evidence_failures(
         )
     elif control == "unsupported" and (evidence.unsupported is None or not evidence.diagnostics):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-evidence-shape",
                 "unsupported control lacks its fail-closed disclosure",
                 path,
@@ -363,29 +361,29 @@ def _satisfiability_case_entry_failures(
     path = scope.path
     case_id = item.get("case_id")
     control = item.get("control")
-    expected_for_control = _SATISFIABILITY_CONTROL_OUTCOMES.get(str(control))
+    expected_for_control = SATISFIABILITY_CONTROL_OUTCOMES.get(str(control))
     if expected_for_control is None or item.get("expected_outcome") != expected_for_control:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-replay-drift",
                 f"case {case_id!r} does not preserve its control outcome",
                 path,
             )
         )
     fixture_value = item.get("fixture_path")
-    fixture = safe_repo_path(scope.repo_root, str(fixture_value)) if _nonempty_string(fixture_value) else None
+    fixture = safe_repo_path(scope.repo_root, str(fixture_value)) if nonempty_string(fixture_value) else None
     if fixture is None or not fixture.is_file():
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-case-path",
                 f"case {case_id!r} has a missing or unsafe fixture",
                 path,
             )
         )
         return
-    if not _nonempty_string(item.get("limitation")):
+    if not nonempty_string(item.get("limitation")):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-case-limit",
                 f"case {case_id!r} must record a limitation",
                 path,
@@ -394,7 +392,7 @@ def _satisfiability_case_entry_failures(
     if not scope.replay_current:
         if not _historical_control_matches(scope, item, fixture, expected_for_control):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "formal-satisfiability-snapshot-drift",
                     "historical control or source digest join is invalid",
                     scope.snapshot_path,
@@ -408,15 +406,15 @@ def _historical_control_matches(
     scope: _SatisfiabilityScope, item: Mapping[str, object], fixture: Path, expected_for_control: object
 ) -> bool:
     case_id = item.get("case_id")
-    observation = scope.observations_by_case.get(case_id, {}) if _hashable(case_id) else {}
+    observation = scope.observations_by_case.get(case_id, {}) if hashable(case_id) else {}
     digest = item.get("expected_normalized_model_digest")
     return (
         isinstance(digest, str)
         and digest.startswith("sha256:")
-        and bool(_SHA256_RE.fullmatch(digest[7:]))
+        and bool(SHA256_RE.fullmatch(digest[7:]))
         and observation.get("normalized_model_digest") == digest
         and observation.get("actual_outcome") == expected_for_control
-        and observation.get("source_byte_digest") == "sha256:" + _sha256_file(fixture)
+        and observation.get("source_byte_digest") == "sha256:" + sha256_file(fixture)
     )
 
 
@@ -427,11 +425,11 @@ def _current_control_failures(
 
     case_id = item.get("case_id")
     try:
-        evidence = analyze_scenario_file(fixture, profile=_CURRENT_SATISFIABILITY_PROFILE)
+        evidence = analyze_scenario_file(fixture, profile=CURRENT_SATISFIABILITY_PROFILE)
         replay_satisfiability_evidence(fixture, evidence)
     except (OSError, InvalidInputError, OperationalError, EvidenceIntegrityError) as exc:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-replay-error",
                 f"case {case_id!r} could not complete production replay ({type(exc).__name__})",
                 scope.path,
@@ -440,15 +438,15 @@ def _current_control_failures(
         return
     if evidence.outcome.value != item.get("expected_outcome") or not _normalized_case_digest_matches(evidence, item):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-replay-drift",
                 f"case {case_id!r} drifted from its frozen outcome or normalized model",
                 scope.path,
             )
         )
-    if _observation_drifted(_lookup(scope.observations_by_case, case_id), evidence, scope.snapshot):
+    if _observation_drifted(lookup(scope.observations_by_case, case_id), evidence, scope.snapshot):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-satisfiability-snapshot-drift",
                 f"case {case_id!r} drifted from its execution snapshot",
                 scope.snapshot_path,
@@ -463,9 +461,9 @@ def _satisfiability_case_failures(
     failures: list[PolicyFailure],
 ) -> None:
     for item in cases:
-        if not _closed_object(
+        if not closed_object(
             item,
-            _SATISFIABILITY_CASE_KEYS,
+            SATISFIABILITY_CASE_KEYS,
             rule_id="formal-satisfiability-case-shape",
             label="satisfiability case",
             failures=failures,

@@ -10,17 +10,11 @@ import os
 import signal
 import stat
 import subprocess
-import sys
 from collections.abc import Sequence
 from contextlib import suppress
-from pathlib import Path
 from typing import BinaryIO
 
-RAES_PACKAGES_ROOT = Path(__file__).resolve().parents[1] / "implementations" / "python" / "packages"
-if str(RAES_PACKAGES_ROOT) not in sys.path:
-    sys.path.insert(0, str(RAES_PACKAGES_ROOT))
-
-from raes_contracts.errors import OperationalError  # noqa: E402
+from raes_contracts.errors import OperationalError
 
 
 def run_bounded(

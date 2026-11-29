@@ -4,22 +4,15 @@ from __future__ import annotations
 
 import re
 import stat
-import sys
 from collections.abc import Mapping
 from contextlib import suppress
 from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError
 
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-
-from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path  # noqa: E402
+from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
 
 TOOLING_ROOT = "implementations/tooling"
 ARTIFACT_LOCK_PATH = f"{TOOLING_ROOT}/artifacts.lock.json"

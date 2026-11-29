@@ -2,24 +2,19 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
-import sys
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.digests import sha256_hex
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.json_serialization import sorted_json_text
+from raes_contracts.timestamps import utc_now
 
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-
-from tools.evidence_bundle_index import revision_key  # noqa: E402
-from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path  # noqa: E402
+from tools.evidence_bundle_index import revision_key
+from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
 
 # v2 binds the Release Please version literal as a placeholder, so a release
 # commit does not change the identity of the source it releases. v1 captures
@@ -76,10 +71,10 @@ def surface_digest(repo_root: Path, relative: str) -> str:
         if len(pins) >= 10000:
             raise InvalidInputError("implementation source budget exceeded")
         source = _source_bytes(path, path.relative_to(repo_root).as_posix())
-        pins.append([path.relative_to(root).as_posix(), hashlib.sha256(source).hexdigest()])
+        pins.append([path.relative_to(root).as_posix(), sha256_hex(source)])
     if not pins:
         raise InvalidInputError("empty implementation surface")
-    return hashlib.sha256(json.dumps(pins, separators=(",", ":")).encode()).hexdigest()
+    return sha256_hex(json.dumps(pins, separators=(",", ":")).encode())
 
 
 _CAPTURE_RE = re.compile(r"^capture-[0-9a-f]{64}$")
@@ -103,8 +98,8 @@ def evidence_key(value: object) -> tuple[int, tuple[int, int, int] | str]:
 def capture_identity(manifest: Mapping[str, object]) -> str:
     """Bind immutable document pins without depending on their storage paths."""
     pins = {key: value for key, value in manifest.items() if key not in {"revision", "snapshot_path", "analysis_path"}}
-    encoded = json.dumps(pins, sort_keys=True, separators=(",", ":")).encode()
-    return "capture-" + hashlib.sha256(encoded).hexdigest()
+    encoded = sorted_json_text(pins).encode()
+    return "capture-" + sha256_hex(encoded)
 
 
 _EvidenceRecords = Sequence[tuple[str, Mapping[str, object]]]
@@ -136,7 +131,7 @@ def _historical_paths(
     folder = f"docs/research/{family}"
     history_path = f"{folder}/published-history.json"
     history = safe_repo_path(repo_root, history_path)
-    if history is None or hashlib.sha256(history.read_bytes()).hexdigest() != _PUBLISHED_HISTORY_PINS[family]:
+    if history is None or sha256_hex(history.read_bytes()) != _PUBLISHED_HISTORY_PINS[family]:
         raise InvalidInputError("published research history pin is invalid")
     expected = load_bounded_json_object(repo_root, history_path, max_bytes=512 * 1024)["records"]
     historical_paths = set()
@@ -148,7 +143,7 @@ def _historical_paths(
             )
         relative, manifest = selected
         path = safe_repo_path(repo_root, relative)
-        if path is None or hashlib.sha256(path.read_bytes()).hexdigest() != pin["sha256"]:
+        if path is None or sha256_hex(path.read_bytes()) != pin["sha256"]:
             raise InvalidInputError("published research history manifest pin is stale")
         if manifest != load_bounded_json_object(repo_root, relative, max_bytes=512 * 1024):
             raise InvalidInputError("published research history record differs from its pin")
@@ -177,7 +172,7 @@ def _capture_receipts(
         if receipt_path.stem != manifest["revision"]:
             raise InvalidInputError("capture retention identity differs from its manifest")
         pinned = safe_repo_path(repo_root, capture_path)
-        if pinned is None or hashlib.sha256(pinned.read_bytes()).hexdigest() != receipt["capture_sha256"]:
+        if pinned is None or sha256_hex(pinned.read_bytes()) != receipt["capture_sha256"]:
             raise InvalidInputError("capture retention manifest pin is stale")
         receipts[capture_path] = receipt
     return receipts
@@ -243,7 +238,7 @@ def _capture_date(captured_at: object) -> datetime:
         date = datetime.fromisoformat(captured_at)
     except ValueError as exc:
         raise InvalidInputError("capture date must be an offset-aware timestamp") from exc
-    if date.tzinfo is None or date > datetime.now(UTC):
+    if date.tzinfo is None or date > utc_now():
         raise InvalidInputError("capture date must be offset-aware and cannot be in the future")
     return date
 
@@ -308,9 +303,9 @@ def implementation_digest(repo_root: Path) -> str:
         if resolved is None or not resolved.is_file() or path.is_symlink():
             raise InvalidInputError("unsafe reference implementation source")
         total = _source_size(resolved, total)
-        pins.append([relative, hashlib.sha256(_source_bytes(resolved, relative)).hexdigest()])
+        pins.append([relative, sha256_hex(_source_bytes(resolved, relative))])
     encoded = json.dumps(pins, ensure_ascii=True, separators=(",", ":")).encode()
-    return hashlib.sha256(encoded).hexdigest()
+    return sha256_hex(encoded)
 
 
 def _source_identity_valid(state: object, profiles: frozenset[str]) -> bool:

@@ -6,12 +6,12 @@ from pathlib import Path
 
 from raes_contracts.errors import InvalidInputError
 
+from tools import REPO_ROOT
 from tools.evidence_bundle_index import load_index_records
 from tools.formal_semantic_validation._types import (
-    _MAX_FILE_BYTES,
     MANIFEST_PATH,
     MANIFEST_SCHEMA_VERSION,
-    REPO_ROOT,
+    MAX_FILE_BYTES,
     EvidenceRelease,
 )
 from tools.policy.common import load_bounded_json_object, safe_repo_path
@@ -30,7 +30,7 @@ def load_release_bundles(repo_root: Path = REPO_ROOT) -> list[EvidenceRelease]:
         index_path=MANIFEST_PATH,
         schema_version=MANIFEST_SCHEMA_VERSION,
         directory_key="bundles_directory",
-        max_bytes=_MAX_FILE_BYTES,
+        max_bytes=MAX_FILE_BYTES,
     )
     validate_inventory(repo_root, "formal-semantic-validation", records)
     releases: list[EvidenceRelease] = []
@@ -42,7 +42,7 @@ def load_release_bundles(repo_root: Path = REPO_ROOT) -> list[EvidenceRelease]:
             path = safe_repo_path(repo_root, path_value) if isinstance(path_value, str) else None
             if path is None or not path.is_file():
                 raise InvalidInputError(f"{manifest_path!r} contains unsafe or missing {label}_path")
-            loaded.append(load_bounded_json_object(repo_root, path_value, max_bytes=_MAX_FILE_BYTES))
+            loaded.append(load_bounded_json_object(repo_root, path_value, max_bytes=MAX_FILE_BYTES))
         releases.append(
             EvidenceRelease(
                 manifest_path=manifest_path,

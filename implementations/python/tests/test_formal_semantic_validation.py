@@ -13,11 +13,11 @@ from evidence_test_fixtures import copy_bundle
 from tools.check_formal_semantic_validation import (
     REQUIRED_CLAIM_CLASS_IDS,
     REQUIRED_PARTICIPANT_OBLIGATION_IDS,
-    _replay_participant_tests,
     load_bundle,
     load_release_bundles,
     load_retest_bundle,
     load_satisfiability_analysis,
+    replay_participant_tests,
     validate_bundle,
     validate_release_bundle,
     validate_release_bundles,
@@ -247,11 +247,11 @@ def test_unlisted_current_replay_does_not_enable_legacy_sdl_migration() -> None:
     ],
 )
 def test_classification_replay_drift_is_not_accepted_by_a_digest_pair(case_id, recorded, changed) -> None:
-    from tools.formal_semantic_validation._replay import _replay_observation_matches
+    from tools.formal_semantic_validation._replay import replay_observation_matches
 
     observation = {"actual_outcome": "accepted", "diagnostic_kind": None, "result_digest": recorded}
     replayed = {**observation, "result_digest": changed}
-    assert not _replay_observation_matches(observation, replayed)
+    assert not replay_observation_matches(observation, replayed)
 
 
 def test_retest_gate_requires_explicit_baseline_drift_disposition() -> None:
@@ -598,7 +598,7 @@ def test_participant_test_replay_maps_pytest_status(
         lambda *_args, **_kwargs: SimpleNamespace(returncode=returncode),
     )
 
-    assert _replay_participant_tests(REPO_ROOT, ["tests/test_example.py::test_case"]) == expected
+    assert replay_participant_tests(REPO_ROOT, ["tests/test_example.py::test_case"]) == expected
 
 
 def test_participant_test_replay_fails_closed_on_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -607,7 +607,7 @@ def test_participant_test_replay_fails_closed_on_timeout(monkeypatch: pytest.Mon
 
     monkeypatch.setattr("tools.formal_semantic_validation._replay.subprocess.run", timed_out)
 
-    ok, message = _replay_participant_tests(REPO_ROOT, ["tests/test_example.py::test_case"])
+    ok, message = replay_participant_tests(REPO_ROOT, ["tests/test_example.py::test_case"])
 
     assert not ok
     assert message.startswith("participant fixture replay could not complete:")

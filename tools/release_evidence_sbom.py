@@ -20,7 +20,6 @@ absent dependency once the SBOM is published.
 from __future__ import annotations
 
 import lzma
-import sys
 import zipfile
 import zlib
 from collections.abc import Mapping, Sequence
@@ -28,20 +27,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from packaging.markers import Marker
+from packaging.metadata import Metadata
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+from packaging.version import InvalidVersion, Version
+from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError
 
-from packaging.markers import Marker  # noqa: E402
-from packaging.metadata import Metadata  # noqa: E402
-from packaging.requirements import Requirement  # noqa: E402
-from packaging.utils import canonicalize_name  # noqa: E402
-from packaging.version import InvalidVersion, Version  # noqa: E402
-from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError  # noqa: E402
-
-from tools.generate_python_closures_locks import locked_closure  # noqa: E402
+from tools.generate_python_closures_locks import locked_closure
 
 # A wheel's METADATA is small; anything larger is malformed or hostile. The
 # bound applies to the decompressed size so a compressed member cannot expand

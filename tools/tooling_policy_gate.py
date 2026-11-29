@@ -13,6 +13,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from tools import REPO_ROOT
 from tools.tooling_installed_tree import (
     SHA256_PATTERN,
     ArtifactPolicyError,
@@ -21,7 +22,6 @@ from tools.tooling_installed_tree import (
 )
 from tools.tooling_oci_selection import LockedOciGraph, locked_oci_graph
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
 # Evidence producers bind the validator that this launcher executes, including
 # its shared policy readers and schema authorities, rather than only this file.
 VALIDATION_SOURCE_PATHS = tuple(
@@ -32,7 +32,10 @@ VALIDATION_SOURCE_PATHS = tuple(
                 path.relative_to(REPO_ROOT).as_posix()
                 for path in (REPO_ROOT / "implementations/tooling/schemas").glob("*.json")
             ),
+            "tools/__init__.py",
             "tools/check_tooling_artifact_policy.py",
+            "tools/direct_launch.py",
+            "tools/policy/checker_cli.py",
             "tools/policy/common.py",
             "tools/generate_python_closures.py",
             "tools/generate_python_closures_locks.py",
@@ -46,6 +49,8 @@ _VALIDATOR_TIMEOUT_SECONDS = 180
 _INVALID_SELECTION_RESPONSE = "development artifact policy failed before acquisition: invalid selection response"
 _INVALID_HOST_RESPONSE = "development artifact policy failed before acquisition: invalid host selection response"
 _SELECTION_REJECTED = "development artifact policy failed before acquisition: selection rejected"
+# Every reviewed lock and host-profile identity is one token of these characters.
+_SELECTION_IDENTITY = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*")
 _VALIDATOR_INCOMPLETE = (
     "development artifact policy failed before acquisition: the frozen project validator could not complete"
 )
@@ -213,15 +218,17 @@ def _validator_environment() -> dict[str, str]:
     return environment
 
 
-def _validator_response(arguments: list[str]) -> str:
-    """Run the frozen validator once and return its selection response."""
+def _validator_response(validator_command: list[str], selection: dict[str, str]) -> str:
+    """Run the frozen validator once for one selection and return its selection response."""
 
-    # A NUL character cannot cross the process boundary, and no reviewed selection identity contains one.
-    if any("\0" in argument for argument in arguments):
+    # Only an identity that a reviewed lock can contain reaches the process boundary.
+    if not all(_SELECTION_IDENTITY.fullmatch(identity) for identity in selection.values()):
         raise ArtifactPolicyError(_SELECTION_REJECTED)
+    # The option=value form keeps each identity in its own validator option.
+    options = [f"--{option}={identity}" for option, identity in selection.items()]
     try:
         proc = subprocess.run(
-            arguments,
+            [*validator_command, *options],
             cwd=REPO_ROOT,
             env=_validator_environment(),
             stdin=subprocess.DEVNULL,
@@ -230,9 +237,6 @@ def _validator_response(arguments: list[str]) -> str:
             check=False,
             timeout=_VALIDATOR_TIMEOUT_SECONDS,
         )
-    except UnicodeEncodeError as exc:
-        # An argument without a file-system encoding cannot name a reviewed selection either.
-        raise ArtifactPolicyError(_SELECTION_REJECTED) from exc
     except (OSError, UnicodeDecodeError, subprocess.SubprocessError) as exc:
         # UnicodeDecodeError: the validator response is not text in the locale encoding.
         raise ArtifactPolicyError(_VALIDATOR_INCOMPLETE) from exc
@@ -250,22 +254,18 @@ def _validator_stdout(
     profile_id: str,
 ) -> str:
     return _validator_response(
-        [
-            *validator_command,
-            "--select-artifact",
-            artifact_id,
-            "--version",
-            version,
-            "--platform-id",
-            platform_id,
-            "--profile-id",
-            profile_id,
-        ]
+        validator_command,
+        {
+            "select-artifact": artifact_id,
+            "version": version,
+            "platform-id": platform_id,
+            "profile-id": profile_id,
+        },
     )
 
 
 def _validator_host_stdout(validator_command: list[str], *, host_profile_id: str) -> str:
-    return _validator_response([*validator_command, "--select-host-profile", host_profile_id])
+    return _validator_response(validator_command, {"select-host-profile": host_profile_id})
 
 
 def _selection_document(payload: str, invalid_response: str = _INVALID_SELECTION_RESPONSE) -> dict[str, object]:

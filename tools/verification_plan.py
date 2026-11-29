@@ -3,17 +3,10 @@
 from __future__ import annotations
 
 import subprocess
-import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import OperationalError  # noqa: E402
+from raes_contracts.errors import OperationalError
 
 
 @dataclass(frozen=True)
@@ -117,7 +110,7 @@ def select_changed_python_tests(paths: list[str]) -> list[str]:
     return selected
 
 
-def _run_git(repo_root: Path, *args: str) -> str:
+def run_git(repo_root: Path, *args: str) -> str:
     """Run one fixed git query and return its UTF-8 output.
 
     A failure names only the git subcommand and its exit status: git output and
@@ -141,7 +134,7 @@ def _run_git(repo_root: Path, *args: str) -> str:
 def collect_git_changes(repo_root: Path, base_rev: str) -> list[ChangeRecord]:
     """Return status-aware changes from ``base_rev`` through the working tree."""
 
-    fields = _run_git(repo_root, "diff", "--name-status", "-z", "--find-renames", base_rev).split("\0")
+    fields = run_git(repo_root, "diff", "--name-status", "-z", "--find-renames", base_rev).split("\0")
     if fields and fields[-1] == "":
         fields.pop()
 
@@ -162,7 +155,7 @@ def collect_git_changes(repo_root: Path, base_rev: str) -> list[ChangeRecord]:
         index += width
 
     tracked_paths = {path for change in changes for path in change.paths}
-    untracked = _run_git(repo_root, "ls-files", "--others", "--exclude-standard", "-z")
+    untracked = run_git(repo_root, "ls-files", "--others", "--exclude-standard", "-z")
     for path in untracked.split("\0"):
         if path and path not in tracked_paths:
             changes.append(ChangeRecord(status="A", path=path))
@@ -172,7 +165,7 @@ def collect_git_changes(repo_root: Path, base_rev: str) -> list[ChangeRecord]:
 def resolve_upstream(repo_root: Path) -> str:
     """Resolve the current branch's remote-tracking ref."""
 
-    return _run_git(
+    return run_git(
         repo_root,
         "rev-parse",
         "--abbrev-ref",

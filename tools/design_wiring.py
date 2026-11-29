@@ -10,23 +10,20 @@ import-linter contracts, writes the graph to stdout and writes no files.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import sys
 from collections import Counter
 from collections.abc import Iterable
-from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
 
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
 from tools.policy.import_graph import analyze_imports
 from tools.policy.structural_baseline import IMPORT_CONTRACTS_PATH, parse_import_contracts
+from tools import REPO_ROOT, RAES_PACKAGES_ROOT
 
 
 def component(module: str, depth: int) -> str:

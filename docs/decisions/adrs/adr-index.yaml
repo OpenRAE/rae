@@ -662,3 +662,5 @@ adrs:
       - date: 2026-11-11
         ref: "#2031"
         summary: "Decision 3: dev uses the CodeQL code scanning rule instead of the CodeQL status check, because code scanning does not post that check on merge groups."
+  - id: ADR-123
+    path: docs/decisions/adrs/adr-123-shared-repository-tool-infrastructure.md

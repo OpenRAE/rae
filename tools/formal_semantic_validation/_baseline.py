@@ -9,23 +9,16 @@ from raes_contracts.errors import InvalidInputError
 
 from tools.evidence_bundle_index import load_index_records, revision_key
 from tools.formal_semantic_validation._release_revisions import expected_corpus_revision
-from tools.formal_semantic_validation._shape import (
-    _closed_object,
-    _failure,
-    _is_sequence,
-    _nonempty_string,
-    _sha256_file,
-    _stable_ids,
-)
+from tools.formal_semantic_validation._shape import closed_object, is_sequence, nonempty_string, stable_ids
 from tools.formal_semantic_validation._types import (
-    _BASELINE_KEYS,
-    _DEVIATION_KEYS,
-    _MAX_FILE_BYTES,
-    _SHA256_RE,
+    BASELINE_KEYS,
+    DEVIATION_KEYS,
     MANIFEST_PATH,
     MANIFEST_SCHEMA_VERSION,
+    MAX_FILE_BYTES,
+    SHA256_RE,
 )
-from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
+from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path, sha256_file
 from tools.research_evidence import is_capture
 
 _ARCHIVE_PINS_PATH = "docs/research/formal-semantic-validation/historical-artifacts/pins-v1.json"
@@ -38,10 +31,10 @@ _DRIFT_COMPARISON_KEYS = ("actual_outcome", "diagnostic_kind", "result_digest")
 
 def _pinned_document(repo_root: Path, relative: str, digest: str) -> Mapping[str, object] | None:
     path = safe_repo_path(repo_root, relative)
-    if path is None or not path.is_file() or path.stat().st_size > _MAX_FILE_BYTES or _sha256_file(path) != digest:
+    if path is None or not path.is_file() or path.stat().st_size > MAX_FILE_BYTES or sha256_file(path) != digest:
         return None
     try:
-        return load_bounded_json_object(repo_root, relative, max_bytes=_MAX_FILE_BYTES)
+        return load_bounded_json_object(repo_root, relative, max_bytes=MAX_FILE_BYTES)
     except OSError, InvalidInputError:
         return None
 
@@ -66,7 +59,7 @@ def _baseline_document(repo_root: Path, path_value: object, digest: object) -> M
     if (
         not isinstance(path_value, str)
         or not isinstance(digest, str)
-        or not _SHA256_RE.fullmatch(digest)
+        or not SHA256_RE.fullmatch(digest)
         or safe_repo_path(repo_root, path_value) is None
     ):
         return None
@@ -102,9 +95,9 @@ def _validated_baseline_pin(
     path: str,
 ) -> Mapping[str, object] | None:
     baseline = snapshot.get("baseline")
-    if not _closed_object(
+    if not closed_object(
         baseline,
-        _BASELINE_KEYS,
+        BASELINE_KEYS,
         rule_id="formal-validation-baseline-selection",
         label="retest baseline",
         failures=failures,
@@ -114,12 +107,12 @@ def _validated_baseline_pin(
     if (
         not isinstance(baseline.get("release_path"), str)
         or not isinstance(baseline.get("release_sha256"), str)
-        or not _SHA256_RE.fullmatch(baseline.get("release_sha256"))
-        or not _nonempty_string(baseline.get("release_revision"))
-        or not _nonempty_string(baseline.get("execution_id"))
+        or not SHA256_RE.fullmatch(baseline.get("release_sha256"))
+        or not nonempty_string(baseline.get("release_revision"))
+        or not nonempty_string(baseline.get("execution_id"))
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-selection",
                 "retest baseline must pin a release path, digest, revision, and execution",
                 path,
@@ -143,12 +136,12 @@ def _selected_baseline_manifest(
                 index_path=MANIFEST_PATH,
                 schema_version=MANIFEST_SCHEMA_VERSION,
                 directory_key="bundles_directory",
-                max_bytes=_MAX_FILE_BYTES,
+                max_bytes=MAX_FILE_BYTES,
             )
         )
     except (OSError, InvalidInputError) as exc:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-selection",
                 f"could not load the indexed baseline release ({type(exc).__name__})",
                 path,
@@ -181,7 +174,7 @@ def _selected_baseline_manifest(
         != (expected_protocol_path, expected_corpus_path)
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-selection",
                 "retest baseline must select one indexed historical release with an exact digest and revision",
                 path,
@@ -203,7 +196,7 @@ def _loaded_baseline_snapshot(
     baseline_snapshot = _baseline_document(repo_root, baseline_snapshot_path, baseline_snapshot_digest)
     if baseline_snapshot is None:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-selection",
                 "selected baseline release has a stale execution-snapshot pin",
                 path,
@@ -212,7 +205,7 @@ def _loaded_baseline_snapshot(
         return None
     if baseline_snapshot.get("execution_id") != baseline.get("execution_id"):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-selection",
                 "selected baseline execution id does not match its pinned snapshot",
                 path,
@@ -243,19 +236,19 @@ def _drift_join(
 ) -> tuple[dict[str, Mapping[str, object]], dict[str, Mapping[str, object]], set[str]] | None:
     baseline_observations = baseline_snapshot.get("observations")
     retest_observations = snapshot.get("observations")
-    baseline_ids, baseline_unique = _stable_ids(baseline_observations, "case_id")
-    retest_ids, retest_unique = _stable_ids(retest_observations, "case_id")
+    baseline_ids, baseline_unique = stable_ids(baseline_observations, "case_id")
+    retest_ids, retest_unique = stable_ids(retest_observations, "case_id")
     retained_ids = {str(case_id) for case_id in historical_cases}
     if (
-        not _is_sequence(baseline_observations)
-        or not _is_sequence(retest_observations)
+        not is_sequence(baseline_observations)
+        or not is_sequence(retest_observations)
         or not baseline_unique
         or not retest_unique
         or not retained_ids.issubset(baseline_ids)
         or not retained_ids.issubset(retest_ids)
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-drift",
                 "every retained case must join uniquely to baseline and retest observations",
                 path,
@@ -283,9 +276,9 @@ def _deviation_entry_failures(
     if not changed_fields:
         return False
     deviation = deviations_by_id.get(case_id)
-    if not _closed_object(
+    if not closed_object(
         deviation,
-        _DEVIATION_KEYS,
+        DEVIATION_KEYS,
         rule_id="formal-validation-baseline-drift",
         label=f"baseline deviation {case_id!r}",
         failures=failures,
@@ -299,11 +292,11 @@ def _deviation_entry_failures(
         or deviation.get("baseline") != expected_baseline
         or deviation.get("retest") != expected_retest
         or deviation.get("disposition") != "accepted"
-        or not _nonempty_string(deviation.get("category"))
-        or not _nonempty_string(deviation.get("rationale"))
+        or not nonempty_string(deviation.get("category"))
+        or not nonempty_string(deviation.get("rationale"))
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-drift",
                 f"retained case {case_id!r} needs an exact accepted drift disposition",
                 path,
@@ -321,10 +314,10 @@ def _deviation_failures(
     path: str,
 ) -> None:
     deviations = snapshot.get("deviations")
-    deviation_ids, deviations_unique = _stable_ids(deviations, "case_id")
-    if not _is_sequence(deviations) or not deviations_unique:
+    deviation_ids, deviations_unique = stable_ids(deviations, "case_id")
+    if not is_sequence(deviations) or not deviations_unique:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-drift",
                 "baseline deviations must be a unique bounded list",
                 path,
@@ -345,7 +338,7 @@ def _deviation_failures(
             expected_deviation_ids.add(case_id)
     if deviation_ids != expected_deviation_ids:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-baseline-drift",
                 "deviations must cover exactly the retained cases whose governed observations changed",
                 path,
@@ -353,7 +346,7 @@ def _deviation_failures(
         )
 
 
-def _validate_baseline_drift(
+def validate_baseline_drift(
     repo_root: Path,
     snapshot: Mapping[str, object],
     historical_cases: Mapping[object, Mapping[str, object]],

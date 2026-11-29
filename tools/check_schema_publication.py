@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import subprocess
@@ -12,14 +15,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.json_pointer import escape_token
+from raes_contracts.json_serialization import sorted_json_text_unicode
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
+from tools import REPO_ROOT
+from tools.policy.common import bounded_integer_parser
 
 MANIFEST_PATH = Path("contracts/schema-publication-manifest.json")
 SCHEMAS_PREFIX = "contracts/schemas/"
@@ -68,12 +70,9 @@ def _published_schema_paths(repo_root: Path) -> set[str]:
     return {path.relative_to(repo_root).as_posix() for path in sorted(schemas_root.rglob("*.json"))}
 
 
-def _json_integer(literal: str) -> int:
-    # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-    try:
-        return int(literal)
-    except ValueError as exc:
-        raise InvalidInputError("schema publication JSON contains an integer beyond the digit limit") from exc
+_json_integer = bounded_integer_parser(
+    lambda: InvalidInputError("schema publication JSON contains an integer beyond the digit limit")
+)
 
 
 def _parse_json(text: str) -> object:
@@ -191,7 +190,7 @@ def load_schema_publication_catalog(repo_root: Path = REPO_ROOT) -> dict[str, An
 
 
 def _canonical_json(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    return sorted_json_text_unicode(value)
 
 
 def _load_schema(path: Path, schema_path: str) -> tuple[Any | None, str | None]:
@@ -243,7 +242,7 @@ def _manifest_entries(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def _json_path(base: str, *parts: str) -> str:
-    escaped = [part.replace("~", "~0").replace("/", "~1") for part in parts]
+    escaped = [escape_token(part) for part in parts]
     return "/".join([part for part in (base, *escaped) if part])
 
 

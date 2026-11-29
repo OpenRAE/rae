@@ -31,11 +31,10 @@ HISTORICAL_IMPLEMENTATION_SURFACE_PATHS = {
     "sdl-pipeline": _PACKAGES_ROOT + "a" + "ces_sdl",
 }
 
-_MAX_FILE_BYTES = 2 * 1024 * 1024
-_MAX_CATALOG_ITEMS = 256
-_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-_SENSITIVE_QUERY_KEYS = {
+MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_CATALOG_ITEMS = 256
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+SENSITIVE_QUERY_KEYS = {
     "access_token",
     "api_key",
     "apikey",
@@ -50,7 +49,7 @@ _SENSITIVE_QUERY_KEYS = {
     "token",
 }
 
-_MANIFEST_KEYS = {
+MANIFEST_KEYS = {
     "bundle_id",
     "revision",
     "protocol_path",
@@ -60,7 +59,7 @@ _MANIFEST_KEYS = {
     "analysis_path",
     "analysis_sha256",
 }
-_PROTOCOL_KEYS = {
+PROTOCOL_KEYS = {
     "protocol_id",
     "revision",
     "registered_at",
@@ -81,9 +80,9 @@ _PROTOCOL_KEYS = {
     "validity_threats",
     "amendment_log",
 }
-_STRATUM_KEYS = {"stratum_id", "label", "minimum_sources"}
-_STAGE_KEYS = {"stage_id", "canonical_entrypoint"}
-_SOURCE_KEYS = {
+STRATUM_KEYS = {"stratum_id", "label", "minimum_sources"}
+STAGE_KEYS = {"stage_id", "canonical_entrypoint"}
+SOURCE_KEYS = {
     "source_id",
     "stratum_id",
     "kind",
@@ -94,7 +93,7 @@ _SOURCE_KEYS = {
     "artifact_path",
     "content_sha256",
 }
-_REQUEST_KEYS = {
+REQUEST_KEYS = {
     "request_id",
     "stratum_id",
     "source_refs",
@@ -102,8 +101,8 @@ _REQUEST_KEYS = {
     "paraphrase",
     "concept_ids",
 }
-_CARRIER_KEYS = {"carrier_id", "kind", "artifact_id", "portable", "description"}
-_CONCEPT_KEYS = {
+CARRIER_KEYS = {"carrier_id", "kind", "artifact_id", "portable", "description"}
+CONCEPT_KEYS = {
     "concept_id",
     "request_id",
     "title",
@@ -116,7 +115,7 @@ _CONCEPT_KEYS = {
     "success_rule",
     "fail_rule",
 }
-_EXECUTION_RULE_KEYS = {
+EXECUTION_RULE_KEYS = {
     "stage_outcomes",
     "validation_strength_values",
     "missing_concepts_force_partial",
@@ -125,14 +124,14 @@ _EXECUTION_RULE_KEYS = {
     "normal_execution_network_access",
 }
 
-_HISTORICAL_REVISION_FIELD = "a" + "ces_revision"
-_SNAPSHOT_KEYS = {
+HISTORICAL_REVISION_FIELD = "a" + "ces_revision"
+SNAPSHOT_KEYS = {
     "snapshot_id",
     "snapshot_revision",
     "protocol_revision",
     "protocol_sha256",
     "captured_at",
-    _HISTORICAL_REVISION_FIELD,
+    HISTORICAL_REVISION_FIELD,
     "implementation_surfaces",
     "execution_status",
     "artifacts",
@@ -140,9 +139,9 @@ _SNAPSHOT_KEYS = {
     "deviations",
     "limitations",
 }
-_IMPLEMENTATION_SURFACE_KEYS = {"surface_id", "path", "content_sha256"}
-_ARTIFACT_KEYS = {"artifact_id", "kind", "path", "sha256", "validator"}
-_CONCEPT_RESULT_KEYS = {
+IMPLEMENTATION_SURFACE_KEYS = {"surface_id", "path", "content_sha256"}
+ARTIFACT_KEYS = {"artifact_id", "kind", "path", "sha256", "validator"}
+CONCEPT_RESULT_KEYS = {
     "concept_id",
     "classification",
     "typed_pointer",
@@ -152,7 +151,7 @@ _CONCEPT_RESULT_KEYS = {
     "completeness_disposition",
     "backend_support",
 }
-_STAGE_RESULT_KEYS = {
+STAGE_RESULT_KEYS = {
     "stage_id",
     "outcome",
     "artifact_path",
@@ -161,9 +160,9 @@ _STAGE_RESULT_KEYS = {
     "validation_strength",
     "note",
 }
-_BACKEND_OCCURRENCE_KEYS = {"term", "artifact_path", "pointer", "reason", "allowed"}
+BACKEND_OCCURRENCE_KEYS = {"term", "artifact_path", "pointer", "reason", "allowed"}
 
-_ANALYSIS_KEYS = {
+ANALYSIS_KEYS = {
     "analysis_id",
     "protocol_revision",
     "snapshot_id",
@@ -179,14 +178,14 @@ _ANALYSIS_KEYS = {
     "plain_language_outcome",
     "limitations",
 }
-_REQUEST_RESULT_KEYS = {
+REQUEST_RESULT_KEYS = {
     "request_id",
     "status",
     "concept_count",
     "missing_count",
     "failed_stage_count",
 }
-_CLAIM_KEYS = {
+CLAIM_KEYS = {
     "claim_id",
     "statement",
     "threats_to_validity",

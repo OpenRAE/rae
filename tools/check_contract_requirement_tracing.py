@@ -39,22 +39,19 @@ and the shared ``tools/policy/exceptions.yaml`` waiver mechanism, like the other
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import sys
 from collections import defaultdict
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
-from tools.policy.common import PolicyFailure, apply_exceptions, failures_to_json, load_exceptions
+from tools.policy.checker_cli import add_json_option, add_repo_root_option, parse, run_failure_check
+from tools.policy.common import PolicyFailure, apply_exceptions, load_exceptions
 from tools.policy.repository_requirements import RepositoryRequirementClient, RepositoryRequirementError
+from tools import REPO_ROOT
 
 __all__ = [
     "GOVERNING_LINK",
@@ -152,22 +149,14 @@ def _active_waivers(repo_root: Path) -> list[dict[str, object]]:
     return load_exceptions(repo_root) if exceptions_file.is_file() else []
 
 
-def _print_failures(failures: list[PolicyFailure], *, as_json: bool) -> None:
-    if as_json:
-        print(failures_to_json(failures))
-        return
-    for failure in failures:
-        print(failure.render(), file=sys.stderr)
-
-
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Require every published contract to trace to a live governing requirement (issue #712)."
     )
-    parser.add_argument("--repo-root", type=Path, default=REPO_ROOT, help="Repository root to check.")
-    parser.add_argument("--json", action="store_true", help="Emit failures as JSON on stdout.")
+    add_repo_root_option(parser, REPO_ROOT, help="Repository root to check.")
+    add_json_option(parser, help="Emit failures as JSON on stdout.")
     parser.add_argument("--report", action="store_true", help="Print each contract's owners and exit 0.")
-    return parser.parse_args(argv)
+    return parse(parser, argv)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -176,14 +165,11 @@ def main(argv: list[str] | None = None) -> int:
         print(build_tracing_report(args.repo_root), end="")
         return 0
     failures = evaluate_contract_tracing(args.repo_root)
-    try:
-        failures = apply_exceptions(failures, _active_waivers(args.repo_root))
-    except InvalidInputError as exc:
-        print(f"contract-requirement-tracing: {exc}", file=sys.stderr)
-        return 1
-    if failures:
-        _print_failures(failures, as_json=args.json)
-    return 1 if failures else 0
+    return run_failure_check(
+        lambda: apply_exceptions(failures, _active_waivers(args.repo_root)),
+        label="contract-requirement-tracing",
+        as_json=args.json,
+    )
 
 
 if __name__ == "__main__":

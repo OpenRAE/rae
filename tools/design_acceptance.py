@@ -25,6 +25,9 @@ Status values:
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import contextlib
 import json
 import os
@@ -35,10 +38,9 @@ from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+from tools import REPO_ROOT
+
 PROJECT_ROOT = REPO_ROOT / "implementations" / "python"
-if str(PROJECT_ROOT / "packages") not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT / "packages"))
 
 from raes_contracts.errors import InvalidInputError, OperationalError
 from raes_contracts.operational_logging import run_application

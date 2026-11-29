@@ -193,10 +193,6 @@ _POLICY_CONFIG_PATH = "tools/policy/adr_policy.yaml"
 _ADR015_INITIAL_OVERSIZED_FILES: frozenset[str] = frozenset()
 
 
-def _is_str(value: object) -> bool:
-    return isinstance(value, str)
-
-
 def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
@@ -206,7 +202,7 @@ def _str_list_ok(value: object, *, allow_empty: bool) -> bool:
         return False
     if not value and not allow_empty:
         return False
-    return all(_is_str(item) for item in value)
+    return all(isinstance(item, str) for item in value)
 
 
 def _validate_oversized_config(
@@ -228,7 +224,7 @@ def _validate_oversized_config(
     if not _is_int(line_cap) or line_cap <= 0:
         failures.append(fail(f"oversized_source_files.line_cap must be a positive integer; got {line_cap!r}"))
     allowlist_path = config.get("allowlist_path")
-    if not _is_str(allowlist_path) or not allowlist_path:
+    if not isinstance(allowlist_path, str) or not allowlist_path:
         failures.append(
             fail(f"oversized_source_files.allowlist_path must be a non-empty string; got {allowlist_path!r}")
         )
@@ -282,16 +278,16 @@ def _validate_layering_rules(rules: object) -> tuple[list[dict], list[PolicyFail
         scope_root = rule.get("scope_root")
         forbidden = rule.get("forbidden_top_level")
         ok = True
-        if not _is_str(rule_id) or not rule_id:
+        if not isinstance(rule_id, str) or not rule_id:
             failures.append(fail(f"layering_rules[{index}].id must be a non-empty string; got {rule_id!r}"))
             ok = False
         elif rule_id in seen_ids:
             failures.append(fail(f"layering_rules[{index}].id '{rule_id}' is duplicated"))
             ok = False
-        if not _is_str(scope_root) or not scope_root:
+        if not isinstance(scope_root, str) or not scope_root:
             failures.append(fail(f"layering_rules[{index}].scope_root must be a non-empty string; got {scope_root!r}"))
             ok = False
-        if not _is_str(forbidden) or not forbidden:
+        if not isinstance(forbidden, str) or not forbidden:
             failures.append(
                 fail(f"layering_rules[{index}].forbidden_top_level must be a non-empty string; got {forbidden!r}")
             )
@@ -567,7 +563,7 @@ def _validate_module_boundary_config(repo_root: Path, config: object) -> tuple[l
     if not isinstance(config, dict):
         return [], [fail(f"module_boundaries must be a mapping; got {type(config).__name__}")]
     adr = config.get("adr")
-    if not _is_str(adr) or not adr:
+    if not isinstance(adr, str) or not adr:
         return [], [fail(f"module_boundaries.adr must be a non-empty string; got {adr!r}")]
     modules = config.get("modules")
     if not isinstance(modules, list) or not modules:
@@ -587,13 +583,13 @@ def _validate_module_boundary_config(repo_root: Path, config: object) -> tuple[l
         module_id = module.get("id")
         root = module.get("root")
         ok = True
-        if not _is_str(module_id) or not module_id:
+        if not isinstance(module_id, str) or not module_id:
             failures.append(fail(f"module_boundaries.modules[{index}].id must be a non-empty string"))
             ok = False
         elif module_id in seen_ids:
             failures.append(fail(f"module_boundaries.modules[{index}].id '{module_id}' is duplicated"))
             ok = False
-        if not _is_str(root) or not root:
+        if not isinstance(root, str) or not root:
             failures.append(fail(f"module_boundaries.modules[{index}].root must be a non-empty string"))
             ok = False
         elif root in seen_roots:
@@ -630,7 +626,8 @@ def _validate_module_boundary_config(repo_root: Path, config: object) -> tuple[l
             failures.append(fail(f"module_boundaries.modules[{index}].public_import_prefixes must be a mapping"))
             ok = False
         elif any(
-            not _is_str(key) or not _str_list_ok(value, allow_empty=False) for key, value in public_imports.items()
+            not isinstance(key, str) or not _str_list_ok(value, allow_empty=False)
+            for key, value in public_imports.items()
         ):
             failures.append(
                 fail(

@@ -8,7 +8,6 @@ page wrote the directive or link.
 
 from __future__ import annotations
 
-import hashlib
 import os
 import sys
 import sysconfig
@@ -19,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import unwrap, urlsplit
 
 from docutils.parsers.rst.directives.misc import Raw
+from raes_contracts.digests import sha256_hex
 from sphinx.directives.code import LiteralInclude
 from sphinx.directives.patches import CSVTable
 from sphinx.util import logging
@@ -123,5 +123,5 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.connect("doctree-read", _warn_about_files_outside, priority=AFTER_SPHINX_COLLECTORS)
     # Register a content-derived environment version so both first installation and
     # later guard edits invalidate cached doctrees, even when no page source changed.
-    revision = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    revision = sha256_hex(Path(__file__).read_bytes())
     return {"version": "1", "env_version": int(revision, 16), "parallel_read_safe": True, "parallel_write_safe": True}
