@@ -167,8 +167,9 @@ class _GrowingList(list[str]):
 
 
 def test_duplicate_check_reads_the_length_after_iteration() -> None:
+    growing = _GrowingList(["a"])
     with pytest.raises(ValueError, match="^grown$"):
-        _validation.require_distinct(_GrowingList(["a"]), "grown")
+        _validation.require_distinct(growing, "grown")
 
 
 def test_sorted_check_compares_against_a_tuple() -> None:
