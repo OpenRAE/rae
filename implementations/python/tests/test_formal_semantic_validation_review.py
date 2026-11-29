@@ -168,9 +168,7 @@ def test_production_replay_exceptions_are_failures(monkeypatch, case_id, error):
 
     monkeypatch.setattr(_production, "_replay_production_evidence", fail)
     failures = []
-    _production.validate_production_evidence_observation(
-        context, case, observation, command, failures, "snapshot.json"
-    )
+    _production.validate_production_evidence_observation(context, case, observation, command, failures, "snapshot.json")
     assert identities(failures) == {
         (
             "formal-validation-production-replay",

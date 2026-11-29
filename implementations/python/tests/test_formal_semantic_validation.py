@@ -13,11 +13,11 @@ from evidence_test_fixtures import copy_bundle
 from tools.check_formal_semantic_validation import (
     REQUIRED_CLAIM_CLASS_IDS,
     REQUIRED_PARTICIPANT_OBLIGATION_IDS,
-    replay_participant_tests,
     load_bundle,
     load_release_bundles,
     load_retest_bundle,
     load_satisfiability_analysis,
+    replay_participant_tests,
     validate_bundle,
     validate_release_bundle,
     validate_release_bundles,

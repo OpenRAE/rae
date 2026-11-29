@@ -35,7 +35,10 @@ PACKAGE_INTERNALS = {
         f"{FORMAL_PACKAGE}.runtime_mapping_integrity",
         "raes_runtime.control_plane_store_records._record_from_payload",
     ): "#1725",
-    (f"{FORMAL_PACKAGE}.runtime_mapping_integrity", "raes_runtime.control_plane_store_records._record_payload"): "#1725",
+    (
+        f"{FORMAL_PACKAGE}.runtime_mapping_integrity",
+        "raes_runtime.control_plane_store_records._record_payload",
+    ): "#1725",
     (f"{FORMAL_PACKAGE}.multi_abstract", "raes_contracts._participant_crossing_multi_profile.INPUTS"): "#1713",
     (f"{FORMAL_PACKAGE}.multi_concrete", "raes_contracts._participant_crossing_multi_profile.INPUTS"): "#1713",
 }
@@ -91,8 +94,7 @@ def _scripts_and_formal_findings() -> set[tuple[str, str]]:
 
 def test_tools_import_no_private_name_of_another_module() -> None:
     tools_findings = {
-        (finding.importer, finding.target)
-        for finding in collect_private_imports(build_source_index(REPO_ROOT, ["."]))
+        (finding.importer, finding.target) for finding in collect_private_imports(build_source_index(REPO_ROOT, ["."]))
     }
 
     assert tools_findings | _scripts_and_formal_findings() == set(PACKAGE_INTERNALS)

@@ -637,9 +637,7 @@ def test_completion_uses_targeted_feedback(monkeypatch: pytest.MonkeyPatch) -> N
     calls: list[object] = []
     monkeypatch.setattr(noxfile, "SessionReporter", lambda *_args: types.SimpleNamespace(summary=lambda: None))
     monkeypatch.setattr(noxfile, "run_fast_feedback", lambda *args: calls.append(args[-1]))
-    monkeypatch.setattr(
-        noxfile, "run_parallel_verification", lambda *_args, **_kwargs: pytest.fail("full local suite")
-    )
+    monkeypatch.setattr(noxfile, "run_parallel_verification", lambda *_args, **_kwargs: pytest.fail("full local suite"))
     noxfile.verify_completion(types.SimpleNamespace(posargs=["--base-rev", "base"]))
     assert calls == [["--base-rev", "base"]]
 
