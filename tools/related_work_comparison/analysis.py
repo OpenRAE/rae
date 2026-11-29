@@ -436,20 +436,23 @@ def _validate_weight_profiles(
     return profile_ids, winners, profile_winner_by_id
 
 
+def _weight_problem(weights: object, axis_ids: set[str]) -> str | None:
+    """Return why a weight profile does not weigh every axis with a bounded integer, or None."""
+    if (
+        not isinstance(weights, dict)
+        or set(weights) != axis_ids
+        or any(not isinstance(weight, int) or weight < 0 or weight > 10 for weight in weights.values())
+    ):
+        return "weights must cover all axes with bounded non-negative integers"
+    return None if any(weights.values()) else "at least one weight is required"
+
+
 def _weight_profile_winner(
     label: str, raw_profile: Mapping[str, object], context: _AnalysisContext
 ) -> tuple[str | None, list[PolicyFailure]]:
     weights = raw_profile["weights"]
-    problem = None
-    if (
-        not isinstance(weights, dict)
-        or set(weights) != context.axis_ids
-        or any(not isinstance(weight, int) or weight < 0 or weight > 10 for weight in weights.values())
-    ):
-        problem = "weights must cover all axes with bounded non-negative integers"
-    elif not any(weights.values()):
-        problem = "at least one weight is required"
-    if problem is not None:
+    problem = _weight_problem(weights, context.axis_ids)
+    if problem is not None or not isinstance(weights, dict):
         return None, [PolicyFailure("related-work-weight-shape", f"{label}: {problem}", ANALYSIS_PATH)]
     systems = sorted(
         system_id
@@ -480,7 +483,8 @@ def _validate_sensitivity(
         rule_id="related-work-sensitivity-shape",
         label="sensitivity",
         path=ANALYSIS_PATH,
-    ):
+    ) or not isinstance(sensitivity, dict):
+        # exact_keys admits only an object; the isinstance test only narrows its type.
         return
     expected_winners = sorted(set(winners))
     reversal = len(expected_winners) > 1

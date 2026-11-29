@@ -169,13 +169,13 @@ def coerce_manifest(raw: object, manifest_rel: str) -> tuple[list[dict[str, obje
     ``(None, failures)`` when the manifest is malformed — shape errors are
     reported before any hash comparison so a broken manifest fails cleanly."""
 
-    root_problem = _manifest_root_problem(raw)
-    if root_problem is not None:
-        return None, [PolicyFailure(RULE_MALFORMED, root_problem, manifest_rel)]
+    entries = _manifest_entries(raw)
+    if isinstance(entries, str):
+        return None, [PolicyFailure(RULE_MALFORMED, entries, manifest_rel)]
     failures: list[PolicyFailure] = []
     normalized: list[dict[str, object]] = []
     seen_ids: set[str] = set()
-    for index, entry in enumerate(raw["adrs"]):
+    for index, entry in enumerate(entries):
         problem = _manifest_entry_problem(index, entry, seen_ids)
         if problem is not None:
             failures.append(PolicyFailure(RULE_MALFORMED, problem, manifest_rel))
@@ -185,15 +185,14 @@ def coerce_manifest(raw: object, manifest_rel: str) -> tuple[list[dict[str, obje
     return (None, failures) if failures else (normalized, [])
 
 
-def _manifest_root_problem(raw: object) -> str | None:
-    problem = None
+def _manifest_entries(raw: object) -> list[object] | str:
+    """Return the manifest entry list, or why the manifest root is malformed."""
     if not isinstance(raw, dict):
-        problem = "manifest root must be a mapping"
-    elif "hash_algorithm" in raw:
-        problem = "hash_algorithm is retired; git holds ADR history (issue #1929)"
-    elif not isinstance(raw.get("adrs"), list):
-        problem = "'adrs' must be a list"
-    return problem
+        return "manifest root must be a mapping"
+    entries = raw.get("adrs")
+    if "hash_algorithm" in raw:
+        return "hash_algorithm is retired; git holds ADR history (issue #1929)"
+    return entries if isinstance(entries, list) else "'adrs' must be a list"
 
 
 def _manifest_entry_problem(index: int, entry: object, seen_ids: set[str]) -> str | None:

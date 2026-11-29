@@ -331,10 +331,11 @@ def _level_duplicate_failures(present_ids: list[object], path: str) -> list[Poli
     seen: set[str] = set()
     duplicates: list[str] = []
     for level_id in present_ids:
-        if isinstance(level_id, str) and level_id in seen:
-            duplicates.append(level_id)
-        elif isinstance(level_id, str):
-            seen.add(level_id)
+        match level_id:
+            case str() if level_id in seen:
+                duplicates.append(level_id)
+            case str():
+                seen.add(level_id)
     if not duplicates:
         return []
     return [
@@ -619,7 +620,9 @@ def required_artifacts_by_level(levels: list[object]) -> dict[str, set[str]]:
 
 def is_filled_field(value: str | None) -> bool:
     """Return true when a template field has been replaced with a real value."""
-    normalized = value.strip().lower() if value is not None else ""
+    if value is None:
+        return False
+    normalized = value.strip().lower()
     if not normalized or normalized in {"tbd", "todo", "none yet", "n/a"}:
         return False
     return "<" not in value and "..." not in value

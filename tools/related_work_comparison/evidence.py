@@ -60,7 +60,8 @@ def _admitted_source_id(
         rule_id="related-work-source-shape",
         label=f"sources[{index}]",
         path=SNAPSHOT_PATH,
-    ):
+    ) or not isinstance(raw_source, dict):
+        # exact_keys admits only an object; the isinstance test only narrows its type.
         return None
     source_id = raw_source["source_id"]
     message = None
@@ -112,8 +113,11 @@ def _source_failures(
 
 
 def _source_pin_problems(source: Mapping[str, object]) -> list[str]:
+    return _revision_pin_problems(source) + _digest_pin_problems(source)
+
+
+def _revision_pin_problems(source: Mapping[str, object]) -> list[str]:
     revision = source["revision"]
-    digest = source["content_sha256"]
     pins = (
         (
             source["kind"] in _GIT_SOURCE_KINDS
@@ -125,6 +129,13 @@ def _source_pin_problems(source: Mapping[str, object]) -> list[str]:
             and (not isinstance(revision, str) or not revision.strip() or revision.casefold() in _MUTABLE_REVISIONS),
             "standard/publication evidence requires an exact immutable revision",
         ),
+    )
+    return [message for failed, message in pins if failed]
+
+
+def _digest_pin_problems(source: Mapping[str, object]) -> list[str]:
+    digest = source["content_sha256"]
+    pins = (
         (
             digest is not None and (not isinstance(digest, str) or not SHA256_RE.fullmatch(digest)),
             "invalid SHA-256 digest",

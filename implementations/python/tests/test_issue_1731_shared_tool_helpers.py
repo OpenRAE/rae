@@ -416,9 +416,7 @@ def test_sha256_file_reads_the_file_in_chunks(tmp_path: Path) -> None:
 # --- hardened boundaries ---
 
 
-def test_a_selection_identity_that_starts_with_a_dash_reaches_the_validator_as_a_value(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def _observe_validator(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     observed: list[list[str]] = []
 
     def run(argv: list[str], **_kwargs: object) -> SimpleNamespace:
@@ -427,22 +425,71 @@ def test_a_selection_identity_that_starts_with_a_dash_reaches_the_validator_as_a
 
     monkeypatch.setattr(tooling_policy_gate.shutil, "which", lambda _name: "/usr/bin/uv")
     monkeypatch.setattr(tooling_policy_gate.subprocess, "run", run)
+    return observed
 
-    with pytest.raises(tooling_policy_gate.ArtifactPolicyError):
+
+def test_a_reviewed_selection_identity_reaches_the_validator_as_an_option_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    observed = _observe_validator(monkeypatch)
+
+    with pytest.raises(tooling_policy_gate.ArtifactPolicyError, match="selection rejected$"):
         tooling_policy_gate.load_tooling_artifact_selection(
-            artifact_id="--select-host-profile=x",
-            version="-v",
-            platform_id="--json",
-            profile_id="-h",
+            artifact_id="vale", version="3.9.1+build", platform_id="linux-x86_64", profile_id="public-linux-x86_64"
         )
 
-    selection_arguments = observed[0][-4:]
-    assert selection_arguments == [
-        "--select-artifact=--select-host-profile=x",
-        "--version=-v",
-        "--platform-id=--json",
-        "--profile-id=-h",
+    assert observed[0][-4:] == [
+        "--select-artifact=vale",
+        "--version=3.9.1+build",
+        "--platform-id=linux-x86_64",
+        "--profile-id=public-linux-x86_64",
     ]
+
+
+@pytest.mark.parametrize(
+    "identity",
+    ["--select-host-profile=x", "-v", "", " vale", "vale tool", "vale;id", "vale/../x", "v\u00e5le", "vale\n"],
+)
+def test_a_selection_identity_outside_the_reviewed_token_form_never_reaches_the_validator(
+    monkeypatch: pytest.MonkeyPatch, identity: str
+) -> None:
+    observed = _observe_validator(monkeypatch)
+
+    with pytest.raises(tooling_policy_gate.ArtifactPolicyError, match="selection rejected$"):
+        tooling_policy_gate.load_tooling_artifact_selection(
+            artifact_id="vale", version="1", platform_id=identity, profile_id="public-linux-x86_64"
+        )
+    with pytest.raises(tooling_policy_gate.ArtifactPolicyError, match="selection rejected$"):
+        tooling_policy_gate.load_tooling_host_profile_selection(identity)
+
+    assert observed == []
+
+
+def test_every_reviewed_lock_and_host_selection_reaches_the_validator(monkeypatch: pytest.MonkeyPatch) -> None:
+    observed = _observe_validator(monkeypatch)
+    tooling = Path(tooling_policy_gate.REPO_ROOT) / "implementations" / "tooling"
+    lock = json.loads((tooling / "artifacts.lock.json").read_text(encoding="utf-8"))
+    profiles = json.loads((tooling / "profiles" / "development-profiles.json").read_text(encoding="utf-8"))
+    selections = [
+        (artifact["artifact_id"], artifact["version"], platform["platform_id"], profile_id)
+        for artifact in lock["artifacts"]
+        for platform in artifact["platforms"]
+        for profile_id in platform["profile_ids"]
+    ]
+    hosts = [host["host_profile_id"] for host in profiles["host_profiles"]]
+
+    for artifact_id, version, platform_id, profile_id in selections:
+        with pytest.raises(tooling_policy_gate.ArtifactPolicyError):
+            tooling_policy_gate.load_tooling_artifact_selection(
+                artifact_id=artifact_id, version=version, platform_id=platform_id, profile_id=profile_id
+            )
+    for host_profile_id in hosts:
+        with pytest.raises(tooling_policy_gate.ArtifactPolicyError):
+            tooling_policy_gate.load_tooling_host_profile_selection(host_profile_id)
+
+    assert selections
+    assert hosts
+    assert len(observed) == len(selections) + len(hosts)
 
 
 def test_safe_repo_path_refuses_an_escape_before_and_after_link_resolution(tmp_path: Path) -> None:

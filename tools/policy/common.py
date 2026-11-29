@@ -96,17 +96,19 @@ def safe_repo_path(repo_root: Path, rel_path: str) -> Path | None:
     repo. This guards every place a policy reads a path that ultimately comes
     from PR-controlled config or the changed-file list."""
     candidate = Path(rel_path)
-    if candidate.is_absolute() or any(part == ".." for part in candidate.parts):
-        return None
-    # Confine the joined path lexically before any filesystem access, then again after symlink resolution.
     root = os.path.abspath(repo_root)
-    if os.path.commonpath([root, os.path.normpath(os.path.join(root, candidate))]) != root:
-        return None
-    try:
-        resolved = (repo_root / candidate).resolve()
-        resolved.relative_to(repo_root.resolve())
-    except (ValueError, OSError):
-        return None
+    # Confine the joined path lexically before any filesystem access, then again after symlink resolution.
+    resolved = None
+    if (
+        not candidate.is_absolute()
+        and ".." not in candidate.parts
+        and os.path.commonpath([root, os.path.normpath(os.path.join(root, candidate))]) == root
+    ):
+        try:
+            resolved = (repo_root / candidate).resolve()
+            resolved.relative_to(repo_root.resolve())
+        except (ValueError, OSError):
+            resolved = None
     return resolved
 
 
