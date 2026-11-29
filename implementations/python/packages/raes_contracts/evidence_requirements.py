@@ -7,7 +7,7 @@ evidence records and they are not proof that capture occurred.
 from __future__ import annotations
 
 import re
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
@@ -19,7 +19,7 @@ from .sdl_model import SDLModel
 from .variable_references import parse_enum_or_var
 
 
-class EvidenceRequirementSourceClass(str, Enum):
+class EvidenceRequirementSourceClass(StrEnum):
     """Closed source classes for requirements without a concrete source ref."""
 
     SCENARIO_NATIVE_OBSERVABILITY = "scenario_native_observability"
@@ -32,7 +32,7 @@ class EvidenceRequirementSourceClass(str, Enum):
     OTHER = "other"
 
 
-class EvidenceRequirementChannel(str, Enum):
+class EvidenceRequirementChannel(StrEnum):
     """Capture channel or modality for an authored requirement."""
 
     PACKET_CAPTURE = "packet_capture"
@@ -47,7 +47,7 @@ class EvidenceRequirementChannel(str, Enum):
     OTHER = "other"
 
 
-class EvidenceRedactionExpectation(str, Enum):
+class EvidenceRedactionExpectation(StrEnum):
     """Expected redaction treatment for captured output."""
 
     NONE = "none"
@@ -58,7 +58,7 @@ class EvidenceRedactionExpectation(str, Enum):
     OTHER = "other"
 
 
-class EvidenceIntegrityExpectation(str, Enum):
+class EvidenceIntegrityExpectation(StrEnum):
     """Expected integrity or chain-of-custody treatment."""
 
     NONE = "none"
@@ -69,7 +69,7 @@ class EvidenceIntegrityExpectation(str, Enum):
     OTHER = "other"
 
 
-class EvidenceRetentionExpectation(str, Enum):
+class EvidenceRetentionExpectation(StrEnum):
     """Expected retention boundary for captured output."""
 
     NOT_RETAINED = "not_retained"
@@ -80,7 +80,7 @@ class EvidenceRetentionExpectation(str, Enum):
     OTHER = "other"
 
 
-class EvidenceLossDisclosureExpectation(str, Enum):
+class EvidenceLossDisclosureExpectation(StrEnum):
     """Expected disclosure when capture is incomplete or lossy."""
 
     NOT_EXPECTED = "not_expected"

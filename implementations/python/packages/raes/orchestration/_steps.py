@@ -1,6 +1,6 @@
 """Workflow control-flow models: step types, predicates, policies, and steps."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.sdl_model import SDLModel
@@ -9,7 +9,7 @@ from raes_contracts.variable_references import normalize_enum_value, parse_int_o
 from ._durations import parse_duration
 
 
-class WorkflowStepType(str, Enum):
+class WorkflowStepType(StrEnum):
     """Control-flow node types for declarative experiment workflows."""
 
     OBJECTIVE = "objective"
@@ -22,7 +22,7 @@ class WorkflowStepType(str, Enum):
     END = "end"
 
 
-class WorkflowStepExecutionMode(str, Enum):
+class WorkflowStepExecutionMode(StrEnum):
     """Authored realization boundary for an executable workflow step."""
 
     SCRIPTED = "scripted"
@@ -30,7 +30,7 @@ class WorkflowStepExecutionMode(str, Enum):
     SCAFFOLDED = "scaffolded"
 
 
-class WorkflowStepOutcome(str, Enum):
+class WorkflowStepOutcome(StrEnum):
     """Portable workflow-visible outcomes emitted by executable steps."""
 
     SUCCEEDED = "succeeded"
@@ -110,14 +110,14 @@ class WorkflowTimeoutPolicy(SDLModel):
         return parsed
 
 
-class WorkflowCompensationMode(str, Enum):
+class WorkflowCompensationMode(StrEnum):
     """Workflow-level compensation behavior."""
 
     AUTOMATIC = "automatic"
     DISABLED = "disabled"
 
 
-class WorkflowCompensationTrigger(str, Enum):
+class WorkflowCompensationTrigger(StrEnum):
     """Terminal workflow reasons that may trigger compensation."""
 
     FAILED = "failed"
@@ -125,7 +125,7 @@ class WorkflowCompensationTrigger(str, Enum):
     TIMED_OUT = "timed_out"
 
 
-class WorkflowCompensationFailurePolicy(str, Enum):
+class WorkflowCompensationFailurePolicy(StrEnum):
     """How primary workflow status should treat compensation failures."""
 
     FAIL_WORKFLOW = "fail_workflow"

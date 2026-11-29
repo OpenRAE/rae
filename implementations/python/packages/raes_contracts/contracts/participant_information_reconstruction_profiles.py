@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from ..corpus import PROFILES, corpus_family_root
 from ..identifiers import is_portable_identifier
 from ..versions import PARTICIPANT_INFORMATION_RECONSTRUCTION_PROFILE_V1_SCHEMA_VERSION
@@ -51,8 +52,7 @@ class ParticipantInformationReconstructionProfileModel(ContractModel):
     def _validate_closed_profile(self) -> ParticipantInformationReconstructionProfileModel:
         for field_name in ("accepted_input_contracts", "accepted_order_semantics"):
             values = getattr(self, field_name)
-            if len(values) != len(set(values)):
-                raise ValueError(f"{field_name} values must be unique")
+            require_distinct(values, "{field_name} values must be unique", field_name=field_name)
         return self
 
 

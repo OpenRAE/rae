@@ -2,22 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import Field, model_validator
 
 from raes_contracts.artifact_identity import ArtifactIdentity, ArtifactMechanismProfile
 
-from ._base import ContractModel, NonEmptyString
+from ._base import ContractModel, NonEmptyString, Sha256DigestString
+from ._validation import require_no_duplicates
 from .apparatus import ApparatusIdentity
-
-Sha256DigestString = Annotated[str, Field(pattern=r"^sha256:[a-f0-9]{64}$")]
 
 
 def _require_unique(values: list[object], *, field_name: str) -> None:
-    normalized = [repr(value) for value in values]
-    if len(normalized) != len(set(normalized)):
-        raise ValueError(f"{field_name} must not contain duplicates")
+    require_no_duplicates([repr(value) for value in values], field_name)
 
 
 class ArtifactAcquisitionTimingModel(ContractModel):

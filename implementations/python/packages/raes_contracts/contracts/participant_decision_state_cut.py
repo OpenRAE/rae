@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StrictInt, model_validator
 
+from .._validation import require_distinct
 from .base import ContractModel, NonEmptyString
 
 ParticipantDecisionSurfaceStateCutOrderModel = Literal[
@@ -29,8 +30,7 @@ class ParticipantDecisionSurfaceSequenceCutModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_prefix(self) -> ParticipantDecisionSurfaceSequenceCutModel:
-        if len(self.predecessor_event_refs) != len(set(self.predecessor_event_refs)):
-            raise ValueError("predecessor_event_refs must not contain duplicates")
+        require_distinct(self.predecessor_event_refs, "predecessor_event_refs must not contain duplicates")
         if self.history_prefix_length != self.anchor_order + 1:
             raise ValueError("history_prefix_length must equal anchor_order + 1")
         if self.anchor_event_ref in self.predecessor_event_refs:
@@ -50,8 +50,7 @@ class ParticipantDecisionSurfaceCausalCutModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_frontier(self) -> ParticipantDecisionSurfaceCausalCutModel:
-        if len(self.frontier_event_refs) != len(set(self.frontier_event_refs)):
-            raise ValueError("frontier_event_refs must not contain duplicates")
+        require_distinct(self.frontier_event_refs, "frontier_event_refs must not contain duplicates")
         return self
 
 

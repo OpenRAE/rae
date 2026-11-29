@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
 
-class DomainNodeRole(str, Enum):
+class DomainNodeRole(StrEnum):
     """A node's authored role within an identity domain."""
 
     CONTROLLER = "controller"

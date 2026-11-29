@@ -12,7 +12,7 @@ from .base import ContractModel
 
 
 class PlanOperationModel(ContractModel):
-    model_config = ConfigDict(extra="forbid", json_schema_extra=execution_policy_schema)
+    model_config = ConfigDict(json_schema_extra=execution_policy_schema)
     execution_policy: EffectiveExecutionPolicy | None = Field(default=None, exclude_if=lambda value: value is None)
     execution_policy_scopes: tuple[EffectiveExecutionPolicy, ...] = Field(
         default=(), max_length=256, exclude_if=lambda value: not value

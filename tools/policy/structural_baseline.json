@@ -830,7 +830,6 @@
       "raes_contracts.contracts.participant_crossing_indexes._index_records": 1
     },
     "raes_contracts.contracts.participant_decision_surface_v2": {
-      "raes_contracts.contracts.participant_decision_surface._require_unique": 1,
       "raes_contracts.contracts.participant_decision_surface._surface_entry_indexes": 1,
       "raes_contracts.contracts.participant_decision_surface._validate_surface_affordances": 1,
       "raes_contracts.contracts.participant_decision_surface._validate_surface_form_relations": 1,

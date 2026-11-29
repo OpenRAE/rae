@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Protocol
 
 from pydantic import ConfigDict, Field, model_validator
 
+from .._validation import require_distinct
 from .base import ContractModel
 
 INVOCATION_TOOL_ACTIONS_SEMANTICS = "participant-invocation-tool-actions/v1"
@@ -25,8 +26,7 @@ class ParticipantInvocationToolActionCapabilitiesModel(ContractModel):
 
     @model_validator(mode="after")
     def _bounded(self) -> ParticipantInvocationToolActionCapabilitiesModel:
-        if len(set(self.semantic_versions)) != len(self.semantic_versions):
-            raise ValueError("semantic_versions must contain unique values")
+        require_distinct(self.semantic_versions, "semantic_versions must contain unique values")
         if (
             self.max_tool_actions_per_invocation is not None
             and self.max_concurrent_tool_actions_per_invocation > self.max_tool_actions_per_invocation
@@ -65,8 +65,7 @@ def validate_delivery_tool_bindings(
     if not delivery_tool_actions_enabled(claim):
         return
     identities = [binding.binding_id for binding in bindings]
-    if len(identities) != len(set(identities)):
-        raise ValueError("delivery tool execution bindings must have unique identities")
+    require_distinct(identities, "delivery tool execution bindings must have unique identities")
 
 
 __all__ = (

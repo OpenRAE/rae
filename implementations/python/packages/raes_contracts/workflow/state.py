@@ -17,6 +17,7 @@ from raes_contracts._validation import (
 )
 from raes_contracts.versions import WORKFLOW_STATE_SCHEMA_VERSION
 
+from .._validation import require_distinct
 from .enums import (
     WorkflowCompensationStatus,
     WorkflowHistoryEventType,
@@ -287,8 +288,7 @@ def _validate_workflow_step_attempt_provenance(state: WorkflowStepExecutionState
     if len(state.attempt_provenance) > state.attempts:
         raise ValueError("attempt_provenance cannot contain more records than attempts")
     attempt_ids = [item.attempt_id for item in state.attempt_provenance]
-    if len(attempt_ids) != len(set(attempt_ids)):
-        raise ValueError("attempt_provenance attempt ids must be unique")
+    require_distinct(attempt_ids, "attempt_provenance attempt ids must be unique")
 
 
 def _validate_workflow_step_state_progress(state: WorkflowStepExecutionState) -> None:

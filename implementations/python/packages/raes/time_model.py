@@ -1,13 +1,13 @@
 """Shared clock, time-domain, progression, and temporal constraint semantics."""
 
-from enum import Enum
+from enum import StrEnum
 from math import gcd
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.sdl_model import SDLModel
 
 
-class TimeDomainKind(str, Enum):
+class TimeDomainKind(StrEnum):
     """Meaning of values carried by a time domain."""
 
     WALL_CLOCK = "wall_clock"
@@ -17,7 +17,7 @@ class TimeDomainKind(str, Enum):
     EXTERNAL = "external"
 
 
-class TimeDomainVisibility(str, Enum):
+class TimeDomainVisibility(StrEnum):
     """Who may observe a time domain."""
 
     RUNTIME_ONLY = "runtime_only"
@@ -25,7 +25,7 @@ class TimeDomainVisibility(str, Enum):
     EVIDENCE_ONLY = "evidence_only"
 
 
-class TimeEpochKind(str, Enum):
+class TimeEpochKind(StrEnum):
     """Interpretation of tick zero."""
 
     UNIX = "unix"
@@ -35,7 +35,7 @@ class TimeEpochKind(str, Enum):
     EXTERNAL = "external"
 
 
-class ClockAuthorityKind(str, Enum):
+class ClockAuthorityKind(StrEnum):
     """Plane that owns authoritative clock values."""
 
     RUNTIME = "runtime"
@@ -44,7 +44,7 @@ class ClockAuthorityKind(str, Enum):
     EXTERNAL = "external"
 
 
-class ClockMonotonicity(str, Enum):
+class ClockMonotonicity(StrEnum):
     """Allowed direction of authoritative clock movement."""
 
     STRICT = "strict"
@@ -52,14 +52,14 @@ class ClockMonotonicity(str, Enum):
     MAY_JUMP = "may_jump"
 
 
-class TimeMappingKind(str, Enum):
+class TimeMappingKind(StrEnum):
     """Supported exact conversion families."""
 
     IDENTITY = "identity"
     AFFINE_RATIONAL = "affine_rational"
 
 
-class TimeAdvancementMode(str, Enum):
+class TimeAdvancementMode(StrEnum):
     """How a clock may advance."""
 
     REAL_TIME = "real_time"
@@ -69,7 +69,7 @@ class TimeAdvancementMode(str, Enum):
     EXTERNALLY_PACED = "externally_paced"
 
 
-class TimeSynchronizationMode(str, Enum):
+class TimeSynchronizationMode(StrEnum):
     """How multiple time consumers coordinate progress."""
 
     NONE = "none"
@@ -78,7 +78,7 @@ class TimeSynchronizationMode(str, Enum):
     CONSERVATIVE = "conservative"
 
 
-class TimeResetBehavior(str, Enum):
+class TimeResetBehavior(StrEnum):
     """Clock behavior at a reset boundary."""
 
     NEW_SEGMENT_ZERO = "new_segment_zero"
@@ -86,7 +86,7 @@ class TimeResetBehavior(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class TimeReplayBehavior(str, Enum):
+class TimeReplayBehavior(StrEnum):
     """Clock behavior when a run is replayed."""
 
     RESTART_FROM_ANCHOR = "restart_from_anchor"
@@ -94,7 +94,7 @@ class TimeReplayBehavior(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class TemporalConstraintKind(str, Enum):
+class TemporalConstraintKind(StrEnum):
     """Backend-independent temporal predicate families."""
 
     PRECEDENCE = "precedence"

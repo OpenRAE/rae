@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Self
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
 from ..addressing import CompiledAddress
 from ..execution_policy import ExecutionPolicyCapabilities
@@ -15,11 +15,11 @@ from ..versions import (
     BACKEND_OPERATION_CONTROL_SCHEMA_VERSION,
     BACKEND_OPERATION_REQUEST_SCHEMA_VERSION,
 )
-from .base import ContractModel, Rfc3339DateTimeString
+from .base import FrozenContractModel, Rfc3339DateTimeString, Sha256DigestString
 from .workflow_dispatch import WorkflowStepDispatch
 
 OperationIdentifier = Annotated[str, Field(min_length=1, max_length=256)]
-OperationDigest = Annotated[str, Field(pattern=r"^sha256:[a-f0-9]{64}$")]
+OperationDigest = Sha256DigestString
 OperationCounter = Annotated[int, Field(strict=True, ge=0, le=9007199254740991)]
 OperationPositive = Annotated[int, Field(strict=True, ge=1, le=9007199254740991)]
 OperationGuarantee = Literal[
@@ -27,10 +27,8 @@ OperationGuarantee = Literal[
 ]
 
 
-class OperationContractModel(ContractModel):
+class OperationContractModel(FrozenContractModel):
     """Immutable bounded values; decoding a value supplies no authorization."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     @model_validator(mode="after")
     def _unique_collections(self) -> Self:

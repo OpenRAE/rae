@@ -9,8 +9,18 @@ from pydantic import Field, GetJsonSchemaHandler, SerializerFunctionWrapHandler,
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..json_serialization import sorted_json_text
-from .base import ContractModel, NonEmptyString, PositiveInteger, UnitIntervalFloat, casefold_digest
+from .base import (
+    ContractModel,
+    NonEmptyString,
+    PositiveInteger,
+    UnitIntervalFloat,
+    casefold_digest,
+    drop_absent_fields,
+    is_empty,
+    resolved_json_schema,
+)
 from .experiment_artifacts import ExperimentConditionAssignmentReferenceModel
 from .experiment_bindings import ExperimentBindingDescriptorModel, ExperimentBindingDescriptorSetModel
 from .experiment_references import (
@@ -66,8 +76,7 @@ class ExperimentStudyMembershipModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         role_kind_constraints = {
             ("primary-task", "comparison-task"): ["task"],
             ("calibration-run", "evaluation-run"): ["run"],
@@ -137,10 +146,7 @@ class ExperimentConditionAssignmentModel(ContractModel):
 
     @model_serializer(mode="wrap")
     def _serialize_bindings(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        payload = handler(self)
-        if not self.required_bindings:
-            payload.pop("required_bindings", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "required_bindings", absent=is_empty)
 
     @model_validator(mode="after")
     def _validate_run_level_criteria(self) -> ExperimentConditionAssignmentModel:
@@ -177,8 +183,7 @@ class ExperimentConditionAssignmentModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("anyOf", []).extend(
             [
                 {"required": ["required_refs"], "properties": {"required_refs": {"minItems": 1}}},
@@ -298,8 +303,7 @@ class ExperimentRunAllocationPlanModel(ContractModel):
         if mismatched_assignment_ids:
             joined = ", ".join(mismatched_assignment_ids)
             raise ValueError(f"run_allocation condition_assignments keys must match embedded condition_id: {joined}")
-        if len(set(self.blocking_factors)) != len(self.blocking_factors):
-            raise ValueError("run_allocation blocking_factors must be unique")
+        require_distinct(self.blocking_factors, "run_allocation blocking_factors must be unique")
         if len(condition_ids) > 1:
             self._validate_distinct_condition_criteria()
         return self
@@ -341,8 +345,7 @@ class ExperimentRunAllocationPlanModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "run-allocation-condition-assignments-valid",
@@ -412,8 +415,7 @@ class ExperimentAnalysisPlanModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "analysis-plan-substantive-methods-required",

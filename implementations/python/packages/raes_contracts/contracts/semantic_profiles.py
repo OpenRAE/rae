@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from ..published_schemas import published_contract_ids
 from ..versions import CONCEPT_FAMILIES_SCHEMA_VERSION, SEMANTIC_PROFILE_SCHEMA_VERSION
 from ..vocabulary import ConceptFamilyId
@@ -28,10 +29,10 @@ class SemanticProfilePhaseModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_phase_assumptions(self) -> SemanticProfilePhaseModel:
-        if len(self.required_contracts) != len(set(self.required_contracts)):
-            raise ValueError("semantic profile required_contracts must not contain duplicates")
-        if len(self.required_concept_families) != len(set(self.required_concept_families)):
-            raise ValueError("semantic profile required_concept_families must not contain duplicates")
+        require_distinct(self.required_contracts, "semantic profile required_contracts must not contain duplicates")
+        require_distinct(
+            self.required_concept_families, "semantic profile required_concept_families must not contain duplicates"
+        )
 
         known_contracts = published_contract_ids()
         unknown_contracts = set(self.required_contracts) - known_contracts
@@ -46,8 +47,7 @@ class SemanticProfilePhaseModel(ContractModel):
             raise ValueError(f"semantic profile required_concept_families include unknown families: {unknown}")
 
         binding_scopes = [binding.scope for binding in self.required_bindings]
-        if len(binding_scopes) != len(set(binding_scopes)):
-            raise ValueError("semantic profile required_bindings must not contain duplicate scopes")
+        require_distinct(binding_scopes, "semantic profile required_bindings must not contain duplicate scopes")
 
         undeclared_binding_families = {
             binding.family for binding in self.required_bindings if binding.family not in self.required_concept_families
@@ -59,8 +59,7 @@ class SemanticProfilePhaseModel(ContractModel):
             )
 
         assumption_ids = [assumption.id for assumption in self.behavior_assumptions]
-        if len(assumption_ids) != len(set(assumption_ids)):
-            raise ValueError("semantic profile behavior_assumptions must not contain duplicate ids")
+        require_distinct(assumption_ids, "semantic profile behavior_assumptions must not contain duplicate ids")
         return self
 
 

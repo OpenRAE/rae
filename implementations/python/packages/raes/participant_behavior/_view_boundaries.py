@@ -5,13 +5,13 @@ view rules, and the :class:`ParticipantObservationBoundary` projection with its
 cross-rule sequencing invariants.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.sdl_model import SDLModel
 
 
-class ParticipantInformationBoundaryClass(str, Enum):
+class ParticipantInformationBoundaryClass(StrEnum):
     """SEM-210 classes for participant information-boundary objects."""
 
     OBSERVABLE_RESOURCE = "observable_resource"
@@ -30,7 +30,7 @@ class ParticipantInformationBoundaryClass(str, Enum):
     ARCHIVAL_EVIDENCE = "archival_evidence"
 
 
-class ParticipantViewDisposition(str, Enum):
+class ParticipantViewDisposition(StrEnum):
     """SEM-210 visibility disposition for one information object."""
 
     OBSERVABLE = "observable"
@@ -43,7 +43,7 @@ class ParticipantViewDisposition(str, Enum):
     DECEPTIVE = "deceptive"
 
 
-class ParticipantViewTransitionKind(str, Enum):
+class ParticipantViewTransitionKind(StrEnum):
     """SEM-210 state transitions that alter participant visibility over time."""
 
     DISCOVERY = "discovery"
@@ -54,7 +54,7 @@ class ParticipantViewTransitionKind(str, Enum):
     DECEPTION = "deception"
 
 
-class ParticipantViewHistoryEventType(str, Enum):
+class ParticipantViewHistoryEventType(StrEnum):
     """Behavior-history event that realizes a SEM-210 visibility transition."""
 
     ACTION_ATTEMPTED = "action_attempted"

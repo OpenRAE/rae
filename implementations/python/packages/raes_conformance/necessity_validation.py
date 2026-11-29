@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass
-from enum import Enum
+from enum import StrEnum
 
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel
 from raes_contracts.behavioral_relations import validate_behavioral_claim_binding
@@ -24,14 +24,14 @@ _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 NecessityVerificationAuthority = VerificationBinding
 
 
-class InterventionKind(str, Enum):
+class InterventionKind(StrEnum):
     REMOVE = "remove"
     DISABLE = "disable"
     REPLACE = "replace"
     BLOCK = "block"
 
 
-class NecessityComparisonOutcome(str, Enum):
+class NecessityComparisonOutcome(StrEnum):
     SUPPORTED = "supported"
     REFUTED = "refuted"
     INCONCLUSIVE = "inconclusive"

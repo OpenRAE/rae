@@ -4,16 +4,10 @@ from __future__ import annotations
 
 from pydantic import Field, StrictInt, model_validator
 
-from .base import ContractModel, NonEmptyString
+from .._validation import require_no_duplicates
+from .base import ContractModel, NonEmptyString, Sha256DigestString
 from .participant_decision_state_cut import ParticipantDecisionSurfaceStateCutOrderModel
 from .participant_decision_surface_exposure import ParticipantExposureOperation
-from .participant_manifests import DigestString
-
-
-def _require_unique(values: list[str], field_name: str) -> None:
-    if len(values) != len(set(values)):
-        raise ValueError(f"{field_name} must not contain duplicates")
-
 
 _EXPOSURE_REF_COLLECTIONS = (
     "source_marking_definition_refs",
@@ -75,7 +69,7 @@ class ParticipantDecisionSurfaceExposureBindingV2Model(ContractModel):
     projection_policy_decision_ref: NonEmptyString
     exposure_policy_ref: NonEmptyString
     exposure_policy_version: NonEmptyString
-    exposure_policy_digest: DigestString
+    exposure_policy_digest: Sha256DigestString
     operation: ParticipantExposureOperation
     operation_basis_ref: NonEmptyString
     actor_ref: NonEmptyString
@@ -95,7 +89,7 @@ class ParticipantDecisionSurfaceExposureBindingV2Model(ContractModel):
     @model_validator(mode="after")
     def _validate_exposure_basis(self) -> ParticipantDecisionSurfaceExposureBindingV2Model:
         for field_name in _EXPOSURE_REF_COLLECTIONS:
-            _require_unique(getattr(self, field_name), field_name)
+            require_no_duplicates(getattr(self, field_name), field_name)
         _validate_operation_requirements(self)
         _validate_inherited_information(self)
         _validate_provenance_carriage(self)

@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from ..controlled_vocabularies import ControlledVocabularyTermId
 from ..versions import (
     ACTIVITYSTREAMS_ACTIVITY_TYPES_SOURCE_SCHEMA_VERSION,
@@ -50,12 +51,10 @@ class AttackEnterpriseTacticsSourceModel(ContractModel):
     @model_validator(mode="after")
     def _validate_attack_tactics_source(self) -> AttackEnterpriseTacticsSourceModel:
         tactic_ids = [tactic.tactic_id for tactic in self.tactics]
-        if len(tactic_ids) != len(set(tactic_ids)):
-            raise ValueError("ATT&CK Enterprise tactic source must not contain duplicate tactic_id values")
+        require_distinct(tactic_ids, "ATT&CK Enterprise tactic source must not contain duplicate tactic_id values")
 
         shortnames = [tactic.shortname for tactic in self.tactics]
-        if len(shortnames) != len(set(shortnames)):
-            raise ValueError("ATT&CK Enterprise tactic source must not contain duplicate shortname values")
+        require_distinct(shortnames, "ATT&CK Enterprise tactic source must not contain duplicate shortname values")
         return self
 
 
@@ -91,16 +90,13 @@ class AtlasTacticsSourceModel(ContractModel):
     @model_validator(mode="after")
     def _validate_atlas_tactics_source(self) -> AtlasTacticsSourceModel:
         tactic_ids = [tactic.tactic_id for tactic in self.tactics]
-        if len(tactic_ids) != len(set(tactic_ids)):
-            raise ValueError("ATLAS tactic source must not contain duplicate tactic_id values")
+        require_distinct(tactic_ids, "ATLAS tactic source must not contain duplicate tactic_id values")
 
         shortnames = [tactic.shortname for tactic in self.tactics]
-        if len(shortnames) != len(set(shortnames)):
-            raise ValueError("ATLAS tactic source must not contain duplicate shortname values")
+        require_distinct(shortnames, "ATLAS tactic source must not contain duplicate shortname values")
 
         positions = [tactic.position for tactic in self.tactics]
-        if len(positions) != len(set(positions)):
-            raise ValueError("ATLAS tactic source must not contain duplicate position values")
+        require_distinct(positions, "ATLAS tactic source must not contain duplicate position values")
         if positions != sorted(positions):
             raise ValueError("ATLAS tactic source tactics must be ordered by matrix position")
         return self
@@ -131,12 +127,12 @@ class NistCsfDefensiveCategorySourceModel(ContractModel):
     @model_validator(mode="after")
     def _validate_defensive_categories_source(self) -> NistCsfDefensiveCategorySourceModel:
         category_ids = [category.category_id for category in self.categories]
-        if len(category_ids) != len(set(category_ids)):
-            raise ValueError("NIST CSF defensive category source must not contain duplicate category_id values")
+        require_distinct(
+            category_ids, "NIST CSF defensive category source must not contain duplicate category_id values"
+        )
 
         term_ids = [category.term_id for category in self.categories]
-        if len(term_ids) != len(set(term_ids)):
-            raise ValueError("NIST CSF defensive category source must not contain duplicate term_id values")
+        require_distinct(term_ids, "NIST CSF defensive category source must not contain duplicate term_id values")
         return self
 
 
@@ -171,18 +167,17 @@ class ActivityStreamsActivityTypesSourceModel(ContractModel):
     @model_validator(mode="after")
     def _validate_activity_types(self) -> ActivityStreamsActivityTypesSourceModel:
         positions = [term.position for term in self.activity_types]
-        if len(positions) != len(set(positions)):
-            raise ValueError("ActivityStreams activity type source must not contain duplicate positions")
+        require_distinct(positions, "ActivityStreams activity type source must not contain duplicate positions")
         if positions != list(range(1, len(positions) + 1)):
             raise ValueError("ActivityStreams activity types must preserve contiguous source order")
 
         type_names = [term.type_name for term in self.activity_types]
-        if len(type_names) != len(set(type_names)):
-            raise ValueError("ActivityStreams activity type source must not contain duplicate type_name values")
+        require_distinct(type_names, "ActivityStreams activity type source must not contain duplicate type_name values")
 
         concept_ids = [term.concept_id for term in self.activity_types]
-        if len(concept_ids) != len(set(concept_ids)):
-            raise ValueError("ActivityStreams activity type source must not contain duplicate concept_id values")
+        require_distinct(
+            concept_ids, "ActivityStreams activity type source must not contain duplicate concept_id values"
+        )
         return self
 
 
@@ -210,12 +205,10 @@ class FipaCommunicativeActsSourceModel(ContractModel):
     @model_validator(mode="after")
     def _validate_communicative_acts(self) -> FipaCommunicativeActsSourceModel:
         positions = [act.position for act in self.communicative_acts]
-        if len(positions) != len(set(positions)):
-            raise ValueError("FIPA communicative act source must not contain duplicate positions")
+        require_distinct(positions, "FIPA communicative act source must not contain duplicate positions")
         if positions != list(range(1, len(positions) + 1)):
             raise ValueError("FIPA communicative acts must preserve contiguous specification order")
 
         concept_ids = [act.concept_id for act in self.communicative_acts]
-        if len(concept_ids) != len(set(concept_ids)):
-            raise ValueError("FIPA communicative act source must not contain duplicate concept_id values")
+        require_distinct(concept_ids, "FIPA communicative act source must not contain duplicate concept_id values")
         return self

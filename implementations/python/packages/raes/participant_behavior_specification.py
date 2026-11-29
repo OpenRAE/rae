@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import Discriminator, Field, StrictInt, Tag, field_validator, model_validator
@@ -24,7 +24,7 @@ from .participant_execution import ParticipantAutonomousExecutionPolicy
 from .participant_mixed_control_policy import MIXED_CONTROL_POLICY_SEMANTICS, MixedControlPolicy
 
 
-class ParticipantBehaviorSpecificationLifecycle(str, Enum):
+class ParticipantBehaviorSpecificationLifecycle(StrEnum):
     """Governance lifecycle for participant behavior specifications."""
 
     DRAFT = "draft"

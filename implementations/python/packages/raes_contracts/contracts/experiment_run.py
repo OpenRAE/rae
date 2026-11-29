@@ -10,7 +10,7 @@ from pydantic_core import CoreSchema
 
 from ..timestamps import parse_rfc3339_datetime
 from ..versions import EXPERIMENT_RUN_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, resolved_json_schema
 from .difficulty_provenance import DifficultyRunProvenanceModel
 from .experiment_apparatus import (
     ExperimentApparatusComponentModel,
@@ -105,8 +105,7 @@ class ExperimentResultSummaryModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {"properties": {"value_status": {"const": "reported"}}, "required": ["value_status"]},
@@ -218,8 +217,7 @@ class ExperimentRunModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {

@@ -14,7 +14,7 @@ not duplicated into this surface, even though some values may legitimately
 appear in both with different meanings.
 """
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
@@ -55,7 +55,7 @@ _IMAGE_ENV_REDACTED_CLASSIFICATIONS = (
 )
 
 
-class DockerfileInstructionKind(str, Enum):
+class DockerfileInstructionKind(StrEnum):
     """Observed kind of a structured container build-recipe instruction."""
 
     FROM = "from"
@@ -79,7 +79,7 @@ class DockerfileInstructionKind(str, Enum):
     OTHER = "other"
 
 
-class ImageAttestationStatus(str, Enum):
+class ImageAttestationStatus(StrEnum):
     """Availability of a registry-visible build attestation for an image."""
 
     PRESENT = "present"
@@ -87,7 +87,7 @@ class ImageAttestationStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
-class ImageVerificationStatus(str, Enum):
+class ImageVerificationStatus(StrEnum):
     """Result of verifying an image's build attestation."""
 
     VERIFIED = "verified"
@@ -97,7 +97,7 @@ class ImageVerificationStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
-class ImageAttestationType(str, Enum):
+class ImageAttestationType(StrEnum):
     """Format of an observed image build attestation."""
 
     OCI = "oci"

@@ -32,7 +32,14 @@ from pydantic_core import CoreSchema
 from raes_contracts.identifiers import PortableIdentifier
 
 from ..versions import RANDOM_STREAM_PROFILE_SCHEMA_VERSION, RANDOM_STREAM_VECTOR_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, NonNegativeInteger, PositiveInteger, SemanticProfileId
+from .base import (
+    ContractModel,
+    NonEmptyString,
+    NonNegativeInteger,
+    PositiveInteger,
+    SemanticProfileId,
+    resolved_json_schema,
+)
 from .experiment_references import ExperimentReferenceModel
 from .schema_invariants import add_raes_invariant
 from .validators import validate_controlled_vocabulary_terms
@@ -146,8 +153,7 @@ class StreamAddressModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "random-stream-address-draw-purpose-governed",
@@ -184,8 +190,7 @@ class ParticipantStreamAddressModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "participant-random-stream-address-governed",
@@ -303,8 +308,7 @@ class RandomStreamProfileModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "random-stream-profile-transform-keys-match",
@@ -352,8 +356,7 @@ class RandomStreamDrawRecordModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "random-stream-draw-record-local-coordinate-matches-address",

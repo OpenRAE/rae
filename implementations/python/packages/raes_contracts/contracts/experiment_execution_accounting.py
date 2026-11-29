@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from ..timestamps import parse_rfc3339_datetime
 from .base import ContractModel, NonEmptyString, PositiveInteger, PrefixedDigestString, Rfc3339DateTimeString
 from .experiment_bindings import ParticipantConfigurationResultModel
@@ -46,11 +47,9 @@ class ExperimentAttemptAccountingModel(ContractModel):
             raise ValueError("cleanup receipt must belong to its execution attempt")
         if self.cleanup_receipt is not None and self.cleanup_receipt.cleanup_status != self.cleanup_status:
             raise ValueError("cleanup status must match its retained receipt")
-        if len(self.operation_refs) != len(set(self.operation_refs)):
-            raise ValueError("attempt operation references must be unique")
+        require_distinct(self.operation_refs, "attempt operation references must be unique")
         ids = [(item.evidence_record_id, item.record_version) for item in self.evidence_records]
-        if len(ids) != len(set(ids)):
-            raise ValueError("attempt evidence identities must be unique")
+        require_distinct(ids, "attempt evidence identities must be unique")
         return self
 
 

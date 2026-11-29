@@ -28,13 +28,14 @@ from raes_contracts.contracts.trial_cleanup import (
     validate_trial_cleanup_receipt,
 )
 
+from ._base import StrictSha256DigestString
 from .operation_lifecycle import OperationAdmissionContext
 from .realization_structure import RealizationRelationStatus, validate_realization_value
 from .runtime_state import OperationReceipt, RuntimeSnapshot
 from .runtime_value_limits import RUNTIME_SNAPSHOT_VALUE_LIMITS
 
 _IDENTITY = TypeAdapter(Annotated[StrictStr, Field(min_length=1, max_length=256, pattern=r"^\S(?:.*\S)?$")])
-_DIGEST = TypeAdapter(Annotated[StrictStr, Field(pattern=r"^sha256:[a-f0-9]{64}$")])
+_DIGEST = TypeAdapter(StrictSha256DigestString)
 MAX_TRIAL_UNIT_ITEMS = 4096
 
 

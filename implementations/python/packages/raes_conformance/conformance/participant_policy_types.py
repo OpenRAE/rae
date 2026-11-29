@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Protocol, runtime_checkable
 
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel
@@ -35,7 +35,7 @@ _STANDING_NON_CLAIMS = (
 )
 
 
-class ParticipantPolicyOperation(str, Enum):
+class ParticipantPolicyOperation(StrEnum):
     """The typed runtime boundary the runner drives for a case.
 
     A closed set the runner knows how to invoke itself. These are operation
@@ -48,7 +48,7 @@ class ParticipantPolicyOperation(str, Enum):
     SUPERVISORY_CONTROL = "supervisory-control"
 
 
-class ParticipantPolicyExpectation(str, Enum):
+class ParticipantPolicyExpectation(StrEnum):
     """The obligation's required observable result.
 
     ``DENIED`` and ``WITHHELD`` are deliberately distinct. SEM-230 keeps refusal

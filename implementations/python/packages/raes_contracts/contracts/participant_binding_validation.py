@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 
+from .._validation import require_distinct
 from .participant_resource_budgets import ParticipantResourceMeasurementRequirementModel
 
 ACTION_CONTRACT_PREFIX = "participant.action-contract."
@@ -25,9 +26,7 @@ def string_tuple(value: Iterable[str], field_name: str) -> tuple[str, ...]:
     values = tuple(value)
     if any(not isinstance(item, str) or not item for item in values):
         raise TypeError(f"{field_name} entries must be non-empty strings")
-    if len(set(values)) != len(values):
-        raise ValueError(f"{field_name} entries must be unique")
-    return values
+    return require_distinct(values, "{field_name} entries must be unique", field_name=field_name)
 
 
 def validate_resource_measurement_requirements(
@@ -39,5 +38,4 @@ def validate_resource_measurement_requirements(
             "resource_measurement_requirements entries must be ParticipantResourceMeasurementRequirementModel"
         )
     state_refs = [item.budget_state_ref for item in values]
-    if len(state_refs) != len(set(state_refs)):
-        raise ValueError("resource measurement requirement budget_state_ref values must be unique")
+    require_distinct(state_refs, "resource measurement requirement budget_state_ref values must be unique")

@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from .base import ContractModel, NonEmptyString, PrefixedDigestString
 
 _EventKind = Literal[
@@ -71,8 +72,7 @@ _LIFECYCLE_FACT_KINDS = frozenset({"lifecycle-decision", "lifecycle-attempt", "l
 def _require_unique_membership(event: MixedCompositionRuntimeEventModel) -> None:
     for name in ("active_component_ids", "active_allocation_ids", "active_edge_ids"):
         values = getattr(event, name)
-        if len(values) != len(set(values)):
-            raise ValueError(f"{name} must be unique")
+        require_distinct(values, "{name} must be unique", name=name)
 
 
 def _require_event_position(event: MixedCompositionRuntimeEventModel) -> None:

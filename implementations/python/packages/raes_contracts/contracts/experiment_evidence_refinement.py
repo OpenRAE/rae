@@ -11,7 +11,8 @@ from pydantic_core import CoreSchema
 
 from raes_contracts.identifiers import require_qualified_identifier
 
-from .base import ContractModel, NonEmptyString
+from .._validation import require_distinct
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 from .experiment_capture import ExperimentCaptureRequirementModel, ExperimentCaptureSpecModel
 from .experiment_manifest_references import ExperimentCaptureSpecReferenceModel
 from .experiment_references import (
@@ -123,8 +124,7 @@ class ExperimentEvidenceRequirementRelationModel(ContractModel):
             raise ValueError("capture_spec_ref must include ref_version")
 
     def _validate_relation_dimensions(self) -> None:
-        if len(self.refinement_dimensions) != len(set(self.refinement_dimensions)):
-            raise ValueError("refinement_dimensions must be unique")
+        require_distinct(self.refinement_dimensions, "refinement_dimensions must be unique")
         if self.relation_kind == "refine" and not self.refinement_dimensions:
             raise ValueError("refine evidence relations must declare refinement_dimensions")
         if self.relation_kind == "extend" and self.refinement_dimensions:
@@ -136,7 +136,7 @@ class ExperimentEvidenceRequirementRelationModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -217,8 +217,7 @@ def validate_evidence_requirement_relation_carrier(
     """Validate relation ownership using one existing experiment carrier."""
 
     relation_ids = [relation.relation_id for relation in relations]
-    if len(relation_ids) != len(set(relation_ids)):
-        raise ValueError("evidence_requirement_relations relation_id values must be unique")
+    require_distinct(relation_ids, "evidence_requirement_relations relation_id values must be unique")
     expected_authority = (authority_kind, authority_id, authority_version, None, None)
     for relation in relations:
         _validate_relation_owner(
@@ -349,8 +348,7 @@ def validate_evidence_requirement_relations(
 
     validated = tuple(relations)
     relation_ids = [relation.relation_id for relation in validated]
-    if len(relation_ids) != len(set(relation_ids)):
-        raise ValueError("evidence requirement relation ids must be unique")
+    require_distinct(relation_ids, "evidence requirement relation ids must be unique")
     for relation in validated:
         authored = _resolved_authored_requirement(relation, scenario)
         scoped = _resolved_capture_requirement(relation, capture_specs)
@@ -378,8 +376,7 @@ def validate_evidence_requirement_relations_against_artifacts(
 
     validated = tuple(relations)
     relation_ids = [relation.relation_id for relation in validated]
-    if len(relation_ids) != len(set(relation_ids)):
-        raise ValueError("evidence requirement relation ids must be unique")
+    require_distinct(relation_ids, "evidence requirement relation ids must be unique")
     for relation in validated:
         matching_scenarios = [
             scenario

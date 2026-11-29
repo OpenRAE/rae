@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
-from pydantic import ConfigDict, model_validator
+from pydantic import model_validator
 
-from .base import ContractModel
+from .base import FrozenContractModel
 from .participant_control_coordinates import Artifacts, ControlRef, Evidence, require_kind
 from .participant_control_results import ControlEffectiveSupportModel
 
@@ -35,10 +35,9 @@ def _validate_observed_strength(relation: str, required_strength: str, observed_
         raise ValueError("disclosed weak support relation is incompatible")
 
 
-class ControlSupportAssessmentV2Model(ContractModel):
+class ControlSupportAssessmentV2Model(FrozenContractModel):
     """A recorded requirement-relative relation, subject to trusted resolution."""
 
-    model_config = ConfigDict(frozen=True)
     obligation_id: ControlRef
     instance_id: ControlRef
     required_strength: Literal["exact", "bounded", "disclosed_weak"]
