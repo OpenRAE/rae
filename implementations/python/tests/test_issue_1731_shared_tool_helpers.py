@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import json.decoder
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,12 +32,19 @@ def test_bounded_integer_parser_returns_integers_and_raises_the_caller_error() -
     assert isinstance(excinfo.value.__cause__, ValueError)
 
 
-def test_decode_bounded_json_names_the_source_in_each_limit_message() -> None:
+def test_decode_bounded_json_names_the_source_in_each_limit_message(monkeypatch: pytest.MonkeyPatch) -> None:
     assert common.decode_bounded_json('{"a": [1, 2]}', "doc.json") == {"a": [1, 2]}
     with pytest.raises(InvalidInputError, match=r"^doc\.json contains an integer beyond the digit limit$"):
         common.decode_bounded_json("9" * 5000, "doc.json")
-    with pytest.raises(InvalidInputError, match=r"^doc\.json nests beyond the JSON decoder depth$"):
-        common.decode_bounded_json("[" * 100_000 + "]" * 100_000, "doc.json")
+
+    # The decoder depth depends on the host stack; refuse the nesting as a host with a small stack does.
+    def stack_limited(*_args: object, **_kwargs: object) -> tuple[object, int]:
+        raise RecursionError("maximum recursion depth exceeded while decoding a JSON array")
+
+    monkeypatch.setattr(json.decoder.JSONDecoder, "raw_decode", stack_limited)
+    with pytest.raises(InvalidInputError, match=r"^doc\.json nests beyond the JSON decoder depth$") as excinfo:
+        common.decode_bounded_json("[[]]", "doc.json")
+    assert isinstance(excinfo.value.__cause__, RecursionError)
 
 
 def test_decode_bounded_json_leaves_syntax_errors_to_the_caller() -> None:

@@ -87,7 +87,7 @@ def prose_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         session = SimpleNamespace(posargs=posargs, log=state["logs"].append)
         reporter = lanes.SessionReporter(session, "docs-prose")
         try:
-            lanes._run_docs_prose(session, reporter)
+            lanes.run_docs_prose(session, reporter)
         except subprocess.CalledProcessError:
             pass
         except (InvalidInputError, OperationalError) as exc:
@@ -294,7 +294,7 @@ def test_shared_docs_lane_runs_prose_check(prose_check, monkeypatch: pytest.Monk
     monkeypatch.setattr(lanes, "run_external", lambda *_a, **_k: None)
     monkeypatch.setattr(lanes, "run_docs_prose", lambda session, _reporter: calls.append(session.posargs))
     session = SimpleNamespace(posargs=["--base-rev", "verified-base"], log=lambda _text: None)
-    lanes._run_docs(session, lanes.SessionReporter(session, "docs-local"), include_external_links=False)
+    lanes.run_docs(session, lanes.SessionReporter(session, "docs-local"), include_external_links=False)
     assert calls == [["--base-rev", "verified-base"]]
 
 
