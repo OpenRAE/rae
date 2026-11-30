@@ -1898,7 +1898,7 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
         "-p 1 -timeout 20m",
         "exit !(total >= 90)",
         "git grep -l '^func Fuzz' -- '*_test.go'",
-        'go test -list \'^Fuzz\' "${packages[@]}"',
+        "go test -list '^Fuzz' \"${packages[@]}\"",
         '-fuzztime 20s "${package}" || exit 1',
         'gremlins unleash --workers 2 --config "${GITHUB_WORKSPACE}/implementations/.gremlins.yaml" --diff "${MERGE_BASE}"',
         'regressiontest -base "${MERGE_BASE}"',
