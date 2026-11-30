@@ -45,7 +45,9 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   separate purpose and verifies module origins for the graph under review.
 - The bootstrap qualification workflow's path filters cover each file that its
   pull-request job runs, and each repository file that those files import.
-  This includes the scripts that its Nox lanes launch.
+  This includes the scripts that its Nox lanes launch and the Hatch build hook.
+  The filters cover `contracts/fixtures/**` and `examples/**` whole, because the
+  smoke helpers read fixtures from these trees.
   `test_issue_1238_development_container.py` checks this coverage.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with

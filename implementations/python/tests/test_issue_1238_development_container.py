@@ -1008,6 +1008,17 @@ _TESTS_ROOT = REPO_ROOT / _TEST_DIR
 # Scripts that the python-compatibility lane runs against the installed distribution.
 # The lane test checks this list against the lane source.
 _INSTALLED_DISTRIBUTION_SCRIPTS = ("assigned_trial_inputs.py", "installed_assigned_trial_consumer.py")
+# The smoke helpers read checked-in fixtures from these trees; the filters cover each tree whole.
+_SMOKE_DATA_ROOTS = ("contracts/fixtures", "examples")
+
+
+def _hatch_build_hooks(table: object) -> list[str]:
+    """Return the custom build-hook paths of a Hatch configuration table."""
+
+    if not isinstance(table, dict):
+        return []
+    hooks = [table["hooks"]["custom"]["path"]] if "custom" in table.get("hooks", {}) else []
+    return hooks + [path for key, value in table.items() if key != "hooks" for path in _hatch_build_hooks(value)]
 
 
 def _qualification_job() -> tuple[dict[str, object], list[str]]:
@@ -1108,6 +1119,11 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".py")
         }
     required += _import_closure(tuple(sorted(scripts)), helpers).values()
+    # The compatibility lane builds the distribution, so the build hooks run from source.
+    project = REPO_ROOT / "implementations/python"
+    hatch = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["hatch"]
+    required += [project / path for path in _hatch_build_hooks(hatch)]
+    required += [REPO_ROOT / root / "any" / "fixture.json" for root in _SMOKE_DATA_ROOTS]
 
     uncovered = sorted(
         {
