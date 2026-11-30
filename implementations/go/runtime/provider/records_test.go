@@ -99,6 +99,68 @@ func TestOperationRecordEnforcesClosedLifecycleTransitions(t *testing.T) {
 	}
 }
 
+func TestParticipantActionAuthorizationAdvancesOnlyItsCrossingHistory(t *testing.T) {
+	const crossing = "participant_crossing_history:participant.behavior.agent"
+	const episode = "participant_episode_history:participant.behavior.agent"
+	input := recordInput(t)
+	participant := strings.NewReplacer(`"operation_kind":"provisioning"`, `"operation_kind":"participant-action"`,
+		`"domain":"provisioning"`, `"domain":"participant"`)
+	decode(t, participant.Replace(receipt), &input.Receipt)
+	decode(t, participant.Replace(status), &input.Status)
+	input.DecisionHistoryHeads = map[string]*string{crossing: new("old-crossing"), episode: new("episode-open")}
+	claim := makeRecord(t, input)
+	input.ResultHistoryHeads = claim.DecisionHistoryHeads()
+	input.ResultHistoryHeads[crossing] = new("authorized-crossing")
+	authorized := makeRecord(t, input)
+	id, _ := claim.Receipt().OperationId.Value()
+	stamp, _ := claim.Status().UpdatedAt.Value()
+	event := provider.AuditEvent{Timestamp: stamp, Action: "authorize_participant_action", Identity: "operator",
+		Target: "target:stub", OperationID: id, Reason: "authorized", Allowed: true}
+	if err := provider.ValidateInvocationTransition(claim, authorized, event); err != nil {
+		t.Fatal(err)
+	}
+	if err := provider.ValidateInvocationTransition(authorized, authorized, event); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("repeated authorization: %v", err)
+	}
+	for _, test := range []struct {
+		name   string
+		change func(*provider.OperationRecordData, *provider.AuditEvent)
+	}{
+		{"wrong action", func(_ *provider.OperationRecordData, event *provider.AuditEvent) {
+			event.Action = "operation_invocation"
+		}},
+		{"denied audit", func(_ *provider.OperationRecordData, event *provider.AuditEvent) { event.Allowed = false }},
+		{"wrong actor", func(_ *provider.OperationRecordData, event *provider.AuditEvent) { event.Identity = "other" }},
+		{"wrong timestamp", func(_ *provider.OperationRecordData, event *provider.AuditEvent) {
+			event.Timestamp = "2026-01-01T00:00:01Z"
+		}},
+		{"unchanged head", func(data *provider.OperationRecordData, _ *provider.AuditEvent) {
+			data.ResultHistoryHeads[crossing] = new("old-crossing")
+		}},
+		{"cleared head", func(data *provider.OperationRecordData, _ *provider.AuditEvent) {
+			data.ResultHistoryHeads[crossing] = nil
+		}},
+		{"unrelated head", func(data *provider.OperationRecordData, _ *provider.AuditEvent) {
+			data.ResultHistoryHeads[episode] = new("other-episode")
+		}},
+		{"rewritten decision head", func(data *provider.OperationRecordData, _ *provider.AuditEvent) {
+			data.DecisionHistoryHeads[crossing] = new("different-predecessor")
+		}},
+		{"substituted participant", func(data *provider.OperationRecordData, _ *provider.AuditEvent) {
+			delete(data.ResultHistoryHeads, crossing)
+			data.ResultHistoryHeads["participant_crossing_history:participant.behavior.other"] = new("authorized-crossing")
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			result, audit := provider.OperationData(authorized), event
+			test.change(&result, &audit)
+			if err := provider.ValidateInvocationTransition(claim, makeRecord(t, result), audit); !errors.Is(err, provider.ErrConflict) {
+				t.Fatalf("authorization with %s: %v", test.name, err)
+			}
+		})
+	}
+}
+
 //nolint:ireturn // The lifecycle fixture seals the same public carrier used by the runtime.
 func recordAtLifecycle(t *testing.T, state, updated string) provider.OperationRecord {
 	t.Helper()

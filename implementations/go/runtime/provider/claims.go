@@ -18,6 +18,7 @@ const (
 	stateIndeterminate      = "indeterminate"
 	stateSucceeded          = "succeeded"
 	indeterminateResolution = "indeterminate-resolution"
+	participantActionKind   = "participant-action"
 )
 
 var (
@@ -58,7 +59,7 @@ func validScopes(scopes []string) bool {
 func validOperationKind(kind string) bool {
 	switch kind {
 	case "provisioning", "orchestration", "evaluation", "workflow-cancellation",
-		"workflow-timeout-reconciliation", "participant-action", "participant-control",
+		"workflow-timeout-reconciliation", participantActionKind, "participant-control",
 		"participant-crossing", "composition-phase", indeterminateResolution:
 		return true
 	default:

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
@@ -74,7 +75,7 @@ func validParticipantResult(owner *admission.Validator, input operationWire, kin
 				ActiveAuthorityBasisRefs, AuthorizedScopeRefs, EvidenceRefs []string
 			} `json:"cut"`
 		}
-		if kind != "participant-action" || state != stateSucceeded || decodeDecisionFields(projection.Payload, &proof) != nil ||
+		if kind != participantActionKind || state != stateSucceeded || decodeDecisionFields(projection.Payload, &proof) != nil ||
 			!validText(proof.Cut.RequestRef, 256) || proof.Cut.EffectiveOrder < 0 || proof.Cut.EffectiveOrder > 1_000_000 ||
 			!validParticipantProofRefs(proof.Cut.ActiveAuthorityBasisRefs) || !validParticipantProofRefs(proof.Cut.AuthorizedScopeRefs) ||
 			!validParticipantProofRefs(proof.Cut.EvidenceRefs) {
@@ -507,6 +508,8 @@ func ValidateInvocationTransition(expected, record OperationRecord, audit AuditE
 		return validateSupervisionTransition(before, after, audit)
 	case "operation_worker_control", "operation_worker_response":
 		return validateWorkerTransition(before, after, audit)
+	case "authorize_participant_action":
+		return validateParticipantAuthorization(ctx, before, after, audit)
 	}
 	if audit.Timestamp != updated || audit.Identity != ctx.ActorID {
 		return ErrConflict
@@ -515,6 +518,42 @@ func ValidateInvocationTransition(expected, record OperationRecord, audit AuditE
 		return nil
 	}
 	return ErrConflict
+}
+
+func validateParticipantAuthorization(scope OperationAdmissionContext, before, after OperationRecordData, audit AuditEvent) error {
+	state, _ := before.Status.State.Value()
+	updated, _ := before.Status.UpdatedAt.Value()
+	heads := after.ResultHistoryHeads
+	after.ResultHistoryHeads = before.ResultHistoryHeads
+	if scope.OperationKind != participantActionKind || !audit.Allowed || audit.Reason != "authorized" ||
+		audit.Identity != scope.ActorID || audit.Timestamp != updated || state != stateRunning ||
+		before.Invocation != nil || before.Workflow != nil || len(before.ResultHistoryHeads) != 0 ||
+		!sameWire(before, after) || !advancesCrossingHead(before.DecisionHistoryHeads, heads) {
+		return ErrConflict
+	}
+	return nil
+}
+
+func advancesCrossingHead(before, after map[string]*string) bool {
+	if len(before) != len(after) {
+		return false
+	}
+	advanced := false
+	for key, next := range after {
+		previous, known := before[key]
+		if !known {
+			return false
+		}
+		if sameOptional(previous, next) {
+			continue
+		}
+		participant, crossing := strings.CutPrefix(key, "participant_crossing_history:")
+		if advanced || !crossing || participant == "" || next == nil {
+			return false
+		}
+		advanced = true
+	}
+	return advanced
 }
 
 func validAuditedOperationProgress(before, after OperationRecordData, action string) bool {
