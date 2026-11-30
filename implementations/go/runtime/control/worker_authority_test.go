@@ -1,0 +1,168 @@
+package control
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+)
+
+type workerDispatcher struct {
+	execution.Dispatcher
+
+	admitted execution.DeliveryBinding
+	controls int
+}
+
+func (*workerDispatcher) WorkerIdentity() string { return "worker:remote" }
+
+func (d *workerDispatcher) Binding(request binding.BackendOperationRequestV1) (execution.DeliveryBinding, error) {
+	bound, _ := request.Binding.Value()
+	id, _ := bound.OperationId.Value()
+	invocation, _ := bound.InvocationId.Value()
+	deployment, _ := bound.DeploymentId.Value()
+	worker, _ := bound.WorkerId.Value()
+	owner, _ := bound.OwnerGeneration.Value()
+	generation, _ := bound.ExecutionGeneration.Value()
+	ownerGeneration, _ := owner.Int64()
+	executionGeneration, _ := generation.Int64()
+	budget, _ := request.Budget.Value()
+	remaining, _ := budget.RemainingMs.Value()
+	milliseconds, _ := remaining.Int64()
+	requestDigest, err := supervisionRequestDigest(request)
+	if err != nil {
+		return execution.DeliveryBinding{}, err
+	}
+	d.admitted = execution.DeliveryBinding{Namespace: "test", WorkflowQueue: "jobs", WorkflowID: "workflow:fixture",
+		Reference: execution.EngineReference{
+			SchemaVersion: "raes-engine-operation/v1", OperationID: id, InvocationID: invocation,
+			DeploymentID: deployment, WorkerID: worker, OwnerGeneration: ownerGeneration, ExecutionGeneration: executionGeneration,
+			RequestDigest: requestDigest, EffectQueue: "effects", ControlQueue: "controls",
+			ExecutionBudget: time.Duration(milliseconds) * time.Millisecond, ControlBudget: time.Second,
+		}}
+	return d.admitted, nil
+}
+
+func (d *workerDispatcher) Submit(context.Context, binding.BackendOperationRequestV1) (string, error) {
+	return d.admitted.WorkflowID, nil
+}
+
+func (d *workerDispatcher) DeliverControl(context.Context, binding.BackendOperationRequestV1, binding.BackendOperationControlV1) error {
+	d.controls++
+	return nil
+}
+
+func (*workerDispatcher) Close() error { return nil }
+
+func TestRuntimeWorkerGrantsAreConsumedBeforeDelivery(t *testing.T) {
+	owner, store := emptyOwner(t)
+	dispatcher := &workerDispatcher{}
+	owner.distributed, owner.workerID = dispatcher, dispatcher.WorkerIdentity()
+	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	providerBackend := &providerExecutionTestBackend{store: store}
+	owner.target.components.Operations = providerBackend
+	if err := encodeTo(map[string]any{
+		"schema_version": "backend-operation-capabilities/v1", "backend_id": owner.target.name,
+		"revision": digest.SHA256([]byte("worker-capabilities")), "supported_operation_kinds": []string{"provisioning"},
+		"guarantees": []string{"effect-observation", "cessation-evidence"},
+	}, &providerBackend.caps); err != nil {
+		t.Fatal(err)
+	}
+	effect := effectRequest{kind: "provisioning", key: "worker-retry",
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("worker-artifact"))},
+		plan:       map[string]any{"purpose": "execution", "operations": []any{}}}
+	operator := startupIdentity("operator")
+	receipt, err := owner.submitProviderEffect(t.Context(), operator, effect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	cleanupWorkerDelivery(t, owner, id)
+	if record := store.records[id]; record == nil || provider.OperationData(record).Invocation.Consumed {
+		t.Fatal("engine receipt granted an effect")
+	}
+	worker, err := owner.WorkerAuthority(t.Context(), sequenceWorker(dispatcher.WorkerIdentity()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := dispatcher.admitted.Reference
+	tampered := ref
+	tampered.OwnerGeneration++
+	if _, lookupErr := worker.Request(t.Context(), tampered); lookupErr == nil {
+		t.Fatal("stale generation retrieved the invocation")
+	}
+	if _, authorizeErr := owner.WorkerAuthority(t.Context(), operator); authorizeErr == nil {
+		t.Fatal("operator received worker authority")
+	}
+	request, err := worker.Request(t.Context(), ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	willing, err := providerBackend.CheckOperation(t.Context(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	grant, err := worker.Claim(t.Context(), ref, providerBackend.caps, willing)
+	if err != nil || grant.RemainingBudget <= 0 || !provider.OperationData(store.records[id]).Invocation.Consumed {
+		t.Fatalf("effect grant was not consumed: %v", err)
+	}
+	if _, claimErr := worker.Claim(t.Context(), ref, providerBackend.caps, willing); !errors.Is(claimErr, provider.ErrConflict) {
+		t.Fatalf("worker obtained a second effect grant: %v", claimErr)
+	}
+	checkWorkerControlAndTerminalState(t, owner, store, worker, dispatcher, operator, ref, request, providerBackend.caps, willing)
+}
+
+func cleanupWorkerDelivery(t *testing.T, owner *runtimeOwner, id string) {
+	t.Helper()
+	t.Cleanup(func() {
+		if value, ok := owner.deliveries.Load(id); ok {
+			pending, held := value.(providerDelivery)
+			if !held {
+				t.Error("runtime retained an invalid delivery")
+				return
+			}
+			if expireErr := owner.expireProviderDelivery(context.Background(), pending); expireErr != nil {
+				t.Error(expireErr)
+			}
+		}
+	})
+}
+
+func checkWorkerControlAndTerminalState(t *testing.T, owner *runtimeOwner, store *startupStore, worker execution.WorkerAuthority,
+	dispatcher *workerDispatcher, operator Identity, ref execution.EngineReference, request binding.BackendOperationRequestV1,
+	capabilities binding.BackendOperationCapabilitiesV1, willing binding.BackendOperationResponseV1) {
+	t.Helper()
+	id := ref.OperationID
+	acknowledgement, err := makeProviderResponse(request, 3, map[string]any{"kind": "acknowledgement", "disposition": "accepted", "reason": nil})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, publishErr := worker.Publish(t.Context(), ref, acknowledgement); publishErr != nil {
+		t.Fatal(publishErr)
+	}
+	if _, superviseOperationErr := owner.SuperviseOperation(t.Context(), operator, SupervisionRequest{OperationID: id, ControlID: "stop", Action: Cancel}); superviseOperationErr != nil {
+		t.Fatal(superviseOperationErr)
+	}
+	if _, lookupErr := worker.ClaimControl(t.Context(), ref, "stop"); lookupErr != nil || dispatcher.controls != 1 {
+		t.Fatalf("control grant = %v, delivered %d", lookupErr, dispatcher.controls)
+	}
+	if _, lookupErr := worker.ClaimControl(t.Context(), ref, "stop"); !errors.Is(lookupErr, provider.ErrConflict) {
+		t.Fatalf("worker obtained a second control grant: %v", lookupErr)
+	}
+	terminal, err := worker.Indeterminate(t.Context(), ref)
+	state, _ := terminal.State.Value()
+	if err != nil || state != "indeterminate" || store.snapshot.Revision != 12 {
+		t.Fatalf("unknown distributed effect = %q, %v", state, err)
+	}
+	if _, err := worker.Claim(t.Context(), ref, capabilities, willing); err == nil {
+		t.Fatal("terminal invocation yielded a new grant")
+	} else if category, _ := fault.CategoryOf(err); category != fault.Conflict {
+		t.Fatal(err)
+	}
+}

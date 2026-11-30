@@ -1,0 +1,285 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"sync"
+
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+)
+
+const runMountVersion = "runtime-run-decision/v1"
+
+type runDirectory struct {
+	gate     sync.Mutex
+	root     *runtimeOwner
+	mounts   map[string]*runtimeOwner
+	opened   map[string]string
+	retired  map[string]string
+	reserved *runtimeOwner
+}
+
+type runMountRecord struct {
+	Version     string `json:"schema_version"`
+	RunScope    string `json:"run_scope"`
+	StoreDigest string `json:"store_digest"`
+	Status      string `json:"status"`
+}
+
+func newRunDirectory(owner *runtimeOwner) *runDirectory {
+	return &runDirectory{root: owner, mounts: make(map[string]*runtimeOwner), opened: make(map[string]string), retired: make(map[string]string)}
+}
+
+func (directory *runDirectory) permits(owner *runtimeOwner) bool {
+	if owner.retired.Load() || directory.reserved != nil && directory.reserved != owner {
+		return false
+	}
+	for scope := range directory.opened {
+		if directory.retired[scope] == "" && directory.mounts[scope] == nil {
+			return false
+		}
+	}
+	return true
+}
+
+func (directory *runDirectory) effectAdmissionStopped(ctx context.Context, owner *runtimeOwner) (bool, error) {
+	root := directory.root
+	if root == owner {
+		// The claim transaction checks the local store's durable stop.
+		return false, nil
+	}
+	return storeCall(ctx, root, root.store.EffectAdmissionStopped)
+}
+
+func (directory *runDirectory) restore(ctx context.Context, owner *runtimeOwner) error {
+	if owner == directory.root {
+		if err := directory.restoreMounts(ctx); err != nil {
+			return err
+		}
+	}
+	reserved, err := owner.retainsRunEffects(ctx)
+	if err != nil {
+		return err
+	}
+	if reserved {
+		if directory.reserved != nil && directory.reserved != owner {
+			return provider.ErrConflict
+		}
+		directory.reserved = owner
+	}
+	return nil
+}
+
+func (directory *runDirectory) restoreMounts(ctx context.Context) error {
+	p := directory.root
+	rows, err := storeCall(ctx, p, p.store.LoadRuntimeDecisions)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		if row == nil {
+			return provider.ErrConflict
+		}
+		if row.SchemaVersion() != runMountVersion {
+			continue
+		}
+		var mount runMountRecord
+		if json.Unmarshal(row.JSON(), &mount) != nil || mount.RunScope == p.scope {
+			return provider.ErrConflict
+		}
+		switch mount.Status {
+		case mountOpened:
+			directory.opened[mount.RunScope] = mount.StoreDigest
+		case "retired":
+			directory.retired[mount.RunScope] = mount.StoreDigest
+		}
+	}
+	for scope, digest := range directory.retired {
+		if directory.opened[scope] != digest {
+			return provider.ErrConflict
+		}
+	}
+	return nil
+}
+
+func (p *runtimeOwner) retainsRunEffects(ctx context.Context) (bool, error) {
+	baseline, err := p.loadSnapshot(ctx)
+	if err != nil {
+		return false, err
+	}
+	entries, _ := baseline.Snapshot.Entries.Value()
+	if len(entries) > 0 {
+		return true, nil
+	}
+	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	if err != nil {
+		return false, err
+	}
+	for _, record := range records {
+		if record == nil {
+			return false, provider.ErrConflict
+		}
+		state, _ := record.Status().State.Value()
+		switch state {
+		case stateAccepted, stateRunning:
+			return true, nil
+		case stateIndeterminate:
+			if !retainedResolution(record, records) {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
+func retainedResolution(parent provider.OperationRecord, records map[string]provider.OperationRecord) bool {
+	data := provider.OperationData(parent)
+	if data.Invocation != nil && data.Invocation.Reserved {
+		return false
+	}
+	if scope := parent.AdmissionContext(); scope.TargetScope == "" || scope.RunScope == "" {
+		return false
+	}
+	id, _ := parent.Receipt().OperationId.Value()
+	scope := parent.AdmissionContext()
+	for _, record := range records {
+		if record == nil {
+			continue
+		}
+		context := record.AdmissionContext()
+		if context.ParentOperationID != nil && *context.ParentOperationID == id &&
+			context.OperationKind == indeterminateResolutionKind && context.TargetScope == scope.TargetScope &&
+			context.RunScope == scope.RunScope && record.ClaimIdentity().IdempotencyKey != data.IdempotencyKey &&
+			alreadyResolved(record, records) {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *runtimeOwner) openScopedRun(ctx context.Context, identity Identity, options Options) (*runtimeOwner, error) {
+	if err := p.authorize(ctx, identity, "open_run"); err != nil {
+		return nil, err
+	}
+	return p.mountScopedRun(ctx, options)
+}
+
+func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options) (*runtimeOwner, error) {
+	directory := p.directory
+	root := directory.root
+	if p != root || !componentPresent(options.Store) || options.RunScope == "" || options.RunScope == p.scope {
+		return nil, invalidCommand()
+	}
+	if !componentPresent(options.Authority) {
+		options.Authority = p.authority
+	}
+	if options.Clock == nil {
+		options.Clock = p.clock
+	}
+	if options.Supervision == (Supervision{}) {
+		options.Supervision = p.supervision
+	}
+	directory.gate.Lock()
+	defer directory.gate.Unlock()
+	storeID, err := storeCall(ctx, p, func(context.Context) (provider.LedgerIdentity, error) { return options.Store.Identity(), nil })
+	if err != nil {
+		return nil, err
+	}
+	digest, err := provider.RuntimeStoreDigest(storeID)
+	if err != nil {
+		return nil, err
+	}
+	rootDigest, err := p.runtimeStoreID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if mountErr := directory.validateMount(options.RunScope, digest, rootDigest); mountErr != nil {
+		return nil, mountErr
+	}
+	if options.Profile == "" {
+		options.Profile = p.operatingProfile
+	}
+	if p.operatingProfile == profile.P1 && options.Profile != profile.P1 {
+		return nil, invalidCommand()
+	}
+	mount := runMountRecord{runMountVersion, options.RunScope, digest, mountOpened}
+	if mountErr := p.claimRunMount(ctx, directory, mount); mountErr != nil {
+		return nil, mountErr
+	}
+	child, err := mountRuntimeOwner(ctx, p.target, options, directory)
+	if err != nil {
+		return nil, err
+	}
+	directory.mounts[options.RunScope] = child
+	return child, nil
+}
+
+func (directory *runDirectory) validateMount(runScope, digest, rootDigest string) error {
+	if digest == rootDigest || directory.retired[runScope] != "" || directory.mounts[runScope] != nil {
+		return provider.ErrConflict
+	}
+	for scope, existing := range directory.opened {
+		if scope != runScope && existing == digest {
+			return provider.ErrConflict
+		}
+	}
+	return nil
+}
+
+func (p *runtimeOwner) claimRunMount(ctx context.Context, directory *runDirectory, mount runMountRecord) error {
+	decision, err := runtimeDecisionFrom(mount)
+	if err != nil {
+		return err
+	}
+	if err := p.claimRuntimeDecision(ctx, decision); err != nil {
+		return err
+	}
+	if mount.Status == mountOpened {
+		directory.opened[mount.RunScope] = mount.StoreDigest
+	} else {
+		directory.retired[mount.RunScope] = mount.StoreDigest
+	}
+	return nil
+}
+
+func (p *runtimeOwner) RetireRun(ctx context.Context, identity Identity, scope string) error {
+	if err := p.authorize(ctx, identity, "retire_run"); err != nil {
+		return err
+	}
+	return p.retireScopedRun(ctx, scope)
+}
+
+func (p *runtimeOwner) retireScopedRun(ctx context.Context, scope string) error {
+	directory := p.directory
+	if p != directory.root {
+		return invalidCommand()
+	}
+	directory.gate.Lock()
+	defer directory.gate.Unlock()
+	if directory.retired[scope] != "" {
+		return nil
+	}
+	child := directory.mounts[scope]
+	if child == nil {
+		return fault.New(fault.NotFound, "runtime-run-not-found", nil)
+	}
+	child.mutation.Lock()
+	defer child.mutation.Unlock()
+	retained, err := child.retainsRunEffects(ctx)
+	if err != nil {
+		return err
+	}
+	if retained || child.inFlight || child.supervising != 0 || child.hasPendingDelivery() {
+		return provider.ErrConflict
+	}
+	if err := p.claimRunMount(ctx, directory, runMountRecord{runMountVersion, scope, directory.opened[scope], "retired"}); err != nil {
+		return err
+	}
+	child.retired.Store(true)
+	if directory.reserved == child {
+		directory.reserved = nil
+	}
+	return nil
+}

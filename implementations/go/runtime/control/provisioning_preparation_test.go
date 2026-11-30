@@ -1,0 +1,176 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/backend"
+	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/processor/planning"
+)
+
+type preparationBackend struct {
+	backend.Provisioner
+
+	tamper  bool
+	applies int
+}
+
+func (b *preparationBackend) Prepare(_ context.Context, plan binding.ProvisioningPlanV1, snapshot binding.RuntimeSnapshotV1) (runtimecontract.RealizationPreparation, error) {
+	rows, _ := plan.Operations.Value()
+	operations := make([]runtimecontract.ProvisionOperation, 0, len(rows))
+	for _, row := range rows {
+		payload, _ := row.Payload.Value()
+		owned, err := transportObject(payload)
+		if err != nil {
+			return runtimecontract.RealizationPreparation{}, err
+		}
+		operation := runtimecontract.ProvisionOperation{Payload: owned}
+		operation.Action, _ = row.Action.Value()
+		operation.Address, _ = row.Address.Value()
+		operation.ResourceType, _ = row.ResourceType.Value()
+		operation.OrderingDependencies, _ = row.OrderingDependencies.Value()
+		operation.RefreshDependencies, _ = row.RefreshDependencies.Value()
+		operations = append(operations, operation)
+	}
+	notice := diagnostic.Diagnostic{Code: "test.prepare-advice", Domain: "runtime", Address: "/runtime/prepare", Message: "The backend supplied an advisory.", Severity: "warning"}
+	preparation, err := runtimecontract.PrepareForRequest(plan, snapshot, operations, true, []diagnostic.Diagnostic{notice})
+	if b.tamper {
+		preparation.PredecessorDigest = digest.SHA256([]byte("different predecessor"))
+	}
+	return preparation, err
+}
+
+func (b *preparationBackend) Apply(ctx context.Context, plan binding.ProvisioningPlanV1, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	b.applies++
+	return b.Provisioner.Apply(ctx, plan, snapshot)
+}
+
+func TestRuntimePreparedProvisioningBindsPredecessor(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		tamper  bool
+		state   string
+		applies int
+	}{
+		{"matching", false, "succeeded", 1},
+		{"changed", true, "failed", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checkPreparedProvisioning(t, tc.tamper, tc.state, tc.applies)
+		})
+	}
+}
+
+func checkPreparedProvisioning(t *testing.T, tamper bool, wantState string, wantApplies int) {
+	t.Helper()
+	var component *preparationBackend
+	owner, store, plan := plannerRuntimeConfigured(t, "name: example\nnodes: {server: {type: compute}}\n",
+		func(manifest *binding.BackendManifestV2, components *Components, options *planning.Options) {
+			configureTestPreparation(t, manifest, options)
+			prepared, err := stub.NewProvisionerWithConfiguration(stub.Configuration{Envelope: options.RealizationEnvelope})
+			if err != nil {
+				t.Fatal(err)
+			}
+			component = &preparationBackend{Provisioner: prepared, tamper: tamper}
+			components.Provisioner = component
+		})
+	if !declared(plan.Provisioning().Preparation) {
+		t.Fatal("planner did not produce an open-realization preparation")
+	}
+	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	command, err := PlanCommand(registered, Provisioning, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command, IdempotencyKey: "prepared"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	status := store.records[id].Status()
+	state, _ := status.State.Value()
+	if string(state) != wantState || component.applies != wantApplies {
+		diagnostics, _ := status.Diagnostics.Value()
+		t.Fatalf("state = %q, apply calls = %d, diagnostics = %v", state, component.applies, diagnostics)
+	}
+	diagnostics, _ := status.Diagnostics.Value()
+	advisories := 0
+	for _, notice := range diagnostics {
+		code, _ := notice.Code.Value()
+		if code == "test.prepare-advice" {
+			advisories++
+		}
+	}
+	if !tamper && advisories != 1 || tamper && advisories != 0 {
+		t.Fatalf("admitted preparation advisory count = %d", advisories)
+	}
+}
+
+func configureTestPreparation(t *testing.T, manifest *binding.BackendManifestV2, options *planning.Options) {
+	t.Helper()
+	raw, err := os.ReadFile("../../../../contracts/fixtures/realization-envelope/realization-envelope-v1/valid/generic.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	validator, err := contractOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err = admission.SealFixture(validator, "realization-envelope-v1", "valid", raw, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var envelope binding.RealizationEnvelopeV1
+	if decodeErr := json.Unmarshal(raw, &envelope); decodeErr != nil {
+		t.Fatal(decodeErr)
+	}
+	id, _ := envelope.Id.Value()
+	hash, _ := envelope.Digest.Value()
+	configuration, _ := envelope.Configuration.Value()
+	configurationHash, _ := configuration.ConfigurationDigest.Value()
+	document, err := transportObject(*manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	versions, ok := document["supported_contract_versions"].([]any)
+	if !ok {
+		t.Fatal("manifest has no contract version list")
+	}
+	document["supported_contract_versions"] = append(versions, "backend-realization-preparation-v1")
+	declarations, ok := document["realization_support"].([]any)
+	if !ok || len(declarations) == 0 {
+		t.Fatal("manifest has no realization support declarations")
+	}
+	support, ok := declarations[0].(map[string]any)
+	if !ok {
+		t.Fatal("first realization support declaration is invalid")
+	}
+	support["support_mode"] = "open-realization"
+	constraints, _ := support["supported_constraint_kinds"].([]any)
+	requirements, _ := support["supported_exact_requirement_kinds"].([]any)
+	support["supported_constraint_kinds"] = append(constraints, "runtime-database-services", "runtime-environment")
+	support["supported_exact_requirement_kinds"] = append(requirements, "runtime-database-services", "runtime-environment")
+	support["observation_capabilities"] = map[string]any{
+		"runtime-database-services": map[string]string{"verification_scope": "configuration", "observation_strength": "guest-observed"},
+		"runtime-environment":       map[string]string{"verification_scope": "configuration", "observation_strength": "guest-observed"},
+	}
+	contract, _ := envelope.ContractId.Value()
+	version, _ := envelope.SchemaVersion.Value()
+	document["realization_envelope"] = map[string]string{"contract_id": contract, "schema_version": version,
+		"envelope_id": id, "digest": hash, "configuration_digest": configurationHash}
+	if err := encodeTo(document, manifest); err != nil {
+		t.Fatal(err)
+	}
+	options.RealizationEnvelope = &envelope
+}

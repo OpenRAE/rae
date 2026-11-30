@@ -1,0 +1,585 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"maps"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+)
+
+// The double implements the cuts exercised by startup and readback.
+type startupStore struct {
+	provider.AtomicStore
+
+	snapshot    provider.SnapshotState
+	records     map[string]provider.OperationRecord
+	events      []provider.AuditEvent
+	decisions   []provider.RuntimeDecision
+	target, run string
+	acknowledge bool
+	admitCalls  int
+}
+
+func (s *startupStore) Capabilities() provider.Capabilities {
+	capabilities, _ := profile.NewStoreCapabilities([]profile.Capability{
+		profile.StoreDurable, profile.StoreAtomicClaims, profile.StoreAtomicTerminal,
+		profile.StoreRevisionCAS, profile.StoreAudit, profile.StoreScopeBound, profile.StoreOwnerLease,
+	})
+	return capabilities
+}
+
+func (s *startupStore) AdmitRuntime(_ context.Context, target, run string) error {
+	s.admitCalls++
+	if s.target != target || s.run != run {
+		return provider.ErrConflict
+	}
+	return nil
+}
+
+func (s *startupStore) LoadSnapshotState(context.Context) (provider.SnapshotState, error) {
+	return s.snapshot, nil
+}
+
+func (s *startupStore) LoadRecords(context.Context) (map[string]provider.OperationRecord, error) {
+	return maps.Clone(s.records), nil
+}
+
+//nolint:ireturn // Store records use the provider-owned sealed interface.
+func (s *startupStore) FindByIdempotency(_ context.Context, key string, scope *provider.OperationAdmissionContext) (provider.OperationRecord, error) {
+	identity, err := provider.IdempotencyClaimIdentity(*scope, key)
+	if err != nil {
+		return nil, err
+	}
+	for _, record := range s.records {
+		if record.ClaimIdentity() == identity {
+			return record, nil
+		}
+	}
+	return nil, nil //nolint:nilnil // Store lookup represents a missing record with nil.
+}
+
+func (*startupStore) EffectAdmissionStopped(context.Context) (bool, error) {
+	return false, nil
+}
+
+func (s *startupStore) LoadRuntimeDecisions(context.Context) ([]provider.RuntimeDecision, error) {
+	return slices.Clone(s.decisions), nil
+}
+
+func (s *startupStore) ClaimRuntimeDecision(_ context.Context, candidate provider.RuntimeDecision) (bool, error) {
+	for _, retained := range s.decisions {
+		if candidate.ID() == retained.ID() {
+			return false, provider.ValidateIdenticalDecision(retained, candidate)
+		}
+	}
+	s.decisions = append(s.decisions, candidate)
+	return true, nil
+}
+
+func (s *startupStore) ReadAudit(context.Context) ([]provider.AuditEvent, error) {
+	return slices.Clone(s.events), nil
+}
+
+//nolint:ireturn // Store records use the provider-owned sealed interface.
+func (s *startupStore) ClaimRecord(_ context.Context, candidate provider.OperationRecord, options provider.ClaimOptions) (provider.OperationRecord, error) {
+	var records []provider.OperationRecord
+	for _, record := range s.records {
+		key := record.ClaimIdentity()
+		if key.IdempotencyKey != "" && key == candidate.ClaimIdentity() {
+			if err := provider.ValidateIdempotencyReplay(record, candidate, options.LegacyRequestFingerprint); err != nil {
+				return nil, err
+			}
+			return record, nil
+		}
+		records = append(records, record)
+	}
+	if err := provider.ValidateNewClaim(candidate, provider.ClaimState{Snapshot: s.snapshot, Records: records}, options); err != nil {
+		return nil, err
+	}
+	id, _ := candidate.Receipt().OperationId.Value()
+	s.records[id] = candidate
+	return candidate, nil
+}
+
+func (s *startupStore) CommitTerminalOperation(_ context.Context, input provider.TerminalCommit) (provider.SnapshotState, error) {
+	if input.ExpectedRevision != s.snapshot.Revision || input.Audit == nil {
+		return provider.SnapshotState{}, provider.ErrConflict
+	}
+	id, _ := input.Record.Receipt().OperationId.Value()
+	if err := provider.ValidateInvocationTransition(s.records[id], input.Record, *input.Audit); err != nil {
+		return provider.SnapshotState{}, err
+	}
+	s.records[id] = input.Record
+	s.events = append(s.events, *input.Audit)
+	if input.Mode == provider.SnapshotBearing {
+		s.snapshot = provider.SnapshotState{Snapshot: input.Snapshot, Revision: s.snapshot.Revision + 1}
+	}
+	if !s.acknowledge {
+		return provider.SnapshotState{}, errors.New("lost commit acknowledgement")
+	}
+	return s.snapshot, nil
+}
+
+func (s *startupStore) CommitInvocationTransition(_ context.Context, before, after provider.OperationRecord, event provider.AuditEvent) (provider.SnapshotState, error) {
+	if !provider.RecordsEqual(s.records[event.OperationID], before) {
+		return provider.SnapshotState{}, provider.ErrConflict
+	}
+	if err := provider.ValidateInvocationTransition(before, after, event); err != nil {
+		return provider.SnapshotState{}, err
+	}
+	s.records[event.OperationID] = after
+	s.events = append(s.events, event)
+	if !s.acknowledge {
+		return provider.SnapshotState{}, errors.New("lost invocation commit acknowledgement")
+	}
+	return s.snapshot, nil
+}
+
+func (*startupStore) Close() error { return nil }
+
+type ownerLease struct{ lost bool }
+
+func (l *ownerLease) AssertOwner() error {
+	if l.lost {
+		return provider.ErrConflict
+	}
+	return nil
+}
+
+func (l *ownerLease) Closed() bool { return l.lost }
+func (l *ownerLease) Close() error { l.lost = true; return nil }
+
+type startupIdentity string
+
+func (i startupIdentity) ActorRef() string { return string(i) }
+func (startupIdentity) ScopeRef() string   { return "role:operator" }
+func (startupIdentity) TargetRef() string  { return "target:stub" }
+
+type startupAuthority struct{}
+
+func (startupAuthority) Authorize(context.Context, Identity, string, string) error { return nil }
+
+type recoveryObserver func(context.Context, runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error)
+
+func (observer recoveryObserver) ObserveEffect(ctx context.Context, request runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
+	return observer(ctx, request)
+}
+
+const interruptedID = "f4a89026-2e45-429a-9655-1e178c8c76b4"
+
+func pendingStore(t *testing.T, state string) *startupStore {
+	t.Helper()
+	commitment := digest.SHA256([]byte("reference command"))
+	context := provider.OperationAdmissionContext{
+		ActorID: "operator", AuthorizationScope: []string{"role:operator"}, OperationKind: "provisioning",
+		TargetScope: "target:stub", RunScope: "run:default", RequestCommitment: commitment,
+	}
+	record, err := makeClaim(operationClaim{scope: context, domain: "provisioning", key: "retry", fingerprint: commitment},
+		interruptedID, "2026-01-01T00:00:00Z", state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var snapshot binding.RuntimeSnapshotV1
+	if err := json.Unmarshal([]byte(`{"schema_version":"runtime-snapshot/v1","entries":{}}`), &snapshot); err != nil {
+		t.Fatal(err)
+	}
+	return &startupStore{snapshot: provider.SnapshotState{Snapshot: snapshot, Revision: 12},
+		records: map[string]provider.OperationRecord{interruptedID: record}, target: "target:stub", run: "run:default", acknowledge: true}
+}
+
+func testStartupClock() time.Time { return time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC) }
+
+type ephemeralStartupStore struct{ *startupStore }
+
+func (ephemeralStartupStore) Capabilities() provider.Capabilities {
+	capabilities, _ := profile.NewStoreCapabilities([]profile.Capability{
+		profile.StoreEphemeral, profile.StoreAtomicClaims, profile.StoreAtomicTerminal, profile.StoreRevisionCAS,
+		profile.StoreAudit, profile.StoreScopeBound,
+	})
+	return capabilities
+}
+
+func TestRuntimeEphemeralProfileReadsWithoutLease(t *testing.T) {
+	ledger := pendingStore(t, "running")
+	clear(ledger.records)
+	ledger.snapshot.Revision = 0
+	target := &runtimeTarget{name: "stub"}
+	options := Options{Store: ephemeralStartupStore{ledger}, Authority: startupAuthority{}}
+	owner, err := New(target, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	snapshot, err := owner.Snapshot(t.Context(), startupIdentity("operator"))
+	if err != nil || snapshot.Revision != 0 {
+		t.Fatalf("ephemeral snapshot at revision %d: %v", snapshot.Revision, err)
+	}
+}
+
+func TestRuntimeStartupClassifiesInterruptedWork(t *testing.T) {
+	for _, test := range []struct {
+		state, classification, want string
+		wantRevision                int64
+	}{
+		{"accepted", "", "cancelled", 12},
+		{"running", "", "indeterminate", 12},
+		{"running", "effect-absent", "failed", 12},
+		{"running", "effect-applied", "succeeded", 13},
+		{"running", "wrong-commitment", "indeterminate", 12},
+		{"running", "wrong-operation", "indeterminate", 12},
+		{"running", "missing-snapshot", "indeterminate", 12},
+		{"running", "unknown-kind", "indeterminate", 12},
+		{"running", "observer-error", "indeterminate", 12},
+		{"running", "observer-panic", "indeterminate", 12},
+	} {
+		t.Run(test.state+"-"+test.classification, func(t *testing.T) {
+			checkInterruptedWork(t, test.state, test.classification, test.want, test.wantRevision)
+		})
+	}
+}
+
+type delayedCommitStore struct {
+	*startupStore
+
+	retained, acknowledge chan struct{}
+	readback              atomic.Bool
+}
+
+func (s *delayedCommitStore) CommitTerminalOperation(ctx context.Context, input provider.TerminalCommit) (provider.SnapshotState, error) {
+	state, err := s.startupStore.CommitTerminalOperation(ctx, input)
+	close(s.retained)
+	<-s.acknowledge
+	return state, err
+}
+
+func (s *delayedCommitStore) LoadSnapshotState(ctx context.Context) (provider.SnapshotState, error) {
+	select {
+	case <-s.retained:
+		s.readback.Store(true)
+	default:
+	}
+	return s.startupStore.LoadSnapshotState(ctx)
+}
+
+func TestRuntimeTerminalCommitReadbackSharesDeadline(t *testing.T) {
+	owner, store := emptyOwner(t)
+	wrapped := &delayedCommitStore{startupStore: store, retained: make(chan struct{}), acknowledge: make(chan struct{})}
+	t.Cleanup(func() { close(wrapped.acknowledge) })
+	owner.store = wrapped
+	owner.supervision.Commit = 250 * time.Millisecond
+	effect := effectRequest{
+		kind: "provisioning", commitment: requestCommitment{valueFree: digest.SHA256([]byte("commit deadline"))},
+		apply: func(_ context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+		},
+	}
+	_, _, err := owner.submitEffect(t.Context(), startupIdentity("operator"), effect)
+	select {
+	case <-wrapped.retained:
+	default:
+		t.Fatal("terminal write did not reach the store")
+	}
+	if err == nil || !owner.poisoned.Load() || wrapped.readback.Load() || store.snapshot.Revision != 13 {
+		t.Fatalf("expired commit cut: error = %v, stopped = %v, readback = %v, revision = %d",
+			err, owner.poisoned.Load(), wrapped.readback.Load(), store.snapshot.Revision)
+	}
+}
+
+func checkInterruptedWork(t *testing.T, initial, classification, wantState string, wantRevision int64) {
+	t.Helper()
+	store := pendingStore(t, initial)
+	store.acknowledge = classification != "effect-applied"
+	target := startupRecoveryTarget(classification)
+	owner, err := newRuntimeOwner(t.Context(), target, Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	}()
+	status, err := owner.Operation(t.Context(), startupIdentity("operator"), interruptedID)
+	state, _ := status.State.Value()
+	updated, _ := status.UpdatedAt.Value()
+	if err != nil || string(state) != wantState || updated != "2026-01-02T00:00:00Z" {
+		t.Fatalf("recovered state = %v, %v, %v", state, updated, err)
+	}
+	statusJSON, err := json.Marshal(status)
+	if err != nil || strings.Contains(string(statusJSON), "private observer failure") {
+		t.Fatalf("recovery exposed a foreign failure: %v", err)
+	}
+	snapshot, err := owner.Snapshot(t.Context(), startupIdentity("operator"))
+	if err != nil || snapshot.Revision != wantRevision || len(store.events) != 1 || store.events[0].Identity != "operator" {
+		t.Fatalf("startup cut = revision %d, %v, %v", snapshot.Revision, store.events, err)
+	}
+	_, err = owner.Operation(t.Context(), startupIdentity("other"), interruptedID)
+	if category, _ := fault.CategoryOf(err); category != fault.NotFound {
+		t.Fatalf("foreign actor learned operation state: %v", err)
+	}
+}
+
+func startupRecoveryTarget(classification string) *runtimeTarget {
+	target := &runtimeTarget{name: "stub"}
+	if classification == "" {
+		return target
+	}
+	target.recoveryKinds = []string{"provisioning"}
+	if classification == "unknown-kind" {
+		target.recoveryKinds = []string{"evaluation"}
+	}
+	target.recovery = recoveryObserver(func(_ context.Context, request runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
+		proposal := runtimecontract.RecoveryObservationResult{Classification: classification, OperationID: request.OperationID, RequestCommitment: request.RequestCommitment}
+		switch classification {
+		case "effect-applied":
+			proposal.Snapshot = &request.BaselineSnapshot
+		case "wrong-commitment":
+			proposal.Classification = "effect-absent"
+			proposal.RequestCommitment = digest.SHA256([]byte("another operation"))
+		case "wrong-operation":
+			proposal.Classification, proposal.OperationID = "effect-absent", "foreign-operation"
+		case "missing-snapshot":
+			proposal.Classification = "effect-applied"
+		case "unknown-kind":
+			proposal.Classification = "effect-absent"
+		case "observer-error":
+			return runtimecontract.RecoveryObservationResult{}, errors.New("private observer failure")
+		case "observer-panic":
+			panic("private observer failure")
+		}
+		return proposal, nil
+	})
+	return target
+}
+
+func TestRuntimeResolutionPreservesParentAndReplaysOneChild(t *testing.T) {
+	store := pendingStore(t, "running")
+	owner, err := newRuntimeOwner(t.Context(), startupRecoveryTarget(""), Options{
+		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	parent := store.records[interruptedID]
+	actor := startupIdentity("operator")
+	var calls int
+	effect := effectRequest{kind: provisioningDomain, key: "new-effect", commitment: requestCommitment{valueFree: digest.SHA256([]byte("new effect"))},
+		apply: func(_ context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+			calls++
+			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+		}}
+	if _, _, submitErr := owner.submitEffect(t.Context(), actor, effect); submitErr == nil || calls != 0 || len(store.records) != 1 {
+		t.Fatal("an unresolved operation did not prevent a new mutation")
+	}
+	request := ResolutionRequest{OperationID: interruptedID, IdempotencyKey: "resolve", Disposition: AcceptCurrentSnapshot}
+	receipt, err := owner.ResolveIndeterminateOperation(t.Context(), actor, request)
+	if err != nil || store.snapshot.Revision != 12 || !provider.RecordsEqual(parent, store.records[interruptedID]) {
+		t.Fatalf("resolution changed the parent or its predecessor: %v", err)
+	}
+	id, _ := receipt.OperationId.Value()
+	child := store.records[id]
+	state, _ := child.Status().State.Value()
+	link := child.AdmissionContext().ParentOperationID
+	if state != stateSucceeded || link == nil || *link != interruptedID || len(store.events) != 2 {
+		t.Fatal("resolution did not retain one successful linked operation and audit event")
+	}
+	replay, err := owner.ResolveIndeterminateOperation(t.Context(), actor, request)
+	if err != nil || !sameCarrier(receipt, replay) || len(store.events) != 2 {
+		t.Fatalf("exact resolution retry did not return the retained receipt: %v", err)
+	}
+	request.IdempotencyKey = "different-resolution"
+	if _, resolveErr := owner.ResolveIndeterminateOperation(t.Context(), actor, request); resolveErr == nil || len(store.records) != 2 {
+		t.Fatal("resolution created a second child for the same parent")
+	}
+	if _, _, err := owner.submitEffect(t.Context(), actor, effect); err != nil || calls != 1 {
+		t.Fatalf("settled parent still blocked new work: %v", err)
+	}
+}
+
+func TestRuntimeStartupQuarantinesInterruptedWorkflowDispatch(t *testing.T) {
+	store := pendingStore(t, "running")
+	installInterruptedWorkflow(t, store)
+	owner, err := newRuntimeOwner(t.Context(), &runtimeTarget{name: "stub"}, Options{
+		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	for id, row := range store.records {
+		state, _ := row.Status().State.Value()
+		if state != "indeterminate" {
+			t.Fatalf("interrupted workflow record %s remained in %q", id, state)
+		}
+	}
+	if store.snapshot.Revision != 12 || len(store.events) != 2 {
+		t.Fatalf("workflow recovery modified the snapshot or lost its audit: revision %d, events %d", store.snapshot.Revision, len(store.events))
+	}
+}
+
+func installInterruptedWorkflow(t *testing.T, store *startupStore) {
+	t.Helper()
+	previous := store.records[interruptedID]
+	scope := previous.AdmissionContext()
+	scope.OperationKind = "orchestration"
+	claim := operationClaim{scope: scope, domain: "orchestration", fingerprint: scope.RequestCommitment, key: "root"}
+	record, err := makeClaim(claim, interruptedID, "2026-01-01T00:00:00Z", "running")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checksum := digest.SHA256([]byte("interrupted workflow program"))
+	root := provider.OperationData(record)
+	root.Workflow = &provider.WorkflowState{RootOperationID: interruptedID, ProgramDigest: checksum, Kind: workflowRootKind}
+	store.records[interruptedID], err = provider.NewOperationRecord(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	driver := &workflowDriver{state: store.snapshot, digest: checksum}
+	definition := workflowEntry{Address: "orchestration.workflow.fixture"}
+	step := workflowStep{Name: "readiness", Kind: "objective", Objective: "evaluation.objective.health"}
+	observations := workflowObservations{addresses: []string{}, digests: map[string]string{}}
+	dispatch, err := driver.workflowDispatch(interruptedID, definition, step, "workflow-run", "workflow-run", 1, 1000, observations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim.scope.OperationKind, claim.scope.ParentOperationID, claim.key = "composition-phase", new(interruptedID), "checkpoint"
+	const cut = "a4282716-010a-4698-8626-72ad906fe88b"
+	record, err = makeClaim(claim, cut, "2026-01-01T00:00:00Z", "running")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkpoint := provider.OperationData(record)
+	checkpoint.Workflow = &provider.WorkflowState{RootOperationID: interruptedID, ProgramDigest: checksum, Kind: "checkpoint",
+		PredecessorRevision: new(store.snapshot.Revision), Sequence: 1, Dispatch: &dispatch}
+	store.records[cut], err = provider.NewOperationRecord(checkpoint)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRuntimeScopeAndLeaseMustMatchBeforeRecovery(t *testing.T) {
+	store := pendingStore(t, "running")
+	target := &runtimeTarget{name: "stub"}
+	options := Options{Profile: profile.P1, Store: store, Lease: &ownerLease{lost: true}, Authority: startupAuthority{}}
+	if _, err := newRuntimeOwner(t.Context(), target, options); err == nil || store.admitCalls != 0 {
+		t.Fatalf("lost lease admitted runtime: %v", err)
+	}
+	options.Lease, options.RunScope = &ownerLease{}, "run:other"
+	if _, err := newRuntimeOwner(t.Context(), target, options); !errors.Is(err, provider.ErrConflict) || len(store.events) != 0 {
+		t.Fatalf("wrong run reconciled operations: %v", err)
+	}
+	options.Profile = profile.P2
+	if _, err := newRuntimeOwner(t.Context(), target, options); err == nil || store.admitCalls != 1 {
+		t.Fatalf("served profile admitted directly: %v", err)
+	}
+}
+
+func TestRuntimeTargetRejectsASecondOwner(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	second := pendingStore(t, "running")
+	if _, err := newRuntimeOwner(t.Context(), owner.target, Options{
+		Profile: profile.P1, Store: second, Lease: &ownerLease{}, Authority: startupAuthority{},
+	}); err == nil || second.admitCalls != 0 {
+		t.Fatalf("second runtime admitted a store: %v", err)
+	}
+}
+
+func TestRuntimeReopenBindsTheRequiredOperationGuarantees(t *testing.T) {
+	store := pendingStore(t, "running")
+	record := store.records[interruptedID]
+	clear(store.records)
+	target := &runtimeTarget{name: "stub"}
+	options := Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{},
+		RequiredOperationGuarantees: []string{"cessation-evidence"}}
+	initial, err := newRuntimeOwner(t.Context(), target, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if closeErr := initial.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if len(store.decisions) != 1 {
+		t.Fatal("the initial owner did not bind its guarantees")
+	}
+	store.records[interruptedID] = record
+	options.Lease, options.RequiredOperationGuarantees = &ownerLease{}, nil
+	if _, startupErr := newRuntimeOwner(t.Context(), target, options); !errors.Is(startupErr, provider.ErrConflict) || len(store.events) != 0 {
+		t.Fatalf("weaker reopen reached recovery: %v", startupErr)
+	}
+	options.Lease, options.RequiredOperationGuarantees = &ownerLease{}, []string{"cessation-evidence"}
+	reopened, err := newRuntimeOwner(t.Context(), target, options)
+	if err != nil || reopened == nil || len(store.events) != 1 {
+		t.Fatalf("matching reopen did not reconcile: %v", err)
+	}
+	if err := reopened.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTargetAcceptsPortableProvisioner(t *testing.T) {
+	manifest, err := stub.Manifest(stub.Options{WithOrchestrator: true, WithEvaluator: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	provisioner, err := stub.NewProvisioner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	orchestrator, err := stub.NewOrchestrator()
+	if err != nil {
+		t.Fatal(err)
+	}
+	evaluator, err := stub.NewEvaluator()
+	if err != nil {
+		t.Fatal(err)
+	}
+	components := Components{Provisioner: provisioner, Orchestrator: orchestrator, Evaluator: evaluator}
+	if _, err := NewTarget(manifest, components); err != nil {
+		t.Fatal(err)
+	}
+	observer := recoveryObserver(func(context.Context, runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
+		return runtimecontract.RecoveryObservationResult{}, nil
+	})
+	if _, err := NewTargetWithOptions(manifest, components, TargetOptions{RecoveryObserver: observer}); err == nil {
+		t.Fatal("an observer without declared support was admitted")
+	}
+	capabilities, _ := manifest.Capabilities.Value()
+	if err := capabilities.RecoveryObservation.UnmarshalJSON([]byte(`{"name":"observer","supported_operation_kinds":["provisioning"]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&manifest.Capabilities, capabilities); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewTarget(manifest, components); err == nil {
+		t.Fatal("target admitted a recovery declaration without an observer")
+	}
+	if _, err := NewTargetWithOptions(manifest, components, TargetOptions{RecoveryObserver: observer}); err != nil {
+		t.Fatal(err)
+	}
+}

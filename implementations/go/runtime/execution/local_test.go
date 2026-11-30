@@ -1,0 +1,139 @@
+package execution_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+)
+
+func TestAbandonedEffectKeepsItsSlot(t *testing.T) {
+	adapter, err := execution.NewLocal(1, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	started := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		_, callErr := adapter.Call(ctx, execution.Request{Lane: execution.Effect, Timeout: time.Second}, func(context.Context) (any, error) {
+			close(started)
+			<-release
+			return struct{}{}, nil
+		})
+		done <- callErr
+	}()
+	t.Cleanup(func() {
+		close(release)
+		if closeErr := adapter.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	waitSignal(t, started)
+	cancel()
+	if err = <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled call = %v", err)
+	}
+	if pending := adapter.PendingCalls(); pending != 1 {
+		t.Fatalf("physical calls = %d, want 1", pending)
+	}
+	if _, err = adapter.Call(t.Context(), execution.Request{Lane: execution.Effect, Timeout: time.Second}, succeeds); err == nil {
+		t.Fatal("another effect entered an occupied lane")
+	}
+	if value, err := adapter.Call(t.Context(), execution.Request{Lane: execution.Control, Timeout: time.Second}, succeeds); err != nil || value != "done" {
+		t.Fatalf("independent control call = %v, %v", value, err)
+	}
+}
+
+func TestDrainStopsEffectAdmissionAndTimers(t *testing.T) {
+	adapter, err := execution.NewLocal(1, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = adapter.ArmDeadline("operation", time.Minute, func() { t.Error("drained timer fired") }, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err = adapter.ArmDeadline("operation", time.Minute, func() {}, nil); err == nil {
+		t.Fatal("duplicate timer accepted")
+	}
+	if drained, drainErr := adapter.Drain(t.Context(), time.Second); drainErr != nil || !drained {
+		t.Fatalf("drain = %t, %v", drained, drainErr)
+	}
+	for _, lane := range []execution.Lane{execution.Effect, execution.Resolution} {
+		if _, err = adapter.Call(t.Context(), execution.Request{Lane: lane, Timeout: time.Second}, succeeds); err == nil {
+			t.Fatalf("%s admitted after drain", lane)
+		}
+	}
+	if _, err = adapter.Call(t.Context(), execution.Request{Lane: execution.Store, Timeout: time.Second}, succeeds); err != nil {
+		t.Fatal(err)
+	}
+	if err = adapter.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = adapter.Call(t.Context(), execution.Request{Lane: execution.Store, Timeout: time.Second}, succeeds); err == nil {
+		t.Fatal("store call admitted after close")
+	}
+}
+
+func TestCancelledCallbackCannotReturnSuccess(t *testing.T) {
+	adapter, err := execution.NewLocal(1, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := adapter.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	value, err := adapter.Call(ctx, execution.Request{Lane: execution.Effect, Timeout: time.Second}, func(context.Context) (any, error) {
+		cancel()
+		return "late result", nil
+	})
+	if value != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled callback returned %v, %v", value, err)
+	}
+}
+
+func TestLocalExecutionBounds(t *testing.T) {
+	for _, capacity := range []int{0, 65} {
+		if _, err := execution.NewLocal(1, capacity, 1); err == nil {
+			t.Fatalf("capacity %d accepted", capacity)
+		}
+	}
+	adapter, err := execution.NewLocal(1, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if closeErr := adapter.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	}()
+	for _, request := range []execution.Request{
+		{Lane: "future", Timeout: time.Second},
+		{Lane: execution.Control, Timeout: 0},
+		{Lane: execution.Control, Timeout: time.Microsecond},
+		{Lane: execution.Control, Timeout: (1 << 31) * time.Millisecond},
+	} {
+		if _, err = adapter.Call(t.Context(), request, succeeds); err == nil {
+			t.Fatalf("invalid call accepted: %+v", request)
+		}
+	}
+}
+
+func succeeds(context.Context) (any, error) { return "done", nil }
+
+func waitSignal(t *testing.T, signal <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-signal:
+	case <-time.After(time.Second):
+		t.Fatal("callback did not start")
+	}
+}

@@ -1,0 +1,134 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/processor"
+	"github.com/OpenRAE/rae/implementations/go/sdl"
+)
+
+type policyTestIdentity struct {
+	startupIdentity
+
+	participant, controller string
+}
+
+func (identity policyTestIdentity) AuthorizationScopes() []string {
+	return []string{"role:operator", "participant-control:" + identity.participant + ":" + identity.controller}
+}
+
+type controlCutFixture struct{}
+
+func (controlCutFixture) ResolveCut(_ context.Context, _ admission.Fragment, intent admission.Fragment, _ binding.RuntimeSnapshotV1) (LiveCut, error) {
+	cut := LiveCut{RequestRef: "episode-admission", ActiveAuthorityBasisRefs: []string{"entities.red-team", "entities.blue-team"},
+		AuthorizedScopeRefs: []string{"provision.node.web"}, EvidenceRefs: []string{"entities.red-team", "entities.blue-team"}}
+	if intent != nil {
+		cut.RequestRef, cut.EffectiveOrder = "switch-controller", 10
+	}
+	return cut, nil
+}
+
+//nolint:ireturn // The fixture supplies the compiler-owned sealed model.
+func readCompiledControlFixture(t *testing.T) processor.RuntimeModel {
+	t.Helper()
+	return compiledParticipantFixture(t, "compiled-participant-reference-7.json", "a_rev1_binding_joins_the_source_controller_and_compiles_to_a_typed_control_child")
+}
+
+//nolint:ireturn // The fixture supplies the compiler-owned sealed model.
+func compiledParticipantFixture(t *testing.T, file, name string) processor.RuntimeModel {
+	t.Helper()
+	raw, err := os.ReadFile("../../processor/testdata/" + file) // #nosec G304 -- Tests select fixed fixtures.
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Name   string          `json:"name"`
+		Source json.RawMessage `json:"source"`
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range cases {
+		if row.Name != name {
+			continue
+		}
+		scenario, err := sdl.Parse(row.Source, sdl.DefaultParseOptions())
+		if err != nil {
+			t.Fatal(err)
+		}
+		compiled, err := processor.Compile(scenario, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return compiled.Model()
+	}
+	t.Fatal("compiled control fixture unavailable")
+	return nil
+}
+
+func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
+	model := readCompiledControlFixture(t)
+	owner, store := emptyOwner(t)
+	configured, err := NewMixedControlBinding(model, controlCutFixture{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	installed, ok := configured.(*mixedControlInstallation)
+	if !ok {
+		t.Fatal("constructor returned an unexpected binding")
+	}
+	owner.mixed = installed
+	component, err := stub.NewParticipantRuntimeWithConfiguration(stub.Configuration{Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.target.components.Participant = component
+	const participant = "participant.behavior.red-agent"
+	const specification = "participant.behavior-specification.red-briefing"
+	const episode = "control-episode-1"
+	identity := policyTestIdentity{startupIdentity("operator"), participant, participant}
+	command, err := ParticipantCommand(ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{
+		ParticipantAddress: participant, EpisodeID: new(episode),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, transitionErr := owner.TransitionParticipant(t.Context(), identity, ParticipantTransition{ParticipantAddress: participant, Command: command}); transitionErr != nil {
+		t.Fatal(transitionErr)
+	}
+	policies, err := owner.archivedEpisodePolicies(t.Context(), participant)
+	if err != nil || policies[episode] == nil {
+		t.Fatalf("episode policy not retained: %v", err)
+	}
+	intent, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, map[string]any{
+		"kind": "handoff", "declaration_ref": specification + ".permitted-transition.take", "episode_id": episode,
+		"client_correlation_id": "switch-controller", "policy_revision": "1.0.0", "expected_state_revision": json.Number("0"),
+		"provenance_refs": []any{"provenance:test"}, "evidence_refs": []any{"entities.blue-team"},
+		"object_marking_refs": []any{"marking:test"}, "limitation_refs": []any{"limitation:test"}, "completion_evidence_ref": "entities.blue-team",
+		"application": map[string]any{"semantics": reusableControlSemantics, "policy_ref": specification + ".mixed-control-policy",
+			"prior_state_ref": specification + ".controller-state.autonomous", "expected_history_head": json.Number("0"), "effective_order": json.Number("10")},
+	}, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[id].Status().State.Value()
+	if state != "succeeded" || store.snapshot.Revision != 14 {
+		t.Fatalf("handoff produced %q at revision %d", state, store.snapshot.Revision)
+	}
+	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
+	if err != nil || !sameCarrier(retained, receipt) || store.snapshot.Revision != 14 {
+		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
+	}
+}
