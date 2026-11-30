@@ -48,6 +48,9 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   This includes the scripts that its Nox lanes launch and the Hatch build hook.
   The filters cover `contracts/fixtures/**` and `examples/**` whole, because the
   smoke helpers read fixtures from these trees.
+  The filters do not cover the package sources that the lane installs. Normal CI
+  runs the same installed smoke on Linux x86-64, and the workflow policy test
+  keeps runtime sources outside this component trigger.
   `test_issue_1238_development_container.py` checks this coverage.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with

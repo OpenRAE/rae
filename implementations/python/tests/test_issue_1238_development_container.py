@@ -1108,7 +1108,9 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     modules += _imported_modules("noxfile", REPO_ROOT / "noxfile.py", _IMPORT_ROOTS)
     required = [_BOOTSTRAP_QUALIFICATION, REPO_ROOT / "noxfile.py", REPO_ROOT / "tools" / "direct_launch.py", *files]
     required += _import_closure(tuple(modules), roots).values()
-    # An installed-distribution script imports the built packages; only its own file and test helpers run from source.
+    # An installed-distribution script imports the built packages. The trigger deliberately leaves package
+    # sources out: normal CI runs the same installed smoke on Linux x86-64, and the workflow policy test keeps
+    # runtime sources outside this component trigger. Only the script, its test helpers and the build run here.
     # It also runs sibling helper files by path.
     scripts = {script.stem for script in installed}
     for script in installed:
@@ -1123,7 +1125,6 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     project = REPO_ROOT / "implementations/python"
     hatch = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["hatch"]
     required += [project / path for path in _hatch_build_hooks(hatch)]
-    required += [REPO_ROOT / root / "any" / "fixture.json" for root in _SMOKE_DATA_ROOTS]
 
     uncovered = sorted(
         {
@@ -1136,3 +1137,4 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     assert files
     assert installed
     assert uncovered == []
+    assert {f"{root}/**" for root in _SMOKE_DATA_ROOTS} <= set(pull_request["paths"])
