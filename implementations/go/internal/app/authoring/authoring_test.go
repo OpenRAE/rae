@@ -102,7 +102,7 @@ func TestSectionValidationLimitsTheCombinedText(t *testing.T) {
 
 func TestResourceNamesSelectOnlyPackagedFiles(t *testing.T) {
 	s := service(t)
-	for _, name := range []string{"../../etc/passwd", "hospital/../satcom", "/etc/passwd", ""} {
+	for _, name := range []string{"../../etc/hosts", "hospital/../satcom", "/etc/hosts", ""} {
 		got, err := s.Example(name)
 		if err != nil {
 			t.Fatalf("Example(%q) error = %v", name, err)
