@@ -6,6 +6,7 @@ import ast
 import hashlib
 import json
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -990,3 +991,39 @@ def test_lint_keeps_the_container_setup_modules_on_base_image_syntax() -> None:
     assert pyproject["tool"]["ruff"]["per-file-target-version"] == {
         f"**/{relative}": target for relative in sorted(_setup_import_closure())
     }
+
+
+def _workflow_path_filter(pattern: str) -> re.Pattern[str]:
+    """Translate a GitHub Actions path filter: ``**`` crosses directories and ``*`` does not."""
+
+    parts = re.split(r"(\*\*|\*)", pattern)
+    translated = {"**": ".*", "*": "[^/]*"}
+    return re.compile("".join(translated.get(part, re.escape(part)) for part in parts))
+
+
+def _bootstrap_qualification_filters() -> list[re.Pattern[str]]:
+    workflow = (REPO_ROOT / ".github/workflows/bootstrap-qualification.yml").read_text(encoding="utf-8")
+    trigger = workflow.split("workflow_dispatch:", 1)[0]
+    return [_workflow_path_filter(pattern) for pattern in re.findall(r"^\s+- '([^']+)'$", trigger, re.MULTILINE)]
+
+
+def test_bootstrap_qualification_runs_when_a_module_that_its_inputs_import_changes() -> None:
+    filters = _bootstrap_qualification_filters()
+
+    def covered(path: Path) -> bool:
+        return any(pattern.fullmatch(path.relative_to(REPO_ROOT).as_posix()) for pattern in filters)
+
+    sources = [*(REPO_ROOT / "tools").rglob("*.py"), *(REPO_ROOT / "implementations" / "tooling").rglob("*.py")]
+    entries = [
+        ".".join(path.relative_to(REPO_ROOT).with_suffix("").parts).removesuffix(".__init__")
+        for path in sources
+        if "__pycache__" not in path.parts and covered(path)
+    ]
+    entries += _imported_modules("noxfile", REPO_ROOT / "noxfile.py", _IMPORT_ROOTS)
+    closure = list(_import_closure(tuple(entries), _IMPORT_ROOTS).values())
+    # A tool launched by path imports the launch owner before its closure.
+    closure.append(REPO_ROOT / "tools" / "direct_launch.py")
+
+    uncovered = sorted(path.relative_to(REPO_ROOT).as_posix() for path in closure if not covered(path))
+
+    assert uncovered == []
