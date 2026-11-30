@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
@@ -48,5 +49,110 @@ func TestRuntimeTrialPhaseRetentionIsAtomicAndIdempotent(t *testing.T) {
 	}
 	if _, _, err := owner.submitEffect(t.Context(), identity, effect); err != nil || calls != 1 || store.snapshot.Revision != 13 {
 		t.Fatalf("retry repeated the trial phase: %v", err)
+	}
+}
+
+func TestTrialRequestBindsTheExactCompiledEntry(t *testing.T) {
+	const fixtures = "../../../../contracts/fixtures/plans/"
+	var request TrialUnitRequest
+	var raw json.RawMessage
+	readMaterializationFixture(t, fixtures+"admitted-trial-plan-v1/valid/two-entry.json", &raw)
+	validator, err := contractOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := admission.SealTrialPlan(validator, raw, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decodeErr := json.Unmarshal(plan.JSON(), &request.Plan); decodeErr != nil {
+		t.Fatal(decodeErr)
+	}
+	readMaterializationFixture(t, fixtures+"provisioning-plan-v1/valid/minimal.json", &request.ProvisioningPlan)
+	readMaterializationFixture(t, fixtures+"orchestration-plan-v1/valid/minimal.json", &request.OrchestrationPlan)
+	readMaterializationFixture(t, fixtures+"evaluation-plan-v1/valid/minimal.json", &request.EvaluationPlan)
+	request.PlanEntryID, request.ExecutionAttemptID = "entry-a", "attempt-unique"
+	request.InstantiatedSDLDigest = digest.SHA256([]byte("instantiated trial"))
+	bindTrialFixtureScope(t, &request)
+
+	admitted, err := AdmitTrialUnitRequest(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run, runErr := admitted.RunID(); runErr != nil || run != "run-a" {
+		t.Fatalf("admitted run = %q, %v", run, runErr)
+	}
+	if configs, configErr := admitted.ParticipantConfigurations(); configErr != nil || len(configs) != 0 {
+		t.Fatalf("unexpected participant configurations: %d, %v", len(configs), configErr)
+	}
+	controls, err := admitted.ExecutionControls()
+	if err != nil {
+		t.Fatal(err)
+	}
+	controlDocument, _ := controls.Document().(map[string]any)
+	if controlDocument["cleanup_plan_ref"] != "cleanup-a" {
+		t.Fatal("execution controls changed the selected cleanup plan")
+	}
+	cleanup, err := admitted.CleanupPlan()
+	plans, _ := request.Plan.CleanupPlans.Value()
+	if err != nil || !sameCarrier(cleanup, plans["cleanup-a"]) {
+		t.Fatalf("cleanup did not come from the selected entry: %v", err)
+	}
+	checkTrialsRejectForeignIntent(t, request)
+}
+
+func bindTrialFixtureScope(t *testing.T, request *TrialUnitRequest) {
+	t.Helper()
+	for _, edit := range []struct {
+		value string
+		apply func([]byte) error
+	}{
+		{`"execution"`, request.ProvisioningPlan.Purpose.UnmarshalJSON},
+		{`"execution"`, request.OrchestrationPlan.Purpose.UnmarshalJSON},
+		{`"execution"`, request.EvaluationPlan.Purpose.UnmarshalJSON},
+		{`"run-a"`, request.ProvisioningPlan.RunId.UnmarshalJSON},
+		{`"run-a"`, request.EvaluationPlan.RunId.UnmarshalJSON},
+		{`"entry-a"`, request.ProvisioningPlan.InstantiationId.UnmarshalJSON},
+		{`"entry-a"`, request.EvaluationPlan.InstantiationId.UnmarshalJSON},
+	} {
+		if err := edit.apply([]byte(edit.value)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func checkTrialsRejectForeignIntent(t *testing.T, request TrialUnitRequest) {
+	t.Helper()
+	for _, test := range []struct {
+		name   string
+		change func(*TrialUnitRequest) error
+	}{
+		{"attempt aliases run", func(input *TrialUnitRequest) error {
+			input.ExecutionAttemptID = "run-a"
+			return nil
+		}},
+		{"different entry", func(input *TrialUnitRequest) error {
+			input.PlanEntryID = "entry-b"
+			return nil
+		}},
+		{"foreign provisioning run", func(input *TrialUnitRequest) error {
+			return input.ProvisioningPlan.RunId.UnmarshalJSON([]byte(`"run-b"`))
+		}},
+		{"inspected orchestration", func(input *TrialUnitRequest) error {
+			return input.OrchestrationPlan.Purpose.UnmarshalJSON([]byte(`"inspection"`))
+		}},
+		{"foreign evaluation entry", func(input *TrialUnitRequest) error {
+			return input.EvaluationPlan.InstantiationId.UnmarshalJSON([]byte(`"entry-b"`))
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			candidate := request
+			if err := test.change(&candidate); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := AdmitTrialUnitRequest(candidate); err == nil {
+				t.Fatal("foreign trial intent passed admission")
+			}
+		})
 	}
 }

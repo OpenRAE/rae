@@ -9,6 +9,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/processor"
 )
 
 type testTimeRuntime struct {
@@ -130,6 +131,76 @@ func TestRuntimeTimeReadbackCannotRewriteTheAcceptedCut(t *testing.T) {
 				t.Fatalf("honest clock data did not survive unrelated input mutation: %v", checkErr)
 			}
 		}
+	}
+}
+
+type initializingTimeFixture struct {
+	backend.TimeRuntime
+
+	t             *testing.T
+	declaration   binding.TimeModelV1
+	foreignChange bool
+	calls         int
+}
+
+func (runtime *initializingTimeFixture) Initialize(_ context.Context, model binding.TimeModelV1, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	runtime.calls++
+	if !sameWire(model, runtime.declaration) {
+		runtime.t.Fatal("backend received a different time declaration")
+	}
+	installReferenceTimeState(runtime.t, &snapshot)
+	if runtime.foreignChange {
+		entries, _ := snapshot.Entries.Value()
+		entries["provision.node.foreign"] = json.RawMessage(`{"forged":true}`)
+	}
+	return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+}
+
+func TestRuntimeSharedTimeInitializationKeepsTheAdmittedCut(t *testing.T) {
+	const reference = "../../../../contracts/fixtures/time/time-model-v1/valid/reference.json"
+	var declaration binding.TimeModelV1
+	readMaterializationFixture(t, reference, &declaration)
+	model := processor.CompiledTimeModel{Clocks: []processor.Clock{{Address: "time.clock.logical", TimeDomainAddress: "time.domain.logical",
+		AuthorityKind: "runtime", AuthorityRef: "runtime.clock"}}}
+
+	for _, test := range []struct {
+		name          string
+		foreignChange bool
+		falseReadback bool
+	}{
+		{name: "exact readback"},
+		{name: "unowned entry", foreignChange: true},
+		{name: "rewritten clock", falseReadback: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			fixture := &initializingTimeFixture{TimeRuntime: mutatingTimeReadback{forgeTime: test.falseReadback},
+				t: t, declaration: declaration, foreignChange: test.foreignChange}
+			checkTimeInitialization(t, fixture, model, test.foreignChange || test.falseReadback)
+		})
+	}
+}
+
+func checkTimeInitialization(t *testing.T, fixture *initializingTimeFixture, model processor.CompiledTimeModel, invalid bool) {
+	t.Helper()
+	owner, store := emptyOwner(t)
+	owner.target.components.Time = fixture
+	apply := owner.initializeSharedTime(fixture.declaration, model)
+	out, err := apply(t.Context(), store.snapshot.Snapshot)
+	if fixture.calls != 1 || declared(store.snapshot.Snapshot.TimeModelState) {
+		t.Fatal("initialization changed the predecessor or repeated the backend call")
+	}
+	if invalid {
+		if err == nil {
+			t.Fatal("invalid time initialization was admitted")
+		}
+		return
+	}
+	if err != nil || !out.Success {
+		t.Fatalf("initialization was refused: %v", err)
+	}
+	reused, err := apply(t.Context(), out.Snapshot)
+	if err != nil || !reused.Success || !sameWire(out.Snapshot, reused.Snapshot) || fixture.calls != 1 {
+		t.Fatalf("initialized time state was not reused: %v", err)
 	}
 }
 

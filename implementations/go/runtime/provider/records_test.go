@@ -234,6 +234,38 @@ func TestRecordSequenceBindsDeliveryCoordinates(t *testing.T) {
 	}
 }
 
+func TestRuntimeStoreDigestBindsLedgerCoordinates(t *testing.T) {
+	for _, test := range []struct {
+		kind   string
+		coords []any
+		wire   string
+	}{
+		{"in-memory-ledger", []any{uint64(2)}, `["in-memory-ledger",[2]]`},
+		{"local-ledger", []any{"fixture:local"}, `["local-ledger",["fixture:local"]]`},
+		{"postgresql-ledger", []any{"ledger.example", int64(5432), "runtime", "runs"},
+			`["postgresql-ledger",["ledger.example",5432,"runtime","runs"]]`},
+		{"postgresql-ledger", []any{"ledger.example", json.Number("5432"), "runtime", "runs", "isolated"},
+			`["postgresql-ledger",["ledger.example",5432,"runtime","runs","isolated"]]`},
+	} {
+		got, err := provider.RuntimeStoreDigest(provider.LedgerIdentity{Kind: test.kind, Coordinates: test.coords})
+		if err != nil || got != digest.SHA256([]byte(test.wire)) {
+			t.Errorf("unexpected %s identity: %v", test.kind, err)
+		}
+	}
+	for _, identity := range []provider.LedgerIdentity{
+		{Kind: "in-memory-ledger", Coordinates: []any{-1}},
+		{Kind: "in-memory-ledger", Coordinates: []any{json.Number("1.5")}},
+		{Kind: "in-memory-ledger", Coordinates: []any{"2"}},
+		{Kind: "local-ledger", Coordinates: []any{""}},
+		{Kind: "postgresql-ledger", Coordinates: []any{"ledger.example", 5432, "runtime", "runs", ""}},
+		{Kind: "unrecognized", Coordinates: []any{0}},
+	} {
+		if _, err := provider.RuntimeStoreDigest(identity); err == nil {
+			t.Errorf("invalid %s coordinates were accepted", identity.Kind)
+		}
+	}
+}
+
 func TestRecordRunPhaseSeparatesStartFromTheImmutableTerminalCut(t *testing.T) {
 	const base = `{"schema_version":"runtime-run-phase/v1","run_scope":"run:default","execution_id":"one","phase":0,`
 	start, err := provider.DecodeRuntimeDecision([]byte(base + `"state":"started"}`))
