@@ -7,9 +7,13 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
+	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
+	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 )
 
 type testTimeRuntime struct {
@@ -149,11 +153,34 @@ func (runtime *initializingTimeFixture) Initialize(_ context.Context, model bind
 		runtime.t.Fatal("backend received a different time declaration")
 	}
 	installReferenceTimeState(runtime.t, &snapshot)
+	if err := bindReferenceTimeDigest(&snapshot, model); err != nil {
+		return runtimecontract.ApplyResult{}, err
+	}
 	if runtime.foreignChange {
 		entries, _ := snapshot.Entries.Value()
 		entries["provision.node.foreign"] = json.RawMessage(`{"forged":true}`)
 	}
 	return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+}
+
+func bindReferenceTimeDigest(snapshot *binding.RuntimeSnapshotV1, model binding.TimeModelV1) error {
+	body, err := json.Marshal(model)
+	if err != nil {
+		return err
+	}
+	canonical, err := canonjson.Sorted(body, true)
+	if err != nil {
+		return err
+	}
+	var state binding.TimeRuntimeStateV1
+	stateBody, _ := snapshot.TimeModelState.Value()
+	if err := json.Unmarshal(stateBody, &state); err != nil {
+		return err
+	}
+	if err := setField(&state.DeclarationDigest, digest.SHA256(canonical)); err != nil {
+		return err
+	}
+	return setField(&snapshot.TimeModelState, state)
 }
 
 func TestRuntimeSharedTimeInitializationKeepsTheAdmittedCut(t *testing.T) {
@@ -201,6 +228,57 @@ func checkTimeInitialization(t *testing.T, fixture *initializingTimeFixture, mod
 	reused, err := apply(t.Context(), out.Snapshot)
 	if err != nil || !reused.Success || !sameWire(out.Snapshot, reused.Snapshot) || fixture.calls != 1 {
 		t.Fatalf("initialized time state was not reused: %v", err)
+	}
+}
+
+func TestRuntimeRunPublishesSharedTimeBeforeLaterPhases(t *testing.T) {
+	const source = `name: timed
+nodes:
+  server: {type: compute}
+time_domains:
+  logical:
+    kind: logical
+    tick_period_seconds: {numerator: 1, denominator: 1}
+    epoch: unanchored
+    visibility: runtime_only
+    description: logical ticks
+clocks:
+  logical:
+    time_domain_ref: logical
+    authority_kind: runtime
+    authority_ref: runtime.clock
+    monotonicity: non_decreasing
+    description: logical clock
+`
+	component := &initializingTimeFixture{TimeRuntime: testTimeRuntime{}, t: t}
+	owner, store, plan := plannerRuntimeConfigured(t, source, func(manifest *binding.BackendManifestV2, components *Components, _ *planning.Options) {
+		updated, err := stub.Manifest(stub.Options{WithOrchestrator: true, WithEvaluator: true, WithTime: true, WithRealizationEnvelope: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		*manifest, components.Time = updated, component
+	})
+	declaration, err := compiledTimeDeclaration(plan.Model())
+	if err != nil || declaration == nil {
+		t.Fatalf("expected the compiled time declaration: %v", err)
+	}
+	component.declaration = *declaration
+	actor := startupIdentity("operator")
+	run, err := owner.Run(t.Context(), actor, owner.scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= 3; i++ {
+		progress, advanceErr := run.AdvancePlan(t.Context(), actor, plan, "time-initialization")
+		if advanceErr != nil || progress.State != stateProgress || progress.Phase != i {
+			t.Fatalf("phase %d failed: %+v, %v", i, progress, advanceErr)
+		}
+		if declared(store.snapshot.Snapshot.TimeModelState) != (i >= 2) {
+			t.Fatalf("phase %d published the clock at the wrong cut", i)
+		}
+	}
+	if component.calls != 1 || store.snapshot.Revision != 14 {
+		t.Fatalf("shared time was not initialized exactly once: %d calls at revision %d", component.calls, store.snapshot.Revision)
 	}
 }
 

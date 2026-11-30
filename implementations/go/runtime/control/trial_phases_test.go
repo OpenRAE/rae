@@ -53,28 +53,7 @@ func TestRuntimeTrialPhaseRetentionIsAtomicAndIdempotent(t *testing.T) {
 }
 
 func TestTrialRequestBindsTheExactCompiledEntry(t *testing.T) {
-	const fixtures = "../../../../contracts/fixtures/plans/"
-	var request TrialUnitRequest
-	var raw json.RawMessage
-	readMaterializationFixture(t, fixtures+"admitted-trial-plan-v1/valid/two-entry.json", &raw)
-	validator, err := contractOwner()
-	if err != nil {
-		t.Fatal(err)
-	}
-	plan, err := admission.SealTrialPlan(validator, raw, snapshotLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if decodeErr := json.Unmarshal(plan.JSON(), &request.Plan); decodeErr != nil {
-		t.Fatal(decodeErr)
-	}
-	readMaterializationFixture(t, fixtures+"provisioning-plan-v1/valid/minimal.json", &request.ProvisioningPlan)
-	readMaterializationFixture(t, fixtures+"orchestration-plan-v1/valid/minimal.json", &request.OrchestrationPlan)
-	readMaterializationFixture(t, fixtures+"evaluation-plan-v1/valid/minimal.json", &request.EvaluationPlan)
-	request.PlanEntryID, request.ExecutionAttemptID = "entry-a", "attempt-unique"
-	request.InstantiatedSDLDigest = digest.SHA256([]byte("instantiated trial"))
-	bindTrialFixtureScope(t, &request)
-
+	request := trialRequestFixture(t)
 	admitted, err := AdmitTrialUnitRequest(request)
 	if err != nil {
 		t.Fatal(err)
@@ -99,6 +78,32 @@ func TestTrialRequestBindsTheExactCompiledEntry(t *testing.T) {
 		t.Fatalf("cleanup did not come from the selected entry: %v", err)
 	}
 	checkTrialsRejectForeignIntent(t, request)
+}
+
+func trialRequestFixture(t *testing.T) TrialUnitRequest {
+	t.Helper()
+	const fixtures = "../../../../contracts/fixtures/plans/"
+	var request TrialUnitRequest
+	var raw json.RawMessage
+	readMaterializationFixture(t, fixtures+"admitted-trial-plan-v1/valid/two-entry.json", &raw)
+	validator, err := contractOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := admission.SealTrialPlan(validator, raw, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decodeErr := json.Unmarshal(plan.JSON(), &request.Plan); decodeErr != nil {
+		t.Fatal(decodeErr)
+	}
+	readMaterializationFixture(t, fixtures+"provisioning-plan-v1/valid/minimal.json", &request.ProvisioningPlan)
+	readMaterializationFixture(t, fixtures+"orchestration-plan-v1/valid/minimal.json", &request.OrchestrationPlan)
+	readMaterializationFixture(t, fixtures+"evaluation-plan-v1/valid/minimal.json", &request.EvaluationPlan)
+	request.PlanEntryID, request.ExecutionAttemptID = "entry-a", "attempt-unique"
+	request.InstantiatedSDLDigest = digest.SHA256([]byte("instantiated trial"))
+	bindTrialFixtureScope(t, &request)
+	return request
 }
 
 func bindTrialFixtureScope(t *testing.T, request *TrialUnitRequest) {
