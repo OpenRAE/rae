@@ -11,6 +11,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 from raes_contracts.errors import InvalidInputError
 from tools.check_tooling_artifact_policy import (
     ARTIFACT_LOCK_PATH,
@@ -1001,29 +1002,121 @@ def _workflow_path_filter(pattern: str) -> re.Pattern[str]:
     return re.compile("".join(translated.get(part, re.escape(part)) for part in parts))
 
 
-def _bootstrap_qualification_filters() -> list[re.Pattern[str]]:
-    workflow = (REPO_ROOT / ".github/workflows/bootstrap-qualification.yml").read_text(encoding="utf-8")
-    trigger = workflow.split("workflow_dispatch:", 1)[0]
-    return [_workflow_path_filter(pattern) for pattern in re.findall(r"^\s+- '([^']+)'$", trigger, re.MULTILINE)]
+_BOOTSTRAP_QUALIFICATION = REPO_ROOT / ".github/workflows/bootstrap-qualification.yml"
+_TEST_DIR = "implementations/python/tests"
+_TESTS_ROOT = REPO_ROOT / _TEST_DIR
+# Scripts that the python-compatibility lane runs against the installed distribution.
+# The lane test checks this list against the lane source.
+_INSTALLED_DISTRIBUTION_SCRIPTS = ("assigned_trial_inputs.py", "installed_assigned_trial_consumer.py")
 
 
-def test_bootstrap_qualification_runs_when_a_module_that_its_inputs_import_changes() -> None:
-    filters = _bootstrap_qualification_filters()
+def _qualification_job() -> tuple[dict[str, object], list[str]]:
+    workflow = yaml.safe_load(_BOOTSTRAP_QUALIFICATION.read_text(encoding="utf-8"))
+    triggers = workflow.get("on", workflow.get(True))
+    commands = [step["run"] for step in workflow["jobs"]["generic-tool-platforms"]["steps"] if "run" in step]
+    return triggers["pull_request"], commands
 
-    def covered(path: Path) -> bool:
-        return any(pattern.fullmatch(path.relative_to(REPO_ROOT).as_posix()) for pattern in filters)
 
-    sources = [*(REPO_ROOT / "tools").rglob("*.py"), *(REPO_ROOT / "implementations" / "tooling").rglob("*.py")]
-    entries = [
-        ".".join(path.relative_to(REPO_ROOT).with_suffix("").parts).removesuffix(".__init__")
-        for path in sources
-        if "__pycache__" not in path.parts and covered(path)
-    ]
-    entries += _imported_modules("noxfile", REPO_ROOT / "noxfile.py", _IMPORT_ROOTS)
-    closure = list(_import_closure(tuple(entries), _IMPORT_ROOTS).values())
-    # A tool launched by path imports the launch owner before its closure.
-    closure.append(REPO_ROOT / "tools" / "direct_launch.py")
+def _selected_test_imports(path: Path, keyword: str, roots: dict[str, Path]) -> list[str]:
+    """Return the imports that a ``-k keyword`` run of one test module executes.
 
-    uncovered = sorted(path.relative_to(REPO_ROOT).as_posix() for path in closure if not covered(path))
+    The run imports the module body and calls the selected tests, their fixtures
+    and the module functions that they name.
+    """
 
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+    pending = [name for name in functions if name.startswith("test_") and keyword in name]
+    reached: set[str] = set()
+    while pending:
+        name = pending.pop()
+        if name in reached:
+            continue
+        reached.add(name)
+        node = functions[name]
+        pending += [argument.arg for argument in node.args.args if argument.arg in functions]
+        pending += [item.id for item in ast.walk(node) if isinstance(item, ast.Name) and item.id in functions]
+    statements = [node for node in tree.body if not isinstance(node, ast.FunctionDef)]
+    statements += [functions[name] for name in sorted(reached)]
+    found: list[str] = []
+    for item in (child for statement in statements for child in ast.walk(statement)):
+        if isinstance(item, ast.ImportFrom) and item.module and item.module.split(".")[0] in roots:
+            found += [item.module, *(f"{item.module}.{alias.name}" for alias in item.names)]
+        elif isinstance(item, ast.Import):
+            found += [alias.name for alias in item.names if alias.name.split(".")[0] in roots]
+    return found
+
+
+def _qualification_entry_points(
+    commands: list[str], roots: dict[str, Path]
+) -> tuple[list[str], list[Path], list[Path]]:
+    """Return the modules, entry files and installed-distribution scripts that the job runs."""
+
+    from tools.nox_support.config import INSTALLATION_QUALIFICATION_HARNESSES
+
+    # Join shell line continuations, then compare commands with single spaces.
+    text = " ".join(" ".join(commands).replace("\\\n", " ").split())
+    modules = re.findall(r"python -m (tools\.[\w.]+)", text)
+    paths = re.findall(r"python ((?:tools|implementations)/[\w/]+\.py)", text)
+    files: list[Path] = []
+    for selection in re.findall(r"pytest -q ((?:implementations/python/tests/\w+\.py )+)-m integration -k (\w+)", text):
+        tests, keyword = selection
+        for test in tests.split():
+            files.append(REPO_ROOT / test)
+            modules += _selected_test_imports(REPO_ROOT / test, keyword, roots)
+    installed: list[Path] = []
+    for session in re.findall(r"nox -f noxfile\.py -s ([\w-]+)", text):
+        if session == "python-compatibility":
+            installed += [_TESTS_ROOT / name for name in _INSTALLED_DISTRIBUTION_SCRIPTS]
+        else:
+            paths.append(INSTALLATION_QUALIFICATION_HARNESSES[session][0])
+    for path in map(Path, paths):
+        # A test helper imports from the tests directory as a top-level module.
+        relative = path.relative_to(_TEST_DIR) if path.parent == Path(_TEST_DIR) else path
+        modules.append(".".join(relative.with_suffix("").parts))
+    return modules, files, installed
+
+
+def test_the_installed_distribution_script_list_matches_the_compatibility_lane() -> None:
+    lane = ast.parse((REPO_ROOT / "tools/nox_support/compatibility_lanes.py").read_text(encoding="utf-8"))
+    scripts = {
+        node.value
+        for node in ast.walk(lane)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".py")
+    }
+
+    assert scripts == set(_INSTALLED_DISTRIBUTION_SCRIPTS)
+
+
+def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_changes() -> None:
+    pull_request, commands = _qualification_job()
+    filters = [_workflow_path_filter(pattern) for pattern in pull_request["paths"]]
+    helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
+    roots = {**_IMPORT_ROOTS, **helpers}
+    modules, files, installed = _qualification_entry_points(commands, roots)
+    modules += _imported_modules("noxfile", REPO_ROOT / "noxfile.py", _IMPORT_ROOTS)
+    required = [_BOOTSTRAP_QUALIFICATION, REPO_ROOT / "noxfile.py", REPO_ROOT / "tools" / "direct_launch.py", *files]
+    required += _import_closure(tuple(modules), roots).values()
+    # An installed-distribution script imports the built packages; only its own file and test helpers run from source.
+    # It also runs sibling helper files by path.
+    scripts = {script.stem for script in installed}
+    for script in installed:
+        tree = ast.parse(script.read_text(encoding="utf-8"))
+        scripts |= {
+            node.value.removesuffix(".py")
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".py")
+        }
+    required += _import_closure(tuple(sorted(scripts)), helpers).values()
+
+    uncovered = sorted(
+        {
+            path.relative_to(REPO_ROOT).as_posix()
+            for path in required
+            if not any(pattern.fullmatch(path.relative_to(REPO_ROOT).as_posix()) for pattern in filters)
+        }
+    )
+
+    assert files
+    assert installed
     assert uncovered == []

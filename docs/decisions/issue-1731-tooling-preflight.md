@@ -43,8 +43,9 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   `tooling_artifact_policy_devcontainer.py`. Keep import roots out of the child
   validator's environment. The policy import graph's root selection serves a
   separate purpose and verifies module origins for the graph under review.
-- The bootstrap qualification workflow's path filters cover each repository
-  module that a covered input imports, and `tools/direct_launch.py`.
+- The bootstrap qualification workflow's path filters cover each file that its
+  pull-request job runs, and each repository file that those files import.
+  This includes the scripts that its Nox lanes launch.
   `test_issue_1238_development_container.py` checks this coverage.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with
