@@ -16,6 +16,7 @@ from raes_contracts._base import ContractModel, NonEmptyString, PrefixedDigestSt
 from raes_contracts.behavioral_claims import BehavioralTaxonomyRevision
 from raes_contracts.identifiers import is_portable_identifier
 
+from ._participant_crossing_multi_profile import INPUTS as MULTI_INPUT_CLASSES
 from ._participant_crossing_multi_profile import (
     MultiParticipantCrossingParametersModel,
     multi_crossing_profile_schema_join,
@@ -538,6 +539,7 @@ __all__ = [
     "FiniteOpacityCarrierModel",
     "HIDDEN",
     "INPUT_CLASSES",
+    "MULTI_INPUT_CLASSES",
     "MultiParticipantCrossingParametersModel",
     "OpacityFiniteBoundsModel",
     "ParticipantCrossingParametersModel",

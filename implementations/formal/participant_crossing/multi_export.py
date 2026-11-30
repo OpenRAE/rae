@@ -61,9 +61,7 @@ SOURCE_PATHS = tuple(
     )
 )
 _EXECUTING_SOURCE_DIGESTS = executing_source_digests(SOURCE_PATHS)
-_MODEL_IMPORTS = frozenset(
-    {"collections", "dataclasses", "raes_contracts._participant_crossing_multi_profile", "graph"}
-)
+_MODEL_IMPORTS = frozenset({"collections", "dataclasses", "raes_contracts.behavioral_relation_profiles", "graph"})
 
 
 def _domains(graph, name, parameters) -> None:

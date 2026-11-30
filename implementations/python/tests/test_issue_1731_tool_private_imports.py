@@ -39,8 +39,6 @@ PACKAGE_INTERNALS = {
         f"{FORMAL_PACKAGE}.runtime_mapping_integrity",
         "raes_runtime.control_plane_store_records._record_payload",
     ): "#1725",
-    (f"{FORMAL_PACKAGE}.multi_abstract", "raes_contracts._participant_crossing_multi_profile.INPUTS"): "#1713",
-    (f"{FORMAL_PACKAGE}.multi_concrete", "raes_contracts._participant_crossing_multi_profile.INPUTS"): "#1713",
 }
 
 
