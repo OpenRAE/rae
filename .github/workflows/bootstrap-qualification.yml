@@ -6,6 +6,9 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/bootstrap-qualification.yml'
+      - '.ground-control.yaml'
+      - 'README.md'
+      - 'THIRD_PARTY_NOTICES.md'
       - 'implementations/tooling/**'
       - 'implementations/python/pyproject.toml'
       - 'implementations/python/uv.lock'

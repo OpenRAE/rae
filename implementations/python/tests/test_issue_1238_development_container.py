@@ -1058,6 +1058,17 @@ def _selected_test_imports(path: Path, keyword: str, roots: dict[str, Path]) -> 
     return found
 
 
+def _lane_child_modules(lane: Path) -> list[str]:
+    """Return the ``tools`` modules that a lane module launches as child processes with ``-m``."""
+
+    names = {
+        node.value
+        for node in ast.walk(ast.parse(lane.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and re.fullmatch(r"tools(\.\w+)+", node.value)
+    }
+    return sorted(names)
+
+
 def _qualification_entry_points(
     commands: list[str], roots: dict[str, Path]
 ) -> tuple[list[str], list[Path], list[Path]]:
@@ -1079,6 +1090,7 @@ def _qualification_entry_points(
     for session in re.findall(r"nox -f noxfile\.py -s ([\w-]+)", text):
         if session == "python-compatibility":
             installed += [_TESTS_ROOT / name for name in _INSTALLED_DISTRIBUTION_SCRIPTS]
+            modules += _lane_child_modules(REPO_ROOT / "tools/nox_support/compatibility_lanes.py")
         else:
             paths.append(INSTALLATION_QUALIFICATION_HARNESSES[session][0])
     for path in map(Path, paths):
@@ -1120,11 +1132,23 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
             for node in ast.walk(tree)
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".py")
         }
-    required += _import_closure(tuple(sorted(scripts)), helpers).values()
+    smoke = list(_import_closure(tuple(sorted(scripts)), helpers).values())
+    required += smoke
+    # A smoke helper locates the checkout by a marker file at the repository root.
+    required += [
+        REPO_ROOT / node.value
+        for path in smoke
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and "/" not in node.value
+        if node.value and (REPO_ROOT / node.value).is_file()
+    ]
     # The compatibility lane builds the distribution, so the build hooks run from source.
     project = REPO_ROOT / "implementations/python"
     hatch = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["hatch"]
     required += [project / path for path in _hatch_build_hooks(hatch)]
+    # The source distribution force-includes these checkout files; the packaged corpus tree follows the package boundary.
+    included = hatch["build"]["targets"]["sdist"]["force-include"]
+    required += [path for path in ((project / source).resolve() for source in included) if path.is_file()]
 
     uncovered = sorted(
         {

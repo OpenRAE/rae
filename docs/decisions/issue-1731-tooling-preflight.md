@@ -45,7 +45,9 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   separate purpose and verifies module origins for the graph under review.
 - The bootstrap qualification workflow's path filters cover each file that its
   pull-request job runs, and each repository file that those files import.
-  This includes the scripts that its Nox lanes launch and the Hatch build hook.
+  This includes the scripts and modules that its Nox lanes launch, the Hatch
+  build hook, the root files that the source distribution includes, and the
+  root marker that the smoke helpers use.
   The filters cover `contracts/fixtures/**` and `examples/**` whole, because the
   smoke helpers read fixtures from these trees.
   The filters do not cover the package sources that the lane installs. Normal CI
