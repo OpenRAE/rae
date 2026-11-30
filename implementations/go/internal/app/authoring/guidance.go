@@ -221,12 +221,19 @@ func concernRecord(concern, delivery map[string]any) map[string]any {
 			record[name] = empty()
 		}
 	}
-	for _, raw := range listValues(record["evidence"]) {
-		if evidence, ok := raw.(map[string]any); ok {
-			if _, present := evidence["contract_id"]; !present {
-				evidence["contract_id"] = nil
+	// The catalog is shared by concurrent requests, so each record owns copies.
+	evidence := slices.Clone(listValues(record["evidence"]))
+	for i, raw := range evidence {
+		if entry, ok := raw.(map[string]any); ok {
+			entry = maps.Clone(entry)
+			if _, present := entry["contract_id"]; !present {
+				entry["contract_id"] = nil
 			}
+			evidence[i] = entry
 		}
+	}
+	if evidence != nil {
+		record["evidence"] = evidence
 	}
 	return record
 }
