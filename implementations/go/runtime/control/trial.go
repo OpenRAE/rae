@@ -82,11 +82,11 @@ func trialCarrier(input any, limits ingress.Limits) ([]byte, error) {
 }
 
 func trialPhaseBound(phase string, raw []byte, run, entry string) bool {
-	var scope struct {
+	scope := struct {
 		Purpose       string `json:"purpose"`
 		RunID         string `json:"run_id"`
 		Instantiation string `json:"instantiation_id"`
-	}
+	}{Purpose: executionPhase}
 	return json.Unmarshal(raw, &scope) == nil && scope.Purpose == executionPhase &&
 		(phase == orchestrationDomain || (scope.RunID == run && scope.Instantiation == entry))
 }

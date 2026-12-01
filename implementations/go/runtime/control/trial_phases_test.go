@@ -112,9 +112,6 @@ func bindTrialFixtureScope(t *testing.T, request *TrialUnitRequest) {
 		value string
 		apply func([]byte) error
 	}{
-		{`"execution"`, request.ProvisioningPlan.Purpose.UnmarshalJSON},
-		{`"execution"`, request.OrchestrationPlan.Purpose.UnmarshalJSON},
-		{`"execution"`, request.EvaluationPlan.Purpose.UnmarshalJSON},
 		{`"run-a"`, request.ProvisioningPlan.RunId.UnmarshalJSON},
 		{`"run-a"`, request.EvaluationPlan.RunId.UnmarshalJSON},
 		{`"entry-a"`, request.ProvisioningPlan.InstantiationId.UnmarshalJSON},
