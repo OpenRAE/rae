@@ -1281,6 +1281,9 @@ def _qualification_required_paths() -> tuple[set[str], _JobInputs]:
     project = REPO_ROOT / "implementations/python"
     hatch = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["hatch"]
     required += [project / "pyproject.toml", *(project / path for path in _hatch_build_hooks(hatch))]
+    # Hatchling selects source distribution files with the ignore files of the project and its ancestors.
+    required += [folder / ".gitignore" for folder in (project, *project.parents) if folder.is_relative_to(REPO_ROOT)]
+    required = [path for path in required if path.name != ".gitignore" or path.is_file()]
     # The source distribution force-includes these checkout files; the packaged corpus tree follows the package boundary.
     included = hatch["build"]["targets"]["sdist"]["force-include"]
     required += [path for path in ((project / source).resolve() for source in included) if path.is_file()]
@@ -1302,6 +1305,7 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
         "implementations/tooling/python/uv.lock",
         "implementations/tooling/python/build-constraints.txt",
         "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json",
+        ".gitignore",
     } <= required
     assert uncovered == []
 
@@ -1455,3 +1459,9 @@ def test_the_curl_step_names_every_real_curl_integration_test() -> None:
     assert named == expected
     assert unmarked == set()
     assert words[words.index("-m", words.index("pytest")) + 1] == "integration"
+
+
+@pytest.mark.parametrize("pattern", ["!tools/policy/[a-z]*.py", "tools/?.py", "tools/{a,b}.py", "tools/a+.py"])
+def test_the_path_matcher_refuses_filter_syntax_it_does_not_implement(pattern: str) -> None:
+    with pytest.raises(ValueError, match="unsupported path filter syntax"):
+        paths_match("tools/policy/checker_cli.py", ["tools/**", pattern])

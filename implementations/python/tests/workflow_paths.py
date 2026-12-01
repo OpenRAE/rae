@@ -8,8 +8,14 @@ __all__ = ["path_filter", "paths_match"]
 
 
 def path_filter(pattern: str) -> re.Pattern[str]:
-    """Translate one path filter: ``**`` crosses directories and ``*`` does not."""
+    """Translate one path filter: ``**`` crosses directories and ``*`` does not.
 
+    GitHub Actions also gives ``?``, ``+``, ``[]`` and ``{}`` a meaning. This
+    matcher does not implement them, so it refuses a filter that uses them.
+    """
+
+    if any(character in pattern for character in "?+[]{}"):
+        raise ValueError(f"unsupported path filter syntax: {pattern}")
     parts = re.split(r"(\*\*|\*)", pattern)
     translated = {"**": ".*", "*": "[^/]*"}
     return re.compile("".join(translated.get(part, re.escape(part)) for part in parts))
