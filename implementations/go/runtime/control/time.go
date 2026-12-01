@@ -237,7 +237,7 @@ func hasTimeEvent(before, after json.RawMessage, request TimeRequest) bool {
 	case ResumeTime:
 		return old.State == statePaused && updated.State == stateRunning
 	case ResetTime:
-		return true
+		return updated.State == stateRunning && (updated.Coordinate == old.Coordinate || updated.Coordinate == (timeCoordinate{}))
 	default:
 		return false
 	}

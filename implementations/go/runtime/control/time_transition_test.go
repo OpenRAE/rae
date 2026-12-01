@@ -142,3 +142,90 @@ func verifyClockSegments(t *testing.T, owner *runtimeOwner, store *startupStore)
 		t.Fatalf("time history lost the reset and replay segments: %+v", clock)
 	}
 }
+
+func TestRuntimeRejectsInconsistentResetAndReplay(t *testing.T) {
+	const clock = "time.clock.logical"
+	for _, row := range []struct {
+		name      string
+		replay    bool
+		next      timeCoordinate
+		lifecycle string
+		accepted  bool
+	}{
+		{name: "reset to zero", lifecycle: stateRunning, accepted: true},
+		{name: "replay preserves the coordinate", replay: true, next: timeCoordinate{2, 3}, lifecycle: stateRunning, accepted: true},
+		{name: "reset changes to an unrelated coordinate", next: timeCoordinate{2, 4}, lifecycle: stateRunning},
+		{name: "replay leaves the clock paused", replay: true, lifecycle: statePaused},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			installReferenceTimeState(t, &store.snapshot.Snapshot)
+			fixture := &clockTransitionFixture{
+				want: TimeRequest{Action: AdvanceTime, Clock: clock, Tick: 2, Microstep: 3},
+				next: timeCoordinate{2, 3}, lifecycle: stateRunning,
+			}
+			owner.target.components.Time = fixture
+			actor := startupIdentity("operator")
+			if out, err := owner.ApplyTime(t.Context(), actor, fixture.want); err != nil || !out.Success {
+				t.Fatalf("advance before reset: %v", err)
+			}
+			baseline := store.snapshot
+			fixture.want = TimeRequest{Action: ResetTime, Clock: clock, Replay: row.replay}
+			fixture.next, fixture.lifecycle, fixture.segment = row.next, row.lifecycle, 1
+			out, err := owner.ApplyTime(t.Context(), actor, fixture.want)
+			if row.accepted {
+				if err != nil || !out.Success || store.snapshot.Revision != baseline.Revision+1 {
+					t.Fatalf("valid reset or replay did not commit: %v", err)
+				}
+			} else if err == nil || !sameWire(store.snapshot.Snapshot, baseline.Snapshot) || store.snapshot.Revision != baseline.Revision {
+				t.Fatalf("inconsistent reset or replay reached revision %d: %v", store.snapshot.Revision, err)
+			}
+		})
+	}
+}
+
+type refusingTimeRuntime struct {
+	testTimeRuntime
+
+	rewriteSnapshot bool
+}
+
+func (runtime refusingTimeRuntime) Pause(_ context.Context, _ string, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	if runtime.rewriteSnapshot {
+		entries, _ := snapshot.Entries.Value()
+		entries["provision.node.unexpected"] = json.RawMessage(`{"changed":true}`)
+	}
+	return runtimecontract.ApplyResult{Snapshot: snapshot}, nil
+}
+
+func TestRuntimeTimeRefusalKeepsTheCommittedSnapshot(t *testing.T) {
+	for _, row := range []struct {
+		name  string
+		alter bool
+		state string
+	}{
+		{"unchanged refusal", false, stateFailed},
+		{"changed snapshot", true, stateIndeterminate},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			installReferenceTimeState(t, &store.snapshot.Snapshot)
+			owner.target.components.Time = refusingTimeRuntime{rewriteSnapshot: row.alter}
+			baseline := store.snapshot
+			request := TimeRequest{Action: PauseTime, Clock: "time.clock.logical"}
+			out, err := owner.ApplyTime(t.Context(), startupIdentity("operator"), request)
+			if (err != nil) != row.alter || out.Success || store.snapshot.Revision != baseline.Revision || !sameWire(store.snapshot.Snapshot, baseline.Snapshot) {
+				t.Fatalf("refusal changed the accepted cut or misclassified its outcome at revision %d: %v", store.snapshot.Revision, err)
+			}
+			if len(store.records) != 1 {
+				t.Fatalf("expected one retained time operation, got %d", len(store.records))
+			}
+			for _, record := range store.records {
+				state, _ := record.Status().State.Value()
+				if string(state) != row.state {
+					t.Fatalf("state %q, want %q", state, row.state)
+				}
+			}
+		})
+	}
+}

@@ -28,6 +28,7 @@ type providerExecutionTestBackend struct {
 	refuseStart              bool
 	terminalAbsent           string
 	foreignArtifact          bool
+	progressFirst            bool
 }
 
 func (b *providerExecutionTestBackend) OperationCapabilities(context.Context) (binding.BackendOperationCapabilitiesV1, error) {
@@ -72,11 +73,15 @@ func (b *providerExecutionTestBackend) ObserveOperation(_ context.Context, contr
 	id, _ := bound.OperationId.Value()
 	controlID, _ := control.ControlId.Value()
 	cut := provider.OperationData(b.store.records[id])
-	if len(cut.Invocation.Delivered) != 1 || cut.Invocation.Delivered[0] != controlID {
+	if cut.Invocation == nil || len(cut.Invocation.Delivered) != b.observes || cut.Invocation.Delivered[b.observes-1] != controlID {
 		return binding.BackendOperationResponseV1{}, errors.New("observer called without a consumed control")
 	}
+	sequence := 3 + b.observes
+	if b.progressFirst && b.observes == 1 {
+		return makeProviderResponse(b.request, sequence, map[string]any{"kind": "progress", "phase": "executing", "evidence_refs": []any{}})
+	}
 	if b.terminalAbsent != "" {
-		return makeProviderResponse(b.request, 4, map[string]any{
+		return makeProviderResponse(b.request, sequence, map[string]any{
 			"kind": "outcome", "proposed_state": b.terminalAbsent, "satisfaction": "unsatisfied",
 			"release_gates_satisfied": true, "cancellation_established": b.terminalAbsent == "cancelled",
 			"effects": map[string]any{
@@ -97,7 +102,7 @@ func (b *providerExecutionTestBackend) ObserveOperation(_ context.Context, contr
 		}
 		reference = map[string]string{"contract_id": "workflow-step-response-v1", "artifact_id": "step-response", "digest": expected}
 	}
-	return makeProviderResponse(b.request, 4, map[string]any{
+	return makeProviderResponse(b.request, sequence, map[string]any{
 		"kind": "outcome", "proposed_state": "succeeded", "satisfaction": "satisfied",
 		"release_gates_satisfied": true, "cancellation_established": false,
 		"result": reference,
@@ -370,6 +375,38 @@ func TestRuntimeProviderRefusalAfterGrantKeepsReservation(t *testing.T) {
 	effect.key = "next"
 	if _, err := owner.submitProviderEffect(t.Context(), identity, effect); !errors.Is(err, provider.ErrIndeterminateBlocked) || component.starts != 1 {
 		t.Fatalf("new work escaped the reservation: %d total starts, error = %v", component.starts, err)
+	}
+}
+
+func TestRuntimeProviderObservesProgressUntilVerifiedSettlement(t *testing.T) {
+	owner, store := emptyOwner(t)
+	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	component := installProviderResultBackend(t, owner, store, true)
+	component.progressFirst = true
+	effect := effectRequest{kind: provisioningDomain, key: "provider-progress",
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("plan with progress"))},
+		plan:       map[string]any{"purpose": "execution", "operations": []any{}}}
+	actor := startupIdentity("operator")
+	receipt, err := owner.submitProviderEffect(t.Context(), actor, effect)
+	if err != nil || component.starts != 1 || component.observes != 2 || store.snapshot.Revision != 13 {
+		t.Fatalf("progress did not settle once: starts %d, observations %d, revision %d, error %v",
+			component.starts, component.observes, store.snapshot.Revision, err)
+	}
+	id, _ := receipt.OperationId.Value()
+	data := provider.OperationData(store.records[id])
+	state, _ := data.Status.State.Value()
+	invocation := data.Invocation
+	if state != stateSucceeded || invocation == nil || invocation.Reserved || len(invocation.Responses) != 5 ||
+		len(invocation.Delivered) != 2 || invocation.Delivered[0] == invocation.Delivered[1] {
+		t.Fatalf("progress history was lost or released early: state %q", state)
+	}
+	progress, _ := supervisionResponseMessage(invocation.Responses[3])
+	outcome, _ := supervisionResponseMessage(invocation.Responses[4])
+	if progress.Kind != stateProgress || outcome.Kind != responseOutcome {
+		t.Fatalf("provider responses out of order: %q, %q", progress.Kind, outcome.Kind)
+	}
+	if replay, err := owner.submitProviderEffect(t.Context(), actor, effect); err != nil || !sameWire(replay, receipt) || component.observes != 2 {
+		t.Fatalf("replay observed the backend again: %v", err)
 	}
 }
 
