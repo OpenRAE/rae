@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"slices"
 	"testing"
@@ -98,6 +99,47 @@ func TestRetainedCancellationTranscriptBindsItsControl(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRetainedInvocationControlCountsRespectManualBounds(t *testing.T) {
+	for _, row := range []struct {
+		action string
+		limit  int
+	}{{"observe", 64}, {"cancel", 32}, {"reconcile", 32}} {
+		t.Run(row.action, func(t *testing.T) {
+			data := providerTranscriptFixture(t, "cancel-race", []string{"cancel-race-01"}, "cancel-race-01")
+			prototype := data.Invocation.Controls[0]
+			if err := setRecordFixtureField(&prototype.Action, row.action); err != nil {
+				t.Fatal(err)
+			}
+			controls := manualControlFixtures(t, prototype, row.limit+1)
+			data.Invocation.Controls, data.Invocation.Delivered = controls[:row.limit], nil
+			if _, err := provider.NewOperationRecord(data); err != nil {
+				t.Fatalf("manual %s limit was refused: %v", row.action, err)
+			}
+			data.Invocation.Controls = controls
+			if _, err := provider.NewOperationRecord(data); err == nil {
+				t.Fatalf("more than %d manual %s controls were admitted", row.limit, row.action)
+			}
+			automatic, _ := controls[row.limit].ControlId.Value()
+			data.Invocation.Automatic = []string{automatic}
+			if _, err := provider.NewOperationRecord(data); (err != nil) != (row.action == "cancel") {
+				t.Fatalf("automatic %s had the wrong admission: %v", row.action, err)
+			}
+		})
+	}
+}
+
+func manualControlFixtures(t *testing.T, prototype binding.BackendOperationControlV1, count int) []binding.BackendOperationControlV1 {
+	t.Helper()
+	controls := make([]binding.BackendOperationControlV1, count)
+	for index := range controls {
+		controls[index] = prototype
+		if err := setRecordFixtureField(&controls[index].ControlId, fmt.Sprintf("control:manual-%03d", index)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return controls
 }
 
 func invocationTranscriptFixture(t *testing.T) provider.OperationRecordData {

@@ -15,10 +15,11 @@ func TestRuntimeRealizationReadbackKeepsIndependentObservationBindings(t *testin
 	envelope := digest.SHA256([]byte("selected envelope"))
 	configuration := digest.SHA256([]byte("selected configuration"))
 	observation := runtimecontract.RealizationObservationDisclosure{
-		Address: address, FieldPath: "/platform", Domain: provisioningDomain, RequirementKind: "operating-system",
-		VerificationScope: "configuration", ObservationStrength: "guest-observed", BindingVerified: true,
-		ObservedValue: new("linux"), OperationID: new("operation:server"), EnvelopeDigest: &envelope,
-		ConfigurationDigest: &configuration, ObserverVersion: new("1.0.0"),
+		Address: address, FieldPath: "nodes.server.operating-system", Domain: "runtime-realization", RequirementKind: "operating-system",
+		VerificationScope: "presence", ObservationStrength: "guest-observed", BindingVerified: true,
+		OperatingSystem: &runtimecontract.ObservedOperatingSystemIdentity{Family: "linux", Distribution: "debian", Version: "12"},
+		OperationID:     new("operation:server"), EnvelopeDigest: &envelope,
+		ConfigurationDigest: &configuration, ObserverVersion: new("1.0.0"), Sequence: new(int64(7)),
 	}
 	result := runtimecontract.ApplyResult{OperationalRealizationObservations: []runtimecontract.RealizationObservationDisclosure{observation}}
 	view, err := observationReadbackView(result)
@@ -32,8 +33,12 @@ func TestRuntimeRealizationReadbackKeepsIndependentObservationBindings(t *testin
 	doc, err := transportObject(rows[0])
 	if err != nil || doc["operation_id"] != *observation.OperationID || doc["envelope_digest"] != envelope ||
 		doc["configuration_digest"] != configuration || doc["observer_version"] != *observation.ObserverVersion ||
-		doc["binding_verified"] != true || doc["observed_value"] != *observation.ObservedValue {
+		doc["binding_verified"] != true || doc["sequence"] != json.Number("7") || doc["observed_value"] != nil {
 		t.Fatalf("verification lost an observation binding: %v", err)
+	}
+	os, _ := doc["operating_system"].(map[string]any)
+	if os["family"] != "linux" || os["distribution"] != "debian" || os["version"] != "12" {
+		t.Fatalf("operating system readback retained %v", os)
 	}
 }
 
