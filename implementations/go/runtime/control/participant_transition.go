@@ -336,26 +336,28 @@ func (p *runtimeOwner) commitParticipantWrite(ctx context.Context, baseline prov
 	if err != nil {
 		return nil, err
 	}
-	if stopped || p.inFlight || !p.directory.permits(p) {
-		return nil, provider.ErrAdmissionStopped
-	}
-	if !sameWire(baseline, current) || baseline.Revision == math.MaxInt64 {
-		return nil, provider.ErrStaleBaseSnapshot
+	options := provider.ClaimOptions{}
+	switch {
+	case stopped || p.inFlight || !p.directory.permits(p):
+		options.NewClaimBlocked = provider.BlockCurrentState
+	case !sameWire(baseline, current) || baseline.Revision == math.MaxInt64:
+		options.NewClaimBlocked = provider.BlockStaleBaseSnapshot
 	}
 	claim, err := participantWriteClaim(transition.Record)
 	if err != nil {
 		return nil, err
 	}
 	claimed, err := storeCall(ctx, p, func(ctx context.Context) (provider.OperationRecord, error) {
-		return p.store.ClaimRecord(ctx, claim, provider.ClaimOptions{})
+		return p.store.ClaimRecord(ctx, claim, options)
 	})
 	if err != nil {
 		return nil, err
 	}
-	if !provider.RecordsEqual(claimed, claim) {
-		if err := provider.ValidateIdempotencyReplay(claimed, claim, ""); err != nil {
-			return nil, err
-		}
+	replay, err := p.validateEffectClaim(claim, claimed, options, effectRequest{key: claim.ClaimIdentity().IdempotencyKey})
+	if err != nil {
+		return nil, err
+	}
+	if replay {
 		return claimed, nil
 	}
 	if err := p.publishParticipantWrite(ctx, transition); err != nil {

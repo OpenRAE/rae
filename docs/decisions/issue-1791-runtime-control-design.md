@@ -298,6 +298,7 @@ A reusable control policy is admitted when the runtime creates an episode.
 The lifecycle commit retains the exact compiled policy and the initial authority evidence with the new episode.
 Later commands check the installed policy against that record and resolve current authority at the snapshot revision.
 The terminal commit appends the control history and any required ingress decisions in one transaction.
+The atomic claim lets a matching retry read the committed receipt after that transaction changes the snapshot.
 
 A cancellation record retains the target operation identity and invocation binding when the attempt history identifies one owner.
 Dispatch uses the original control actor and the retained control identifier.
@@ -378,7 +379,9 @@ Before each effect, the runtime rechecks the predecessor after it records the di
 If cancellation changed the predecessor, the runtime cancels the unused claim.
 After that commit, the runtime prevents a new step for that invocation.
 
-A retry returns the same receipt. A completed workflow needs no new history.
+A retry returns the same receipt, even when the first cancellation advanced the revision.
+The atomic claim applies predecessor and admission checks to new cancellations.
+A completed workflow needs no new history.
 
 `GovernedParticipantActionCommand` binds an admitted action to detached crossing evidence.
 The runtime checks the live episode, actor, audience, and subject.

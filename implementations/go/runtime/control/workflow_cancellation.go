@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"errors"
 
 	"github.com/OpenRAE/rae/implementations/go/base/clock"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -69,30 +70,22 @@ func (p *runtimeOwner) commitWorkflowCancellation(ctx context.Context, command w
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	if base != nil && !sameWire(baseline.Snapshot, *base) {
-		return binding.OperationReceiptV1{}, provider.ErrStaleBaseSnapshot
-	}
-	outcome, err := p.workflowCancellationResult(baseline.Snapshot, command)
-	if err != nil {
-		return binding.OperationReceiptV1{}, err
-	}
-	if outcome.applied != nil && (p.inFlight && !p.workflowActive[command.address] || !p.directory.permits(p)) {
-		return binding.OperationReceiptV1{}, provider.ErrAdmissionStopped
-	}
+	outcome, block, admissionErr := p.workflowCancellationAdmission(baseline.Snapshot, command, base)
+	options := provider.ClaimOptions{NewClaimBlocked: block}
 	retained, err := storeCall(ctx, p, func(ctx context.Context) (provider.OperationRecord, error) {
-		return p.store.ClaimRecord(ctx, candidate, provider.ClaimOptions{})
+		return p.store.ClaimRecord(ctx, candidate, options)
 	})
 	if err != nil {
+		if admissionErr != nil && errors.Is(err, provider.ErrAdmissionStopped) {
+			return binding.OperationReceiptV1{}, admissionErr
+		}
 		return binding.OperationReceiptV1{}, err
 	}
-	if !provider.RecordsEqual(retained, candidate) {
-		if err := provider.ValidateIdempotencyReplay(retained, candidate, ""); err != nil {
-			return binding.OperationReceiptV1{}, err
-		}
-		id, _ := retained.Receipt().OperationId.Value()
-		if p.retryProof[id] != commitment.exact {
-			return binding.OperationReceiptV1{}, provider.ErrIdempotencyConflict
-		}
+	replay, err := p.validateEffectClaim(candidate, retained, options, effectRequest{key: candidate.ClaimIdentity().IdempotencyKey, commitment: commitment})
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	if replay {
 		return retained.Receipt(), nil
 	}
 	if _, err := p.commit(ctx, baseline, retained, outcome); err != nil {
@@ -103,6 +96,21 @@ func (p *runtimeOwner) commitWorkflowCancellation(ctx context.Context, command w
 		p.retryProof[id] = commitment.exact
 	}
 	return retained.Receipt(), nil
+}
+
+func (p *runtimeOwner) workflowCancellationAdmission(snapshot binding.RuntimeSnapshotV1, command workflowCancellationCommand,
+	base *binding.RuntimeSnapshotV1) (settlement, provider.NewClaimBlock, error) {
+	if base != nil && !sameWire(snapshot, *base) {
+		return settlement{}, provider.BlockStaleBaseSnapshot, nil
+	}
+	outcome, err := p.workflowCancellationResult(snapshot, command)
+	if err != nil {
+		return settlement{}, provider.BlockCurrentState, err
+	}
+	if outcome.applied != nil && (p.inFlight && !p.workflowActive[command.address] || !p.directory.permits(p)) {
+		return settlement{}, provider.BlockCurrentState, nil
+	}
+	return outcome, provider.ClaimAllowed, nil
 }
 
 func (p *runtimeOwner) workflowCancellationResult(snapshot binding.RuntimeSnapshotV1, command workflowCancellationCommand) (settlement, error) {

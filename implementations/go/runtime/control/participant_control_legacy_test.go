@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -42,6 +43,22 @@ func TestRuntimeLegacyParticipantControlRetainsProposalApprovalOrder(t *testing.
 		t.Fatalf("legacy proposal replay changed the retained decision: %v", err)
 	}
 	checkLegacyProposalApproval(t, owner, store, actor)
+}
+
+func TestRuntimeConcurrentParticipantControlReplaysAfterRevisionAdvances(t *testing.T) {
+	owner, store := emptyOwner(t)
+	actor := installLegacyControlFixture(t, owner)
+	proposal := legacyControlIntentFixture(t, owner, proposalKind)
+	before := store.snapshot
+	owner.directory.gate.Lock()
+	first, second := submitAfterBothRetryLookups(t, owner, store, owner.directory.gate.Unlock, func(ctx context.Context) (binding.OperationReceiptV1, error) {
+		return owner.RecordParticipantControl(ctx, actor, actor.participant, proposal, nil, "concurrent-proposal")
+	})
+	streams, _ := store.snapshot.Snapshot.ParticipantControlHistory.Value()
+	if !sameWire(first, second) || store.snapshot.Revision != before.Revision+1 || len(store.records) != 1 ||
+		len(store.events) != 1 || len(streams[actor.participant]) != 1 {
+		t.Fatal("concurrent proposal did not retain one receipt, audit, and control occurrence")
+	}
 }
 
 func installLegacyControlFixture(t *testing.T, owner *runtimeOwner) policyTestIdentity {

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -1445,6 +1446,77 @@ func TestRuntimeWorkflowCancellationStopsBeforeNextStep(t *testing.T) {
 		t.Fatalf("cancellation retry changed the committed result: %v", err)
 	}
 	checkWorkflowCancellationAfterTerminal(t, owner, store, identity, request, stored)
+}
+
+type retryLookupBarrierStore struct {
+	*startupStore
+
+	looked chan struct{}
+}
+
+//nolint:ireturn // The store interface uses a provider-owned record.
+func (s retryLookupBarrierStore) FindByIdempotency(ctx context.Context, key string, scope *provider.OperationAdmissionContext) (provider.OperationRecord, error) {
+	record, err := s.startupStore.FindByIdempotency(ctx, key, scope)
+	s.looked <- struct{}{}
+	return record, err
+}
+
+func TestRuntimeConcurrentWorkflowCancellationReplaysAfterRevisionAdvances(t *testing.T) {
+	owner, store, plan := plannerRuntimeSource(t, workflowTestSource)
+	const invocation = "workflow-cancellation-replay"
+	entry, _ := installRunningTestWorkflow(t, owner, store, plan, invocation)
+	var input binding.WorkflowCancellationRequestV1
+	if err := setField(&input.RunId, invocation); err != nil {
+		t.Fatal(err)
+	}
+	command, err := WorkflowCancellationCommand(entry.Address, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := store.snapshot
+	request := Request{Command: command, IdempotencyKey: "concurrent-cancellation", BaseSnapshot: &before.Snapshot}
+	if err := owner.enterWorkflowBoundary(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	first, second := submitAfterBothRetryLookups(t, owner, store, owner.leaveWorkflowBoundary, func(ctx context.Context) (binding.OperationReceiptV1, error) {
+		return owner.Submit(ctx, startupIdentity("operator"), request)
+	})
+	if !sameWire(first, second) || store.snapshot.Revision != before.Revision+1 || len(store.records) != 1 || len(store.events) != 1 {
+		t.Fatal("concurrent cancellation did not retain one receipt, audit, and snapshot")
+	}
+}
+
+func submitAfterBothRetryLookups(t *testing.T, owner *runtimeOwner, store *startupStore, openBoundary func(),
+	submit func(context.Context) (binding.OperationReceiptV1, error)) (binding.OperationReceiptV1, binding.OperationReceiptV1) {
+	t.Helper()
+	release := sync.OnceFunc(openBoundary)
+	defer release()
+	looked := make(chan struct{}, 2)
+	owner.store = retryLookupBarrierStore{startupStore: store, looked: looked}
+	type result struct {
+		receipt binding.OperationReceiptV1
+		err     error
+	}
+	results := make(chan result, 2)
+	for range 2 {
+		go func() {
+			receipt, err := submit(t.Context())
+			results <- result{receipt, err}
+		}()
+	}
+	for range 2 {
+		select {
+		case <-looked:
+		case <-time.After(5 * time.Second):
+			t.Fatal("both callers did not check the retry key before admission")
+		}
+	}
+	release()
+	first, second := <-results, <-results
+	if first.err != nil || second.err != nil {
+		t.Fatalf("exact retry was blocked after the first commit: %v, %v", first.err, second.err)
+	}
+	return first.receipt, second.receipt
 }
 
 func checkWorkflowEntryLifecycle(t *testing.T, baseline binding.RuntimeSnapshotV1, entry workflowEntry) {
