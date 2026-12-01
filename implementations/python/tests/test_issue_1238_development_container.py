@@ -1046,6 +1046,14 @@ def _selected_test_imports(path: Path, test: str, roots: dict[str, Path]) -> lis
         return None
     pending = [test]
     pending += [name for name, node in functions.items() if _is_autouse_fixture(node)]
+    # A fixture named by string in a module statement, as in pytestmark = usefixtures("name"), also runs.
+    module_statements = [node for node in tree.body if not isinstance(node, ast.FunctionDef)]
+    pending += [
+        item.value
+        for statement in module_statements
+        for item in ast.walk(statement)
+        if isinstance(item, ast.Constant) and isinstance(item.value, str) and item.value in functions
+    ]
     # The decorators of every module-level function run when the module is imported.
     decorators = [decorator for node in functions.values() for decorator in node.decorator_list]
     pending += [
@@ -1161,8 +1169,9 @@ class _JobInputs:
         values = {index + 1 for index, argument in enumerate(arguments) if argument in _PYTEST_VALUE_OPTIONS}
         options = [argument for index, argument in enumerate(arguments) if index not in values and argument[:1] == "-"]
         targets = [argument for index, argument in enumerate(arguments) if index not in values and argument[:1] != "-"]
-        # A -m marker only narrows the named targets, so the targets bound what runs.
-        if not set(options) <= _PYTEST_FLAGS | _PYTEST_VALUE_OPTIONS:
+        # A -m marker only narrows the named targets, so the targets bound what runs. Pytest applies only the
+        # last -m, so a second one could deselect named tests without the guard noticing.
+        if not set(options) <= _PYTEST_FLAGS | _PYTEST_VALUE_OPTIONS or arguments.count("-m") > 1:
             self.unrecognized.append(line)
             return
         for target in targets:
@@ -1439,6 +1448,9 @@ _UV_PYTHON = "uv run --project implementations/tooling/python --frozen python"
         f"{_UV_PYTHON} -m pytest -q -m integration implementations/python/tests/test_issue_1220_isabelle_acquisition.py "
         "-k integration",
         f"{_UV_PYTHON} -m pytest -q implementations/python/tests/test_issue_1220_isabelle_acquisition.py::test_absent",
+        f"{_UV_PYTHON} -m pytest -q -m integration "
+        "implementations/python/tests/test_issue_1217_bootstrap_profiles.py::"
+        "test_real_curl_keeps_tls_and_https_redirect_enforcement -m 'integration and not parametrize'",
         "uv run --with extra --frozen python tools/check_tooling_artifact_policy.py",
         "uv run --frozen nox -f noxfile.py -s local-installation-qualification --no-venv",
     ],
@@ -1531,6 +1543,7 @@ def test_the_curl_step_names_every_real_curl_integration_test() -> None:
     } == set(_CURL_QUALIFICATION_MODULES)
     assert named == expected
     assert unmarked == set()
+    assert words.count("-m") == 2  # "python -m pytest" and one marker expression
     assert words[words.index("-m", words.index("pytest")) + 1] == "integration"
 
 
@@ -1631,3 +1644,22 @@ def test_the_trigger_guard_reports_an_unmodelled_sync_option() -> None:
     inputs = _qualification_entry_points(["uv sync --project implementations/tooling/python --all-extras"], {})
 
     assert inputs.unrecognized == ["uv sync --project implementations/tooling/python --all-extras"]
+
+
+def test_the_selected_test_scan_follows_a_fixture_named_by_a_module_mark(tmp_path: Path) -> None:
+    module = tmp_path / "test_module_mark_probe.py"
+    module.write_text(
+        "import pytest\n\n"
+        'pytestmark = pytest.mark.usefixtures("helper_state")\n\n'
+        "@pytest.fixture\n"
+        "def helper_state():\n"
+        "    from tools import check_attack_tactic_vocabulary\n\n"
+        "def test_real_curl_probe():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+
+    imports = _selected_test_imports(module, "test_real_curl_probe", _IMPORT_ROOTS)
+
+    assert imports is not None
+    assert "tools.check_attack_tactic_vocabulary" in imports
