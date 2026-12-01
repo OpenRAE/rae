@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shlex
+import sys
 import tomllib
 from pathlib import Path
 
@@ -1045,6 +1046,14 @@ def _selected_test_imports(path: Path, test: str, roots: dict[str, Path]) -> lis
         return None
     pending = [test]
     pending += [name for name, node in functions.items() if _is_autouse_fixture(node)]
+    # The decorators of every module-level function run when the module is imported.
+    decorators = [decorator for node in functions.values() for decorator in node.decorator_list]
+    pending += [
+        item.id
+        for decorator in decorators
+        for item in ast.walk(decorator)
+        if isinstance(item, ast.Name) and item.id in functions
+    ]
     reached: set[str] = set()
     while pending:
         name = pending.pop()
@@ -1061,7 +1070,7 @@ def _selected_test_imports(path: Path, test: str, roots: dict[str, Path]) -> lis
             if isinstance(item, ast.Constant) and isinstance(item.value, str) and item.value in functions
         ]
     statements = [node for node in tree.body if not isinstance(node, ast.FunctionDef)]
-    statements += [functions[name] for name in sorted(reached)]
+    statements += [*decorators, *(functions[name] for name in sorted(reached))]
     found: list[str] = []
     for item in (child for statement in statements for child in ast.walk(statement)):
         if isinstance(item, ast.ImportFrom) and item.module and item.module.split(".")[0] in roots:
@@ -1194,7 +1203,12 @@ class _JobInputs:
             self.unrecognized.append(line)
             return
         words = shlex.split(line)
-        if not words or words[:2] == ["uv", "sync"]:
+        if not words:
+            return
+        if words[:2] == ["uv", "sync"]:
+            # A sync installs the frozen project that --project names; another option is not modelled.
+            if _command_program(["uv", "run", *words[2:], "python"]) != ("python", []):
+                self.unrecognized.append(line)
             return
         command = _command_program(words)
         if command is None:
@@ -1205,6 +1219,44 @@ class _JobInputs:
             self.add_python(command[1], line)
         else:
             self.unrecognized.append(line)
+
+
+# Environment settings that the guard models. RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY must stay "1":
+# another value makes the compatibility lane run the hermetic suite instead of the smoke scripts.
+_QUALIFICATION_ENVIRONMENT = {
+    "PYTHONDONTWRITEBYTECODE",
+    "RAES_EXPECTED_PYTHON",
+    "RAES_PYTHON_CLOSURE_PROFILE",
+    "RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY",
+    "RAES_REQUIREMENT_UID",
+    "UV_PYTHON",
+    "UV_PYTHON_PLATFORM",
+}
+_PYTEST_SETTINGS = {"addopts", "markers", "pythonpath", "testpaths", "timeout"}
+
+
+def _qualification_settings() -> list[str]:
+    """Return each workflow or pytest setting of the job that the guard does not model."""
+
+    workflow = yaml.safe_load(_BOOTSTRAP_QUALIFICATION.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["generic-tool-platforms"]
+    scopes = [workflow.get("env", {}), job.get("env", {}), *(step.get("env", {}) for step in job["steps"])]
+    unmodelled = [f"env {name}" for scope in scopes for name in scope if name not in _QUALIFICATION_ENVIRONMENT]
+    unmodelled += [
+        f"env RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY={scope['RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY']}"
+        for scope in scopes
+        if str(scope.get("RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY", "1")) != "1"
+    ]
+    project = tomllib.loads((REPO_ROOT / "implementations/python/pyproject.toml").read_text(encoding="utf-8"))
+    pytest_settings = project["tool"]["pytest"]["ini_options"]
+    unmodelled += [f"pytest {name}" for name in pytest_settings if name not in _PYTEST_SETTINGS]
+    # The configured addopts may only select markers; a plugin or config option could load other files.
+    addopts = shlex.split(pytest_settings.get("addopts", ""))
+    values = {index + 1 for index, option in enumerate(addopts) if option == "-m"}
+    unmodelled += [
+        f"pytest addopts {option}" for index, option in enumerate(addopts) if index not in values and option != "-m"
+    ]
+    return unmodelled
 
 
 def _qualification_entry_points(commands: list[str], roots: dict[str, Path]) -> _JobInputs:
@@ -1318,6 +1370,7 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     uncovered = sorted(path for path in required if not paths_match(path, list(pull_request["paths"])))
 
     assert inputs.unrecognized == []
+    assert _qualification_settings() == []
     assert inputs.files
     assert inputs.installed
     assert {
@@ -1551,3 +1604,30 @@ def test_the_selected_test_scan_follows_a_fixture_named_by_a_marker(tmp_path: Pa
 
     assert imports is not None
     assert "tools.check_attack_tactic_vocabulary" in imports
+
+
+@pytest.mark.parametrize(
+    ("scope", "name", "value", "expected"),
+    [
+        ("step", "PYTEST_ADDOPTS", "-p tools.pytest_shard_plugin", "env PYTEST_ADDOPTS"),
+        ("job", "RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY", "0", "env RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY=0"),
+    ],
+)
+def test_the_trigger_guard_reports_an_unmodelled_setting(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, scope: str, name: str, value: str, expected: str
+) -> None:
+    workflow = yaml.safe_load(_BOOTSTRAP_QUALIFICATION.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["generic-tool-platforms"]
+    target = next(step for step in job["steps"] if "pytest" in step.get("run", "")) if scope == "step" else job
+    target.setdefault("env", {})[name] = value
+    changed = tmp_path / "bootstrap-qualification.yml"
+    changed.write_text(yaml.safe_dump(workflow), encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "_BOOTSTRAP_QUALIFICATION", changed)
+
+    assert expected in _qualification_settings()
+
+
+def test_the_trigger_guard_reports_an_unmodelled_sync_option() -> None:
+    inputs = _qualification_entry_points(["uv sync --project implementations/tooling/python --all-extras"], {})
+
+    assert inputs.unrecognized == ["uv sync --project implementations/tooling/python --all-extras"]
