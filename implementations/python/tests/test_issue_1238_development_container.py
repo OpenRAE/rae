@@ -1247,9 +1247,10 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     modules += _imported_modules("noxfile", REPO_ROOT / "noxfile.py", _IMPORT_ROOTS)
     required = [_BOOTSTRAP_QUALIFICATION, REPO_ROOT / "noxfile.py", REPO_ROOT / "tools" / "direct_launch.py", *files]
     required += _import_closure(tuple(modules), roots).values()
-    # An installed-distribution script imports the built packages. The trigger deliberately leaves package
-    # sources out: normal CI runs the same installed smoke on Linux x86-64, and the workflow policy test keeps
-    # runtime sources outside this component trigger. Only the script, its test helpers and the build run here.
+    # An installed-distribution script reads the built packages, including their packaged contract corpus. The
+    # trigger deliberately leaves installed package content out: normal CI runs the same installed smoke on
+    # Linux x86-64, and the maintainer decided that a change to it does not start the other platforms. Files
+    # that the job reads from the checkout trigger it: the script, its test helpers and the build inputs.
     # It also runs sibling helper files by path.
     scripts = {script.stem for script in installed}
     for script in installed:
@@ -1382,3 +1383,19 @@ def test_a_node_id_requires_the_files_that_its_test_body_imports() -> None:
 
     assert inputs.unrecognized == []
     assert "tools/check_participant_opacity_proof.py" in required
+
+
+def test_the_curl_step_names_every_real_curl_test() -> None:
+    _pull_request, commands = _qualification_job()
+    (curl_step,) = [command for command in commands if "pytest" in command]
+    named = {target.partition("::")[2] for target in shlex.split(curl_step.replace("\\\n", " ")) if "::" in target}
+    modules = {target.partition("::")[0] for target in shlex.split(curl_step.replace("\\\n", " ")) if "::" in target}
+    defined = {
+        node.name
+        for module in modules
+        for node in ast.parse((REPO_ROOT / module).read_text(encoding="utf-8")).body
+        if isinstance(node, ast.FunctionDef) and node.name.startswith("test_real_curl")
+    }
+
+    assert defined
+    assert named == defined

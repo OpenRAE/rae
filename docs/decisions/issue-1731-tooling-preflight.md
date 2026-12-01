@@ -52,9 +52,10 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   read fixtures from this tree. The test fails on a job command that it cannot
   parse. Static import analysis also includes helpers that the smoke imports
   only on branches it does not take; the maintainer accepted these triggers.
-  The filters do not cover the package sources that the lane installs. Normal CI
-  runs the same installed smoke on Linux x86-64, and the workflow policy test
-  keeps runtime sources outside this component trigger.
+  The filters do not cover the installed package content: package sources and
+  the packaged contract corpus. Normal CI runs the same installed smoke on Linux
+  x86-64. The maintainer decided that a change to that content does not start
+  the other platforms.
   `test_issue_1238_development_container.py` checks this coverage.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with
