@@ -343,6 +343,63 @@ func TestRuntimeStartupClassifiesInterruptedWork(t *testing.T) {
 	}
 }
 
+func TestRuntimeRecoveryObserverCannotEraseRetainedEpisodeHistory(t *testing.T) {
+	store := pendingStore(t, stateRunning)
+	var reference referenceResponses
+	readOperationReference(t, "http-trace/participant-episodes/"+referenceTrace, &reference)
+	if err := json.Unmarshal(reference.Responses[7].Body, &store.snapshot.Snapshot); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := store.snapshot.Snapshot
+	if err := setField(&snapshot.ParticipantEpisodeHistory, map[string]any{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&snapshot.ParticipantEpisodeResults, map[string]any{}); err != nil {
+		t.Fatal(err)
+	}
+	proposal := admittedRecoveryHistoryErasure(t, store.records[interruptedID], snapshot)
+	observed := 0
+	target := &runtimeTarget{name: "stub", recoveryKinds: []string{provisioningDomain}}
+	target.recovery = recoveryObserver(func(_ context.Context, request runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
+		observed++
+		history, _ := request.BaselineSnapshot.ParticipantEpisodeHistory.Value()
+		clear(history)
+		return proposal, nil
+	})
+	before := store.snapshot
+	owner, err := newRuntimeOwner(t.Context(), target, Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	state, _ := store.records[interruptedID].Status().State.Value()
+	if observed != 1 || state != stateIndeterminate || !sameWire(store.snapshot, before) || len(store.events) != 1 {
+		t.Fatalf("recovery published an observer's history rewrite: state %q at revision %d", state, store.snapshot.Revision)
+	}
+}
+
+func admittedRecoveryHistoryErasure(t *testing.T, record provider.OperationRecord, snapshot binding.RuntimeSnapshotV1) runtimecontract.RecoveryObservationResult {
+	t.Helper()
+	validator, err := contractOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(snapshot)
+	if err != nil || validator.CheckPortable("runtime-snapshot-v1", data, snapshotLimits()) != nil {
+		t.Fatalf("history rewrite must still satisfy the portable snapshot shape: %v", err)
+	}
+	proposal := runtimecontract.RecoveryObservationResult{Classification: "effect-applied", OperationID: interruptedID,
+		RequestCommitment: record.AdmissionContext().RequestCommitment, Snapshot: &snapshot}
+	if err := proposal.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	return proposal
+}
+
 func TestRuntimeStartupDoesNotObserveAnInterruptedMixedStageThroughItsProvider(t *testing.T) {
 	for _, row := range []struct{ kind, domain string }{
 		{compositionPhaseKind, provisioningDomain},

@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"errors"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -53,6 +54,93 @@ func TestRuntimeCloseRetainsOwnershipUntilTheInFlightEffectSettles(t *testing.T)
 	}
 	if err := owner.Close(); err != nil || owner.target.owner.Load() != nil {
 		t.Fatalf("settled operation held target ownership: %v", err)
+	}
+}
+
+type closedOwnerAdapter struct {
+	execution.Adapter
+
+	calls int
+}
+
+func (a *closedOwnerAdapter) Call(context.Context, execution.Request, func(context.Context) (any, error)) (any, error) {
+	a.calls++
+	return nil, errors.New("closed runtime attempted an extension or store call")
+}
+
+type closedOwnerLedger struct {
+	provider.AtomicStore
+
+	reads int
+}
+
+func (s *closedOwnerLedger) LoadSnapshotState(ctx context.Context) (provider.SnapshotState, error) {
+	s.reads++
+	return s.AtomicStore.LoadSnapshotState(ctx)
+}
+
+func (s *closedOwnerLedger) LoadRecords(ctx context.Context) (map[string]provider.OperationRecord, error) {
+	s.reads++
+	return s.AtomicStore.LoadRecords(ctx)
+}
+
+func (s *closedOwnerLedger) ReadAudit(ctx context.Context) ([]provider.AuditEvent, error) {
+	s.reads++
+	return s.AtomicStore.ReadAudit(ctx)
+}
+
+func TestRuntimeClosedOwnerRefusesEveryProtocolEntryBeforeCallbacks(t *testing.T) {
+	owner, store := emptyOwner(t)
+	command := participantInitializationForTest(t, owner)
+	if err := owner.Close(); err != nil {
+		t.Fatal(err)
+	}
+	adapter := &closedOwnerAdapter{Adapter: owner.adapter}
+	ledger := &closedOwnerLedger{AtomicStore: owner.store}
+	authority := &admissionBoundaryAuthority{}
+	owner.adapter, owner.store, owner.authority = adapter, ledger, authority
+	before := store.snapshot
+	arguments := map[reflect.Type]reflect.Value{
+		reflect.TypeFor[context.Context]():       reflect.ValueOf(t.Context()),
+		reflect.TypeFor[Identity]():              reflect.ValueOf(startupIdentity("operator")),
+		reflect.TypeFor[string]():                reflect.ValueOf("fixture-reference"),
+		reflect.TypeFor[Request]():               reflect.ValueOf(Request{Command: command}),
+		reflect.TypeFor[ParticipantTransition](): reflect.ValueOf(ParticipantTransition{ParticipantAddress: transitionTestParticipant, Command: command}),
+	}
+	value := reflect.ValueOf(owner)
+	for method := range reflect.TypeFor[ControlPlane]().Methods() {
+		if method.Name == "Close" {
+			continue
+		}
+		t.Run(method.Name, func(t *testing.T) {
+			checkClosedRuntimeCall(t, value.MethodByName(method.Name), arguments)
+		})
+	}
+	if adapter.calls != 0 || ledger.reads != 0 || authority.calls != 0 ||
+		!sameWire(store.snapshot, before) || len(store.records) != 0 || len(store.events) != 0 {
+		t.Fatal("an entry reached collaborators or changed the ledger after close")
+	}
+}
+
+func checkClosedRuntimeCall(t *testing.T, method reflect.Value, arguments map[reflect.Type]reflect.Value) {
+	t.Helper()
+	signature := method.Type()
+	inputs := make([]reflect.Value, signature.NumIn())
+	for i := range inputs {
+		argument, ok := arguments[signature.In(i)]
+		if !ok {
+			argument = reflect.Zero(signature.In(i))
+		}
+		inputs[i] = argument
+	}
+	results := method.Call(inputs)
+	if len(results) == 0 || results[len(results)-1].Type() != reflect.TypeFor[error]() || results[len(results)-1].IsNil() {
+		t.Fatal("closed owner did not refuse the call")
+	}
+	for _, value := range results[:len(results)-1] {
+		if !value.IsZero() {
+			t.Fatal("closed owner published a result")
+		}
 	}
 }
 

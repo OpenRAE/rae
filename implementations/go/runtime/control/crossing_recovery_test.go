@@ -162,6 +162,25 @@ func checkCrossingRecoveryCut(t *testing.T, participant string, witness Crossing
 	if err != nil || owner == nil || crossing.visits != 1 || len(histories[participant]) != 1 || state != stateIndeterminate || len(store.events) != 1 {
 		t.Fatalf("startup failed to validate only the committed prefix: state=%s, %v", state, err)
 	}
+	checkRetainedCrossingQuarantine(t, owner, store, participant, witness)
+}
+
+func checkRetainedCrossingQuarantine(t *testing.T, owner *runtimeOwner, store *startupStore, participant string, witness CrossingValidation) {
+	t.Helper()
+	if err := owner.Close(); err != nil {
+		t.Fatal(err)
+	}
+	before, retained := store.snapshot, store.records[interruptedID]
+	resolver := &restoredCrossingFixture{context: witness}
+	opened, err := openCrossingRecovery(t, owner.target, store, resolver)
+	if err != nil || opened == nil || !sameWire(store.snapshot, before) ||
+		!provider.RecordsEqual(retained, store.records[interruptedID]) || len(store.events) != 1 {
+		t.Fatalf("reopen changed an indeterminate crossing cut: %v", err)
+	}
+	streams, _ := resolver.seen.ParticipantCrossingHistory.Value()
+	if resolver.visits != 1 || len(streams[participant]) != 1 {
+		t.Fatal("reopen exposed the interrupted history to the policy resolver")
+	}
 }
 
 func putCrossingRecoveryCut(t *testing.T, store *startupStore, participant string, cut crossingRecoveryCut) {
