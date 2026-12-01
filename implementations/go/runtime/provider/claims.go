@@ -58,7 +58,7 @@ func validScopes(scopes []string) bool {
 
 func validOperationKind(kind string) bool {
 	switch kind {
-	case "provisioning", "orchestration", "evaluation", workflowCancellationKind,
+	case "provisioning", orchestrationDomain, "evaluation", workflowCancellationKind,
 		"workflow-timeout-reconciliation", participantActionKind, participantControlKind,
 		"participant-crossing", "composition-phase", indeterminateResolution:
 		return true

@@ -91,28 +91,43 @@ func (parent releaseArtifactParent) AssociatedParent() validation.Value { return
 func (releaseArtifactParent) AssociatedParentDigest() string            { return "" }
 func (releaseArtifactParent) AssociatedPayloads() map[string]io.Reader  { return nil }
 
-func releaseEvidence(t *testing.T, owner *runtimeOwner) ResolvedInjectOutcome {
+func releaseEvidence(t *testing.T, owner *runtimeOwner, scenario string) ResolvedInjectOutcome {
 	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/associated-artifacts/associated-artifact-manifest-v1/valid/task.json", &raw)
+	readMaterializationFixture(t, "../../../../contracts/fixtures/associated-artifacts/associated-artifact-manifest-v1/valid/scenario.json", &raw)
 	manifest, err := admission.LoadAssociatedManifest(owner.validator, raw, snapshotLimits())
 	if err != nil {
 		t.Fatal(err)
 	}
-	var task map[string]any
-	readMaterializationFixture(t, "../../../../contracts/fixtures/experiment-core/experiment-task-v1/valid/reference.json", &task)
-	task["task_id"] = "task-001"
-	parentJSON, err := json.Marshal(task)
+	pin, _ := manifest.ParentRef.Value()
+	if fieldErr := setField(&pin.RefId, scenario); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	if fieldErr := setField(&manifest.ParentRef, pin); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	setDigest, err := admission.AssociatedArtifactSetDigest(manifest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	parent, err := owner.validator.Validate("experiment-task-v1", parentJSON, snapshotLimits(), nil)
+	if fieldErr := setField(&manifest.SetDigest, setDigest); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	parentJSON, err := json.Marshal(map[string]string{"name": scenario})
+	if err != nil {
+		t.Fatal(err)
+	}
+	authored, err := sdl.Parse(parentJSON, sdl.DefaultParseOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent, err := sdl.EvidenceScenario(authored)
 	if err != nil {
 		t.Fatal(err)
 	}
 	const guide = "operator-guide"
 	content := []byte("operator guide\n")
-	value, err := admission.ValidateAssociatedManifest(owner.validator, manifest, releaseArtifactParent{parent},
+	value, err := admission.ValidateAssociatedManifest(owner.validator, manifest, releaseArtifactParent{parent.Value},
 		map[string]io.Reader{guide: bytes.NewReader(content)}, admission.DefaultAssociatedArtifactLimits())
 	if err != nil {
 		t.Fatal(err)
@@ -140,6 +155,34 @@ func TestRuntimeInjectReleaseRetainsOneResult(t *testing.T) {
 	checkInjectCaptureReadback(t, owner, store, actor, receipt)
 }
 
+func TestRuntimeInjectKeepsReservationWhenEvidenceBelongsToAnotherScenario(t *testing.T) {
+	owner, store, plan := plannerRuntimeSource(t, releaseFixtureSource)
+	fixture, command := prepareReleaseFixture(t, owner, plan)
+	fixture.resolved = releaseEvidence(t, owner, "different-scenario")
+	installReleaseFixture(t, owner, store, fixture)
+	actor := startupIdentity("operator")
+	revision := store.snapshot.Revision
+	receipt, err := owner.SubmitInject(t.Context(), actor, command)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	record := store.records[id]
+	if record == nil {
+		t.Fatal("the ledger lost the inject receipt")
+	}
+	state, _ := record.Status().State.Value()
+	data := provider.OperationData(record)
+	if state != stateIndeterminate || data.Invocation == nil || !data.Invocation.Reserved ||
+		data.InjectOutcome != nil || data.InjectEvidence != nil || store.snapshot.Revision != revision {
+		t.Fatalf("foreign scenario evidence changed the inject settlement, state %q at revision %d", state, store.snapshot.Revision)
+	}
+	correlation, err := owner.InjectCorrelation(t.Context(), actor, id)
+	if err != nil || correlation != nil {
+		t.Fatalf("foreign scenario evidence was exposed as a correlation: %v", err)
+	}
+}
+
 func checkReleasePositionCannotBeReused(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,
 	request binding.InjectTriggerRequestV1) {
 	t.Helper()
@@ -164,10 +207,10 @@ func checkReleasePositionCannotBeReused(t *testing.T, owner *runtimeOwner, store
 
 func prepareReleaseFixture(t *testing.T, owner *runtimeOwner, plan planning.ExecutionPlan) (*releaseResolverFixture, binding.InjectTriggerRequestV1) {
 	t.Helper()
-	fixture := &releaseResolverFixture{plan: plan.Orchestration(), resolved: releaseEvidence(t, owner)}
+	view := plan.Model().View()
+	fixture := &releaseResolverFixture{plan: plan.Orchestration(), resolved: releaseEvidence(t, owner, view.Name)}
 	loadInjectFixture(t, "inject-occurrence-v1/valid/participant-free-environment.json", &fixture.cut)
 	loadInjectFixture(t, "inject-occurrence-outcome-v1/valid/participant-free-environment.json", &fixture.outcome)
-	view := plan.Model().View()
 	scenarioDigest, err := sdl.CanonicalDigest(view.Original)
 	if err != nil {
 		t.Fatal(err)
@@ -192,6 +235,7 @@ func checkReleaseLedgerReadback(t *testing.T, owner *runtimeOwner, store *startu
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkInjectRecordRequiresItsAuthorityAndTranscript(t, record)
 	store.records[id] = record
 	occurrence, err := owner.InjectOccurrence(t.Context(), actor, id)
 	if err != nil || occurrence == nil {
@@ -324,7 +368,17 @@ func installReleaseFixture(t *testing.T, owner *runtimeOwner, store *startupStor
 		t.Fatal(err)
 	}
 	id, _ := artifact.ManifestId.Value()
-	message["result"] = map[string]any{"contract_id": "associated-artifact-manifest-v1", "artifact_id": id, "digest": digest}
+	reference := map[string]string{"contract_id": "associated-artifact-manifest-v1", "artifact_id": id, "digest": digest}
+	message["result"] = reference
+	effects, _ := message["effects"].(map[string]any)
+	effects["evidence_refs"] = []any{reference}
+	bindings, _ := fixture.outcome["bindings"].([]any)
+	for _, row := range bindings {
+		binding, _ := row.(map[string]any)
+		binding["readback"] = reference
+		effects, _ := binding["effects"].(map[string]any)
+		effects["evidence_refs"] = []any{reference}
+	}
 	owner.target.components.Operations = &releaseProviderFixture{native, message}
 }
 

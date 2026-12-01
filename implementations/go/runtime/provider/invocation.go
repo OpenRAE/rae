@@ -177,7 +177,13 @@ func validateInjectRecord(owner *admission.Validator, input operationWire) error
 	claimedAuthority, _ := input.Inject.Admission.Value()
 	id, _ := input.Receipt.OperationId.Value()
 	authority, _ := input.Receipt.Context.Value()
-	if claimedOperation != id || !sameWire(claimedAuthority, authority) {
+	request, _ := input.Inject.Request.Value()
+	key, _ := request.RequestKey.Value()
+	commitment, _ := claimedAuthority.RequestCommitment.Value()
+	domain, _ := input.Receipt.Domain.Value()
+	if claimedOperation != id || !sameWire(claimedAuthority, authority) ||
+		key != input.IdempotencyKey || commitment != input.RequestFingerprint ||
+		domain != orchestrationDomain || input.Invocation != nil && input.Invocation.Native {
 		return invalidRecord()
 	}
 	occurrence, err := json.Marshal(input.Inject)
@@ -188,10 +194,14 @@ func validateInjectRecord(owner *admission.Validator, input operationWire) error
 	if _, validateErr := owner.Validate("inject-occurrence-v1", occurrence, recordLimits(), context); validateErr != nil {
 		return invalidRecord()
 	}
+	state, _ := input.Status.State.Value()
 	if input.InjectOutcome == nil {
+		if state == stateSucceeded {
+			return invalidRecord()
+		}
 		return nil
 	}
-	if input.Invocation == nil {
+	if input.Invocation == nil || input.InjectEvidence == nil {
 		return invalidRecord()
 	}
 	context.request, err = json.Marshal(input.Invocation.Request)
@@ -211,15 +221,7 @@ func validateInjectRecord(owner *admission.Validator, input operationWire) error
 	if _, err := owner.Validate("inject-occurrence-outcome-v1", outcome, recordLimits(), context); err != nil {
 		return invalidRecord()
 	}
-	if input.InjectEvidence != nil {
-		var retained binding.BackendOperationResponseV1
-		raw, err := json.Marshal(response)
-		if err != nil || json.Unmarshal(raw, &retained) != nil {
-			return invalidRecord()
-		}
-		return validateInjectEvidence(owner, *input.InjectEvidence, retained)
-	}
-	return nil
+	return validateInjectEvidence(owner, *input.InjectEvidence, *input.Inject, *input.InjectOutcome, string(state))
 }
 
 type responseContext struct{ request, control []byte }

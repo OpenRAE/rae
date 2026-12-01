@@ -1,6 +1,7 @@
 package provider
 
 const (
+	orchestrationDomain             = "orchestration"
 	responseOutcome                 = "outcome"
 	stateCancelled                  = "cancelled"
 	stateFailed                     = "failed"

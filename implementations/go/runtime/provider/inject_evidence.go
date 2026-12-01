@@ -3,6 +3,7 @@ package provider
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
@@ -11,6 +12,8 @@ import (
 )
 
 var injectArtifactID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+
+const associatedManifestContract = "associated-artifact-manifest-v1"
 
 func boundedInjectContents(contents map[string][]byte) bool {
 	if len(contents) < 1 || len(contents) > 32 {
@@ -24,13 +27,23 @@ func boundedInjectContents(contents map[string][]byte) bool {
 	return true
 }
 
-func validateInjectEvidence(owner *admission.Validator, evidence RetainedInjectEvidence, response binding.BackendOperationResponseV1) error {
+func validateInjectEvidence(owner *admission.Validator, evidence RetainedInjectEvidence, occurrence binding.InjectOccurrenceV1,
+	outcome binding.InjectOccurrenceOutcomeV1, state string) error {
 	body, err := json.Marshal(evidence.Manifest)
-	if err != nil {
+	if err != nil || owner.CheckPortable(associatedManifestContract, body, recordLimits()) != nil {
 		return invalidRecord()
 	}
 	manifest, err := admission.LoadAssociatedManifest(owner, body, recordLimits())
 	if err != nil {
+		return invalidRecord()
+	}
+	scope, _ := manifest.Scope.Value()
+	parent, _ := manifest.ParentRef.Value()
+	kind, _ := parent.RefKind.Value()
+	parentID, _ := parent.RefId.Value()
+	scenario, _ := occurrence.Scenario.Value()
+	scenarioID, _ := scenario.ArtifactId.Value()
+	if scope != "scenario" || kind != "scenario" || parentID != scenarioID {
 		return invalidRecord()
 	}
 	actual, err := admission.AssociatedArtifactSetDigest(manifest)
@@ -38,7 +51,7 @@ func validateInjectEvidence(owner *admission.Validator, evidence RetainedInjectE
 	if err != nil || actual != expected || !validArtifactContents(manifest, evidence.Contents) {
 		return invalidRecord()
 	}
-	return validateInjectEvidenceReference(manifest, response)
+	return validateInjectEvidenceReferences(manifest, outcome, state)
 }
 
 func validArtifactContents(manifest binding.AssociatedArtifactManifestV1, contents map[string][]byte) bool {
@@ -62,30 +75,67 @@ func validArtifactContents(manifest binding.AssociatedArtifactManifestV1, conten
 	return true
 }
 
-func validateInjectEvidenceReference(manifest binding.AssociatedArtifactManifestV1, response binding.BackendOperationResponseV1) error {
-	const contract = "associated-artifact-manifest-v1"
+type injectEvidenceReference struct {
+	Contract string `json:"contract_id"`
+	ID       string `json:"artifact_id"`
+	Digest   string `json:"digest"`
+}
+
+func validateInjectEvidenceReferences(manifest binding.AssociatedArtifactManifestV1, outcome binding.InjectOccurrenceOutcomeV1, state string) error {
+	canonicalManifest, err := canonical(manifest)
+	if err != nil {
+		return err
+	}
+	id, _ := manifest.ManifestId.Value()
+	expected := injectEvidenceReference{associatedManifestContract, id, digest.SHA256(canonicalManifest)}
+	response, _ := outcome.Response.Value()
 	raw, _ := response.Message.Value()
 	var message struct {
-		Result json.RawMessage `json:"result"`
+		ProposedState string                   `json:"proposed_state"`
+		Result        *injectEvidenceReference `json:"result"`
+		Effects       struct {
+			References []injectEvidenceReference `json:"evidence_refs"`
+		} `json:"effects"`
 	}
 	if json.Unmarshal(raw, &message) != nil {
 		return invalidRecord()
 	}
-	if len(message.Result) == 0 || string(message.Result) == "null" {
-		return nil
+	if message.ProposedState == "" {
+		message.ProposedState = stateFailed
 	}
-	var result struct {
-		Contract string `json:"contract_id"`
-		ID       string `json:"artifact_id"`
-		Digest   string `json:"digest"`
-	}
-	if json.Unmarshal(message.Result, &result) != nil {
+	if state != message.ProposedState || message.Result != nil && *message.Result != expected ||
+		slices.ContainsFunc(message.Effects.References, func(ref injectEvidenceReference) bool { return ref != expected }) {
 		return invalidRecord()
 	}
-	id, _ := manifest.ManifestId.Value()
-	canonicalManifest, err := canonical(manifest)
-	if err != nil || result.Contract != contract || result.ID != id || result.Digest != digest.SHA256(canonicalManifest) {
+	perBinding, err := checkInjectBindingEvidence(outcome, expected)
+	if err != nil || !perBinding && message.Result == nil && len(message.Effects.References) == 0 {
 		return invalidRecord()
 	}
 	return nil
+}
+
+func checkInjectBindingEvidence(outcome binding.InjectOccurrenceOutcomeV1, expected injectEvidenceReference) (bool, error) {
+	bindings, _ := outcome.Bindings.Value()
+	found := false
+	for _, row := range bindings {
+		effects, _ := row.Effects.Value()
+		refs, _ := effects.EvidenceRefs.Value()
+		for _, ref := range refs {
+			contract, _ := ref.ContractId.Value()
+			id, _ := ref.ArtifactId.Value()
+			checksum, _ := ref.Digest.Value()
+			if (injectEvidenceReference{contract, id, checksum}) != expected {
+				return false, invalidRecord()
+			}
+			found = true
+		}
+		if readback, present := row.Readback.Value(); present && len(readback) != 0 && string(readback) != "null" {
+			var ref injectEvidenceReference
+			if json.Unmarshal(readback, &ref) != nil || ref != expected {
+				return false, invalidRecord()
+			}
+			found = true
+		}
+	}
+	return found, nil
 }

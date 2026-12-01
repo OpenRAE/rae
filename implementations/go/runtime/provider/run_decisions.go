@@ -82,7 +82,7 @@ func decodeRunDecision(schema string, data []byte) (RuntimeDecision, error) {
 
 func validRunAugmentationPreviews(previews map[string]string) bool {
 	for phase, preview := range previews {
-		if !slices.Contains([]string{"provisioning", "evaluation", "orchestration"}, phase) || !validDigest(preview) {
+		if !slices.Contains([]string{"provisioning", "evaluation", orchestrationDomain}, phase) || !validDigest(preview) {
 			return false
 		}
 	}

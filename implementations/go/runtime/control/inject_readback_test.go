@@ -6,15 +6,8 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
-
-type injectTestIdentity string
-
-func (i injectTestIdentity) ActorRef() string { return string(i) }
-func (injectTestIdentity) ScopeRef() string   { return "role:operator" }
-func (injectTestIdentity) TargetRef() string  { return "target:reference" }
 
 func loadInjectFixture(t *testing.T, name string, output any) {
 	t.Helper()
@@ -27,15 +20,13 @@ func loadInjectFixture(t *testing.T, name string, output any) {
 	}
 }
 
-func TestRuntimeInjectReadbackMatchesReferenceCorrelation(t *testing.T) {
+func TestRuntimeInjectRejectsOutcomeWithoutDurableEvidence(t *testing.T) {
 	var occurrence binding.InjectOccurrenceV1
 	var request binding.BackendOperationRequestV1
 	var outcome binding.InjectOccurrenceOutcomeV1
-	var correlation binding.InjectOccurrenceCorrelationV1
 	loadInjectFixture(t, "inject-occurrence-v1/valid/participant-free-environment.json", &occurrence)
 	loadInjectFixture(t, "backend-operation-request-v1/valid/inject-release.json", &request)
 	loadInjectFixture(t, "inject-occurrence-outcome-v1/valid/participant-free-environment.json", &outcome)
-	loadInjectFixture(t, "inject-occurrence-correlation-v1/valid/participant-free-environment.json", &correlation)
 	id, _ := occurrence.OperationId.Value()
 	disposition, _ := outcome.Response.Value()
 	var response binding.BackendOperationResponseV1
@@ -60,37 +51,8 @@ func TestRuntimeInjectReadbackMatchesReferenceCorrelation(t *testing.T) {
 	data.Inject, data.InjectOutcome = &occurrence, &outcome
 	data.Invocation = &provider.InvocationState{Request: request, Consumed: true,
 		ReleaseCommitment: &commitment, Responses: []binding.BackendOperationResponseV1{acknowledge, response}}
-	record, err := provider.NewOperationRecord(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkInjectRecordRequiresItsAuthorityAndTranscript(t, record)
-	store := pendingStore(t, "running")
-	clear(store.records)
-	store.target, store.run, store.records[id] = "target:reference", "run:environment-1", record
-	owner, err := newRuntimeOwner(t.Context(), &runtimeTarget{name: "reference"}, Options{
-		Store: store, Lease: &ownerLease{}, RunScope: store.run, Profile: profile.P1, Authority: startupAuthority{},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if closeErr := owner.Close(); closeErr != nil {
-			t.Error(closeErr)
-		}
-	})
-	result, err := owner.InjectCorrelation(t.Context(), injectTestIdentity("researcher-1"), id)
-	if err != nil || result == nil {
-		t.Fatalf("reference correlation was absent: %v", err)
-	}
-	got, _ := commitmentOf(result)
-	want, _ := commitmentOf(correlation)
-	if got != want {
-		t.Fatal("correlation differed from the shared reference fixture")
-	}
-	foreign, err := owner.InjectOutcome(t.Context(), injectTestIdentity("other"), id)
-	if err != nil || foreign != nil {
-		t.Fatal("inject outcome was disclosed to a different actor")
+	if record, err := provider.NewOperationRecord(data); err == nil || record != nil {
+		t.Fatal("the transcript alone established a durable inject outcome")
 	}
 }
 
@@ -102,6 +64,18 @@ func checkInjectRecordRequiresItsAuthorityAndTranscript(t *testing.T, record pro
 	}{
 		{"outcome without occurrence", func(data *provider.OperationRecordData) error {
 			data.Inject = nil
+			return nil
+		}},
+		{"success without outcome", func(data *provider.OperationRecordData) error {
+			data.InjectOutcome, data.InjectEvidence = nil, nil
+			return nil
+		}},
+		{"different retry key", func(data *provider.OperationRecordData) error {
+			data.IdempotencyKey = "another-key"
+			return nil
+		}},
+		{"different request fingerprint", func(data *provider.OperationRecordData) error {
+			data.RequestFingerprint = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 			return nil
 		}},
 		{"occurrence from a different operation", func(data *provider.OperationRecordData) error {
@@ -128,6 +102,22 @@ func checkInjectRecordRequiresItsAuthorityAndTranscript(t *testing.T, record pro
 				return err
 			}
 			return setField(&data.InjectOutcome.Occurrence, occurrence)
+		}},
+		{"wrong terminal state", func(data *provider.OperationRecordData) error {
+			return setField(&data.Status.State, stateCancelled)
+		}},
+		{"different artifact bytes", func(data *provider.OperationRecordData) error {
+			data.InjectEvidence.Contents["operator-guide"][0] ^= 1
+			return nil
+		}},
+		{"binding readback for another artifact", func(data *provider.OperationRecordData) error {
+			bindings, _ := data.InjectOutcome.Bindings.Value()
+			if err := setField(&bindings[0].Readback, map[string]string{
+				"contract_id": "associated-artifact-manifest-v1", "artifact_id": "different", "digest": data.RequestFingerprint,
+			}); err != nil {
+				return err
+			}
+			return setField(&data.InjectOutcome.Bindings, bindings)
 		}},
 	} {
 		t.Run(row.name, func(t *testing.T) {
