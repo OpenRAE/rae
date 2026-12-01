@@ -136,7 +136,7 @@ func (p *runtimeOwner) deliveryControlState(ctx context.Context, snapshot bindin
 	spec controlSpecification, policy controlPolicy, revision int64, raw []byte, archived map[string]admission.Fragment) (controllerState, error) {
 	streams, _ := snapshot.ParticipantControlHistory.Value()
 	history := streams[participant]
-	rows, err := readControlHistory(history)
+	rows, err := readControlHistory(participant, history)
 	if err != nil {
 		return controllerState{}, err
 	}

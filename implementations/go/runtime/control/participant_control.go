@@ -330,7 +330,7 @@ func (p *runtimeOwner) applyLegacyControl(ctx context.Context, snapshot binding.
 	if len(history) >= 4095 || len(decl.ControlledScopeRefs) == 0 {
 		return binding.RuntimeSnapshotV1{}, "", invalidCommand()
 	}
-	archived, err := readControlHistory(history)
+	archived, err := readControlHistory(decl.ParticipantAddress, history)
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}
@@ -416,7 +416,7 @@ func (p *runtimeOwner) controlEvent(participant, episode, controller, scope, ver
 		keyAuthorizationScope: scope, "occurrence": detail}
 }
 
-func readControlHistory(raw []json.RawMessage) ([]retainedControl, error) {
+func readControlHistory(participant string, raw []json.RawMessage) ([]retainedControl, error) {
 	if len(raw) > 4096 {
 		return nil, provider.ErrConflict
 	}
@@ -426,6 +426,9 @@ func readControlHistory(raw []json.RawMessage) ([]retainedControl, error) {
 		decoder.UseNumber()
 		if decoder.Decode(&next[i]) != nil || !validReference(next[i].EventID) {
 			return nil, fault.New(fault.EvidenceIntegrity, "runtime-participant-control-history-invalid", nil)
+		}
+		if next[i].Participant != participant {
+			return nil, provider.ErrConflict
 		}
 	}
 	return next, nil

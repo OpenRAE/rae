@@ -117,7 +117,7 @@ func (p *runtimeOwner) applyControlApplication(ctx context.Context, snapshot bin
 	if len(history) >= 4095 {
 		return binding.RuntimeSnapshotV1{}, "", provider.ErrConflict
 	}
-	prior, err := readControlHistory(history)
+	prior, err := readControlHistory(spec.Participant, history)
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}

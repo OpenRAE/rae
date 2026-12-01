@@ -197,7 +197,7 @@ func (p *runtimeOwner) loadCancellation(ctx context.Context, identity Identity, 
 		return cancellationLink{}, err
 	}
 	streams, _ := snapshot.Snapshot.ParticipantControlHistory.Value()
-	rows, err := readControlHistory(streams[link.Participant])
+	rows, err := readControlHistory(link.Participant, streams[link.Participant])
 	if err != nil {
 		return cancellationLink{}, err
 	}

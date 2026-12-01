@@ -172,7 +172,7 @@ func checkControlRejectsStaleEpisodeAuthority(t *testing.T, owner *runtimeOwner,
 		id, _ := receipt.OperationId.Value()
 		state, _ := store.records[id].Status().State.Value()
 		histories, _ := store.snapshot.Snapshot.ParticipantControlHistory.Value()
-		history, err := readControlHistory(histories[actor.participant])
+		history, err := readControlHistory(actor.participant, histories[actor.participant])
 		if err != nil || len(history) == 0 || state != stateFailed {
 			t.Fatalf("stale handoff was not retained as a failure: %q, %v", state, err)
 		}
@@ -244,6 +244,61 @@ func TestRuntimeControlScriptUsesTheNextStepAndIntersectionOfAuthorityWindows(t 
 			begin, end, reason := applicationWindow(policy, episode, edge, source, target, controlApplication{Order: row.order, Step: row.step})
 			if reason != row.refusal || begin != row.from || end != row.until {
 				t.Fatalf("authority window [%d, %d] returned %q", begin, end, reason)
+			}
+		})
+	}
+}
+
+func TestRuntimeControlApplicationChecksLiveAuthorityAndEvidence(t *testing.T) {
+	const transition, participantState = "control.handoff", "control.initial"
+	for _, row := range []struct {
+		name, refusal string
+		change        func(*LiveCut, *controlEpisode, *controllerState, map[string]any)
+	}{
+		{"current cut", "", func(*LiveCut, *controlEpisode, *controllerState, map[string]any) {}},
+		{"foreign correlation", "non-increasing-order", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.RequestRef = "other-request"
+		}},
+		{"reused order", "non-increasing-order", func(_ *LiveCut, e *controlEpisode, _ *controllerState, _ map[string]any) {
+			e.LastOrder = new(int64(10))
+		}},
+		{"inactive destination", "revoked-authority", func(_ *LiveCut, _ *controlEpisode, s *controllerState, _ map[string]any) {
+			s.Status = "revoked"
+		}},
+		{"withdrawn authority", "revoked-authority", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.ActiveAuthorityBasisRefs = []string{"authority.source"}
+		}},
+		{"narrower current scope", "scope-widened", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.AuthorizedScopeRefs = []string{"scope.source"}
+		}},
+		{"no applicable evidence", "missing-evidence", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.EvidenceRefs = []string{"evidence.completion"}
+		}},
+		{"unverified completion", "missing-evidence", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.EvidenceRefs = []string{"evidence.intent"}
+		}},
+		{"stale policy revision", "stale-policy", func(_ *LiveCut, _ *controlEpisode, _ *controllerState, d map[string]any) {
+			d["policy_revision"] = "0.9.0"
+		}},
+		{"cannot advance past maximum revision", "coordinate-out-of-range", func(_ *LiveCut, e *controlEpisode, _ *controllerState, d map[string]any) {
+			d["expected_state_revision"] = json.Number("1000000")
+			e.Revision = 1000000
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			source := controllerState{Status: stateActive, AuthorityRefs: []string{"authority.source"}, ScopeRefs: []string{"scope.source"}}
+			destination := controllerState{Status: stateActive, AuthorityRefs: []string{"authority.destination"}, ScopeRefs: []string{"scope.destination"}}
+			policy := controlPolicy{Address: "control.policy", Revision: "1.0.0", Order: "total-effective-order"}
+			edge := controlTransition{Address: transition, Source: participantState}
+			live := controlEpisode{State: participantState}
+			intent := controlApplication{Policy: policy.Address, State: participantState, Order: 10, Head: 2}
+			cut := LiveCut{RequestRef: "handoff", EffectiveOrder: 10, ActiveAuthorityBasisRefs: []string{"authority.source", "authority.destination"},
+				AuthorizedScopeRefs: []string{"scope.source", "scope.destination"}, EvidenceRefs: []string{"evidence.intent", "evidence.completion"}}
+			request := map[string]any{"client_correlation_id": "handoff", "policy_revision": policy.Revision,
+				"expected_state_revision": json.Number("0"), "completion_evidence_ref": "evidence.completion"}
+			row.change(&cut, &live, &destination, request)
+			if reason := applicationRefusal(policy, live, source, destination, edge, intent, cut, 2, []string{"evidence.intent"}, true, true, request); reason != row.refusal {
+				t.Fatalf("control application returned %q, want %q", reason, row.refusal)
 			}
 		})
 	}

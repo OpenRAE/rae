@@ -10,6 +10,20 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
+func TestRuntimeControlHistoryChecksEveryRecordAgainstItsStream(t *testing.T) {
+	const participant = "participant.alice"
+	const matching = `{"event_id":"control.primary","participant_address":"participant.alice"}`
+	const foreign = `{"event_id":"control.foreign","participant_address":"participant.bob"}`
+	records := []json.RawMessage{json.RawMessage(matching)}
+	if decoded, err := readControlHistory(participant, records); err != nil || len(decoded) != 1 {
+		t.Fatalf("the participant's own control record was refused: %v", err)
+	}
+	records = append(records, json.RawMessage(foreign))
+	if decoded, err := readControlHistory(participant, records); !errors.Is(err, provider.ErrConflict) || decoded != nil {
+		t.Fatalf("foreign record did not invalidate the entire stream: %v", err)
+	}
+}
+
 func TestRuntimeLegacyParticipantControlRetainsProposalApprovalOrder(t *testing.T) {
 	owner, store := emptyOwner(t)
 	actor := installLegacyControlFixture(t, owner)
@@ -88,7 +102,7 @@ func checkLegacyProposalApproval(t *testing.T, owner *runtimeOwner, store *start
 		t.Fatal(err)
 	}
 	streams, _ := store.snapshot.Snapshot.ParticipantControlHistory.Value()
-	events, err := readControlHistory(streams[participant])
+	events, err := readControlHistory(participant, streams[participant])
 	if err != nil || len(events) != 2 || events[0].Details[keyDisposition] != stateAccepted ||
 		events[1].Details[keyDisposition] != stateAccepted || events[1].Details["proposal_ref"] != "proposal:supervision" {
 		t.Fatalf("proposal and approval were not retained in order: %+v, %v", events, err)
