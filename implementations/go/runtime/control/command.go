@@ -272,6 +272,9 @@ func phaseDocument(plan planning.ExecutionPlan, phase PlanPhase) any {
 }
 
 func (p *runtimeOwner) IsPlannerAuthorized(ctx context.Context, input RegisteredPlan, phase PlanPhase) (bool, error) {
+	if ctx == nil || ctx.Value(extensionContextKey{}) != nil {
+		return false, invalidCommand()
+	}
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
