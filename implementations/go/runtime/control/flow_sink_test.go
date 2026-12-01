@@ -32,6 +32,30 @@ func (flow *refusingFlowSink) ResolveFlowSinkDecision(_ context.Context, request
 }
 
 func TestRuntimeProjectionRequiresFinalSinkBeforeReleasingContent(t *testing.T) {
+	t.Run("committed refusal", func(t *testing.T) {
+		checkProjectionRefusal(t, false, false)
+	})
+	t.Run("lost commit acknowledgement", func(t *testing.T) {
+		checkProjectionRefusal(t, false, true)
+	})
+	t.Run("failed atomic commit", func(t *testing.T) {
+		checkProjectionRefusal(t, true, false)
+	})
+}
+
+type refusingProjectionStore struct {
+	*startupStore
+
+	attempts int
+}
+
+func (store *refusingProjectionStore) CommitParticipantTransition(context.Context, provider.Transition) (provider.SnapshotState, error) {
+	store.attempts++
+	return provider.SnapshotState{}, errors.New("synthetic atomic write failure")
+}
+
+func checkProjectionRefusal(t *testing.T, failCommit, loseAcknowledgement bool) {
+	t.Helper()
 	owner, store := emptyOwner(t)
 	owner.target.manifest = crossingManifest(t, "participant_egress_projection", "participant_transformation", "participant_directed_inject_delivery")
 	flow := &refusingFlowSink{}
@@ -49,11 +73,39 @@ func TestRuntimeProjectionRequiresFinalSinkBeforeReleasingContent(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
+	refusingStore := &refusingProjectionStore{startupStore: store}
+	if failCommit {
+		owner.store = refusingStore
+	}
+	store.acknowledge = !loseAcknowledgement
 	raw, receipt, err := owner.deliverCrossingProjection(t.Context(), actor, baseline, projection.intent, candidate, projection.projection, nil)
+	if failCommit {
+		assertProjectionRefusalWasNotPublished(t, owner, refusingStore, baseline, raw, receipt, err)
+		return
+	}
 	if category, _ := fault.CategoryOf(err); category != fault.Authorization || raw != nil || !flow.called || !flow.detached {
 		t.Fatalf("the unverified sink released a projection: %v", err)
 	}
 	assertFlowRefusalWasRetained(t, store, projection.intent, receipt)
+}
+
+func assertProjectionRefusalWasNotPublished(t *testing.T, owner *runtimeOwner, store *refusingProjectionStore,
+	baseline provider.SnapshotState, raw []byte, receipt binding.OperationReceiptV1, err error) {
+	t.Helper()
+	category, _ := fault.CategoryOf(err)
+	_, hasReceipt := receipt.OperationId.Value()
+	if category != fault.EvidenceIntegrity || raw != nil || hasReceipt || !owner.poisoned.Load() {
+		t.Fatalf("failed projection commit published an output or failed to stop admission: %v", err)
+	}
+	if store.attempts != 1 || len(store.events) != 0 || !sameWire(store.snapshot, baseline) || len(store.records) != 1 {
+		t.Fatal("failed commit changed the snapshot or wrote a terminal audit event")
+	}
+	for _, record := range store.records {
+		state, _ := record.Status().State.Value()
+		if state != stateRunning || provider.OperationData(record).ParticipantResult != nil {
+			t.Fatalf("failed commit published a result with operation state %q", state)
+		}
+	}
 }
 
 func assertFlowRefusalWasRetained(t *testing.T, store *startupStore, intent CrossingIntent, receipt binding.OperationReceiptV1) {
