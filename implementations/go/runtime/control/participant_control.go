@@ -289,8 +289,9 @@ func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline prov
 	state := stateSucceeded
 	if reason != "" {
 		state = stateFailed
-		if err := setField(&data.Status.Diagnostics, []portableDiagnostic{{"runtime.participant-control.rejected", participantDomain, participant,
-			"The participant control request was refused.", severityError}}); err != nil {
+		findings := []portableDiagnostic{{"runtime.participant-control.rejected", participantDomain, "/" + controlHistory + "/" + participant,
+			"The participant control request was refused.", severityError}}
+		if err := setField(&data.Status.Diagnostics, terminalDiagnostics(settlement{state: state, diagnostics: findings})); err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
 	}

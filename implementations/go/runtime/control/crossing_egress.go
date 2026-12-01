@@ -234,9 +234,9 @@ func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, proj
 		return CrossingCut{}, err
 	}
 	if state == stateFailed {
-		findings := []portableDiagnostic{{"runtime.participant-crossing-denied", participantDomain, cut.Intent.ParticipantAddress,
+		findings := []portableDiagnostic{{"runtime.participant-crossing-denied", participantDomain, "/" + crossingHistory + "/" + cut.Intent.ParticipantAddress,
 			"Participant crossing was refused by the governed decision.", severityError}}
-		if err := setField(&data.Status.Diagnostics, findings); err != nil {
+		if err := setField(&data.Status.Diagnostics, terminalDiagnostics(settlement{state: state, diagnostics: findings})); err != nil {
 			return CrossingCut{}, err
 		}
 	}
