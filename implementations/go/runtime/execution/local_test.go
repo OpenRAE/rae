@@ -125,6 +125,22 @@ func TestLocalExecutionBounds(t *testing.T) {
 			t.Fatalf("invalid call accepted: %+v", request)
 		}
 	}
+	checkLocalDrainAndDeadlineBounds(t, adapter)
+}
+
+func checkLocalDrainAndDeadlineBounds(t *testing.T, adapter execution.LocalAdapter) {
+	t.Helper()
+	if drained, err := adapter.Drain(t.Context(), time.Microsecond); drained || err == nil {
+		t.Fatal("invalid budget started a drain")
+	}
+	if value, err := adapter.Call(t.Context(), execution.Request{Lane: execution.Effect, Timeout: time.Second}, succeeds); err != nil || value != "done" {
+		t.Fatalf("invalid drain transferred execution ownership: %v, %v", value, err)
+	}
+	for _, delay := range []time.Duration{-time.Millisecond, (1 << 31) * time.Millisecond} {
+		if err := adapter.ArmDeadline("expiry", delay, func() { t.Error("an invalid deadline fired") }, nil); err == nil {
+			t.Fatalf("invalid deadline delay %v was admitted", delay)
+		}
+	}
 }
 
 func TestLocalDeadlineRunsRecoveryWhenItsCallbackPanics(t *testing.T) {
@@ -158,6 +174,37 @@ func TestLocalDeadlineRunsRecoveryWhenItsCallbackPanics(t *testing.T) {
 	}
 	if err := adapter.ArmDeadline("after-drain", 0, func() {}, nil); err == nil {
 		t.Fatal("drained adapter accepted a timer")
+	}
+}
+
+func TestLocalDrainWaitsForDeadlineRecovery(t *testing.T) {
+	adapter, err := execution.NewLocal(1, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recovered, release := make(chan struct{}), make(chan struct{})
+	t.Cleanup(func() {
+		close(release)
+		if err := adapter.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := adapter.ArmDeadline("expiry", 0, func() {
+		panic("fixture deadline callback failure")
+	}, func() {
+		close(recovered)
+		<-release
+	}); err != nil {
+		t.Fatal(err)
+	}
+	waitSignal(t, recovered)
+	if drained, err := adapter.Drain(t.Context(), time.Millisecond); err != nil || drained || adapter.PendingCalls() == 0 {
+		t.Fatalf("drain released an active deadline recovery: %t, %v", drained, err)
+	}
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	if drained, err := adapter.Drain(cancelled, time.Second); drained || !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled drain returned %t, %v", drained, err)
 	}
 }
 

@@ -67,11 +67,8 @@ func (a *localAdapter) admit(lane Lane) error {
 	case a.running[lane] >= capacity:
 		return fault.New(fault.Operational, "execution-capacity-unavailable", nil)
 	}
-	if a.pending == 0 {
-		a.idle = make(chan struct{})
-	}
 	a.running[lane]++
-	a.pending++
+	a.beginWorkLocked()
 	return nil
 }
 
@@ -79,6 +76,17 @@ func (a *localAdapter) release(lane Lane) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.running[lane]--
+	a.finishWorkLocked()
+}
+
+func (a *localAdapter) beginWorkLocked() {
+	if a.pending == 0 {
+		a.idle = make(chan struct{})
+	}
+	a.pending++
+}
+
+func (a *localAdapter) finishWorkLocked() {
 	a.pending--
 	if a.pending == 0 {
 		close(a.idle)
@@ -179,7 +187,14 @@ func (a *localAdapter) runDeadline(key string, callback, onFailure func()) {
 		return
 	}
 	delete(a.deadlines, key)
+	// A timer that has started must retain ownership through recovery.
+	a.beginWorkLocked()
 	a.mu.Unlock()
+	defer func() {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.finishWorkLocked()
+	}()
 	_, err := a.Call(context.Background(), Request{Lane: Deadline, Timeout: deadlineBudget}, func(context.Context) (any, error) {
 		callback()
 		return struct{}{}, nil
