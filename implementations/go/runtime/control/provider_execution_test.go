@@ -27,9 +27,11 @@ type providerExecutionTestBackend struct {
 	checkedID                string
 	operationChecks          int
 	refuseStart              bool
+	refuseAdmission          bool
 	terminalAbsent           string
 	foreignArtifact          bool
 	progressFirst            bool
+	observedOutcome          map[string]any
 }
 
 func (b *providerExecutionTestBackend) OperationCapabilities(context.Context) (binding.BackendOperationCapabilitiesV1, error) {
@@ -47,6 +49,11 @@ func (b *providerExecutionTestBackend) CheckOperation(_ context.Context, request
 	capabilityDigest, err := commitmentOf(b.caps)
 	if err != nil {
 		return binding.BackendOperationResponseV1{}, err
+	}
+	if b.refuseAdmission {
+		return makeProviderResponse(request, b.operationChecks, map[string]any{
+			"kind": "admission", "disposition": "refused", "capability_digest": capabilityDigest, "reason": "context-refused",
+		})
 	}
 	return makeProviderResponse(request, b.operationChecks, map[string]any{
 		"kind": "admission", "disposition": "willing", "capability_digest": capabilityDigest, "reason": nil,
@@ -80,6 +87,9 @@ func (b *providerExecutionTestBackend) ObserveOperation(_ context.Context, contr
 	sequence := len(cut.Invocation.Responses) + 1
 	if b.progressFirst && len(cut.Invocation.Delivered) == 1 {
 		return makeProviderResponse(b.request, sequence, map[string]any{"kind": "progress", "phase": "executing", "evidence_refs": []any{}})
+	}
+	if b.observedOutcome != nil {
+		return makeProviderResponse(b.request, sequence, b.observedOutcome)
 	}
 	if b.terminalAbsent != "" {
 		return makeProviderResponse(b.request, sequence, map[string]any{
@@ -143,6 +153,24 @@ func TestRuntimeWorkflowUsesConclusiveProviderOutcome(t *testing.T) {
 			}
 			checkConclusiveWorkflowChild(t, store, native, fixture.state, fixture.setup)
 		})
+	}
+}
+
+func TestRuntimeWorkflowStopsWhenProviderRefusesSetup(t *testing.T) {
+	const source = workflowTestSource + "events:\n  setup: {description: Prepare the fixture.}\n"
+	owner, store, plan := plannerRuntimeSource(t, source)
+	before := store.snapshot
+	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	backend := installProviderResultBackend(t, owner, store, false)
+	backend.refuseAdmission = true
+	if err := setField(&backend.caps.SupportedOperationKinds, []string{orchestrationDomain}); err != nil {
+		t.Fatal(err)
+	}
+	component := &workflowTestOrchestrator{Orchestrator: owner.target.components.Orchestrator, store: store}
+	state := submitWorkflowFixture(t, owner, component, plan)
+	if state != stateFailed || backend.checks != 1 || backend.starts != 0 ||
+		len(component.steps) != 0 || !sameWire(store.snapshot, before) {
+		t.Fatalf("refused setup went on to state %q, with %d backend starts and %v steps", state, backend.starts, component.steps)
 	}
 }
 
@@ -327,6 +355,96 @@ func TestRuntimeProviderConsumptionAndResultCommitment(t *testing.T) {
 			checkProviderResultCommitment(t, test.name == "matching-result", test.state, test.revision)
 		})
 	}
+}
+
+type residualProviderEvidence struct {
+	proposal runtimecontract.ApplyResult
+	verified bool
+}
+
+func (e residualProviderEvidence) ValidateEffects(context.Context, binding.BackendOperationRequestV1, binding.BackendOperationResponseV1) (bool, error) {
+	return e.verified, nil
+}
+
+func (e residualProviderEvidence) ResolveResult(context.Context, binding.BackendOperationRequestV1, binding.BackendOperationResponseV1,
+	binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	return e.proposal, nil
+}
+
+func TestRuntimeProviderCancellationRetainsOnlyVerifiedResidualState(t *testing.T) {
+	t.Run("verified partial cancellation", func(t *testing.T) {
+		checkProviderResidualState(t, true, stateCancelled)
+	})
+	t.Run("unverified partial cancellation", func(t *testing.T) {
+		checkProviderResidualState(t, false, stateIndeterminate)
+	})
+}
+
+func checkProviderResidualState(t *testing.T, verified bool, expected string) {
+	t.Helper()
+	owner, store, plan := plannerRuntime(t)
+	before := store.snapshot
+	provision := plan.Provisioning()
+	stubPlan := provision
+	if err := setField(&stubPlan.OperationId, "provider-partial-fixture"); err != nil {
+		t.Fatal(err)
+	}
+	detached, err := isolatedSnapshot(before.Snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proposal, err := owner.target.components.Provisioner.Apply(t.Context(), stubPlan, detached)
+	if err != nil || !proposal.Success || len(proposal.ChangedAddresses) != 1 {
+		t.Fatalf("the stub returned success=%t with %d changed addresses: %v", proposal.Success, len(proposal.ChangedAddresses), err)
+	}
+	proposal.Success = false
+	owner.evidence, owner.generation = residualProviderEvidence{proposal: proposal, verified: verified}, 1
+	backend := installProviderResultBackend(t, owner, store, false)
+	backend.observedOutcome = providerResidualOutcome(t, proposal)
+	intent, err := owner.requestCommitment(provisioningDomain, provision, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	effect := effectRequest{kind: provisioningDomain, key: "provider-partial", commitment: intent, plan: provision}
+	receipt, err := owner.submitProviderEffect(t.Context(), startupIdentity("operator"), effect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	record := store.records[id]
+	if record == nil {
+		t.Fatal("provider operation did not retain a terminal receipt")
+	}
+	state, _ := record.Status().State.Value()
+	data := provider.OperationData(record)
+	if string(state) != expected || data.Invocation == nil || data.Invocation.Reserved == verified ||
+		(data.Invocation.ReleaseCommitment != nil) != verified || backend.starts != 1 {
+		t.Fatalf("partial cancellation ended in %q after %d starts", state, backend.starts)
+	}
+	if verified {
+		if !sameWire(store.snapshot.Snapshot, proposal.Snapshot) || store.snapshot.Revision != before.Revision+1 {
+			t.Fatal("verified partial effects were unavailable for cleanup")
+		}
+	} else if !sameWire(store.snapshot, before) {
+		t.Fatal("unverified partial effects changed the snapshot")
+	}
+}
+
+func providerResidualOutcome(t *testing.T, proposal runtimecontract.ApplyResult) map[string]any {
+	t.Helper()
+	var fixture struct {
+		Message map[string]any `json:"message"`
+	}
+	loadInjectFixture(t, "backend-operation-response-v1/valid/partial-cancel-03.json", &fixture)
+	commitment, err := commitmentOf(proposal.Snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	effects, _ := fixture.Message["effects"].(map[string]any)
+	artifact, _ := effects["residual_state"].(map[string]any)
+	artifact["digest"], effects["residual_scope"] = commitment, proposal.ChangedAddresses
+	fixture.Message["result"] = nil
+	return fixture.Message
 }
 
 func checkProviderResultCommitment(t *testing.T, matching bool, wantState string, wantRevision int64) {
