@@ -1,8 +1,10 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -111,6 +113,38 @@ func TestRuntimeReadinessFailsClosedWhenTheLedgerExceedsItsBudget(t *testing.T) 
 	if blocked.reads.Load() != 1 {
 		t.Fatal("readiness did not check the ledger exactly once")
 	}
+}
+
+func TestRuntimeReadinessDeadlineIncludesWaitingForTheOwnerCut(t *testing.T) {
+	owner, store := emptyOwner(t)
+	ledger := &closedOwnerLedger{AtomicStore: store}
+	owner.store = ledger
+	for _, row := range []struct {
+		name string
+		lock *sync.Mutex
+	}{
+		{"run directory", &owner.directory.gate},
+		{"operation state", &owner.mutation},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			row.lock.Lock()
+			defer row.lock.Unlock()
+			ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+			defer cancel()
+			done := make(chan Health, 1)
+			go func() { done <- Readiness(ctx, owner) }()
+			select {
+			case status := <-done:
+				assertRuntimeHealth(t, status, `{"status":"unready","reasons":["recovery-required"]}`)
+			case <-time.After(2 * time.Second):
+				t.Fatal("readiness ignored its deadline while waiting to read the owner state")
+			}
+		})
+	}
+	if ledger.reads != 0 {
+		t.Fatal("readiness read the ledger without the owner cut")
+	}
+	assertRuntimeHealth(t, Readiness(t.Context(), owner), `{"status":"ready","reasons":[]}`)
 }
 
 type blockedHealthLease struct {

@@ -140,7 +140,7 @@ An indeterminate operation without a verified resolution prevents a ready result
 An unreadable ledger also prevents a ready result.
 `control.Liveness` reports that the probe can respond.
 
-Lease confirmation and ledger reads share the same probe deadline.
+The probe uses one deadline to acquire the owner cut, confirm the lease, and read the ledger.
 If the runtime cannot confirm the lease, the probe reports that reason before it reads the ledger.
 
 Caller admission checks the lease within the store call budget.

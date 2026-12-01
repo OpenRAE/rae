@@ -2,6 +2,8 @@ package control
 
 import (
 	"context"
+	"sync"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 )
@@ -28,15 +30,19 @@ func Readiness(ctx context.Context, plane ControlPlane) Health {
 	if !ok || owner == nil || ctx == nil || ctx.Value(extensionContextKey{}) != nil {
 		return healthForReasons("startup-incomplete")
 	}
-	owner.directory.gate.Lock()
+	ctx, cancel := context.WithTimeout(ctx, owner.supervision.Commit)
+	defer cancel()
+	if !lockReadinessCut(ctx, &owner.directory.gate) {
+		return healthForReasons(recoveryRequired)
+	}
 	defer owner.directory.gate.Unlock()
-	owner.mutation.Lock()
+	if !lockReadinessCut(ctx, &owner.mutation) {
+		return healthForReasons(recoveryRequired)
+	}
 	defer owner.mutation.Unlock()
 	if reasons := owner.lifecycleHealthReasons(); len(reasons) != 0 {
 		return healthForReasons(reasons...)
 	}
-	ctx, cancel := context.WithTimeout(ctx, owner.supervision.Commit)
-	defer cancel()
 	if leaseErr := owner.boundedLeaseCheck(ctx); leaseErr != nil {
 		return healthForReasons(leaseUnavailable)
 	}
@@ -52,6 +58,27 @@ func Readiness(ctx context.Context, plane ControlPlane) Health {
 		reasons = append(reasons, "effect-admission-stopped")
 	}
 	return healthForReasons(reasons...)
+}
+
+func lockReadinessCut(ctx context.Context, lock *sync.Mutex) bool {
+	if ctx.Err() != nil {
+		return false
+	}
+	if lock.TryLock() {
+		return true
+	}
+	retry := time.NewTicker(5 * time.Millisecond)
+	defer retry.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-retry.C:
+			if lock.TryLock() {
+				return true
+			}
+		}
+	}
 }
 
 func healthForReasons(reasons ...string) Health {
