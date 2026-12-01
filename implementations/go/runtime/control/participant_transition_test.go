@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
@@ -95,6 +96,71 @@ func TestRuntimeParticipantEpisodeReplayBindsAction(t *testing.T) {
 	}
 	if _, err = owner.Submit(t.Context(), actor, Request{Command: command, IdempotencyKey: "maintenance"}); !errors.Is(err, provider.ErrIdempotencyConflict) || store.snapshot.Revision != revision {
 		t.Fatalf("restart reused a reset receipt or changed the snapshot: %v", err)
+	}
+}
+
+func TestRuntimeParticipantEpisodeRefusalsPreserveTheSnapshot(t *testing.T) {
+	owner, store := emptyOwner(t)
+	runtime, err := stub.NewParticipantRuntimeWithConfiguration(stub.Configuration{Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.target.components.Participant = runtime
+	const participant = "participant.alice"
+	initialize := ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{ParticipantAddress: participant}}
+	reset := ParticipantCommandInput{Reset: &runtimecontract.EpisodeResetRequest{ParticipantAddress: participant}}
+	terminate := ParticipantCommandInput{Terminate: &runtimecontract.EpisodeTerminateRequest{ParticipantAddress: participant, TerminalReason: "completed"}}
+	restart := ParticipantCommandInput{Restart: &runtimecontract.EpisodeRestartRequest{ParticipantAddress: participant}}
+	for _, stage := range []struct {
+		name, refusal string
+		input         ParticipantCommandInput
+	}{
+		{"initialize", "", initialize},
+		{"second initialize", "already has a live episode", initialize},
+		{"restart running episode", "cannot restart non-terminated participant", restart},
+		{"terminate", "", terminate},
+		{"reset terminated episode", "use restart", reset},
+		{"second termination", "already terminated", terminate},
+		{"restart", "", restart},
+	} {
+		t.Run(stage.name, func(t *testing.T) {
+			checkEpisodeControlOutcome(t, owner, store, stage.input, stage.refusal)
+		})
+	}
+}
+
+func checkEpisodeControlOutcome(t *testing.T, owner *runtimeOwner, store *startupStore, input ParticipantCommandInput, refusal string) {
+	t.Helper()
+	command, err := ParticipantCommand(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, auditCount := store.snapshot, len(store.events)
+	actor := startupIdentity("operator")
+	receipt, err := owner.Submit(t.Context(), actor, Request{Command: command})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	status, err := owner.Operation(t.Context(), actor, id)
+	if err != nil || len(store.events) != auditCount+1 {
+		t.Fatalf("operation did not record exactly one settlement: %v", err)
+	}
+	state, _ := status.State.Value()
+	if refusal == "" {
+		if state != stateSucceeded || store.snapshot.Revision != before.Revision+1 {
+			t.Fatalf("lifecycle transition ended as %q at revision %d", state, store.snapshot.Revision)
+		}
+		return
+	}
+	diagnostics, _ := status.Diagnostics.Value()
+	matched := false
+	for _, row := range diagnostics {
+		message, _ := row.Message.Value()
+		matched = matched || strings.Contains(message, refusal)
+	}
+	if state != stateFailed || !sameWire(store.snapshot, before) || !matched {
+		t.Fatalf("refusal was not committed without a snapshot change: state %q, diagnostics %v", state, diagnostics)
 	}
 }
 
