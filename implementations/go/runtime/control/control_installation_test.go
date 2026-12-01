@@ -88,3 +88,61 @@ type installationResolver struct{ ControlResolverV2 }
 type installationProvider struct {
 	backend.ParticipantControlProviderV2
 }
+
+type legacyInstallationResolver struct{ ControlResolver }
+type legacyInstallationProvider struct {
+	backend.ParticipantControlProvider
+}
+
+func TestRuntimeLegacyControlInstallationBindsOnlySelectedProviders(t *testing.T) {
+	raw, err := os.ReadFile("../../../../contracts/fixtures/participant-runtime/participant-control-selection-v1/valid/teaching-inject.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, err := contractOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	selected, err := owner.Validate(controlSelectionV1, raw, snapshotLimits(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := &legacyInstallationProvider{}
+	input := ControlInstallation{Selection: selected, Resolver: legacyInstallationResolver{},
+		Providers: map[string]backend.ParticipantControlProvider{"influence": service}}
+	bound, err := NewParticipantControlBinding(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	installed, ok := bound.(*participantControlInstallation)
+	if !ok {
+		t.Fatal("constructor returned an unexpected binding")
+	}
+	checkLegacyProviderBindings(t, input)
+	delete(input.Providers, "influence")
+	if installed.input.Providers["influence"] != service {
+		t.Fatal("caller removed the installed provider through the input map")
+	}
+}
+
+func checkLegacyProviderBindings(t *testing.T, input ControlInstallation) {
+	t.Helper()
+	for _, row := range []struct {
+		name   string
+		change func(*ControlInstallation)
+	}{
+		{"different provider instance", func(value *ControlInstallation) {
+			value.Providers = map[string]backend.ParticipantControlProvider{"other": &legacyInstallationProvider{}}
+		}},
+		{"absent resolver", func(value *ControlInstallation) { value.Resolver = (*legacyInstallationResolver)(nil) }},
+		{"mixed provider revisions", func(value *ControlInstallation) { value.ResolverV2 = installationResolver{} }},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			changed := input
+			row.change(&changed)
+			if _, err := NewParticipantControlBinding(changed); err == nil {
+				t.Fatal("an unusable control provider binding was admitted")
+			}
+		})
+	}
+}
