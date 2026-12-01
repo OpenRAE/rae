@@ -17,10 +17,9 @@ import (
 type workerDispatcher struct {
 	execution.Dispatcher
 
-	admitted execution.DeliveryBinding
-	controls int
-	requests int
-	foreign  bool
+	admitted               execution.DeliveryBinding
+	controls, requests     int
+	foreign, wrongWorkflow bool
 }
 
 func (*workerDispatcher) WorkerIdentity() string { return "worker:remote" }
@@ -57,6 +56,9 @@ func (d *workerDispatcher) Binding(request binding.BackendOperationRequestV1) (e
 
 func (d *workerDispatcher) Submit(context.Context, binding.BackendOperationRequestV1) (string, error) {
 	d.requests++
+	if d.wrongWorkflow {
+		return "workflow:unrelated", nil
+	}
 	return d.admitted.WorkflowID, nil
 }
 
@@ -68,8 +70,9 @@ func (d *workerDispatcher) DeliverControl(context.Context, binding.BackendOperat
 func (*workerDispatcher) Close() error { return nil }
 
 func TestRuntimeWorkerGrantsAreConsumedBeforeDelivery(t *testing.T) {
-	t.Run("known completion", func(t *testing.T) { testWorkerGrants(t, true) })
-	t.Run("lost completion", func(t *testing.T) { testWorkerGrants(t, false) })
+	t.Run("known completion", func(t *testing.T) { testWorkerGrants(t, stateCancelled) })
+	t.Run("lost completion", func(t *testing.T) { testWorkerGrants(t, stateIndeterminate) })
+	t.Run("refused start", func(t *testing.T) { testWorkerGrants(t, "refused") })
 }
 
 func TestRuntimeRefusesForeignWorkerDeliveryBeforeClaim(t *testing.T) {
@@ -85,13 +88,32 @@ func TestRuntimeRefusesForeignWorkerDeliveryBeforeClaim(t *testing.T) {
 	}
 }
 
+func TestRuntimeWorkerDeliveryExpiresAClaimWithoutItsAcknowledgement(t *testing.T) {
+	owner, store := emptyOwner(t)
+	dispatcher := &workerDispatcher{wrongWorkflow: true}
+	owner.distributed, owner.workerID = dispatcher, dispatcher.WorkerIdentity()
+	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	installProviderResultBackend(t, owner, store, false)
+	receipt, err := owner.submitProviderEffect(t.Context(), startupIdentity("operator"), workerEffectFixture())
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	data := provider.OperationData(store.records[id])
+	state, _ := data.Status.State.Value()
+	if state != stateCancelled || data.Invocation == nil || data.Invocation.Reserved || data.Invocation.Consumed ||
+		dispatcher.requests != 1 || owner.hasPendingDelivery() || store.snapshot.Revision != 12 {
+		t.Fatalf("mismatched delivery acknowledgement retained an effect in state %q", state)
+	}
+}
+
 func workerEffectFixture() effectRequest {
 	return effectRequest{kind: "provisioning", key: "worker-retry",
 		commitment: requestCommitment{valueFree: digest.SHA256([]byte("worker-artifact"))},
 		plan:       map[string]any{"purpose": "execution", "operations": []any{}}}
 }
 
-func testWorkerGrants(t *testing.T, conclusivelyCancelled bool) {
+func testWorkerGrants(t *testing.T, terminal string) {
 	t.Helper()
 	owner, store := emptyOwner(t)
 	dispatcher := &workerDispatcher{}
@@ -134,6 +156,7 @@ func testWorkerGrants(t *testing.T, conclusivelyCancelled bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkWorkerRefusesUnboundDelivery(t, store, worker, ref, request, providerBackend.caps)
 	willing, err := providerBackend.CheckOperation(t.Context(), request)
 	if err != nil {
 		t.Fatal(err)
@@ -145,7 +168,61 @@ func testWorkerGrants(t *testing.T, conclusivelyCancelled bool) {
 	if _, claimErr := worker.Claim(t.Context(), ref, providerBackend.caps, willing); !errors.Is(claimErr, provider.ErrConflict) {
 		t.Fatalf("worker obtained a second effect grant: %v", claimErr)
 	}
-	checkWorkerControlAndTerminalState(t, owner, store, worker, dispatcher, operator, ref, request, providerBackend.caps, willing, conclusivelyCancelled)
+	if terminal == "refused" {
+		checkWorkerStartRefusal(t, owner, store, worker, ref, request)
+		return
+	}
+	checkWorkerControlAndTerminalState(t, owner, store, worker, dispatcher, operator, ref, request, providerBackend.caps, willing, terminal == stateCancelled)
+}
+
+func checkWorkerStartRefusal(t *testing.T, owner *runtimeOwner, store *startupStore, worker execution.WorkerAuthority,
+	ref execution.EngineReference, request binding.BackendOperationRequestV1) {
+	t.Helper()
+	response, err := makeProviderResponse(request, 3, map[string]any{
+		"kind": "acknowledgement", "disposition": "refused", "reason": "unavailable",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, err := worker.Publish(t.Context(), ref, response)
+	state, _ := status.State.Value()
+	invocation := provider.OperationData(store.records[ref.OperationID]).Invocation
+	if err != nil || state != stateIndeterminate || !invocation.Reserved || invocation.ReleaseCommitment != nil ||
+		owner.hasPendingDelivery() || store.snapshot.Revision != 12 {
+		t.Fatalf("worker refusal released the consumed effect grant: state %q, error %v", state, err)
+	}
+}
+
+func checkWorkerRefusesUnboundDelivery(t *testing.T, store *startupStore, worker execution.WorkerAuthority,
+	ref execution.EngineReference, request binding.BackendOperationRequestV1, capability binding.BackendOperationCapabilitiesV1) {
+	t.Helper()
+	original := store.records[ref.OperationID]
+	acknowledgement, err := makeProviderResponse(request, 3, map[string]any{"kind": "acknowledgement", "disposition": "accepted", "reason": nil})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, publishErr := worker.Publish(t.Context(), ref, acknowledgement); !errors.Is(publishErr, provider.ErrConflict) {
+		t.Fatalf("worker acknowledgement arrived without a grant: %v", publishErr)
+	}
+	if updateErr := setField(&capability.Revision, digest.SHA256([]byte("alternate worker capability revision"))); updateErr != nil {
+		t.Fatal(updateErr)
+	}
+	newDigest, err := commitmentOf(capability)
+	if err != nil {
+		t.Fatal(err)
+	}
+	approval, err := makeProviderResponse(request, 2, map[string]any{
+		"kind": "admission", "disposition": "willing", "capability_digest": newDigest, "reason": nil,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := worker.Claim(t.Context(), ref, capability, approval); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("worker obtained a grant from a different capability revision: %v", err)
+	}
+	if !provider.RecordsEqual(original, store.records[ref.OperationID]) {
+		t.Fatal("refused worker evidence advanced invocation authority")
+	}
 }
 
 func checkRetainedWorkerDelivery(t *testing.T, record provider.OperationRecord) {

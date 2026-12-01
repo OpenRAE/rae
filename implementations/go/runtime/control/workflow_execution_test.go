@@ -759,6 +759,12 @@ func TestRuntimeWorkflowOverlappingCalleesKeepTheirOwnTimeoutOrigin(t *testing.T
 }
 
 func TestRuntimeWorkflowCompensatesInReverseCompletionOrder(t *testing.T) {
+	t.Run("continuous", func(t *testing.T) { checkWorkflowCompensation(t, false) })
+	t.Run("restart during compensation", func(t *testing.T) { checkWorkflowCompensation(t, true) })
+}
+
+func checkWorkflowCompensation(t *testing.T, restart bool) {
+	t.Helper()
 	prefix, _, _ := strings.Cut(workflowTestSource, "    steps:")
 	source := prefix + `    compensation: {mode: automatic, on: [failed]}
     steps:
@@ -774,7 +780,12 @@ func TestRuntimeWorkflowCompensatesInReverseCompletionOrder(t *testing.T) {
 `
 	owner, store, plan := plannerRuntimeSource(t, source)
 	component := &workflowTestOrchestrator{Orchestrator: owner.target.components.Orchestrator, store: store, failStep: "refuse"}
-	state := submitWorkflowFixture(t, owner, component, plan)
+	var state string
+	if restart {
+		state = resumeCompensationFixture(t, owner, store, component, plan)
+	} else {
+		state = submitWorkflowFixture(t, owner, component, plan)
+	}
 	want := []string{"execute", "second", "refuse", "undo", "undone", "undo", "undone"}
 	if state != "failed" || !slices.Equal(component.steps, want) {
 		t.Fatalf("operation state %q with steps %v", state, component.steps)
@@ -788,6 +799,31 @@ func TestRuntimeWorkflowCompensatesInReverseCompletionOrder(t *testing.T) {
 	if !slices.Equal(starts, []string{"second", "execute"}) {
 		t.Fatalf("compensation order = %v", starts)
 	}
+}
+
+func resumeCompensationFixture(t *testing.T, owner *runtimeOwner, store *startupStore, component *workflowTestOrchestrator, plan planning.ExecutionPlan) string {
+	t.Helper()
+	owner.target.components.Orchestrator = component
+	owner.store = &lostWorkflowOwnerStore{startupStore: store, cut: "after-response", step: "undo"}
+	actor := startupIdentity("operator")
+	request := Request{Command: workflowFixtureCommand(t, owner, plan), IdempotencyKey: "resume-compensation"}
+	if _, err := owner.Submit(t.Context(), actor, request); err == nil ||
+		!slices.Equal(component.steps, []string{"execute", "second", "refuse", "undo"}) {
+		t.Fatalf("interrupted compensation dispatched %v: %v", component.steps, err)
+	}
+	root := retainedWorkflowRootID(t, store)
+	if err := owner.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened := reopenWorkflowFixture(t, owner, store)
+	request.Command = workflowFixtureCommand(t, reopened, plan)
+	receipt, err := reopened.Submit(t.Context(), actor, request)
+	id, _ := receipt.OperationId.Value()
+	if err != nil || id != root {
+		t.Fatalf("reopened compensation did not reuse its original receipt: %v", err)
+	}
+	state, _ := store.records[root].Status().State.Value()
+	return string(state)
 }
 
 func TestRuntimeWorkflowUnhandledNestedFailureSettlesCompensation(t *testing.T) {
