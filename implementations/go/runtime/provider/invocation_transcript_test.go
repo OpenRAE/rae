@@ -120,6 +120,9 @@ func TestRetainedCancellationTranscriptBindsItsControl(t *testing.T) {
 		{"missing control", func(inv *provider.InvocationState) {
 			inv.Controls, inv.Delivered = nil, nil
 		}},
+		{"response before control delivery", func(inv *provider.InvocationState) {
+			inv.Delivered = nil
+		}},
 		{"duplicate control", func(inv *provider.InvocationState) {
 			inv.Controls = append(inv.Controls, inv.Controls[0])
 		}},

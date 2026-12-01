@@ -367,7 +367,7 @@ func validateResponses(owner *admission.Validator, inv *InvocationState, request
 		if err != nil {
 			return err
 		}
-		control, err := transcript.controlEvidence(message, controls)
+		control, err := transcript.controlEvidence(message, controls, inv.Delivered)
 		if err != nil {
 			return err
 		}
@@ -430,13 +430,13 @@ func (transcript *responseTranscript) permit(message backendMessage, consumed bo
 	return true
 }
 
-func (transcript *responseTranscript) controlEvidence(message backendMessage, controls map[string]binding.BackendOperationControlV1) ([]byte, error) {
+func (transcript *responseTranscript) controlEvidence(message backendMessage, controls map[string]binding.BackendOperationControlV1, delivered []string) ([]byte, error) {
 	if message.ControlID == "" {
 		return nil, nil
 	}
 	control, found := controls[message.ControlID]
 	key := [2]string{message.ControlID, message.Kind}
-	if !found || transcript.controls[key] {
+	if !found || !slices.Contains(delivered, message.ControlID) || transcript.controls[key] {
 		return nil, invalidRecord()
 	}
 	transcript.controls[key] = true
