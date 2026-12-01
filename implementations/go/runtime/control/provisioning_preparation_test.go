@@ -174,3 +174,64 @@ func configureTestPreparation(t *testing.T, manifest *binding.BackendManifestV2,
 	}
 	options.RealizationEnvelope = &envelope
 }
+
+func TestPreparedProvisioningAllowsOnlySelectedEntryChanges(t *testing.T) {
+	const stable, recreated, removed = "provision.node.stable", "provision.node.recreated", "provision.node.removed"
+	entry := map[string]any{"kind": "node", "payload": map[string]any{"state": "present"}}
+	var baseline binding.RuntimeSnapshotV1
+	if err := setField(&baseline.Entries, map[string]any{stable: entry, removed: entry}); err != nil {
+		t.Fatal(err)
+	}
+	var plan binding.ProvisioningPlanV1
+	if err := setField(&plan.Operations, []any{
+		map[string]string{"address": stable, "action": actionUnchanged},
+		map[string]string{"address": recreated, "action": "create"},
+		map[string]string{"address": removed, "action": actionDelete},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var snapshot binding.RuntimeSnapshotV1
+	if err := setField(&snapshot.Entries, map[string]any{stable: entry, recreated: entry}); err != nil {
+		t.Fatal(err)
+	}
+	checkPreparedEntryChanges(t, plan, baseline, snapshot)
+}
+
+func checkPreparedEntryChanges(t *testing.T, plan binding.ProvisioningPlanV1, baseline, snapshot binding.RuntimeSnapshotV1) {
+	t.Helper()
+	for _, row := range []struct {
+		name    string
+		allowed bool
+		change  func(map[string]json.RawMessage, *runtimecontract.ApplyResult)
+	}{
+		{"selected changes", true, func(map[string]json.RawMessage, *runtimecontract.ApplyResult) {}},
+		{"equivalent encoding of a stable entry", true, func(entries map[string]json.RawMessage, _ *runtimecontract.ApplyResult) {
+			entries["provision.node.stable"] = json.RawMessage(`{ "payload": { "state": "present" }, "kind": "node" }`)
+		}},
+		{"removed stable entry", false, func(entries map[string]json.RawMessage, _ *runtimecontract.ApplyResult) {
+			delete(entries, "provision.node.stable")
+		}},
+		{"unselected new entry", false, func(entries map[string]json.RawMessage, _ *runtimecontract.ApplyResult) {
+			entries["provision.node.foreign"] = entries["provision.node.stable"]
+		}},
+		{"retained successful deletion", false, func(entries map[string]json.RawMessage, _ *runtimecontract.ApplyResult) {
+			entries["provision.node.removed"] = entries["provision.node.stable"]
+		}},
+		{"reported an unrelated change", false, func(_ map[string]json.RawMessage, result *runtimecontract.ApplyResult) {
+			result.ChangedAddresses = append(result.ChangedAddresses, "provision.node.stable")
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			candidate, err := isolatedSnapshot(snapshot)
+			if err != nil {
+				t.Fatal(err)
+			}
+			entries, _ := candidate.Entries.Value()
+			result := runtimecontract.ApplyResult{Success: true, Snapshot: candidate, ChangedAddresses: []string{"provision.node.recreated", "provision.node.removed"}}
+			row.change(entries, &result)
+			if got := preparedEntryChanges(plan, baseline, result); got != row.allowed {
+				t.Fatalf("prepared delivery allowance = %t, want %t", got, row.allowed)
+			}
+		})
+	}
+}

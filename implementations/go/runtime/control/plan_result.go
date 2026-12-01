@@ -71,11 +71,14 @@ func (authority planResultAuthority) admitsEntry(address string, before, after m
 	operation, _ := authority.operations[address].(map[string]any)
 	action, _ := operation["action"].(string)
 	changed := !sameResourceEntry(before, after)
-	if action == "" || action == actionUnchanged {
+	if action == "" {
 		return !changed && !authority.reported[address]
 	}
 	if after != nil && !plannedEntryMatches(address, authority.domain, operation, after) {
 		return false
+	}
+	if action == actionUnchanged {
+		return (!authority.success || before != nil) && !changed && !authority.reported[address]
 	}
 	if authority.success && !completesPlannedEntry(action, before != nil, after != nil) {
 		return false

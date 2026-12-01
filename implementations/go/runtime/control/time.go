@@ -204,7 +204,17 @@ type timeCoordinate struct {
 	Microstep int64 `json:"microstep"`
 }
 
+type timeAuthority struct {
+	ClockAddress             string `json:"clock_address"`
+	TimeDomainAddress        string `json:"time_domain_address"`
+	AuthorityKind            string `json:"authority_kind"`
+	AuthorityRef             string `json:"authority_ref"`
+	ProgressionPolicyAddress string `json:"progression_policy_address"`
+}
+
 type timeHistory struct {
+	timeAuthority
+
 	Events     []json.RawMessage `json:"history"`
 	Coordinate timeCoordinate    `json:"coordinate"`
 	State      string            `json:"state"`
@@ -213,6 +223,7 @@ type timeHistory struct {
 func hasTimeEvent(before, after json.RawMessage, request TimeRequest) bool {
 	var old, updated timeHistory
 	if json.Unmarshal(before, &old) != nil || json.Unmarshal(after, &updated) != nil ||
+		old.timeAuthority != updated.timeAuthority ||
 		len(updated.Events) != len(old.Events)+1 ||
 		!slices.EqualFunc(old.Events, updated.Events[:len(old.Events)], slices.Equal) {
 		return false

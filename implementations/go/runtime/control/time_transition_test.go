@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 )
@@ -13,10 +15,11 @@ import (
 type clockTransitionFixture struct {
 	testTimeRuntime
 
-	want      TimeRequest
-	next      timeCoordinate
-	segment   int
-	lifecycle string
+	want          TimeRequest
+	next          timeCoordinate
+	segment       int
+	lifecycle     string
+	clockMetadata map[string]json.RawMessage
 }
 
 func (fixture *clockTransitionFixture) Advance(_ context.Context, clock string, tick, step int64, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
@@ -87,6 +90,7 @@ func (fixture *clockTransitionFixture) clockEdge(request TimeRequest, raw json.R
 		}
 		clock[key] = raw
 	}
+	maps.Copy(clock, fixture.clockMetadata)
 	return json.Marshal(clock)
 }
 
@@ -225,6 +229,68 @@ func TestRuntimeTimeRefusalKeepsTheCommittedSnapshot(t *testing.T) {
 				if string(state) != row.state {
 					t.Fatalf("state %q, want %q", state, row.state)
 				}
+			}
+		})
+	}
+}
+
+func TestRuntimeTimeRequestsBoundCoordinatesAndActionOptions(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const clock = "time.clock.logical"
+	const limit = 1<<53 - 1
+	for _, row := range []struct {
+		name    string
+		request TimeRequest
+		valid   bool
+	}{
+		{"largest exact tick", TimeRequest{Action: JumpTime, Clock: clock, Tick: limit}, true},
+		{"smallest exact tick", TimeRequest{Action: JumpTime, Clock: clock, Tick: -limit}, true},
+		{"largest exact microstep", TimeRequest{Action: AdvanceTime, Clock: clock, Microstep: limit}, true},
+		{"tick above range", TimeRequest{Action: JumpTime, Clock: clock, Tick: limit + 1}, false},
+		{"tick below range", TimeRequest{Action: JumpTime, Clock: clock, Tick: -limit - 1}, false},
+		{"microstep above range", TimeRequest{Action: AdvanceTime, Clock: clock, Microstep: limit + 1}, false},
+		{"negative microstep", TimeRequest{Action: JumpTime, Clock: clock, Microstep: -1}, false},
+		{"zero advance", TimeRequest{Action: AdvanceTime, Clock: clock}, false},
+		{"negative advance", TimeRequest{Action: AdvanceTime, Clock: clock, Tick: -1}, false},
+		{"replay on jump", TimeRequest{Action: JumpTime, Clock: clock, Replay: true}, false},
+		{"coordinate on pause", TimeRequest{Action: PauseTime, Clock: clock, Tick: 1}, false},
+		{"coordinate on reset", TimeRequest{Action: ResetTime, Clock: clock, Microstep: 1}, false},
+		{"unsupported action", TimeRequest{Action: "unsupported", Clock: clock}, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			_, err := owner.ApplyTime(t.Context(), startupIdentity("operator"), row.request)
+			category, _ := fault.CategoryOf(err)
+			want := fault.InvalidInput
+			if row.valid {
+				// An admitted request still needs an installed clock runtime.
+				want = fault.Conflict
+			}
+			if category != want || len(store.records) != 0 {
+				t.Fatalf("time request reached the wrong admission boundary: %v", err)
+			}
+		})
+	}
+}
+
+func TestRuntimeTimeTransitionPreservesClockAuthority(t *testing.T) {
+	for _, row := range []struct {
+		field string
+		value json.RawMessage
+	}{
+		{"authority_ref", json.RawMessage(`"runtime.clock.foreign"`)},
+		{"time_domain_address", json.RawMessage(`"time.domain.foreign"`)},
+		{"progression_policy_address", json.RawMessage(`"time.progression-policy.foreign"`)},
+	} {
+		t.Run(row.field, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			installReferenceTimeState(t, &store.snapshot.Snapshot)
+			baseline := store.snapshot
+			request := TimeRequest{Action: AdvanceTime, Clock: "time.clock.logical", Tick: 1}
+			owner.target.components.Time = &clockTransitionFixture{want: request, next: timeCoordinate{Tick: 1}, lifecycle: stateRunning,
+				clockMetadata: map[string]json.RawMessage{row.field: row.value}}
+			out, err := owner.ApplyTime(t.Context(), startupIdentity("operator"), request)
+			if err == nil || out.Success || !sameWire(store.snapshot, baseline) {
+				t.Fatalf("clock transition changed its %s at revision %d: %v", row.field, store.snapshot.Revision, err)
 			}
 		})
 	}

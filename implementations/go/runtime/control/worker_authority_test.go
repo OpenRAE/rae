@@ -107,6 +107,54 @@ func TestRuntimeWorkerDeliveryExpiresAClaimWithoutItsAcknowledgement(t *testing.
 	}
 }
 
+type workerDeadlineAdapter struct {
+	execution.Adapter
+
+	armErr error
+	expire func()
+}
+
+func (adapter *workerDeadlineAdapter) ArmDeadline(_ string, _ time.Duration, expire, _ func()) error {
+	adapter.expire = expire
+	return adapter.armErr
+}
+
+func TestRuntimeWorkerDeadlineReleasesOnlyTheUnusedGrant(t *testing.T) {
+	for _, row := range []struct {
+		name       string
+		armErr     error
+		deliveries int
+	}{
+		{"cannot arm", errors.New("fixture cannot arm its worker deadline"), 0},
+		{"expires after acknowledgement", nil, 1},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			adapter := &workerDeadlineAdapter{Adapter: owner.adapter, armErr: row.armErr}
+			owner.adapter = adapter
+			dispatcher := &workerDispatcher{}
+			owner.distributed, owner.workerID = dispatcher, dispatcher.WorkerIdentity()
+			owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+			component := installProviderResultBackend(t, owner, store, false)
+			receipt, err := owner.submitProviderEffect(t.Context(), startupIdentity("operator"), workerEffectFixture())
+			if err != nil || adapter.expire == nil {
+				t.Fatalf("worker deadline was never evaluated: %v", err)
+			}
+			adapter.expire()
+			events := len(store.events)
+			adapter.expire()
+			id, _ := receipt.OperationId.Value()
+			data := provider.OperationData(store.records[id])
+			state, _ := data.Status.State.Value()
+			if state != stateCancelled || data.Invocation == nil || data.Invocation.Consumed || data.Invocation.Reserved ||
+				dispatcher.requests != row.deliveries || component.starts != 0 || owner.hasPendingDelivery() ||
+				store.snapshot.Revision != 12 || len(store.events) != events {
+				t.Fatalf("deadline changed the effect or replayed settlement at revision %d: %s", store.snapshot.Revision, state)
+			}
+		})
+	}
+}
+
 func workerEffectFixture() effectRequest {
 	return effectRequest{kind: "provisioning", key: "worker-retry",
 		commitment: requestCommitment{valueFree: digest.SHA256([]byte("worker-artifact"))},

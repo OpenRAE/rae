@@ -248,3 +248,37 @@ func addUnplannedResultEntry(out *runtimecontract.ApplyResult) error {
 	out.ChangedAddresses = append(slices.Clone(out.ChangedAddresses), foreign)
 	return setField(&out.Snapshot.Entries, entries)
 }
+
+func TestRuntimePlanRequiresTheOriginalResourceForUnchangedCompletion(t *testing.T) {
+	const address = "provision.node.server"
+	var plan binding.ProvisioningPlanV1
+	if err := setField(&plan.Operations, []any{map[string]any{
+		"address": address, "action": actionUnchanged, "resource_type": "node", "payload": map[string]string{"name": "server"},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		name, resource string
+		want           bool
+	}{
+		{"expected resource", "server", true},
+		{"different resource identity", "renamed", false},
+		{"absent resource", "", false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			entries := map[string]any{}
+			if row.resource != "" {
+				entries[address] = map[string]any{"address": address, "domain": provisioningDomain, "resource_type": "node",
+					"status": "applied", "payload": map[string]string{"name": row.resource}}
+			}
+			var snapshot binding.RuntimeSnapshotV1
+			if err := setField(&snapshot.Entries, entries); err != nil {
+				t.Fatal(err)
+			}
+			result := runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}
+			if allowed := planResultMatches(plan, snapshot, result); allowed != row.want {
+				t.Fatalf("unchanged operation admission = %t, want %t", allowed, row.want)
+			}
+		})
+	}
+}
