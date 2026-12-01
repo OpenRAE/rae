@@ -73,12 +73,11 @@ func (h *trialHost) mountedRun(ctx context.Context, input experiment.Trial) (*ru
 	scope := "run:" + input.RunID
 	root.directory.gate.Lock()
 	child := root.directory.mounts[scope]
-	retired := root.directory.retired[scope] != ""
 	root.directory.gate.Unlock()
 	if child != nil {
 		return child, nil
 	}
-	if retired || !validReference(input.RunID) {
+	if !validReference(input.RunID) {
 		return nil, provider.ErrConflict
 	}
 	store, err := storeCall(ctx, root, func(ctx context.Context) (provider.AtomicStore, error) {

@@ -65,6 +65,9 @@ func (directory *runDirectory) restore(ctx context.Context, owner *runtimeOwner)
 		return err
 	}
 	if reserved {
+		if owner.retired.Load() {
+			return provider.ErrConflict
+		}
 		if directory.reserved != nil && directory.reserved != owner {
 			return provider.ErrConflict
 		}
@@ -194,8 +197,9 @@ func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options) (*ru
 	if err != nil {
 		return nil, err
 	}
-	mount := runMountRecord{runMountVersion, options.RunScope, digest, mountOpened}
-	if mountErr := p.claimRunMount(ctx, directory, mount); mountErr != nil {
+	retired := directory.retired[options.RunScope] != ""
+	child.retired.Store(retired)
+	if mountErr := p.recordOpenedRun(ctx, options.RunScope, digest); mountErr != nil {
 		if ownsAdapter {
 			mountErr = errors.Join(mountErr, child.adapter.Close())
 		}
@@ -206,6 +210,13 @@ func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options) (*ru
 	}
 	directory.mounts[options.RunScope] = child
 	return child, nil
+}
+
+func (p *runtimeOwner) recordOpenedRun(ctx context.Context, scope, digest string) error {
+	if p.directory.retired[scope] != "" {
+		return nil
+	}
+	return p.claimRunMount(ctx, p.directory, runMountRecord{runMountVersion, scope, digest, mountOpened})
 }
 
 func (p *runtimeOwner) scopedRunOptions(options Options) (Options, error) {
@@ -232,7 +243,10 @@ func (p *runtimeOwner) scopedRunOptions(options Options) (Options, error) {
 }
 
 func (directory *runDirectory) validateMount(runScope, digest, rootDigest string) error {
-	if digest == rootDigest || directory.retired[runScope] != "" || directory.mounts[runScope] != nil {
+	if digest == rootDigest || directory.mounts[runScope] != nil {
+		return provider.ErrConflict
+	}
+	if retired := directory.retired[runScope]; retired != "" && retired != digest {
 		return provider.ErrConflict
 	}
 	for scope, existing := range directory.opened {
@@ -263,6 +277,10 @@ func (p *runtimeOwner) RetireRun(ctx context.Context, identity Identity, scope s
 	if err := p.authorize(ctx, identity, "retire_run"); err != nil {
 		return err
 	}
+	if !p.experimentGate.TryLock() {
+		return provider.ErrConflict
+	}
+	defer p.experimentGate.Unlock()
 	return p.retireScopedRun(ctx, scope)
 }
 
@@ -288,6 +306,9 @@ func (p *runtimeOwner) retireScopedRun(ctx context.Context, scope string) error 
 	}
 	if retained || child.inFlight || child.supervising != 0 || child.hasPendingDelivery() {
 		return provider.ErrConflict
+	}
+	if err := p.checkRetiringTrial(ctx, scope); err != nil {
+		return err
 	}
 	if err := p.claimRunMount(ctx, directory, runMountRecord{runMountVersion, scope, directory.opened[scope], "retired"}); err != nil {
 		return err

@@ -240,4 +240,13 @@ func checkTrialHostSummary(t *testing.T, host *trialHost, input experiment.Trial
 	if retired, retireErr := host.IsRetired(t.Context(), input); retireErr != nil || !retired {
 		t.Fatalf("trial retirement was not retained: %v", retireErr)
 	}
+	if closeErr := host.owner.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	reopened := *host
+	reopened.owner = reopenWorkflowFixture(t, host.owner, root)
+	restored, err := reopened.Records(t.Context(), input)
+	if err != nil || !sameWire(retained, restored) || store.leaseCalls != 2 || service.verified != 5 {
+		t.Fatalf("reopened trial lost its retired run evidence: %v", err)
+	}
 }

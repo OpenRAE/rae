@@ -198,3 +198,141 @@ func TestRuntimeRunRetirementRequiresResolutionOfUncertainEffects(t *testing.T) 
 		t.Fatalf("retirement did not release a resolved run: %v", err)
 	}
 }
+
+func TestRuntimeRunRetirementRequiresReusableTrialEvidence(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:run-a"
+	actor := startupIdentity("operator")
+	if _, err := root.OpenRun(t.Context(), actor, Options{RunScope: childStore.run, Store: childStore, Lease: &ownerLease{}}); err != nil {
+		t.Fatal(err)
+	}
+	start, err := runtimeDecisionFrom(map[string]any{
+		"schema_version": "runtime-trial-attempt/v1", "experiment_id": "trial-retirement",
+		"plan_entry_id": "entry-a", "run_id": "run-a", "attempt": 1, "execution_attempt_id": "attempt-1",
+		"started_at": "2026-01-02T00:00:00Z", "deadline": "2026-01-02T00:01:00Z",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rootStore.decisions = append(rootStore.decisions, start)
+	if err := root.RetireRun(t.Context(), actor, childStore.run); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("run with an open trial was retired: %v", err)
+	}
+	checkRetirementAfterTrialEvidence(t, root, rootStore, actor, childStore.run)
+}
+
+func checkRetirementAfterTrialEvidence(t *testing.T, root *runtimeOwner, store *startupStore, actor Identity, scope string) {
+	t.Helper()
+	var receipt binding.BatchExecutionReceiptV1
+	readMaterializationFixture(t, "../../../../contracts/fixtures/control-plane/batch-execution-receipt-v1/valid/serial.json", &receipt)
+	for _, row := range []struct {
+		run      string
+		reusable bool
+		want     error
+	}{{"run-a", false, provider.ErrConflict}, {"foreign-run", true, provider.ErrConflict}, {"run-a", true, nil}} {
+		if err := setField(&receipt.RunId, row.run); err != nil {
+			t.Fatal(err)
+		}
+		terminal, err := runtimeDecisionFrom(map[string]any{
+			"schema_version": "runtime-trial-terminal/v1", "execution_attempt_id": "attempt-1",
+			"receipt": receipt, "capture_status": stateSucceeded, "reusable": row.reusable,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		previous := len(store.decisions)
+		store.decisions = append(store.decisions, terminal)
+		if err := root.RetireRun(t.Context(), actor, scope); !errors.Is(err, row.want) {
+			t.Fatalf("retirement with evidence for %q and reusable=%t yielded %v", row.run, row.reusable, err)
+		}
+		if row.want != nil {
+			store.decisions = store.decisions[:previous]
+		}
+	}
+}
+
+func TestRuntimeRetiredRunReopensForHistoricalReadback(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:archived"
+	actor := startupIdentity("operator")
+	ledger := &reopenMountStore{startupStore: childStore, path: "fixture:archived"}
+	options := Options{RunScope: childStore.run, Store: ledger, Lease: &ownerLease{}}
+	child, err := root.openScopedRun(t.Context(), actor, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	effect := effectRequest{kind: provisioningDomain, key: "archived-effect",
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("archived effect"))},
+		apply: func(_ context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+		}}
+	receipt, _, err := child.submitEffect(t.Context(), actor, effect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := root.RetireRun(t.Context(), actor, childStore.run); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened := reopenWorkflowFixture(t, root, rootStore)
+	checkRetiredRunRejectsUnsettledLedger(t, reopened, childStore, actor, options)
+	checkRetiredRunReadback(t, reopened, actor, options, receipt, effect)
+}
+
+func checkRetiredRunRejectsUnsettledLedger(t *testing.T, root *runtimeOwner, store *startupStore, actor Identity, options Options) {
+	t.Helper()
+	claim, err := root.bindClaim(actor, provisioningDomain, "unexpected-open-effect",
+		requestCommitment{valueFree: digest.SHA256([]byte("unexpected effect in retired ledger"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim.scope.RunScope = store.run
+	unsettled, err := root.newClaim(claim, stateRunning)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := unsettled.Receipt().OperationId.Value()
+	store.records[id] = unsettled
+	defer delete(store.records, id)
+	before := len(store.events)
+	options.Lease = &ownerLease{}
+	if _, err := root.OpenRun(t.Context(), actor, options); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("retired run recovered a contradictory unsettled operation: %v", err)
+	}
+	if len(store.events) != before || !provider.RecordsEqual(unsettled, store.records[id]) || !root.directory.permits(root) {
+		t.Fatal("refused archived ledger was mutated or reserved the target")
+	}
+}
+
+func checkRetiredRunReadback(t *testing.T, root *runtimeOwner, actor Identity, options Options,
+	receipt binding.OperationReceiptV1, effect effectRequest) {
+	t.Helper()
+	foreign := options
+	foreign.Store = &reopenMountStore{startupStore: pendingStore(t, stateRunning), path: "fixture:other"}
+	foreign.Lease = &ownerLease{}
+	if _, err := root.OpenRun(t.Context(), actor, foreign); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("a different ledger replaced the retired run: %v", err)
+	}
+	options.Lease = &ownerLease{}
+	reopened, err := root.OpenRun(t.Context(), actor, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	status, err := reopened.Control().Operation(t.Context(), actor, id)
+	state, _ := status.State.Value()
+	if err != nil || state != stateSucceeded || !root.directory.permits(root) {
+		t.Fatalf("retired run readback yielded %q or reserved the target: %v", state, err)
+	}
+	child := root.directory.mounts[options.RunScope]
+	effect.key = "new-effect-after-retirement"
+	if _, _, err := child.submitEffect(t.Context(), actor, effect); !errors.Is(err, provider.ErrAdmissionStopped) {
+		t.Fatalf("retired run acquired new effect authority: %v", err)
+	}
+}

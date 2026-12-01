@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
@@ -52,4 +53,55 @@ func (j experimentJournal) Claim(ctx context.Context, decision experiment.Decisi
 
 func invalidJournalRecord() error {
 	return fault.New(fault.EvidenceIntegrity, "runtime-experiment-decision-invalid", nil)
+}
+
+type trialRetirementDecision struct {
+	Attempt  string `json:"execution_attempt_id"`
+	Run      string `json:"run_id"`
+	Entry    string `json:"plan_entry_id"`
+	Reusable bool   `json:"reusable"`
+	Receipt  struct {
+		Attempt string `json:"execution_attempt_id"`
+		Run     string `json:"run_id"`
+		Entry   string `json:"plan_entry_id"`
+	} `json:"receipt"`
+}
+
+func (p *runtimeOwner) checkRetiringTrial(ctx context.Context, scope string) error {
+	decisions, err := storeCall(ctx, p, p.store.LoadRuntimeDecisions)
+	if err != nil {
+		return err
+	}
+	return verifyTrialRetirement(decisions, scope)
+}
+
+func verifyTrialRetirement(decisions []provider.RuntimeDecision, scope string) error {
+	var starts []trialRetirementDecision
+	terminals := make(map[string]trialRetirementDecision)
+	for _, decision := range decisions {
+		if decision == nil {
+			return invalidJournalRecord()
+		}
+		version := decision.SchemaVersion()
+		if version != "runtime-trial-attempt/v1" && version != "runtime-trial-terminal/v1" {
+			continue
+		}
+		var row trialRetirementDecision
+		if json.Unmarshal(decision.JSON(), &row) != nil {
+			return invalidJournalRecord()
+		}
+		if version == "runtime-trial-terminal/v1" {
+			terminals[row.Attempt] = row
+		} else if "run:"+row.Run == scope {
+			starts = append(starts, row)
+		}
+	}
+	for _, start := range starts {
+		terminal := terminals[start.Attempt]
+		receipt := terminal.Receipt
+		if !terminal.Reusable || receipt.Attempt != start.Attempt || receipt.Run != start.Run || receipt.Entry != start.Entry {
+			return provider.ErrConflict
+		}
+	}
+	return nil
 }

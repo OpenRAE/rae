@@ -9,6 +9,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 type installedExperiment struct {
@@ -71,6 +72,11 @@ func (p *runtimeOwner) AdvanceExperiment(ctx context.Context, identity Identity,
 	if err != nil {
 		return ExperimentProgress{}, err
 	}
+	// Serialize new trial attempts against explicit retirement of their run.
+	if !p.experimentGate.TryLock() {
+		return ExperimentProgress{}, provider.ErrConflict
+	}
+	defer p.experimentGate.Unlock()
 	progress, err := session.coordinator.Advance(ctx, session.identity)
 	return ExperimentProgress{progress.ExperimentID, progress.State, progress.PlanEntryID, progress.ExecutionAttemptID}, err
 }

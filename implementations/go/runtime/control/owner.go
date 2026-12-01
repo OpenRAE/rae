@@ -267,6 +267,9 @@ func (p *runtimeOwner) start(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
+	if p.retired.Load() {
+		return p.checkRetiredRunRecords(ctx)
+	}
 	if err := p.bindRunGuarantees(ctx); err != nil {
 		return err
 	}
@@ -296,6 +299,21 @@ func (p *runtimeOwner) start(ctx context.Context) error {
 			return invalidCommand()
 		}
 		p.workerID = id
+	}
+	return nil
+}
+
+func (p *runtimeOwner) checkRetiredRunRecords(ctx context.Context) error {
+	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	if err != nil {
+		return err
+	}
+	pending, err := p.pendingRecovery(records)
+	if err != nil {
+		return err
+	}
+	if len(pending) != 0 {
+		return provider.ErrConflict
 	}
 	return nil
 }
