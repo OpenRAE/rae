@@ -1054,6 +1054,12 @@ def _selected_test_imports(path: Path, test: str, roots: dict[str, Path]) -> lis
         node = functions[name]
         pending += [argument.arg for argument in node.args.args if argument.arg in functions]
         pending += [item.id for item in ast.walk(node) if isinstance(item, ast.Name) and item.id in functions]
+        # A fixture named by string, as in pytest.mark.usefixtures("name"), also runs.
+        pending += [
+            item.value
+            for item in ast.walk(node)
+            if isinstance(item, ast.Constant) and isinstance(item.value, str) and item.value in functions
+        ]
     statements = [node for node in tree.body if not isinstance(node, ast.FunctionDef)]
     statements += [functions[name] for name in sorted(reached)]
     found: list[str] = []
@@ -1282,6 +1288,10 @@ def _qualification_required_paths() -> tuple[set[str], _JobInputs]:
     ]
     if inputs.installed:
         required += _lane_file_inputs(REPO_ROOT / "tools/nox_support/compatibility_lanes.py")
+        # The compatibility lane runs a frozen sync of the Python project before it builds.
+        from tools.nox_support.config import PROJECT_ROOT
+
+        required += [PROJECT_ROOT / "pyproject.toml", PROJECT_ROOT / "uv.lock"]
     # The compatibility lane builds the distribution, so the build hooks run from source.
     project = REPO_ROOT / "implementations/python"
     hatch = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["hatch"]
@@ -1315,6 +1325,7 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
         "implementations/tooling/python/build-constraints.txt",
         "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json",
         ".gitignore",
+        "implementations/python/uv.lock",
     } <= required
     assert uncovered == []
 
@@ -1476,11 +1487,9 @@ def test_the_path_matcher_refuses_filter_syntax_it_does_not_implement(pattern: s
         paths_match("tools/policy/checker_cli.py", ["tools/**", pattern])
 
 
-# Exact filters that the job does not run or read from the checkout. The workflow policy and
-# development container tests verify this workflow, and the policy validator checks the
-# Python project lock against the reviewed closures.
+# Exact filters that the job does not run or read from the checkout. These tests verify the
+# installers and this workflow.
 _QUALIFICATION_POLICY_PATHS = {
-    "implementations/python/uv.lock",
     "implementations/python/tests/test_issue_1219_verified_tool_installation.py",
     "implementations/python/tests/test_issue_1238_development_container.py",
     "implementations/python/tests/test_issue_1313_workflow_policy.py",
@@ -1523,3 +1532,22 @@ def test_a_recursive_exclusion_matches_a_file_at_zero_depth() -> None:
     assert paths_match("tools/direct_launch.py", ["tools/**/direct_launch.py"])
     assert paths_match("tools/a/b/direct_launch.py", ["tools/**/direct_launch.py"])
     assert not paths_match("tools/direct_launch.py", patterns)
+
+
+def test_the_selected_test_scan_follows_a_fixture_named_by_a_marker(tmp_path: Path) -> None:
+    module = tmp_path / "test_marker_probe.py"
+    module.write_text(
+        "import pytest\n\n"
+        "@pytest.fixture\n"
+        "def helper_state():\n"
+        "    from tools import check_attack_tactic_vocabulary\n\n"
+        '@pytest.mark.usefixtures("helper_state")\n'
+        "def test_real_curl_probe():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+
+    imports = _selected_test_imports(module, "test_real_curl_probe", _IMPORT_ROOTS)
+
+    assert imports is not None
+    assert "tools.check_attack_tactic_vocabulary" in imports
