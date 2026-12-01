@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
@@ -136,11 +137,60 @@ func TestTrialHostAdvancesOnlyItsMountedRun(t *testing.T) {
 	if cut, err := host.Admit(t.Context(), input); err != nil || !validReference(cut) || service.admitted != 1 {
 		t.Fatalf("admission returned %q and called the service %d times: %v", cut, service.admitted, err)
 	}
-	if phase, err := host.Advance(t.Context(), input); err != nil || phase.State != stateProgress {
-		t.Fatalf("trial provisioning did not advance: %+v, %v", phase, err)
-	}
+	checkTrialRunProgram(t, host, input)
 	if len(rootStore.records) != 0 || len(store.records) != 1 || store.leaseCalls != 1 {
 		t.Fatalf("trial executed outside its run: root %d, trial %d, leases %d", len(rootStore.records), len(store.records), store.leaseCalls)
+	}
+	checkTrialRecordsExcludeForeignTarget(t, host, input, store)
+}
+
+func checkTrialRunProgram(t *testing.T, host *trialHost, input experiment.Trial) {
+	t.Helper()
+	for phase := range 6 {
+		if progress, err := host.Advance(t.Context(), input); err != nil || progress.State != stateProgress {
+			t.Fatalf("trial phase %d did not advance: %+v, %v", phase, progress, err)
+		}
+	}
+	if progress, err := host.Advance(t.Context(), input); err != nil || progress.State != stateSucceeded {
+		t.Fatalf("trial run did not retain completion: %+v, %v", progress, err)
+	}
+	record, err := host.Records(t.Context(), input)
+	operations := record.OperationRefs[input.ExecutionAttemptID]
+	if err != nil || len(operations) != 1 || record.OperationStates[operations[0]] != stateSucceeded ||
+		len(record.OperationReceipts) != 1 {
+		t.Fatalf("provisioning receipt did not join the trial attempt: %v, %v", operations, err)
+	}
+}
+
+func checkTrialRecordsExcludeForeignTarget(t *testing.T, host *trialHost, input experiment.Trial, store *trialStoreFixture) {
+	t.Helper()
+	child, err := host.mountedRun(t.Context(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim, err := child.bindClaim(host.identity, provisioningDomain, "foreign-target",
+		requestCommitment{valueFree: digest.SHA256([]byte("foreign trial operation"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim.scope.TargetScope = "target:other"
+	record, err := child.newClaim(claim, stateSucceeded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := record.Receipt().OperationId.Value()
+	store.records[id] = record
+	decision, err := runtimeDecisionFrom(runPhaseRow{
+		SchemaVersion: runPhaseVersion, RunScope: child.scope, ExecutionID: input.ExecutionAttemptID,
+		Phase: 6, State: stateSucceeded, OperationIDs: []string{id},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.decisions = append(store.decisions, decision)
+	source, err := host.Records(t.Context(), input)
+	if err != nil || len(source.OperationReceipts) != 1 || source.OperationStates[id] != "" {
+		t.Fatalf("trial evidence admitted a receipt from another target: %v, %v", source.OperationStates, err)
 	}
 }
 

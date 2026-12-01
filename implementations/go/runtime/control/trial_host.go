@@ -197,13 +197,13 @@ func (h *trialHost) Records(ctx context.Context, input experiment.Trial) (experi
 	if err != nil {
 		return experiment.RecordSource{}, err
 	}
-	return retainedTrialSources(child.scope, h.actor, input.RunID, operations, decisions)
+	return child.retainedTrialSources(h.actor, input.RunID, operations, decisions)
 }
 
-func retainedTrialSources(scope string, actor experiment.Identity, run string, operations map[string]provider.OperationRecord,
+func (p *runtimeOwner) retainedTrialSources(actor experiment.Identity, run string, operations map[string]provider.OperationRecord,
 	decisions []provider.RuntimeDecision) (experiment.RecordSource, error) {
 	source := experiment.RecordSource{RunID: run, OperationStates: map[string]string{}, OperationRefs: map[string][]string{}}
-	attempts, err := retainedTrialAttempts(scope, decisions)
+	attempts, err := retainedTrialAttempts(p.scope, decisions)
 	if err != nil {
 		return experiment.RecordSource{}, err
 	}
@@ -212,7 +212,8 @@ func retainedTrialSources(scope string, actor experiment.Identity, run string, o
 			return experiment.RecordSource{}, invalidJournalRecord()
 		}
 		binding := record.AdmissionContext()
-		if binding.RunScope != scope || binding.ActorID != actor.ActorID || !slices.Equal(binding.AuthorizationScope, actor.AuthorizationScope) {
+		if binding.TargetScope != p.targetRef() || binding.RunScope != p.scope || binding.ActorID != actor.ActorID ||
+			!slices.Equal(binding.AuthorizationScope, actor.AuthorizationScope) {
 			continue
 		}
 		data := provider.OperationData(record)
