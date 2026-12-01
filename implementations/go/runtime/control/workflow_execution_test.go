@@ -276,6 +276,60 @@ func TestRuntimeWorkflowBindsBranchObservationToDispatch(t *testing.T) {
 	}
 }
 
+func TestRuntimeWorkflowBranchesUseOnlyBoundBooleanAssertions(t *testing.T) {
+	for _, row := range []struct {
+		name, fixture, outcome, want string
+		wrongKey                     bool
+	}{
+		{"affirmative assertion", "positive-observed", "", "matched", false},
+		{"observed absence satisfies its assertion", "negative-observed", "", "matched", false},
+		{"false assertion", "positive-observed", "false", "fallback", false},
+		{"unsupported assertion", "unsupported", "", "", false},
+		{"conflicting assertion", "ambiguous-conflicting", "", "", false},
+		{"assertion under the wrong key", "positive-observed", "", "", true},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			checkWorkflowAssertionBranch(t, row.fixture, row.outcome, row.want, row.wrongKey)
+		})
+	}
+}
+
+func checkWorkflowAssertionBranch(t *testing.T, fixture, outcome, want string, wrongKey bool) {
+	t.Helper()
+	var assertion map[string]any
+	loadInjectFixture(t, "proposition-truth-result-v1/valid/"+fixture+".json", &assertion)
+	address, _ := assertion["assertion_address"].(string)
+	if wrongKey {
+		address = "evaluation.assertion.unrelated"
+	}
+	if outcome != "" {
+		assertion["assertion_outcome"] = outcome
+	}
+	var snapshot binding.RuntimeSnapshotV1
+	if err := setField(&snapshot.PropositionTruthResults, map[string]any{address: assertion}); err != nil {
+		t.Fatal(err)
+	}
+	predicate := workflowPredicate{Assertions: []string{address}}
+	step := workflowStep{Kind: switchStep, Cases: []workflowSwitchCase{
+		{Predicate: predicate, Next: "matched"},
+		{Predicate: predicate, Next: "later-match"},
+	}, Default: "fallback"}
+	observations, err := workflowStepObservations(snapshot, step)
+	if want == "" {
+		if err == nil || len(observations.addresses) != 0 {
+			t.Fatal("an unbound or indeterminate assertion was used for branching")
+		}
+		return
+	}
+	if err != nil || !slices.Equal(observations.addresses, []string{address}) || observations.digests[address] == "" {
+		t.Fatalf("bound assertion did not enter the dispatch exactly once: %v", err)
+	}
+	next, err := selectWorkflowBranch(step, workflowInvocation{}, observations.truths)
+	if err != nil || next != want {
+		t.Fatalf("assertion selected %q, want %q: %v", next, want, err)
+	}
+}
+
 func checkBranchObservation(t *testing.T, owner *runtimeOwner, store *startupStore, plan planning.ExecutionPlan,
 	objective string, ready, tamper bool, wantState string, wantSteps []string) {
 	t.Helper()
