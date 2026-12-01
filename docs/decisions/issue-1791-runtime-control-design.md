@@ -128,6 +128,9 @@ If the check fails, the runtime keeps the operation indeterminate and blocks new
 An interrupted mixed stage stays indeterminate until its own reconciliation establishes the result.
 If startup cannot verify a recovery commit, only the same run and ledger can reopen the target.
 
+A startup callback that remains active after its deadline keeps the target reserved.
+The runtime checks the ledger identity before it permits the same run to reopen after all callbacks return.
+
 If a commit might have failed, the runtime reads the record, revision, and audit from the store.
 If these records disagree, the runtime requires a restart before a new effect can run.
 

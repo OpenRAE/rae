@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -527,6 +529,77 @@ func (store *failingStartupTerminalStore) CommitTerminalOperation(ctx context.Co
 		return provider.SnapshotState{}, errors.New("synthetic startup terminal write failure")
 	}
 	return store.startupStore.CommitTerminalOperation(ctx, input)
+}
+
+type delayedStartupAdmissionStore struct {
+	*startupStore
+
+	release <-chan struct{}
+	started atomic.Bool
+}
+
+func (s *delayedStartupAdmissionStore) AdmitRuntime(ctx context.Context, target, run string) error {
+	if s.started.CompareAndSwap(false, true) {
+		<-s.release
+	}
+	return s.startupStore.AdmitRuntime(ctx, target, run)
+}
+
+func TestRuntimeLateStartupCallAllowsOnlyTheOriginalLedgerToReopen(t *testing.T) {
+	adapter, err := execution.NewLocal(1, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := adapter.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	release := make(chan struct{})
+	finish := sync.OnceFunc(func() { close(release) })
+	defer finish()
+	store := &delayedStartupAdmissionStore{startupStore: pendingStore(t, stateRunning), release: release}
+	clear(store.records)
+	target := &runtimeTarget{name: "stub"}
+	options := Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Execution: adapter,
+		Supervision: DefaultSupervision()}
+	options.Supervision.Commit = 250 * time.Millisecond
+	opened, err := newRuntimeOwner(t.Context(), target, options)
+	reserved := target.owner.Load()
+	if !errors.Is(err, context.DeadlineExceeded) || opened != nil || reserved == nil || !reserved.closed.Load() || adapter.PendingCalls() != 1 {
+		t.Fatalf("timed-out startup left no recoverable reservation: %v", err)
+	}
+	options.Execution, options.Lease = nil, &ownerLease{}
+	if owner, openErr := newRuntimeOwner(t.Context(), target, options); openErr == nil || owner != nil || target.owner.Load() != reserved {
+		t.Fatalf("reopen replaced a live startup callback: %v", openErr)
+	}
+	finish()
+	if drained, drainErr := adapter.Drain(t.Context(), 5*time.Second); drainErr != nil || !drained {
+		t.Fatalf("late startup callback did not return: %v", drainErr)
+	}
+	checkLateStartupLedgerReopen(t, target, options, store)
+}
+
+func checkLateStartupLedgerReopen(t *testing.T, target *runtimeTarget, options Options, store *delayedStartupAdmissionStore) {
+	t.Helper()
+	other := &reopenMountStore{startupStore: pendingStore(t, stateRunning), path: "different-startup-ledger"}
+	options.Store, options.Lease = other, &ownerLease{}
+	if owner, err := newRuntimeOwner(t.Context(), target, options); err == nil || owner != nil || other.admitCalls != 0 {
+		t.Fatalf("different ledger entered startup after a late callback: %v", err)
+	}
+	options.Store, options.Lease = store, &ownerLease{}
+	owner, err := newRuntimeOwner(t.Context(), target, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if store.admitCalls != 2 || target.owner.Load() != owner || len(store.events) != 0 {
+		t.Fatal("original ledger did not start once after the callback completed")
+	}
 }
 
 func TestRuntimeFailedRecoveryKeepsItsTargetBoundToTheOriginalLedger(t *testing.T) {

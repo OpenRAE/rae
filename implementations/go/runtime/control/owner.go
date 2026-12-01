@@ -241,10 +241,10 @@ func (p *runtimeOwner) open(ctx context.Context, ownsAdapter bool) (err error) {
 }
 
 func (p *runtimeOwner) cleanupFailedOpen(ctx context.Context, prior *runtimeOwner, acquiredTarget, ownsAdapter bool) error {
-	uncertain := acquiredTarget && prior == nil && p.poisoned.Load()
+	uncertain := acquiredTarget && (p.poisoned.Load() || p.adapter.PendingCalls() != 0)
 	if uncertain {
 		p.shutdown.uncertain = true
-		p.shutdown.ledger, _ = p.readLedgerDigest(context.WithoutCancel(ctx))
+		p.shutdown.ledger = p.failedOpenLedger(ctx, prior)
 	}
 	var closeErr error
 	if ownsAdapter {
@@ -256,6 +256,25 @@ func (p *runtimeOwner) cleanupFailedOpen(ctx context.Context, prior *runtimeOwne
 		p.target.owner.CompareAndSwap(p, prior)
 	}
 	return closeErr
+}
+
+func (p *runtimeOwner) failedOpenLedger(ctx context.Context, prior *runtimeOwner) string {
+	if prior != nil {
+		return prior.shutdown.ledger
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), p.supervision.Commit)
+	defer cancel()
+	// An unfinished startup callback can still occupy the store lane.
+	identity := startShutdownWork(func() string {
+		digest, _ := provider.RuntimeStoreDigest(p.store.Identity())
+		return digest
+	}, "")
+	select {
+	case digest := <-identity:
+		return digest
+	case <-ctx.Done():
+		return ""
+	}
 }
 
 func (p *runtimeOwner) canReopenTarget(ctx context.Context, prior *runtimeOwner) bool {
