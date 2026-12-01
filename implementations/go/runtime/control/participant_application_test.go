@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
@@ -139,6 +140,49 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
 	}
 	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, specification)
+	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+}
+
+func checkControlRejectsStaleEpisodeAuthority(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity,
+	intent admission.Fragment) {
+	t.Helper()
+	unscoped := startupIdentity("another-operator")
+	if _, err := owner.RecordParticipantControl(t.Context(), unscoped, actor.participant, intent, nil, "unscoped"); err == nil {
+		t.Fatal("actor without controller authority recorded a handoff")
+	} else if category, _ := fault.CategoryOf(err); category != fault.Authorization {
+		t.Fatalf("unscoped handoff failed for a different reason: %v", err)
+	}
+	for _, row := range []struct {
+		key, head, reason string
+	}{
+		{"stale-history", "0", "stale-history-head"},
+		{"stale-state", "2", "stale-state"},
+	} {
+		document, _ := intent.Document().(map[string]any)
+		application, _ := document["application"].(map[string]any)
+		application["expected_history_head"] = json.Number(row.head)
+		next, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, document, snapshotLimits())
+		if err != nil {
+			t.Fatal(err)
+		}
+		receipt, err := owner.RecordParticipantControl(t.Context(), actor, actor.participant, next, nil, row.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := receipt.OperationId.Value()
+		state, _ := store.records[id].Status().State.Value()
+		histories, _ := store.snapshot.Snapshot.ParticipantControlHistory.Value()
+		history, err := readControlHistory(histories[actor.participant])
+		if err != nil || len(history) == 0 || state != stateFailed {
+			t.Fatalf("stale handoff was not retained as a failure: %q, %v", state, err)
+		}
+		last := history[len(history)-1]
+		observed, _ := last.Details[stateObserved].(map[string]any)
+		if last.Details[keyDisposition] != stateRejected || last.Details["reason_code"] != row.reason ||
+			observed["state_revision"] != json.Number("1") {
+			t.Fatalf("refusal changed the accepted episode revision: %v", last.Details)
+		}
+	}
 }
 
 func checkCompiledDeliveryAuthority(t *testing.T, owner *runtimeOwner, snapshot binding.RuntimeSnapshotV1, actor policyTestIdentity, specification string) {

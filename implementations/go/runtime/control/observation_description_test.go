@@ -1,12 +1,16 @@
 package control
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 type descriptionObserver struct {
@@ -126,6 +130,51 @@ func assertDescription(t *testing.T, out *completedObservation, err error, basis
 	if ref["ref_id"] != evidence {
 		t.Fatalf("description lost evidence: %v", refs)
 	}
+}
+
+func TestRuntimeDescriptionReopensWithOnlyItsProtectedDisclosure(t *testing.T) {
+	owner, store, _ := plannerRuntime(t)
+	capabilities, manifest := testObservationPolicy()
+	capabilities[0].Bases = []string{"independently-verified"}
+	owner.target.observation = &descriptionObserver{capabilities: capabilities, trusted: true, proposal: &ObservationItem{
+		Basis: "independently-verified", EvidenceRef: "evidence:configuration", Values: []any{"internal setting"},
+	}}
+	demand := observationDemand(t)
+	demand["purpose"], demand["basis"] = descriptionPurpose, stateObserved
+	steps, err := owner.observationSteps([]any{demand}, validation.Value{}, capabilities, manifest, false)
+	if err != nil || len(steps) != 1 {
+		t.Fatalf("description admission returned %d steps, %v", len(steps), err)
+	}
+	actor := startupIdentity("operator")
+	receipt, _, err := owner.submitEffect(t.Context(), actor, effectRequest{
+		kind: provisioningDomain, observations: steps,
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("retained description"))},
+		apply: func(_ context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	record := store.records[id]
+	if record == nil || bytes.Contains(record.JSON(), []byte("internal setting")) {
+		t.Fatal("the unprotected description crossed the ledger boundary")
+	}
+	if state, _ := record.Status().State.Value(); state != stateSucceeded {
+		findings, _ := record.Status().Diagnostics.Value()
+		t.Fatalf("recorded description finished as %q: %v", state, findings)
+	}
+	decoded, err := provider.DecodeOperationRecord(record.JSON())
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.records[id] = decoded
+	readback, err := owner.Observation(t.Context(), actor, id)
+	if err != nil || readback == nil || len(readback.Retained) != 0 {
+		t.Fatalf("protected description readback = %v, %v", readback, err)
+	}
+	assertDescription(t, &completedObservation{metadata: *readback}, nil, stateObserved, "evidence:configuration")
 }
 
 func TestRuntimeObservationCapabilitySelectionDetachesAndRanksSelectors(t *testing.T) {
