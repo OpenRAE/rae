@@ -292,7 +292,7 @@ through this context when it re-admits the profile. It still checks the input's
 catalog digest. A catalog that removes a relation or forbids its supplied
 parameter profile cannot authorize a result through packaged fallback.
 
-<!-- go-api implementations/go/contract/profile 4a7a2f9495d4baede2570cc62a17174c23ab20dfd93386dfee07223007631eaa -->
+<!-- go-api implementations/go/contract/profile 75bf50c4bffde55036612aa763eef064b4930bcaad099d2e195c880cc208f71e -->
 
 ### Authenticated historical snapshots
 

@@ -1,4 +1,5 @@
-// Package pyrepr preserves reference quoted string presentation.
+// Package pyrepr preserves the reference presentation and conversions of
+// strings and JSON values.
 package pyrepr
 
 import (

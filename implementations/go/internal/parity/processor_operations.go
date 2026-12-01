@@ -10,10 +10,14 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
 
+// recordedReleaseVersion is the release version of the frozen recording.
+// Version selection is an application input, not processor semantics.
+const recordedReleaseVersion = "12.0.0"
+
 func processorManifestRunner() Runner {
 	// Supply the frozen recording's release version to the native builder.
 	// Version selection is an application input, not processor semantics.
-	manifest, err := processor.Manifest("12.0.0", nil)
+	manifest, err := processor.Manifest(recordedReleaseVersion, nil)
 	return func(_ context.Context, _ Case) (json.RawMessage, error) {
 		if err != nil {
 			return nil, err

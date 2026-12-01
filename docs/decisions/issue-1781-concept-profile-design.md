@@ -319,13 +319,13 @@ Each line below commits this design to that interface.
 
 <!-- go-api implementations/go/contract/diagnostic b2c94c0e94d12f7029268c3edf96e7b88e6b97b192f658bc256dd30736c839b2 -->
 
-<!-- go-api implementations/go/contract/concept 3624e30ef5d7e21f870c555a09d52f15c92f82454e16da6a84293e044deac4c5 -->
+<!-- go-api implementations/go/contract/concept bdcaf168c37cae7ee3f7cbe11b03bebab32ef2ac11fb7f2dc17a365806ae689a -->
 
 <!-- go-api implementations/go/contract/profile a8154e3977f59c4ffbb30c1ba382d7ad679d11324cd432411e2c5fea49abe107 -->
 
 <!-- go-api implementations/go/internal/contract/domainprofile 1e611b77eb3507157548369c33197223032cef8639f34cc59147901f53624b9c -->
 
-<!-- go-api implementations/go/internal/contract/packaged 8f13d43219b0d1f587bf0bf86b86c1ab5c1367961c9f192106d8b3e2e83b2edf -->
+<!-- go-api implementations/go/internal/contract/packaged 1c9c37493617bd3a98389b8e317556995548e500460aea3d0e20e02508f7bc06 -->
 
 ## Findings from the review
 
