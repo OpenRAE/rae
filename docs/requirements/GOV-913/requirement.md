@@ -93,7 +93,7 @@ Requirement inventory expansion. Reusable ecosystem assets need explicit trust a
 - TESTS → TEST `implementations/python/tests/test_tooling_artifact_policy.py` (Artifact identity, drift, closure projection, bootstrap integrity, coverage, and fail-before-acquisition regressions)
 - IMPLEMENTS → GITHUB_ISSUE `1217` (Qualify maintained bootstrap clients and host profiles)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1217-bootstrap-clients-host-profiles-preflight.md` (Bootstrap-client and host-profile qualification preflight)
-- IMPLEMENTS → CONFIG `.github/workflows/bootstrap-qualification.yml` (Relevant-change cross-platform bootstrap and manual development-image checks)
+- IMPLEMENTS → CONFIG `.github/workflows/bootstrap-qualification.yml` (Cross-platform bootstrap on each pull request into dev except release-bookkeeping-only changes, and manual development-image checks)
 - IMPLEMENTS → CODE_FILE `tools/bootstrap_profile.py` (Selected host inspection and verified bootstrap payload acquisition and installation)
 - IMPLEMENTS → CONFIG `implementations/tooling/profiles/development-profiles.json` (Host identities and capability prerequisites)
 - IMPLEMENTS → CONFIG `implementations/tooling/schemas/profiles.schema.json` (Selected artifact, Python closure, and host-profile shapes)

@@ -33,7 +33,7 @@ The active release chain is #1227 → #684. No open issue depends on cancelled
 | Landed work | Retain | Simplify in #1313 |
 |---|---|---|
 | #1216, #1218 | Reviewed artifact hashes; frozen project/tool/build resolution; installed wheel/sdist smokes | Selection no longer evaluates unrelated workflows, containers or qualification records; remove site accounting, duplicate version tables and unused tool exports |
-| #1217, #1268 | Exact bootstrap bytes and honest platform support; patched dependencies | Connected bootstrap; TLS fixture group opt-in; qualification only on relevant inputs/manual dispatch; no renewed policy hash |
+| #1217, #1268 | Exact bootstrap bytes and honest platform support; patched dependencies | Connected bootstrap; TLS fixture group opt-in; qualification on each pull request into `dev` except release bookkeeping, and on manual dispatch; no renewed policy hash |
 | #1137 | Maintained curl and reviewed checksums | No custom HTTP stack restored |
 | #1219, #1220 | Extraction safety, private ownership, locks, atomic publication, crash recovery, full proof-tree integrity and sandbox | Remove shared-seed and filesystem-type qualification machinery |
 | #1221 | Raw acquisition and incumbent vocabulary semantic identity | No semantic authority changes |

@@ -4,7 +4,6 @@ import re
 import shlex
 import sys
 import tomllib
-from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
@@ -243,36 +242,26 @@ def test_checkout_must_not_persist_credentials(tmp_path: Path, workflow: dict) -
     assert "tooling-action-credentials" in _check(tmp_path, workflow)
 
 
-@pytest.mark.parametrize(
-    "path, expected",
-    [
-        ("implementations/python/packages/raes_runtime/control_plane.py", False),
-        ("docs/explain/sdl/runtime.md", False),
-        ("CHANGELOG.md", False),
-        ("tools/verified_tool_installation.py", True),
-        ("tools/sdl_catalog_parity/_expectations_cloud.py", False),
-        ("tools/check_generated_schemas.py", False),
-        ("tools/devcontainer_setup.py", False),
-        ("tools/tooling_policy_gate.py", True),
-        ("tools/verified_tree_validation.py", True),
-        ("tools/python_closure.py", True),
-        ("tools/tool_versions.py", True),
-        ("tools/bootstrap_profile.py", True),
-        ("tools/maintained_client_acquisition.py", True),
-        ("implementations/tooling/artifacts.lock.json", True),
-        ("implementations/python/uv.lock", True),
-        (".devcontainer/Dockerfile", False),
-        (".github/workflows/bootstrap-qualification.yml", True),
-    ],
-)
-def test_component_qualification_runs_only_for_relevant_inputs(path: str, expected: bool) -> None:
+def test_component_qualification_runs_for_every_pull_request_into_dev() -> None:
+    # The job imports shared repository code, so a positive path filter cannot list every input (#1731).
+    # Only release bookkeeping skips it, as for the other check workflows (ADR-106, ADR-107).
     root = Path(__file__).resolve().parents[3]
     workflow = yaml.safe_load((root / ".github/workflows/bootstrap-qualification.yml").read_text())
     triggers = workflow.get("on", workflow.get(True))
-    pull_request = triggers["pull_request"]
-    matches = any(fnmatch(path, pattern) for pattern in pull_request.get("paths", ["**"]))
-    assert matches is expected
+    assert triggers["pull_request"] == {
+        "branches": ["dev"],
+        "types": ["opened", "synchronize", "reopened", "edited"],
+        "paths-ignore": [
+            ".release-please-manifest.json",
+            "CHANGELOG.md",
+            "implementations/python/packages/raes/_version.py",
+        ],
+    }
     assert "workflow_dispatch" in triggers
+    # A pull request whose base changes to dev emits "edited"; the matrix runs then, but not for text edits.
+    assert workflow["jobs"]["generic-tool-platforms"]["if"] == (
+        "github.event_name != 'pull_request' || github.event.action != 'edited' || github.event.changes.base"
+    )
 
 
 def test_ordinary_bootstrap_does_not_build_disconnected_kits() -> None:

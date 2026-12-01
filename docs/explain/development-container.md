@@ -13,8 +13,8 @@ The container is optional. Native setup, described in
 
 ## Verification scope
 
-Pull requests run native bootstrap qualification only when bootstrap or installation inputs change.
-SDL, catalog, and unrelated tool edits do not trigger that workflow.
+Each pull request into `dev` runs native bootstrap qualification, unless it changes only release bookkeeping files.
+A pull request whose base changes to `dev` also runs it.
 The optional development-image job runs only through `workflow_dispatch`.
 It is not a pull-request gate.
 

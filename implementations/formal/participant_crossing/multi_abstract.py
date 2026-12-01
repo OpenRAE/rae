@@ -7,7 +7,7 @@ outcome). Its ordinal selects distinct governed key, operation and receipt ids.
 from collections import deque
 from dataclasses import dataclass, replace
 
-from raes_contracts._participant_crossing_multi_profile import INPUTS
+from raes_contracts.behavioral_relation_profiles import MULTI_INPUT_CLASSES as INPUTS
 
 from .graph import Graph
 

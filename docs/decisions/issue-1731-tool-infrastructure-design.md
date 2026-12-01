@@ -146,6 +146,9 @@ D1 and D2 are separate: `--repo-root` selects data and never import roots.
 - Add a test that finds no cross-module private-name import in the same scope.
   The test lists the package internals that the owning package chunks make public:
   #1713, #1715, #1718 and #1725. The maintainer decided this on issue #1731.
+- The multi-operation models import their input classes from the public
+  `raes_contracts.behavioral_relation_profiles` as `MULTI_INPUT_CLASSES`.
+  The single-operation models use the same module for `INPUT_CLASSES`.
 - The ADR-117 structural ratchet covers only the packages. Its baselines do not change.
 - No action policy, import-linter contract, selector binding or lock changes.
 
@@ -169,7 +172,7 @@ D1 and D2 are separate: `--repo-root` selects data and never import roots.
 | Vocabulary checkers | `vocabulary_snapshots`. Each source keeps its extraction, comparison, URL rule and messages. |
 | `_exact_keys`, `_record_ids`, `_bounded_list` | `record_shape`. Specification coverage keeps its list and ID checks, because their messages differ. |
 | Three large tools | Split by responsibility into `related_work_comparison/`, `assurance_policy/` and `authority_boundary/`. |
-| Private-name imports | Public names, and package `__init__` interfaces for the `check_*.py` modules. Ten imports of package internals stay; see the policy-as-code list. |
+| Private-name imports | Public names, and package `__init__` interfaces for the `check_*.py` modules. Eight imports of package internals stay; see the policy-as-code list. |
 | Exporters | `model_export.py`. The model files keep their transitions (ADR-123 §4). |
 
 ## Verification

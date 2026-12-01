@@ -1,34 +1,16 @@
 name: Bootstrap qualification
 
-# Qualify changed tooling components, not unrelated application or documentation edits.
+# Qualify every pull request into dev except release bookkeeping (ADR-106, ADR-107). The job
+# imports shared repository code, so a positive path filter cannot list every file that
+# changes its result. A pull request whose base changes to dev emits "edited".
 on:
   pull_request:
     branches: [dev]
-    paths:
-      - '.github/workflows/bootstrap-qualification.yml'
-      - 'implementations/tooling/**'
-      - 'implementations/python/pyproject.toml'
-      - 'implementations/python/uv.lock'
-      - 'implementations/python/tests/test_issue_1217_bootstrap_profiles.py'
-      - 'implementations/python/tests/test_issue_1219_verified_tool_installation.py'
-      - 'implementations/python/tests/test_issue_1220_isabelle_acquisition.py'
-      - 'implementations/python/tests/test_issue_1238_development_container.py'
-      - 'implementations/python/tests/test_issue_1313_workflow_policy.py'
-      - 'tools/bootstrap_profile.py'
-      - 'tools/check_tooling_artifact_policy.py'
-      - 'tools/tooling_*.py'
-      - 'tools/verified_*.py'
-      - 'tools/maintained_client_acquisition.py'
-      - 'tools/*_tool.py'
-      - 'tools/tool_versions.py'
-      - 'tools/python_closure*.py'
-      - 'tools/generate_python_closures.py'
-      - 'tools/policy/conftest_tool.py'
-      - 'tools/nox_support/compatibility_lanes.py'
-      - 'tools/nox_support/test_lanes.py'
-      - 'tools/nox_support/runner.py'
-      - 'tools/nox_support/config.py'
-      - 'noxfile.py'
+    types: [opened, synchronize, reopened, edited]
+    paths-ignore:
+      - '.release-please-manifest.json'
+      - 'CHANGELOG.md'
+      - 'implementations/python/packages/raes/_version.py'
   workflow_dispatch:
 
 permissions:
@@ -36,6 +18,8 @@ permissions:
 
 jobs:
   generic-tool-platforms:
+    # A title or body edit does not change the candidate; only a base change needs qualification.
+    if: github.event_name != 'pull_request' || github.event.action != 'edited' || github.event.changes.base
     name: ${{ matrix.profile }} T02/T08 (arm64 T12)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60

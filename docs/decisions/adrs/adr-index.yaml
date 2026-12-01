@@ -595,6 +595,9 @@ adrs:
       - date: 2026-09-17
         ref: "#1313"
         summary: "Narrowed the scope to connected single-maintainer OSS development and ordinary release recovery; retained the original design as history."
+      - date: 2026-12-01
+        ref: "#1731"
+        summary: "Component qualification runs for every pull request into dev except release bookkeeping, because a positive path filter cannot list every shared input."
   - id: ADR-107
     path: docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md
     amendments:
@@ -604,6 +607,9 @@ adrs:
       - date: 2026-09-17
         ref: "#1313"
         summary: "Narrowed the scope to connected single-maintainer OSS development and ordinary release recovery; retained the original design as history."
+      - date: 2026-12-01
+        ref: "#1731"
+        summary: "Component qualification runs for every pull request into dev except release bookkeeping, because a positive path filter cannot list every shared input."
   - id: ADR-108
     path: docs/decisions/adrs/adr-108-modular-participant-control-and-governed-effects.md
     amendments:
