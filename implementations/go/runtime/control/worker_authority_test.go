@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -354,11 +356,60 @@ func checkWorkerControlAndTerminalState(t *testing.T, owner *runtimeOwner, store
 	if _, lookupErr := worker.ClaimControl(t.Context(), ref, "stop"); !errors.Is(lookupErr, provider.ErrConflict) {
 		t.Fatalf("worker obtained a second control grant: %v", lookupErr)
 	}
+	checkExpiredWorkerControl(t, owner, store, worker, operator, ref)
 	checkWorkerTermination(t, store, worker, ref, request, conclusivelyCancelled)
 	if _, err := worker.Claim(t.Context(), ref, capabilities, willing); err == nil {
 		t.Fatal("terminal invocation yielded a new grant")
 	} else if category, _ := fault.CategoryOf(err); category != fault.Conflict {
 		t.Fatal(err)
+	}
+}
+
+func checkExpiredWorkerControl(t *testing.T, owner *runtimeOwner, store *startupStore, worker execution.WorkerAuthority,
+	operator Identity, ref execution.EngineReference) {
+	t.Helper()
+	const controlID = "expired-reconciliation"
+	request := SupervisionRequest{OperationID: ref.OperationID, ControlID: controlID, Action: Reconcile}
+	if _, err := owner.SuperviseOperation(t.Context(), operator, request); err != nil {
+		t.Fatal(err)
+	}
+	owner.controlCuts.Store(workerControlKey{ref.OperationID, controlID}, func() time.Duration { return time.Microsecond })
+	before := len(store.events)
+	if _, err := worker.ClaimControl(t.Context(), ref, controlID); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("expired worker control returned %v", err)
+	}
+	record := provider.OperationData(store.records[ref.OperationID])
+	if slices.Contains(record.Invocation.Delivered, controlID) || len(store.events) != before {
+		t.Fatal("expired worker control was consumed")
+	}
+}
+
+func TestRuntimeWorkerControlReservationsAreBoundedAndExpire(t *testing.T) {
+	owner := &runtimeOwner{}
+	first := workerControlKey{"operation", "first"}
+	remaining := time.Second
+	if !owner.reserveWorkerControl(first, func() time.Duration { return remaining }) {
+		t.Fatal("first control reservation was refused")
+	}
+	fresh := func() time.Duration { return time.Second }
+	if owner.reserveWorkerControl(first, fresh) {
+		t.Fatal("a duplicate reservation replaced the original")
+	}
+	for index := 1; index < 256; index++ {
+		if !owner.reserveWorkerControl(workerControlKey{"operation", strconv.Itoa(index)}, fresh) {
+			t.Fatalf("control reservation %d was refused within the configured limit", index+1)
+		}
+	}
+	last := workerControlKey{"operation", "replacement"}
+	if owner.reserveWorkerControl(last, fresh) {
+		t.Fatal("admitted a 257th pending control")
+	}
+	remaining = 0
+	if !owner.reserveWorkerControl(last, fresh) {
+		t.Fatal("an expired reservation prevented a fresh control")
+	}
+	if _, found := owner.controlCuts.Load(first); found {
+		t.Fatal("expired reservation remained in the control table")
 	}
 }
 

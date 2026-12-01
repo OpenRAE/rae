@@ -42,6 +42,45 @@ func TestRuntimeRealizationReadbackKeepsIndependentObservationBindings(t *testin
 	}
 }
 
+func TestRuntimeRealizationReadbackUsesTransientEvidenceWithoutRetainingIt(t *testing.T) {
+	var library struct {
+		Plans     map[string]binding.ProvisioningPlanV1     `json:"plans"`
+		Snapshots map[string]binding.RuntimeSnapshotV1      `json:"snapshots"`
+		Manifests map[string]binding.BackendManifestV2      `json:"manifests"`
+		Envelopes map[string]*binding.RealizationEnvelopeV1 `json:"envelopes"`
+	}
+	readMaterializationFixture(t, "../../processor/realization/testdata/portable-realization-reference.json", &library)
+	readMaterializationFixture(t, "../../processor/realization/testdata/portable-realization-reference-2.json", &library)
+	manifest := library.Manifests["manifests-0"]
+	before := library.Snapshots["snapshots-17"]
+	candidate := library.Snapshots["snapshots-16"]
+	readback := &provisioningReadback{options: realization.EvaluationOptions{Manifest: &manifest, Envelope: library.Envelopes["envelopes-0"]}}
+	plan := library.Plans["plans-0"]
+	const address = "provision.node.host"
+	candidate.RealizationObservations = binding.RuntimeSnapshotV1{}.RealizationObservations
+	proposal := runtimecontract.ApplyResult{Success: true, Snapshot: candidate, ChangedAddresses: []string{address}}
+	owner, _ := emptyOwner(t)
+	effect := effectRequest{plan: plan, provisioningProof: readback}
+	unobserved := proposal
+	if err := owner.checkProvisioningReadback(t.Context(), effect, before, &unobserved); err != nil {
+		t.Fatalf("the reference permits the open field to remain unverified: %v", err)
+	}
+	if provenance, _ := unobserved.Snapshot.RealizationProvenance.Value(); len(provenance) != 2 {
+		t.Fatal("the runtime claimed provenance for an unobserved field")
+	}
+	proposal.OperationalRealizationObservations = []runtimecontract.RealizationObservationDisclosure{{
+		Address: address, FieldPath: "nodes.host.runtime.mail_services", Domain: "runtime-realization",
+		RequirementKind: "runtime-mail-services", VerificationScope: "configuration", ObservationStrength: "guest-observed",
+	}}
+	if err := owner.checkProvisioningReadback(t.Context(), effect, before, &proposal); err != nil {
+		t.Fatalf("the matching reference observation was refused: %v", err)
+	}
+	provenance, _ := proposal.Snapshot.RealizationProvenance.Value()
+	if len(provenance) != 3 || len(proposal.OperationalRealizationObservations) != 0 || proposal.Snapshot.RealizationObservations.Present() {
+		t.Fatal("verified provenance was lost or transient observation evidence was retained")
+	}
+}
+
 func TestRuntimeRealizationProvenanceFollowsSurvivingResources(t *testing.T) {
 	const stable, replaced, deleted, foreign = "provision.node.stable", "provision.node.replaced", "provision.node.deleted", "provision.node.foreign"
 	row := func(address, provenance string) realization.Provenance {
