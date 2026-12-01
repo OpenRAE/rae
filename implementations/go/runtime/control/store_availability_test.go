@@ -76,6 +76,7 @@ func unavailableStoreParticipant(t *testing.T, owner *runtimeOwner) Command {
 func testUnavailableStoreReads(t *testing.T, owner *runtimeOwner, unavailable error) {
 	t.Helper()
 	actor := startupIdentity("operator")
+	const id = "unavailable-operation"
 	for _, row := range []struct {
 		name string
 		call func(context.Context) error
@@ -84,6 +85,25 @@ func testUnavailableStoreReads(t *testing.T, owner *runtimeOwner, unavailable er
 		{"operation", func(ctx context.Context) error { _, err := owner.Operation(ctx, actor, "operation-1"); return err }},
 		{"audit", func(ctx context.Context) error { _, err := owner.Audit(ctx, actor); return err }},
 		{"read clock", func(ctx context.Context) error { _, err := owner.ReadTime(ctx, actor); return err }},
+		{"observation", func(ctx context.Context) error { _, err := owner.Observation(ctx, actor, id); return err }},
+		{"inject occurrence", func(ctx context.Context) error { _, err := owner.InjectOccurrence(ctx, actor, id); return err }},
+		{"inject result", func(ctx context.Context) error { _, err := owner.InjectResult(ctx, actor, id); return err }},
+		{"inject outcome", func(ctx context.Context) error { _, err := owner.InjectOutcome(ctx, actor, id); return err }},
+		{"inject correlation", func(ctx context.Context) error { _, err := owner.InjectCorrelation(ctx, actor, id); return err }},
+		{"inject capture", func(ctx context.Context) error { _, err := owner.InjectCapture(ctx, actor, id); return err }},
+		{"inject delivery", func(ctx context.Context) error { _, err := owner.InjectDelivery(ctx, actor, id); return err }},
+		{"inject artifact", func(ctx context.Context) error {
+			_, _, err := owner.InjectArtifact(ctx, actor, id, "artifact:retained")
+			return err
+		}},
+		{"supervision response", func(ctx context.Context) error {
+			_, err := owner.ControlResponse(ctx, actor, id, "control:retained")
+			return err
+		}},
+		{"participant cancellation", func(ctx context.Context) error {
+			_, err := owner.ParticipantCancellationStatus(ctx, actor, id)
+			return err
+		}},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			if err := row.call(t.Context()); !errors.Is(err, unavailable) {

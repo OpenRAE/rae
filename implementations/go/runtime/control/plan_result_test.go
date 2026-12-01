@@ -207,11 +207,24 @@ func TestRuntimeConcurrentRetrySharesOneClaim(t *testing.T) {
 	}
 	replay, replayErr := owner.Submit(t.Context(), actor, request)
 	checkActiveOperationIsolation(t, owner, actor, request, replay)
+	stopErr := owner.StopAdmission(t.Context(), actor)
 	close(release)
 	initial := <-done
-	if replayErr != nil || initial.err != nil || !sameCarrier(replay, initial.receipt) ||
+	if replayErr != nil || initial.err != nil || stopErr != nil || !sameCarrier(replay, initial.receipt) ||
 		calls.Load() != 1 || store.snapshot.Revision != 13 {
-		t.Fatalf("initial error %v, replay error %v, backend calls %d, revision %d", initial.err, replayErr, calls.Load(), store.snapshot.Revision)
+		t.Fatalf("initial error %v, replay error %v, stop error %v, backend calls %d, revision %d",
+			initial.err, replayErr, stopErr, calls.Load(), store.snapshot.Revision)
+	}
+	checkActiveClaimSettlesAfterStop(t, owner, actor, initial.receipt)
+}
+
+func checkActiveClaimSettlesAfterStop(t *testing.T, owner *runtimeOwner, actor Identity, receipt binding.OperationReceiptV1) {
+	t.Helper()
+	id, _ := receipt.OperationId.Value()
+	status, err := owner.Operation(t.Context(), actor, id)
+	state, _ := status.State.Value()
+	if err != nil || state != stateSucceeded {
+		t.Fatalf("admission stop interrupted the accepted effect: %q, %v", state, err)
 	}
 }
 
