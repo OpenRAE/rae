@@ -16,8 +16,29 @@ type trialArchiveFixture struct {
 	TrialArchiveOwner
 
 	candidate binding.ExperimentRunV1
+	written   binding.ExperimentRunV1
 	request   TrialUnitRequest
 	results   []TrialUnitResult
+}
+
+func (fixture *trialArchiveFixture) WriteRun(ctx context.Context, record binding.ExperimentRunV1) error {
+	if ctx.Value(extensionContextKey{}) == nil {
+		return errors.New("archive write lacked extension scope")
+	}
+	fixture.written = record
+	return nil
+}
+
+func (fixture *trialArchiveFixture) ReadRun(ctx context.Context, id, version string) (binding.ExperimentRunV1, error) {
+	if ctx.Value(extensionContextKey{}) == nil {
+		return binding.ExperimentRunV1{}, errors.New("archive read lacked extension scope")
+	}
+	writtenID, _ := fixture.written.RunId.Value()
+	writtenVersion, _ := fixture.written.RunVersion.Value()
+	if id != writtenID || version != writtenVersion {
+		return binding.ExperimentRunV1{}, errors.New("different archive version")
+	}
+	return fixture.written, nil
 }
 
 func (fixture *trialArchiveFixture) BuildRun(ctx context.Context, request TrialUnitRequest, _ trial.Realization,
@@ -45,6 +66,23 @@ func TestRuntimeTrialArchiveJoinsReceiptsAndEvidenceByAttempt(t *testing.T) {
 			!sameCarrier(row.ExecutionSnapshot, source.ExecutionSnapshots[attempt]) || len(row.CleanupEvidence) != 1 || len(row.Evidence) != 1 {
 			t.Fatalf("archive mixed the result sources for %s", attempt)
 		}
+	}
+	checkTrialArchiveReadback(t, trialRunArchive{owner: archive}, got)
+}
+
+func checkTrialArchiveReadback(t *testing.T, archive trialRunArchive, record binding.ExperimentRunV1) {
+	t.Helper()
+	if err := archive.WriteRun(t.Context(), record); err != nil {
+		t.Fatal(err)
+	}
+	id, _ := record.RunId.Value()
+	version, _ := record.RunVersion.Value()
+	read, err := archive.ReadRun(t.Context(), id, version)
+	if err != nil || !sameCarrier(read, record) {
+		t.Fatalf("archive did not read the retained run version: %v", err)
+	}
+	if _, err := archive.ReadRun(t.Context(), id, "unrelated-version"); err == nil {
+		t.Fatal("archive returned a different version under an unverified reference")
 	}
 }
 

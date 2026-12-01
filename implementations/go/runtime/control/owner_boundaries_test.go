@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"testing"
@@ -145,5 +146,30 @@ func TestRuntimeRefusesOperationIDsThatDisagreeWithTheLedgerIndex(t *testing.T) 
 	}
 	if !provider.RecordsEqual(store.records[alias], record) || len(store.records) != 1 || len(store.events) != 0 {
 		t.Fatal("an aliased operation changed the ledger")
+	}
+}
+
+func TestRuntimeSnapshotAndAuditDetachStoreValues(t *testing.T) {
+	owner, store := emptyOwner(t)
+	actor := startupIdentity("operator")
+	if err := setField(&store.snapshot.Snapshot.Metadata, map[string]string{"label": "retained label"}); err != nil {
+		t.Fatal(err)
+	}
+	store.events = []provider.AuditEvent{{Action: "fixture", Details: map[string]any{"location": []any{"retained path"}}}}
+	snapshot, err := owner.Snapshot(t.Context(), actor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	events, err := owner.Audit(t.Context(), actor)
+	if err != nil || len(events) != 1 {
+		t.Fatalf("audit read returned %d events: %v", len(events), err)
+	}
+	metadata, _ := snapshot.Snapshot.Metadata.Value()
+	metadata["label"] = json.RawMessage(`"caller change"`)
+	location, _ := events[0].Details["location"].([]any)
+	location[0] = "caller path"
+	retained, _ := store.snapshot.Snapshot.Metadata.Value()
+	if string(retained["label"]) != `"retained label"` || !sameWire(store.events[0].Details["location"], []any{"retained path"}) {
+		t.Fatal("readback gave its caller access to stored values")
 	}
 }

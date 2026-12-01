@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -120,6 +122,50 @@ func testUnavailableStoreCommands(t *testing.T, owner *runtimeOwner, unavailable
 		t.Run(row.name, func(t *testing.T) {
 			if err := row.call(t.Context()); !errors.Is(err, unavailable) {
 				t.Fatalf("command returned %v while its ledger was unavailable", err)
+			}
+		})
+	}
+}
+
+type unconfirmedClaimStore struct {
+	*startupStore
+
+	acknowledge bool
+	calls       int
+}
+
+//nolint:ireturn // Store records use the provider-owned sealed interface.
+func (store *unconfirmedClaimStore) ClaimRecord(_ context.Context, candidate provider.OperationRecord, _ provider.ClaimOptions) (provider.OperationRecord, error) {
+	store.calls++
+	if store.acknowledge {
+		return candidate, nil
+	}
+	return nil, nil //nolint:nilnil // This fixture simulates a store losing the acknowledgement.
+}
+
+func TestRuntimeUnconfirmedClaimPreventsDispatch(t *testing.T) {
+	for _, row := range []struct {
+		name        string
+		acknowledge bool
+		revision    *int64
+	}{
+		{"missing retained claim", false, nil},
+		{"store ignored the snapshot precondition", true, new(int64(11))},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			adapter := &unconfirmedClaimStore{startupStore: store, acknowledge: row.acknowledge}
+			owner.store = adapter
+			calls := 0
+			effect := effectRequest{kind: provisioningDomain, key: "missing-claim", revision: row.revision,
+				commitment: requestCommitment{valueFree: digest.SHA256([]byte("claim fixture"))},
+				apply: func(_ context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+					calls++
+					return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+				}}
+			_, _, err := owner.submitEffect(t.Context(), startupIdentity("operator"), effect)
+			if !errors.Is(err, provider.ErrConflict) || adapter.calls != 1 || calls != 0 || !owner.poisoned.Load() || store.snapshot.Revision != 12 {
+				t.Fatalf("unconfirmed claim dispatched %d times at revision %d: %v", calls, store.snapshot.Revision, err)
 			}
 		})
 	}
