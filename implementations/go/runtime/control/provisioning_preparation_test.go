@@ -14,16 +14,19 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 type preparationBackend struct {
 	backend.Provisioner
 
-	tamper  bool
-	applies int
+	tamper            bool
+	applies           int
+	preparedOperation json.RawMessage
 }
 
 func (b *preparationBackend) Prepare(_ context.Context, plan binding.ProvisioningPlanV1, snapshot binding.RuntimeSnapshotV1) (runtimecontract.RealizationPreparation, error) {
+	b.preparedOperation, _ = plan.OperationId.Value()
 	rows, _ := plan.Operations.Value()
 	operations := make([]runtimecontract.ProvisionOperation, 0, len(rows))
 	for _, row := range rows {
@@ -71,28 +74,11 @@ func TestRuntimePreparedProvisioningBindsPredecessor(t *testing.T) {
 
 func checkPreparedProvisioning(t *testing.T, tamper bool, wantState string, wantApplies int) {
 	t.Helper()
-	var component *preparationBackend
-	owner, store, plan := plannerRuntimeConfigured(t, "name: example\nnodes: {server: {type: compute}}\n",
-		func(manifest *binding.BackendManifestV2, components *Components, options *planning.Options) {
-			configureTestPreparation(t, manifest, options)
-			prepared, err := stub.NewProvisionerWithConfiguration(stub.Configuration{Envelope: options.RealizationEnvelope})
-			if err != nil {
-				t.Fatal(err)
-			}
-			component = &preparationBackend{Provisioner: prepared, tamper: tamper}
-			components.Provisioner = component
-		})
+	owner, store, plan, component := preparedProvisioningRuntime(t, tamper)
 	if !declared(plan.Provisioning().Preparation) {
 		t.Fatal("planner did not produce an open-realization preparation")
 	}
-	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
-	if err != nil {
-		t.Fatal(err)
-	}
-	command, err := PlanCommand(registered, Provisioning, false)
-	if err != nil {
-		t.Fatal(err)
-	}
+	command := preparedProvisioningCommand(t, owner, plan)
 	receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command, IdempotencyKey: "prepared"})
 	if err != nil {
 		t.Fatal(err)
@@ -114,6 +100,93 @@ func checkPreparedProvisioning(t *testing.T, tamper bool, wantState string, want
 	}
 	if !tamper && advisories != 1 || tamper && advisories != 0 {
 		t.Fatalf("admitted preparation advisory count = %d", advisories)
+	}
+}
+
+//nolint:ireturn // The planner returns a sealed execution plan.
+func preparedProvisioningRuntime(t *testing.T, tamper bool) (*runtimeOwner, *startupStore, planning.ExecutionPlan, *preparationBackend) {
+	t.Helper()
+	var component *preparationBackend
+	owner, store, plan := plannerRuntimeConfigured(t, "name: example\nnodes: {server: {type: compute}}\n",
+		func(manifest *binding.BackendManifestV2, components *Components, options *planning.Options) {
+			configureTestPreparation(t, manifest, options)
+			prepared, err := stub.NewProvisionerWithConfiguration(stub.Configuration{Envelope: options.RealizationEnvelope})
+			if err != nil {
+				t.Fatal(err)
+			}
+			component = &preparationBackend{Provisioner: prepared, tamper: tamper}
+			components.Provisioner = component
+		})
+	return owner, store, plan, component
+}
+
+func TestRuntimeProviderReceivesOnlyPredecessorBoundPreparation(t *testing.T) {
+	for _, row := range []struct {
+		name   string
+		tamper bool
+	}{
+		{"matching predecessor", false},
+		{"foreign predecessor", true},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			checkProviderPreparation(t, row.tamper)
+		})
+	}
+}
+
+func checkProviderPreparation(t *testing.T, tamper bool) {
+	t.Helper()
+	owner, store, plan, preparer := preparedProvisioningRuntime(t, tamper)
+	component := installProviderResultBackend(t, owner, store, false)
+	component.terminalAbsent = stateFailed
+	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	command := preparedProvisioningCommand(t, owner, plan)
+	receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command, IdempotencyKey: "prepared-provider"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	accepted, _ := receipt.Accepted.Value()
+	if accepted == tamper || !sameCarrier(preparer.preparedOperation, id) || preparer.applies != 0 {
+		t.Fatal("provider admission changed the prepared operation identity or ran the native provisioner")
+	}
+	if tamper {
+		if len(store.records) != 0 || component.checks != 0 || component.starts != 0 {
+			t.Fatal("preparation against a foreign predecessor reached provider admission")
+		}
+		return
+	}
+	checkPreparedProviderRecord(t, store.records[id], id, component)
+}
+
+//nolint:ireturn // PlanCommand returns a sealed runtime command.
+func preparedProvisioningCommand(t *testing.T, owner *runtimeOwner, plan planning.ExecutionPlan) Command {
+	t.Helper()
+	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	command, err := PlanCommand(registered, Provisioning, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return command
+}
+
+func checkPreparedProviderRecord(t *testing.T, record provider.OperationRecord, id string, component *providerExecutionTestBackend) {
+	t.Helper()
+	if record == nil || component.starts != 1 {
+		t.Fatal("admitted preparation did not produce exactly one provider invocation")
+	}
+	invocation := provider.OperationData(record).Invocation
+	if invocation == nil {
+		t.Fatal("prepared operation lost its invocation")
+	}
+	command, _ := invocation.Request.Command.Value()
+	artifact, _ := command.ArtifactId.Value()
+	state, _ := record.Status().State.Value()
+	if artifact != id || state != stateFailed || invocation.Reserved {
+		t.Fatalf("provider invocation did not settle with its prepared identity: %q, %q", artifact, state)
 	}
 }
 
