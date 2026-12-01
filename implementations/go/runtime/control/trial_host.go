@@ -216,13 +216,9 @@ func (p *runtimeOwner) retainedTrialSources(actor experiment.Identity, run strin
 			continue
 		}
 		data := provider.OperationData(record)
-		attempt := attempts[id]
-		if len(data.TrialObservation) != 0 {
-			row, err := decodeTrialPhase(data.TrialObservation)
-			if err != nil {
-				return experiment.RecordSource{}, err
-			}
-			attempt = row.Attempt
+		attempt, err := trialRecordAttempt(id, attempts[id], data)
+		if err != nil {
+			return experiment.RecordSource{}, err
 		}
 		if attempt == "" {
 			continue
@@ -241,6 +237,21 @@ func (p *runtimeOwner) retainedTrialSources(actor experiment.Identity, run strin
 		return strings.Compare(left, right)
 	})
 	return source, nil
+}
+
+func trialRecordAttempt(id, retainedAttempt string, data provider.OperationRecordData) (string, error) {
+	receiptID, _ := data.Receipt.OperationId.Value()
+	if receiptID != id {
+		return "", invalidJournalRecord()
+	}
+	if len(data.TrialObservation) == 0 {
+		return retainedAttempt, nil
+	}
+	row, err := decodeTrialPhase(data.TrialObservation)
+	if err != nil || retainedAttempt != "" && retainedAttempt != row.Attempt {
+		return "", invalidJournalRecord()
+	}
+	return row.Attempt, nil
 }
 
 func retainedTrialAttempts(scope string, decisions []provider.RuntimeDecision) (map[string]string, error) {
