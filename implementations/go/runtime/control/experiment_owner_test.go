@@ -66,6 +66,12 @@ func TestRuntimeExperimentAdmitsNativeTrialPlansBeforeMountingRuns(t *testing.T)
 	if err != nil || len(results) != 0 || mounts != 0 {
 		t.Fatalf("unstarted experiment yielded results or mounted runs: %d results, %d mounts, %v", len(results), mounts, err)
 	}
+	if cancelErr := owner.CancelExperiment(t.Context(), actor, id); cancelErr != nil {
+		t.Fatalf("experiment owner could not retain a cancellation: %v", cancelErr)
+	}
+	if len(store.decisions) != 2 || mounts != 0 {
+		t.Fatal("cancelling an unstarted experiment did not retain exactly one new decision")
+	}
 }
 
 func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runtimeOwner, *startupStore) {

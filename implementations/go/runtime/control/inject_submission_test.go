@@ -12,6 +12,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
+	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
@@ -120,6 +121,25 @@ func releaseEvidence(t *testing.T, owner *runtimeOwner) ResolvedInjectOutcome {
 
 func TestRuntimeInjectReleaseRetainsOneResult(t *testing.T) {
 	owner, store, plan := plannerRuntimeSource(t, releaseFixtureSource)
+	fixture, command := prepareReleaseFixture(t, owner, plan)
+	installReleaseFixture(t, owner, store, fixture)
+	actor := startupIdentity("operator")
+	receipt, err := owner.SubmitInject(t.Context(), actor, command)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkReleaseReadback(t, owner, store, actor, receipt)
+	checkReleaseLedgerReadback(t, owner, store, actor, receipt)
+	checkScheduledReleaseCorrelation(t, owner, actor, receipt, &injectDeliveryInstallation{model: plan.Model()})
+	replay, err := owner.SubmitInject(t.Context(), actor, command)
+	if err != nil || !sameWire(replay, receipt) || fixture.admitted != 1 || fixture.fresh != 1 {
+		t.Fatalf("replayed release did not retain the same cut: %v, admitted %d, rechecked %d", err, fixture.admitted, fixture.fresh)
+	}
+	checkInjectCaptureReadback(t, owner, store, actor, receipt)
+}
+
+func prepareReleaseFixture(t *testing.T, owner *runtimeOwner, plan planning.ExecutionPlan) (*releaseResolverFixture, binding.InjectTriggerRequestV1) {
+	t.Helper()
 	fixture := &releaseResolverFixture{plan: plan.Orchestration(), resolved: releaseEvidence(t, owner)}
 	loadInjectFixture(t, "inject-occurrence-v1/valid/participant-free-environment.json", &fixture.cut)
 	loadInjectFixture(t, "inject-occurrence-outcome-v1/valid/participant-free-environment.json", &fixture.outcome)
@@ -134,24 +154,37 @@ func TestRuntimeInjectReleaseRetainsOneResult(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	planDigest, err := registered.Digest(Orchestration)
+	pin, err := registered.Digest(Orchestration)
 	if err != nil {
 		t.Fatal(err)
 	}
-	command := releaseRequestFixture(t, owner, planDigest)
-	installReleaseFixture(t, owner, store, fixture)
-	actor := startupIdentity("operator")
-	receipt, err := owner.SubmitInject(t.Context(), actor, command)
+	return fixture, releaseRequestFixture(t, owner, pin)
+}
+
+func checkReleaseLedgerReadback(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity, receipt binding.OperationReceiptV1) {
+	t.Helper()
+	id, _ := receipt.OperationId.Value()
+	record, err := provider.DecodeOperationRecord(store.records[id].JSON())
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkReleaseReadback(t, owner, store, actor, receipt)
-	checkScheduledReleaseCorrelation(t, owner, actor, receipt, &injectDeliveryInstallation{model: plan.Model()})
-	replay, err := owner.SubmitInject(t.Context(), actor, command)
-	if err != nil || !sameWire(replay, receipt) || fixture.admitted != 1 || fixture.fresh != 1 {
-		t.Fatalf("replayed release did not retain the same cut: %v, admitted %d, rechecked %d", err, fixture.admitted, fixture.fresh)
+	store.records[id] = record
+	occurrence, err := owner.InjectOccurrence(t.Context(), actor, id)
+	if err != nil || occurrence == nil {
+		t.Fatalf("the reopened ledger lost the release occurrence: %v", err)
 	}
-	checkInjectCaptureReadback(t, owner, store, actor, receipt)
+	outcome, err := owner.InjectOutcome(t.Context(), actor, id)
+	if err != nil || outcome == nil || !sameWire(outcome, provider.OperationData(record).InjectOutcome) {
+		t.Fatalf("the reopened ledger lost the release outcome: %v", err)
+	}
+	content, found, err := owner.InjectArtifact(t.Context(), actor, id, "operator-guide")
+	if err != nil || !found || len(content) == 0 {
+		t.Fatalf("the reopened ledger lost the released bytes: %v", err)
+	}
+	content[0] = 'x'
+	if again, found, err := owner.InjectArtifact(t.Context(), actor, id, "operator-guide"); err != nil || !found || string(again) != "operator guide\n" {
+		t.Fatalf("readback changed the released bytes: %v", err)
+	}
 }
 
 func checkScheduledReleaseCorrelation(t *testing.T, owner *runtimeOwner, actor Identity, receipt binding.OperationReceiptV1,

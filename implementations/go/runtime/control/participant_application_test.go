@@ -35,6 +35,13 @@ func (controlCutFixture) ResolveCut(_ context.Context, _ admission.Fragment, int
 	return cut, nil
 }
 
+func (controlCutFixture) ResolveDeliveryCut(_ context.Context, _ admission.Fragment, application binding.ParticipantInjectApplicationV1,
+	_ binding.RuntimeSnapshotV1) (LiveCut, error) {
+	key, _ := application.RequestKey.Value()
+	return LiveCut{RequestRef: key, EffectiveOrder: 10, ActiveAuthorityBasisRefs: []string{"entities.red-team", "entities.blue-team"},
+		AuthorizedScopeRefs: []string{"provision.node.web"}, EvidenceRefs: []string{"entities.blue-team"}}, nil
+}
+
 //nolint:ireturn // The fixture supplies the compiler-owned sealed model.
 func readCompiledControlFixture(t *testing.T) processor.RuntimeModel {
 	t.Helper()
@@ -130,5 +137,34 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
 	if err != nil || !sameCarrier(retained, receipt) || store.snapshot.Revision != 14 {
 		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
+	}
+	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, specification)
+}
+
+func checkCompiledDeliveryAuthority(t *testing.T, owner *runtimeOwner, snapshot binding.RuntimeSnapshotV1, actor policyTestIdentity, specification string) {
+	t.Helper()
+	histories, _ := snapshot.ParticipantControlHistory.Value()
+	events := histories[actor.participant]
+	if len(events) != 1 {
+		t.Fatalf("handoff fixture retained %d events", len(events))
+	}
+	raw := events[0]
+	var event binding.ParticipantControlOccurrenceV2
+	if err := json.Unmarshal(raw, &event); err != nil {
+		t.Fatal(err)
+	}
+	_, application := deliveryControlFixture(t, event, raw)
+	if err := setField(&application.RequestKey, "deliver-under-handoff"); err != nil {
+		t.Fatal(err)
+	}
+	owner.delivery = &injectDeliveryInstallation{model: owner.mixed.model}
+	delivery := injectDeliverySpec{Participant: actor.participant, Specification: specification, Kind: "handoff",
+		Control: &injectControlSpec{PolicyRevision: "1.0.0", Transition: specification + ".permitted-transition.take",
+			Controller: actor.controller, ScopeAddresses: []string{"provision.node.web"}, EvidenceRefs: []string{"entities.blue-team"}}}
+	if err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 10); err != nil {
+		t.Fatalf("matching delivery lost its retained controller authority: %v", err)
+	}
+	if err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 9); err == nil {
+		t.Fatal("delivery acted before the retained handoff")
 	}
 }

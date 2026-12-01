@@ -432,7 +432,28 @@ func TestRuntimeMaterializationArchiveRequiresExactProtectedReadback(t *testing.
 			if (err != nil) != tamper || (len(refs) == 1) == tamper || !bytes.Equal(archive.stored, submission.SDL) || !archive.read {
 				t.Fatalf("archive verification changed=%t returned %d references after readback %t: %v", tamper, len(refs), archive.read, err)
 			}
+			if !tamper {
+				checkRetainedAugmentationPredecessor(t, &owner, fixture, next)
+			}
 		})
+	}
+}
+
+func checkRetainedAugmentationPredecessor(t *testing.T, owner *runtimeOwner, fixture materializationFixture, snapshot binding.RuntimeSnapshotV1) {
+	t.Helper()
+	raw, _ := fixture.Plan.MaterializationSource.Value()
+	source, err := transportObject(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	preceding, err := owner.precedingAugmentationContent(t.Context(), source, snapshot, admission.MaterializationCompilation{})
+	if err != nil || preceding.SourceSHA256 != digest.SHA256([]byte(fixture.Submission)) ||
+		!sameCarrier(json.RawMessage(preceding.FullDocument), fixture.Current.FullDocument) {
+		t.Fatalf("later phase did not recover its preceding materialization: %v", err)
+	}
+	source["instantiated_digest"] = digest.SHA256([]byte("alternate planned instance"))
+	if _, changedErr := owner.precedingAugmentationContent(t.Context(), source, snapshot, admission.MaterializationCompilation{}); changedErr == nil {
+		t.Fatal("later phase reused a report from a different instantiation")
 	}
 }
 

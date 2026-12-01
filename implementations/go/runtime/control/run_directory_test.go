@@ -19,8 +19,8 @@ func TestRuntimeRunMountRestoresAndReservesTarget(t *testing.T) {
 	childStore.run = "run:child"
 	actor := startupIdentity("operator")
 	open := Options{RunScope: childStore.run, Store: childStore, Lease: &ownerLease{}}
-	if _, err := root.openScopedRun(t.Context(), actor, open); err != nil {
-		t.Fatal(err)
+	if run, err := root.OpenRun(t.Context(), actor, open); err != nil || run == nil || run.ScopeRef() != childStore.run {
+		t.Fatalf("public run mount did not return its scope: %v", err)
 	}
 	if err := root.Close(); err != nil {
 		t.Fatal(err)
@@ -45,11 +45,7 @@ func TestRuntimeRunMountRestoresAndReservesTarget(t *testing.T) {
 	if _, _, submitErr := reopened.submitEffect(t.Context(), actor, effect); !errors.Is(submitErr, provider.ErrAdmissionStopped) || calls != 0 {
 		t.Fatalf("unrestored run did not block dispatch: %v", submitErr)
 	}
-	open.Lease = &ownerLease{}
-	child, err := reopened.openScopedRun(t.Context(), actor, open)
-	if err != nil {
-		t.Fatal(err)
-	}
+	child := restoreRunFixture(t, reopened, actor, open)
 	if _, _, err := child.submitEffect(t.Context(), actor, effect); err != nil || calls != 1 {
 		t.Fatalf("restored run could not dispatch: %v", err)
 	}
@@ -62,6 +58,25 @@ func TestRuntimeRunMountRestoresAndReservesTarget(t *testing.T) {
 	if _, _, err := reopened.submitEffect(t.Context(), actor, effect); err != nil || calls != 2 {
 		t.Fatalf("retirement did not release the target: %v", err)
 	}
+}
+
+func restoreRunFixture(t *testing.T, reopened *runtimeOwner, actor Identity, open Options) *runtimeOwner {
+	t.Helper()
+	if run, readErr := reopened.Run(t.Context(), actor, open.RunScope); readErr == nil || run != nil {
+		t.Fatal("unrestored run was visible before its ledger was opened")
+	}
+	open.Lease = &ownerLease{}
+	child, err := reopened.openScopedRun(t.Context(), actor, open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run, readErr := reopened.Run(t.Context(), actor, open.RunScope); readErr != nil || run == nil || run.Control() != child {
+		t.Fatalf("reopened runtime did not expose its mounted child: %v", readErr)
+	}
+	if run, readErr := child.Run(t.Context(), actor, reopened.scope); readErr == nil || run != nil {
+		t.Fatal("child run looked up another run")
+	}
+	return child
 }
 
 func TestRuntimeRunMountRefusesInvalidOptionsBeforeReservingTarget(t *testing.T) {
@@ -99,5 +114,48 @@ func TestRuntimeRunMountRefusesInvalidOptionsBeforeReservingTarget(t *testing.T)
 	}
 	if err := child.RetireRun(t.Context(), actor, request.RunScope); err == nil {
 		t.Fatal("child retired its own run")
+	}
+}
+
+type reopenMountStore struct {
+	*startupStore
+
+	path        string
+	unavailable bool
+}
+
+func (store *reopenMountStore) Identity() provider.LedgerIdentity {
+	return provider.LedgerIdentity{Kind: "local-ledger", Coordinates: []any{store.path}}
+}
+
+func (store *reopenMountStore) AdmitRuntime(ctx context.Context, target, run string) error {
+	if store.unavailable {
+		return errors.New("retained ledger unavailable")
+	}
+	return store.startupStore.AdmitRuntime(ctx, target, run)
+}
+
+func TestRuntimeRunMountRecoversOnlyWithItsRetainedLedger(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:restored"
+	actor := startupIdentity("operator")
+	recoverable := &reopenMountStore{startupStore: childStore, path: "fixture:retained", unavailable: true}
+	options := Options{RunScope: childStore.run, Store: recoverable, Lease: &ownerLease{}}
+	if _, err := root.openScopedRun(t.Context(), actor, options); err == nil || root.directory.permits(root) ||
+		root.directory.opened[options.RunScope] == "" {
+		t.Fatalf("interrupted ledger admission lost its reservation: %v", err)
+	}
+	decisions := len(rootStore.decisions)
+	foreign := options
+	foreign.Store = &reopenMountStore{startupStore: childStore, path: "fixture:other"}
+	if _, err := root.openScopedRun(t.Context(), actor, foreign); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("interrupted mount was replaced by a different ledger: %v", err)
+	}
+	recoverable.unavailable = false
+	child, err := root.openScopedRun(t.Context(), actor, options)
+	if err != nil || child == nil || !root.directory.permits(root) || len(rootStore.decisions) != decisions {
+		t.Fatalf("ledger recovery created a different mount: %v", err)
 	}
 }
