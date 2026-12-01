@@ -127,6 +127,51 @@ func TestRuntimeObservationRefusesUnsafePolicy(t *testing.T) {
 	}
 }
 
+func TestRuntimeObservationRequiresDurableRetentionAndSeparateScopes(t *testing.T) {
+	owner, store := emptyOwner(t)
+	var policy observationDemandWire
+	if err := encodeTo(observationDemand(t), &policy); err != nil {
+		t.Fatal(err)
+	}
+	selector := policy.Selectors[0]
+	selector.MaxItems = new(2)
+	capabilities, manifest := testObservationPolicy()
+	owner.store = ephemeralStartupStore{store}
+	if _, selected, err := owner.observationStep(policy, selector, nil, capabilities, manifest); selected ||
+		err == nil || err.Error() != "invalid-input: observation-durable-lifecycle-owner-unavailable" {
+		t.Fatalf("required retention entered an ephemeral store: %v", err)
+	}
+	owner.store = store
+	child := policy
+	child.Scope = "/node/private"
+	if _, selected, err := owner.observationStep(policy, selector, []observationDemandWire{child}, capabilities, manifest); selected || err == nil {
+		t.Fatal("the parent selection included an independently governed descendant")
+	}
+	selector.Excluded = []string{child.Scope}
+	step, selected, err := owner.observationStep(policy, selector, []observationDemandWire{child}, capabilities, manifest)
+	if err != nil || !selected || step.maxItems != 2 || step.request.CapabilityID != "state-observer" {
+		t.Fatalf("explicit partition did not retain the bounded selection: %v", err)
+	}
+	policy.Collection, policy.Required = "disable", false
+	if _, selected, err := owner.observationStep(policy, selector, nil, capabilities, manifest); err != nil || selected {
+		t.Fatalf("disabled collection produced a runtime request: %v", err)
+	}
+}
+
+func TestRuntimeObservationPolicyRefusesConflictingRetention(t *testing.T) {
+	required := observationDemandWire{Purpose: "experimental", Collection: requiredPolicy, Retention: requiredPolicy}
+	conflicting := required
+	conflicting.Prohibited = []string{"retention"}
+	if err := checkObservationPolicy(conflicting, false); err == nil || err.Error() != "invalid-input: observation-required-prohibited-conflict" {
+		t.Fatalf("required and prohibited retention was not refused: %v", err)
+	}
+	operational := required
+	operational.Purpose = "operational"
+	if err := checkObservationPolicy(operational, false); err == nil || err.Error() != "invalid-input: observation-operational-persistence-conflict" {
+		t.Fatalf("operational retention was not refused: %v", err)
+	}
+}
+
 type incompleteObservationSource struct {
 	observationSource
 

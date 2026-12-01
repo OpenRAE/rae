@@ -22,6 +22,27 @@ type descriptionObserver struct {
 	verified, protections int
 }
 
+func TestRuntimeDescriptionDoesNotAssumeUndeclaredObservationSupport(t *testing.T) {
+	for _, row := range []struct {
+		name, purpose, basis string
+		bases                []string
+		accepted             bool
+	}{
+		{"backend selection", descriptionPurpose, backendSelected, []string{backendSelected}, true},
+		{"observation needs advertised support", descriptionPurpose, stateObserved, []string{stateObserved}, false},
+		{"stronger capability needs advertised support", descriptionPurpose, backendSelected, []string{"independently-verified"}, false},
+		{"no observation stage", "experimental", stateObserved, []string{stateObserved}, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			policy := observationDemandWire{Purpose: row.purpose, Basis: row.basis, Collection: requiredPolicy}
+			capability := ObservationCapability{Bases: row.bases}
+			if accepted := admitsObservation(policy, capability, nil); accepted != row.accepted {
+				t.Fatalf("description admission = %t, want %t", accepted, row.accepted)
+			}
+		})
+	}
+}
+
 func (observer *descriptionObserver) Capabilities() []ObservationCapability {
 	return observer.capabilities
 }
