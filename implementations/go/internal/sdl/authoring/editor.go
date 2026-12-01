@@ -35,9 +35,13 @@ type CompletionItem struct{ Label, Kind, Detail, InsertText string }
 // through a partial index of the entries that validate alone, plus the names
 // of the other entries. A partial view grants no semantic admission.
 type Editor struct {
-	parser    *Parser
-	data      map[string]any
-	model     map[string]any
+	parser *Parser
+	data   map[string]any
+	model  map[string]any
+	// trial is the authored data of the model: all data when complete, the
+	// entries that validate alone otherwise, and nil when they do not validate.
+	trial     map[string]any
+	baseline  *relationshipTrial
 	complete  bool
 	index     *declarationIndex
 	operating *declarationIndex
@@ -61,12 +65,12 @@ func (p *Parser) Editor(ctx context.Context, request Request) (*Editor, error) {
 	}
 	editor.source, editor.data, editor.hints = parsed, value, hints
 	if model, ok := p.editorModel(value, hints, parsed); ok {
-		editor.complete, editor.model = true, model
+		editor.complete, editor.model, editor.trial = true, model, value
 		editor.index = orderedDeclarations(model, nil)
 		editor.operating = operatingScopeIndex(model)
 		return editor, nil
 	}
-	editor.model = p.partialModel(value, hints, parsed)
+	editor.model, editor.trial = p.partialModel(value, hints, parsed)
 	editor.index = orderedDeclarations(editor.model, nil)
 	editor.addEntryNames()
 	return editor, nil
@@ -113,8 +117,9 @@ func (p *Parser) editorModel(value map[string]any, hints map[string][]string, pa
 }
 
 // partialModel validates each top-level entry with the metadata fields, then
-// the union of the entries that validate alone.
-func (p *Parser) partialModel(value map[string]any, hints map[string][]string, parsed *source.Document) map[string]any {
+// the union of the entries that validate alone. It returns the model and the
+// union, or an empty model and nil when the union does not validate.
+func (p *Parser) partialModel(value map[string]any, hints map[string][]string, parsed *source.Document) (map[string]any, map[string]any) {
 	base := map[string]any{}
 	for name, field := range value {
 		if !slices.Contains(p.editor.Sections, name) {
@@ -129,9 +134,9 @@ func (p *Parser) partialModel(value map[string]any, hints map[string][]string, p
 	}
 	model, ok := p.editorModel(union, hints, parsed)
 	if !ok {
-		return map[string]any{}
+		return map[string]any{}, nil
 	}
-	return model
+	return model, union
 }
 
 // keepValidEntries adds to union each entry of a section that validates alone

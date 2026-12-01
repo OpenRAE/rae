@@ -80,3 +80,48 @@ func TestSuppliedSourcesComposeLocalImports(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryOperationRefusesInvalidOptionsAndContext(t *testing.T) {
+	invalid := sdl.DefaultParseOptions()
+	invalid.Limits.MaxInputBytes = 0
+	options := sdl.DefaultParseOptions()
+	missing := sdl.SourceContext{Root: root}
+	for name, operation := range map[string]func(sdl.SourceContext, sdl.ParseOptions) error{
+		"ApplyEdit": func(c sdl.SourceContext, o sdl.ParseOptions) error {
+			_, err := language.ApplyEdit(c, o, language.Edit{Operation: "set", Pointer: "/name", Value: "y"})
+			return err
+		},
+		"Completions": func(c sdl.SourceContext, o sdl.ParseOptions) error {
+			_, err := language.Completions(c, o, "", "")
+			return err
+		},
+		"Diagnostics": func(c sdl.SourceContext, o sdl.ParseOptions) error {
+			_, err := language.Diagnostics(c, o)
+			return err
+		},
+		"Format": func(c sdl.SourceContext, o sdl.ParseOptions) error {
+			_, err := language.Format(c, o)
+			return err
+		},
+	} {
+		if operation(context("name: x\n"), invalid) == nil {
+			t.Errorf("%s(invalid limits) error = nil, want an error", name)
+		}
+		if operation(missing, options) == nil {
+			t.Errorf("%s(no root bytes or filesystem) error = nil, want an error", name)
+		}
+	}
+}
+
+func TestOversizedCompletionAndFormatFindingsAreResults(t *testing.T) {
+	options := sdl.DefaultParseOptions()
+	oversized := "name: x\n# " + strings.Repeat("x", 70_000) + "\n"
+	completions, err := language.Completions(context(oversized), options, "", "")
+	if err != nil || completions["status"] != "invalid" {
+		t.Fatalf("Completions(oversized) = %v, %v; want an invalid result", completions, err)
+	}
+	formatted, err := language.Format(context("name: x\nnodes:\n  sw: {type: switch}\nrelationships:\n  r: {type: connects_to, source: sw, target: missing}\n"), options)
+	if err != nil || formatted.Status != "formatted_with_diagnostics" || len(formatted.Diagnostics) == 0 {
+		t.Fatalf("Format(semantic finding) = %+v, %v; want formatted content with findings", formatted, err)
+	}
+}

@@ -1,0 +1,117 @@
+action_contracts:
+  probe:
+    behavioral_granularity: atomic
+    effects:
+    - description: the declared object changes
+      effect_class: intended_effect
+      effect_id: touch
+      target_refs:
+      - nodes.web
+    failure_classes:
+    - authority_denied
+    - unknown
+    fidelity_claim: declared transition only
+    interactions:
+    - interaction_class: shared_state_change
+      rationale: the action writes declared web state
+      shared_state_refs:
+      - nodes.web
+      target: nodes.web
+    preconditions:
+    - description: grant
+      precondition_class: authority
+      precondition_id: authorized
+    procedure_basis: abstract transition
+    realization_profile: abstract
+    semantic_version: 1.0.0
+agents:
+  blue: {}
+  red:
+    actions:
+    - probe
+    observation_boundaries:
+    - view
+    operating_scope:
+    - web
+assertions:
+  done:
+    proposition: ready
+    role: postcondition
+behavior_specifications:
+  red-behavior:
+    action_contract_refs:
+    - probe
+    authority_scope_refs:
+    - nodes.web
+    behavior_mode: policy-directed
+    lifecycle_state: active
+    observation_boundary_refs:
+    - view
+    participant_refs:
+    - red
+    semantic_version: 1.0.0
+conditions:
+  alive:
+    command: 'true'
+    interval: 5
+entities:
+  org:
+    role: blue
+injects:
+  notice:
+    from_entity: org
+    to_entities:
+    - org
+name: reference-eligibility
+nodes:
+  web:
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    services:
+    - name: http
+      port: 80
+    type: compute
+objectives:
+  goal:
+    owner: org
+    success:
+      assertions:
+      - done
+    targets:
+    - nodes.web
+observation_boundaries:
+  view:
+    latency_profile: immediate
+    observable_refs:
+    - nodes.web
+    projection_basis: participant-local projection
+    redaction_policy: hidden refs never project
+    view_rules:
+    - boundary_class: observable_resource
+      disposition: observable
+      information_ref: nodes.web
+      visibility_basis: declared
+propositions:
+  ready:
+    basis: declared_state
+    description: The web host is ready.
+    predicate:
+      expected: true
+      kind: boolean
+      operator: equals
+      property: ready
+      semantic_ref: urn:raes:declared-property:ready
+    subjects:
+    - nodes.web
+relationships:
+  link:
+    source: web
+    target: nodes.web.services.http
+    type: connects_to
+  pair:
+    participant:
+      kind: cooperation
+    source: red
+    target: blue
+    type: participant

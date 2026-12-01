@@ -1,6 +1,7 @@
 package language
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -102,5 +103,49 @@ func TestSizeLimit(t *testing.T) {
 	oversized := []byte(scenario + "#" + strings.Repeat("x", MaxInputBytes))
 	if _, err := newService(t).Format(t.Context(), Request{Source: oversized}); err == nil {
 		t.Error("Format(oversized) error = nil, want a refusal")
+	}
+}
+
+func TestInvalidUTF8CountsAsReplacementCharacters(t *testing.T) {
+	// Each invalid byte counts as the three bytes of U+FFFD, as in the reference.
+	fits := bytes.Repeat([]byte{0xff}, MaxInputBytes/3)
+	if err := sizeRefusal(fits); err != nil {
+		t.Errorf("sizeRefusal(%d invalid bytes) = %v, want nil", len(fits), err)
+	}
+	over := bytes.Repeat([]byte{0xff}, MaxInputBytes/3+1)
+	err := sizeRefusal(over)
+	if err == nil || err.Error() != "sdl editor request refused at the input stage" {
+		t.Errorf("sizeRefusal(%d invalid bytes) = %v, want an input refusal", len(over), err)
+	}
+}
+
+func TestServiceRequiresAnOwner(t *testing.T) {
+	if _, err := New(nil); err == nil {
+		t.Error("New(nil) error = nil, want an error")
+	}
+}
+
+func TestCursorAndParseOnlyChecks(t *testing.T) {
+	s := newService(t)
+	request := Request{Source: []byte(scenario)}
+	relative, err := s.Completions(t.Context(), request, "nodes", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := s.Completions(t.Context(), request, "", "")
+	if err != nil || relative.Context != root.Context {
+		t.Errorf("Completions(cursor without a slash) context = %q, %v; want the root context %q", relative.Context, err, root.Context)
+	}
+	report, err := s.Diagnostics(t.Context(), request, false)
+	if err != nil || report.Stage != termParse {
+		t.Errorf("Diagnostics(parse only) = %+v, %v; want the parse stage", report, err)
+	}
+}
+
+func TestFindingWritesItsSource(t *testing.T) {
+	location := source.Range{}
+	raw, err := json.Marshal(Finding{Stage: termParse, Severity: termError, Code: "sdl.parse", Path: "/name", Range: &location, Source: "module.yaml"})
+	if err != nil || !strings.Contains(string(raw), `"source":"module.yaml"`) {
+		t.Errorf("Finding JSON = %s, %v; want the source member", raw, err)
 	}
 }

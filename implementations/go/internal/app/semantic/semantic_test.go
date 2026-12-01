@@ -79,3 +79,16 @@ func TestSDLConformanceIsUnsupported(t *testing.T) {
 		t.Errorf("Run(SDL conformance) status = %v, want unsupported", got.Status)
 	}
 }
+
+func TestSDLInputRefusals(t *testing.T) {
+	s := newService(t)
+	got := s.Run(t.Context(), Command{Operation: "parse", Contract: sdl.SourceFormat, MigrationPolicy: "reject", Input: bytes.NewReader([]byte("name: \xff\n"))})
+	if got.Status != Invalid || len(got.Diagnostics) != 1 || got.Diagnostics[0].Code != "sdl.parse" {
+		t.Errorf("Run(invalid UTF-8) = %+v, want one sdl.parse refusal", got)
+	}
+	// The selector check admits only known operations; the dispatcher still refuses an unknown one.
+	direct, err := s.runSDL(t.Context(), Command{Operation: "unknown", Contract: sdl.SourceFormat, MigrationPolicy: "reject"}, []byte("name: x\n"))
+	if err != nil || direct.Status != Internal || len(direct.Diagnostics) != 1 || direct.Diagnostics[0].Code != "cli.internal" {
+		t.Errorf("runSDL(unknown operation) = %+v, %v; want one cli.internal failure", direct, err)
+	}
+}

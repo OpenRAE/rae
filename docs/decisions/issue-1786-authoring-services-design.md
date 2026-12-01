@@ -113,7 +113,17 @@ A partial index grants no semantic admission.
 
 Completion and navigation use the same field-purpose table.
 A value is an occurrence of a qualified symbol only when it resolves to exactly that declaration.
-Relationship candidates use the semantic validator of the authoring owner.
+
+Relationship candidates use the endpoint, placement and scope rules and the semantic validator of the authoring owner.
+The rules and the candidate trial use the trial data.
+The trial data is the full document when it validates structurally, else the entries that validate alone.
+A candidate trial changes one relationship field.
+As in the reference, the trial checks only that relationship structurally.
+Then it puts the relationship into the baseline model and runs semantic validation.
+A candidate is kept when it adds no semantic finding to the baseline.
+The reference also reuses the validation passes that the edit does not change.
+The Go validator runs all passes for each candidate.
+
 An edit changes only the root buffer.
 It returns content and diagnostics.
 
@@ -172,6 +182,20 @@ Decision `maintainer-1786-2026-11-29` records the reference text and the Go resu
 `tools/parity_surfaces.py` writes the decision.
 The corpus comparison uses the Go result.
 
+## Language vectors
+
+The corpus requests use few argument values for the language and inspection tools.
+`tools/parity_language_vectors.py` records reference results for more values:
+
+- Completions at each reference cursor shape of the corpus inputs.
+- Completions in documents that the reference relationship tests build, in `internal/parity/language-inputs`.
+- Lookups of the qualified symbol of the first entry of each section.
+- An edit matrix, the element of the first entry of each section, each section filter and each section check.
+
+The recorder applies decision `maintainer-1786-2026-11-29` to prose refusals.
+`TestLanguageVectorsMatchTheReference` runs each vector through the Go tool runner.
+The CI recorder check fails when a recorded result differs from the reference.
+
 ## Data flows
 
 ```mermaid
@@ -220,6 +244,7 @@ stateDiagram-v2
 | Template injection in scaffolds | Literal brace replacement; no template evaluation | Brace and format-verb tests |
 | Unexpected defects shown as valid results | Failure classes keep internal errors distinct from invalid input | Classification tests with foreign errors |
 | Stale embedded resources | Generated archive with a CI equality check | Generator check tests |
+| Data race on service state that requests share | Requests copy shared catalog values before they change them | Race-detector runs of the parallel corpus; catalog regression test |
 
 No new credential, store, network path or service is needed.
 The remaining risk is behavioral drift from the reference.
@@ -230,6 +255,9 @@ The corpus and the regression tests address this risk.
 The architecture model declares the new packages, their imports and their exported APIs before code.
 The parity layer gains a dependency on `app`.
 The CI authoring test group runs `internal/sdl/language` and `internal/app`.
+The parity tests run their corpus cases and language vectors in parallel.
+The CI product job runs the language vector recorder check.
+The fuzz steps build only the packages that declare a fuzz target, with the same targets and fuzz time.
 ADR-116, ADR-121, ADR-122, ADR-123 and ADR-124 apply without change.
 No new ADR is needed: the decisions follow the existing layer and ownership rules.
 No policy gate changes.
