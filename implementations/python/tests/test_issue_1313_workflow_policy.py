@@ -10,7 +10,6 @@ from typing import Any
 import pytest
 import yaml
 from tools.tooling_artifact_policy_actions import action_failures
-from workflow_paths import paths_match
 
 
 def _check(tmp_path: Path, workflow: dict[str | bool, Any], path: str = ".github/workflows/test.yml") -> set[str]:
@@ -243,44 +242,12 @@ def test_checkout_must_not_persist_credentials(tmp_path: Path, workflow: dict) -
     assert "tooling-action-credentials" in _check(tmp_path, workflow)
 
 
-@pytest.mark.parametrize(
-    "path, expected",
-    [
-        ("implementations/python/packages/raes_runtime/control_plane.py", False),
-        ("docs/explain/sdl/runtime.md", False),
-        ("CHANGELOG.md", False),
-        ("tools/verified_tool_installation.py", True),
-        ("tools/sdl_catalog_parity/_expectations_cloud.py", False),
-        ("tools/check_generated_schemas.py", False),
-        ("tools/devcontainer_setup.py", False),
-        ("tools/tooling_policy_gate.py", True),
-        ("tools/verified_tree_validation.py", True),
-        ("tools/python_closure.py", True),
-        ("tools/tool_versions.py", True),
-        ("tools/bootstrap_profile.py", True),
-        ("tools/maintained_client_acquisition.py", True),
-        ("implementations/tooling/artifacts.lock.json", True),
-        ("implementations/python/uv.lock", True),
-        (".devcontainer/Dockerfile", False),
-        ("examples/README.md", False),
-        ("implementations/formal/participant_crossing/graph.py", False),
-        ("implementations/python/packages/raes_contracts/behavioral_relation_profiles.py", False),
-        ("docs/explain/reference/documentation-style-guide.md", False),
-        ("contracts/schemas/control-plane/observation-demand-v1.json", False),
-        ("implementations/python/packages/raes_cli/entrypoint.py", False),
-        ("contracts/fixtures/experiment-core/experiment-run-v1/valid/reference.json", True),
-        ("implementations/python/hatch_build.py", True),
-        ("tools/policy/checker_cli.py", True),
-        (".github/workflows/bootstrap-qualification.yml", True),
-    ],
-)
-def test_component_qualification_runs_only_for_relevant_inputs(path: str, expected: bool) -> None:
+def test_component_qualification_runs_for_every_pull_request_into_dev() -> None:
+    # The job imports shared repository code, so a path filter cannot list every input (issue #1731).
     root = Path(__file__).resolve().parents[3]
     workflow = yaml.safe_load((root / ".github/workflows/bootstrap-qualification.yml").read_text())
     triggers = workflow.get("on", workflow.get(True))
-    pull_request = triggers["pull_request"]
-    matches = paths_match(path, pull_request.get("paths", ["**"]))
-    assert matches is expected
+    assert triggers["pull_request"] == {"branches": ["dev"]}
     assert "workflow_dispatch" in triggers
 
 

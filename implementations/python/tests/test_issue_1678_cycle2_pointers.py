@@ -352,7 +352,7 @@ def test_retained_archive_validation_defect_still_propagates(monkeypatch):
 
 
 def test_base_image_import_closure_follows_relative_imports(tmp_path: Path):
-    from import_closure import import_closure
+    from test_issue_1238_development_container import _import_closure
 
     package = tmp_path / "pkg"
     (package / "sub").mkdir(parents=True)
@@ -366,7 +366,7 @@ def test_base_image_import_closure_follows_relative_imports(tmp_path: Path):
     (package / "parent_only.py").write_text("", encoding="utf-8")
     (package / "unused.py").write_text("", encoding="utf-8")
 
-    closure = import_closure(("pkg.entry",), {"pkg": tmp_path})
+    closure = _import_closure(("pkg.entry",), {"pkg": tmp_path})
 
     assert set(closure) == {
         "pkg/__init__.py",
@@ -383,10 +383,10 @@ def test_base_image_import_closure_follows_relative_imports(tmp_path: Path):
 
 
 def test_base_image_import_closure_reaches_errors_through_the_logging_module_alone(tmp_path: Path):
-    from import_closure import import_closure
+    from test_issue_1238_development_container import _import_closure
 
     packages = Path(__file__).resolve().parents[1] / "packages"
-    closure = import_closure(("raes_contracts.operational_logging",), {"raes_contracts": packages})
+    closure = _import_closure(("raes_contracts.operational_logging",), {"raes_contracts": packages})
 
     assert "raes_contracts/errors.py" in closure
 

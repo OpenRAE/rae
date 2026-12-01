@@ -43,26 +43,10 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   `tooling_artifact_policy_devcontainer.py`. Keep import roots out of the child
   validator's environment. The policy import graph's root selection serves a
   separate purpose and verifies module origins for the graph under review.
-- The bootstrap qualification workflow's path filters cover each file that its
-  pull-request job runs, and each repository file that those files import.
-  This includes the scripts and modules that its Nox lanes launch, the Hatch
-  build hook, the root files that the source distribution includes, and the
-  root marker that the smoke helpers use.
-  The filters cover `contracts/fixtures/**` whole, because the smoke helpers
-  read fixtures from this tree. The test fails on a job command that it cannot
-  parse. Static import analysis also includes helpers that the smoke imports
-  only on branches it does not take; the maintainer accepted these triggers.
-  The filters do not cover the installed package content: package sources and
-  the packaged contract corpus. Normal CI runs the same installed smoke on Linux
-  x86-64. The maintainer decided that a change to that content does not start
-  the other platforms. The policy validator also reads repository-wide data,
-  such as the dev-container files and other workflows. Canonical CI runs that
-  validator on every pull request, so those files do not trigger this job.
-  `test_issue_1731_bootstrap_trigger.py` checks this coverage.
-- The real-curl qualification tests and their helpers live in
-  `test_maintained_curl_qualification.py`. The job runs that whole module, so
-  the guard accounts for the module and all of its imports. The guard reports a
-  job command that selects part of a test module.
+- The bootstrap qualification workflow runs on every pull request into `dev`.
+  Its job imports shared repository code, so a path filter cannot list every
+  file that changes its result. The maintainer chose to run it on each pull
+  request instead of keeping a path filter.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with
   exact blob and SHA-256 pins. Keep that bundle intact unless a reviewed

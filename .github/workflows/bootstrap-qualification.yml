@@ -1,106 +1,10 @@
 name: Bootstrap qualification
 
-# Qualify changed tooling components, not unrelated application or documentation edits.
+# Qualify every pull request into dev. The job imports shared repository code, so a path
+# filter cannot list every file that changes its result.
 on:
   pull_request:
     branches: [dev]
-    paths:
-      - '.github/workflows/bootstrap-qualification.yml'
-      - '.gitignore'
-      - '.ground-control.yaml'
-      - 'README.md'
-      - 'THIRD_PARTY_NOTICES.md'
-      - 'implementations/tooling/**'
-      - 'implementations/python/pyproject.toml'
-      - 'implementations/python/uv.lock'
-      - 'implementations/python/hatch_build.py'
-      - 'contracts/fixtures/**'
-      - 'implementations/python/tests/test_issue_1217_bootstrap_profiles.py'
-      - 'implementations/python/tests/test_issue_1219_verified_tool_installation.py'
-      - 'implementations/python/tests/test_issue_1220_isabelle_acquisition.py'
-      - 'implementations/python/tests/test_issue_1238_development_container.py'
-      - 'implementations/python/tests/test_issue_1313_workflow_policy.py'
-      - 'implementations/python/tests/test_issue_1731_bootstrap_trigger.py'
-      - 'implementations/python/tests/test_maintained_curl_qualification.py'
-      - 'tools/bootstrap_profile.py'
-      - 'tools/check_tooling_artifact_policy.py'
-      - 'tools/tooling_*.py'
-      - 'tools/verified_*.py'
-      - 'tools/maintained_client_acquisition.py'
-      - 'tools/*_tool.py'
-      - 'tools/tool_versions.py'
-      - 'tools/python_closure*.py'
-      - 'tools/generate_python_closures.py'
-      - 'tools/policy/conftest_tool.py'
-      - 'tools/nox_support/compatibility_lanes.py'
-      - 'tools/nox_support/test_lanes.py'
-      - 'tools/nox_support/runner.py'
-      - 'tools/nox_support/config.py'
-      - 'noxfile.py'
-      - 'implementations/python/packages/raes_contracts/__init__.py'
-      - 'implementations/python/packages/raes_contracts/digests.py'
-      - 'implementations/python/packages/raes_contracts/errors.py'
-      - 'implementations/python/packages/raes_contracts/json_serialization.py'
-      - 'implementations/python/packages/raes_contracts/operational_logging.py'
-      - 'tools/__init__.py'
-      - 'tools/bounded_tool_process.py'
-      - 'tools/check_adr_immutability.py'
-      - 'tools/check_identity_cutover.py'
-      - 'tools/debian_tree_decoder.py'
-      - 'tools/direct_launch.py'
-      - 'tools/documentation_tools.py'
-      - 'tools/generate_python_closures_locks.py'
-      - 'tools/nox_support/__init__.py'
-      - 'tools/nox_support/graph.py'
-      - 'tools/nox_support/machine_check_lane.py'
-      - 'tools/nox_support/policy_lanes.py'
-      - 'tools/parallel_verification.py'
-      - 'tools/policy/__init__.py'
-      - 'tools/policy/adr.py'
-      - 'tools/policy/checker_cli.py'
-      - 'tools/policy/common.py'
-      - 'tools/policy/requirement_governance.py'
-      - 'tools/policy/requirement_scope.py'
-      - 'tools/pytest_shard.py'
-      - 'tools/requirement_context.py'
-      - 'tools/verification_plan.py'
-      - 'implementations/python/tests/assigned_trial_consumer_support.py'
-      - 'implementations/python/tests/assigned_trial_inputs.py'
-      - 'implementations/python/tests/contract_fixtures.py'
-      - 'implementations/python/tests/installed_assigned_trial_consumer.py'
-      - 'implementations/python/tests/issue_1219_installation_harness.py'
-      - 'implementations/python/tests/issue_1629_archive_fixture.py'
-      - 'implementations/python/tests/issue_1629_provider_fixture.py'
-      - 'implementations/python/tests/issue_1629_trial_fixture.py'
-      - 'implementations/python/tests/issue_1630_record_fixture.py'
-      - 'implementations/python/tests/issue_1870_trial_fixture.py'
-      - 'implementations/python/tests/paths.py'
-      - 'implementations/python/tests/runtime_plan_fixtures.py'
-      - 'implementations/python/tests/t2_envelope_manifests.py'
-      - 'implementations/python/tests/t2_native_readback_double.py'
-      - 'implementations/python/tests/test_dsl_118_control_context.py'
-      - 'implementations/python/tests/test_dsl_118_trial_control_context.py'
-      - 'implementations/python/tests/test_exp_719_factorial_allocation.py'
-      - 'implementations/python/tests/test_issue_1014_mixed_composition_contracts.py'
-      - 'implementations/python/tests/test_issue_1015_mixed_staged_trial_admission.py'
-      - 'implementations/python/tests/test_issue_1112_capture_admission.py'
-      - 'implementations/python/tests/test_issue_1212_observation_demand.py'
-      - 'implementations/python/tests/test_issue_1241_materialization_context.py'
-      - 'implementations/python/tests/test_issue_1241_materialization_runtime.py'
-      - 'implementations/python/tests/test_issue_1241_materialized_sdl.py'
-      - 'implementations/python/tests/test_issue_1362_distributed_authority.py'
-      - 'implementations/python/tests/test_issue_1362_provider_execution.py'
-      - 'implementations/python/tests/test_issue_1362_runtime_supervision.py'
-      - 'implementations/python/tests/test_issue_1625_structural_variation.py'
-      - 'implementations/python/tests/test_issue_1626_trial_participant_bindings.py'
-      - 'implementations/python/tests/test_issue_1629_experiment_replacement.py'
-      - 'implementations/python/tests/test_issue_1660_provider_observation.py'
-      - 'implementations/python/tests/test_issue_1666_factorial_compilation.py'
-      - 'implementations/python/tests/test_runtime_manager.py'
-      - 'implementations/python/tests/test_sce_002_trial_compiler.py'
-      - 'implementations/python/tests/test_sce_002_trial_realization.py'
-      - 'implementations/python/tests/test_sce_006_batch_scheduler.py'
-      - 'implementations/python/tests/test_sem_218_realization_designation.py'
   workflow_dispatch:
 
 permissions:
@@ -153,7 +57,8 @@ jobs:
       - name: Exercise maintained curl behavior
         run: |
           uv run --project implementations/tooling/python --frozen --no-default-groups --group acquisition-tests python \
-            -m pytest -q -m integration implementations/python/tests/test_maintained_curl_qualification.py
+            -m pytest -q implementations/python/tests/test_issue_1217_bootstrap_profiles.py \
+            implementations/python/tests/test_issue_1220_isabelle_acquisition.py -m integration -k real_curl
       - name: Exercise verified local installation behavior
         run: >-
           uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py

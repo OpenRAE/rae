@@ -385,7 +385,7 @@ evidence artifact under the exact delivery SHA.
   manifest. Linux arm64 and macOS arm64 record the clean target-specific restore
   as T12. Native packages and trust roots are explicit reviewed host
   prerequisites rather than falsely described as archive contents.
-- T08: `test_maintained_curl_qualification.py` runs the selected curl process
+- T08: `test_issue_1217_bootstrap_profiles.py` runs the selected curl process
   against a controlled TLS fixture with 429/503 retries, disconnect, TLS
   rejection, HTTPS-only redirect, transfer deadline and unknown-length oversized
   responses. The production qualification argv disables curlrc,
@@ -511,7 +511,7 @@ the #1219 slices the same way. The slices are:
   tree durability checkpoint, live-publisher exclusion, bounded lock timeout,
   and disk exhaustion. The optional `--real-archive` mode repeats the process
   and crash cases with the reviewed 1.2 GB object.
-- T08: `test_maintained_curl_qualification.py -m integration`
+- T08: `test_issue_1220_isabelle_acquisition.py -m integration -k real_curl`
   exercises the large-object budget against the real curl fixture in bootstrap
   qualification: size, redirect, TLS, disconnect, native retry, low-speed abort,
   and transfer deadline.
