@@ -169,9 +169,9 @@ func (p *runtimeOwner) checkInjectAdmission(request binding.InjectTriggerRequest
 	if planID != "" && planID != artifactID {
 		return invalidCommand()
 	}
-	purpose, _ := plan.Purpose.Value()
+	purpose, specified := plan.Purpose.Value()
 	augmentation, _ := plan.AugmentationScopeRequired.Value()
-	if purpose != executionPhase || declared(plan.MaterializationSource) || augmentation ||
+	if (specified && purpose != executionPhase) || declared(plan.MaterializationSource) || augmentation ||
 		!injectPlanSelectsTargets(plan, request) {
 		return invalidCommand()
 	}

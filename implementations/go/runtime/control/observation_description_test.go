@@ -1,0 +1,161 @@
+package control
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/validation"
+)
+
+type descriptionObserver struct {
+	ObservationProvider
+
+	capabilities          []ObservationCapability
+	proposal              *ObservationItem
+	trusted, substitute   bool
+	verified, protections int
+}
+
+func (observer *descriptionObserver) Capabilities() []ObservationCapability {
+	return observer.capabilities
+}
+
+func (observer *descriptionObserver) Describe(context.Context, ObservationRequest) (*ObservationItem, error) {
+	return observer.proposal, nil
+}
+
+func (observer *descriptionObserver) VerifyEvidence(_ context.Context, request ObservationRequest, item ObservationItem) (bool, error) {
+	observer.verified++
+	if request.CapabilityID != observer.capabilities[0].ID || item.EvidenceRef != "evidence:configuration" {
+		return false, errors.New("evidence was presented under a different capability")
+	}
+	item.Values[0] = "changed by verifier"
+	return observer.trusted, nil
+}
+
+func (observer *descriptionObserver) Protect(_ context.Context, _ ObservationRequest, item ObservationItem) (ObservationItem, error) {
+	observer.protections++
+	if item.Values[0] != "internal setting" {
+		return ObservationItem{}, errors.New("protection did not receive the original observation")
+	}
+	item.Values[0], item.IntegrityRef = "masked", "evidence:masked"
+	if observer.substitute {
+		item.EvidenceRef = "evidence:other"
+	}
+	return item, nil
+}
+
+func TestRuntimeDescriptionPreservesVerifiedEvidenceAcrossProtection(t *testing.T) {
+	owner, _, _ := plannerRuntime(t)
+	capabilities, manifest := testObservationPolicy()
+	capabilities[0].Bases = []string{"independently-verified"}
+	observer := &descriptionObserver{capabilities: capabilities}
+	owner.target.observation = observer
+	demand := observationDemand(t)
+	demand["purpose"], demand["basis"] = descriptionPurpose, stateObserved
+	steps, err := owner.observationSteps([]any{demand}, validation.Value{}, capabilities, manifest, false)
+	if err != nil || len(steps) != 1 {
+		t.Fatalf("description admission returned %d steps, %v", len(steps), err)
+	}
+	baseline, err := owner.loadSnapshot(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"verified", "unverified", "substituted", "absent", "weak-basis", "backend-selected"} {
+		t.Run(mode, func(t *testing.T) { testDescriptionMode(t, mode, owner, observer, baseline.Snapshot, steps[0]) })
+	}
+	if observer.verified != 3 || observer.protections != 3 {
+		t.Fatalf("verified %d descriptions and protected %d", observer.verified, observer.protections)
+	}
+}
+
+func testDescriptionMode(t *testing.T, mode string, owner *runtimeOwner, observer *descriptionObserver, snapshot binding.RuntimeSnapshotV1, step observationStep) {
+	t.Helper()
+	observer.proposal = &ObservationItem{
+		Basis: "independently-verified", EvidenceRef: "evidence:configuration", Values: []any{"internal setting"},
+	}
+	observer.trusted, observer.substitute = mode != "unverified", mode == "substituted"
+	switch mode {
+	case "absent":
+		observer.proposal, step.demand.Required = nil, false
+	case "weak-basis":
+		observer.proposal.Basis = backendSelected
+	case "backend-selected":
+		observer.proposal.Basis, observer.proposal.EvidenceRef = backendSelected, ""
+		step.demand.Basis = backendSelected
+	}
+	out, err := owner.collectObservations(t.Context(), snapshot, []observationStep{step})
+	switch mode {
+	case "verified":
+		assertDescription(t, out, err, stateObserved, "evidence:configuration")
+	case "backend-selected":
+		assertDescription(t, out, err, "backend-realized", "")
+	case "absent":
+		if err != nil || out == nil || len(out.metadata.Disclosures) != 0 {
+			t.Fatalf("optional absent description: %v, %v", out, err)
+		}
+	default:
+		if err == nil || out != nil {
+			t.Fatalf("invalid description was published: %v, %v", out, err)
+		}
+	}
+}
+
+func assertDescription(t *testing.T, out *completedObservation, err error, basis, evidence string) {
+	t.Helper()
+	if err != nil || out == nil || len(out.metadata.Disclosures) != 1 || len(out.retained) != 0 {
+		t.Fatalf("description was not published as a single disclosure: %v", err)
+	}
+	body, _ := out.metadata.Disclosures[0].Document().(map[string]any)
+	refs, _ := body[keyEvidenceRefs].([]any)
+	if body["basis"] != basis || body["realized_value_summary"] != `"masked"` {
+		t.Fatalf("realized description = %v", body)
+	}
+	if evidence == "" {
+		if len(refs) != 0 {
+			t.Fatalf("backend selection invented evidence: %v", refs)
+		}
+		return
+	}
+	if len(refs) != 1 {
+		t.Fatalf("expected one evidence reference, got %v", refs)
+	}
+	ref, _ := refs[0].(map[string]any)
+	if ref["ref_id"] != evidence {
+		t.Fatalf("description lost evidence: %v", refs)
+	}
+}
+
+func TestRuntimeObservationCapabilitySelectionDetachesAndRanksSelectors(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	capabilities, _ := testObservationPolicy()
+	narrow := capabilities[0]
+	narrow.ID = "host-observer"
+	narrow.Selector.Components = []string{"component.host"}
+	narrow.Selector.Windows = []string{"startup"}
+	narrow.Selector.MaxItems = new(8)
+	narrow.CoverageProfiles = []string{"configuration"}
+	observer := &descriptionObserver{capabilities: append(capabilities, narrow)}
+	owner.target.observation = observer
+	detached, err := owner.observationCapabilities(t.Context())
+	if err != nil || len(detached) != 2 {
+		t.Fatalf("capabilities = %v, %v", detached, err)
+	}
+	observer.capabilities[1].Selector.Components[0] = "component.other"
+	*observer.capabilities[1].Selector.MaxItems = 2
+	selector := observationSelectorWire{Scope: "/node/host", Kind: "field", Names: []string{"state"},
+		Components: []string{"component.host.settings"}, Windows: []string{"startup"}, Coverage: "configuration", MaxItems: new(4)}
+	if selected, ok := observationCapability(selector, detached); !ok || selected.ID != narrow.ID {
+		t.Fatalf("configuration selection = %q, %t", selected.ID, ok)
+	}
+	*selector.MaxItems = 9
+	if _, ok := observationCapability(selector, detached); ok {
+		t.Fatal("capability exceeded its advertised item limit")
+	}
+	observer.capabilities[1].ID = observer.capabilities[0].ID
+	if _, err := owner.observationCapabilities(t.Context()); err == nil {
+		t.Fatal("duplicate observation capability accepted")
+	}
+}
