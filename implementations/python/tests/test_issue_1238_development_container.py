@@ -1071,6 +1071,7 @@ def _lane_child_modules(lane: Path) -> list[str]:
 
 
 _UV_RUN_VALUE_OPTIONS = {"--project", "--group"}
+_PYTEST_VALUE_OPTIONS = {"-k", "-m", "-c", "-p", "-n", "-o", "--rootdir"}
 
 
 def _command_program(words: list[str]) -> tuple[str, list[str]] | None:
@@ -1118,16 +1119,31 @@ class _JobInputs:
         else:
             self.unrecognized.append(line)
 
+    def add_pytest(self, arguments: list[str], line: str) -> None:
+        keyword = _option_value(arguments, "-k")
+        targets = [
+            argument
+            for index, argument in enumerate(arguments)
+            if not argument.startswith("-") and (index == 0 or arguments[index - 1] not in _PYTEST_VALUE_OPTIONS)
+        ]
+        for target in targets:
+            # A node ID names one test in its module; the module source runs either way.
+            test, _, node = target.partition("::")
+            if not test.endswith(".py") or not (REPO_ROOT / test).is_file():
+                self.unrecognized.append(line)
+                continue
+            self.files.append(REPO_ROOT / test)
+            selection = node.split("::")[-1].split("[")[0] if node else keyword
+            if selection is None:
+                self.modules.append(Path(test).stem)
+            else:
+                self.modules += _selected_test_imports(REPO_ROOT / test, selection, self.roots)
+        if not targets:
+            self.unrecognized.append(line)
+
     def add_python(self, arguments: list[str], line: str) -> None:
         if arguments[:2] == ["-m", "pytest"]:
-            keyword = _option_value(arguments, "-k")
-            for test in (argument for argument in arguments if argument.endswith(".py")):
-                self.files.append(REPO_ROOT / test)
-                stem = Path(test).stem
-                imports = (
-                    _selected_test_imports(REPO_ROOT / test, keyword, self.roots) if keyword is not None else [stem]
-                )
-                self.modules += imports
+            self.add_pytest(arguments[2:], line)
         elif arguments[:1] == ["-m"] and len(arguments) > 1 and arguments[1].startswith("tools."):
             self.modules.append(arguments[1])
         elif arguments and arguments[0].endswith(".py"):
@@ -1225,3 +1241,26 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     assert installed
     assert uncovered == []
     assert {f"{root}/**" for root in _SMOKE_DATA_ROOTS} <= set(pull_request["paths"])
+
+
+@pytest.mark.parametrize(
+    ("target", "accounted"),
+    [
+        ("implementations/python/tests/test_issue_1217_bootstrap_profiles.py", True),
+        (
+            "implementations/python/tests/test_issue_1217_bootstrap_profiles.py"
+            "::test_real_curl_keeps_tls_and_https_redirect_enforcement",
+            True,
+        ),
+        ("implementations/python/tests/missing_module.py::test_case", False),
+        ("implementations/python/tests", False),
+    ],
+)
+def test_the_trigger_guard_accounts_for_each_pytest_target(target: str, accounted: bool) -> None:
+    helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
+    command = f"uv run --project implementations/tooling/python --frozen python -m pytest -q {target}"
+
+    inputs = _qualification_entry_points([command], {**_IMPORT_ROOTS, **helpers})
+
+    assert (inputs.unrecognized == []) is accounted
+    assert (REPO_ROOT / target.partition("::")[0] in inputs.files) is accounted
