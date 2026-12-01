@@ -71,6 +71,7 @@ type runtimeOwner struct {
 	inFlight           bool
 	supervising        int
 	retryProof         map[string]string
+	shutdown           runtimeShutdown
 	draining           atomic.Bool
 	poisoned           atomic.Bool
 	closed             atomic.Bool
@@ -548,57 +549,4 @@ func (p *runtimeOwner) Audit(ctx context.Context, identity Identity) ([]provider
 		return nil, fault.New(fault.EvidenceIntegrity, "runtime-audit-invalid", nil)
 	}
 	return detached, nil
-}
-
-func (p *runtimeOwner) Close() error {
-	root := p.directory.root
-	if root == p {
-		p.directory.gate.Lock()
-		defer p.directory.gate.Unlock()
-		for _, run := range p.directory.mounts {
-			if !run.closed.Load() {
-				if err := run.closeRunOwner(); err != nil {
-					return err
-				}
-			}
-		}
-	}
-	return p.closeRunOwner()
-}
-
-func (p *runtimeOwner) closeRunOwner() error {
-	p.mutation.Lock()
-	defer p.mutation.Unlock()
-	if p.closed.Load() {
-		return nil
-	}
-	if p.inFlight || p.supervising != 0 || p.hasPendingDelivery() {
-		return fault.New(fault.Conflict, "runtime-close-effect-in-flight", nil)
-	}
-	p.draining.Store(true)
-	drained, err := p.adapter.Drain(context.Background(), p.supervision.Drain)
-	if err != nil || !drained {
-		return fault.New(fault.Operational, "runtime-drain-incomplete", nil)
-	}
-	if componentPresent(p.distributed) {
-		if err := p.distributed.Close(); err != nil {
-			return fault.New(fault.Operational, "runtime-dispatcher-close", nil)
-		}
-	}
-	if err := p.store.Close(); err != nil {
-		return fault.New(fault.Operational, "runtime-store-close", nil)
-	}
-	if err := p.adapter.Close(); err != nil {
-		return fault.New(fault.Operational, "runtime-adapter-close", nil)
-	}
-	if componentPresent(p.lease) {
-		if err := p.lease.Close(); err != nil {
-			return fault.New(fault.Operational, "runtime-lease-close", nil)
-		}
-	}
-	p.closed.Store(true)
-	if p.directory.root == p {
-		p.target.owner.CompareAndSwap(p, nil)
-	}
-	return nil
 }

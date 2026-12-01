@@ -2,7 +2,9 @@ package control
 
 import (
 	"context"
+	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -11,6 +13,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 func TestRuntimeCloseRetainsOwnershipUntilTheInFlightEffectSettles(t *testing.T) {
@@ -80,5 +83,85 @@ func TestRuntimeCloseKeepsAdmissionStoppedUntilACompleteDrain(t *testing.T) {
 	}
 	if err := owner.Close(); err != nil || owner.target.owner.Load() != nil || adapter.drainCalls != 2 {
 		t.Fatalf("second drain did not release ownership: %v", err)
+	}
+}
+
+type blockedStoreClose struct {
+	provider.AtomicStore
+
+	release <-chan struct{}
+	calls   atomic.Int32
+}
+
+func (store *blockedStoreClose) Close() error {
+	store.calls.Add(1)
+	<-store.release
+	return store.AtomicStore.Close()
+}
+
+func TestRuntimeCloseRetainsOnePhysicalCallAfterTimeout(t *testing.T) {
+	owner, store := emptyOwner(t)
+	release := make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(release) })
+	defer unblock()
+	component := &blockedStoreClose{AtomicStore: store, release: release}
+	owner.store = component
+	owner.supervision.Drain = 100 * time.Millisecond
+	for range 2 {
+		if err := closeWhileStoreIsBlocked(t, owner); err == nil || err.Error() != "operational: runtime-close-budget-exhausted" {
+			t.Fatalf("blocked store close did not respect its budget: %v", err)
+		}
+		if owner.target.owner.Load() != owner || owner.lease.Closed() || component.calls.Load() != 1 {
+			t.Fatal("a timed-out close released ownership or started another store close")
+		}
+	}
+	unblock()
+	owner.supervision.Drain = 2 * time.Second
+	if err := owner.Close(); err != nil || owner.target.owner.Load() != nil || !owner.lease.Closed() || component.calls.Load() != 1 {
+		t.Fatalf("the settled close did not release ownership exactly once: %v", err)
+	}
+}
+
+func closeWhileStoreIsBlocked(t *testing.T, owner *runtimeOwner) error {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- owner.Close() }()
+	timeout, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	select {
+	case err := <-done:
+		return err
+	case <-timeout.Done():
+		t.Fatal("close waited for the blocked store")
+		return timeout.Err()
+	}
+}
+
+type retryCloseAdapter struct {
+	execution.Adapter
+
+	calls int
+}
+
+func (adapter *retryCloseAdapter) Close() error {
+	adapter.calls++
+	if adapter.calls == 1 {
+		return errors.New("fixture adapter close failed")
+	}
+	return adapter.Adapter.Close()
+}
+
+func TestRuntimeCloseSkipsPreviouslyClosedResourcesAfterFailure(t *testing.T) {
+	owner, store := emptyOwner(t)
+	release := make(chan struct{})
+	close(release)
+	component := &blockedStoreClose{AtomicStore: store, release: release}
+	adapter := &retryCloseAdapter{Adapter: owner.adapter}
+	owner.store, owner.adapter = component, adapter
+	if err := owner.Close(); err == nil || err.Error() != "operational: runtime-adapter-close" || owner.lease.Closed() {
+		t.Fatalf("adapter close failure released the lease: %v", err)
+	}
+	if err := owner.Close(); err != nil || adapter.calls != 2 || component.calls.Load() != 1 || !owner.lease.Closed() {
+		t.Fatalf("retry repeated a completed store close: %v", err)
 	}
 }
