@@ -294,6 +294,9 @@ def _qualification_settings() -> list[str]:
         for source in hatch["build"]["targets"]["sdist"]["force-include"]
         if source not in _PACKAGED_CORPUS and (REPO_ROOT / "implementations/python" / source).resolve().is_dir()
     ]
+    # The scan resolves a build hook's imports from the project directory by module name, so it models only
+    # a hook file at the project root.
+    unmodelled += [f"hatch hook {path}" for path in _hatch_build_hooks(hatch) if Path(path).parent != Path(".")]
     # Pytest takes its configuration from the first pytest.ini, .pytest.ini, pyproject.toml, tox.ini or
     # setup.cfg on the path up from the test module. The guard models implementations/python/pyproject.toml.
     unmodelled += [
@@ -776,3 +779,18 @@ def test_the_trigger_guard_reports_a_force_included_directory_outside_the_corpus
     monkeypatch.setattr(tomllib, "loads", with_extra_directory)
 
     assert "hatch force-include directory ../../examples" in _qualification_settings()
+
+
+def test_the_trigger_guard_reports_a_nested_build_hook(monkeypatch: pytest.MonkeyPatch) -> None:
+    original = tomllib.loads
+    project = (REPO_ROOT / "implementations/python/pyproject.toml").read_text(encoding="utf-8")
+
+    def with_nested_hook(text: str) -> dict[str, object]:
+        document = original(text)
+        if text == project:
+            document["tool"]["hatch"]["metadata"]["hooks"]["custom"]["path"] = "build/hatch_build.py"
+        return document
+
+    monkeypatch.setattr(tomllib, "loads", with_nested_hook)
+
+    assert "hatch hook build/hatch_build.py" in _qualification_settings()
