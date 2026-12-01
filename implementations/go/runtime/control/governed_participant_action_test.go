@@ -25,13 +25,17 @@ func (governedTestIdentity) ParticipantAudienceSubjects() []ParticipantAudienceB
 type governedTestPolicy struct {
 	crossingFixture
 
-	authority []string
+	authority  []string
+	actionGate string
 }
 
 func (f *governedTestPolicy) Resolve(ctx context.Context, intent CrossingIntent, state binding.RuntimeSnapshotV1) (CrossingResolution, error) {
 	f.authority = intent.AuthorityBasisRefs
 	answer, err := f.crossingFixture.Resolve(ctx, intent, state)
 	answer.Gates.ActionAdmission, answer.Gates.Visibility = "permit", "not-applicable"
+	if f.actionGate != "" {
+		answer.Gates.ActionAdmission = f.actionGate
+	}
 	return answer, err
 }
 
@@ -58,6 +62,19 @@ func (b *governedTestBackend) AdmitAction(ctx context.Context, request runtimeco
 }
 
 func TestRuntimeGovernedActionStoresAuthorizationBeforeDispatch(t *testing.T) {
+	checkGovernedActionDecision(t, "", stateSucceeded, 1, 15)
+}
+
+func TestRuntimeGovernedActionRetainsRefusalWithoutDispatch(t *testing.T) {
+	for _, gate := range []string{policyDeny, policyUnknown} {
+		t.Run(gate, func(t *testing.T) {
+			checkGovernedActionDecision(t, gate, stateFailed, 0, 14)
+		})
+	}
+}
+
+func checkGovernedActionDecision(t *testing.T, gate, wantState string, wantCalls int, wantRevision int64) {
+	t.Helper()
 	owner, store := emptyOwner(t)
 	owner.participantModel = compiledParticipantFixture(t, "compiled-participant-reference-2.json", "participant_behavior_runtime_carries_act607_authority_scope_metadata")
 	owner.target.manifest = crossingManifest(t, "participant_ingress_admission")
@@ -86,7 +103,7 @@ func TestRuntimeGovernedActionStoresAuthorizationBeforeDispatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resolver := &governedTestPolicy{policy: policy}
+	resolver := &governedTestPolicy{policy: policy, actionGate: gate}
 	owner.crossing = resolver
 	evidence := CrossingEvidence{AudienceScopeRef: "audience:red", AuthorizationScope: "scope:red",
 		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
@@ -106,12 +123,34 @@ func TestRuntimeGovernedActionStoresAuthorizationBeforeDispatch(t *testing.T) {
 	}
 	id, _ := receipt.OperationId.Value()
 	state, _ := store.records[id].Status().State.Value()
-	if state != "succeeded" || component.calls != 1 || store.snapshot.Revision != 15 {
+	if string(state) != wantState || component.calls != wantCalls || store.snapshot.Revision != wantRevision {
 		t.Fatalf("action = %q after %d calls at revision %d", state, component.calls, store.snapshot.Revision)
 	}
+	checkGovernedCrossingHistory(t, store, id, gate)
 	retained, err := owner.Submit(t.Context(), identity, request)
-	if err != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != 1 {
+	if err != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != wantCalls || store.snapshot.Revision != wantRevision {
 		t.Fatalf("action replay used a new decision or backend call: %v", err)
+	}
+}
+
+func checkGovernedCrossingHistory(t *testing.T, store *startupStore, operation, gate string) {
+	t.Helper()
+	histories, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	stream := histories[governedTestParticipant]
+	if len(stream) != 2 {
+		t.Fatalf("expected the crossing request and decision, got %d records", len(stream))
+	}
+	const key = crossingHistory + ":" + governedTestParticipant
+	decisionID, _ := stream[1].EventId.Value()
+	if result := store.records[operation].ResultHistoryHeads()[key]; result == nil || *result != decisionID {
+		t.Fatal("terminal operation does not retain the crossing decision head")
+	}
+	if gate == "" {
+		return
+	}
+	behaviors, _ := store.snapshot.Snapshot.ParticipantBehaviorHistory.Value()
+	if len(behaviors[governedTestParticipant]) != 0 {
+		t.Fatal("refused crossing added participant behavior history")
 	}
 }
 

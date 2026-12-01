@@ -234,6 +234,49 @@ func (ephemeralStartupStore) Capabilities() provider.Capabilities {
 	return capabilities
 }
 
+type startupStoreCapabilities struct {
+	*startupStore
+
+	facts profile.StoreCapabilities
+}
+
+func (s startupStoreCapabilities) Capabilities() provider.Capabilities { return s.facts }
+
+func TestRuntimeDurableProfileRequiresEveryStoreCapabilityBeforeAdmission(t *testing.T) {
+	base := pendingStore(t, stateRunning)
+	facts := base.Capabilities().Values()
+	for i, missing := range facts {
+		t.Run(string(missing), func(t *testing.T) {
+			remaining := slices.Delete(slices.Clone(facts), i, i+1)
+			capabilities, err := profile.NewStoreCapabilities(remaining)
+			if err != nil {
+				t.Fatal(err)
+			}
+			target := &runtimeTarget{name: "stub"}
+			store := startupStoreCapabilities{startupStore: base, facts: capabilities}
+			owner, err := New(target, Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}})
+			if err == nil || !strings.Contains(err.Error(), string(missing)) || owner != nil || target.owner.Load() != nil || base.admitCalls != 0 {
+				t.Fatalf("missing store capability reached P1 admission: %v", err)
+			}
+		})
+	}
+}
+
+func TestRuntimeCoreRefusesServedAndCoordinatedProfilesBeforeStoreAdmission(t *testing.T) {
+	store := pendingStore(t, stateRunning)
+	target := &runtimeTarget{name: "stub"}
+	options := Options{Profile: profile.P2, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}}
+	owner, err := New(target, options)
+	if err == nil || err.Error() != "invalid-input: runtime-served-profile-needs-host" || owner != nil {
+		t.Fatalf("bare core selected the served profile: %v", err)
+	}
+	options.Profile = profile.P3
+	owner, err = New(target, options)
+	if !errors.Is(err, profile.ErrProfileUnavailable) || owner != nil || target.owner.Load() != nil || store.admitCalls != 0 {
+		t.Fatalf("coordinated or served profile reached store admission: %v", err)
+	}
+}
+
 func TestRuntimeEphemeralProfileCommitsAndReplaysWithoutLease(t *testing.T) {
 	ledger := pendingStore(t, "running")
 	clear(ledger.records)
