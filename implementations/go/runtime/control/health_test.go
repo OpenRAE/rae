@@ -51,6 +51,26 @@ func TestRuntimeReadinessFollowsCommittedRecoveryAndAdmission(t *testing.T) {
 	}
 }
 
+func TestRuntimeReadinessReportsRootAdmissionStopOnMountedRuns(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:child"
+	actor := startupIdentity("operator")
+	run, err := root.OpenRun(t.Context(), actor, Options{RunScope: childStore.run, Store: childStore, Lease: &ownerLease{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertRuntimeHealth(t, Readiness(t.Context(), run.Control()), `{"status":"ready","reasons":[]}`)
+	if err := root.StopAdmission(t.Context(), actor); err != nil {
+		t.Fatal(err)
+	}
+	assertRuntimeHealth(t, Readiness(t.Context(), run.Control()), `{"status":"unready","reasons":["effect-admission-stopped"]}`)
+	if len(rootStore.events) != 1 || len(childStore.events) != 0 || len(childStore.records) != 0 {
+		t.Fatal("readiness copied the root stop into the mounted ledger")
+	}
+}
+
 func TestRuntimeReadinessRequiresLiveLeaseAndLedgerEvidence(t *testing.T) {
 	owner, store := emptyOwner(t)
 	lease, ok := owner.lease.(*ownerLease)

@@ -89,6 +89,7 @@ func TestRuntimeRunMountRestoresAndReservesTarget(t *testing.T) {
 	if _, _, submitErr := reopened.submitEffect(t.Context(), actor, effect); !errors.Is(submitErr, provider.ErrAdmissionStopped) || calls != 0 {
 		t.Fatalf("unrestored run did not block dispatch: %v", submitErr)
 	}
+	assertRuntimeHealth(t, Readiness(t.Context(), reopened), `{"status":"unready","reasons":["recovery-required"]}`)
 	child := restoreRunFixture(t, reopened, actor, open)
 	if _, _, err := child.submitEffect(t.Context(), actor, effect); err != nil || calls != 1 {
 		t.Fatalf("restored run could not dispatch: %v", err)
@@ -96,9 +97,12 @@ func TestRuntimeRunMountRestoresAndReservesTarget(t *testing.T) {
 	if _, _, err := reopened.submitEffect(t.Context(), actor, effect); !errors.Is(err, provider.ErrAdmissionStopped) || calls != 1 {
 		t.Fatalf("another run escaped the target reservation: %v", err)
 	}
+	assertRuntimeHealth(t, Readiness(t.Context(), child), `{"status":"ready","reasons":[]}`)
+	assertRuntimeHealth(t, Readiness(t.Context(), reopened), `{"status":"unready","reasons":["recovery-required"]}`)
 	if err := reopened.RetireRun(t.Context(), actor, open.RunScope); err != nil {
 		t.Fatal(err)
 	}
+	assertRuntimeHealth(t, Readiness(t.Context(), reopened), `{"status":"ready","reasons":[]}`)
 	if _, _, err := reopened.submitEffect(t.Context(), actor, effect); err != nil || calls != 2 {
 		t.Fatalf("retirement did not release the target: %v", err)
 	}
