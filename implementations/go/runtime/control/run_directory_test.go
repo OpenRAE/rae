@@ -63,3 +63,41 @@ func TestRuntimeRunMountRestoresAndReservesTarget(t *testing.T) {
 		t.Fatalf("retirement did not release the target: %v", err)
 	}
 }
+
+func TestRuntimeRunMountRefusesInvalidOptionsBeforeReservingTarget(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:child"
+	actor := startupIdentity("operator")
+	request := Options{RunScope: childStore.run, Store: childStore}
+	if _, err := root.openScopedRun(t.Context(), actor, request); err == nil {
+		t.Fatal("durable child opened without a lease")
+	}
+	request.Lease = &ownerLease{}
+	badCrossing := request
+	badCrossing.CrossingPolicy = &crossingFixture{}
+	if _, err := root.openScopedRun(t.Context(), actor, badCrossing); err == nil {
+		t.Fatal("child opened with a crossing resolver and no required final sink resolver")
+	}
+	alias := request
+	alias.Store = rootStore
+	if _, err := root.openScopedRun(t.Context(), actor, alias); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("child selected the root ledger: %v", err)
+	}
+	if len(root.directory.opened) != 0 || !root.directory.permits(root) || childStore.admitCalls != 0 {
+		t.Fatalf("refused mount reserved target or accessed store: mounts %v, store admissions %d", root.directory.opened, childStore.admitCalls)
+	}
+	for _, row := range rootStore.decisions {
+		if row.SchemaVersion() == runMountVersion {
+			t.Fatal("refused mount left a durable mount decision")
+		}
+	}
+	child, err := root.openScopedRun(t.Context(), actor, request)
+	if err != nil || child == nil || child.scope != childStore.run {
+		t.Fatalf("corrected child mount was refused: %v", err)
+	}
+	if err := child.RetireRun(t.Context(), actor, request.RunScope); err == nil {
+		t.Fatal("child retired its own run")
+	}
+}

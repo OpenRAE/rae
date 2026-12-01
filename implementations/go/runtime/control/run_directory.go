@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"sync"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
@@ -168,18 +169,9 @@ func (p *runtimeOwner) openScopedRun(ctx context.Context, identity Identity, opt
 
 func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options) (*runtimeOwner, error) {
 	directory := p.directory
-	root := directory.root
-	if p != root || !componentPresent(options.Store) || options.RunScope == "" || options.RunScope == p.scope {
-		return nil, invalidCommand()
-	}
-	if !componentPresent(options.Authority) {
-		options.Authority = p.authority
-	}
-	if options.Clock == nil {
-		options.Clock = p.clock
-	}
-	if options.Supervision == (Supervision{}) {
-		options.Supervision = p.supervision
+	options, err := p.scopedRunOptions(options)
+	if err != nil {
+		return nil, err
 	}
 	directory.gate.Lock()
 	defer directory.gate.Unlock()
@@ -198,22 +190,45 @@ func (p *runtimeOwner) mountScopedRun(ctx context.Context, options Options) (*ru
 	if mountErr := directory.validateMount(options.RunScope, digest, rootDigest); mountErr != nil {
 		return nil, mountErr
 	}
+	child, ownsAdapter, err := runtimeComposition(p.target, options, directory)
+	if err != nil {
+		return nil, err
+	}
+	mount := runMountRecord{runMountVersion, options.RunScope, digest, mountOpened}
+	if mountErr := p.claimRunMount(ctx, directory, mount); mountErr != nil {
+		if ownsAdapter {
+			mountErr = errors.Join(mountErr, child.adapter.Close())
+		}
+		return nil, mountErr
+	}
+	if openErr := child.open(ctx, ownsAdapter); openErr != nil {
+		return nil, openErr
+	}
+	directory.mounts[options.RunScope] = child
+	return child, nil
+}
+
+func (p *runtimeOwner) scopedRunOptions(options Options) (Options, error) {
+	if p != p.directory.root || options.RunScope == "" || options.RunScope == p.scope {
+		return Options{}, invalidCommand()
+	}
+	if !componentPresent(options.Authority) {
+		options.Authority = p.authority
+	}
+	if options.Clock == nil {
+		options.Clock = p.clock
+	}
+	if options.Supervision == (Supervision{}) {
+		options.Supervision = p.supervision
+	}
 	if options.Profile == "" {
 		options.Profile = p.operatingProfile
 	}
 	if p.operatingProfile == profile.P1 && options.Profile != profile.P1 {
-		return nil, invalidCommand()
+		return Options{}, invalidCommand()
 	}
-	mount := runMountRecord{runMountVersion, options.RunScope, digest, mountOpened}
-	if mountErr := p.claimRunMount(ctx, directory, mount); mountErr != nil {
-		return nil, mountErr
-	}
-	child, err := mountRuntimeOwner(ctx, p.target, options, directory)
-	if err != nil {
-		return nil, err
-	}
-	directory.mounts[options.RunScope] = child
-	return child, nil
+	_, admitted, err := admitRuntimeOptions(p.target, options)
+	return admitted, err
 }
 
 func (directory *runDirectory) validateMount(runScope, digest, rootDigest string) error {

@@ -103,15 +103,11 @@ func validSupervision(s Supervision) bool {
 }
 
 func newRuntimeOwner(ctx context.Context, target Target, options Options) (*runtimeOwner, error) {
-	return mountRuntimeOwner(ctx, target, options, nil)
-}
-
-func mountRuntimeOwner(ctx context.Context, target Target, options Options, directory *runDirectory) (*runtimeOwner, error) {
 	t, options, err := admitRuntimeOptions(target, options)
 	if err != nil {
 		return nil, err
 	}
-	owner, ownsAdapter, err := runtimeComposition(t, options, directory)
+	owner, ownsAdapter, err := runtimeComposition(t, options, nil)
 	if err != nil {
 		return nil, err
 	}
