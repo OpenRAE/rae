@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -293,5 +294,76 @@ func TestRuntimeSnapshotAndAuditDetachStoreValues(t *testing.T) {
 	retained, _ := store.snapshot.Snapshot.Metadata.Value()
 	if string(retained["label"]) != `"retained label"` || !sameWire(store.events[0].Details["location"], []any{"retained path"}) {
 		t.Fatal("readback gave its caller access to stored values")
+	}
+}
+
+type failedRuntimeReads struct {
+	*startupStore
+
+	cause error
+}
+
+func (s failedRuntimeReads) LoadSnapshotState(context.Context) (provider.SnapshotState, error) {
+	return s.snapshot, s.cause
+}
+
+func (s failedRuntimeReads) LoadRecords(context.Context) (map[string]provider.OperationRecord, error) {
+	return s.records, s.cause
+}
+
+func (s failedRuntimeReads) ReadAudit(context.Context) ([]provider.AuditEvent, error) {
+	return s.events, s.cause
+}
+
+func TestRuntimeDiscardsStoreValuesReturnedWithReadErrors(t *testing.T) {
+	owner, store := emptyOwner(t)
+	command := participantInitializationForTest(t, owner)
+	actor := startupIdentity("operator")
+	before := store.snapshot
+	retained := pendingStore(t, stateRunning).records[interruptedID]
+	store.records[interruptedID] = retained
+	store.events = []provider.AuditEvent{{Action: "fixture audit"}}
+	cause := errors.New("synthetic ledger read failure")
+	owner.store = failedRuntimeReads{startupStore: store, cause: cause}
+	defer func() { owner.store = store }()
+	for _, entry := range protectedStoreReadCases(owner, actor, command) {
+		t.Run(entry.name, func(t *testing.T) {
+			value, err := entry.call(t.Context())
+			if !errors.Is(err, cause) || value != nil && !reflect.ValueOf(value).IsZero() {
+				t.Fatalf("failed store read published data or hid the failure: %v", err)
+			}
+		})
+	}
+	if !sameWire(store.snapshot, before) || len(store.events) != 1 || len(store.records) != 1 ||
+		!provider.RecordsEqual(retained, store.records[interruptedID]) {
+		t.Fatal("failed store read changed a snapshot, receipt, or audit")
+	}
+}
+
+type protectedStoreReadCase struct {
+	name string
+	call func(context.Context) (any, error)
+}
+
+func protectedStoreReadCases(owner *runtimeOwner, actor Identity, command Command) []protectedStoreReadCase {
+	return []protectedStoreReadCase{
+		{"snapshot", func(ctx context.Context) (any, error) { return owner.Snapshot(ctx, actor) }},
+		{"audit", func(ctx context.Context) (any, error) { return owner.Audit(ctx, actor) }},
+		{"operation", func(ctx context.Context) (any, error) { return owner.Operation(ctx, actor, interruptedID) }},
+		{"observation", func(ctx context.Context) (any, error) { return owner.Observation(ctx, actor, interruptedID) }},
+		{"inject occurrence", func(ctx context.Context) (any, error) { return owner.InjectOccurrence(ctx, actor, interruptedID) }},
+		{"inject capture", func(ctx context.Context) (any, error) { return owner.InjectCapture(ctx, actor, interruptedID) }},
+		{"inject delivery", func(ctx context.Context) (any, error) { return owner.InjectDelivery(ctx, actor, interruptedID) }},
+		{"participant cancellation", func(ctx context.Context) (any, error) {
+			return owner.ParticipantCancellationStatus(ctx, actor, interruptedID)
+		}},
+		{"operation control", func(ctx context.Context) (any, error) {
+			return owner.ControlResponse(ctx, actor, interruptedID, "control:fixture")
+		}},
+		{"participant transition", func(ctx context.Context) (any, error) { return owner.Submit(ctx, actor, Request{Command: command}) }},
+		{"resolution", func(ctx context.Context) (any, error) {
+			return owner.ResolveIndeterminateOperation(ctx, actor, ResolutionRequest{OperationID: interruptedID,
+				IdempotencyKey: "resolve-fixture", Disposition: AcceptCurrentSnapshot})
+		}},
 	}
 }
