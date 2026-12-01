@@ -309,3 +309,41 @@ func TestRuntimePlanRequiresTheOriginalResourceForUnchangedCompletion(t *testing
 		})
 	}
 }
+
+func TestRuntimePlanResultFieldsRequireTheirDomainAndReportedOperation(t *testing.T) {
+	for _, row := range []struct {
+		field  string
+		domain string
+	}{
+		{"orchestration_results", orchestrationDomain},
+		{"orchestration_history", orchestrationDomain},
+		{"evaluation_results", evaluationDomain},
+		{"evaluation_history", evaluationDomain},
+		{"proposition_truth_results", evaluationDomain},
+	} {
+		t.Run(row.field, func(t *testing.T) {
+			const target, other = "selected", "other"
+			before := map[string]any{target: "pending", other: "retained"}
+			after := map[string]any{target: "complete", other: "retained"}
+			authorized := planResultAuthority{domain: row.domain, operations: map[string]any{target: map[string]any{"action": "update"}},
+				reported: map[string]bool{target: true}}
+			if !authorized.admitsField(row.field, before, after) {
+				t.Fatal("result for the reported operation was refused")
+			}
+			foreign := authorized
+			foreign.domain = provisioningDomain
+			if foreign.admitsField(row.field, before, after) {
+				t.Fatal("a provisioning plan changed another result domain")
+			}
+			unreported := authorized
+			unreported.reported = nil
+			if unreported.admitsField(row.field, before, after) {
+				t.Fatal("an unreported result change was admitted")
+			}
+			after[other] = "unexpected change"
+			if authorized.admitsField(row.field, before, after) {
+				t.Fatal("the plan changed a result outside its operations")
+			}
+		})
+	}
+}

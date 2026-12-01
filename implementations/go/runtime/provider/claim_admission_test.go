@@ -38,6 +38,17 @@ func TestNewClaimRequiresResolutionForAnIndeterminatePredecessor(t *testing.T) {
 	}
 }
 
+func TestWorkflowCancellationCannotBypassAnOrdinaryInvocationReservation(t *testing.T) {
+	prior := makeRecord(t, providerTranscriptFixture(t, "accepted", []string{"accepted-01", "accepted-02"}, ""))
+	data := recordInput(t)
+	setClaimFixtureScope(t, &data, "workflow-cancellation", "workflow-cancellation", nil, commitment)
+	candidate := makeRecord(t, data)
+	state := provider.ClaimState{Records: []provider.OperationRecord{prior}}
+	if err := provider.ValidateNewClaim(candidate, state, provider.ClaimOptions{}); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("workflow cancellation bypassed a nonworkflow reservation: %v", err)
+	}
+}
+
 //nolint:ireturn // The fixture uses the provider-owned sealed record.
 func resolutionClaimFixture(t *testing.T, parent string) provider.OperationRecord {
 	t.Helper()
