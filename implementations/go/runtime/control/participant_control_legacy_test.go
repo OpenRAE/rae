@@ -124,6 +124,36 @@ func checkLegacyControlRefusal(t *testing.T, store *startupStore, participant st
 	}
 }
 
+func TestRuntimeExternalControlTargetMustExistAtTheSelectedHistoryPosition(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	const participant, episode = "participant.behavior.agent", "active-episode"
+	target := admission.ControlTarget{Kind: admittedActionKind, Reference: "action:approved", Revision: json.Number("3"),
+		ParticipantAddress: participant, EpisodeID: episode}
+	owner.controlContext = controlHistoryAdmission{targets: []admission.ControlTarget{target},
+		available: []admission.AvailableControlTarget{{Target: target, AvailableAt: json.Number("5")}}}
+	request := map[string]any{"kind": cancellationAction, "target_kind": target.Kind, "target_ref": target.Reference, "target_revision": target.Revision}
+	if !owner.externalControlTarget(t.Context(), participant, episode, 0, request) {
+		t.Fatal("legacy operation did not resolve its trusted target")
+	}
+	request["application"] = map[string]any{"semantics": reusableControlSemantics}
+	for _, row := range []struct {
+		name, participant, episode string
+		head                       int
+		want                       bool
+	}{
+		{"available at next cut", participant, episode, 4, true},
+		{"not yet available", participant, episode, 3, false},
+		{"another episode", participant, "later-episode", 4, false},
+		{"another participant", "participant.behavior.other", episode, 4, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			if got := owner.externalControlTarget(t.Context(), row.participant, row.episode, row.head, request); got != row.want {
+				t.Fatalf("external target availability = %t, expected %t", got, row.want)
+			}
+		})
+	}
+}
+
 //nolint:ireturn // Only the admission package mints the sealed intent.
 func legacyControlIntentFixture(t *testing.T, owner *runtimeOwner, kind string) admission.Fragment {
 	t.Helper()

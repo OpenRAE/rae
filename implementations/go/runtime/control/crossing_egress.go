@@ -315,15 +315,32 @@ func (p *runtimeOwner) crossingFlowPermits(ctx context.Context, baseline provide
 	}); err != nil {
 		return false
 	}
-	sinks, _ := resolved.Relation.SinkDecisions.Value()
-	if len(sinks) != 1 {
-		return false
+	return matchesFinalSinkDecision(resolved.Relation, cut.Intent, sink, decision.Occurrence.ID, keys)
+}
+
+func matchesFinalSinkDecision(relation binding.ParticipantFlowControlRelationV1, intent CrossingIntent, sink, decision string, heads []string) bool {
+	sinks, _ := relation.SinkDecisions.Value()
+	matched := false
+	for _, row := range sinks {
+		crossingID, _ := row.Api423DecisionRef.Value()
+		if crossingID != decision {
+			continue
+		}
+		destination, _ := row.Sink.Value()
+		kind, _ := destination.SinkKind.Value()
+		audience, _ := destination.AudienceScopeRef.Value()
+		subject, _ := row.Subject.Value()
+		participant, _ := subject.ParticipantAddress.Value()
+		episode, _ := subject.EpisodeId.Value()
+		final, _ := row.FinalDisposition.Value()
+		expectedHeads, _ := row.ExpectedHistoryHeadRefs.Value()
+		if matched || final != policyPermit || string(kind) != sink || participant != intent.ParticipantAddress ||
+			episode != intent.EpisodeID || audience != intent.AudienceScopeRef || !slices.Equal(expectedHeads, heads) {
+			return false
+		}
+		matched = true
 	}
-	row := sinks[0]
-	crossingID, _ := row.Api423DecisionRef.Value()
-	final, _ := row.FinalDisposition.Value()
-	heads, _ := row.ExpectedHistoryHeadRefs.Value()
-	return crossingID == decision.Occurrence.ID && final == policyPermit && slices.Equal(heads, keys)
+	return matched
 }
 
 func projectionResult(record provider.OperationRecord, contract string) ([]byte, binding.OperationReceiptV1, error) {

@@ -1,0 +1,174 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/validation"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+)
+
+type flowSinkAuthorityFixture struct {
+	crossingHistoryContext
+	controlHistoryAdmission
+
+	cut admission.FlowControlSnapshot
+}
+
+func (fixture flowSinkAuthorityFixture) FlowControlSnapshot() admission.FlowControlSnapshot {
+	return fixture.cut
+}
+
+type retainedFlowSinkFixture struct{ result FlowSinkResolution }
+
+func (fixture retainedFlowSinkFixture) ResolveFlowSinkDecision(context.Context, FlowSinkRequest) (FlowSinkResolution, error) {
+	return fixture.result, nil
+}
+
+type flowSinkEvidenceFixture struct {
+	Relation                binding.ParticipantFlowControlRelationV1
+	Profile                 json.RawMessage
+	Plane                   json.RawMessage
+	Manifest                json.RawMessage
+	ImplementationSelection json.RawMessage
+	Selection               admission.FlowActionSelection
+	Sources                 map[string]json.RawMessage
+	Cuts                    map[string]json.RawMessage
+	Crossings               []json.RawMessage
+	Subjects                []json.RawMessage
+	Policies                []json.RawMessage
+	Controls                []json.RawMessage
+	Declarations            []admission.ControlDeclaration
+	Authorities             []admission.FlowReleaseAuthority
+	Sink                    admission.FlowSink
+	Evidence                []string
+	Authority               []string
+	ActionResolution        admission.FlowActionResolution
+	CapabilityResolution    admission.FlowCapabilityResolution
+	HistoryResolution       admission.FlowHistoryResolution
+	ActionEvidence          []string
+	ActionBoundaryEvidence  []string
+	ObservationBoundary     string
+}
+
+func TestRuntimeFinalSinkBindsTheTrustedDecisionAndHistory(t *testing.T) {
+	owner, store := emptyOwner(t)
+	var golden flowSinkEvidenceFixture
+	readMaterializationFixture(t, "../../contract/admission/testdata/flow-resolution.json", &golden)
+	var decision binding.ParticipantCrossingOccurrenceV1
+	if err := json.Unmarshal(golden.Crossings[1], &decision); err != nil {
+		t.Fatal(err)
+	}
+	heads := map[string]*string{"participant_crossing_history:participants.red.operator": new("crossing-occurrence.decided.1")}
+	golden.HistoryResolution.Heads = crossingHeadRefs(heads)
+	sinks, _ := golden.Relation.SinkDecisions.Value()
+	if err := setField(&sinks[0].ExpectedHistoryHeadRefs, golden.HistoryResolution.Heads); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&golden.Relation.SinkDecisions, sinks); err != nil {
+		t.Fatal(err)
+	}
+	witness := flowSinkWitness(t, owner, golden)
+	owner.requireFlow = true
+	owner.flow = retainedFlowSinkFixture{FlowSinkResolution{Relation: golden.Relation, Context: witness}}
+	intent := CrossingIntent{ParticipantAddress: golden.HistoryResolution.ParticipantAddress, EpisodeID: golden.HistoryResolution.EpisodeID,
+		AudienceScopeRef: golden.Sink.Audience}
+	cut := CrossingCut{Intent: intent, Decision: &decision, Disposition: new(policyPermit), NextSnapshot: store.snapshot.Snapshot, ExpectedHistoryHeads: heads}
+	if !owner.crossingFlowPermits(t.Context(), store.snapshot, cut, golden.Sink.Kind) {
+		t.Fatal("an admitted sink decision failed to authorize its matching crossing")
+	}
+	checkFinalSinkScope(t, owner, store.snapshot, cut, golden.Sink.Kind)
+	checkUniqueFinalSinkDecision(t, golden.Relation, cut.Intent, golden.Sink.Kind, golden.HistoryResolution.Heads)
+}
+
+func checkUniqueFinalSinkDecision(t *testing.T, relation binding.ParticipantFlowControlRelationV1, intent CrossingIntent, sink string, heads []string) {
+	t.Helper()
+	rows, _ := relation.SinkDecisions.Value()
+	decision, _ := rows[0].Api423DecisionRef.Value()
+	other := rows[0]
+	if err := setField(&other.Api423DecisionRef, "another-crossing.decision"); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&relation.SinkDecisions, append(rows, other)); err != nil {
+		t.Fatal(err)
+	}
+	if !matchesFinalSinkDecision(relation, intent, sink, decision, heads) {
+		t.Fatal("an unrelated decision obscured the matching sink")
+	}
+	if err := setField(&relation.SinkDecisions, append(rows, rows[0])); err != nil {
+		t.Fatal(err)
+	}
+	if matchesFinalSinkDecision(relation, intent, sink, decision, heads) {
+		t.Fatal("more than one matching sink decision authorized the crossing")
+	}
+}
+
+func checkFinalSinkScope(t *testing.T, owner *runtimeOwner, baseline provider.SnapshotState, original CrossingCut, sink string) {
+	t.Helper()
+	tests := []struct {
+		name string
+		sink string
+		edit func(*CrossingCut)
+	}{
+		{"another sink", "persistent-write", func(*CrossingCut) {}},
+		{"another participant", sink, func(c *CrossingCut) { c.Intent.ParticipantAddress = "participants.other" }},
+		{"another episode", sink, func(c *CrossingCut) { c.Intent.EpisodeID = "another-episode" }},
+		{"another audience", sink, func(c *CrossingCut) { c.Intent.AudienceScopeRef = "audience:other" }},
+		{"another history head", sink, func(c *CrossingCut) {
+			c.ExpectedHistoryHeads = map[string]*string{"participant_crossing_history:participants.red.operator": new("crossing-occurrence.replaced")}
+		}},
+	}
+	for _, row := range tests {
+		t.Run(row.name, func(t *testing.T) {
+			cut := original
+			row.edit(&cut)
+			if owner.crossingFlowPermits(t.Context(), baseline, cut, row.sink) {
+				t.Fatal("retained sink decision authorized a different crossing scope")
+			}
+		})
+	}
+}
+
+func flowSinkWitness(t *testing.T, owner *runtimeOwner, golden flowSinkEvidenceFixture) flowSinkAuthorityFixture {
+	t.Helper()
+	manifest, err := owner.validator.Validate("participant-implementation-manifest-v1", golden.Manifest, snapshotLimits(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plane, err := owner.validator.Validate("runtime-fact-binding-plane-v1", golden.Plane, snapshotLimits(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selection, action := golden.Selection, golden.ActionResolution
+	request := admission.FlowActionRequest{ParticipantAddress: action.ParticipantAddress, ActionContractAddress: action.ActionContractAddress,
+		ActionInstanceID: action.ActionInstanceID, ObservationBoundaryAddress: golden.ObservationBoundary,
+		Manifest: manifest, ImplementationSelection: golden.ImplementationSelection, Selection: &selection,
+		EvidenceRefs: golden.ActionEvidence, ObservationBoundaryEvidenceRefs: golden.ActionBoundaryEvidence}
+	capability := golden.CapabilityResolution
+	snapshot := admission.FlowControlSnapshot{Profile: golden.Profile, SourceLabels: flowSinkDocuments(golden.Sources), PolicyCuts: flowSinkDocuments(golden.Cuts),
+		ReleaseAuthorities: golden.Authorities, KnownSinks: []admission.FlowSink{golden.Sink},
+		RuntimeFactPlanes:     map[string]validation.Value{"runtime-fact-plane.1": plane},
+		ActionSelections:      map[[2]string]admission.FlowActionSelection{{selection.ActionContractAddress, selection.ProposalRef}: selection},
+		ActionAdmissions:      map[string]admission.FlowActionRequest{action.Reference: request},
+		ActionResolutions:     map[string]admission.FlowActionResolution{action.Reference: action},
+		CapabilityResolutions: map[string]admission.FlowCapabilityResolution{capability.Reference: capability},
+		HistoryResolutions:    []admission.FlowHistoryResolution{golden.HistoryResolution}}
+	return flowSinkAuthorityFixture{
+		crossingHistoryContext: crossingHistoryContext{history: materializationFixtureBytes(golden.Crossings),
+			subjects: materializationFixtureBytes(golden.Subjects), policies: materializationFixtureBytes(golden.Policies),
+			evidence: golden.Evidence, authority: golden.Authority},
+		records:      materializationFixtureBytes(golden.Controls),
+		declarations: golden.Declarations,
+		cut:          snapshot}
+}
+
+func flowSinkDocuments(rows map[string]json.RawMessage) map[string][]byte {
+	out := make(map[string][]byte, len(rows))
+	for key, row := range rows {
+		out[key] = row
+	}
+	return out
+}
