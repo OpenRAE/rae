@@ -1218,16 +1218,37 @@ def test_the_installed_distribution_script_list_matches_the_compatibility_lane()
     assert scripts == set(_INSTALLED_DISTRIBUTION_SCRIPTS)
 
 
-def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_changes() -> None:
-    pull_request, commands = _qualification_job()
-    patterns = list(pull_request["paths"])
+def _uv_project_inputs(commands: list[str]) -> list[Path]:
+    """Return the project file and lockfile of each frozen uv project that the job uses."""
+
+    words = shlex.split(" ".join(commands).replace("\\\n", " "))
+    projects = {REPO_ROOT / words[index + 1] for index, word in enumerate(words[:-1]) if word == "--project"}
+    return [
+        path for project in projects for path in (project / "pyproject.toml", project / "uv.lock") if path.is_file()
+    ]
+
+
+def _lane_file_inputs(lane: Path) -> list[Path]:
+    """Return the checkout files that a lane module names by repository path, such as build constraints."""
+
+    return [
+        REPO_ROOT / node.value
+        for node in ast.walk(ast.parse(lane.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and "/" in node.value
+        if (REPO_ROOT / node.value).is_file()
+    ]
+
+
+def _qualification_required_paths() -> tuple[set[str], _JobInputs]:
+    """Return each checkout file that the pull-request job runs, imports, builds with or reads."""
+
+    _pull_request, commands = _qualification_job()
     helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
     roots = {**_IMPORT_ROOTS, **helpers}
     inputs = _qualification_entry_points(commands, roots)
-    assert inputs.unrecognized == []
-    modules, files, installed = inputs.modules, inputs.files, inputs.installed
-    modules += _imported_modules("noxfile", REPO_ROOT / "noxfile.py", _IMPORT_ROOTS)
-    required = [_BOOTSTRAP_QUALIFICATION, REPO_ROOT / "noxfile.py", REPO_ROOT / "tools" / "direct_launch.py", *files]
+    modules = [*inputs.modules, *_imported_modules("noxfile", REPO_ROOT / "noxfile.py", _IMPORT_ROOTS)]
+    required = [_BOOTSTRAP_QUALIFICATION, REPO_ROOT / "noxfile.py", REPO_ROOT / "tools" / "direct_launch.py"]
+    required += [*inputs.files, *_uv_project_inputs(commands)]
     required += _import_closure(tuple(modules), roots).values()
     # An installed-distribution script reads the built packages, including their packaged contract corpus. The
     # trigger deliberately leaves installed package content out: normal CI runs the same installed smoke on
@@ -1235,9 +1256,9 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     # that the job reads from the checkout trigger it: the script, its test helpers and the build inputs.
     # The policy validator also reads repository-wide data such as the dev-container files and other workflows.
     # Canonical CI runs that validator on every pull request, and the workflow policy test keeps those files out.
-    # It also runs sibling helper files by path.
-    scripts = {script.stem for script in installed}
-    for script in installed:
+    scripts = {script.stem for script in inputs.installed}
+    for script in inputs.installed:
+        # An installed-distribution script also runs sibling helper files by path.
         tree = ast.parse(script.read_text(encoding="utf-8"))
         scripts |= {
             node.value.removesuffix(".py")
@@ -1254,6 +1275,8 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and "/" not in node.value
         if node.value and (REPO_ROOT / node.value).is_file()
     ]
+    if inputs.installed:
+        required += _lane_file_inputs(REPO_ROOT / "tools/nox_support/compatibility_lanes.py")
     # The compatibility lane builds the distribution, so the build hooks run from source.
     project = REPO_ROOT / "implementations/python"
     hatch = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["hatch"]
@@ -1261,19 +1284,45 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     # The source distribution force-includes these checkout files; the packaged corpus tree follows the package boundary.
     included = hatch["build"]["targets"]["sdist"]["force-include"]
     required += [path for path in ((project / source).resolve() for source in included) if path.is_file()]
+    # The smoke helpers read checked-in fixtures; each fixture file must start the job.
+    required += [path for root in _SMOKE_DATA_ROOTS for path in (REPO_ROOT / root).rglob("*") if path.is_file()]
+    return {path.relative_to(REPO_ROOT).as_posix() for path in required}, inputs
 
-    uncovered = sorted(
-        {
-            path.relative_to(REPO_ROOT).as_posix()
-            for path in required
-            if not paths_match(path.relative_to(REPO_ROOT).as_posix(), patterns)
-        }
-    )
 
-    assert files
-    assert installed
+def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_changes() -> None:
+    pull_request, _commands = _qualification_job()
+    required, inputs = _qualification_required_paths()
+
+    uncovered = sorted(path for path in required if not paths_match(path, list(pull_request["paths"])))
+
+    assert inputs.unrecognized == []
+    assert inputs.files
+    assert inputs.installed
+    assert {
+        "implementations/tooling/python/uv.lock",
+        "implementations/tooling/python/build-constraints.txt",
+        "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json",
+    } <= required
     assert uncovered == []
-    assert {f"{root}/**" for root in _SMOKE_DATA_ROOTS} <= set(pull_request["paths"])
+
+
+@pytest.mark.parametrize(
+    "excluded",
+    [
+        "implementations/tooling/python/uv.lock",
+        "implementations/tooling/python/build-constraints.txt",
+        "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json",
+        "tools/policy/checker_cli.py",
+    ],
+)
+def test_a_later_exclusion_of_a_required_input_fails_the_trigger_guard(excluded: str) -> None:
+    pull_request, _commands = _qualification_job()
+    required, _inputs = _qualification_required_paths()
+    patterns = [*pull_request["paths"], f"!{excluded}"]
+
+    uncovered = sorted(path for path in required if not paths_match(path, patterns))
+
+    assert uncovered == [excluded]
 
 
 @pytest.mark.parametrize(
