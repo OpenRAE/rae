@@ -205,7 +205,10 @@ For descendant reporting, the runtime binds an inventory attempt to the operatio
 The shared admission owner reads the report from the admitted materialized source.
 It projects only descendants covered by the report and its predecessor.
 The runtime commits the projected entries, provenance, and archive reference together.
-An inventory refresh requires the collector to return the exact predecessor.
+
+Before inventory collection, the runtime checks that the snapshot has an accepted inventory for the same run, target, and source.
+The collector returns the exact predecessor snapshot with a separate report.
+An invalid refresh report leaves the operation indeterminate and the snapshot unchanged.
 
 An augmentation needs a prospective report from the selected backend before a mutation runs.
 The native SDL owner admits the proposed common content.

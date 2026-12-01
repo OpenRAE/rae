@@ -99,7 +99,9 @@ func (p *runtimeOwner) finishProviderOutcome(ctx context.Context, effect effectR
 	reportErr := p.finishMaterialization(reportContext, effect, before, &admitted)
 	if reportErr != nil {
 		failed := effect.failedMaterialization(before, admitted)
-		failed.release = out.release
+		if failed.state == stateFailed {
+			failed.release = out.release
+		}
 		failed.diagnostics = slices.Concat(effect.preparationNotices, findings, failed.diagnostics)
 		return failed
 	}
@@ -136,8 +138,10 @@ func (p *runtimeOwner) resolveProviderSnapshot(ctx context.Context, effect effec
 	if err != nil || admission.CheckPreparedSnapshot(proposal.Snapshot) != nil {
 		return runtimecontract.ApplyResult{}, invalidCommand()
 	}
-	if projectionErr := p.projectAccountResult(effect.plan, attempt.baseline.Snapshot, &proposal); projectionErr != nil {
-		return runtimecontract.ApplyResult{}, projectionErr
+	if !effect.isInventoryRefresh() {
+		if projectionErr := p.projectAccountResult(effect.plan, attempt.baseline.Snapshot, &proposal); projectionErr != nil {
+			return runtimecontract.ApplyResult{}, projectionErr
+		}
 	}
 	snapshot, err := transportObject(proposal.Snapshot)
 	if err != nil {

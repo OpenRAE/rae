@@ -151,6 +151,11 @@ func (p *runtimeOwner) providerPredecessor(ctx context.Context, effect *effectRe
 	if effect.revision != nil && *effect.revision != baseline.Revision || effect.base != nil && !sameWire(*effect.base, baseline.Snapshot) {
 		return provider.SnapshotState{}, provider.ErrStaleBaseSnapshot
 	}
+	if effect.checkAdmission != nil {
+		if err := effect.checkAdmission(ctx, baseline.Snapshot); err != nil {
+			return provider.SnapshotState{}, err
+		}
+	}
 	return baseline, prepareEffectObservations(ctx, effect)
 }
 

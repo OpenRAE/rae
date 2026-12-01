@@ -180,7 +180,10 @@ func (p *runtimeOwner) bindProvisioningEffect(command planCommand, plan binding.
 		return invalidCommand()
 	}
 	component := p.target.components.Provisioner
-	if declared(plan.Preparation) && !command.refresh {
+	if command.refresh {
+		return bindInventoryRefresh(component, plan, effect)
+	}
+	if declared(plan.Preparation) {
 		preparer, ok := component.(backend.PreparingProvisioner)
 		if !ok || !componentPresent(preparer) {
 			return invalidCommand()
@@ -194,18 +197,25 @@ func (p *runtimeOwner) bindProvisioningEffect(command planCommand, plan binding.
 		return nil
 	}
 	effect.validate = func(ctx context.Context) ([]diagnostic.Diagnostic, error) { return component.Validate(ctx, plan) }
-	if command.refresh {
-		reporter, ok := component.(backend.InventoryReporter)
-		if !ok {
-			return invalidCommand()
-		}
-		effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
-			return reporter.RefreshInventory(ctx, plan, snapshot)
-		}
-		return nil
-	}
 	effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 		return component.Apply(ctx, plan, snapshot)
+	}
+	return nil
+}
+
+func bindInventoryRefresh(component backend.Provisioner, plan binding.ProvisioningPlanV1, effect *effectRequest) error {
+	reporter, ok := component.(backend.InventoryReporter)
+	if !ok || !componentPresent(reporter) {
+		return invalidCommand()
+	}
+	raw, _ := plan.MaterializationSource.Value()
+	var source inventoryRefreshSource
+	if json.Unmarshal(raw, &source) != nil || source.Run == "" || source.Target == "" || source.Digest == "" {
+		return invalidCommand()
+	}
+	effect.checkAdmission = source.admitPredecessor
+	effect.apply = func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+		return reporter.RefreshInventory(ctx, plan, snapshot)
 	}
 	return nil
 }
@@ -401,8 +411,10 @@ func (p *runtimeOwner) validateNativeEffect(ctx context.Context, request effectR
 }
 
 func (p *runtimeOwner) admitEffectOutcome(ctx context.Context, baseline binding.RuntimeSnapshotV1, request effectRequest, proposal runtimecontract.ApplyResult) settlement {
-	if err := p.projectAccountResult(request.plan, baseline, &proposal); err != nil {
-		return effectRefusal(stateIndeterminate, "backend-effect-result-invalid", "The runtime refused the backend result.")
+	if !request.isInventoryRefresh() {
+		if err := p.projectAccountResult(request.plan, baseline, &proposal); err != nil {
+			return effectRefusal(stateIndeterminate, "backend-effect-result-invalid", "The runtime refused the backend result.")
+		}
 	}
 	admitted, err := p.admitRuntimeResult(baseline, proposal)
 	if err != nil || !request.resultMatches(baseline, admitted) || request.checkPreparedDelivery(baseline, admitted) != nil {
@@ -422,6 +434,9 @@ func (p *runtimeOwner) admitEffectOutcome(ctx context.Context, baseline binding.
 	}
 	out := settlement{state: stateSucceeded, applied: &admitted, diagnostics: findings}
 	if !admitted.Success {
+		if request.isInventoryRefresh() {
+			return settlement{state: stateIndeterminate, diagnostics: findings}
+		}
 		out.state = stateFailed
 		return out
 	}

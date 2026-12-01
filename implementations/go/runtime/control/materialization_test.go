@@ -18,6 +18,7 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
 
@@ -481,6 +482,168 @@ func checkInventoryAttemptBinding(t *testing.T, phase *materializationPhase, pla
 	if !flag || !sameCarrier(id, operation) || !sameCarrier(attemptID, attempt) {
 		t.Fatal("inventory refresh did not carry its new operation and attempt identifiers")
 	}
+}
+
+type refreshCollectorFixture struct {
+	backend.Provisioner
+
+	calls int
+	bound bool
+}
+
+type inventoryRefreshOperator struct{ startupIdentity }
+
+const inventoryFixtureTargetName = "descendants"
+
+func (inventoryRefreshOperator) TargetRef() string { return "target:" + inventoryFixtureTargetName }
+
+func (collector *refreshCollectorFixture) RefreshInventory(_ context.Context, plan binding.ProvisioningPlanV1,
+	previous binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	collector.calls++
+	id, _ := plan.OperationId.Value()
+	attempt, _ := plan.InventoryAttemptId.Value()
+	refresh, _ := plan.InventoryRefresh.Value()
+	if !refresh || len(id) == 0 || !bytes.Equal(attempt, []byte(`"attempt:`+string(id[1:]))) {
+		return runtimecontract.ApplyResult{}, invalidCommand()
+	}
+	collector.bound = true
+	invalidReport, err := runtimecontract.NewMaterializationSubmission([]byte("name: incomplete-inventory"))
+	return runtimecontract.ApplyResult{Success: true, Snapshot: previous, MaterializationAttestation: &invalidReport}, err
+}
+
+func TestRuntimeInventoryRefreshRequiresAcceptedSourceBeforeDispatch(t *testing.T) {
+	for _, row := range []struct {
+		name string
+		edit func(*binding.MaterializationArchiveRecordV1) error
+	}{
+		{"missing inventory", func(record *binding.MaterializationArchiveRecordV1) error {
+			return record.Inventory.UnmarshalJSON([]byte(`null`))
+		}},
+		{"foreign run", func(record *binding.MaterializationArchiveRecordV1) error {
+			if err := setField(&record.RunId, "another-run"); err != nil {
+				return err
+			}
+			raw, _ := record.Inventory.Value()
+			return record.Inventory.UnmarshalJSON(bytes.ReplaceAll(raw, []byte(`"run-1"`), []byte(`"another-run"`)))
+		}},
+		{"foreign target", func(record *binding.MaterializationArchiveRecordV1) error {
+			return editRetainedInventory(record, "target_scope", "target:other")
+		}},
+		{"foreign source", func(record *binding.MaterializationArchiveRecordV1) error {
+			return editRetainedInventory(record, "source_digest", digest.SHA256([]byte("other-source")))
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store, collector, plan := inventoryRefreshRuntime(t)
+			editRefreshPredecessor(t, &store.snapshot.Snapshot, row.edit)
+			if _, err := owner.loadSnapshot(t.Context()); err != nil {
+				t.Fatalf("the unrelated inventory did not form an admissible snapshot: %v", err)
+			}
+			effect := inventoryRefreshEffect(t, owner, plan)
+			if _, err := owner.providerPredecessor(t.Context(), &effect); err == nil {
+				t.Fatal("provider admission accepted the unrelated inventory")
+			}
+			if _, _, err := owner.submitEffect(t.Context(), inventoryRefreshOperator{"operator"}, effect); err == nil ||
+				collector.calls != 0 || len(store.records) != 0 || len(store.events) != 0 {
+				t.Fatalf("inventory without a matching source reached a claim or collection: %v", err)
+			}
+		})
+	}
+}
+
+func editRefreshPredecessor(t *testing.T, snapshot *binding.RuntimeSnapshotV1, edit func(*binding.MaterializationArchiveRecordV1) error) {
+	t.Helper()
+	archives, _ := snapshot.MaterializationAttestations.Value()
+	var record binding.MaterializationArchiveRecordV1
+	if err := encodeTo(archives[0], &record); err != nil {
+		t.Fatal(err)
+	}
+	if err := edit(&record); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&snapshot.MaterializationAttestations, []binding.MaterializationArchiveRecordV1{record}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func editRetainedInventory(record *binding.MaterializationArchiveRecordV1, field, value string) error {
+	raw, _ := record.Inventory.Value()
+	document, err := transportObject(raw)
+	if err != nil {
+		return err
+	}
+	document[field] = value
+	return setField(&record.Inventory, document)
+}
+
+func TestRuntimeInventoryRefreshKeepsUnverifiedReportIndeterminate(t *testing.T) {
+	owner, store, collector, plan := inventoryRefreshRuntime(t)
+	baseline := store.snapshot
+	effect := inventoryRefreshEffect(t, owner, plan)
+	actor := inventoryRefreshOperator{"operator"}
+	first, result, err := owner.submitEffect(t.Context(), actor, effect)
+	if err != nil || result != nil || collector.calls != 1 || !collector.bound {
+		t.Fatalf("refresh made %d collections and returned %v", collector.calls, err)
+	}
+	id, _ := first.OperationId.Value()
+	status, err := owner.Operation(t.Context(), actor, id)
+	state, _ := status.State.Value()
+	if err != nil || state != stateIndeterminate || !sameWire(store.snapshot, baseline) || len(store.events) != 1 {
+		t.Fatalf("invalid refresh settled as %q at revision %d: %v", state, store.snapshot.Revision, err)
+	}
+	replayed, _, err := owner.submitEffect(t.Context(), actor, effect)
+	if err != nil || !sameWire(first, replayed) || collector.calls != 1 || len(store.events) != 1 {
+		t.Fatalf("retry changed the indeterminate result or collected again: %v", err)
+	}
+}
+
+func inventoryRefreshRuntime(t *testing.T) (*runtimeOwner, *startupStore, *refreshCollectorFixture, binding.ProvisioningPlanV1) {
+	t.Helper()
+	var fixtures []materializationInventoryFixture
+	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-inventory.json", &fixtures)
+	refresh := fixtures[1]
+	const run = "run:run-1"
+	store := pendingStore(t, stateRunning)
+	clear(store.records)
+	store.run, store.target = run, "target:"+inventoryFixtureTargetName
+	store.snapshot.Snapshot = refresh.Predecessor
+	if err := setField(&store.snapshot.Snapshot.SchemaVersion, "runtime-snapshot/v1"); err != nil {
+		t.Fatal(err)
+	}
+	collector := &refreshCollectorFixture{}
+	target := &runtimeTarget{name: inventoryFixtureTargetName, manifest: refresh.Manifest, components: Components{Provisioner: collector}}
+	compiler := runtimeInventoryFixture{materializationCompilerFixture: materializationCompilerFixture{refresh.Original, refresh.Current}}
+	owner, err := newRuntimeOwner(t.Context(), target, Options{
+		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+		RunScope: run, MaterializationInventory: compiler,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.materialization.archive = &materializationArchiveFixture{}
+	t.Cleanup(func() {
+		if err := owner.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return owner, store, collector, refresh.Plan
+}
+
+func inventoryRefreshEffect(t *testing.T, owner *runtimeOwner, plan binding.ProvisioningPlanV1) effectRequest {
+	t.Helper()
+	phase, err := owner.planMaterialization(Provisioning, plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	commitment, err := owner.requestCommitment(provisioningDomain, plan, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	effect := effectRequest{kind: provisioningDomain, key: "inventory-refresh", plan: plan, materialization: phase, commitment: commitment}
+	if err := owner.bindProvisioningEffect(planCommand{refresh: true}, plan, &effect); err != nil {
+		t.Fatal(err)
+	}
+	return effect
 }
 
 func TestRuntimeMaterializationPublishesVerifiedDescendantInventory(t *testing.T) {

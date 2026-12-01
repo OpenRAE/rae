@@ -99,6 +99,34 @@ func (p *runtimeOwner) supportsMaterializationInventory(inventory, refresh bool,
 	return componentPresent(p.materialization.inventory) && target == p.targetRef()
 }
 
+type inventoryRefreshSource struct {
+	Run    string `json:"run_id"`
+	Target string `json:"target_scope"`
+	Digest string `json:"instantiated_digest"`
+}
+
+func (source inventoryRefreshSource) admitPredecessor(_ context.Context, snapshot binding.RuntimeSnapshotV1) error {
+	archives, _ := snapshot.MaterializationAttestations.Value()
+	for _, archive := range archives {
+		run, _ := archive.RunId.Value()
+		if run != source.Run {
+			continue
+		}
+		raw, _ := archive.Inventory.Value()
+		var report binding.BackendRuntimeDescendantsV1
+		if json.Unmarshal(raw, &report) != nil {
+			continue
+		}
+		target, _ := report.TargetScope.Value()
+		reportRun, _ := report.RunId.Value()
+		digest, _ := report.SourceDigest.Value()
+		if target == source.Target && reportRun == source.Run && digest == source.Digest {
+			return nil
+		}
+	}
+	return invalidCommand()
+}
+
 func (p *runtimeOwner) bindEffectOperation(effect *effectRequest, record provider.OperationRecord) error {
 	id, _ := record.Receipt().OperationId.Value()
 	phase := materializationPhase{}
@@ -181,8 +209,12 @@ func (proof materializationInventoryProof) MaterializationExecutionSnapshot() ad
 	return proof.cut
 }
 
+func (effect effectRequest) isInventoryRefresh() bool {
+	return effect.materialization != nil && effect.materialization.refresh
+}
+
 func (effect effectRequest) resultMatches(previous binding.RuntimeSnapshotV1, result runtimecontract.ApplyResult) bool {
-	if effect.materialization != nil && effect.materialization.refresh {
+	if effect.isInventoryRefresh() {
 		return len(result.ChangedAddresses) == 0 && len(result.Details) == 0 && sameWire(previous, result.Snapshot)
 	}
 	return planResultMatches(effect.plan, previous, result)
@@ -220,6 +252,9 @@ func (p *runtimeOwner) finishMaterialization(ctx context.Context, effect effectR
 }
 
 func (effect effectRequest) failedMaterialization(previous binding.RuntimeSnapshotV1, actual runtimecontract.ApplyResult) settlement {
+	if effect.isInventoryRefresh() {
+		return effectRefusal(stateIndeterminate, "runtime.materialization-attestation-invalid", "The runtime could not validate or archive the inventory refresh report.")
+	}
 	actual.Success = false
 	if effect.materialization != nil && effect.materialization.inventory {
 		actual.Snapshot, actual.ChangedAddresses = previous, nil
