@@ -187,3 +187,49 @@ func TestRuntimeParticipantEpisodeCannotPublishUnrelatedHistory(t *testing.T) {
 		t.Fatalf("out-of-scope episode change yielded state %q and revision %d", state, store.snapshot.Revision)
 	}
 }
+
+type failedEpisodeProposal struct {
+	backend.ParticipantRuntime
+
+	changed bool
+}
+
+func (component failedEpisodeProposal) Initialize(ctx context.Context, request runtimecontract.EpisodeInitializeRequest,
+	snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	if !component.changed {
+		return runtimecontract.ApplyResult{Snapshot: snapshot}, nil
+	}
+	proposal, err := component.ParticipantRuntime.Initialize(ctx, request, snapshot)
+	proposal.Success = false
+	return proposal, err
+}
+
+func TestRuntimeParticipantFailureDistinguishesUnchangedAndUncertainState(t *testing.T) {
+	for _, row := range []struct {
+		name, state string
+		changed     bool
+	}{
+		{"unchanged failure", stateFailed, false},
+		{"partial transition", stateIndeterminate, true},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			before := store.snapshot
+			command := participantInitializationForTest(t, owner)
+			owner.target.components.Participant = failedEpisodeProposal{ParticipantRuntime: owner.target.components.Participant, changed: row.changed}
+			receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command, IdempotencyKey: "failed-episode"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			id, _ := receipt.OperationId.Value()
+			record := store.records[id]
+			if record == nil {
+				t.Fatal("participant failure lost its receipt")
+			}
+			state, _ := record.Status().State.Value()
+			if string(state) != row.state || !sameWire(store.snapshot, before) {
+				t.Fatalf("participant failure settled as %q at revision %d", state, store.snapshot.Revision)
+			}
+		})
+	}
+}

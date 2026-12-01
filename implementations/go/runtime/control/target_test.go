@@ -82,6 +82,55 @@ func TestRuntimeTargetInventoryRequiresItsAttestationContract(t *testing.T) {
 	}
 }
 
+func TestRuntimeTargetAdmitsOnlyAdvertisedRecoveryObservers(t *testing.T) {
+	var manifest binding.BackendManifestV2
+	readMaterializationFixture(t, "../../../../contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json", &manifest)
+	components := supervisedTargetComponents(t)
+	observer := recoveryObserver(func(context.Context, runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
+		return runtimecontract.RecoveryObservationResult{}, invalidCommand()
+	})
+	for _, row := range []struct {
+		name     string
+		kinds    []string
+		observer recoveryObserver
+		want     bool
+	}{
+		{"advertised recovery observer", []string{provisioningDomain, "evaluation"}, observer, true},
+		{"missing advertised observer", []string{provisioningDomain}, nil, false},
+		{"unadvertised observer", nil, observer, false},
+		{"empty operation kinds", []string{}, observer, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			candidate := manifestWithRecoveryObservation(t, manifest, row.kinds)
+			target, err := NewTargetWithOptions(candidate, components, TargetOptions{RecoveryObserver: row.observer})
+			if (err == nil) != row.want || (target != nil) != row.want {
+				t.Fatalf("recovery target admitted=%t, want %t: %v", target != nil, row.want, err)
+			}
+			expectedKinds := slices.Sorted(slices.Values(row.kinds))
+			if admitted, ok := target.(*runtimeTarget); ok && !slices.Equal(admitted.recoveryKinds, expectedKinds) {
+				t.Fatalf("runtime retained recovery kinds %v, want %v", admitted.recoveryKinds, expectedKinds)
+			}
+		})
+	}
+}
+
+func manifestWithRecoveryObservation(t *testing.T, manifest binding.BackendManifestV2, kinds []string) binding.BackendManifestV2 {
+	t.Helper()
+	if kinds == nil {
+		return manifest
+	}
+	capabilities, _ := manifest.Capabilities.Value()
+	if err := setField(&capabilities.RecoveryObservation, map[string]any{
+		"name": "fixture-recovery", "supported_operation_kinds": kinds,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&manifest.Capabilities, capabilities); err != nil {
+		t.Fatal(err)
+	}
+	return manifest
+}
+
 func supervisedTargetComponents(t *testing.T) Components {
 	t.Helper()
 	provisioner, err := stub.NewProvisioner()

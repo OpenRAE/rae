@@ -366,6 +366,52 @@ func TestRuntimeRunAugmentationPreviewRetainsExactProgramAuthority(t *testing.T)
 	}
 }
 
+type workflowAugmentationObserver struct {
+	ObservationProvider
+
+	calls     int
+	operation string
+}
+
+func (observer *workflowAugmentationObserver) PrepareAugmentation(_ context.Context, plan validation.Value,
+	_ binding.RuntimeSnapshotV1) (binding.BackendAugmentationScopeV1, error) {
+	observer.calls++
+	document, _ := transportObject(json.RawMessage(plan.JSON()))
+	observer.operation, _ = document[keyOperationID].(string)
+	return binding.BackendAugmentationScopeV1{}, invalidCommand()
+}
+
+func TestRuntimeWorkflowRequiresPreparationForItsObservationDemands(t *testing.T) {
+	owner, store := emptyOwner(t)
+	claim, err := owner.bindClaim(startupIdentity("operator"), orchestrationDomain, "workflow-preview",
+		requestCommitment{valueFree: digest.SHA256([]byte("workflow preview fixture"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := owner.newClaim(claim, stateRunning)
+	if err != nil {
+		t.Fatal(err)
+	}
+	observer := &workflowAugmentationObserver{}
+	owner.target.observation = observer
+	driver := workflowDriver{owner: owner, root: root, state: store.snapshot}
+	var plan binding.OrchestrationPlanV1
+	readMaterializationFixture(t, "../../../../contracts/fixtures/plans/orchestration-plan-v1/valid/minimal.json", &plan)
+	mode := &materializationPhase{contract: "orchestration-plan-v1", augmentation: true}
+	effect := effectRequest{plan: plan, materialization: mode}
+	if err := driver.checkWorkflowObserver(t.Context(), effect); err != nil || observer.calls != 0 {
+		t.Fatalf("workflow without a demand reached the observer: %v", err)
+	}
+	if err := setField(&plan.ObservationDemands, []any{observationDemand(t)}); err != nil {
+		t.Fatal(err)
+	}
+	effect.plan = plan
+	id, _ := root.Receipt().OperationId.Value()
+	if err := driver.checkWorkflowObserver(t.Context(), effect); err == nil || observer.calls != 1 || observer.operation != id {
+		t.Fatalf("observer refusal did not stop the bound workflow: %v", err)
+	}
+}
+
 type runtimeInventoryFixture struct {
 	materializationCompilerFixture
 
