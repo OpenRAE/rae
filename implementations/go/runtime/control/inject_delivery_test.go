@@ -76,6 +76,7 @@ func TestRuntimeInjectDeliveryPinsInstalledCut(t *testing.T) {
 	if err := owner.checkDeliveryCut(store.snapshot, application, spec); err != nil {
 		t.Fatalf("compiled delivery window refused tick 5: %v", err)
 	}
+	checkCompiledDeliveryClockBindings(t, owner, store.snapshot.Snapshot)
 	setDeliveryFixtureClock(t, installed, &store.snapshot.Snapshot, 7)
 	if err := owner.checkDeliveryCut(store.snapshot, application, spec); err == nil {
 		t.Fatal("compiled delivery window admitted tick 7")
@@ -85,6 +86,73 @@ func TestRuntimeInjectDeliveryPinsInstalledCut(t *testing.T) {
 	}
 	if _, err := owner.authorizedDeliverySpec(identity, application); !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("different compiled delivery specification was accepted: %v", err)
+	}
+}
+
+func checkCompiledDeliveryClockBindings(t *testing.T, owner *runtimeOwner, snapshot binding.RuntimeSnapshotV1) {
+	t.Helper()
+	state, err := owner.timeState(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := owner.delivery.model.View().TimeModel
+	clock := model.Clocks[0].Address
+	for _, row := range []struct {
+		field string
+		value any
+	}{
+		{"time_domain_address", "time.domain.foreign"},
+		{"authority_ref", "authority:other"},
+		{"progression_policy_address", "time.progression-policy.foreign"},
+	} {
+		t.Run(row.field, func(t *testing.T) {
+			changed := state
+			clocks, _ := state.Clocks.Value()
+			cut, err := transportObject(clocks[clock])
+			if err != nil {
+				t.Fatal(err)
+			}
+			cut[row.field] = row.value
+			if err := setField(&changed.Clocks, map[string]any{clock: cut}); err != nil {
+				t.Fatal(err)
+			}
+			if _, valid := timeStateMatchesDeclaration(changed, *owner.delivery.declaration, model.Clocks, model.ProgressionPolicies); valid {
+				t.Fatal("foreign clock data preserved delivery authority")
+			}
+		})
+	}
+	if err := setField(&state.DeclarationDigest, digest.SHA256([]byte("foreign time declaration"))); err != nil {
+		t.Fatal(err)
+	}
+	if _, valid := timeStateMatchesDeclaration(state, *owner.delivery.declaration, model.Clocks, model.ProgressionPolicies); valid {
+		t.Fatal("the delivery accepted time from a different declaration")
+	}
+}
+
+func TestRuntimeInjectDeliveryUsesInclusiveMicrostepBounds(t *testing.T) {
+	const clockAddress = "time.clock.delivery"
+	window := processor.TemporalConstraint{Kind: "window", ClockAddress: clockAddress,
+		StartTick: new(json.Number("10")), EndTick: new(json.Number("10")),
+		StartMicrostep: new(json.Number("2")), EndMicrostep: new(json.Number("4"))}
+	for _, row := range []struct {
+		name                string
+		segment, tick, step int64
+		admitted            bool
+	}{
+		{"before lower microstep", 0, 10, 1, false},
+		{"lower microstep", 0, 10, 2, true},
+		{"upper microstep", 0, 10, 4, true},
+		{"after upper microstep", 0, 10, 5, false},
+		{"same tick in a new segment", 1, 10, 3, false},
+		{"after upper tick", 0, 11, 0, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			var clock declaredClockState
+			clock.Coordinate.Segment, clock.Coordinate.Tick, clock.Coordinate.Microstep = row.segment, row.tick, row.step
+			if admitted := deliveryWindowContains(window, map[string]declaredClockState{clockAddress: clock}); admitted != row.admitted {
+				t.Fatalf("temporal admission = %t, want %t", admitted, row.admitted)
+			}
+		})
 	}
 }
 

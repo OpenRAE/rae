@@ -126,6 +126,7 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkControlApplicationPreconditions(t, owner, store, identity, intent)
 	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
 	if err != nil {
 		t.Fatal(err)
@@ -141,6 +142,44 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 	}
 	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, specification)
 	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+}
+
+type unavailableControlCut struct{}
+
+func (unavailableControlCut) ResolveCut(context.Context, admission.Fragment, admission.Fragment, binding.RuntimeSnapshotV1) (LiveCut, error) {
+	return LiveCut{EffectiveOrder: -1}, nil
+}
+
+func checkControlApplicationPreconditions(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity, intent admission.Fragment) {
+	t.Helper()
+	before, records, events := store.snapshot, len(store.records), len(store.events)
+	resolver := owner.mixed.resolver
+	for _, row := range []struct {
+		name, field, value, key string
+		resolver                CutResolver
+	}{
+		{"unarchived episode", keyEpisodeID, "episode:missing", "unknown-episode", resolver},
+		{"undeclared edge", "declaration_ref", "participant.control.transition.unknown", "unknown-transition", resolver},
+		{"invalid key", "", "", "invalid key", resolver},
+		{"invalid live cut", "", "", "unavailable-cut", unavailableControlCut{}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner.mixed.resolver = row.resolver
+			defer func() { owner.mixed.resolver = resolver }()
+			document, _ := intent.Document().(map[string]any)
+			if row.field != "" {
+				document[row.field] = row.value
+			}
+			changed, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, document, snapshotLimits())
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = owner.RecordParticipantControl(t.Context(), actor, actor.participant, changed, nil, row.key)
+			if err == nil || !sameWire(store.snapshot, before) || len(store.records) != records || len(store.events) != events {
+				t.Fatalf("refused precondition changed the control ledger: %v", err)
+			}
+		})
+	}
 }
 
 func checkControlRejectsStaleEpisodeAuthority(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity,
