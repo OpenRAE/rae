@@ -1070,8 +1070,14 @@ def _lane_child_modules(lane: Path) -> list[str]:
     return sorted(names)
 
 
+# The guard accepts only these command forms and options. Another form can run files that
+# the guard does not see, so the guard reports it instead of guessing.
 _UV_RUN_VALUE_OPTIONS = {"--project", "--group"}
-_PYTEST_VALUE_OPTIONS = {"-k", "-m", "-c", "-p", "-n", "-o", "--rootdir"}
+_UV_RUN_FLAGS = {"--frozen", "--no-default-groups"}
+_PYTEST_VALUE_OPTIONS = {"-k", "-m"}
+_PYTEST_FLAGS = {"-q"}
+_NOX_VALUE_OPTIONS = {"-f", "-s"}
+_SHELL_OPERATORS = ("&&", "||", ";", "|", "$(", "`", ">", "<")
 
 
 def _command_program(words: list[str]) -> tuple[str, list[str]] | None:
@@ -1081,7 +1087,12 @@ def _command_program(words: list[str]) -> tuple[str, list[str]] | None:
         return None
     index = 2
     while index < len(words) and words[index].startswith("-"):
-        index += 2 if words[index] in _UV_RUN_VALUE_OPTIONS else 1
+        if words[index] in _UV_RUN_VALUE_OPTIONS:
+            index += 2
+        elif words[index] in _UV_RUN_FLAGS:
+            index += 1
+        else:
+            return None
     return (words[index], words[index + 1 :]) if index < len(words) else None
 
 
@@ -1107,9 +1118,14 @@ class _JobInputs:
     def add_nox(self, arguments: list[str], line: str) -> None:
         from tools.nox_support.config import INSTALLATION_QUALIFICATION_HARNESSES
 
-        session = _option_value(arguments, "-s")
-        noxfile = _option_value(arguments, "-f")
-        if noxfile is None or Path(noxfile) != Path("noxfile.py"):
+        options = arguments[: arguments.index("--")] if "--" in arguments else arguments
+        session = _option_value(options, "-s")
+        noxfile = _option_value(options, "-f")
+        known = all(
+            option in _NOX_VALUE_OPTIONS or options[index - 1] in _NOX_VALUE_OPTIONS
+            for index, option in enumerate(options)
+        )
+        if not known or noxfile is None or Path(noxfile) != Path("noxfile.py"):
             self.unrecognized.append(line)
         elif session == "python-compatibility":
             self.installed += [_TESTS_ROOT / name for name in _INSTALLED_DISTRIBUTION_SCRIPTS]
@@ -1121,11 +1137,15 @@ class _JobInputs:
 
     def add_pytest(self, arguments: list[str], line: str) -> None:
         keyword = _option_value(arguments, "-k")
-        targets = [
-            argument
-            for index, argument in enumerate(arguments)
-            if not argument.startswith("-") and (index == 0 or arguments[index - 1] not in _PYTEST_VALUE_OPTIONS)
-        ]
+        values = {index + 1 for index, argument in enumerate(arguments) if argument in _PYTEST_VALUE_OPTIONS}
+        options = [argument for index, argument in enumerate(arguments) if index not in values and argument[:1] == "-"]
+        targets = [argument for index, argument in enumerate(arguments) if index not in values and argument[:1] != "-"]
+        # A -k keyword selects tests by one name fragment; an expression could select other tests.
+        if not set(options) <= _PYTEST_FLAGS | _PYTEST_VALUE_OPTIONS or (
+            keyword is not None and re.fullmatch(r"\w+", keyword) is None
+        ):
+            self.unrecognized.append(line)
+            return
         for target in targets:
             # A node ID names one test in its module; the module source runs either way.
             test, _, node = target.partition("::")
@@ -1152,6 +1172,9 @@ class _JobInputs:
             self.unrecognized.append(line)
 
     def add(self, line: str) -> None:
+        if any(operator in line for operator in _SHELL_OPERATORS):
+            self.unrecognized.append(line)
+            return
         words = shlex.split(line)
         if not words or words[:2] == ["uv", "sync"]:
             return
@@ -1264,3 +1287,26 @@ def test_the_trigger_guard_accounts_for_each_pytest_target(target: str, accounte
 
     assert (inputs.unrecognized == []) is accounted
     assert (REPO_ROOT / target.partition("::")[0] in inputs.files) is accounted
+
+
+_UV_PYTHON = "uv run --project implementations/tooling/python --frozen python"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"{_UV_PYTHON} tools/check_tooling_artifact_policy.py && {_UV_PYTHON} tools/check_attack_tactic_vocabulary.py",
+        f"{_UV_PYTHON} -m pytest -q -p tools.pytest_shard_plugin "
+        "implementations/python/tests/test_issue_1217_bootstrap_profiles.py",
+        f"{_UV_PYTHON} -m pytest -q implementations/python/tests/test_issue_1220_isabelle_acquisition.py "
+        "-k 'real_curl or native_tool_installation'",
+        "uv run --with extra --frozen python tools/check_tooling_artifact_policy.py",
+        "uv run --frozen nox -f noxfile.py -s local-installation-qualification --no-venv",
+    ],
+)
+def test_the_trigger_guard_reports_a_command_form_it_cannot_account_for(command: str) -> None:
+    helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
+
+    inputs = _qualification_entry_points([command], {**_IMPORT_ROOTS, **helpers})
+
+    assert inputs.unrecognized == [command]
