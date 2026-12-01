@@ -41,7 +41,7 @@ func (p *runtimeOwner) sealCancellation(ctx context.Context, baseline provider.S
 		return nil, provider.ErrConflict
 	}
 	var row retainedControl
-	if json.Unmarshal(history[len(history)-1], &row) != nil || row.Revision != controlOccurrenceV2 {
+	if json.Unmarshal(history[len(history)-1], &row) != nil || row.Revision != controlOccurrenceV2 || row.Participant != participant {
 		return nil, provider.ErrConflict
 	}
 	link := cancellationLink{Participant: participant, Episode: row.Episode, Occurrence: row.EventID, Disposition: stateRejected}
@@ -208,7 +208,8 @@ func (p *runtimeOwner) loadCancellation(ctx context.Context, identity Identity, 
 }
 
 func matchesCancellationLink(event retainedControl, link cancellationLink) bool {
-	if event.EventID != link.Occurrence || event.Episode != link.Episode || event.Revision != controlOccurrenceV2 || event.Details[keyDisposition] != link.Disposition {
+	if event.EventID != link.Occurrence || event.Participant != link.Participant || event.Episode != link.Episode ||
+		event.Revision != controlOccurrenceV2 || event.Details[keyDisposition] != link.Disposition {
 		return false
 	}
 	if link.Disposition == stateAccepted {

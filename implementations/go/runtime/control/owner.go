@@ -518,7 +518,7 @@ func (p *runtimeOwner) operation(ctx context.Context, identity Identity, id stri
 	if err != nil {
 		return nil, err
 	}
-	record := records[id]
+	record := retainedOperationAt(records, id)
 	if record == nil {
 		return nil, notFound
 	}

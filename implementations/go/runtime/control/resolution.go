@@ -48,7 +48,7 @@ func (p *runtimeOwner) ResolveIndeterminateOperation(ctx context.Context, identi
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	parent := records[request.OperationID]
+	parent := retainedOperationAt(records, request.OperationID)
 	if parent == nil {
 		return binding.OperationReceiptV1{}, fault.New(fault.NotFound, "runtime-resolution-parent-not-found", nil)
 	}

@@ -48,6 +48,19 @@ type statusWire struct {
 }
 
 //nolint:ireturn // Store records use the provider-owned sealed interface.
+func retainedOperationAt(records map[string]provider.OperationRecord, id string) provider.OperationRecord {
+	record := records[id]
+	if record == nil {
+		return nil
+	}
+	actual, _ := record.Receipt().OperationId.Value()
+	if actual != id {
+		return nil
+	}
+	return record
+}
+
+//nolint:ireturn // Store records use the provider-owned sealed interface.
 func (p *runtimeOwner) newClaim(claim operationClaim, state string) (provider.OperationRecord, error) {
 	return makeClaim(claim, operationID(), referenceTimestamp(clock.Read(p.clock)), state)
 }

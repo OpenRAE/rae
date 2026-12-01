@@ -69,7 +69,7 @@ func (p *runtimeOwner) invocationForSupervision(ctx context.Context, identity Id
 	if err != nil {
 		return nil, nil, err
 	}
-	record := records[operation]
+	record := retainedOperationAt(records, operation)
 	if record == nil {
 		return nil, nil, fault.New(fault.NotFound, "runtime-supervision-operation-not-found", nil)
 	}

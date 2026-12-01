@@ -8,6 +8,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 type admissionBoundaryAuthority struct {
@@ -108,5 +109,41 @@ func TestRuntimeOwnerRefusesUnusableCompositionBeforeOpeningStore(t *testing.T) 
 				t.Fatalf("invalid runtime composition admitted: %v, %d store calls", err, store.admitCalls)
 			}
 		})
+	}
+}
+
+func TestRuntimeRefusesOperationIDsThatDisagreeWithTheLedgerIndex(t *testing.T) {
+	owner, store := emptyOwner(t)
+	pending := pendingStore(t, stateRunning).records[interruptedID]
+	record, _, err := owner.terminalRecord(pending, settlement{state: stateIndeterminate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const alias = "another-operation-id"
+	store.records[alias] = record
+	actor := startupIdentity("operator")
+	for _, row := range []struct {
+		name string
+		call func(context.Context) error
+	}{
+		{"read", func(ctx context.Context) error { _, err := owner.Operation(ctx, actor, alias); return err }},
+		{"supervise", func(ctx context.Context) error {
+			_, err := owner.SuperviseOperation(ctx, actor, SupervisionRequest{OperationID: alias, ControlID: "cancel-aliased", Action: Cancel})
+			return err
+		}},
+		{"resolve", func(ctx context.Context) error {
+			_, err := owner.ResolveIndeterminateOperation(ctx, actor, ResolutionRequest{OperationID: alias,
+				IdempotencyKey: "resolve-aliased", Disposition: AcceptCurrentSnapshot})
+			return err
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			if category, _ := fault.CategoryOf(row.call(t.Context())); category != fault.NotFound {
+				t.Fatalf("an aliased operation reached %s: %v", row.name, category)
+			}
+		})
+	}
+	if !provider.RecordsEqual(store.records[alias], record) || len(store.records) != 1 || len(store.events) != 0 {
+		t.Fatal("an aliased operation changed the ledger")
 	}
 }

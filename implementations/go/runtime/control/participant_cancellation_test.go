@@ -50,9 +50,21 @@ func TestRuntimeCancellationReadbackRequiresRetainedControlOccurrence(t *testing
 	if _, err := owner.ParticipantCancellationStatus(t.Context(), startupIdentity("other"), id); err == nil {
 		t.Fatal("cancellation readback crossed its actor scope")
 	}
+	makeCancellationOccurrenceForeign(t, store, participant, event)
+	if _, err := owner.ParticipantCancellationStatus(t.Context(), actor, id); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("another participant's occurrence authorized the cancellation: %v", err)
+	}
 	store.snapshot.Snapshot = baseline.Snapshot
 	if _, err := owner.ParticipantCancellationStatus(t.Context(), actor, id); !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("cancellation was reported after its occurrence was removed: %v", err)
+	}
+}
+
+func makeCancellationOccurrenceForeign(t *testing.T, store *startupStore, participant string, event map[string]any) {
+	t.Helper()
+	event[keyParticipantAddress] = "participant.foreign"
+	if err := setField(&store.snapshot.Snapshot.ParticipantControlHistory, map[string][]any{participant: {event}}); err != nil {
+		t.Fatal(err)
 	}
 }
 
