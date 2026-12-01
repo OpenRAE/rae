@@ -90,7 +90,7 @@ _UV_RUN_FLAGS = {"--frozen", "--no-default-groups"}
 _PYTEST_VALUE_OPTIONS = {"-m"}
 _PYTEST_FLAGS = {"-q"}
 _NOX_VALUE_OPTIONS = {"-f", "-s"}
-_SHELL_OPERATORS = ("&&", "||", ";", "|", "$(", "`", ">", "<")
+_SHELL_OPERATORS = ("&", "||", ";", "|", "$(", "`", ">", "<")
 
 
 def _command_program(words: list[str]) -> tuple[str, list[str]] | None:
@@ -364,6 +364,14 @@ def _lane_file_inputs(lane: Path) -> list[Path]:
     ]
 
 
+def _test_helper_roots() -> dict[str, Path]:
+    """Return the modules and regular packages that pytest's ``tests`` path entry makes importable."""
+
+    modules = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
+    packages = {path.parent.name: _TESTS_ROOT for path in _TESTS_ROOT.glob("*/__init__.py")}
+    return {**modules, **packages}
+
+
 def _smoke_closure(scripts: list[str], helpers: dict[str, Path]) -> list[Path]:
     """Return the smoke scripts, their helper imports and the sibling files that any of them runs by path."""
 
@@ -394,7 +402,7 @@ def _qualification_required_paths() -> tuple[set[str], _JobInputs]:
     """Return each checkout file that the pull-request job runs, imports, builds with or reads."""
 
     _pull_request, commands = _qualification_job()
-    helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
+    helpers = _test_helper_roots()
     # A checkout module imports the tools, the source packages and the test helpers that pytest's pythonpath
     # names; _qualification_settings reports a pythonpath entry outside these roots.
     roots = {**IMPORT_ROOTS, **_package_roots(), **helpers}
@@ -498,7 +506,7 @@ def test_a_later_exclusion_of_a_required_input_fails_the_trigger_guard(excluded:
     ],
 )
 def test_the_trigger_guard_accounts_for_each_pytest_target(target: str, accounted: bool) -> None:
-    helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
+    helpers = _test_helper_roots()
     command = f"uv run --project implementations/tooling/python --frozen python -m pytest -q {target}"
 
     inputs = _qualification_entry_points([command], {**IMPORT_ROOTS, **helpers})
@@ -528,7 +536,7 @@ _UV_PYTHON = "uv run --project implementations/tooling/python --frozen python"
     ],
 )
 def test_the_trigger_guard_reports_a_command_form_it_cannot_account_for(command: str) -> None:
-    helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
+    helpers = _test_helper_roots()
 
     inputs = _qualification_entry_points([command], {**IMPORT_ROOTS, **helpers})
 
@@ -794,3 +802,23 @@ def test_the_trigger_guard_reports_a_nested_build_hook(monkeypatch: pytest.Monke
     monkeypatch.setattr(tomllib, "loads", with_nested_hook)
 
     assert "hatch hook build/hatch_build.py" in _qualification_settings()
+
+
+def test_the_smoke_closure_follows_a_test_helper_package(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / "entry.py").write_text("from helperpkg import state\n", encoding="utf-8")
+    (tmp_path / "helperpkg").mkdir()
+    (tmp_path / "helperpkg" / "__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "helperpkg" / "state.py").write_text("from tools.policy import record_shape\n", encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "_TESTS_ROOT", tmp_path)
+
+    closure = {path.relative_to(tmp_path).as_posix() for path in _smoke_closure(["entry"], _test_helper_roots())}
+
+    assert closure == {"entry.py", "helperpkg/__init__.py", "helperpkg/state.py"}
+
+
+def test_the_trigger_guard_reports_a_background_command() -> None:
+    command = (
+        f"{_UV_PYTHON} tools/check_tooling_artifact_policy.py & {_UV_PYTHON} tools/check_attack_tactic_vocabulary.py"
+    )
+
+    assert _qualification_entry_points([command], {}).unrecognized == [command]
