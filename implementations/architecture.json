@@ -14158,6 +14158,169 @@
           "implementations/architecture-api/processor-analysis-linux-amd64-01.json"
         ]
       }
+    },
+    {
+      "dir": "implementations/go/runtime/profile",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Closed runtime profile declarations and immutable store capability facts.",
+      "imports": [],
+      "design": "docs/decisions/issue-1791-runtime-control-design.md",
+      "api": {
+        "linux-amd64": [
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.AuthenticatedHTTP github.com/OpenRAE/rae/implementations/go/runtime/profile.ActorBoundary = \"authenticated-http\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.CoreActorContext github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"core.actor-context\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.CoreMutationAuthority github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"core.mutation-authority\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.CoreStartupReconciliation github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"core.startup-reconciliation\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.Embedder github.com/OpenRAE/rae/implementations/go/runtime/profile.ActorBoundary = \"embedder\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.FutureUnspecified github.com/OpenRAE/rae/implementations/go/runtime/profile.RecoveryObservationRequirement = \"future-unspecified\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.HTTPAuthenticatedIdentity github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"http.authenticated-identity\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.HTTPBoundedAdmission github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"http.bounded-admission\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.HTTPRevisionReads github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"http.revision-reads\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.HTTPSingleWorker github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"http.single-worker\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.NotApplicable github.com/OpenRAE/rae/implementations/go/runtime/profile.RecoveryObservationRequirement = \"not-applicable\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.OptionalIndeterminate github.com/OpenRAE/rae/implementations/go/runtime/profile.RecoveryObservationRequirement = \"optional-indeterminate\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.P0 github.com/OpenRAE/rae/implementations/go/runtime/profile.ID = \"P0\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.P1 github.com/OpenRAE/rae/implementations/go/runtime/profile.ID = \"P1\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.P2 github.com/OpenRAE/rae/implementations/go/runtime/profile.ID = \"P2\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.P3 github.com/OpenRAE/rae/implementations/go/runtime/profile.ID = \"P3\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreAtomicClaims github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"store.atomic-claims\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreAtomicTerminal github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"store.atomic-terminal\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreAudit github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"store.audit\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreDurable github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"store.durable\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreEphemeral github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"store.ephemeral\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreOwnerLease github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"store.owner-lease\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreRevisionCAS github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"store.revision-cas\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreScopeBound github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability = \"store.scope-bound\"",
+          "const github.com/OpenRAE/rae/implementations/go/runtime/profile.Unavailable github.com/OpenRAE/rae/implementations/go/runtime/profile.ActorBoundary = \"unavailable\"",
+          "func github.com/OpenRAE/rae/implementations/go/runtime/profile.CoreCapabilities() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability",
+          "func github.com/OpenRAE/rae/implementations/go/runtime/profile.DeclarationFor(id github.com/OpenRAE/rae/implementations/go/runtime/profile.ID) (github.com/OpenRAE/rae/implementations/go/runtime/profile.Declaration, error)",
+          "func github.com/OpenRAE/rae/implementations/go/runtime/profile.NewStoreCapabilities(capabilities []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability) (github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities, error)",
+          "func github.com/OpenRAE/rae/implementations/go/runtime/profile.RequireCapabilities(declaration github.com/OpenRAE/rae/implementations/go/runtime/profile.Declaration, available []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability) error",
+          "func github.com/OpenRAE/rae/implementations/go/runtime/profile.Select(id github.com/OpenRAE/rae/implementations/go/runtime/profile.ID) (github.com/OpenRAE/rae/implementations/go/runtime/profile.Declaration, error)",
+          "method *github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities func (github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities).Values() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability selected=func() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability",
+          "method error func (error).Error() string selected=func() string",
+          "method github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities func (github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities).Values() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability selected=func() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability",
+          "package profile",
+          "type error constraints[] interface{Error() string} comparable=true",
+          "type github.com/OpenRAE/rae/implementations/go/runtime/profile.ActorBoundary constraints[] string comparable=true",
+          "type github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability constraints[] string comparable=true",
+          "type github.com/OpenRAE/rae/implementations/go/runtime/profile.Claim constraints[] struct{Identifier string \"\" embedded=false; Description string \"\" embedded=false} unexported-fields=false comparable=true",
+          "type github.com/OpenRAE/rae/implementations/go/runtime/profile.Declaration constraints[] struct{Profile github.com/OpenRAE/rae/implementations/go/runtime/profile.ID \"\" embedded=false; Label string \"\" embedded=false; Guarantees []github.com/OpenRAE/rae/implementations/go/runtime/profile.Claim \"\" embedded=false; Nonclaims []github.com/OpenRAE/rae/implementations/go/runtime/profile.Claim \"\" embedded=false; OneTargetPerStore bool \"\" embedded=false; OneRunPerStore bool \"\" embedded=false; ActorBoundary github.com/OpenRAE/rae/implementations/go/runtime/profile.ActorBoundary \"\" embedded=false; RecoveryObservation github.com/OpenRAE/rae/implementations/go/runtime/profile.RecoveryObservationRequirement \"\" embedded=false; RequiredCapabilities []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability \"\" embedded=false; Available bool \"\" embedded=false} unexported-fields=false comparable=false",
+          "type github.com/OpenRAE/rae/implementations/go/runtime/profile.ID constraints[] string comparable=true",
+          "type github.com/OpenRAE/rae/implementations/go/runtime/profile.RecoveryObservationRequirement constraints[] string comparable=true",
+          "type github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities constraints[] struct{} unexported-fields=true comparable=false",
+          "var github.com/OpenRAE/rae/implementations/go/runtime/profile.ErrProfileUnavailable error"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/execution",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Bounded local callbacks and portable worker authority interfaces.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/go/contract/binding"
+      ],
+      "design": "docs/decisions/issue-1791-runtime-control-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime-execution-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/provider",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Portable scoped store, lease and atomic operation-record interfaces.",
+      "imports": [
+        "implementations/go/base/address",
+        "implementations/go/base/canonjson",
+        "implementations/go/base/digest",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/runtime/execution",
+        "implementations/go/runtime/experiment",
+        "implementations/go/runtime/profile"
+      ],
+      "design": "docs/decisions/issue-1791-runtime-control-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime-provider-linux-amd64-01.json",
+          "implementations/architecture-api/runtime-provider-linux-amd64-02.json",
+          "implementations/architecture-api/runtime-provider-linux-amd64-03.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/result",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Admission of backend results against the trusted runtime state.",
+      "imports": [
+        "implementations/go/base/address",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/runtime",
+        "implementations/go/contract/validation",
+        "implementations/go/processor"
+      ],
+      "design": "docs/decisions/issue-1791-runtime-control-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime-result-linux-amd64-01.json",
+          "implementations/architecture-api/runtime-result-linux-amd64-02.json",
+          "implementations/architecture-api/runtime-result-linux-amd64-03.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/control",
+      "layer": "runtime",
+      "public": true,
+      "doc": "One runtime authority for target admission, operation execution and publication.",
+      "imports": [
+        "implementations/go/backend",
+        "implementations/go/base/address",
+        "implementations/go/base/canonjson",
+        "implementations/go/base/clock",
+        "implementations/go/base/digest",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/diagnostic",
+        "implementations/go/contract/runtime",
+        "implementations/go/contract/validation",
+        "implementations/go/processor",
+        "implementations/go/processor/planning",
+        "implementations/go/processor/realization",
+        "implementations/go/processor/trial",
+        "implementations/go/runtime/execution",
+        "implementations/go/runtime/experiment",
+        "implementations/go/runtime/profile",
+        "implementations/go/runtime/provider",
+        "implementations/go/runtime/result",
+        "implementations/go/sdl"
+      ],
+      "design": "docs/decisions/issue-1791-runtime-control-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime-control-linux-amd64-01.json",
+          "implementations/architecture-api/runtime-control-linux-amd64-02.json",
+          "implementations/architecture-api/runtime-control-linux-amd64-03.json",
+          "implementations/architecture-api/runtime-control-linux-amd64-04.json",
+          "implementations/architecture-api/runtime-control-linux-amd64-05.json",
+          "implementations/architecture-api/runtime-control-linux-amd64-06.json",
+          "implementations/architecture-api/runtime-control-linux-amd64-07.json"
+        ]
+      }
     }
   ],
   "configurations": [
@@ -14197,10 +14360,10 @@
     "docs/decisions/issue-1785-sdl-operations-design.md": "c8c1de53beeafec5ed46e9f1c319d0ee23e5ffa9461dd857f58f90cf95499e48",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d",
     "docs/decisions/issue-2008-sdl-semantic-fixtures-design.md": "93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6",
-    "docs/decisions/issue-1787-processor-design.md": "4a2857c7f8982692a59a4033605fe9734b615f6ec3c394d0fae100fed5096fd4",
+    "docs/decisions/issue-1787-processor-design.md": "3bbde63fcdce81e81377acfac48c5c66df8fa3b8f6c99d483919fe691ee0772e",
     "docs/decisions/issue-1787-processor-semantics-preflight.md": "0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c",
     "docs/decisions/issue-1781-concept-profile-design.md": "61e6f9a4f00fb1d8835ad21963e92142d99b9f3bbefd2af5c4bfe76378ffa386",
-    "docs/decisions/issue-1788-experiments-design.md": "4c70c94b76e85353a3c9ed3d70e32cea57438125360cd3408957c0c8c8627cbc",
+    "docs/decisions/issue-1788-experiments-design.md": "de36ac515400c42f7d47b5985278d59852755f3c09b5556d1eeb415ca8e292dd",
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "bb3e4697a3e1bd3fdc82b0adae6477e02c196b9fb65c801c44c81570816ff3c9",
@@ -14510,6 +14673,7 @@
           "ResolveSDLObservationScopeWithProfiles",
           "ResolvedImportProvenance",
           "RestoreMaterializationArchive",
+          "AdmitRuntimeDescendantInventory",
           "SDLPhaseOwner",
           "ScenarioBindingResolution",
           "ScenarioBindingTargetResolver",
@@ -14553,9 +14717,9 @@
           "runtime"
         ],
         "existing": "implementations/go/contract/admission",
-        "existing_api_sha256": "71163768113401b0ffa8e0dbd5a7e9cd7a12d4877411bf4329a122aa61607d4c",
+        "existing_api_sha256": "5bc2c186372a98aa731a00f55dc549a7ae42e2be0ace0bb878e387509fe6c57d",
         "declarations": "implementations/architecture-api/planned/rae/contract/admission.go.txt",
-        "declarations_sha256": "ae89cb3281b2a8644da9766a49882336a7e9229da96c1762f03dfd5f353a9a78"
+        "declarations_sha256": "da468e001d0b031bedf426cee28433f283d51ae57159fce7f577504bdd92a6ed"
       },
       {
         "owner": "rae",
@@ -14913,6 +15077,7 @@
           "Result",
           "PlanWithManifest",
           "ExecutionPlan",
+          "IsPlannerProduced",
           "Scope",
           "Closure",
           "ApparatusDefaultResolver",
@@ -14948,7 +15113,7 @@
           "runtime"
         ],
         "declarations": "implementations/architecture-api/planned/rae/processor/planning.go.txt",
-        "declarations_sha256": "635c37a06d13b4b5b1311dae92d20a2dde8fa4ecd0c8e8cea00b7edac225bea5"
+        "declarations_sha256": "074937707892f14e078ab90ad19662870947589286c3ee69c26f1bb35b244a9c"
       },
       {
         "owner": "rae",
@@ -15233,6 +15398,9 @@
         "layer": "runtime",
         "symbols": [
           "New",
+          "Health",
+          "Liveness",
+          "Readiness",
           "ControlPlane",
           "ControlPlane.Submit",
           "ControlPlane.Operation",
@@ -15318,7 +15486,20 @@
           "TrialUnitRequest.ParticipantConfigurations",
           "TrialUnitRequest.ExecutionControls",
           "TrialUnitRequest.CleanupPlan",
-          "ParticipantCancellationStatus"
+          "ParticipantCancellationStatus",
+          "TargetOptions",
+          "MaterializationArchivePublisher",
+          "AugmentationContentCompiler",
+          "NewTargetWithOptions",
+          "ObservationSelector",
+          "ObservationCapability",
+          "ObservationRequest",
+          "ObservationItem",
+          "ObservationProvider",
+          "ObservationReader",
+          "TimeAction",
+          "TimeRequest",
+          "TimeControl"
         ],
         "uses": [
           "rae:backend",
@@ -15329,7 +15510,9 @@
           "rae:contract/validation",
           "rae:processor",
           "rae:processor/planning",
+          "rae:processor/realization",
           "rae:processor/trial",
+          "rae:sdl",
           "runtime:runtime/execution",
           "runtime:runtime/profile",
           "runtime:runtime/provider",
@@ -15343,7 +15526,7 @@
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/control.go.txt",
-        "declarations_sha256": "37253a91a20233772bb10c23293779b1865cd121e1282a5e6d65cbce2ca1a83e"
+        "declarations_sha256": "e8148eebbb2c03338afd734cdb3c0ed05d5df88df6163eb48c68da987df316ce"
       },
       {
         "owner": "runtime",
@@ -15378,14 +15561,24 @@
           "RuntimeStoreDigest",
           "NewSequenceDecision",
           "DecodeRuntimeDecision",
-          "ValidateIdenticalDecision"
+          "ValidateIdenticalDecision",
+          "ObservationMetadata",
+          "ObservationResult",
+          "InvocationState",
+          "WorkflowState",
+          "OperationRecordData",
+          "NewOperationRecord",
+          "OperationData",
+          "RetainedObservation"
         ],
         "uses": [
+          "rae:contract/admission",
           "rae:contract/binding",
           "runtime:runtime/execution",
           "runtime:runtime/profile"
         ],
         "issues": [
+          1791,
           1792
         ],
         "consumers": [
@@ -15393,7 +15586,7 @@
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/provider.go.txt",
-        "declarations_sha256": "2f04ff0fb68161f1f0d7cce526a3b803a92b9477aedfa9245f26830ea5a7a1b9"
+        "declarations_sha256": "6df2c120229047ee8c1de2435882c74f754eb8f5da18da589326d78043bf7ff2"
       },
       {
         "owner": "runtime",
@@ -15424,7 +15617,7 @@
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/execution.go.txt",
-        "declarations_sha256": "7b4c20bde3d229957f688bca5a46f260765b67fe08a9010f106ac6f00a157069"
+        "declarations_sha256": "23988eaf70fe288e0bb524c4302a4b30a867c657693788a619fd820e29f5635d"
       },
       {
         "owner": "runtime",
@@ -15466,7 +15659,9 @@
           "AdmitResult",
           "Context",
           "EvidenceResolver",
-          "AdmitApplyResult"
+          "WorkflowStepEvidenceResolver",
+          "AdmitApplyResult",
+          "AdmitStepResult"
         ],
         "uses": [
           "rae:contract/admission",
@@ -15476,6 +15671,7 @@
           "rae:processor"
         ],
         "issues": [
+          1791,
           1794,
           1795
         ],
@@ -15484,7 +15680,7 @@
           "coldlight"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/result.go.txt",
-        "declarations_sha256": "f51f0447542dd430fc5dd1dccaeb8ec331ef51e137e89962a3c75d2ee1316102"
+        "declarations_sha256": "82978cc1c94be5f777cd1a6e18da48928dbc4bf3f960cd020f93cfbdd1276cf7"
       },
       {
         "owner": "runtime",

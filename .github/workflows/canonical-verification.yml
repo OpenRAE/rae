@@ -182,7 +182,8 @@ jobs:
           mkdir .canonical-tool-inputs
           uv run --project implementations/python --frozen python -m tools.bootstrap_profile fetch-inputs \
             public-ubuntu-24.04-x86_64 .canonical-tool-inputs \
-            --artifact-id conftest --artifact-id gitleaks --artifact-id osv-scanner --artifact-id vale
+            --artifact-id conftest --artifact-id doc-tools --artifact-id gitleaks \
+            --artifact-id osv-scanner --artifact-id ste-cli --artifact-id vale
       - name: Read the locked proof archive identity
         id: isabelle-lock
         run: |
@@ -369,6 +370,7 @@ jobs:
       - name: Run integration lane
         env:
           RAES_EXECUTION_INTEGRATION: "1"
+          RAES_TEST_DOCUMENTATION_INPUTS: ${{ github.workspace }}/.canonical-tool-inputs
           RAES_TEST_PG_HOST: "127.0.0.1"
           RAES_TEMPORAL_CLI: ${{ github.workspace }}/implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
           RAES_VERIFY_COVERAGE_FILE: ${{ runner.temp }}/shard-out/.coverage.integration
@@ -1233,7 +1235,8 @@ jobs:
         run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m pytest -q -o addopts= implementations/python/tests/test_issue_1858_go_inventory.py::test_declared_cycle_fails_the_compiler_gate
       - name: Fuzz each product fuzz target for a bounded time
         working-directory: implementations/go
-        timeout-minutes: 6
+        # Allow time to discover targets and compile test binaries on a cold runner.
+        timeout-minutes: 10
         run: |
           set -o pipefail
           go test -list '^Fuzz' ./... |

@@ -1,0 +1,344 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/processor"
+	"github.com/OpenRAE/rae/implementations/go/sdl"
+)
+
+type policyTestIdentity struct {
+	startupIdentity
+
+	participant, controller string
+}
+
+func (identity policyTestIdentity) AuthorizationScopes() []string {
+	return []string{"role:operator", "participant-control:" + identity.participant + ":" + identity.controller}
+}
+
+type controlCutFixture struct{}
+
+func (controlCutFixture) ResolveCut(_ context.Context, _ admission.Fragment, intent admission.Fragment, _ binding.RuntimeSnapshotV1) (LiveCut, error) {
+	cut := LiveCut{RequestRef: "episode-admission", ActiveAuthorityBasisRefs: []string{"entities.red-team", "entities.blue-team"},
+		AuthorizedScopeRefs: []string{"provision.node.web"}, EvidenceRefs: []string{"entities.red-team", "entities.blue-team"}}
+	if intent != nil {
+		cut.RequestRef, cut.EffectiveOrder = "switch-controller", 10
+	}
+	return cut, nil
+}
+
+func (controlCutFixture) ResolveDeliveryCut(_ context.Context, _ admission.Fragment, application binding.ParticipantInjectApplicationV1,
+	_ binding.RuntimeSnapshotV1) (LiveCut, error) {
+	key, _ := application.RequestKey.Value()
+	return LiveCut{RequestRef: key, EffectiveOrder: 10, ActiveAuthorityBasisRefs: []string{"entities.red-team", "entities.blue-team"},
+		AuthorizedScopeRefs: []string{"provision.node.web"}, EvidenceRefs: []string{"entities.blue-team"}}, nil
+}
+
+//nolint:ireturn // The fixture supplies the compiler-owned sealed model.
+func readCompiledControlFixture(t *testing.T) processor.RuntimeModel {
+	t.Helper()
+	return compiledParticipantFixture(t, "compiled-participant-reference-7.json", "a_rev1_binding_joins_the_source_controller_and_compiles_to_a_typed_control_child")
+}
+
+//nolint:ireturn // The fixture supplies the compiler-owned sealed model.
+func compiledParticipantFixture(t *testing.T, file, name string) processor.RuntimeModel {
+	t.Helper()
+	raw, err := os.ReadFile("../../processor/testdata/" + file) // #nosec G304 -- Tests select fixed fixtures.
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Name   string          `json:"name"`
+		Source json.RawMessage `json:"source"`
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range cases {
+		if row.Name != name {
+			continue
+		}
+		scenario, err := sdl.Parse(row.Source, sdl.DefaultParseOptions())
+		if err != nil {
+			t.Fatal(err)
+		}
+		compiled, err := processor.Compile(scenario, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return compiled.Model()
+	}
+	t.Fatal("compiled control fixture unavailable")
+	return nil
+}
+
+func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
+	model := readCompiledControlFixture(t)
+	owner, store := emptyOwner(t)
+	configured, err := NewMixedControlBinding(model, controlCutFixture{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	installed, ok := configured.(*mixedControlInstallation)
+	if !ok {
+		t.Fatal("constructor returned an unexpected binding")
+	}
+	owner.mixed = installed
+	component, err := stub.NewParticipantRuntimeWithConfiguration(stub.Configuration{Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.target.components.Participant = component
+	const participant = "participant.behavior.red-agent"
+	const specification = "participant.behavior-specification.red-briefing"
+	const episode = "control-episode-1"
+	identity := policyTestIdentity{startupIdentity("operator"), participant, participant}
+	command, err := ParticipantCommand(ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{
+		ParticipantAddress: participant, EpisodeID: new(episode),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, transitionErr := owner.TransitionParticipant(t.Context(), identity, ParticipantTransition{ParticipantAddress: participant, Command: command}); transitionErr != nil {
+		t.Fatal(transitionErr)
+	}
+	policies, err := owner.archivedEpisodePolicies(t.Context(), participant)
+	if err != nil || policies[episode] == nil {
+		t.Fatalf("episode policy not retained: %v", err)
+	}
+	intent, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, map[string]any{
+		"kind": "handoff", "declaration_ref": specification + ".permitted-transition.take", "episode_id": episode,
+		"client_correlation_id": "switch-controller", "policy_revision": "1.0.0", "expected_state_revision": json.Number("0"),
+		"provenance_refs": []any{"provenance:test"}, "evidence_refs": []any{"entities.blue-team"},
+		"object_marking_refs": []any{"marking:test"}, "limitation_refs": []any{"limitation:test"}, "completion_evidence_ref": "entities.blue-team",
+		"application": map[string]any{"semantics": reusableControlSemantics, "policy_ref": specification + ".mixed-control-policy",
+			"prior_state_ref": specification + ".controller-state.autonomous", "expected_history_head": json.Number("0"), "effective_order": json.Number("10")},
+	}, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkControlApplicationPreconditions(t, owner, store, identity, intent)
+	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[id].Status().State.Value()
+	if state != "succeeded" || store.snapshot.Revision != 14 {
+		t.Fatalf("handoff produced %q at revision %d", state, store.snapshot.Revision)
+	}
+	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
+	if err != nil || !sameCarrier(retained, receipt) || store.snapshot.Revision != 14 {
+		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
+	}
+	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, specification)
+	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+}
+
+type unavailableControlCut struct{}
+
+func (unavailableControlCut) ResolveCut(context.Context, admission.Fragment, admission.Fragment, binding.RuntimeSnapshotV1) (LiveCut, error) {
+	return LiveCut{EffectiveOrder: -1}, nil
+}
+
+func checkControlApplicationPreconditions(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity, intent admission.Fragment) {
+	t.Helper()
+	before, records, events := store.snapshot, len(store.records), len(store.events)
+	resolver := owner.mixed.resolver
+	for _, row := range []struct {
+		name, field, value, key string
+		resolver                CutResolver
+	}{
+		{"unarchived episode", keyEpisodeID, "episode:missing", "unknown-episode", resolver},
+		{"undeclared edge", "declaration_ref", "participant.control.transition.unknown", "unknown-transition", resolver},
+		{"invalid key", "", "", "invalid key", resolver},
+		{"invalid live cut", "", "", "unavailable-cut", unavailableControlCut{}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner.mixed.resolver = row.resolver
+			defer func() { owner.mixed.resolver = resolver }()
+			document, _ := intent.Document().(map[string]any)
+			if row.field != "" {
+				document[row.field] = row.value
+			}
+			changed, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, document, snapshotLimits())
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = owner.RecordParticipantControl(t.Context(), actor, actor.participant, changed, nil, row.key)
+			if err == nil || !sameWire(store.snapshot, before) || len(store.records) != records || len(store.events) != events {
+				t.Fatalf("refused precondition changed the control ledger: %v", err)
+			}
+		})
+	}
+}
+
+func checkControlRejectsStaleEpisodeAuthority(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity,
+	intent admission.Fragment) {
+	t.Helper()
+	unscoped := startupIdentity("another-operator")
+	if _, err := owner.RecordParticipantControl(t.Context(), unscoped, actor.participant, intent, nil, "unscoped"); err == nil {
+		t.Fatal("actor without controller authority recorded a handoff")
+	} else if category, _ := fault.CategoryOf(err); category != fault.Authorization {
+		t.Fatalf("unscoped handoff failed for a different reason: %v", err)
+	}
+	for _, row := range []struct {
+		key, head, reason string
+	}{
+		{"stale-history", "0", "stale-history-head"},
+		{"stale-state", "2", "stale-state"},
+	} {
+		document, _ := intent.Document().(map[string]any)
+		application, _ := document["application"].(map[string]any)
+		application["expected_history_head"] = json.Number(row.head)
+		next, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, document, snapshotLimits())
+		if err != nil {
+			t.Fatal(err)
+		}
+		receipt, err := owner.RecordParticipantControl(t.Context(), actor, actor.participant, next, nil, row.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := receipt.OperationId.Value()
+		state, _ := store.records[id].Status().State.Value()
+		histories, _ := store.snapshot.Snapshot.ParticipantControlHistory.Value()
+		history, err := readControlHistory(actor.participant, histories[actor.participant])
+		if err != nil || len(history) == 0 || state != stateFailed {
+			t.Fatalf("stale handoff was not retained as a failure: %q, %v", state, err)
+		}
+		last := history[len(history)-1]
+		observed, _ := last.Details[stateObserved].(map[string]any)
+		if last.Details[keyDisposition] != stateRejected || last.Details["reason_code"] != row.reason ||
+			observed["state_revision"] != json.Number("1") {
+			t.Fatalf("refusal changed the accepted episode revision: %v", last.Details)
+		}
+	}
+}
+
+func checkCompiledDeliveryAuthority(t *testing.T, owner *runtimeOwner, snapshot binding.RuntimeSnapshotV1, actor policyTestIdentity, specification string) {
+	t.Helper()
+	histories, _ := snapshot.ParticipantControlHistory.Value()
+	events := histories[actor.participant]
+	if len(events) != 1 {
+		t.Fatalf("handoff fixture retained %d events", len(events))
+	}
+	raw := events[0]
+	var event binding.ParticipantControlOccurrenceV2
+	if err := json.Unmarshal(raw, &event); err != nil {
+		t.Fatal(err)
+	}
+	_, application := deliveryControlFixture(t, event, raw)
+	if err := setField(&application.RequestKey, "deliver-under-handoff"); err != nil {
+		t.Fatal(err)
+	}
+	owner.delivery = &injectDeliveryInstallation{model: owner.mixed.model}
+	delivery := injectDeliverySpec{Participant: actor.participant, Specification: specification, Kind: "handoff",
+		Control: &injectControlSpec{PolicyRevision: "1.0.0", Transition: specification + ".permitted-transition.take",
+			Controller: actor.controller, ScopeAddresses: []string{"provision.node.web"}, EvidenceRefs: []string{"entities.blue-team"}}}
+	if err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 10); err != nil {
+		t.Fatalf("matching delivery lost its retained controller authority: %v", err)
+	}
+	if err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 9); err == nil {
+		t.Fatal("delivery acted before the retained handoff")
+	}
+}
+
+func TestRuntimeControlScriptUsesTheNextStepAndIntersectionOfAuthorityWindows(t *testing.T) {
+	const transition = "control.handoff"
+	const step = "script.handoff"
+	policy := controlPolicy{Form: "finite-script", Steps: []controlScriptStep{
+		{Address: step, Transition: transition, Expected: new(int64(0)), From: new(int64(6)), Until: new(int64(13))},
+	}}
+	source := controllerState{From: 1, Until: 12}
+	target := controllerState{From: 5, Until: 16}
+	edge := controlTransition{Address: transition, From: 4, Until: 15}
+	for _, row := range []struct {
+		name        string
+		cursor      int
+		revision    int64
+		order       int64
+		step        string
+		from, until int64
+		refusal     string
+	}{
+		{"first admitted order", 0, 0, 6, step, 6, 12, ""},
+		{"last admitted order", 0, 0, 12, step, 6, 12, ""},
+		{"before script window", 0, 0, 5, step, 6, 12, "late-authority"},
+		{"after controller expiry", 0, 0, 13, step, 6, 12, "late-authority"},
+		{"wrong step", 0, 0, 10, "script.other", 5, 12, "script-step-mismatch"},
+		{"wrong revision", 0, 1, 10, step, 5, 12, "script-step-mismatch"},
+		{"exhausted script", 1, 1, 10, step, 5, 12, "script-exhausted"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			episode := controlEpisode{Cursor: row.cursor, Revision: row.revision}
+			begin, end, reason := applicationWindow(policy, episode, edge, source, target, controlApplication{Order: row.order, Step: row.step})
+			if reason != row.refusal || begin != row.from || end != row.until {
+				t.Fatalf("authority window [%d, %d] returned %q", begin, end, reason)
+			}
+		})
+	}
+}
+
+func TestRuntimeControlApplicationChecksLiveAuthorityAndEvidence(t *testing.T) {
+	const transition, participantState = "control.handoff", "control.initial"
+	for _, row := range []struct {
+		name, refusal string
+		change        func(*LiveCut, *controlEpisode, *controllerState, map[string]any)
+	}{
+		{"current cut", "", func(*LiveCut, *controlEpisode, *controllerState, map[string]any) {}},
+		{"foreign correlation", "non-increasing-order", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.RequestRef = "other-request"
+		}},
+		{"reused order", "non-increasing-order", func(_ *LiveCut, e *controlEpisode, _ *controllerState, _ map[string]any) {
+			e.LastOrder = new(int64(10))
+		}},
+		{"inactive destination", "revoked-authority", func(_ *LiveCut, _ *controlEpisode, s *controllerState, _ map[string]any) {
+			s.Status = "revoked"
+		}},
+		{"withdrawn authority", "revoked-authority", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.ActiveAuthorityBasisRefs = []string{"authority.source"}
+		}},
+		{"narrower current scope", "scope-widened", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.AuthorizedScopeRefs = []string{"scope.source"}
+		}},
+		{"no applicable evidence", "missing-evidence", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.EvidenceRefs = []string{"evidence.completion"}
+		}},
+		{"unverified completion", "missing-evidence", func(c *LiveCut, _ *controlEpisode, _ *controllerState, _ map[string]any) {
+			c.EvidenceRefs = []string{"evidence.intent"}
+		}},
+		{"stale policy revision", "stale-policy", func(_ *LiveCut, _ *controlEpisode, _ *controllerState, d map[string]any) {
+			d["policy_revision"] = "0.9.0"
+		}},
+		{"cannot advance past maximum revision", "coordinate-out-of-range", func(_ *LiveCut, e *controlEpisode, _ *controllerState, d map[string]any) {
+			d["expected_state_revision"] = json.Number("1000000")
+			e.Revision = 1000000
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			source := controllerState{Status: stateActive, AuthorityRefs: []string{"authority.source"}, ScopeRefs: []string{"scope.source"}}
+			destination := controllerState{Status: stateActive, AuthorityRefs: []string{"authority.destination"}, ScopeRefs: []string{"scope.destination"}}
+			policy := controlPolicy{Address: "control.policy", Revision: "1.0.0", Order: "total-effective-order"}
+			edge := controlTransition{Address: transition, Source: participantState}
+			live := controlEpisode{State: participantState}
+			intent := controlApplication{Policy: policy.Address, State: participantState, Order: 10, Head: 2}
+			cut := LiveCut{RequestRef: "handoff", EffectiveOrder: 10, ActiveAuthorityBasisRefs: []string{"authority.source", "authority.destination"},
+				AuthorizedScopeRefs: []string{"scope.source", "scope.destination"}, EvidenceRefs: []string{"evidence.intent", "evidence.completion"}}
+			request := map[string]any{"client_correlation_id": "handoff", "policy_revision": policy.Revision,
+				"expected_state_revision": json.Number("0"), "completion_evidence_ref": "evidence.completion"}
+			row.change(&cut, &live, &destination, request)
+			if reason := applicationRefusal(policy, live, source, destination, edge, intent, cut, 2, []string{"evidence.intent"}, true, true, request); reason != row.refusal {
+				t.Fatalf("control application returned %q, want %q", reason, row.refusal)
+			}
+		})
+	}
+}
