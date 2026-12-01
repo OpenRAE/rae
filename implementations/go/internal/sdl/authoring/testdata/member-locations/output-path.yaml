@@ -1,0 +1,11 @@
+
+name: invalid-output-path
+nodes:
+  vm: {type: compute, os: linux}
+generated_artifacts:
+  config:
+    generator: rendered_config
+    lifecycle: regenerate_on_change
+    provenance: config.yml
+    outputs: [{name: config, path: '.', sensitivity: restricted}]
+    consumers: [{node: vm, mount_destination: /etc/config.yml, access_mode: read_only}]

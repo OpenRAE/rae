@@ -41,7 +41,7 @@ func (p semanticValueProjection) project(input any) (any, error) {
 	case json.Number:
 		// A constructed float field retains its float scalar cost even when
 		// supplied as an integer token. JSON identity remains unchanged.
-		if frame.schema["type"] == numberType {
+		if frame.schema[termType] == numberType {
 			return data.Float64()
 		}
 	}

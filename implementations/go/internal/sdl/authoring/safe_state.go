@@ -426,7 +426,7 @@ func (m *semanticModel) canonicalSafeStateEvidence(input map[string]any) (map[st
 	evidence := make(map[string]any, len(input))
 	for name, raw := range input {
 		requirement := maps.Clone(object(raw))
-		for _, field := range []string{"source_refs", "scope_refs"} {
+		for _, field := range []string{"source_refs", scopeRefsField} {
 			refs, err := m.canonicalSafeStateRefs(array(requirement[field]))
 			if err != nil {
 				return nil, err
@@ -481,7 +481,7 @@ func resolvedSafeStateCoverage(binding ResolvedSafeState) error {
 		}
 		for _, raw := range object(proof["evidence_requirements"]) {
 			requirement := object(raw)
-			if !slices.Contains(array(requirement["source_refs"]), any(binding.TargetRef)) && !slices.Contains(array(requirement["scope_refs"]), any(binding.TargetRef)) {
+			if !slices.Contains(array(requirement["source_refs"]), any(binding.TargetRef)) && !slices.Contains(array(requirement[scopeRefsField]), any(binding.TargetRef)) {
 				return errSafeStateInvalid
 			}
 		}

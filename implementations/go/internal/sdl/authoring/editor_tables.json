@@ -1,0 +1,668 @@
+{
+  "field_targets": {
+    "accounts": {
+      "domain_ref": "identity_domains",
+      "node": "nodes"
+    },
+    "action_contracts": {
+      "shared_state_refs": "eligible:shared_state",
+      "target": "eligible:action_target",
+      "target_refs": "eligible:action_target"
+    },
+    "agents": {
+      "account_ref": "accounts",
+      "affiliations": "entities",
+      "authority_anchors": "eligible:authority_anchor",
+      "declaration_ref": "control_context_assets",
+      "operating_scope": "derived:operating_scope",
+      "starting_accounts": "accounts",
+      "starting_assertions": "assertions",
+      "target_ref": "nodes"
+    },
+    "assertions": {
+      "proposition": "propositions"
+    },
+    "behavior_specifications": {
+      "action_contract_refs": "action_contracts",
+      "assertion_refs": "assertions",
+      "authority_basis_refs": "derived:controller_authority_anchors",
+      "authority_scope_refs": "eligible:authority_scope",
+      "completion_evidence_refs": "declared",
+      "control_authority_scope_refs": "eligible:authority_scope",
+      "control_evidence_refs": "targetable",
+      "controller_ref": "agents",
+      "declaration_ref": "control_context_assets",
+      "event_ref": "events",
+      "evidence_refs": "declared",
+      "evidence_requirement_refs": "evidence_requirements",
+      "inject_ref": "injects",
+      "memory_reset_authority_ref": "targetable",
+      "observation_boundary_ref": "observation_boundaries",
+      "observation_boundary_refs": "observation_boundaries",
+      "outcome_interpretation_rule_refs": "outcome_interpretation_rules",
+      "participant_ref": "agents",
+      "participant_refs": "agents",
+      "result_item_ref": "targetable",
+      "scope_refs": "derived:behavior-and-controller-scope",
+      "script_ref": "scripts",
+      "source_item_ref": "targetable",
+      "story_ref": "stories",
+      "temporal_constraint_ref": "temporal_constraints",
+      "temporal_constraint_refs": "temporal_constraints",
+      "tool_ref": "content"
+    },
+    "clocks": {
+      "time_domain_ref": "time_domains"
+    },
+    "conditions": {
+      "proposition": "propositions"
+    },
+    "content": {
+      "evidence_requirement_refs": "evidence_requirements",
+      "observation_boundary_refs": "observation_boundaries",
+      "ordering_content_refs": "content",
+      "readback_assertion_refs": "assertions",
+      "shared_service_relationship_ref": "relationships",
+      "target": "nodes",
+      "target_service_ref": "derived:node_services"
+    },
+    "deployment_cells": {
+      "node_refs": "nodes",
+      "tenant_ref": "deployment_tenants"
+    },
+    "events": {
+      "assertions": "assertions",
+      "injects": "injects"
+    },
+    "evidence_requirements": {
+      "boundary_ref": "targetable",
+      "channel_refs": "targetable",
+      "scope_refs": "eligible:observation_subject",
+      "source_refs": "eligible:observation_subject",
+      "trigger_ref": "targetable"
+    },
+    "features": {
+      "dependencies": "features"
+    },
+    "identity_domains": {
+      "authority_account_ref": "accounts"
+    },
+    "identity_facades": {
+      "service_ref": "targetable"
+    },
+    "identity_forests": {
+      "domain_refs": "identity_domains",
+      "root_domain_ref": "identity_domains"
+    },
+    "infrastructure": {
+      "dependencies": "infrastructure",
+      "links": "infrastructure"
+    },
+    "injects": {
+      "from_entity": "entities",
+      "to_entities": "entities"
+    },
+    "nodes": {
+      "conditions": "conditions",
+      "features": "features",
+      "injects": "injects"
+    },
+    "objectives": {
+      "actions": "action_contracts",
+      "assertions": "assertions",
+      "assigned_participant": "agents",
+      "depends_on": "objectives",
+      "owner": "entities",
+      "targets": "eligible:objective_subject"
+    },
+    "propositions": {
+      "evidence_requirements": "evidence_requirements",
+      "subjects": "eligible:observation_subject"
+    },
+    "relationships": {
+      "authority_basis_refs": "eligible:authority_anchor",
+      "behavior_specification_refs": "behavior_specifications",
+      "control_specification_ref": "behavior_specifications",
+      "controller_refs": "nodes",
+      "mutable_state_refs": "persistent_volumes",
+      "objective_refs": "objectives",
+      "observation_boundary_refs": "observation_boundaries",
+      "scope_refs": "derived:operating_scope",
+      "source": "eligible:relationship_endpoint",
+      "source_action_refs": "action_contracts",
+      "target": "eligible:relationship_endpoint",
+      "target_action_refs": "action_contracts"
+    },
+    "safe_state": {
+      "assertion_refs": "assertions"
+    },
+    "scripts": {
+      "events": "events"
+    },
+    "stories": {
+      "scripts": "scripts"
+    },
+    "temporal_constraints": {
+      "clock_ref": "clocks",
+      "subject_refs": "declared"
+    },
+    "time_domain_mappings": {
+      "source_domain_ref": "time_domains",
+      "target_domain_ref": "time_domains"
+    },
+    "time_progression_policies": {
+      "clock_ref": "clocks"
+    },
+    "variation_points": {
+      "allowed_refs": "targetable",
+      "owner": "targetable",
+      "point": "variation_points",
+      "reference": "targetable",
+      "variable": "variables"
+    },
+    "workflows": {
+      "allowed_action_families": "action_contracts",
+      "assertions": "assertions",
+      "procedure_ref": "action_contracts",
+      "scaffold_refs": "observation_boundaries",
+      "start": "workflow_steps"
+    }
+  },
+  "section_fields": {
+    "accounts": [
+      "username",
+      "node",
+      "password_strength",
+      "auth_method",
+      "credential_bindings",
+      "spn",
+      "domain_ref"
+    ],
+    "agents": [
+      "control_context",
+      "affiliations",
+      "role",
+      "actions",
+      "starting_accounts",
+      "starting_assertions",
+      "initial_knowledge",
+      "interactive_access"
+    ],
+    "assertions": [
+      "description",
+      "proposition",
+      "role",
+      "polarity"
+    ],
+    "augmentation_scope": [
+      "default",
+      "scopes"
+    ],
+    "behavior_specifications": [
+      "control_context",
+      "semantic_version",
+      "lifecycle_state",
+      "participant_refs",
+      "participant_role_refs",
+      "action_contract_refs",
+      "observation_boundary_refs",
+      "outcome_interpretation_rule_refs",
+      "authority_scope_refs",
+      "behavior_mode",
+      "mixed_control",
+      "realization_profile_ref",
+      "backend_feature_support_refs",
+      "evidence_contract_refs",
+      "tool_affordances",
+      "participant_inject_deliveries",
+      "episode_policy",
+      "extension_policy",
+      "extensions"
+    ],
+    "clocks": [
+      "time_domain_ref",
+      "authority_kind",
+      "authority_ref",
+      "monotonicity",
+      "supports_pause",
+      "supports_reset",
+      "supports_jump",
+      "description"
+    ],
+    "conditions": [
+      "proposition",
+      "command",
+      "interval",
+      "source",
+      "description"
+    ],
+    "content": [
+      "type",
+      "target",
+      "format",
+      "source",
+      "path",
+      "items",
+      "service_materialization"
+    ],
+    "control_context_assets": [
+      "asset_id",
+      "asset_version",
+      "kind",
+      "content",
+      "participant_addresses",
+      "role_refs",
+      "publication_authority_ref",
+      "retention_policy_ref",
+      "provenance_refs",
+      "schema_version"
+    ],
+    "deployment_cells": [
+      "tenant_ref",
+      "node_refs",
+      "cross_tenant_isolation"
+    ],
+    "deployment_tenants": [
+      "description"
+    ],
+    "entities": [
+      "name",
+      "role",
+      "facts",
+      "entities"
+    ],
+    "events": [
+      "assertions",
+      "injects"
+    ],
+    "evidence_requirements": [
+      "source_refs",
+      "source_class",
+      "scope_refs",
+      "scope",
+      "window",
+      "trigger_ref",
+      "boundary_ref",
+      "boundary_kind",
+      "channel",
+      "channel_refs",
+      "artifact_role",
+      "media_types",
+      "sensitivity",
+      "redaction",
+      "integrity",
+      "retention",
+      "loss_disclosure"
+    ],
+    "features": [
+      "type",
+      "source",
+      "version",
+      "dependencies"
+    ],
+    "identity_domains": [
+      "profile",
+      "dns_name",
+      "netbios_name",
+      "authority_account_ref"
+    ],
+    "identity_facades": [
+      "service_ref",
+      "protocol"
+    ],
+    "identity_forests": [
+      "root_domain_ref",
+      "domain_refs"
+    ],
+    "infrastructure": [
+      "count",
+      "links",
+      "dependencies",
+      "properties"
+    ],
+    "injects": [
+      "source",
+      "from_entity",
+      "to_entities"
+    ],
+    "nodes": [
+      "type",
+      "description",
+      "os",
+      "resources",
+      "features",
+      "conditions",
+      "services",
+      "roles",
+      "endpoint_persona"
+    ],
+    "objectives": [
+      "assigned_participant",
+      "owner",
+      "actions",
+      "targets",
+      "success",
+      "window",
+      "depends_on"
+    ],
+    "propositions": [
+      "description",
+      "subjects",
+      "basis",
+      "predicate",
+      "quantifier",
+      "threshold",
+      "evidence_requirements"
+    ],
+    "realization": [
+      "default",
+      "scopes"
+    ],
+    "relationships": [
+      "type",
+      "participant",
+      "source",
+      "target",
+      "properties",
+      "domain_controller",
+      "domain_join",
+      "forest_trust",
+      "identity_federation",
+      "carrier_placement",
+      "shared_service"
+    ],
+    "scripts": [
+      "start_time",
+      "end_time",
+      "speed",
+      "events"
+    ],
+    "stories": [
+      "speed",
+      "scripts"
+    ],
+    "temporal_constraints": [
+      "constraint_kind",
+      "clock_ref",
+      "subject_refs",
+      "start",
+      "end",
+      "duration_ticks",
+      "cadence_ticks",
+      "description"
+    ],
+    "time_domain_mappings": [
+      "source_domain_ref",
+      "target_domain_ref",
+      "mapping_kind",
+      "scale",
+      "offset_ticks",
+      "description"
+    ],
+    "time_domains": [
+      "kind",
+      "tick_period_seconds",
+      "epoch",
+      "visibility",
+      "description"
+    ],
+    "time_progression_policies": [
+      "clock_ref",
+      "advancement_mode",
+      "pacing_ratio",
+      "synchronization_mode",
+      "step_ticks",
+      "drift_bound_ticks",
+      "reset_behavior",
+      "replay_behavior",
+      "description"
+    ],
+    "variables": [
+      "type",
+      "default",
+      "required",
+      "allowed_values",
+      "description"
+    ],
+    "variation_points": [
+      "kind",
+      "target",
+      "domain",
+      "alternatives",
+      "members",
+      "minimum",
+      "maximum",
+      "precedence",
+      "fixed_positions",
+      "unit",
+      "description"
+    ],
+    "workflows": [
+      "start",
+      "steps"
+    ]
+  },
+  "sections": [
+    "trial_parallelism",
+    "nodes",
+    "infrastructure",
+    "features",
+    "conditions",
+    "propositions",
+    "assertions",
+    "entities",
+    "injects",
+    "events",
+    "scripts",
+    "stories",
+    "content",
+    "generated_artifacts",
+    "persistent_volumes",
+    "accounts",
+    "identity_domains",
+    "identity_forests",
+    "identity_facades",
+    "deployment_tenants",
+    "deployment_cells",
+    "relationships",
+    "forwarding_agents",
+    "control_context_assets",
+    "agents",
+    "action_contracts",
+    "observation_boundaries",
+    "outcome_interpretation_rules",
+    "behavior_specifications",
+    "evidence_requirements",
+    "safe_state",
+    "execution_policy",
+    "augmentation_scope",
+    "time_domains",
+    "clocks",
+    "time_domain_mappings",
+    "time_progression_policies",
+    "temporal_constraints",
+    "objectives",
+    "workflows",
+    "variables",
+    "variation_points"
+  ],
+  "top_level_keys": [
+    "name",
+    "version",
+    "description",
+    "trial_parallelism",
+    "semantic_revision",
+    "nodes",
+    "infrastructure",
+    "features",
+    "conditions",
+    "propositions",
+    "assertions",
+    "entities",
+    "injects",
+    "events",
+    "scripts",
+    "stories",
+    "content",
+    "generated_artifacts",
+    "persistent_volumes",
+    "accounts",
+    "identity_domains",
+    "identity_forests",
+    "identity_facades",
+    "deployment_tenants",
+    "deployment_cells",
+    "relationships",
+    "forwarding_agents",
+    "control_context_assets",
+    "agents",
+    "action_contracts",
+    "observation_boundaries",
+    "outcome_interpretation_rules",
+    "behavior_specifications",
+    "evidence_requirements",
+    "safe_state",
+    "execution_policy",
+    "augmentation_scope",
+    "time_domains",
+    "clocks",
+    "time_domain_mappings",
+    "time_progression_policies",
+    "temporal_constraints",
+    "objectives",
+    "workflows",
+    "module",
+    "imports",
+    "realization",
+    "variables",
+    "variation_points"
+  ],
+  "variation_targets": {
+    "allowed_refs": {
+      "accounts.domain_ref": "identity_domains",
+      "accounts.node": "nodes",
+      "agents.starting_accounts": "accounts",
+      "agents.starting_assertions": "assertions",
+      "conditions.proposition": "propositions",
+      "content.target": "nodes",
+      "events.assertions": "assertions",
+      "events.injects": "injects",
+      "identity_domains.authority_account_ref": "accounts",
+      "nodes.conditions": "conditions",
+      "nodes.features": "features",
+      "nodes.injects": "injects",
+      "objectives.assigned_participant": "agents",
+      "objectives.depends_on": "objectives",
+      "objectives.owner": "entities",
+      "objectives.targets": "eligible:objective_subject",
+      "stories.scripts": "scripts"
+    },
+    "node": {
+      "generated_artifacts.consumers": "nodes",
+      "persistent_volumes.consumers": "nodes"
+    },
+    "owner": {
+      "accounts.domain_ref": "accounts",
+      "accounts.node": "accounts",
+      "accounts.presence": "accounts",
+      "agents.starting_accounts": "agents",
+      "agents.starting_assertions": "agents",
+      "assertions.presence": "assertions",
+      "conditions.interval": "conditions",
+      "conditions.proposition": "conditions",
+      "content.presence": "content",
+      "content.target": "content",
+      "events.assertions": "events",
+      "events.injects": "events",
+      "evidence_requirements.presence": "evidence_requirements",
+      "generated_artifacts.consumers": "generated_artifacts",
+      "generated_artifacts.presence": "generated_artifacts",
+      "identity_domains.authority_account_ref": "identity_domains",
+      "nodes.conditions": "nodes",
+      "nodes.features": "nodes",
+      "nodes.injects": "nodes",
+      "nodes.presence": "nodes",
+      "nodes.runtime.app_authorizations": "nodes",
+      "nodes.runtime.applications": "nodes",
+      "nodes.runtime.database_services": "nodes",
+      "nodes.runtime.datastore_services": "nodes",
+      "nodes.runtime.dns_services": "nodes",
+      "nodes.runtime.file_services": "nodes",
+      "nodes.runtime.forwarding_agents": "nodes",
+      "nodes.runtime.identity_authorities": "nodes",
+      "nodes.runtime.mail_services": "nodes",
+      "nodes.runtime.network_detection_engines": "nodes",
+      "nodes.runtime.network_detection_engines.rule_sources": "targetable",
+      "nodes.runtime.network_sensors": "nodes",
+      "nodes.runtime.orchestration_authorities": "nodes",
+      "nodes.runtime.platform_applications": "nodes",
+      "nodes.runtime.scheduled_jobs": "nodes",
+      "nodes.runtime.security_monitoring_managers": "nodes",
+      "nodes.runtime.service_listeners": "nodes",
+      "nodes.runtime.ssh_servers": "nodes",
+      "objectives.assigned_participant": "objectives",
+      "objectives.depends_on": "objectives",
+      "objectives.owner": "objectives",
+      "objectives.targets": "objectives",
+      "persistent_volumes.consumers": "persistent_volumes",
+      "persistent_volumes.presence": "persistent_volumes",
+      "propositions.presence": "propositions",
+      "relationships.presence": "relationships",
+      "scripts.end_time": "scripts",
+      "scripts.speed": "scripts",
+      "scripts.start_time": "scripts",
+      "stories.scripts": "stories",
+      "stories.speed": "stories"
+    },
+    "reference": {
+      "accounts.domain_ref": "identity_domains",
+      "accounts.node": "nodes",
+      "agents.starting_accounts": "accounts",
+      "agents.starting_assertions": "assertions",
+      "conditions.proposition": "propositions",
+      "content.target": "nodes",
+      "events.assertions": "assertions",
+      "events.injects": "injects",
+      "identity_domains.authority_account_ref": "accounts",
+      "nodes.conditions": "conditions",
+      "nodes.features": "features",
+      "nodes.injects": "injects",
+      "objectives.assigned_participant": "agents",
+      "objectives.depends_on": "objectives",
+      "objectives.owner": "entities",
+      "objectives.targets": "eligible:objective_subject",
+      "stories.scripts": "scripts"
+    },
+    "references": {
+      "accounts.presence": "accounts",
+      "assertions.presence": "assertions",
+      "content.presence": "content",
+      "evidence_requirements.presence": "evidence_requirements",
+      "generated_artifacts.consumers": "nodes",
+      "generated_artifacts.presence": "generated_artifacts",
+      "nodes.presence": "nodes",
+      "nodes.runtime.app_authorizations": "targetable",
+      "nodes.runtime.applications": "targetable",
+      "nodes.runtime.database_services": "targetable",
+      "nodes.runtime.datastore_services": "targetable",
+      "nodes.runtime.dns_services": "targetable",
+      "nodes.runtime.file_services": "targetable",
+      "nodes.runtime.forwarding_agents": "targetable",
+      "nodes.runtime.identity_authorities": "targetable",
+      "nodes.runtime.mail_services": "targetable",
+      "nodes.runtime.network_detection_engines": "targetable",
+      "nodes.runtime.network_detection_engines.rule_sources": "targetable",
+      "nodes.runtime.network_sensors": "targetable",
+      "nodes.runtime.orchestration_authorities": "targetable",
+      "nodes.runtime.platform_applications": "targetable",
+      "nodes.runtime.scheduled_jobs": "targetable",
+      "nodes.runtime.security_monitoring_managers": "targetable",
+      "nodes.runtime.service_listeners": "targetable",
+      "nodes.runtime.ssh_servers": "targetable",
+      "persistent_volumes.consumers": "nodes",
+      "persistent_volumes.presence": "persistent_volumes",
+      "propositions.presence": "propositions",
+      "relationships.presence": "relationships"
+    }
+  }
+}

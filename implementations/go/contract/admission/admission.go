@@ -36,6 +36,10 @@ type definition struct {
 }
 
 func invalid() error { return fault.New(fault.InvalidInput, "contract-semantic-mismatch", nil) }
+
+// memberInvalid refuses a member of a checked model, as a reference field
+// validator reports it.
+func memberInvalid(tokens ...string) error { return validation.AtMember(invalid(), tokens...) }
 func require(ok bool) error {
 	if !ok {
 		return invalid()

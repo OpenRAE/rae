@@ -113,8 +113,14 @@ func referenceElement(purposes []semanticPurpose) string {
 type semanticReferenceResult struct{ domain, eligible, declared []string }
 
 func (m *semanticModel) referenceResult(reference string, purposes []semanticPurpose) semanticReferenceResult {
+	return m.index.referenceResult(reference, purposes)
+}
+
+// referenceResult resolves one spelling for purposes in the wider domain of
+// the first purpose. Editors and validation share this rule.
+func (d *declarationIndex) referenceResult(reference string, purposes []semanticPurpose) semanticReferenceResult {
 	var result semanticReferenceResult
-	for address, candidate := range m.index.aliases[reference] {
+	for address, candidate := range d.aliases[reference] {
 		if candidate.declared {
 			result.declared = append(result.declared, address)
 		}

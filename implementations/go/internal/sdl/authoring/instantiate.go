@@ -212,8 +212,8 @@ func resolveInstantiation(value map[string]any, order map[string][]string, param
 			continue
 		}
 		candidate = instantiationNumber(candidate)
-		if !variableType(candidate, text(definition["type"])) {
-			messages = append(messages, fmt.Sprintf("Variable '%s' expects type '%s', got %s.", name, text(definition["type"]), pythonType(candidate)))
+		if !variableType(candidate, text(definition[termType])) {
+			messages = append(messages, fmt.Sprintf("Variable '%s' expects type '%s', got %s.", name, text(definition[termType]), pythonType(candidate)))
 			continue
 		}
 		if !allowedValue(candidate, array(definition[allowedValuesField])) {

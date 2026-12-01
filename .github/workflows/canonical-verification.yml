@@ -609,7 +609,7 @@ jobs:
         mode: [race, coverage]
         include:
           - {module: product, group: shared, path: implementations/go, packages: './backend/... ./base/... ./contract/... ./internal/base/... ./internal/contract/... ./internal/sdl/source/...'}
-          - {module: product, group: authoring, path: implementations/go, packages: './internal/sdl/authoring/...'}
+          - {module: product, group: authoring, path: implementations/go, packages: './internal/sdl/authoring/... ./internal/sdl/language/... ./internal/app/...'}
           - {module: product, group: parity, path: implementations/go, packages: './internal/parity/...'}
           - {module: product, group: processor, path: implementations/go, packages: './processor ./processor/analysis/... ./processor/comparison/... ./processor/planning/... ./processor/realization/... ./sdl/...'}
           - {module: product, group: trial, path: implementations/go, packages: './processor/trial/...'}
@@ -863,6 +863,8 @@ jobs:
           uv run --project implementations/python --frozen --no-default-groups python \
             tools/parity_safe_state.py --check
           uv run --project implementations/python --frozen --no-default-groups python \
+            tools/parity_language_vectors.py --check
+          uv run --project implementations/python --frozen --no-default-groups python \
             tools/parity_realization_references.py --check
           uv run --project implementations/python --frozen --no-default-groups python \
             tools/parity_full_admission.py --check
@@ -947,8 +949,15 @@ jobs:
         if: ${{ matrix.name != 'product' }}
         working-directory: ${{ matrix.path }}
         run: |
-          set -o pipefail
-          go test -list '^Fuzz' ./... |
+          set -euo pipefail
+          # Build only the packages that declare a fuzz target; the test groups build the rest.
+          files="$(git grep -l '^func Fuzz' -- '*_test.go' || [ "$?" -eq 1 ])"
+          if [ -z "${files}" ]; then
+            echo "No fuzz targets"
+            exit 0
+          fi
+          mapfile -t packages < <(printf '%s\n' ${files} | xargs -n 1 dirname | sort -u | sed 's|^|./|')
+          go test -list '^Fuzz' "${packages[@]}" |
             awk '/^Fuzz/ { targets[++n] = $1 } /^ok/ { for (i = 1; i <= n; i++) print $2, targets[i]; n = 0 }' |
             while read -r package target; do
               go test -run '^$' -fuzz "^${target}\$" -fuzztime 20s "${package}" || exit 1
@@ -1235,8 +1244,15 @@ jobs:
         working-directory: implementations/go
         timeout-minutes: 6
         run: |
-          set -o pipefail
-          go test -list '^Fuzz' ./... |
+          set -euo pipefail
+          # Build only the packages that declare a fuzz target; the test groups build the rest.
+          files="$(git grep -l '^func Fuzz' -- '*_test.go' || [ "$?" -eq 1 ])"
+          if [ -z "${files}" ]; then
+            echo "No fuzz targets"
+            exit 0
+          fi
+          mapfile -t packages < <(printf '%s\n' ${files} | xargs -n 1 dirname | sort -u | sed 's|^|./|')
+          go test -list '^Fuzz' "${packages[@]}" |
             awk '/^Fuzz/ { targets[++n] = $1 } /^ok/ { for (i = 1; i <= n; i++) print $2, targets[i]; n = 0 }' |
             while read -r package target; do
               go test -run '^$' -fuzz "^${target}\$" -fuzztime 20s "${package}" || exit 1
