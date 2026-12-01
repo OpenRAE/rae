@@ -290,6 +290,7 @@ _QUALIFICATION_ENVIRONMENT = {
     "UV_PYTHON_PLATFORM",
 }
 _PYTEST_SETTINGS = {"addopts", "markers", "pythonpath", "testpaths", "timeout"}
+_SMOKE_ONLY = "RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY"
 
 
 def _qualification_settings() -> list[str]:
@@ -299,11 +300,18 @@ def _qualification_settings() -> list[str]:
     job = workflow["jobs"]["generic-tool-platforms"]
     scopes = [workflow.get("env", {}), job.get("env", {}), *(step.get("env", {}) for step in job["steps"])]
     unmodelled = [f"env {name}" for scope in scopes for name in scope if name not in _QUALIFICATION_ENVIRONMENT]
-    unmodelled += [
-        f"env RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY={scope['RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY']}"
-        for scope in scopes
-        if str(scope.get("RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY", "1")) != "1"
-    ]
+    # The lane runs the smoke only when the effective value on its step is "1"; it defaults to the full suite.
+    for step in (step for step in job["steps"] if "-s python-compatibility" in " ".join(step.get("run", "").split())):
+        effective = next(
+            (
+                str(scope[_SMOKE_ONLY])
+                for scope in (step.get("env", {}), job.get("env", {}), workflow.get("env", {}))
+                if _SMOKE_ONLY in scope
+            ),
+            None,
+        )
+        if effective != "1":
+            unmodelled.append(f"env {_SMOKE_ONLY}={effective}")
     project = tomllib.loads((REPO_ROOT / "implementations/python/pyproject.toml").read_text(encoding="utf-8"))
     pytest_settings = project["tool"]["pytest"]["ini_options"]
     unmodelled += [f"pytest {name}" for name in pytest_settings if name not in _PYTEST_SETTINGS]
@@ -779,3 +787,23 @@ def test_the_selected_test_scan_follows_code_that_runs_at_import(tmp_path: Path)
 
     assert imports is not None
     assert {"tools.policy.record_shape", "tools.vocabulary_snapshots", "tools.pytest_shard_plugin"} <= set(imports)
+
+
+@pytest.mark.parametrize("placement", ["deleted", "unrelated-step", "compatibility-step-zero"])
+def test_the_trigger_guard_requires_smoke_only_mode_on_the_compatibility_step(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, placement: str
+) -> None:
+    workflow = yaml.safe_load(_BOOTSTRAP_QUALIFICATION.read_text(encoding="utf-8"))
+    job = workflow["jobs"]["generic-tool-platforms"]
+    del job["env"][_SMOKE_ONLY]
+    steps = job["steps"]
+    compatibility = next(step for step in steps if "-s python-compatibility" in step.get("run", ""))
+    if placement == "unrelated-step":
+        next(step for step in steps if "pytest" in step.get("run", "")).setdefault("env", {})[_SMOKE_ONLY] = "1"
+    elif placement == "compatibility-step-zero":
+        compatibility.setdefault("env", {})[_SMOKE_ONLY] = "0"
+    changed = tmp_path / "bootstrap-qualification.yml"
+    changed.write_text(yaml.safe_dump(workflow), encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "_BOOTSTRAP_QUALIFICATION", changed)
+
+    assert any(setting.startswith(f"env {_SMOKE_ONLY}=") for setting in _qualification_settings())
