@@ -21,6 +21,7 @@ from tools.check_tooling_artifact_policy import (
     select_tooling_host_profile,
 )
 from tools.tooling_policy_gate import ArtifactPolicyError
+from workflow_paths import paths_match
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -995,25 +996,6 @@ def test_lint_keeps_the_container_setup_modules_on_base_image_syntax() -> None:
     }
 
 
-def _workflow_path_filter(pattern: str) -> re.Pattern[str]:
-    """Translate a GitHub Actions path filter: ``**`` crosses directories and ``*`` does not."""
-
-    parts = re.split(r"(\*\*|\*)", pattern)
-    translated = {"**": ".*", "*": "[^/]*"}
-    return re.compile("".join(translated.get(part, re.escape(part)) for part in parts))
-
-
-def _workflow_paths_match(path: str, patterns: list[str]) -> bool:
-    """Apply GitHub Actions path filters in order: a later ``!`` pattern excludes an earlier match."""
-
-    matched = False
-    for pattern in patterns:
-        negated = pattern.startswith("!")
-        if _workflow_path_filter(pattern.removeprefix("!")).fullmatch(path):
-            matched = not negated
-    return matched
-
-
 _BOOTSTRAP_QUALIFICATION = REPO_ROOT / ".github/workflows/bootstrap-qualification.yml"
 _TEST_DIR = "implementations/python/tests"
 _TESTS_ROOT = REPO_ROOT / _TEST_DIR
@@ -1284,7 +1266,7 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
         {
             path.relative_to(REPO_ROOT).as_posix()
             for path in required
-            if not _workflow_paths_match(path.relative_to(REPO_ROOT).as_posix(), patterns)
+            if not paths_match(path.relative_to(REPO_ROOT).as_posix(), patterns)
         }
     )
 
@@ -1346,9 +1328,9 @@ def test_the_trigger_guard_reports_a_command_form_it_cannot_account_for(command:
 def test_a_later_exclusion_removes_an_earlier_path_filter_match() -> None:
     patterns = ["tools/policy/*.py", "!tools/policy/checker_cli.py"]
 
-    assert _workflow_paths_match("tools/policy/common.py", patterns)
-    assert not _workflow_paths_match("tools/policy/checker_cli.py", patterns)
-    assert _workflow_paths_match("tools/policy/checker_cli.py", [*patterns, "tools/policy/checker_cli.py"])
+    assert paths_match("tools/policy/common.py", patterns)
+    assert not paths_match("tools/policy/checker_cli.py", patterns)
+    assert paths_match("tools/policy/checker_cli.py", [*patterns, "tools/policy/checker_cli.py"])
 
 
 def test_the_selected_test_scan_follows_an_autouse_fixture(tmp_path: Path) -> None:

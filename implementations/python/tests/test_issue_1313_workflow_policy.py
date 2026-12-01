@@ -4,13 +4,13 @@ import re
 import shlex
 import sys
 import tomllib
-from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 from tools.tooling_artifact_policy_actions import action_failures
+from workflow_paths import paths_match
 
 
 def _check(tmp_path: Path, workflow: dict[str | bool, Any], path: str = ".github/workflows/test.yml") -> set[str]:
@@ -277,10 +277,7 @@ def test_component_qualification_runs_only_for_relevant_inputs(path: str, expect
     workflow = yaml.safe_load((root / ".github/workflows/bootstrap-qualification.yml").read_text())
     triggers = workflow.get("on", workflow.get(True))
     pull_request = triggers["pull_request"]
-    patterns = pull_request.get("paths", ["**"])
-    # This positive matcher is valid only while the trigger lists no exclusion.
-    assert not any(pattern.startswith("!") for pattern in patterns)
-    matches = any(fnmatch(path, pattern) for pattern in patterns)
+    matches = paths_match(path, pull_request.get("paths", ["**"]))
     assert matches is expected
     assert "workflow_dispatch" in triggers
 
