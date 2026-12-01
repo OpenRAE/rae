@@ -5,13 +5,15 @@ import (
 	"compress/gzip"
 	"io"
 	"io/fs"
+	"os"
 	"testing"
 )
 
-// gunzipFile reads one gzip-compressed vector file with a bounded expansion.
-func gunzipFile(t *testing.T, fsys fs.FS, name string) []byte {
+// assemblyVectors reads the gzip-compressed assembly vectors with a bounded
+// expansion.
+func assemblyVectors(t *testing.T) []byte {
 	t.Helper()
-	compressed, err := fs.ReadFile(fsys, name)
+	compressed, err := fs.ReadFile(os.DirFS("testdata"), "assembly-vectors.json.gz")
 	if err != nil {
 		t.Fatal(err)
 	}

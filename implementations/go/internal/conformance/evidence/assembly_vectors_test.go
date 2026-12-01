@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
-	"os"
 	"slices"
 	"strconv"
 	"sync"
@@ -291,7 +290,7 @@ func TestAssembliesMatchRecordedVectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw := gunzipFile(t, os.DirFS("testdata"), "assembly-vectors.json.gz")
+	raw := assemblyVectors(t)
 	var vectors []assemblyVector
 	if err := json.Unmarshal(raw, &vectors); err != nil {
 		t.Fatal(err)
@@ -342,7 +341,7 @@ func TestSealedEvidenceOwnsItsData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw := gunzipFile(t, os.DirFS("testdata"), "assembly-vectors.json.gz")
+	raw := assemblyVectors(t)
 	var vectors []assemblyVector
 	if err = json.Unmarshal(raw, &vectors); err != nil {
 		t.Fatal(err)
@@ -371,5 +370,177 @@ func TestSealedEvidenceOwnsItsData(t *testing.T) {
 	second := CompareNecessity(checker, c, evidence, c.RequiredCapabilities)
 	if second.Identities[0].RecordDigest == "sha256:replaced" || slices.Contains(second.EvidenceRefs, "replaced") {
 		t.Error("sealed evidence shares data with its caller")
+	}
+}
+
+// faultyReplay fails the call at one index, either with an error or with an
+// output that is not a valid disposition, truth or projection.
+type faultyReplay struct {
+	*replay
+
+	fail   int
+	broken bool
+}
+
+func (r faultyReplay) inject(method string) (bool, error) {
+	if r.next != r.fail {
+		return false, nil
+	}
+	r.next++
+	if r.broken {
+		return true, nil
+	}
+	return true, fault.New(fault.Operational, "injected-"+method, nil)
+}
+
+func (r faultyReplay) DeriveTruth(role string, c NecessityCase, run validation.Value, records []validation.Value) (Truth, error) {
+	if injected, err := r.inject("derive_truth"); injected {
+		return Truth{}, err
+	}
+	return necessityReplay{r.replay}.DeriveTruth(role, c, run, records)
+}
+
+func (r faultyReplay) disposition(method string) (Disposition, error) {
+	if injected, err := r.inject(method); injected {
+		return "maybe", err
+	}
+	return r.replay.disposition(method)
+}
+
+func (r faultyReplay) VerifyIntervention(NecessityCase, InterventionRecord, []validation.Value) (Disposition, error) {
+	return r.disposition("verify_intervention")
+}
+
+func (r faultyReplay) VerifyMatching(NecessityCase, MatchingRecord, []validation.Value) (Disposition, error) {
+	return r.disposition("verify_matching")
+}
+
+func (r faultyReplay) VerifyCleanup(NecessityCase, CleanupRecord, []validation.Value) (Disposition, error) {
+	return r.disposition("verify_cleanup")
+}
+
+// A validator error or an invalid validator output at any call refuses the
+// assembly. The reference raises at the same points.
+func TestNecessityAssemblyRefusesFaultyValidator(t *testing.T) {
+	checker, err := testChecker()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := assemblyVectors(t)
+	var vectors []assemblyVector
+	if err = json.Unmarshal(raw, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	v := vectors[slices.IndexFunc(vectors, func(v assemblyVector) bool { return v.Kind == "necessity" && string(v.Evidence) != "null" })]
+	var recorded recordedNecessityCase
+	decodeVector(t, v.Case, &recorded)
+	var verification recordedNecessityRecords
+	decodeVector(t, v.Verification, &verification)
+	records := []validation.Value{}
+	for _, record := range v.Records {
+		records = append(records, structuralValue(t, "experiment-evidence-record-v1", record))
+	}
+	// Run evidence holds one-shot artifact readers, so each attempt gets
+	// fresh runs.
+	runs := func() NecessityRuns {
+		return NecessityRuns{Baseline: v.Runs["baseline"].run(t), Counterfactual: v.Runs["counterfactual"].run(t)}
+	}
+	if _, err := AssembleNecessity(checker, recorded.necessityCase(), runs(), records, verification.records(), faultyReplay{replay: &replay{calls: v.Calls, binding: v.Binding.binding()}, fail: -1}); err != nil {
+		t.Fatalf("the unfaulted assembly failed: %v", err)
+	}
+	for index := range v.Calls {
+		for _, broken := range []bool{false, true} {
+			validator := faultyReplay{replay: &replay{calls: v.Calls, binding: v.Binding.binding()}, fail: index, broken: broken}
+			if _, err := AssembleNecessity(checker, recorded.necessityCase(), runs(), records, verification.records(), validator); err == nil {
+				t.Errorf("call %d (broken output %v) did not refuse the assembly", index, broken)
+			}
+		}
+	}
+	duplicate := verification.records()
+	duplicate.Cleanup.ID = duplicate.Intervention.ID
+	if _, err := AssembleNecessity(checker, recorded.necessityCase(), runs(), records, duplicate, necessityReplay{&replay{calls: v.Calls, binding: v.Binding.binding()}}); err == nil {
+		t.Error("duplicate verification record IDs did not refuse the assembly")
+	}
+	if _, err := AssembleNecessity(checker, recorded.necessityCase(), runs(), append(records, records[0]), verification.records(), necessityReplay{&replay{calls: v.Calls, binding: v.Binding.binding()}}); err == nil {
+		t.Error("duplicate evidence records did not refuse the assembly")
+	}
+	foreign := necessityReplay{&replay{calls: v.Calls, binding: Binding{}}}
+	if _, err := AssembleNecessity(checker, recorded.necessityCase(), runs(), records, verification.records(), foreign); err == nil {
+		t.Error("a validator outside the case authority did not refuse the assembly")
+	}
+}
+
+func (r faultyReplay) ProjectOutcome(role string, c RepeatabilityCase, run validation.Value, records []validation.Value) (Projection, error) {
+	if injected, err := r.inject("project_outcome"); injected {
+		return Projection{}, err
+	}
+	return repeatabilityReplay{r.replay}.ProjectOutcome(role, c, run, records)
+}
+
+func (r faultyReplay) VerifyVariation(RepeatabilityCase, VariationRecord, []validation.Value) (Disposition, error) {
+	return r.disposition("verify_variation")
+}
+
+func (r faultyReplay) VerifyReset(RepeatabilityCase, ResetRecord, []validation.Value) (Disposition, error) {
+	return r.disposition("verify_reset")
+}
+
+type repeatabilityFaults struct{ faultyReplay }
+
+func (r repeatabilityFaults) VerifyCleanup(RepeatabilityCase, RepetitionCleanupRecord, []validation.Value) (Disposition, error) {
+	return r.disposition("verify_cleanup")
+}
+
+// A validator error or an invalid validator output at any call refuses the
+// repeatability assembly, as do mismatched repetition IDs.
+func TestRepeatabilityAssemblyRefusesFaultyValidator(t *testing.T) {
+	checker, err := testChecker()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := assemblyVectors(t)
+	var vectors []assemblyVector
+	if err = json.Unmarshal(raw, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	v := vectors[slices.IndexFunc(vectors, func(v assemblyVector) bool { return v.Kind == "repeatability" && string(v.Evidence) != "null" })]
+	var recorded recordedRepeatabilityCase
+	decodeVector(t, v.Case, &recorded)
+	var verification recordedRepeatabilityRecords
+	decodeVector(t, v.Verification, &verification)
+	records := []validation.Value{}
+	for _, record := range v.Records {
+		records = append(records, structuralValue(t, "experiment-evidence-record-v1", record))
+	}
+	// Run evidence holds one-shot artifact readers, so each attempt gets
+	// fresh runs.
+	pair := func() (RepetitionRun, RepetitionRun) {
+		return RepetitionRun{Run: v.Runs["baseline"].run(t), RepetitionID: v.Runs["baseline"].RepetitionID},
+			RepetitionRun{Run: v.Runs["repetition"].run(t), RepetitionID: v.Runs["repetition"].RepetitionID}
+	}
+	baseline, repetition := pair()
+	if _, err := AssembleRepeatability(checker, recorded.repeatabilityCase(), baseline, repetition, records, verification.records(), repeatabilityFaults{faultyReplay{replay: &replay{calls: v.Calls, binding: v.Binding.binding()}, fail: -1}}); err != nil {
+		t.Fatalf("the unfaulted assembly failed: %v", err)
+	}
+	for index := range v.Calls {
+		for _, broken := range []bool{false, true} {
+			validator := repeatabilityFaults{faultyReplay{replay: &replay{calls: v.Calls, binding: v.Binding.binding()}, fail: index, broken: broken}}
+			baseline, repetition = pair()
+			if _, err := AssembleRepeatability(checker, recorded.repeatabilityCase(), baseline, repetition, records, verification.records(), validator); err == nil {
+				t.Errorf("call %d (broken output %v) did not refuse the assembly", index, broken)
+			}
+		}
+	}
+	baseline, repetition = pair()
+	swapped := baseline
+	swapped.RepetitionID = repetition.RepetitionID
+	if _, err := AssembleRepeatability(checker, recorded.repeatabilityCase(), swapped, repetition, records, verification.records(), repeatabilityReplay{&replay{calls: v.Calls, binding: v.Binding.binding()}}); err == nil {
+		t.Error("a mismatched repetition ID did not refuse the assembly")
+	}
+	duplicate := verification.records()
+	duplicate.Reset.ID = duplicate.Variation.ID
+	baseline, repetition = pair()
+	if _, err := AssembleRepeatability(checker, recorded.repeatabilityCase(), baseline, repetition, records, duplicate, repeatabilityReplay{&replay{calls: v.Calls, binding: v.Binding.binding()}}); err == nil {
+		t.Error("duplicate verification record IDs did not refuse the assembly")
 	}
 }

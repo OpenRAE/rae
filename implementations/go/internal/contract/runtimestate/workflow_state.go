@@ -57,34 +57,35 @@ func parseWorkflowState(data []byte, dumped bool) (workflowState, error) {
 		return workflowState{}, errState
 	}
 	var document struct {
-		SchemaVersion       *string           `json:"state_schema_version"`
-		Status              any               `json:"workflow_status"`
-		RunID               any               `json:"run_id"`
-		StartedAt           any               `json:"started_at"`
-		UpdatedAt           any               `json:"updated_at"`
-		TerminalReason      any               `json:"terminal_reason"`
-		CompensationStatus  any               `json:"compensation_status"`
-		CompensationStarted any               `json:"compensation_started_at"`
-		CompensationUpdated any               `json:"compensation_updated_at"`
-		CompensationFailure []json.RawMessage `json:"compensation_failures"`
-		Steps               json.RawMessage   `json:"steps"`
+		SchemaVersion       any             `json:"state_schema_version"`
+		Status              any             `json:"workflow_status"`
+		RunID               any             `json:"run_id"`
+		StartedAt           any             `json:"started_at"`
+		UpdatedAt           any             `json:"updated_at"`
+		TerminalReason      any             `json:"terminal_reason"`
+		CompensationStatus  any             `json:"compensation_status"`
+		CompensationStarted any             `json:"compensation_started_at"`
+		CompensationUpdated any             `json:"compensation_updated_at"`
+		CompensationFailure any             `json:"compensation_failures"`
+		Steps               json.RawMessage `json:"steps"`
 	}
 	if decode(data, &document) != nil {
 		return workflowState{}, errState
 	}
 	state := workflowState{
-		SchemaVersion: workflowSchemaVersion, Status: pyrepr.Str(document.Status), RunID: pyrepr.Str(document.RunID),
+		SchemaVersion: pyrepr.Str(document.SchemaVersion), Status: pyrepr.Str(document.Status), RunID: pyrepr.Str(document.RunID),
 		CompensationStatus: pyrepr.Str(document.CompensationStatus), TerminalReason: optionalText(document.TerminalReason),
 		CompensationStarted: optionalText(document.CompensationStarted), CompensationUpdated: optionalText(document.CompensationUpdated),
 	}
-	if document.SchemaVersion != nil {
-		state.SchemaVersion = *document.SchemaVersion
+	failures := document.CompensationFailure
+	if !hasAll(raw, "compensation_failures") {
+		failures = []any{}
 	}
-	for _, failure := range document.CompensationFailure {
-		if strings.HasPrefix(strings.TrimSpace(string(failure)), "{") {
-			state.CompensationFailures++
-		}
+	count, iterable := mappingCount(failures)
+	if !iterable {
+		return workflowState{}, errState
 	}
+	state.CompensationFailures = count
 	if !slices.Contains(workflowStatuses(), state.Status) || !slices.Contains(workflowCompensationStatuses(), state.CompensationStatus) {
 		return workflowState{}, errState
 	}
@@ -100,6 +101,19 @@ func parseWorkflowState(data []byte, dumped bool) (workflowState, error) {
 		return workflowState{}, errState
 	}
 	return state, nil
+}
+
+// mappingCount counts the object items of an iterable value, as the
+// reference keeps only the mapping items of compensation failures.
+func mappingCount(value any) (int, bool) {
+	items, iterable := pyrepr.Items(value)
+	count := 0
+	for _, item := range items {
+		if _, mapping := item.(map[string]any); mapping {
+			count++
+		}
+	}
+	return count, iterable
 }
 
 func hasAll(raw object[json.RawMessage], keys ...string) bool {

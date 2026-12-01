@@ -1,6 +1,6 @@
 {
   "issue": 2079,
-  "source_revision": "f63667bc38467a892f30ac35fdf4dd45ab795b95",
+  "source_revision": "a3a0ab71c34668383c1be11bc0bed3f3ba90d9ab",
   "scope": "Issue #2079 portable conformance checks, including the 2026-11-30 scope change. Recorded reference vectors come from the testdata/reference_*.py scripts, which wrap the reference functions while these targeted test modules run. A mapping is review evidence, not an execution report.",
   "module_audit": [
     {
@@ -187,7 +187,10 @@
         "implementations/go/internal/conformance/processor_test.go:TestStageDiagnosticsKeepCodesWithoutPrivateValues",
         "implementations/go/internal/conformance/processor_test.go:TestCompilationSuccessIsIndependentOfPlanningRefusal",
         "implementations/go/internal/conformance/processor_test.go:TestCompilationNegativeCannotBorrowAPlanningRefusal",
-        "implementations/go/internal/conformance/processor_test.go:TestInvalidSelectionIsRefused"
+        "implementations/go/internal/conformance/processor_test.go:TestInvalidSelectionIsRefused",
+        "implementations/go/internal/conformance/processor_test.go:TestCanceledProcessorRunGivesNoReport",
+        "implementations/go/internal/parity/conformance_operations_test.go:TestConformanceProcessorArguments",
+        "implementations/go/internal/parity/conformance_operations_test.go:TestConformanceBackendArguments"
       ]
     },
     "report": {
@@ -229,7 +232,9 @@
         "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestAssembliesMatchRecordedVectors",
         "implementations/go/internal/conformance/evidence/case_vectors_test.go:TestCaseValidationMatchesRecordedVectors",
         "implementations/go/internal/conformance/evidence/behavioral_test.go:TestInvalidProbeCaseNeverExecutes",
-        "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestSealedEvidenceOwnsItsData"
+        "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestSealedEvidenceOwnsItsData",
+        "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestNecessityAssemblyRefusesFaultyValidator",
+        "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestRepeatabilityAssemblyRefusesFaultyValidator"
       ]
     },
     "realization": {

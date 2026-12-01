@@ -3,10 +3,13 @@ package runtimestate
 import (
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 )
+
+const behaviorStage = "runtime.snapshot.participant-behavior-history"
 
 type vector struct {
 	Contract    string          `json:"contract"`
@@ -26,9 +29,14 @@ func TestRecordedVectors(t *testing.T) {
 	for _, v := range vectors {
 		t.Run(v.Name, func(t *testing.T) {
 			got := checkVector(t, v)
-			want := v.Diagnostics
-			if want == nil {
-				want = [][2]string{}
+			want := [][2]string{}
+			for _, item := range v.Diagnostics {
+				// The processor owns the participant behavior stage; the
+				// conformance semantic test covers it. The shared-state rule
+				// owns behavior shared-state references.
+				if !strings.HasPrefix(item[1], behaviorStage) || strings.HasSuffix(item[1], ".shared_state_refs") {
+					want = append(want, item)
+				}
 			}
 			if diff := cmp.Diff(want, got); diff != "" {
 				t.Errorf("diagnostics mismatch (-want +got):\n%s", diff)
@@ -49,6 +57,10 @@ func checkVector(t *testing.T, v vector) [][2]string {
 		}
 	case "workflow-result-envelope-v1":
 		if CheckWorkflowResult(v.Payload) != nil {
+			got = append(got, [2]string{"conformance.semantic-invalid", v.Contract})
+		}
+	case "participant-episode-state-envelope-v1":
+		if CheckEpisodeState(v.Payload) != nil {
 			got = append(got, [2]string{"conformance.semantic-invalid", v.Contract})
 		}
 	default:
