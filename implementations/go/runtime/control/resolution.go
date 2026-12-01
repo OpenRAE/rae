@@ -59,7 +59,7 @@ func (p *runtimeOwner) ResolveIndeterminateOperation(ctx context.Context, identi
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	return p.publishResolution(ctx, candidate, records)
+	return p.publishResolution(ctx, candidate, parent, records)
 }
 
 func supervisionForbidden() error {
@@ -71,31 +71,45 @@ func (p *runtimeOwner) authorizeResolutionParent(identity Identity, request Reso
 	if scope.TargetScope != p.targetRef() || scope.RunScope != p.scope {
 		return supervisionForbidden()
 	}
-	supplied := identityScopes(identity)
-	for _, subject := range scope.AuthorizationScope {
-		if strings.HasPrefix(subject, "participant-control:") && !slices.Contains(supplied, subject) {
-			return supervisionForbidden()
-		}
+	if !resolutionCoversParticipantScope(identityScopes(identity), scope.AuthorizationScope) {
+		return supervisionForbidden()
 	}
 	state, _ := parent.Status().State.Value()
 	data := provider.OperationData(parent)
-	if state != stateIndeterminate || data.IdempotencyKey == request.IdempotencyKey || data.Invocation != nil && data.Invocation.Reserved {
+	if state != stateIndeterminate || data.IdempotencyKey == request.IdempotencyKey || resolutionParentBlocked(data) {
 		return provider.ErrConflict
-	}
-	for history := range data.DecisionHistoryHeads {
-		if strings.HasPrefix(history, "mixed_composition_history:") {
-			return provider.ErrConflict
-		}
 	}
 	return nil
 }
 
+func resolutionCoversParticipantScope(supplied, required []string) bool {
+	return !slices.ContainsFunc(required, func(subject string) bool {
+		return strings.HasPrefix(subject, "participant-control:") && !slices.Contains(supplied, subject)
+	})
+}
+
+func resolutionParentBlocked(data provider.OperationRecordData) bool {
+	if data.Invocation != nil && data.Invocation.Reserved {
+		return true
+	}
+	for history := range data.DecisionHistoryHeads {
+		if strings.HasPrefix(history, "mixed_composition_history:") {
+			return true
+		}
+	}
+	return false
+}
+
+func resolutionRequestCommitment(disposition ResolutionDisposition) (string, error) {
+	return commitmentOf(map[string]any{
+		keyDomain:  "raes.runtime.control-plane.indeterminate-resolution.request-commitment/v1",
+		keyRequest: map[string]any{keyDisposition: string(disposition)}, keyBaseSnapshot: nil,
+	})
+}
+
 //nolint:ireturn // Store records use the provider-owned sealed interface.
 func (p *runtimeOwner) resolutionClaim(identity Identity, request ResolutionRequest, parent provider.OperationRecord) (provider.OperationRecord, error) {
-	commitment, err := commitmentOf(map[string]any{
-		keyDomain:  "raes.runtime.control-plane.indeterminate-resolution.request-commitment/v1",
-		keyRequest: map[string]any{keyDisposition: string(request.Disposition)}, keyBaseSnapshot: nil,
-	})
+	commitment, err := resolutionRequestCommitment(request.Disposition)
 	if err != nil {
 		return nil, err
 	}
@@ -109,9 +123,9 @@ func (p *runtimeOwner) resolutionClaim(identity Identity, request ResolutionRequ
 	return p.newClaim(claim, stateRunning)
 }
 
-func (p *runtimeOwner) publishResolution(ctx context.Context, candidate provider.OperationRecord, records map[string]provider.OperationRecord) (binding.OperationReceiptV1, error) {
+func (p *runtimeOwner) publishResolution(ctx context.Context, candidate, parent provider.OperationRecord, records map[string]provider.OperationRecord) (binding.OperationReceiptV1, error) {
 	options := provider.ClaimOptions{}
-	if alreadyResolved(candidate, records) || p.inFlight {
+	if hasMatchingResolution(parent, candidate.AdmissionContext().RequestCommitment, records) || p.inFlight {
 		options.NewClaimBlocked = provider.BlockCurrentState
 	}
 	baseline, err := p.loadSnapshot(ctx)
@@ -145,18 +159,23 @@ func (p *runtimeOwner) publishResolution(ctx context.Context, candidate provider
 	return record.Receipt(), nil
 }
 
-func alreadyResolved(candidate provider.OperationRecord, records map[string]provider.OperationRecord) bool {
-	target := candidate.AdmissionContext()
-	for _, record := range records {
+func hasMatchingResolution(parent provider.OperationRecord, commitment string, records map[string]provider.OperationRecord) bool {
+	parentID, _ := parent.Receipt().OperationId.Value()
+	target := parent.AdmissionContext()
+	excludedKey := parent.ClaimIdentity().IdempotencyKey
+	for id := range records {
+		record := retainedOperationAt(records, id)
 		if record == nil {
 			continue
 		}
 		scope := record.AdmissionContext()
 		state, _ := record.Status().State.Value()
-		if scope.OperationKind == target.OperationKind && state == stateSucceeded && scope.ParentOperationID != nil &&
-			*scope.ParentOperationID == *target.ParentOperationID && scope.TargetScope == target.TargetScope &&
-			scope.RunScope == target.RunScope && scope.RequestCommitment == target.RequestCommitment &&
-			slices.Contains(scope.AuthorizationScope, operatorScope) {
+		key := record.ClaimIdentity().IdempotencyKey
+		if scope.OperationKind == indeterminateResolutionKind && state == stateSucceeded && scope.ParentOperationID != nil &&
+			*scope.ParentOperationID == parentID && scope.TargetScope == target.TargetScope &&
+			scope.RunScope == target.RunScope && scope.RequestCommitment == commitment &&
+			key != "" && key != excludedKey && slices.Contains(scope.AuthorizationScope, operatorScope) &&
+			resolutionCoversParticipantScope(scope.AuthorizationScope, target.AuthorizationScope) {
 			return true
 		}
 	}

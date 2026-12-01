@@ -82,6 +82,7 @@ func (directory *runDirectory) restoreMounts(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	stores := make(map[string]bool)
 	for _, row := range rows {
 		if row == nil {
 			return provider.ErrConflict
@@ -93,11 +94,8 @@ func (directory *runDirectory) restoreMounts(ctx context.Context) error {
 		if json.Unmarshal(row.JSON(), &mount) != nil || mount.RunScope == p.scope {
 			return provider.ErrConflict
 		}
-		switch mount.Status {
-		case mountOpened:
-			directory.opened[mount.RunScope] = mount.StoreDigest
-		case "retired":
-			directory.retired[mount.RunScope] = mount.StoreDigest
+		if !directory.restoreMount(mount, stores) {
+			return provider.ErrConflict
 		}
 	}
 	for scope, digest := range directory.retired {
@@ -106,6 +104,22 @@ func (directory *runDirectory) restoreMounts(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+func (directory *runDirectory) restoreMount(mount runMountRecord, stores map[string]bool) bool {
+	if mount.Status == mountOpened {
+		if directory.opened[mount.RunScope] != "" || stores[mount.StoreDigest] {
+			return false
+		}
+		directory.opened[mount.RunScope] = mount.StoreDigest
+		stores[mount.StoreDigest] = true
+		return true
+	}
+	if directory.retired[mount.RunScope] != "" {
+		return false
+	}
+	directory.retired[mount.RunScope] = mount.StoreDigest
+	return true
 }
 
 func (p *runtimeOwner) retainsRunEffects(ctx context.Context) (bool, error) {
@@ -140,27 +154,14 @@ func (p *runtimeOwner) retainsRunEffects(ctx context.Context) (bool, error) {
 
 func retainedResolution(parent provider.OperationRecord, records map[string]provider.OperationRecord) bool {
 	data := provider.OperationData(parent)
-	if data.Invocation != nil && data.Invocation.Reserved {
+	if resolutionParentBlocked(data) {
 		return false
 	}
-	if scope := parent.AdmissionContext(); scope.TargetScope == "" || scope.RunScope == "" {
+	commitment, err := resolutionRequestCommitment(AcceptCurrentSnapshot)
+	if err != nil {
 		return false
 	}
-	id, _ := parent.Receipt().OperationId.Value()
-	scope := parent.AdmissionContext()
-	for _, record := range records {
-		if record == nil {
-			continue
-		}
-		context := record.AdmissionContext()
-		if context.ParentOperationID != nil && *context.ParentOperationID == id &&
-			context.OperationKind == indeterminateResolutionKind && context.TargetScope == scope.TargetScope &&
-			context.RunScope == scope.RunScope && record.ClaimIdentity().IdempotencyKey != data.IdempotencyKey &&
-			alreadyResolved(record, records) {
-			return true
-		}
-	}
-	return false
+	return hasMatchingResolution(parent, commitment, records)
 }
 
 func (p *runtimeOwner) openScopedRun(ctx context.Context, identity Identity, options Options) (*runtimeOwner, error) {

@@ -14,6 +14,48 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
+func TestRuntimeRunMountRejectsContradictoryRetainedIdentities(t *testing.T) {
+	root, store := emptyOwner(t)
+	const scope, other = "run:restored", "run:other"
+	first := digest.SHA256([]byte("first scoped store"))
+	second := digest.SHA256([]byte("second scoped store"))
+	decision := func(scope, identity, status string) provider.RuntimeDecision {
+		t.Helper()
+		row, err := runtimeDecisionFrom(runMountRecord{runMountVersion, scope, identity, status})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return row
+	}
+	opened := decision(scope, first, mountOpened)
+	retired := decision(scope, first, "retired")
+	for _, row := range []struct {
+		name string
+		rows []provider.RuntimeDecision
+	}{
+		{"duplicate open", []provider.RuntimeDecision{opened, opened}},
+		{"different store for one run", []provider.RuntimeDecision{opened, decision(scope, second, mountOpened)}},
+		{"same store for two runs", []provider.RuntimeDecision{opened, decision(other, first, mountOpened)}},
+		{"duplicate retirement", []provider.RuntimeDecision{opened, retired, retired}},
+		{"retirement for another store", []provider.RuntimeDecision{opened, decision(scope, second, "retired")}},
+		{"retirement without a mount", []provider.RuntimeDecision{retired}},
+		{"mount shadows root run", []provider.RuntimeDecision{decision(root.scope, first, mountOpened)}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			store.decisions = row.rows
+			directory := newRunDirectory(root)
+			if err := directory.restoreMounts(t.Context()); !errors.Is(err, provider.ErrConflict) {
+				t.Fatalf("contradictory run mount was restored: %v", err)
+			}
+		})
+	}
+	store.decisions = []provider.RuntimeDecision{retired, opened}
+	directory := newRunDirectory(root)
+	if err := directory.restoreMounts(t.Context()); err != nil || directory.retired[scope] != first || !directory.permits(root) {
+		t.Fatalf("matching decisions did not restore retirement: %v", err)
+	}
+}
+
 func TestRuntimeRunMountRestoresAndReservesTarget(t *testing.T) {
 	root, rootStore := emptyOwner(t)
 	childStore := pendingStore(t, "running")
@@ -223,6 +265,7 @@ func TestRuntimeRunRetirementRequiresResolutionOfUncertainEffects(t *testing.T) 
 	if err := root.RetireRun(t.Context(), actor, childStore.run); !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("retirement accepted a run with an unresolved effect: %v", err)
 	}
+	checkRetirementRejectsUnboundResolution(t, root, child, childStore, actor, childStore.records[id])
 	if _, _, err := root.submitEffect(t.Context(), actor, effect); !errors.Is(err, provider.ErrAdmissionStopped) || len(rootStore.records) != 0 {
 		t.Fatalf("parent reserved the target before the child resolved its effect: %v", err)
 	}
@@ -232,6 +275,45 @@ func TestRuntimeRunRetirementRequiresResolutionOfUncertainEffects(t *testing.T) 
 	}
 	if err := root.RetireRun(t.Context(), actor, childStore.run); err != nil || !root.directory.permits(root) {
 		t.Fatalf("retirement did not release a resolved run: %v", err)
+	}
+}
+
+func checkRetirementRejectsUnboundResolution(t *testing.T, root, child *runtimeOwner, store *startupStore, actor Identity,
+	parent provider.OperationRecord) {
+	t.Helper()
+	parentID, _ := parent.Receipt().OperationId.Value()
+	commitment, err := resolutionRequestCommitment(AcceptCurrentSnapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		name, key, commitment, alias string
+	}{
+		{"different resolution request", "wrong-resolution", digest.SHA256([]byte("different disposition")), ""},
+		{"unkeyed resolution", "", commitment, ""},
+		{"resolution reuses the parent key", parent.ClaimIdentity().IdempotencyKey, commitment, ""},
+		{"resolution stored under another ID", "aliased-resolution", commitment, "wrong-receipt-index"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			claim, err := child.bindClaim(actor, indeterminateResolutionKind, row.key, requestCommitment{valueFree: row.commitment})
+			if err != nil {
+				t.Fatal(err)
+			}
+			claim.domain, claim.scope.ParentOperationID = provisioningDomain, new(parentID)
+			record, err := child.newClaim(claim, stateSucceeded)
+			if err != nil {
+				t.Fatal(err)
+			}
+			id, _ := record.Receipt().OperationId.Value()
+			if row.alias != "" {
+				id = row.alias
+			}
+			store.records[id] = record
+			defer delete(store.records, id)
+			if err := root.RetireRun(t.Context(), actor, store.run); !errors.Is(err, provider.ErrConflict) {
+				t.Fatalf("unbound resolution allowed retirement: %v", err)
+			}
+		})
 	}
 }
 
