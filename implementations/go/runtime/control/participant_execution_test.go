@@ -15,13 +15,16 @@ const executionFixtureScope = "participant.execution-policy.operator"
 type executionServiceFixture struct {
 	backend.ControlledAutonomousParticipantRuntime
 
-	before, after        binding.ParticipantExecutionServiceStateV1
-	foreign, badReadback bool
-	calls                int
+	before, after                binding.ParticipantExecutionServiceStateV1
+	foreign, badReadback, refuse bool
+	calls                        int
 }
 
 func (runtime *executionServiceFixture) ControlExecution(_ context.Context, _ binding.ParticipantExecutionControlV1, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 	runtime.calls++
+	if runtime.refuse && !runtime.foreign {
+		return runtimecontract.ApplyResult{Snapshot: snapshot}, nil
+	}
 	if err := writeFixtureExecutionService(&snapshot, runtime.after); err != nil {
 		return runtimecontract.ApplyResult{}, err
 	}
@@ -29,7 +32,7 @@ func (runtime *executionServiceFixture) ControlExecution(_ context.Context, _ bi
 		entries, _ := snapshot.Entries.Value()
 		entries["provision.node.foreign"] = json.RawMessage(`{"changed":true}`)
 	}
-	return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot, ChangedAddresses: []string{executionFixtureScope}}, nil
+	return runtimecontract.ApplyResult{Success: !runtime.refuse, Snapshot: snapshot, ChangedAddresses: []string{executionFixtureScope}}, nil
 }
 
 func (runtime *executionServiceFixture) ExecutionState(context.Context, string, binding.RuntimeSnapshotV1) (binding.ParticipantExecutionServiceStateV1, error) {
@@ -44,9 +47,9 @@ func writeFixtureExecutionService(snapshot *binding.RuntimeSnapshotV1, state bin
 }
 
 type executionDrainCase struct {
-	name, state          string
-	stale, foreign, lied bool
-	calls                int
+	name, state                  string
+	stale, foreign, lied, refuse bool
+	calls                        int
 }
 
 func TestRuntimeParticipantExecutionDrainsOnlyTheAdmittedGeneration(t *testing.T) {
@@ -55,6 +58,8 @@ func TestRuntimeParticipantExecutionDrainsOnlyTheAdmittedGeneration(t *testing.T
 		{name: "stale generation", state: "failed", stale: true},
 		{name: "unowned entry", state: "indeterminate", foreign: true, calls: 1},
 		{name: "different readback", state: "indeterminate", lied: true, calls: 1},
+		{name: "backend refusal", state: stateFailed, refuse: true, calls: 1},
+		{name: "backend refusal with snapshot change", state: stateIndeterminate, refuse: true, foreign: true, calls: 1},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			checkExecutionDrain(t, test)
@@ -62,11 +67,62 @@ func TestRuntimeParticipantExecutionDrainsOnlyTheAdmittedGeneration(t *testing.T
 	}
 }
 
+type serviceLifecycleCase struct {
+	action, lifecycle, readiness string
+	generation                   int64
+	released, accepting          bool
+	want                         string
+}
+
+func TestRuntimeParticipantExecutionAppliesOnlyVerifiedLifecycleChanges(t *testing.T) {
+	for _, row := range []serviceLifecycleCase{
+		{"pause", "paused", stateNotReady, 5, false, false, stateSucceeded},
+		{"reset", stateRunning, "ready", 6, false, true, stateSucceeded},
+		{"teardown", "terminated", stateNotReady, 5, true, false, stateSucceeded},
+		{"teardown", "terminated", stateNotReady, 5, false, false, stateIndeterminate},
+	} {
+		t.Run(row.action+"/"+row.want, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			component, control := installExecutionServiceFixture(t, owner, &store.snapshot.Snapshot)
+			setParticipantLifecycleResult(t, component, row)
+			if err := setField(&control.Action, row.action); err != nil {
+				t.Fatal(err)
+			}
+			control.TimeoutSeconds = binding.ParticipantExecutionControlV1{}.TimeoutSeconds
+			command, err := ParticipantCommand(ParticipantCommandInput{ExecutionControl: &control})
+			if err != nil {
+				t.Fatal(err)
+			}
+			receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command})
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkExecutionSettlement(t, store, component, receipt, row.want, 1)
+		})
+	}
+}
+
+func setParticipantLifecycleResult(t *testing.T, component *executionServiceFixture, expected serviceLifecycleCase) {
+	t.Helper()
+	document, err := transportObject(component.after)
+	if err != nil {
+		t.Fatal(err)
+	}
+	document["desired_lifecycle"], document["observed_lifecycle"] = expected.lifecycle, expected.lifecycle
+	document["generation"], document["observed_generation"] = expected.generation, expected.generation
+	document["readiness"], document["accepting_new_work"] = expected.readiness, expected.accepting
+	document["quiescent"], document["resources_released"] = !expected.accepting, expected.released
+	document["last_transition_ref"] = "transitions/fixture-" + expected.action
+	if err := encodeTo(document, &component.after); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func checkExecutionDrain(t *testing.T, test executionDrainCase) {
 	t.Helper()
 	owner, store := emptyOwner(t)
 	component, control := installExecutionServiceFixture(t, owner, &store.snapshot.Snapshot)
-	component.foreign, component.badReadback = test.foreign, test.lied
+	component.foreign, component.badReadback, component.refuse = test.foreign, test.lied, test.refuse
 	if test.stale {
 		if err := setField(&control.ExpectedGeneration, 4); err != nil {
 			t.Fatal(err)
@@ -82,14 +138,14 @@ func checkExecutionDrain(t *testing.T, test executionDrainCase) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkDrainSettlement(t, store, component, receipt, test.state, test.calls)
+	checkExecutionSettlement(t, store, component, receipt, test.state, test.calls)
 	retained, err := owner.Submit(t.Context(), actor, request)
 	if err != nil || !sameWire(retained, receipt) || component.calls != test.calls {
 		t.Fatalf("drain retry called the backend again or changed the receipt: %v", err)
 	}
 }
 
-func checkDrainSettlement(t *testing.T, store *startupStore, component *executionServiceFixture, receipt binding.OperationReceiptV1, expected string, calls int) {
+func checkExecutionSettlement(t *testing.T, store *startupStore, component *executionServiceFixture, receipt binding.OperationReceiptV1, expected string, calls int) {
 	t.Helper()
 	id, _ := receipt.OperationId.Value()
 	state, _ := store.records[id].Status().State.Value()
@@ -100,7 +156,7 @@ func checkDrainSettlement(t *testing.T, store *startupStore, component *executio
 	}
 	if string(state) != expected || component.calls != calls || store.snapshot.Revision != wantRevision ||
 		!sameCarrier(wantService, services[executionFixtureScope]) {
-		t.Fatalf("drain settled in %q after %d calls at revision %d", state, component.calls, store.snapshot.Revision)
+		t.Fatalf("execution control settled in %q after %d calls at revision %d", state, component.calls, store.snapshot.Revision)
 	}
 }
 
@@ -128,7 +184,7 @@ func installExecutionServiceFixture(t *testing.T, owner *runtimeOwner, snapshot 
 		t.Fatal(err)
 	}
 	document["supports_execution_control"] = true
-	document["supported_execution_control_actions"] = []string{"drain"}
+	document["supported_execution_control_actions"] = []string{"drain", "pause", "reset", "teardown"}
 	if err := setField(&capabilities.ParticipantRuntime, document); err != nil {
 		t.Fatal(err)
 	}
