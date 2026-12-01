@@ -1233,7 +1233,8 @@ jobs:
         run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m pytest -q -o addopts= implementations/python/tests/test_issue_1858_go_inventory.py::test_declared_cycle_fails_the_compiler_gate
       - name: Fuzz each product fuzz target for a bounded time
         working-directory: implementations/go
-        timeout-minutes: 6
+        # Allow time to discover targets and compile test binaries on a cold runner.
+        timeout-minutes: 10
         run: |
           set -o pipefail
           go test -list '^Fuzz' ./... |
