@@ -8,7 +8,7 @@ import (
 
 // The reference always checks the semantics of a materialized root, also
 // when the caller requests the parse phase only.
-func TestRegressionMaterializedRootIsSemanticallyChecked(t *testing.T) {
+func TestMaterializedRootIsSemanticallyChecked(t *testing.T) {
 	raw, err := os.ReadFile("testdata/materialized-semantic-invalid.json")
 	if err != nil {
 		t.Fatal(err)

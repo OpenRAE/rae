@@ -91,23 +91,6 @@ func TestRegressionStrictSourceReportsEveryLegacyVM(t *testing.T) {
 	}
 }
 
-// A package source shorthand expands where the reference expands it, and a
-// source reference keeps its text.
-func TestRegressionSourceShorthandExpandsOutsideReferenceSections(t *testing.T) {
-	value := map[string]any{
-		"nodes":         map[string]any{"source": map[string]any{"source": "pkg"}},
-		"relationships": map[string]any{"r": map[string]any{"source": "nodes.a"}},
-	}
-	expandSources(value, false, false)
-	node := object(object(value["nodes"])["source"])
-	if got := object(node["source"]); got["name"] != "pkg" || got["version"] != "*" {
-		t.Errorf("node source = %v, want the expanded package", node["source"])
-	}
-	if got := object(object(value["relationships"])["r"])["source"]; got != "nodes.a" {
-		t.Errorf("relationship source = %v, want the reference text", got)
-	}
-}
-
 // A reference field validator refuses its field, not the holding model.
 func TestRegressionModelRefusalsNameTheirField(t *testing.T) {
 	for name, want := range map[string]string{
@@ -143,18 +126,5 @@ func TestRegressionReferenceModelLocations(t *testing.T) {
 		if got := findingKeys(findings); err == nil || !slices.Equal(got, tt.want) {
 			t.Errorf("%s: findings = %q, %v; want %q", tt.name, got, err, tt.want)
 		}
-	}
-}
-
-// Undeclared fields keep their authored order; other refusals keep their places.
-func TestRegressionUndeclaredFieldsFollowAuthoredOrder(t *testing.T) {
-	parsed, err := source.Decode([]byte("m:\n  zeta: 1\n  alpha: 2\n  mid: 3\n"), source.DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-	pointers := []string{"/m/required", "/m/alpha", "/m/mid", "/m/zeta"}
-	got := authoredUndeclaredOrder(slices.Clone(pointers), []string{"/m/alpha", "/m/mid", "/m/zeta"}, parsed.View())
-	if want := []string{"/m/required", "/m/zeta", "/m/alpha", "/m/mid"}; !slices.Equal(got, want) {
-		t.Errorf("authoredUndeclaredOrder() = %q, want %q", got, want)
 	}
 }

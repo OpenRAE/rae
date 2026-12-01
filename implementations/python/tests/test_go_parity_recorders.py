@@ -21,7 +21,6 @@ RECORDERS = (
     "parity_experiment_projections",
     "parity_full_admission",
     "parity_governance_references",
-    "parity_language_vectors",
     "parity_model_references",
     "parity_realization_references",
     "parity_runtime_experiment",

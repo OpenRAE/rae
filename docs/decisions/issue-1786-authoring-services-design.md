@@ -117,6 +117,7 @@ A value is an occurrence of a qualified symbol only when it resolves to exactly 
 Relationship candidates use the endpoint, placement and scope rules and the semantic validator of the authoring owner.
 The rules and the candidate trial use the trial data.
 The trial data is the full document when it validates structurally, else the entries that validate alone.
+
 A candidate trial changes one relationship field.
 As in the reference, the trial checks only that relationship structurally.
 Then it puts the relationship into the baseline model and runs semantic validation.
@@ -240,7 +241,7 @@ stateDiagram-v2
 | Resource exhaustion from large or deep input | Size checks before parsing; existing source, ingress and work limits | Limit tests at the boundary and one byte above it |
 | Value leakage in errors and logs | Fixed refusal reasons; stage-only messages for compiler and planner refusals; no raw causes in results | Sentinel tests for edits, parameters and refusals |
 | Host access through imports or resources | Content-only requests compose no imports; fixed resource IDs over an embedded `fs.FS`; facade imports only through the captured context | Traversal, unknown-ID and invalid-context tests |
-| Memory exhaustion from an alias cycle in reference search | Structural source checks refuse alias cycles before any traversal | Alias-cycle regression test |
+| Memory exhaustion from an alias cycle in reference search | Structural source checks refuse alias cycles before any traversal | Alias-cycle test |
 | Template injection in scaffolds | Literal brace replacement; no template evaluation | Brace and format-verb tests |
 | Unexpected defects shown as valid results | Failure classes keep internal errors distinct from invalid input | Classification tests with foreign errors |
 | Stale embedded resources | Generated archive with a CI equality check | Generator check tests |
@@ -255,9 +256,11 @@ The corpus and the regression tests address this risk.
 The architecture model declares the new packages, their imports and their exported APIs before code.
 The parity layer gains a dependency on `app`.
 The CI authoring test group runs `internal/sdl/language` and `internal/app`.
+
 The parity tests run their corpus cases and language vectors in parallel.
 The CI product job runs the language vector recorder check.
 The fuzz steps build only the packages that declare a fuzz target, with the same targets and fuzz time.
+
 ADR-116, ADR-121, ADR-122, ADR-123 and ADR-124 apply without change.
 No new ADR is needed: the decisions follow the existing layer and ownership rules.
 No policy gate changes.
