@@ -1483,14 +1483,31 @@ _QUALIFICATION_POLICY_PATHS = {
 }
 
 
+def _surplus_filters(patterns: list[str], required: set[str]) -> list[str]:
+    """Return the inclusion filters that match no job input; the coverage check handles exclusions."""
+
+    return [
+        pattern
+        for pattern in patterns
+        if not pattern.startswith("!")
+        and pattern not in _QUALIFICATION_POLICY_PATHS
+        and not any(paths_match(path, [pattern]) for path in required)
+    ]
+
+
 def test_each_bootstrap_qualification_filter_names_a_job_input() -> None:
     pull_request, _commands = _qualification_job()
     required, _inputs = _qualification_required_paths()
 
-    surplus = [
-        pattern
-        for pattern in pull_request["paths"]
-        if pattern not in _QUALIFICATION_POLICY_PATHS and not any(paths_match(path, [pattern]) for path in required)
-    ]
+    assert _surplus_filters(list(pull_request["paths"]), required) == []
 
-    assert surplus == []
+
+def test_an_exclusion_that_keeps_every_job_input_passes_both_trigger_checks() -> None:
+    pull_request, _commands = _qualification_job()
+    required, _inputs = _qualification_required_paths()
+    patterns = [*pull_request["paths"], "!implementations/tooling/README.md"]
+
+    assert "implementations/tooling/README.md" not in required
+    assert _surplus_filters(patterns, required) == []
+    assert [path for path in required if not paths_match(path, patterns)] == []
+    assert not paths_match("implementations/tooling/README.md", patterns)
