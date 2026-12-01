@@ -1285,7 +1285,11 @@ def _qualification_required_paths() -> tuple[set[str], _JobInputs]:
     # The compatibility lane builds the distribution, so the build hooks run from source.
     project = REPO_ROOT / "implementations/python"
     hatch = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["hatch"]
-    required += [project / "pyproject.toml", *(project / path for path in _hatch_build_hooks(hatch))]
+    hooks = [project / path for path in _hatch_build_hooks(hatch)]
+    required += [project / "pyproject.toml", *hooks]
+    # A build hook runs from source, so its checkout-local imports run too.
+    hook_roots = {**_IMPORT_ROOTS, **{hook.stem: project for hook in hooks}}
+    required += _import_closure(tuple(sorted({hook.stem for hook in hooks})), hook_roots).values()
     # Hatchling selects source distribution files with the ignore files of the project and its ancestors.
     required += [folder / ".gitignore" for folder in (project, *project.parents) if folder.is_relative_to(REPO_ROOT)]
     required = [path for path in required if path.name != ".gitignore" or path.is_file()]
@@ -1511,3 +1515,11 @@ def test_an_exclusion_that_keeps_every_job_input_passes_both_trigger_checks() ->
     assert _surplus_filters(patterns, required) == []
     assert [path for path in required if not paths_match(path, patterns)] == []
     assert not paths_match("implementations/tooling/README.md", patterns)
+
+
+def test_a_recursive_exclusion_matches_a_file_at_zero_depth() -> None:
+    patterns = ["tools/direct_launch.py", "!tools/**/direct_launch.py"]
+
+    assert paths_match("tools/direct_launch.py", ["tools/**/direct_launch.py"])
+    assert paths_match("tools/a/b/direct_launch.py", ["tools/**/direct_launch.py"])
+    assert not paths_match("tools/direct_launch.py", patterns)

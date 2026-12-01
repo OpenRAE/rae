@@ -16,8 +16,9 @@ def path_filter(pattern: str) -> re.Pattern[str]:
 
     if any(character in pattern for character in "?+[]{}"):
         raise ValueError(f"unsupported path filter syntax: {pattern}")
-    parts = re.split(r"(\*\*|\*)", pattern)
-    translated = {"**": ".*", "*": "[^/]*"}
+    # "**/" also matches zero directories, so "tools/**/x.py" matches "tools/x.py".
+    parts = re.split(r"(\*\*/|\*\*|\*)", pattern)
+    translated = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*"}
     return re.compile("".join(translated.get(part, re.escape(part)) for part in parts))
 
 
