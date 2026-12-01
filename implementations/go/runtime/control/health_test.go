@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 func TestRuntimeHealthProjectsOnlyStatusAndReasons(t *testing.T) {
@@ -88,6 +90,55 @@ func TestRuntimeReadinessFailsClosedWhenTheLedgerExceedsItsBudget(t *testing.T) 
 	}
 	if blocked.reads.Load() != 1 {
 		t.Fatal("readiness did not check the ledger exactly once")
+	}
+}
+
+type blockedHealthLease struct {
+	provider.OwnerLease
+
+	entered, release, completed chan struct{}
+}
+
+func (l blockedHealthLease) AssertOwner() error {
+	close(l.entered)
+	<-l.release
+	defer close(l.completed)
+	return l.OwnerLease.AssertOwner()
+}
+
+func TestRuntimeReadinessCannotReadLedgerWithoutConfirmedLease(t *testing.T) {
+	owner, store := emptyOwner(t)
+	lease := blockedHealthLease{OwnerLease: owner.lease, entered: make(chan struct{}), release: make(chan struct{}), completed: make(chan struct{})}
+	owner.lease = lease
+	releaseStore := make(chan struct{})
+	defer close(releaseStore)
+	blocked := &blockedShutdownLedger{AtomicStore: store, release: releaseStore}
+	owner.store = blocked
+	owner.supervision.Commit = 250 * time.Millisecond
+	done := make(chan Health, 1)
+	go func() { done <- Readiness(t.Context(), owner) }()
+	defer func() {
+		close(lease.release)
+		select {
+		case <-lease.entered:
+			<-lease.completed
+		default:
+		}
+		owner.lease = lease.OwnerLease
+	}()
+	select {
+	case <-lease.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("readiness did not check the lease")
+	}
+	select {
+	case status := <-done:
+		assertRuntimeHealth(t, status, `{"status":"unready","reasons":["lease-unavailable"]}`)
+	case <-time.After(5 * time.Second):
+		t.Fatal("readiness waited for the blocked lease past its deadline")
+	}
+	if blocked.reads.Load() != 0 {
+		t.Fatal("readiness read the ledger before it confirmed the lease")
 	}
 }
 

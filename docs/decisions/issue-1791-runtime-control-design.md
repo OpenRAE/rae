@@ -137,6 +137,9 @@ An indeterminate operation without a verified resolution prevents a ready result
 An unreadable ledger also prevents a ready result.
 `control.Liveness` reports that the probe can respond.
 
+Lease confirmation and ledger reads share the same probe deadline.
+If the runtime cannot confirm the lease, the probe reports that reason before it reads the ledger.
+
 ## Invocation supervision
 
 An authorized operator can supervise operations in the same target and run.

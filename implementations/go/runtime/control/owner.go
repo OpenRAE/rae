@@ -379,6 +379,11 @@ func (p *runtimeOwner) ready() error {
 	if p.target.owner.Load() != root || root.closed.Load() || root.poisoned.Load() || root.draining.Load() {
 		return fault.New(fault.Conflict, "runtime-target-owner-lost", nil)
 	}
+	return p.assertRuntimeLease()
+}
+
+func (p *runtimeOwner) assertRuntimeLease() error {
+	root := p.directory.root
 	if componentPresent(p.lease) && (p.lease.Closed() || p.lease.AssertOwner() != nil) {
 		return fault.New(fault.Conflict, ownerLeaseLost, nil)
 	}

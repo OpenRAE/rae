@@ -2,13 +2,14 @@ package control
 
 import (
 	"context"
-	"errors"
 
-	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 )
 
-const recoveryRequired = "recovery-required"
+const (
+	recoveryRequired = "recovery-required"
+	leaseUnavailable = "lease-unavailable"
+)
 
 // Health contains the status and fixed reason codes for a runtime probe.
 type Health struct {
@@ -34,12 +35,17 @@ func Readiness(ctx context.Context, plane ControlPlane) Health {
 	if reasons := owner.lifecycleHealthReasons(); len(reasons) != 0 {
 		return healthForReasons(reasons...)
 	}
+	ctx, cancel := context.WithTimeout(ctx, owner.supervision.Commit)
+	defer cancel()
+	if owner.hasRuntimeLease() {
+		if _, leaseErr := boundedCall(ctx, owner, execution.Store, owner.supervision.Commit, func(context.Context) (struct{}, error) {
+			return struct{}{}, owner.assertRuntimeLease()
+		}); leaseErr != nil {
+			return healthForReasons(leaseUnavailable)
+		}
+	}
 	probe, err := boundedCall(ctx, owner, execution.Store, owner.supervision.Commit, owner.readHealthLedger)
 	if err != nil {
-		var classified *fault.Error
-		if errors.As(err, &classified) && classified.Code() == ownerLeaseLost {
-			return healthForReasons("lease-unavailable")
-		}
 		return healthForReasons(recoveryRequired)
 	}
 	var reasons []string
@@ -59,6 +65,10 @@ func healthForReasons(reasons ...string) Health {
 	return Health{Status: "unready", Reasons: reasons}
 }
 
+func (p *runtimeOwner) hasRuntimeLease() bool {
+	return componentPresent(p.lease) || componentPresent(p.directory.root.lease)
+}
+
 func (p *runtimeOwner) lifecycleHealthReasons() []string {
 	root := p.directory.root
 	closed := p.closed.Load() || root.closed.Load() || p.retired.Load()
@@ -71,8 +81,8 @@ func (p *runtimeOwner) lifecycleHealthReasons() []string {
 	}
 	if closed {
 		reasons = append(reasons, "closed")
-		if componentPresent(p.lease) || componentPresent(root.lease) {
-			reasons = append(reasons, "lease-unavailable")
+		if p.hasRuntimeLease() {
+			reasons = append(reasons, leaseUnavailable)
 		}
 	} else if p.draining.Load() || root.draining.Load() {
 		reasons = append(reasons, "draining")
@@ -85,9 +95,6 @@ type healthLedger struct {
 }
 
 func (p *runtimeOwner) readHealthLedger(ctx context.Context) (healthLedger, error) {
-	if err := p.ready(); err != nil {
-		return healthLedger{}, err
-	}
 	records, err := p.store.LoadRecords(ctx)
 	if err != nil {
 		return healthLedger{}, err
