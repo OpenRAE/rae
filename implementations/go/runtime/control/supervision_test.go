@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -17,11 +18,16 @@ import (
 type supervisedBackend struct {
 	backend.OperationProvider
 
-	cancel func(binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error)
+	cancel    func(binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error)
+	reconcile func(binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error)
 }
 
 func (b supervisedBackend) CancelOperation(_ context.Context, control binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error) {
 	return b.cancel(control)
+}
+
+func (b supervisedBackend) ReconcileOperation(_ context.Context, control binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error) {
+	return b.reconcile(control)
 }
 
 func bindTestInvocation(t *testing.T, store *startupStore) {
@@ -130,6 +136,56 @@ func supervisedCancellationResponse(store *startupStore, control binding.Backend
 		"message": map[string]any{"kind": "control", "control_id": id, "control_digest": controlDigest, "disposition": "accepted"},
 	}, &response)
 	return response, err
+}
+
+func TestRuntimeReconciliationRetainsEvidenceWithoutReleasingTheEffect(t *testing.T) {
+	owner, store := emptyOwner(t)
+	bindTestInvocation(t, store)
+	record := store.records[interruptedID]
+	unknown := effectRefusal(stateIndeterminate, "test-unknown-effect", "The fixture lost its operation result.")
+	if _, err := owner.commit(t.Context(), store.snapshot, record, unknown); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	owner.target.components.Operations = supervisedBackend{reconcile: func(control binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error) {
+		calls++
+		return supervisedReconciliationResponse(store, control)
+	}}
+	actor := startupIdentity("supervisor")
+	request := SupervisionRequest{OperationID: interruptedID, ControlID: "recover-known-effect", Action: Reconcile}
+	for range 2 {
+		if _, err := owner.SuperviseOperation(t.Context(), actor, request); err != nil {
+			t.Fatal(err)
+		}
+	}
+	response, err := owner.ControlResponse(t.Context(), actor, interruptedID, request.ControlID)
+	current := provider.OperationData(store.records[interruptedID])
+	state, _ := current.Status.State.Value()
+	if err != nil || response == nil || calls != 1 || state != stateIndeterminate || !current.Invocation.Reserved || store.snapshot.Revision != 12 {
+		t.Fatalf("reconciliation yielded %d deliveries at revision %d with state %q: %v", calls, store.snapshot.Revision, state, err)
+	}
+	message, valid := supervisionResponseMessage(*response)
+	if !valid || message.Kind != reconciliationAction || message.ControlID != request.ControlID {
+		t.Fatal("readback did not return the retained reconciliation evidence")
+	}
+}
+
+func supervisedReconciliationResponse(store *startupStore, control binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error) {
+	current := provider.OperationData(store.records[interruptedID]).Invocation
+	id, _ := control.ControlId.Value()
+	if !slices.Contains(current.Delivered, id) {
+		return binding.BackendOperationResponseV1{}, errors.New("reconciliation started before consuming the control")
+	}
+	controlDigest, err := commitmentOf(control)
+	if err != nil {
+		return binding.BackendOperationResponseV1{}, err
+	}
+	return makeProviderResponse(current.Request, len(current.Responses)+1, map[string]any{
+		"kind": "reconciliation", "control_id": id, "control_digest": controlDigest,
+		"effects": map[string]any{"effect": "absent", "cessation_established": true, "residual_scope": []string{},
+			"evidence_refs": []map[string]string{{"contract_id": "runtime-snapshot-v1",
+				"artifact_id": "effect-absence", "digest": digest.SHA256([]byte("observed absence"))}}},
+	})
 }
 
 func TestRuntimeSupervisionRejectsExpiredAndForeignCarriers(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"math"
 	"slices"
 	"time"
 
@@ -310,7 +311,7 @@ func (p *runtimeOwner) effectClaimOptions(ctx context.Context, request *effectRe
 	switch {
 	case request.base != nil && !sameWire(*request.base, baseline.Snapshot), request.revision != nil && *request.revision != baseline.Revision:
 		return provider.ClaimOptions{NewClaimBlocked: provider.BlockStaleBaseSnapshot}, nil
-	case p.inFlight && request.parentOperationID == nil || stopped || !p.directory.permits(p):
+	case p.inFlight && request.parentOperationID == nil || stopped || !p.directory.permits(p) || baseline.Revision == math.MaxInt64:
 		return provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, nil
 	case request.checkAdmission != nil:
 		if err := request.checkAdmission(ctx, baseline.Snapshot); err != nil {

@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"testing"
 
@@ -36,6 +37,37 @@ func emptyOwner(t *testing.T) (*runtimeOwner, *startupStore) {
 		}
 	})
 	return owner, store
+}
+
+func TestRuntimeSnapshotRevisionLimitBlocksNewEffectsAndAllowsReplay(t *testing.T) {
+	owner, store, plan := plannerRuntime(t)
+	store.snapshot.Revision = math.MaxInt64 - 1
+	component := &preparationBackend{Provisioner: owner.target.components.Provisioner}
+	owner.target.components.Provisioner = component
+	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	command, err := PlanCommand(registered, Provisioning, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor := startupIdentity("operator")
+	request := Request{Command: command, IdempotencyKey: "last-writable-revision"}
+	receipt, err := owner.Submit(t.Context(), actor, request)
+	if err != nil || component.applies != 1 || store.snapshot.Revision != math.MaxInt64 {
+		t.Fatalf("last writable operation yielded %d dispatches at revision %d: %v", component.applies, store.snapshot.Revision, err)
+	}
+	replayed, err := owner.Submit(t.Context(), actor, request)
+	if err != nil || !sameCarrier(receipt, replayed) {
+		t.Fatalf("revision limit hid the committed receipt: %v", err)
+	}
+	request.IdempotencyKey = "after-revision-limit"
+	_, err = owner.Submit(t.Context(), actor, request)
+	if category, _ := fault.CategoryOf(err); category != fault.Conflict || component.applies != 1 ||
+		store.snapshot.Revision != math.MaxInt64 || len(store.records) != 1 {
+		t.Fatalf("revision limit yielded %d dispatches at revision %d: %v", component.applies, store.snapshot.Revision, err)
+	}
 }
 
 //nolint:ireturn // The fixture supplies the planner-owned sealed plan.
