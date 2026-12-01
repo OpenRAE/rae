@@ -89,6 +89,7 @@ func TestRuntimeCancellationBindsAttemptToItsAdmittedInvocation(t *testing.T) {
 		link.TargetOperation == nil || *link.TargetOperation != id || link.BindingDigest == nil || link.Prevention != nil {
 		t.Fatalf("cancel request did not bind the retained attempt: %+v, %v", link, err)
 	}
+	checkCancellationAttemptIsolation(t, owner, baseline, parent, history, link)
 	if _, err := owner.cancellationParent(t.Context(), actor, link); err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +105,26 @@ func TestRuntimeCancellationBindsAttemptToItsAdmittedInvocation(t *testing.T) {
 	checkInterruptedCancellationClaim(t, baseline, parent, published)
 	assertCancellationFencesGrant(t, owner, baseline, parent)
 	testCancelUnconsumedInvocation(t, owner, actor, controlID, link)
+}
+
+func checkCancellationAttemptIsolation(t *testing.T, owner *runtimeOwner, baseline provider.SnapshotState, parent provider.OperationRecord,
+	history []map[string]any, link cancellationLink) {
+	t.Helper()
+	unbound := link
+	unbound.TargetOperation, unbound.BindingDigest = nil, nil
+	if err := owner.bindCancellationOperation(parent, "aliased-operation", &unbound); !errors.Is(err, provider.ErrConflict) ||
+		unbound.TargetOperation != nil {
+		t.Fatalf("ledger alias acquired cancellation authority: %v", err)
+	}
+	id, _ := parent.Receipt().OperationId.Value()
+	history[0][keyParticipantAddress] = "participant.foreign"
+	if err := setField(&baseline.Snapshot.ParticipantBehaviorHistory, map[string][]map[string]any{link.Participant: history}); err != nil {
+		t.Fatal(err)
+	}
+	if err := owner.bindCancellationTarget(baseline, map[string]provider.OperationRecord{id: parent}, &unbound); !errors.Is(err, provider.ErrConflict) ||
+		unbound.TargetOperation != nil {
+		t.Fatalf("foreign history acquired cancellation authority: %v", err)
+	}
 }
 
 func checkCancellationClaimBinding(t *testing.T, baseline provider.SnapshotState, parent, published provider.OperationRecord) {

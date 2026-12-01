@@ -66,7 +66,10 @@ func (p *runtimeOwner) sealCancellation(ctx context.Context, baseline provider.S
 }
 
 func (p *runtimeOwner) bindCancellationTarget(baseline provider.SnapshotState, records map[string]provider.OperationRecord, link *cancellationLink) error {
-	refs, attempt := cancellationAttempts(baseline.Snapshot, link)
+	refs, attempt, err := cancellationAttempts(baseline.Snapshot, link)
+	if err != nil {
+		return err
+	}
 	if (link.TargetKind == proposalKind || link.TargetKind == decisionKind) && !attempt && !hasPendingParticipantWork(records, link.Participant) {
 		link.Prevention = new(baseline.Revision)
 	}
@@ -79,12 +82,16 @@ func (p *runtimeOwner) bindCancellationTarget(baseline provider.SnapshotState, r
 	return nil
 }
 
-func cancellationAttempts(snapshot binding.RuntimeSnapshotV1, link *cancellationLink) (map[string]bool, bool) {
+func cancellationAttempts(snapshot binding.RuntimeSnapshotV1, link *cancellationLink) (map[string]bool, bool, error) {
 	streams, _ := snapshot.ParticipantBehaviorHistory.Value()
 	history := streams[link.Participant]
 	refs := make(map[string]bool)
 	attempt := false
 	for _, event := range history {
+		participant, _ := event.ParticipantAddress.Value()
+		if participant != link.Participant {
+			return nil, false, provider.ErrConflict
+		}
 		episode, _ := event.EpisodeId.Value()
 		kind, _ := event.EventType.Value()
 		if episode != link.Episode || string(kind) != "action_attempted" {
@@ -101,12 +108,16 @@ func cancellationAttempts(snapshot binding.RuntimeSnapshotV1, link *cancellation
 			refs[operation] = true
 		}
 	}
-	return refs, attempt
+	return refs, attempt, nil
 }
 
 func (p *runtimeOwner) bindCancellationOperation(parent provider.OperationRecord, id string, link *cancellationLink) error {
 	if parent == nil {
 		return nil
+	}
+	actual, _ := parent.Receipt().OperationId.Value()
+	if actual != id {
+		return provider.ErrConflict
 	}
 	invocation := provider.OperationData(parent).Invocation
 	if invocation == nil {

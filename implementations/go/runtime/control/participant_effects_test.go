@@ -42,11 +42,31 @@ func TestRuntimeParticipantEffectReadbackRequiresOriginAndLiveVerification(t *te
 		t.Fatalf("orphaned retained evaluation reached its resolver: %v, %v", out, err)
 	}
 	putEvaluationOrigin(t, owner, store, actor, retained)
+	checkEvaluationOriginRejectsAlias(t, owner, store, actor, resolver)
 	if out, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant); !errors.Is(err, provider.ErrConflict) || len(out) != 0 || resolver.calls != 1 {
 		t.Fatalf("unverified retained evaluation exposed effects: %v, %v", out, err)
 	}
 	if out, err := owner.DispatchParticipantControlEffects(t.Context(), startupIdentity("other"), participant); err == nil || len(out) != 0 || resolver.calls != 1 {
 		t.Fatalf("foreign actor reached protected effect verification: %v, %v", out, err)
+	}
+}
+
+func checkEvaluationOriginRejectsAlias(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity,
+	resolver *retainedEffectAuthority) {
+	t.Helper()
+	const alias = "aliased-evaluation-receipt"
+	for id, record := range store.records {
+		delete(store.records, id)
+		store.records[alias] = record
+		defer func() {
+			delete(store.records, alias)
+			store.records[id] = record
+		}()
+		break
+	}
+	if out, err := owner.DispatchParticipantControlEffects(t.Context(), actor, actor.participant); !errors.Is(err, provider.ErrConflict) ||
+		len(out) != 0 || resolver.calls != 0 {
+		t.Fatalf("ledger alias supplied retained evaluation authority: %v, %v", out, err)
 	}
 }
 

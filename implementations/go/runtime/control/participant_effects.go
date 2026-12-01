@@ -110,7 +110,8 @@ func hasParticipantAudience(identity Identity, participant string) bool {
 func evaluationOrigins(records map[string]provider.OperationRecord, participant string) map[string]provider.OperationRecord {
 	key := controlEvaluationHistory + ":" + participant
 	origins := make(map[string]provider.OperationRecord)
-	for _, record := range records {
+	for id := range records {
+		record := retainedOperationAt(records, id)
 		if record == nil {
 			continue
 		}
@@ -143,7 +144,7 @@ func (p *runtimeOwner) admitRetainedControlEvaluation(ctx context.Context, parti
 	case "participant-control-evaluation/v2":
 		contract, resolver = "participant-control-evaluation-v2", p.participantControl.input.ResolverV2
 		if evaluation.Commit.Status == "committed" {
-			origin = records[evaluation.Commit.Receipt.Reference]
+			origin = retainedOperationAt(records, evaluation.Commit.Receipt.Reference)
 		}
 	default:
 		return evaluation, invalidCommand()
