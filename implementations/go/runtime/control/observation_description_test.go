@@ -210,7 +210,7 @@ func TestRuntimeObservationCapabilitySelectionDetachesAndRanksSelectors(t *testi
 }
 
 func TestRuntimeObservationAdmitsPlanDemandsBeforeCapture(t *testing.T) {
-	owner, _, _ := plannerRuntime(t)
+	owner, _, planned := plannerRuntime(t)
 	capabilities, manifest := testObservationPolicy()
 	owner.target.observation = &descriptionObserver{capabilities: capabilities}
 	declared, _ := owner.target.manifest.Capabilities.Value()
@@ -228,6 +228,17 @@ func TestRuntimeObservationAdmitsPlanDemandsBeforeCapture(t *testing.T) {
 	if err != nil || len(steps) != 1 || steps[0].request.Plan.ContractID() != "orchestration-plan-v1" ||
 		steps[0].request.Demand == nil || steps[0].request.CapabilityID != capabilities[0].ID {
 		t.Fatalf("plan did not bind its admitted observation demand to the selected capability: %v", err)
+	}
+	if selected, readErr := owner.planObservations(t.Context(), Orchestration, plan); readErr != nil || len(selected) != 1 {
+		t.Fatalf("read-only phase lost its required observation: %v", readErr)
+	}
+	provision := planned.Provisioning()
+	if updateErr := setField(&provision.ObservationDemands, []any{demand}); updateErr != nil {
+		t.Fatal(updateErr)
+	}
+	if selected, mutationErr := owner.planObservations(t.Context(), Provisioning, provision); mutationErr == nil || len(selected) != 0 ||
+		mutationErr.Error() != "invalid-input: observation-required-atomicity-unavailable" {
+		t.Fatalf("required observation was admitted with an unsupported mutation: %v", mutationErr)
 	}
 	demand["required"] = false
 	raw, _ := demand["selectors"].([]any)

@@ -286,6 +286,58 @@ func TestRuntimeStartupClassifiesInterruptedWork(t *testing.T) {
 	}
 }
 
+func TestRuntimeStartupLeavesUnattributedAcceptanceIndeterminate(t *testing.T) {
+	store := pendingStore(t, stateAccepted)
+	data := provider.OperationData(store.records[interruptedID])
+	bound, _ := data.Receipt.Context.Value()
+	if err := setField(&bound.AuthorizationScope, []string{"legacy:unattributed"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&data.Receipt.Context, bound); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&data.Status.Context, bound); err != nil {
+		t.Fatal(err)
+	}
+	record, err := provider.NewOperationRecord(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.records[interruptedID] = record
+	owner, err := newRuntimeOwner(t.Context(), &runtimeTarget{name: "stub"}, Options{
+		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	state, _ := store.records[interruptedID].Status().State.Value()
+	if state != stateIndeterminate || store.snapshot.Revision != 12 || len(store.events) != 1 {
+		t.Fatalf("unattributed interrupted operation settled as %q at revision %d", state, store.snapshot.Revision)
+	}
+	if _, readErr := owner.Operation(t.Context(), startupIdentity("operator"), interruptedID); readErr == nil {
+		t.Fatal("an operator read a receipt whose original authority was unavailable")
+	}
+}
+
+func TestRuntimeStartupRefusesARecordStoredUnderAnotherID(t *testing.T) {
+	store := pendingStore(t, stateRunning)
+	original := store.records[interruptedID]
+	delete(store.records, interruptedID)
+	store.records["unrelated-operation"] = original
+	owner, err := newRuntimeOwner(t.Context(), startupRecoveryTarget("effect-applied"), Options{
+		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+	})
+	category, _ := fault.CategoryOf(err)
+	if owner != nil || category != fault.EvidenceIntegrity || len(store.events) != 0 || store.snapshot.Revision != 12 {
+		t.Fatalf("foreign record key reached startup recovery: %v", err)
+	}
+}
+
 type delayedCommitStore struct {
 	*startupStore
 
