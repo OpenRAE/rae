@@ -24,7 +24,7 @@ func (m *semanticModel) checkTenancy(c *semanticCollector) {
 	t := semanticTenancy{model: m, collector: c, nodeCell: map[string]string{}, cellTenant: map[string]string{}, tenantNodes: map[string]map[string]bool{}, carriers: map[string]string{}, carrierNames: map[string]string{}, permissions: map[[2]string]bool{}, stateOwners: map[string][2]string{}}
 	t.cells()
 	for _, row := range m.relationships {
-		checkRelationshipDetails(c, row.name, row.kind, []semanticRelationshipDetail{{placedOnCarrierType, "carrier_placement", row.placement}, {usesSharedServiceType, sharedServiceField, row.shared != nil}})
+		checkRelationshipDetails(c, row.name, row.kind, []semanticRelationshipDetail{{placedOnCarrierType, termCarrierPlacement, row.placement}, {usesSharedServiceType, sharedServiceField, row.shared != nil}})
 	}
 	for _, row := range m.relationships {
 		t.placement(row)

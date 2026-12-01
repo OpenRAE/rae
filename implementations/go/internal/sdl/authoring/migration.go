@@ -260,7 +260,7 @@ func progressiveMigrationReport(data []byte, author *semanticMigrationContext, o
 	if err != nil {
 		return nil, err
 	}
-	derivation, err := jsonIdentity(map[string]any{"operation": progressiveMigrationProfile, "source": sourceDigest, policyField: policyDigest, "linked_context": linkedDigest})
+	derivation, err := jsonIdentity(map[string]any{"operation": progressiveMigrationProfile, sourceField: sourceDigest, policyField: policyDigest, "linked_context": linkedDigest})
 	if err != nil {
 		return nil, err
 	}

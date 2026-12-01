@@ -373,6 +373,10 @@ def http_cases(schema: dict[str, object]) -> Iterator[Case]:
         yield Case("http", "POST /operations/" + domain, "empty-plan", (), {REQUEST_FILE: encode(request)})
 
 
+# A prose refusal is free text, not machine data, even when it parses as YAML.
+PROSE_REFUSAL_DECISION = "maintainer-1786-2026-11-29"
+
+
 def run_mcp(case: Case) -> dict[str, object]:
     try:
         result = asyncio.run(mcp_server().call_tool(case.command, json.loads(case.files[ARGUMENTS_FILE])))
@@ -380,15 +384,25 @@ def run_mcp(case: Case) -> dict[str, object]:
         return {"is_error": True}
     content, structured = result
     blocks = []
+    prose = False
     for block in content:
         document = block.model_dump(mode="json", exclude_none=True)
         if document.get("type") == "text":
+            prose = prose or document["text"].startswith("PARSE ERROR")
             document["text"] = machine_text(document["text"])
         blocks.append(document)
     structured = machine_payload(structured)
     if isinstance(structured, dict) and isinstance(structured.get("result"), str):
         structured["result"] = machine_text(structured["result"])
-    return {"is_error": False, "content": blocks, "structured_content": structured}
+    reference = {"is_error": False, "content": blocks, "structured_content": structured}
+    if not prose or not any(isinstance(block.get("text"), dict) for block in blocks):
+        return reference
+    go = {
+        "is_error": False,
+        "content": [{**block, "text": None} for block in blocks],
+        "structured_content": {"result": None},
+    }
+    return {"decision": PROSE_REFUSAL_DECISION, "go": go, "reference": reference}
 
 
 def machine_text(text: str) -> object:

@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -37,6 +38,11 @@ func generate(check bool) error {
 	if err != nil {
 		return err
 	}
+	resources, err := contractgen.Resources(os.DirFS("."))
+	if err != nil {
+		return err
+	}
+	maps.Copy(output, resources)
 	if check {
 		return contractgen.Check(os.DirFS("."), output)
 	}

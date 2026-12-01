@@ -61,6 +61,8 @@ type contract struct {
 	annotations      map[string][]annotation
 	raw              map[string]any
 	constructionWork int
+	// members maps each discriminated union member reference to its tag property.
+	members func() map[string]string
 }
 
 // Validator has immutable compiled schemas and a copied rule registry. Methods
@@ -299,7 +301,8 @@ func compileDocument(id string, root map[string]any, annotations map[string][]an
 		return contract{}, failure(fault.Operational, codeContractSchemaInvalid)
 	}
 	fragments := sync.OnceValue(func() map[string]*jsonschema.Schema { return indexSchemaFragments(compiled) })
-	entry := contract{schema: compiled, fragments: fragments, annotations: annotations, raw: root}
+	members := sync.OnceValue(func() map[string]string { return unionMembers(root) })
+	entry := contract{schema: compiled, fragments: fragments, annotations: annotations, raw: root, members: members}
 	if id == "admitted-trial-plan-v1" || opacityWorkBound(id) {
 		entry.constructionWork = constructionGraphWork(compiled)
 	}

@@ -265,11 +265,10 @@ A clean prose checker does not establish complete STE dictionary conformance.
 ## Typed API commitments
 
 `JointActionConflict` classifies joint action access conflicts for model admission and for the #2079 runtime-snapshot rules.
-
-<!-- go-api implementations/go/contract/admission 7052851a4a15496629311abed22a0f4b4d6ea5f636290913a5bcc26142f00926 -->
 `Parser.TransformContext` applies a transformation with caller cancellation. `Parser.Transform` uses a background context.
 
-<!-- go-api implementations/go/internal/sdl/authoring d6b66903cfc3108086f01b42da54744cf99574a141d95322b4adbb91b9484aa0 -->
+<!-- go-api implementations/go/contract/admission b7a2dc51216438e0226ff76b1d69d7df182fea20d62a0616dd7f5a6ad26aa5a6 -->
+<!-- go-api implementations/go/internal/sdl/authoring af56e728e3624db7e0a2d6ade12ea3396b5a92b05f525d6be241708a9ee5b819 -->
 <!-- go-api implementations/go/sdl ec51c7e22544b4cf42006b37d12dce96f7769b0aca2bd1f939ac56949cd8ca4b -->
 <!-- go-api implementations/go/processor/trial cff2870a5253b514e0df3afaae8827898d203f9e75baad26aaa71cb9cf264f31 -->
 <!-- go-api implementations/go/runtime/experiment bde07dbad0faf616add22de2b39186f6cc9a97ac05561067b0bfd30d64a54a5c -->

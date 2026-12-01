@@ -17,10 +17,9 @@ import (
 // runners maps the key of each command that the Go implementation covers to
 // its runner. Each Go port adds the commands that it implements.
 func runners() map[string]Runner {
-	return map[string]Runner{
+	registered := map[string]Runner{
 		"cli processor satisfiability": processorAnalysisRunner("satisfiability"),
 		"cli processor exploit-path":   processorAnalysisRunner("exploit-path"),
-		"mcp experiment_validate":      experimentValidateRunner(),
 		"cli processor manifest":       processorManifestRunner(),
 		"cli conformance processor":    conformanceProcessorRunner(),
 		"cli conformance backend":      conformanceBackendRunner(),
@@ -34,6 +33,10 @@ func runners() map[string]Runner {
 		"cli semantic resolve":         semanticOperationRunner(),
 		"cli semantic normalize":       semanticOperationRunner(),
 		"cli semantic transform":       semanticOperationRunner(),
+		"cli semantic parse":           semanticOperationRunner(),
+		"cli semantic validate":        semanticOperationRunner(),
+		"cli semantic inspect":         semanticOperationRunner(),
+		"cli semantic conformance":     semanticOperationRunner(),
 		"schema validate":              schemaRunner(),
 		"shared timestamp":             shared,
 		"shared version":               shared,
@@ -57,6 +60,10 @@ func runners() map[string]Runner {
 		"primitive render":             primitive,
 		"primitive plan-root":          primitive,
 	}
+	for name, tool := range mcpTools() {
+		registered["mcp "+name] = mcpRunner(name, tool)
+	}
+	return registered
 }
 
 // canonicalEncode returns the digest of each canonical form of a JSON value,

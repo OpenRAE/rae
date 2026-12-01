@@ -92,10 +92,10 @@ func (s *legacyClassifications) readDeclarations() error {
 	return nil
 }
 func validLegacyVulnerability(value map[string]any) bool {
-	if !closed(value, []string{nameField, "description", "class"}, []string{"technical"}) {
+	if !closed(value, []string{nameField, modelEditorialField, "class"}, []string{"technical"}) {
 		return false
 	}
-	for _, field := range []string{nameField, "description", "class"} {
+	for _, field := range []string{nameField, modelEditorialField, "class"} {
 		if _, ok := value[field].(string); !ok {
 			return false
 		}

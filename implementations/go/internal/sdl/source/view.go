@@ -1,6 +1,10 @@
 package source
 
-import "github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer"
+import (
+	"strings"
+
+	"github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer"
+)
 
 // View is an immutable cursor over a checked source graph. Its zero value is
 // absent. Child follows a canonical mapping key or an RFC 6901 array index.
@@ -85,4 +89,25 @@ func (d *Document) rangeMetadata() *Document {
 	result := &Document{ranges: map[string]Range{}, keyRanges: map[string]Range{}}
 	result.collectRanges(d.root, d.keyScope, d.baseTokens)
 	return result
+}
+
+// NearestRange returns the range of the nearest source value at or above the
+// pointer, then the document range, then line 1, column 1. Model findings use
+// it to locate a refused member that the source does not hold.
+func (d *Document) NearestRange(pointer string) Range {
+	ranges := d.Ranges()
+	for candidate := pointer; candidate != ""; {
+		if found, ok := ranges[candidate]; ok {
+			return found
+		}
+		cut := strings.LastIndex(candidate, "/")
+		if cut < 0 {
+			break
+		}
+		candidate = candidate[:cut]
+	}
+	if found, ok := ranges[""]; ok {
+		return found
+	}
+	return startRange()
 }

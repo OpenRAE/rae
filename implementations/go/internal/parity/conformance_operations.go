@@ -11,6 +11,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
 )
 
+// commandConformance is the command group of the conformance runners.
+const commandConformance = "conformance"
+
 // conformanceChecker shares one checker: construction compiles the published schemas.
 var conformanceChecker = sync.OnceValues(func() (*conformance.Checker, error) { return conformance.NewChecker(recordedReleaseVersion) }) //nolint:gochecknoglobals // Shared immutable conformance owner.
 
@@ -85,7 +88,7 @@ func anyList(value any) []any {
 // whether the format is text, whether a manifest was supplied and whether
 // the arguments are valid.
 func conformanceProcessorArguments(c Case) (request conformance.ProcessorRequest, text, manifest, valid bool) {
-	if len(c.Args) < 2 || c.Args[0] != "conformance" || c.Args[1] != "processor" {
+	if len(c.Args) < 2 || c.Args[0] != commandConformance || c.Args[1] != "processor" {
 		return request, false, false, false
 	}
 	args := c.Args[2:]
@@ -152,7 +155,7 @@ func conformanceBackendRunner() Runner {
 // both roots explicitly.
 func conformanceBackendArguments(c Case) (selection conformance.Fixtures, roots [2]string, text, valid bool) {
 	selection.Profile = "orchestration-evaluation"
-	if len(c.Args) < 2 || c.Args[0] != "conformance" || c.Args[1] != "backend" {
+	if len(c.Args) < 2 || c.Args[0] != commandConformance || c.Args[1] != "backend" {
 		return selection, roots, false, false
 	}
 	args := c.Args[2:]

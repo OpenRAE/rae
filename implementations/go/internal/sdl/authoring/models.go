@@ -220,8 +220,19 @@ func speed(value any, model string) (any, error) {
 	}
 	return parsed, nil
 }
+
+// memberError refuses one field of a model, as a reference field validator does.
+type memberError struct{ field string }
+
+func (e *memberError) Error() string { return "sdl model field rejected" }
+func (e *memberError) Unwrap() error { return invalid() }
+
 func variableModel(value map[string]any) error {
-	kind := lower(text(value["type"]))
+	if variable(value[termType]) {
+		// The variable type is a closed vocabulary; it never takes a placeholder.
+		return &memberError{field: termType}
+	}
+	kind := lower(text(value[termType]))
 	if v := value[defaultField]; v != nil && (!variableType(v, kind) || !allowedValue(v, array(value[allowedValuesField]))) {
 		return invalid()
 	}

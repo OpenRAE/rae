@@ -217,6 +217,7 @@
       "doc": "The checker of the Go implementation against the golden corpus that the Python implementation recorded (issue #1778). Migration-only through #1804. Retain historical golden evidence in OpenRAE/rae; consumers use immutable versioned vectors with provenance.",
       "uses": [
         "conformance",
+        "app",
         "base",
         "contract",
         "sdl",
@@ -226,6 +227,10 @@
         {
           "path": "github.com/google/go-cmp/cmp",
           "reason": "Comparison of recorded and actual results in tests, as the Google Go style decisions recommend."
+        },
+        {
+          "path": "go.yaml.in/yaml/v3",
+          "reason": "Reads the YAML projection of recorded prose tool results, as the recorder did, without SDL source policy."
         }
       ]
     },
@@ -600,8 +605,9 @@
         "implementations/go/base/ingress",
         "implementations/go/contract/admission",
         "implementations/go/contract/binding",
-        "implementations/go/contract/diagnostic",
         "implementations/go/contract/validation",
+        "implementations/go/internal/app/authoring",
+        "implementations/go/internal/app/semantic",
         "implementations/go/internal/base/domain",
         "implementations/go/internal/base/graph",
         "implementations/go/internal/base/jsonpointer",
@@ -4573,6 +4579,7 @@
       "api": {
         "linux-amd64": [
           "func github.com/OpenRAE/rae/implementations/go/internal/contract/corpus.Open() (io/fs.FS, error)",
+          "func github.com/OpenRAE/rae/implementations/go/internal/contract/corpus.Unpack(source io/fs.FS) (io/fs.FS, error)",
           "method *io/fs.FileMode func (io/fs.FileMode).IsDir() bool selected=func() bool",
           "method *io/fs.FileMode func (io/fs.FileMode).IsRegular() bool selected=func() bool",
           "method *io/fs.FileMode func (io/fs.FileMode).Perm() io/fs.FileMode selected=func() io/fs.FileMode",
@@ -4779,9 +4786,14 @@
           "const github.com/OpenRAE/rae/implementations/go/contract/validation.InertSchemaInvalid untyped string = \"contract-profile-schema-invalid\"",
           "const github.com/OpenRAE/rae/implementations/go/contract/validation.InertUnsupportedKeyword untyped string = \"contract-profile-unsupported-keyword\"",
           "const github.com/OpenRAE/rae/implementations/go/contract/validation.InertValueInvalid untyped string = \"contract-profile-value-invalid\"",
+          "func github.com/OpenRAE/rae/implementations/go/contract/validation.AtMember(err error, tokens ...string) error",
           "func github.com/OpenRAE/rae/implementations/go/contract/validation.CheckInertSchema(schemaJSON []byte, valueJSON []byte, supportedKeywords []string, limits github.com/OpenRAE/rae/implementations/go/contract/validation.InertLimits) error",
+          "func github.com/OpenRAE/rae/implementations/go/contract/validation.IdentifierPointers(err error) []string",
           "func github.com/OpenRAE/rae/implementations/go/contract/validation.InspectInertValue(valueJSON []byte, limits github.com/OpenRAE/rae/implementations/go/contract/validation.InertLimits) error",
+          "func github.com/OpenRAE/rae/implementations/go/contract/validation.InstancePointers(err error) []string",
           "func github.com/OpenRAE/rae/implementations/go/contract/validation.New(rules []github.com/OpenRAE/rae/implementations/go/contract/validation.Rule) (*github.com/OpenRAE/rae/implementations/go/contract/validation.Validator, error)",
+          "func github.com/OpenRAE/rae/implementations/go/contract/validation.SDLUnionLabels() (map[string][]string, error)",
+          "func github.com/OpenRAE/rae/implementations/go/contract/validation.UndeclaredPointers(err error) []string",
           "method *github.com/OpenRAE/rae/implementations/go/contract/validation.Validator func (*github.com/OpenRAE/rae/implementations/go/contract/validation.Validator).CheckInstances(id string, data []byte, limits github.com/OpenRAE/rae/implementations/go/base/ingress.Limits, check func(github.com/OpenRAE/rae/implementations/go/contract/validation.SchemaInstance) error) error selected=func(id string, data []byte, limits github.com/OpenRAE/rae/implementations/go/base/ingress.Limits, check func(github.com/OpenRAE/rae/implementations/go/contract/validation.SchemaInstance) error) error",
           "method *github.com/OpenRAE/rae/implementations/go/contract/validation.Validator func (*github.com/OpenRAE/rae/implementations/go/contract/validation.Validator).CheckLocal(id string, data []byte, limits github.com/OpenRAE/rae/implementations/go/base/ingress.Limits) error selected=func(id string, data []byte, limits github.com/OpenRAE/rae/implementations/go/base/ingress.Limits) error",
           "method *github.com/OpenRAE/rae/implementations/go/contract/validation.Validator func (*github.com/OpenRAE/rae/implementations/go/contract/validation.Validator).CheckLocalFragment(id string, pointer string, data []byte, limits github.com/OpenRAE/rae/implementations/go/base/ingress.Limits, check func(github.com/OpenRAE/rae/implementations/go/contract/validation.SchemaInstance) error) error selected=func(id string, pointer string, data []byte, limits github.com/OpenRAE/rae/implementations/go/base/ingress.Limits, check func(github.com/OpenRAE/rae/implementations/go/contract/validation.SchemaInstance) error) error",
@@ -4833,6 +4845,7 @@
         "linux-amd64": [
           "func github.com/OpenRAE/rae/implementations/tooling/go/contractgen.Check(output io/fs.FS, want map[string][]byte) error",
           "func github.com/OpenRAE/rae/implementations/tooling/go/contractgen.Generate(source io/fs.FS) (map[string][]byte, error)",
+          "func github.com/OpenRAE/rae/implementations/tooling/go/contractgen.Resources(source io/fs.FS) (map[string][]byte, error)",
           "method *io/fs.FileMode func (io/fs.FileMode).IsDir() bool selected=func() bool",
           "method *io/fs.FileMode func (io/fs.FileMode).IsRegular() bool selected=func() bool",
           "method *io/fs.FileMode func (io/fs.FileMode).Perm() io/fs.FileMode selected=func() io/fs.FileMode",
@@ -5422,10 +5435,13 @@
       "api": {
         "linux-amd64": [
           "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Capture(documents map[string][]byte) (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Sources, error)",
+          "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.CheckStructure(data []byte, options github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Options) error",
           "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Decode(data []byte, options github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Options) (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document, error)",
           "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.DefaultLimits() github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Limits",
           "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.DefaultOptions() github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Options",
           "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Diagnostics(err error) []github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Diagnostic",
+          "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.FloatText(value float64) string",
+          "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.LiteralKeys(key string, value any) bool",
           "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.NewBudget(limits github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Limits) (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Budget, error)",
           "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.ParseSyntax(data []byte, limits github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Limits, name string) (github.com/OpenRAE/rae/implementations/go/internal/sdl/source.View, error)",
           "func github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Read(fsys io/fs.FS, name string, options github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Options) (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document, error)",
@@ -5439,6 +5455,7 @@
           "method *github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Diagnostic func (github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Diagnostic).Machine() map[string]any selected=func() map[string]any",
           "method *github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document func (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document).Diagnostics() []github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Diagnostic selected=func() []github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Diagnostic",
           "method *github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document func (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document).KeyRanges() map[string]github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Range selected=func() map[string]github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Range",
+          "method *github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document func (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document).NearestRange(pointer string) github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Range selected=func(pointer string) github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Range",
           "method *github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document func (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document).NormalizedValue() any selected=func() any",
           "method *github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document func (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document).Ranges() map[string]github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Range selected=func() map[string]github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Range",
           "method *github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document func (*github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Document).Render(maxBytes int64) ([]byte, error) selected=func(maxBytes int64) ([]byte, error)",
@@ -14367,6 +14384,135 @@
       }
     },
     {
+      "dir": "implementations/go/internal/app/resources",
+      "layer": "app",
+      "public": true,
+      "doc": "The read-only embedded authoring guidance, reference documents and examples.",
+      "imports": [
+        "implementations/go/internal/contract/corpus"
+      ],
+      "design": "docs/decisions/issue-1786-authoring-services-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-app-resources-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/sdl/language",
+      "layer": "sdl",
+      "public": true,
+      "doc": "Completion, navigation, format, diagnostics and structured edit over SDL source.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/go/contract/diagnostic",
+        "implementations/go/internal/base/jsonpointer",
+        "implementations/go/internal/sdl/authoring",
+        "implementations/go/internal/sdl/source"
+      ],
+      "design": "docs/decisions/issue-1786-authoring-services-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-sdl-language-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/sdl/language",
+      "layer": "sdl",
+      "public": true,
+      "doc": "The public SDL language facade over the native language service.",
+      "imports": [
+        "implementations/go/contract/diagnostic",
+        "implementations/go/internal/sdl/language",
+        "implementations/go/sdl",
+        "implementations/go/internal/sdl/authoring",
+        "implementations/go/internal/sdl/source"
+      ],
+      "design": "docs/decisions/issue-1786-authoring-services-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/sdl-language-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/app/pipeline",
+      "layer": "app",
+      "public": true,
+      "doc": "The one parse-to-plan flow for authoring surfaces and its failure classification.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/diagnostic",
+        "implementations/go/processor",
+        "implementations/go/processor/planning",
+        "implementations/go/sdl",
+        "implementations/go/internal/sdl/authoring",
+        "implementations/go/internal/sdl/source"
+      ],
+      "design": "docs/decisions/issue-1786-authoring-services-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-app-pipeline-linux-amd64-01.json",
+          "implementations/architecture-api/internal-app-pipeline-linux-amd64-02.json",
+          "implementations/architecture-api/internal-app-pipeline-linux-amd64-03.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/app/semantic",
+      "layer": "app",
+      "public": true,
+      "doc": "The raes semantic command results for SDL and portable contracts.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/internal/app/pipeline",
+        "implementations/go/internal/sdl/authoring",
+        "implementations/go/internal/sdl/source",
+        "implementations/go/sdl",
+        "implementations/go/internal/base/logrecord"
+      ],
+      "design": "docs/decisions/issue-1786-authoring-services-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-app-semantic-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/app/authoring",
+      "layer": "app",
+      "public": true,
+      "doc": "The services of the MCP authoring tools.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/go/backend/stub",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/diagnostic",
+        "implementations/go/contract/profile",
+        "implementations/go/internal/app/pipeline",
+        "implementations/go/internal/app/resources",
+        "implementations/go/internal/sdl/authoring",
+        "implementations/go/internal/sdl/language",
+        "implementations/go/internal/sdl/source",
+        "implementations/go/processor",
+        "implementations/go/sdl",
+        "implementations/go/base/canonjson",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/validation"
+      ],
+      "design": "docs/decisions/issue-1786-authoring-services-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-app-authoring-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
       "dir": "implementations/go/internal/contract/runtimestate",
       "layer": "contract",
       "public": true,
@@ -14515,7 +14661,7 @@
     "docs/decisions/adrs/adr-124-go-architecture-model.md": "36c8618361b70c6f6c182a81e617bbc7df520ab2b05b35a57571838148a859fd",
     "docs/decisions/issue-1775-go-architecture-model-design.md": "ecec300b7fa695ba7c549e91379a4fccfaee90bf899e37fbcf6636c328064be5",
     "docs/decisions/issue-1779-shared-primitives-completion.md": "3a1f75caee0cbdafd1810d93b8a3f31dcc800ebfde9152f5efb505e045a29335",
-    "docs/decisions/issue-1780-contract-validation-design.md": "84c26935eccd7474b4dbd0992a7506e9a1a130155d69a267fa49c38b2856d0f6",
+    "docs/decisions/issue-1780-contract-validation-design.md": "414f99e9f513db58c4f625bbeb9b30e9621e7815307f09dab3629854057a986c",
     "docs/decisions/issue-1891-runtime-repository-boundary.md": "e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406",
     "docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md": "c5201fa70c4ec42ba652acd92b92bb98493c107f273ec3e319477ad58d9febb9",
     "docs/decisions/issue-1825-public-go-api.md": "4b9c41818ad1ea21a638a301cc96e61b1796ee46a71e248d3b6609ecde584f00",
@@ -14531,7 +14677,7 @@
     "docs/decisions/issue-1787-processor-design.md": "b1aa30c2647b573c4bffaeaea012506c9339648aaedde6ed1792ded74f294f41",
     "docs/decisions/issue-1787-processor-semantics-preflight.md": "0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c",
     "docs/decisions/issue-1781-concept-profile-design.md": "b7913998e3ef92a4c18f8f6fd43acd808dd8853845353d172590ce79b8dfd068",
-    "docs/decisions/issue-1788-experiments-design.md": "6381ae18bfb4382cac6641d59fb8fee1987bd8adda811881d014bba663b22635",
+    "docs/decisions/issue-1788-experiments-design.md": "152846163f03334459fdd824fb79612f1899639e12385b5cd2aebfae2d6fb1ea",
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "bb3e4697a3e1bd3fdc82b0adae6477e02c196b9fb65c801c44c81570816ff3c9",
@@ -14737,7 +14883,7 @@
           "runtime"
         ],
         "existing": "implementations/go/contract/validation",
-        "existing_api_sha256": "bde8bbada15351de0ba585d0641a24564b86c400556045b6cbf217f03c1c640f"
+        "existing_api_sha256": "1506e067f36f79a7948c9be170757d979950b2ee3cc19f9e008045ab4e8fc093"
       },
       {
         "owner": "rae",
@@ -14884,7 +15030,7 @@
           "runtime"
         ],
         "existing": "implementations/go/contract/admission",
-        "existing_api_sha256": "7052851a4a15496629311abed22a0f4b4d6ea5f636290913a5bcc26142f00926",
+        "existing_api_sha256": "b7a2dc51216438e0226ff76b1d69d7df182fea20d62a0616dd7f5a6ad26aa5a6",
         "declarations": "implementations/architecture-api/planned/rae/contract/admission.go.txt",
         "declarations_sha256": "ae89cb3281b2a8644da9766a49882336a7e9229da96c1762f03dfd5f353a9a78"
       },

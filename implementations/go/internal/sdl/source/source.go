@@ -253,6 +253,33 @@ func Read(fsys fs.FS, name string, options Options) (*Document, error) {
 
 // Decode checks a source graph before constructing or copying its values.
 func Decode(data []byte, options Options) (*Document, error) {
+	document, err := composeChecked(data, options)
+	if err != nil {
+		return nil, err
+	}
+	root := document.root
+	if err := construct(root, options); err != nil {
+		return nil, err
+	}
+	if options.RequiredRevision != "" && !revisionMatches(root, options.RequiredRevision) {
+		return nil, failure("sdl.import.revision-mismatch", startRange(), options)
+	}
+	if options.RequireMapping && root.kind != 'm' {
+		return nil, &parseError{}
+	}
+
+	return document, nil
+}
+
+// CheckStructure applies the source, graph and key checks of Decode without
+// value construction. It refuses alias cycles before any caller traverses
+// the source.
+func CheckStructure(data []byte, options Options) error {
+	_, err := composeChecked(data, options)
+	return err
+}
+
+func composeChecked(data []byte, options Options) (*Document, error) {
 	if err := prepare(data, options); err != nil {
 		return nil, err
 	}
@@ -267,26 +294,16 @@ func Decode(data []byte, options Options) (*Document, error) {
 	if root == nil {
 		return nil, &parseError{}
 	}
-	err = measure(root, options)
-	if err != nil {
+	if err = measure(root, options); err != nil {
 		return nil, err
 	}
 	document := &Document{root: root, keyScope: options.KeyScope}
-	if err := analyze(document, options); err != nil {
+	if err = analyze(document, options); err != nil {
 		return nil, err
 	}
-	if err := construct(root, options); err != nil {
-		return nil, err
-	}
-	if options.RequiredRevision != "" && !revisionMatches(root, options.RequiredRevision) {
-		return nil, failure("sdl.import.revision-mismatch", startRange(), options)
-	}
-	if options.RequireMapping && root.kind != 'm' {
-		return nil, &parseError{}
-	}
-
 	return document, nil
 }
+
 func revisionMatches(root *node, revision string) bool {
 	if root.kind != 'm' {
 		return false
