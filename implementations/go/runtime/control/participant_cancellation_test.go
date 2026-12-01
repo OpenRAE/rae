@@ -8,6 +8,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
@@ -65,6 +66,7 @@ func TestRuntimeCancellationBindsAttemptToItsAdmittedInvocation(t *testing.T) {
 	var history []map[string]any
 	readMaterializationFixture(t, "../../../../contracts/fixtures/control-plane/participant-behavior-history-event-stream-v1/valid/terminal-observation.json", &history)
 	history[0]["operation_ref"] = id
+	history[0]["lifecycle_phase"], history[0]["phase_realization"] = "execution_attempt", "runtime_mediated"
 	baseline := store.snapshot
 	if err := setField(&baseline.Snapshot.ParticipantBehaviorHistory, map[string][]map[string]any{participant: history}); err != nil {
 		t.Fatal(err)
@@ -83,7 +85,95 @@ func TestRuntimeCancellationBindsAttemptToItsAdmittedInvocation(t *testing.T) {
 	if _, err := owner.cancellationParent(t.Context(), actor, invalid); !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("a different invocation passed cancellation admission: %v", err)
 	}
-	testCancelUnconsumedInvocation(t, owner, actor, link)
+	store.snapshot = baseline
+	controlID := retainAttemptCancellation(t, owner, actor, baseline, link)
+	published := store.records[controlID]
+	checkCancellationClaimBinding(t, baseline, parent, published)
+	checkInterruptedCancellationClaim(t, baseline, parent, published)
+	assertCancellationFencesGrant(t, owner, baseline, parent)
+	testCancelUnconsumedInvocation(t, owner, actor, controlID, link)
+}
+
+func checkCancellationClaimBinding(t *testing.T, baseline provider.SnapshotState, parent, published provider.OperationRecord) {
+	t.Helper()
+	claim, err := participantWriteClaim(published)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := provider.OperationData(claim)
+	var wrapped participantProjection
+	var link cancellationLink
+	if json.Unmarshal(data.ParticipantResult, &wrapped) != nil || json.Unmarshal(wrapped.Payload, &link) != nil {
+		t.Fatal("the running claim lost its cancellation binding")
+	}
+	link.BindingDigest = new(digest.SHA256([]byte("different invocation binding")))
+	wrapped.Payload, err = json.Marshal(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data.ParticipantResult, err = json.Marshal(wrapped)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreign, err := provider.NewOperationRecord(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := provider.ClaimState{Snapshot: baseline, Records: []provider.OperationRecord{parent}}
+	if err := provider.ValidateNewClaim(foreign, state, provider.ClaimOptions{}); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("cancellation for a different invocation bypassed the reservation: %v", err)
+	}
+}
+
+func checkInterruptedCancellationClaim(t *testing.T, baseline provider.SnapshotState, parent, published provider.OperationRecord) {
+	t.Helper()
+	claim, err := participantWriteClaim(published)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := pendingStore(t, stateRunning)
+	clear(store.records)
+	store.snapshot = baseline
+	controlID, _ := claim.Receipt().OperationId.Value()
+	parentID, _ := parent.Receipt().OperationId.Value()
+	store.records[parentID], store.records[controlID] = parent, claim
+	owner, err := newRuntimeOwner(t.Context(), &runtimeTarget{name: "stub"}, Options{
+		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	for _, id := range []string{parentID, controlID} {
+		settled := provider.OperationData(store.records[id])
+		state, _ := settled.Status.State.Value()
+		if state != stateCancelled || settled.ParticipantResult != nil {
+			t.Fatalf("interrupted claim %q published a cancellation or stayed open: %q", id, state)
+		}
+	}
+	if !sameWire(store.snapshot, baseline) {
+		t.Fatalf("recovery published an uncommitted control occurrence at revision %d", store.snapshot.Revision)
+	}
+}
+
+func assertCancellationFencesGrant(t *testing.T, owner *runtimeOwner, baseline provider.SnapshotState, parent provider.OperationRecord) {
+	t.Helper()
+	request := provider.OperationData(parent).Invocation.Request
+	approval, err := makeProviderResponse(request, 1, map[string]any{
+		"kind": "admission", "disposition": "willing", "reason": nil,
+		"capability_digest": digest.SHA256([]byte("approved capability")),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt := providerAttempt{request: request, baseline: baseline, remaining: beginProviderBudget(owner.supervision.Execution)}
+	if consumed, err := owner.consumeProviderClaim(t.Context(), attempt, parent, approval); err != nil || consumed {
+		t.Fatalf("a worker used the snapshot preceding cancellation: consumed %t, %v", consumed, err)
+	}
 }
 
 //nolint:ireturn // The fixture uses the provider-owned sealed record.
@@ -113,16 +203,46 @@ func pendingCancellationInvocation(t *testing.T, owner *runtimeOwner, baseline p
 	return parent
 }
 
-func testCancelUnconsumedInvocation(t *testing.T, owner *runtimeOwner, actor Identity, link cancellationLink) {
+func retainAttemptCancellation(t *testing.T, owner *runtimeOwner, actor Identity, baseline provider.SnapshotState, link cancellationLink) string {
 	t.Helper()
-	id := *link.TargetOperation
-	if _, err := owner.SuperviseOperation(t.Context(), actor, SupervisionRequest{OperationID: id, ControlID: link.Occurrence, Action: Cancel}); err != nil {
+	var event map[string]any
+	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &event)
+	event[keyParticipantAddress], event[keyEpisodeID], event["event_id"] = link.Participant, link.Episode, link.Occurrence
+	detail, _ := event["occurrence"].(map[string]any)
+	delete(detail, "completion_evidence_ref")
+	detail[keyKind], detail["target_kind"], detail["target_ref"], detail["target_revision"] =
+		cancellationAction, link.TargetKind, link.TargetRef, link.TargetRevision
+	next := baseline.Snapshot
+	if err := setField(&next.ParticipantControlHistory, map[string][]any{link.Participant: {event}}); err != nil {
 		t.Fatal(err)
 	}
-	status, err := owner.participantCancellationStatus(t.Context(), actor, "control-operation", link)
+	proof, err := owner.sealCancellation(t.Context(), baseline, next, link.Participant, detail, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := owner.controlCandidate(actor, link.Participant, detail, nil, "cancel-attempt", baseline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt, err := owner.publishControlDecision(t.Context(), baseline, next, candidate, link.Participant, "", proof)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	return id
+}
+
+func testCancelUnconsumedInvocation(t *testing.T, owner *runtimeOwner, actor Identity, controlID string, link cancellationLink) {
+	t.Helper()
+	id := *link.TargetOperation
+	status, err := owner.DispatchParticipantCancellation(t.Context(), actor, controlID)
 	if err != nil || status.CancellationEffect == nil || *status.CancellationEffect != "prevented" ||
 		status.BackendDisposition != nil || !slices.Equal(status.EvidenceRefs, []string{id, link.Occurrence}) {
 		t.Fatalf("cancelled invocation did not retain pre-dispatch proof: %+v, %v", status, err)
+	}
+	replay, err := owner.DispatchParticipantCancellation(t.Context(), actor, controlID)
+	if err != nil || !sameWire(replay, status) {
+		t.Fatalf("replay changed the cancellation disposition: %+v, %v", replay, err)
 	}
 }
 

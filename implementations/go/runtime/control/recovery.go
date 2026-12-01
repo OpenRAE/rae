@@ -103,7 +103,10 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 	unknown := recoveryOutcome(stateIndeterminate, "recovery-effect-unobservable", "The interrupted effect could not be established by recovery observation.")
 	scope := record.AdmissionContext()
 	state, _ := data.Status.State.Value()
-	if state == stateAccepted {
+	switch {
+	case state == stateRunning && boundCancellationClaim(data.ParticipantResult):
+		return recoveryOutcome(stateCancelled, "recovery-control-uncommitted", "Participant cancellation was claimed but its control occurrence was not committed.")
+	case state == stateAccepted:
 		if slices.Contains(scope.AuthorizationScope, "legacy:unattributed") {
 			return unknown
 		}
@@ -214,6 +217,9 @@ func (p *runtimeOwner) commit(ctx context.Context, previous provider.SnapshotSta
 //nolint:ireturn // Terminal records use the provider-owned sealed interface.
 func (p *runtimeOwner) terminalRecord(original provider.OperationRecord, outcome settlement) (provider.OperationRecord, provider.AuditEvent, error) {
 	data := provider.OperationData(original)
+	if state, _ := data.Status.State.Value(); state == stateRunning && boundCancellationClaim(data.ParticipantResult) {
+		data.ParticipantResult = nil
+	}
 	if err := attachSettlementEvidence(&data, outcome); err != nil {
 		return nil, provider.AuditEvent{}, err
 	}

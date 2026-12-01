@@ -26,6 +26,13 @@ type cancellationLink struct {
 	Prevention      *int64      `json:"prevention_snapshot_revision"`
 }
 
+func boundCancellationClaim(raw []byte) bool {
+	var wrapped participantProjection
+	var link cancellationLink
+	return json.Unmarshal(raw, &wrapped) == nil && wrapped.Contract == controlCancellationContract &&
+		json.Unmarshal(wrapped.Payload, &link) == nil && link.Disposition == stateAccepted && link.TargetOperation != nil
+}
+
 func (p *runtimeOwner) sealCancellation(ctx context.Context, baseline provider.SnapshotState, next binding.RuntimeSnapshotV1,
 	participant string, input map[string]any, accepted bool) (json.RawMessage, error) {
 	nextHistory, _ := next.ParticipantControlHistory.Value()
@@ -176,7 +183,8 @@ func (p *runtimeOwner) loadCancellation(ctx context.Context, identity Identity, 
 	var wrapped participantProjection
 	var link cancellationLink
 	data := provider.OperationData(record)
-	if data.ParticipantResult == nil || json.Unmarshal(data.ParticipantResult, &wrapped) != nil || wrapped.Contract != controlCancellationContract ||
+	state, _ := data.Status.State.Value()
+	if state != stateSucceeded && state != stateFailed || data.ParticipantResult == nil || json.Unmarshal(data.ParticipantResult, &wrapped) != nil || wrapped.Contract != controlCancellationContract ||
 		json.Unmarshal(wrapped.Payload, &link) != nil || !hasParticipantScope(identityScopes(identity), link.Participant) {
 		return cancellationLink{}, fault.New(fault.NotFound, "runtime-cancellation-not-found", nil)
 	}

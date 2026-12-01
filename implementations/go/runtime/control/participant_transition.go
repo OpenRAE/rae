@@ -367,7 +367,9 @@ func (p *runtimeOwner) commitParticipantWrite(ctx context.Context, baseline prov
 //nolint:ireturn // Store records use the provider-owned sealed interface.
 func participantWriteClaim(record provider.OperationRecord) (provider.OperationRecord, error) {
 	data := provider.OperationData(record)
-	data.ParticipantResult = nil
+	if !boundCancellationClaim(data.ParticipantResult) {
+		data.ParticipantResult = nil
+	}
 	data.ResultHistoryHeads = nil
 	if updateErr := setField(&data.Status.State, stateRunning); updateErr != nil {
 		return nil, updateErr

@@ -254,11 +254,9 @@ func (p *runtimeOwner) consumeProviderClaim(ctx context.Context, attempt provide
 	if state != stateAccepted || attempt.remaining() <= 0 {
 		return false, nil
 	}
-	if attempt.command.workflow != nil {
-		snapshot, snapshotErr := p.loadSnapshot(ctx)
-		if snapshotErr != nil || !sameWire(snapshot, attempt.baseline) {
-			return false, snapshotErr
-		}
+	snapshot, err := p.loadSnapshot(ctx)
+	if err != nil || !sameWire(snapshot, attempt.baseline) {
+		return false, err
 	}
 	stopped, err := storeCall(ctx, p, p.store.EffectAdmissionStopped)
 	if err != nil || stopped {

@@ -90,7 +90,11 @@ func (p *runtimeOwner) expireProviderDelivery(ctx context.Context, pending provi
 		if data.Invocation.Consumed {
 			outcome = effectRefusal(stateIndeterminate, "backend-effect-unobservable", "The runtime could not establish the backend effect.")
 		}
-		if _, err := p.commit(ctx, pending.attempt.baseline, current, outcome); err != nil {
+		baseline, snapshotErr := p.loadSnapshot(ctx)
+		if snapshotErr != nil {
+			return snapshotErr
+		}
+		if _, err := p.commit(ctx, baseline, current, outcome); err != nil {
 			return err
 		}
 	}

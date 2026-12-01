@@ -59,7 +59,7 @@ func validScopes(scopes []string) bool {
 func validOperationKind(kind string) bool {
 	switch kind {
 	case "provisioning", "orchestration", "evaluation", "workflow-cancellation",
-		"workflow-timeout-reconciliation", participantActionKind, "participant-control",
+		"workflow-timeout-reconciliation", participantActionKind, participantControlKind,
 		"participant-crossing", "composition-phase", indeterminateResolution:
 		return true
 	default:
@@ -166,10 +166,12 @@ func claimBlockError(block NewClaimBlock) error {
 func validateRetainedClaims(candidate OperationRecord, records []OperationRecord) error {
 	candidateID, _ := candidate.Receipt().OperationId.Value()
 	scope := candidate.AdmissionContext()
-	inject := OperationData(candidate).Inject
+	data := OperationData(candidate)
+	cancellation := claimCancellationLink(scope, data)
+	inject := data.Inject
 	var occurrences [][]byte
 	for _, existing := range records {
-		if err := checkRetainedClaim(candidateID, scope, existing, records); err != nil {
+		if err := checkRetainedClaim(candidateID, scope, existing, records, cancellation); err != nil {
 			return err
 		}
 		if inject != nil {
@@ -186,7 +188,7 @@ func validateRetainedClaims(candidate OperationRecord, records []OperationRecord
 	return validateInjectClaim(inject, occurrences)
 }
 
-func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, existing OperationRecord, records []OperationRecord) error {
+func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, existing OperationRecord, records []OperationRecord, cancellation *participantCancellationLink) error {
 	if existing == nil {
 		return ErrConflict
 	}
@@ -200,7 +202,7 @@ func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, exi
 	}
 	if status == stateAccepted || status == stateRunning {
 		prior := OperationData(existing)
-		if prior.Invocation != nil && prior.Invocation.Reserved {
+		if prior.Invocation != nil && prior.Invocation.Reserved && !cancelsUnconsumedInvocation(scope, existing, prior.Invocation, cancellation) {
 			return ErrConflict
 		}
 		if activeWorkflowBlocksClaim(prior.Workflow, scope) {
@@ -213,6 +215,45 @@ func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, exi
 func activeWorkflowBlocksClaim(workflow *WorkflowState, scope OperationAdmissionContext) bool {
 	return workflow != nil && workflow.Kind == "root" && scope.OperationKind != "workflow-cancellation" &&
 		(scope.ParentOperationID == nil || *scope.ParentOperationID != workflow.RootOperationID)
+}
+
+func claimCancellationLink(scope OperationAdmissionContext, data OperationRecordData) *participantCancellationLink {
+	if scope.OperationKind != participantControlKind || data.ParticipantResult == nil || data.Invocation != nil || data.Workflow != nil {
+		return nil
+	}
+	var projection struct {
+		Contract string                      `json:"contract_id"`
+		Payload  participantCancellationLink `json:"payload"`
+	}
+	if decodeDecisionFields(data.ParticipantResult, &projection) != nil || projection.Contract != participantCancellationContract ||
+		!hasCancellationParticipant(scope, projection.Payload.Participant) {
+		return nil
+	}
+	return &projection.Payload
+}
+
+func cancelsUnconsumedInvocation(scope OperationAdmissionContext, existing OperationRecord,
+	invocation *InvocationState, link *participantCancellationLink) bool {
+	if link == nil || invocation.Consumed {
+		return false
+	}
+	parent := existing.AdmissionContext()
+	id, _ := existing.Receipt().OperationId.Value()
+	if link.TargetOperation == nil || *link.TargetOperation != id || link.BindingDigest == nil ||
+		parent.OperationKind != participantActionKind || parent.RunScope != scope.RunScope || parent.TargetScope != scope.TargetScope ||
+		!hasCancellationParticipant(parent, link.Participant) {
+		return false
+	}
+	binding, _ := invocation.Request.Binding.Value()
+	body, err := canonical(binding)
+	return err == nil && digest.SHA256(body) == *link.BindingDigest
+}
+
+func hasCancellationParticipant(scope OperationAdmissionContext, participant string) bool {
+	prefix := "participant-control:" + participant + ":"
+	return slices.ContainsFunc(scope.AuthorizationScope, func(value string) bool {
+		return strings.HasPrefix(value, prefix) && len(value) > len(prefix)
+	})
 }
 
 func appendRetainedInject(occurrences [][]byte, existing OperationRecord) ([][]byte, error) {

@@ -88,35 +88,47 @@ func validParticipantResult(owner *admission.Validator, input operationWire, kin
 		}
 		_, err = admission.AdmitFragment(owner, admission.ParticipantControlPolicy, document, recordLimits())
 		return err == nil
-	case "participant-control-cancellation-v1":
-		return kind == "participant-control" && validCancellationLink(input.ResultHistoryHeads, string(state), projection.Payload)
+	case participantCancellationContract:
+		return kind == participantControlKind && validCancellationLink(input.ResultHistoryHeads, string(state), projection.Payload)
 	default:
 		return false
 	}
 }
 
+type participantCancellationLink struct {
+	Participant     string      `json:"participant_address"`
+	Episode         string      `json:"episode_id"`
+	Occurrence      string      `json:"occurrence_ref"`
+	Disposition     string      `json:"disposition"`
+	TargetKind      string      `json:"target_kind"`
+	TargetRef       string      `json:"target_ref"`
+	TargetRevision  json.Number `json:"target_revision"`
+	TargetOperation *string     `json:"target_operation_id"`
+	BindingDigest   *string     `json:"binding_digest"`
+	Prevention      *int64      `json:"prevention_snapshot_revision"`
+}
+
 func validCancellationLink(heads map[string]*string, state string, raw []byte) bool {
-	var link struct {
-		Participant     string      `json:"participant_address"`
-		Episode         string      `json:"episode_id"`
-		Occurrence      string      `json:"occurrence_ref"`
-		Disposition     string      `json:"disposition"`
-		TargetKind      string      `json:"target_kind"`
-		TargetRef       string      `json:"target_ref"`
-		TargetRevision  json.Number `json:"target_revision"`
-		TargetOperation *string     `json:"target_operation_id"`
-		BindingDigest   *string     `json:"binding_digest"`
-		Prevention      *int64      `json:"prevention_snapshot_revision"`
-	}
+	var link participantCancellationLink
 	if decodeDecisionFields(raw, &link) != nil || !validText(link.Participant, 256) || !validText(link.Episode, 256) ||
 		!validText(link.Occurrence, 256) || !validText(link.TargetRef, 256) {
 		return false
 	}
-	head := heads["participant_control_history:"+link.Participant]
 	revision, err := link.TargetRevision.Int64()
-	if head == nil || *head != link.Occurrence || err != nil || revision < 1 || revision > 1_000_000 {
+	if err != nil || revision < 1 || revision > 1_000_000 {
 		return false
 	}
+	if state == stateRunning {
+		return len(heads) == 0 && validBoundCancellation(link)
+	}
+	head := heads["participant_control_history:"+link.Participant]
+	if head == nil || *head != link.Occurrence {
+		return false
+	}
+	return validPublishedCancellation(state, link)
+}
+
+func validPublishedCancellation(state string, link participantCancellationLink) bool {
 	if link.Disposition == "rejected" {
 		return state == stateFailed && link.TargetOperation == nil && link.BindingDigest == nil && link.Prevention == nil
 	}
@@ -128,10 +140,16 @@ func validCancellationLink(heads map[string]*string, state string, raw []byte) b
 		return link.TargetOperation == nil && link.BindingDigest == nil && (link.Prevention == nil || *link.Prevention >= 0)
 	case "admitted-action", "attempt":
 		return link.Prevention == nil && (link.TargetOperation == nil && link.BindingDigest == nil ||
-			link.TargetOperation != nil && validText(*link.TargetOperation, 256) && link.BindingDigest != nil && validDigest(*link.BindingDigest))
+			validBoundCancellation(link))
 	default:
 		return false
 	}
+}
+
+func validBoundCancellation(link participantCancellationLink) bool {
+	return link.Disposition == stateAccepted && (link.TargetKind == "admitted-action" || link.TargetKind == "attempt") &&
+		link.Prevention == nil && link.TargetOperation != nil && validText(*link.TargetOperation, 256) &&
+		link.BindingDigest != nil && validDigest(*link.BindingDigest)
 }
 
 func validParticipantProofRefs(references []string) bool {
@@ -548,9 +566,7 @@ func ValidateInvocationTransition(expected, record OperationRecord, audit AuditE
 	if audit.Action == "operation_workflow_dispatch" {
 		return validateWorkflowDispatchGrant(before, after, audit, ctx.ActorID)
 	}
-	if !invocationExtends(before.Invocation, after.Invocation) || !workflowExtends(before.Workflow, after.Workflow) ||
-		!sameWire(before.Inject, after.Inject) || before.InjectOutcome != nil && !sameWire(before.InjectOutcome, after.InjectOutcome) ||
-		before.InjectEvidence != nil && !sameWire(before.InjectEvidence, after.InjectEvidence) {
+	if !recordEvidenceExtends(ctx, before, after, audit) {
 		return ErrConflict
 	}
 	switch audit.Action {
@@ -568,6 +584,22 @@ func ValidateInvocationTransition(expected, record OperationRecord, audit AuditE
 		return nil
 	}
 	return ErrConflict
+}
+
+func recordEvidenceExtends(scope OperationAdmissionContext, before, after OperationRecordData, audit AuditEvent) bool {
+	return invocationExtends(before.Invocation, after.Invocation) && workflowExtends(before.Workflow, after.Workflow) &&
+		sameWire(before.Inject, after.Inject) && (before.InjectOutcome == nil || sameWire(before.InjectOutcome, after.InjectOutcome)) &&
+		(before.InjectEvidence == nil || sameWire(before.InjectEvidence, after.InjectEvidence)) &&
+		(claimCancellationLink(scope, before) == nil || validCancellationClaimTransition(before, after, audit))
+}
+
+func validCancellationClaimTransition(before, after OperationRecordData, audit AuditEvent) bool {
+	prior, _ := before.Status.State.Value()
+	if prior != stateRunning || sameWire(before.ParticipantResult, after.ParticipantResult) {
+		return true
+	}
+	state, _ := after.Status.State.Value()
+	return state == stateCancelled && audit.Action == participantControlKind+"_terminal" && after.ParticipantResult == nil
 }
 
 func validateParticipantAuthorization(scope OperationAdmissionContext, before, after OperationRecordData, audit AuditEvent) error {
