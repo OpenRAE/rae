@@ -89,10 +89,11 @@ func resolutionCoversParticipantScope(supplied, required []string) bool {
 }
 
 func resolutionParentBlocked(data provider.OperationRecordData) bool {
-	if data.Invocation != nil && data.Invocation.Reserved {
-		return true
-	}
-	for history := range data.DecisionHistoryHeads {
+	return data.Invocation != nil && data.Invocation.Reserved || hasMixedHistoryCut(data.DecisionHistoryHeads)
+}
+
+func hasMixedHistoryCut(heads map[string]*string) bool {
+	for history := range heads {
 		if strings.HasPrefix(history, "mixed_composition_history:") {
 			return true
 		}

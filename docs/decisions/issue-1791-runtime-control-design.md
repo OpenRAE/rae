@@ -125,6 +125,9 @@ Recovery checks the effect without running it again.
 The observer can prove that no effect occurred. It can also supply a result for the runtime to check.
 If the check fails, the runtime keeps the operation indeterminate and blocks new effects.
 
+An interrupted mixed stage stays indeterminate until its own reconciliation establishes the result.
+If startup cannot verify a recovery commit, only the same run and ledger can reopen the target.
+
 If a commit might have failed, the runtime reads the record, revision, and audit from the store.
 If these records disagree, the runtime requires a restart before a new effect can run.
 
@@ -267,6 +270,7 @@ The operation record retains the bounded phase observation in the same transacti
 Recovery reads that observation before it considers another callback.
 
 Participant egress checks the live episode, projected subject, crossing policy, and any required flow decision.
+Startup requires a crossing policy resolver if the retained snapshot has crossing history.
 The terminal commit appends the crossing history and retains the governed content for an identical retry.
 The runtime releases the content after it confirms the commit.
 

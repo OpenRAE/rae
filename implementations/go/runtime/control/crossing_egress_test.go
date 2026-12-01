@@ -148,6 +148,36 @@ func TestRuntimeRequiresCrossingResolverForAdvertisedPolicy(t *testing.T) {
 	}
 }
 
+func TestRuntimeRequiresCrossingResolverBeforeRecoveringRetainedHistory(t *testing.T) {
+	store := pendingStore(t, stateRunning)
+	target := &runtimeTarget{name: "stub", recoveryKinds: []string{provisioningDomain}}
+	calls := 0
+	target.recovery = recoveryObserver(func(context.Context, runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
+		calls++
+		return runtimecontract.RecoveryObservationResult{}, invalidCommand()
+	})
+	var crossing binding.ParticipantCrossingOccurrenceV1
+	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-crossing-occurrence-v1/valid/request.json", &crossing)
+	participant, _ := crossing.ParticipantAddress.Value()
+	if err := setField(&store.snapshot.Snapshot.ParticipantCrossingHistory,
+		map[string][]binding.ParticipantCrossingOccurrenceV1{participant: {crossing}}); err != nil {
+		t.Fatal(err)
+	}
+	baseline, pending := store.snapshot, store.records[interruptedID]
+	owner, err := New(target, Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}})
+	if owner != nil {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	}
+	if err == nil || err.Error() != "invalid-input: runtime-crossing-resolver-required" || owner != nil || target.owner.Load() != nil {
+		t.Fatalf("runtime opened retained crossings without their resolver: %v", err)
+	}
+	if calls != 0 || !provider.RecordsEqual(pending, store.records[interruptedID]) || len(store.events) != 0 || !sameWire(store.snapshot, baseline) {
+		t.Fatal("startup changed the ledger or consulted a recovery observer before admitting crossing history")
+	}
+}
+
 func TestRuntimeDirectedProjectionCommitsBeforeReplay(t *testing.T) {
 	owner, store := emptyOwner(t)
 	features := []string{"participant_egress_projection", "participant_transformation", "participant_directed_inject_delivery"}

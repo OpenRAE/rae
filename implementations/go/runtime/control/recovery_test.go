@@ -300,6 +300,69 @@ func TestRuntimeStartupClassifiesInterruptedWork(t *testing.T) {
 	}
 }
 
+func TestRuntimeStartupDoesNotObserveAnInterruptedMixedStageThroughItsProvider(t *testing.T) {
+	for _, row := range []struct{ kind, domain string }{
+		{compositionPhaseKind, provisioningDomain},
+		{participantActionKind, participantDomain},
+		{participantCrossingKind, participantDomain},
+	} {
+		t.Run(row.kind, func(t *testing.T) {
+			t.Run("ordinary effect", func(t *testing.T) {
+				checkMixedStageRecovery(t, row.kind, row.domain, false)
+			})
+			t.Run("mixed cut", func(t *testing.T) {
+				checkMixedStageRecovery(t, row.kind, row.domain, true)
+			})
+		})
+	}
+}
+
+func checkMixedStageRecovery(t *testing.T, kind, domain string, mixed bool) {
+	t.Helper()
+	store := pendingStore(t, stateRunning)
+	original := store.records[interruptedID]
+	scope := original.AdmissionContext()
+	scope.OperationKind = kind
+	claim, err := makeClaim(operationClaim{scope: scope, domain: domain, fingerprint: scope.RequestCommitment},
+		interruptedID, referenceTimestamp(testStartupClock()), stateRunning)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := provider.OperationData(claim)
+	if mixed {
+		data.DecisionHistoryHeads = map[string]*string{"mixed_composition_history:participant.example": new("mixed.stage.started")}
+	}
+	store.records[interruptedID], err = provider.NewOperationRecord(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	target := &runtimeTarget{name: "stub", recoveryKinds: []string{kind}}
+	target.recovery = recoveryObserver(func(_ context.Context, request runtimecontract.RecoveryObservationRequest) (runtimecontract.RecoveryObservationResult, error) {
+		calls++
+		return runtimecontract.RecoveryObservationResult{Classification: "effect-applied", OperationID: request.OperationID,
+			RequestCommitment: request.RequestCommitment, Snapshot: &request.BaselineSnapshot}, nil
+	})
+	owner, err := newRuntimeOwner(t.Context(), target, Options{Profile: profile.P1, Store: store, Lease: &ownerLease{},
+		Authority: startupAuthority{}, Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	wantState, wantRevision, wantCalls := stateSucceeded, int64(13), 1
+	if mixed {
+		wantState, wantRevision, wantCalls = stateIndeterminate, 12, 0
+	}
+	state, _ := store.records[interruptedID].Status().State.Value()
+	if string(state) != wantState || store.snapshot.Revision != wantRevision || calls != wantCalls || len(store.events) != 1 {
+		t.Fatalf("recovered to %q at revision %d with %d calls", state, store.snapshot.Revision, calls)
+	}
+}
+
 func TestRuntimeStartupLeavesUnattributedAcceptanceIndeterminate(t *testing.T) {
 	store := pendingStore(t, stateAccepted)
 	data := provider.OperationData(store.records[interruptedID])
@@ -350,6 +413,75 @@ func TestRuntimeStartupRefusesARecordStoredUnderAnotherID(t *testing.T) {
 	if owner != nil || category != fault.EvidenceIntegrity || len(store.events) != 0 || store.snapshot.Revision != 12 {
 		t.Fatalf("foreign record key reached startup recovery: %v", err)
 	}
+}
+
+type failingStartupTerminalStore struct {
+	*startupStore
+
+	refuseRecovery bool
+}
+
+func (store *failingStartupTerminalStore) CommitTerminalOperation(ctx context.Context, input provider.TerminalCommit) (provider.SnapshotState, error) {
+	id, _ := input.Record.Receipt().OperationId.Value()
+	if store.refuseRecovery && id == interruptedID {
+		return provider.SnapshotState{}, errors.New("synthetic startup terminal write failure")
+	}
+	return store.startupStore.CommitTerminalOperation(ctx, input)
+}
+
+func TestRuntimeFailedRecoveryKeepsItsTargetBoundToTheOriginalLedger(t *testing.T) {
+	store := &failingStartupTerminalStore{startupStore: pendingStore(t, stateRunning), refuseRecovery: true}
+	const earlier = "00000000-0000-4000-8000-000000000001"
+	running := store.records[interruptedID]
+	scope := running.AdmissionContext()
+	accepted, err := makeClaim(operationClaim{scope: scope, domain: provisioningDomain, fingerprint: scope.RequestCommitment},
+		earlier, "2026-01-01T00:00:00Z", stateAccepted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.records[earlier] = accepted
+	target := &runtimeTarget{name: "stub"}
+	options := Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock}
+	failed, err := newRuntimeOwner(t.Context(), target, options)
+	reserved := target.owner.Load()
+	if category, _ := fault.CategoryOf(err); category != fault.EvidenceIntegrity || failed != nil || reserved == nil || !reserved.closed.Load() {
+		t.Fatalf("failed recovery did not retain the target reservation: %v", err)
+	}
+	checkFailedStartupRecoveryRecords(t, store.startupStore, earlier, running)
+	checkRecoveryReopenKeepsLedger(t, target, options, store)
+}
+
+func checkFailedStartupRecoveryRecords(t *testing.T, store *startupStore, earlier string, running provider.OperationRecord) {
+	t.Helper()
+	state, _ := store.records[earlier].Status().State.Value()
+	if state != stateCancelled || !provider.RecordsEqual(store.records[interruptedID], running) ||
+		store.snapshot.Revision != 12 || len(store.events) != 1 || store.events[0].OperationID != earlier {
+		t.Fatalf("failed startup changed uncertain work or lost its earlier commit: %q, revision %d", state, store.snapshot.Revision)
+	}
+}
+
+func checkRecoveryReopenKeepsLedger(t *testing.T, target *runtimeTarget, options Options, store *failingStartupTerminalStore) {
+	t.Helper()
+	other := &reopenMountStore{startupStore: pendingStore(t, stateRunning), path: "other-ledger"}
+	options.Store, options.Lease = other, &ownerLease{}
+	if next, err := newRuntimeOwner(t.Context(), target, options); err == nil || next != nil || other.admitCalls != 0 {
+		t.Fatalf("a different ledger entered startup after an unverified commit: %v", err)
+	}
+	store.refuseRecovery = false
+	options.Store, options.Lease = store, &ownerLease{}
+	reopened, err := newRuntimeOwner(t.Context(), target, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := reopened.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if len(store.events) != 2 || store.events[1].OperationID != interruptedID {
+		t.Fatal("recovery repeated a committed operation or missed the uncertain operation")
+	}
+	verifyReopenedReservation(t, reopened)
 }
 
 type delayedCommitStore struct {

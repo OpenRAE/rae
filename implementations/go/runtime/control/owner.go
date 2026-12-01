@@ -215,14 +215,8 @@ func (p *runtimeOwner) open(ctx context.Context, ownsAdapter bool) (err error) {
 	acquiredTarget := false
 	var prior *runtimeOwner
 	defer func() {
-		if err == nil {
-			return
-		}
-		if ownsAdapter {
-			err = errors.Join(err, p.adapter.Close())
-		}
-		if acquiredTarget && p.adapter.PendingCalls() == 0 {
-			p.target.owner.CompareAndSwap(p, prior)
+		if err != nil {
+			err = errors.Join(err, p.cleanupFailedOpen(ctx, prior, acquiredTarget, ownsAdapter))
 		}
 	}()
 	if _, err = p.runGuaranteeDecision(); err != nil {
@@ -245,14 +239,37 @@ func (p *runtimeOwner) open(ctx context.Context, ownsAdapter bool) (err error) {
 	return p.directory.restore(ctx, p)
 }
 
+func (p *runtimeOwner) cleanupFailedOpen(ctx context.Context, prior *runtimeOwner, acquiredTarget, ownsAdapter bool) error {
+	uncertain := acquiredTarget && prior == nil && p.poisoned.Load()
+	if uncertain {
+		p.shutdown.uncertain = true
+		p.shutdown.ledger, _ = p.readLedgerDigest(context.WithoutCancel(ctx))
+	}
+	var closeErr error
+	if ownsAdapter {
+		closeErr = p.adapter.Close()
+	}
+	if uncertain {
+		p.closed.Store(true)
+	} else if acquiredTarget && p.adapter.PendingCalls() == 0 {
+		p.target.owner.CompareAndSwap(p, prior)
+	}
+	return closeErr
+}
+
 func (p *runtimeOwner) canReopenTarget(ctx context.Context, prior *runtimeOwner) bool {
-	if !prior.closed.Load() || !prior.shutdown.uncertain || prior.shutdown.ledger == "" || prior.scope != p.scope {
+	if !prior.closed.Load() || !prior.shutdown.uncertain || prior.shutdown.ledger == "" || prior.scope != p.scope ||
+		prior.adapter.PendingCalls() != 0 {
 		return false
 	}
-	digest, err := boundedCall(ctx, p, execution.Store, p.supervision.Commit, func(context.Context) (string, error) {
+	digest, err := p.readLedgerDigest(ctx)
+	return err == nil && digest == prior.shutdown.ledger
+}
+
+func (p *runtimeOwner) readLedgerDigest(ctx context.Context) (string, error) {
+	return boundedCall(ctx, p, execution.Store, p.supervision.Commit, func(context.Context) (string, error) {
 		return provider.RuntimeStoreDigest(p.store.Identity())
 	})
-	return err == nil && digest == prior.shutdown.ledger
 }
 
 func checkProfile(options Options) error {
@@ -286,18 +303,7 @@ func (p *runtimeOwner) start(ctx context.Context) error {
 	if p.retired.Load() {
 		return p.checkRetiredRunRecords(ctx)
 	}
-	if err := p.bindRunGuarantees(ctx); err != nil {
-		return err
-	}
-	snapshot, err := p.loadSnapshot(ctx)
-	if err != nil {
-		return err
-	}
-	records, err := storeCall(ctx, p, p.store.LoadRecords)
-	if err != nil {
-		return err
-	}
-	if err := p.recover(ctx, snapshot, records); err != nil {
+	if err := p.recoverLedger(ctx); err != nil {
 		return err
 	}
 	if componentPresent(p.target.components.Operations) {
@@ -317,6 +323,25 @@ func (p *runtimeOwner) start(ctx context.Context) error {
 		p.workerID = id
 	}
 	return nil
+}
+
+func (p *runtimeOwner) recoverLedger(ctx context.Context) error {
+	snapshot, err := p.loadSnapshot(ctx)
+	if err != nil {
+		return err
+	}
+	crossings, _ := snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	if len(crossings) > 0 && !componentPresent(p.crossing) {
+		return fault.New(fault.InvalidInput, "runtime-crossing-resolver-required", nil)
+	}
+	if bindErr := p.bindRunGuarantees(ctx); bindErr != nil {
+		return bindErr
+	}
+	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	if err != nil {
+		return err
+	}
+	return p.recover(ctx, snapshot, records)
 }
 
 func (p *runtimeOwner) checkRetiredRunRecords(ctx context.Context) error {

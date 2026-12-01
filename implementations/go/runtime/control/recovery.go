@@ -104,7 +104,7 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 		}
 		return recoveryOutcome(stateCancelled, "recovery-effect-absent", "Recovery observation established that the interrupted effect was absent.")
 	}
-	if data.Invocation != nil || data.Workflow != nil {
+	if data.Invocation != nil || data.Workflow != nil || mixedStageRecoveryRequired(scope.OperationKind, data.DecisionHistoryHeads) {
 		return unknown
 	}
 	if !componentPresent(p.target.recovery) || !slices.Contains(p.target.recoveryKinds, scope.OperationKind) {
@@ -144,6 +144,15 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 		return out
 	default:
 		return unknown
+	}
+}
+
+func mixedStageRecoveryRequired(kind string, heads map[string]*string) bool {
+	switch kind {
+	case compositionPhaseKind, participantActionKind, participantCrossingKind:
+		return hasMixedHistoryCut(heads)
+	default:
+		return false
 	}
 }
 
