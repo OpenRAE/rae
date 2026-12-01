@@ -49,7 +49,12 @@ def _declared_plugins(tree: ast.Module) -> list[str]:
 
     plugins: list[str] = []
     for node in tree.body:
-        targets = node.targets if isinstance(node, ast.Assign) else []
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign | ast.AugAssign) and node.value is not None:
+            targets = [node.target]
+        else:
+            targets = []
         if any(isinstance(target, ast.Name) and target.id == "pytest_plugins" for target in targets):
             plugins += [
                 item.value
@@ -90,12 +95,17 @@ def _selected_test_imports(path: Path, test: str, roots: dict[str, Path]) -> lis
         for item in ast.walk(statement)
         if isinstance(item, ast.Constant) and isinstance(item.value, str) and item.value in functions
     ]
-    # The decorators of every module-level function run when the module is imported.
-    decorators = [decorator for node in functions.values() for decorator in node.decorator_list]
+    # Module statements, and the decorators and default values of every module-level function, run when
+    # the module is imported. A module function that they name runs then too.
+    decorators = [
+        expression
+        for node in functions.values()
+        for expression in (*node.decorator_list, *node.args.defaults, *filter(None, node.args.kw_defaults))
+    ]
     pending += [
         item.id
-        for decorator in decorators
-        for item in ast.walk(decorator)
+        for expression in (*module_statements, *decorators)
+        for item in ast.walk(expression)
         if isinstance(item, ast.Name) and item.id in functions
     ]
     reached: set[str] = set()
@@ -747,3 +757,25 @@ def test_a_wildcard_filter_that_matches_unrelated_files_is_surplus() -> None:
     patterns = [*pull_request["paths"], "implementations/python/tests/**"]
 
     assert _surplus_filters(patterns, required, _tracked_files()) == ["implementations/python/tests/**"]
+
+
+def test_the_selected_test_scan_follows_code_that_runs_at_import(tmp_path: Path) -> None:
+    module = tmp_path / "test_import_time_probe.py"
+    module.write_text(
+        "def _initializer():\n"
+        "    from tools.policy import record_shape\n\n"
+        "def _default():\n"
+        "    from tools import vocabulary_snapshots\n\n"
+        "STATE = _initializer()\n"
+        'pytest_plugins: list[str] = ["tools.pytest_shard_plugin"]\n\n'
+        "def _unselected(value=_default()):\n"
+        "    pass\n\n"
+        "def test_real_curl_probe():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+
+    imports = _selected_test_imports(module, "test_real_curl_probe", IMPORT_ROOTS)
+
+    assert imports is not None
+    assert {"tools.policy.record_shape", "tools.vocabulary_snapshots", "tools.pytest_shard_plugin"} <= set(imports)
