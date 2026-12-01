@@ -16,6 +16,7 @@ const (
 	runPhaseVersion     = "runtime-run-phase/v1"
 	runPhaseStarted     = "started"
 	runParticipantPhase = 5
+	runPlanPhaseCount   = runParticipantPhase + 1
 )
 
 type planProgram struct {
@@ -33,6 +34,11 @@ type runPhaseRow struct {
 	Phase         int      `json:"phase"`
 	State         string   `json:"state"`
 	OperationIDs  []string `json:"operation_ids"`
+}
+
+type runPhaseJournal struct {
+	started  [runPlanPhaseCount]bool
+	terminal map[int]runPhaseRow
 }
 
 func (p *runtimeOwner) bindPlanProgram(ctx context.Context, identity Identity, plan planning.ExecutionPlan, id string) (planProgram, error) {
@@ -140,7 +146,7 @@ func (p *runtimeOwner) advancePlan(ctx context.Context, identity Identity, plan 
 	if err != nil {
 		return RunProgress{}, err
 	}
-	for phase := range 6 {
+	for phase := range runPlanPhaseCount {
 		if terminal, exists := phases[phase]; exists {
 			if terminal.State != stateSucceeded {
 				return runProgress(terminal), nil
@@ -152,7 +158,7 @@ func (p *runtimeOwner) advancePlan(ctx context.Context, identity Identity, plan 
 			State: runPhaseStarted, OperationIDs: []string{},
 		})
 	}
-	return RunProgress{ExecutionID: executionID, RunScope: p.scope, Phase: 6, State: stateSucceeded}, nil
+	return RunProgress{ExecutionID: executionID, RunScope: p.scope, Phase: runPlanPhaseCount, State: stateSucceeded}, nil
 }
 
 func (p *runtimeOwner) retainedRunPhases(ctx context.Context, program *planProgram, plan planning.ExecutionPlan, executionID string,
@@ -170,7 +176,7 @@ func (p *runtimeOwner) retainedRunPhases(ctx context.Context, program *planProgr
 	if err != nil {
 		return nil, err
 	}
-	if p.inFlight || len(phases) != 0 || !sameWire(snapshot.Snapshot, plan.Context().Snapshot) {
+	if p.inFlight || !sameWire(snapshot.Snapshot, plan.Context().Snapshot) {
 		return nil, provider.ErrStaleBaseSnapshot
 	}
 	program.previews, err = p.previewRunAugmentation(ctx, *program, snapshot.Snapshot)
@@ -187,31 +193,72 @@ func (p *runtimeOwner) retainedRunPhases(ctx context.Context, program *planProgr
 func (p *runtimeOwner) readRunPhaseJournal(program *planProgram, executionID string,
 	decisions []provider.RuntimeDecision) (map[int]runPhaseRow, bool, error) {
 	claimed := false
-	phases := make(map[int]runPhaseRow, 6)
+	journal := runPhaseJournal{terminal: make(map[int]runPhaseRow, runPlanPhaseCount)}
 	for _, decision := range decisions {
 		if decision == nil {
 			return nil, false, provider.ErrConflict
 		}
 		if decision.ID() == program.record.ID() {
+			if claimed {
+				return nil, false, provider.ErrConflict
+			}
 			var err error
 			program.previews, err = readRunAugmentationPreviews(program.record, decision)
 			if err != nil {
 				return nil, false, err
 			}
 			claimed = true
-		}
-		if decision.SchemaVersion() != runPhaseVersion {
 			continue
 		}
-		var row runPhaseRow
-		if json.Unmarshal(decision.JSON(), &row) != nil {
+		if !journal.admit(p.scope, executionID, decision) {
 			return nil, false, provider.ErrConflict
 		}
-		if row.RunScope == p.scope && row.ExecutionID == executionID && row.State != runPhaseStarted {
-			phases[row.Phase] = row
-		}
 	}
-	return phases, claimed, nil
+	if !journal.valid(claimed) {
+		return nil, false, provider.ErrConflict
+	}
+	return journal.terminal, claimed, nil
+}
+
+func (journal *runPhaseJournal) admit(scope, executionID string, decision provider.RuntimeDecision) bool {
+	if decision.SchemaVersion() != runPhaseVersion {
+		return true
+	}
+	var row runPhaseRow
+	if json.Unmarshal(decision.JSON(), &row) != nil {
+		return false
+	}
+	return row.RunScope != scope || row.ExecutionID != executionID || journal.add(row)
+}
+
+func (journal *runPhaseJournal) add(row runPhaseRow) bool {
+	if row.Phase < 0 || row.Phase >= len(journal.started) {
+		return false
+	}
+	if row.State == runPhaseStarted {
+		if journal.started[row.Phase] || len(row.OperationIDs) != 0 {
+			return false
+		}
+		journal.started[row.Phase] = true
+		return true
+	}
+	if _, duplicate := journal.terminal[row.Phase]; duplicate {
+		return false
+	}
+	journal.terminal[row.Phase] = row
+	return true
+}
+
+func (journal *runPhaseJournal) valid(claimed bool) bool {
+	canAdvance := claimed
+	for phase, hasStart := range journal.started {
+		terminal, hasTerminal := journal.terminal[phase]
+		if hasStart && !canAdvance || hasTerminal && !hasStart {
+			return false
+		}
+		canAdvance = hasTerminal && terminal.State == stateSucceeded
+	}
+	return true
 }
 
 func (p *runtimeOwner) advancePlanPhase(ctx context.Context, identity Identity, program planProgram, row runPhaseRow) (RunProgress, error) {

@@ -74,3 +74,55 @@ func checkRetainedRunProgramAuthority(t *testing.T, owner *runtimeOwner, store *
 		t.Fatal("refused run programs changed the journal or snapshot")
 	}
 }
+
+func TestRuntimeRunRejectsAnInconsistentPhaseJournal(t *testing.T) {
+	owner, store, plan := plannerRuntime(t)
+	actor := startupIdentity("operator")
+	const execution = "resume-invalid-journal"
+	program, err := owner.bindPlanProgram(t.Context(), actor, plan, execution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	phaseDecision := func(phase int, state string, operations []string) provider.RuntimeDecision {
+		t.Helper()
+		decision, err := runtimeDecisionFrom(runPhaseRow{
+			SchemaVersion: runPhaseVersion, RunScope: owner.scope, ExecutionID: execution, Phase: phase,
+			State: state, OperationIDs: operations,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return decision
+	}
+	start := phaseDecision(0, runPhaseStarted, nil)
+	success := phaseDecision(0, stateSucceeded, nil)
+	failed := phaseDecision(0, stateFailed, nil)
+	next := phaseDecision(1, runPhaseStarted, nil)
+	outside := phaseDecision(runPlanPhaseCount, runPhaseStarted, nil)
+	claimedOperation := phaseDecision(0, runPhaseStarted, []string{"foreign-operation"})
+	initialRevision := store.snapshot.Revision
+	for _, row := range []struct {
+		name string
+		rows []provider.RuntimeDecision
+	}{
+		{"missing program", []provider.RuntimeDecision{start}},
+		{"duplicate program", []provider.RuntimeDecision{program.record, program.record}},
+		{"missing start", []provider.RuntimeDecision{program.record, success}},
+		{"skipped phase", []provider.RuntimeDecision{program.record, next}},
+		{"unsettled predecessor", []provider.RuntimeDecision{program.record, start, next}},
+		{"failed predecessor", []provider.RuntimeDecision{program.record, start, failed, next}},
+		{"duplicate start", []provider.RuntimeDecision{program.record, start, start}},
+		{"inconsistent terminal", []provider.RuntimeDecision{program.record, start, success, failed}},
+		{"phase outside program", []provider.RuntimeDecision{program.record, outside}},
+		{"start carries an operation", []provider.RuntimeDecision{program.record, claimedOperation}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			store.decisions = row.rows
+			_, err := owner.advancePlan(t.Context(), actor, plan, execution)
+			if !errors.Is(err, provider.ErrConflict) || len(store.records) != 0 ||
+				len(store.decisions) != len(row.rows) || store.snapshot.Revision != initialRevision {
+				t.Fatalf("inconsistent run journal changed the run or returned the wrong error: %v", err)
+			}
+		})
+	}
+}
