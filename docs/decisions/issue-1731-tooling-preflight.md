@@ -55,7 +55,9 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   The filters do not cover the installed package content: package sources and
   the packaged contract corpus. Normal CI runs the same installed smoke on Linux
   x86-64. The maintainer decided that a change to that content does not start
-  the other platforms.
+  the other platforms. The policy validator also reads repository-wide data,
+  such as the dev-container files and other workflows. Canonical CI runs that
+  validator on every pull request, so those files do not trigger this job.
   `test_issue_1238_development_container.py` checks this coverage.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with

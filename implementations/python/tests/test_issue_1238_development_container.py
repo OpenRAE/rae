@@ -1251,6 +1251,8 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     # trigger deliberately leaves installed package content out: normal CI runs the same installed smoke on
     # Linux x86-64, and the maintainer decided that a change to it does not start the other platforms. Files
     # that the job reads from the checkout trigger it: the script, its test helpers and the build inputs.
+    # The policy validator also reads repository-wide data such as the dev-container files and other workflows.
+    # Canonical CI runs that validator on every pull request, and the workflow policy test keeps those files out.
     # It also runs sibling helper files by path.
     scripts = {script.stem for script in installed}
     for script in installed:
@@ -1385,17 +1387,40 @@ def test_a_node_id_requires_the_files_that_its_test_body_imports() -> None:
     assert "tools/check_participant_opacity_proof.py" in required
 
 
-def test_the_curl_step_names_every_real_curl_test() -> None:
+# The maintained-curl qualification runs every real-curl integration test of these modules.
+_CURL_QUALIFICATION_MODULES = (
+    "implementations/python/tests/test_issue_1217_bootstrap_profiles.py",
+    "implementations/python/tests/test_issue_1220_isabelle_acquisition.py",
+)
+
+
+def _is_integration_test(node: ast.FunctionDef) -> bool:
+    return any(ast.unparse(decorator) == "pytest.mark.integration" for decorator in node.decorator_list)
+
+
+def test_the_curl_step_names_every_real_curl_integration_test() -> None:
     _pull_request, commands = _qualification_job()
     (curl_step,) = [command for command in commands if "pytest" in command]
-    named = {target.partition("::")[2] for target in shlex.split(curl_step.replace("\\\n", " ")) if "::" in target}
-    modules = {target.partition("::")[0] for target in shlex.split(curl_step.replace("\\\n", " ")) if "::" in target}
-    defined = {
-        node.name
-        for module in modules
+    words = shlex.split(curl_step.replace("\\\n", " "))
+    named = {word for word in words if "::" in word}
+    expected = {
+        f"{module}::{node.name}"
+        for module in _CURL_QUALIFICATION_MODULES
         for node in ast.parse((REPO_ROOT / module).read_text(encoding="utf-8")).body
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test_real_curl")
     }
+    unmarked = {
+        node.name
+        for module in _CURL_QUALIFICATION_MODULES
+        for node in ast.parse((REPO_ROOT / module).read_text(encoding="utf-8")).body
+        if isinstance(node, ast.FunctionDef)
+        and node.name.startswith("test_real_curl")
+        and not _is_integration_test(node)
+    }
 
-    assert defined
-    assert named == defined
+    assert {
+        module for module in _CURL_QUALIFICATION_MODULES if any(name.startswith(module) for name in expected)
+    } == set(_CURL_QUALIFICATION_MODULES)
+    assert named == expected
+    assert unmarked == set()
+    assert words[words.index("-m", words.index("pytest")) + 1] == "integration"
