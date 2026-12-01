@@ -382,6 +382,61 @@ func (runtimeInventoryFixture) RetainedMaterializationSDL(_ json.RawMessage) ([]
 	return nil, invalidCommand()
 }
 
+func TestRuntimeInventoryRefreshRequiresRunAndTargetBinding(t *testing.T) {
+	var fixtures []materializationInventoryFixture
+	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-inventory.json", &fixtures)
+	refresh := fixtures[1]
+	compiler := materializationCompilerFixture{refresh.Original, refresh.Current}
+	for _, row := range []struct {
+		name        string
+		run, target string
+		inventory   bool
+		want        bool
+	}{
+		{"matching run and target", "run:run-1", "descendants", true, true},
+		{"foreign run", "run:other", "descendants", true, false},
+		{"foreign target", "run:run-1", "other", true, false},
+		{"missing inventory authority", "run:run-1", "descendants", false, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner := runtimeOwner{scope: row.run, target: &runtimeTarget{name: row.target, manifest: refresh.Manifest},
+				materialization: materializationOwner{compiler: compiler, archive: &materializationArchiveFixture{}}}
+			if row.inventory {
+				owner.materialization.inventory = runtimeInventoryFixture{materializationCompilerFixture: compiler}
+			}
+			phase, err := owner.planMaterialization(Provisioning, refresh.Plan)
+			if (err == nil) != row.want {
+				t.Fatalf("inventory refresh admitted=%t, want %t: %v", err == nil, row.want, err)
+			}
+			if row.want {
+				checkInventoryAttemptBinding(t, phase, refresh.Plan)
+			}
+		})
+	}
+}
+
+func checkInventoryAttemptBinding(t *testing.T, phase *materializationPhase, plan binding.ProvisioningPlanV1) {
+	t.Helper()
+	if phase == nil || !phase.inventory || !phase.refresh || !phase.required {
+		t.Fatal("inventory refresh dropped its publication requirements")
+	}
+	const operation, attempt = "operation:refresh", "attempt:refresh"
+	carrier, err := phase.planForOperation(plan, operation, attempt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bound, ok := carrier.(binding.ProvisioningPlanV1)
+	if !ok {
+		t.Fatal("inventory binding changed the plan kind")
+	}
+	id, _ := bound.OperationId.Value()
+	attemptID, _ := bound.InventoryAttemptId.Value()
+	flag, _ := bound.InventoryRefresh.Value()
+	if !flag || !sameCarrier(id, operation) || !sameCarrier(attemptID, attempt) {
+		t.Fatal("inventory refresh did not carry its new operation and attempt identifiers")
+	}
+}
+
 func TestRuntimeMaterializationPublishesVerifiedDescendantInventory(t *testing.T) {
 	var fixtures []materializationInventoryFixture
 	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-inventory.json", &fixtures)

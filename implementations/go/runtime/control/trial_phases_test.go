@@ -10,6 +10,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
@@ -50,6 +51,60 @@ func TestRuntimeTrialPhaseRetentionIsAtomicAndIdempotent(t *testing.T) {
 	if _, _, err := owner.submitEffect(t.Context(), identity, effect); err != nil || calls != 1 || store.snapshot.Revision != 13 {
 		t.Fatalf("retry repeated the trial phase: %v", err)
 	}
+}
+
+func TestRuntimeTrialRetryReopensOnlyAdmittedObligationEvidence(t *testing.T) {
+	validator, err := contractOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := map[string]any{
+		"obligation_id": "reset", "status": stateSucceeded,
+		"evidence_refs": []any{"evidence:clean"}, "residual_state_refs": []any{},
+	}
+	fact, err := admission.AdmitFragment(validator, admission.CleanupObligationResult, result, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := TrialRetryObservation{Ready: true, ObligationResults: map[string]admission.Fragment{"reset": fact},
+		VerifiedCompensations: []string{"restore-state"}}
+	payload, err := encodeTrialObservation(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner := &runtimeOwner{validator: validator}
+	observed, err := readTrialRetryFixture(t, owner, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened := observed.ObligationResults["reset"]
+	if !observed.Reusable || !sameWire(observed.VerifiedCompensations, source.VerifiedCompensations) ||
+		admission.CheckFragment(reopened, admission.CleanupObligationResult) != nil || !sameWire(reopened.Document(), fact.Document()) {
+		t.Fatal("retry readback lost required evidence")
+	}
+	source.ObligationResults["reset"] = nil
+	if _, err := encodeTrialObservation(source); err == nil {
+		t.Fatal("an unadmitted obligation reached the journal")
+	}
+	for _, malformed := range []json.RawMessage{
+		json.RawMessage(`{"Ready":true,"ObligationResults":{"reset":[]}}`),
+		json.RawMessage(`{"Ready":true,"ObligationResults":{"reset":{"obligation_id":"reset","status":"unknown"}}}`),
+	} {
+		if _, readErr := readTrialRetryFixture(t, owner, malformed); readErr == nil {
+			t.Fatal("a corrupt obligation was read as verified evidence")
+		}
+	}
+}
+
+func readTrialRetryFixture(t *testing.T, owner *runtimeOwner, payload json.RawMessage) (experiment.Observation, error) {
+	t.Helper()
+	wire, err := json.Marshal(trialPhaseRow{
+		Version: "raes-trial-phase-observation/v1", Attempt: "attempt-1", Kind: retryPhase, Payload: payload,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return trialPhaseObservation(owner, wire, "attempt-1", retryPhase)
 }
 
 func TestTrialRequestBindsTheExactCompiledEntry(t *testing.T) {
