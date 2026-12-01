@@ -74,23 +74,7 @@ func TestRuntimeStartupRefusesUnverifiedOpacityBinding(t *testing.T) {
 	if err := json.Unmarshal(golden.Crossings[1], &decision); err != nil {
 		t.Fatal(err)
 	}
-	var fragments struct {
-		Cases []struct {
-			Profile, Name string
-			Document      json.RawMessage
-		}
-	}
-	readMaterializationFixture(t, "../../contract/admission/testdata/fragment-vectors.json", &fragments)
-	var enforcement json.RawMessage
-	for _, candidate := range fragments.Cases {
-		if candidate.Profile == string(admission.OpacityEnforcement) && candidate.Name == "crafted-0" {
-			enforcement = candidate.Document
-			break
-		}
-	}
-	if len(enforcement) == 0 {
-		t.Fatal("missing schema-valid opacity binding fixture")
-	}
+	enforcement := crossingOpacityFixture(t, admission.OpacityEnforcement, "crafted-0")
 	if err := setCrossingOpacityFixture(&decision, enforcement); err != nil {
 		t.Fatal(err)
 	}
@@ -101,6 +85,24 @@ func TestRuntimeStartupRefusesUnverifiedOpacityBinding(t *testing.T) {
 	if err == nil || owner != nil || *observations != 0 || crossing.visits != 0 || len(store.events) != 0 {
 		t.Fatalf("unverified opacity binding reached startup recovery: %v", err)
 	}
+}
+
+func crossingOpacityFixture(t *testing.T, profile admission.FragmentProfile, name string) json.RawMessage {
+	t.Helper()
+	var fragments struct {
+		Cases []struct {
+			Profile, Name string
+			Document      json.RawMessage
+		}
+	}
+	readMaterializationFixture(t, "../../contract/admission/testdata/fragment-vectors.json", &fragments)
+	for _, candidate := range fragments.Cases {
+		if candidate.Profile == string(profile) && candidate.Name == name {
+			return candidate.Document
+		}
+	}
+	t.Fatalf("missing opacity fixture %s/%s", profile, name)
+	return nil
 }
 
 func setCrossingOpacityFixture(decision *binding.ParticipantCrossingOccurrenceV1, enforcement json.RawMessage) error {

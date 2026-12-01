@@ -55,7 +55,7 @@ func (p *runtimeOwner) validateCommittedCrossingStreams(ctx context.Context, sna
 		return crossingHistoryUnverified()
 	}
 	for participant, history := range committed {
-		if err := p.validateCrossingHistory(ctx, snapshot, participant, history); err != nil {
+		if err := p.validateCrossingHistory(ctx, snapshot, participant, history, false); err != nil {
 			return crossingHistoryUnverified()
 		}
 	}

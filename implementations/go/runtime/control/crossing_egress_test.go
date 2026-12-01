@@ -29,6 +29,7 @@ func (identity crossingIdentity) ParticipantAudienceSubjects() []ParticipantAudi
 
 type crossingFixture struct {
 	policy, subject admission.Fragment
+	opacity         []admission.Fragment
 	calls           int
 }
 
@@ -42,8 +43,9 @@ func (f *crossingFixture) Resolve(_ context.Context, intent CrossingIntent, _ bi
 
 func (f *crossingFixture) ValidationContext(context.Context, binding.RuntimeSnapshotV1, string) (CrossingValidation, error) {
 	return CrossingValidation{Policies: []admission.Fragment{f.policy}, KnownSubjects: []admission.Fragment{f.subject},
-		KnownEvidenceRefs:       []string{"evidence:crossing-review", "requirement:crossing-review"},
-		KnownAuthorityBasisRefs: []string{"runtime.authority:participant-projection"}}, nil
+		KnownEvidenceRefs:          []string{"evidence:crossing-review", "requirement:crossing-review"},
+		KnownAuthorityBasisRefs:    []string{"runtime.authority:participant-projection"},
+		OpacityEnforcementSupports: f.opacity}, nil
 }
 
 func (*crossingFixture) ResolveParticipantViewEvidence(context.Context, ViewEvidenceRequest) (CrossingEvidence, error) {
@@ -223,6 +225,7 @@ func TestRuntimeDirectedProjectionCommitsBeforeReplay(t *testing.T) {
 	if _, deliveryErr := owner.DeliverParticipantDirectedView(t.Context(), startupIdentity("operator"), participant, view, evidence, "delivery"); deliveryErr == nil {
 		t.Fatal("actor without an audience binding received the projection")
 	}
+	checkProjectionCannotOmitOpacity(t, owner, store, identity, view, evidence, fixture)
 	first, err := owner.DeliverParticipantDirectedView(t.Context(), identity, participant, view, evidence, "delivery")
 	if err != nil {
 		t.Fatal(err)
@@ -233,7 +236,7 @@ func TestRuntimeDirectedProjectionCommitsBeforeReplay(t *testing.T) {
 	}
 	firstDigest, _ := commitmentOf(first)
 	secondDigest, _ := commitmentOf(second)
-	if store.snapshot.Revision != 14 || firstDigest != secondDigest || fixture.calls != 1 {
+	if store.snapshot.Revision != 14 || firstDigest != secondDigest || fixture.calls != 2 {
 		t.Fatalf("repeat changed the projection or state at revision %d after %d policy calls", store.snapshot.Revision, fixture.calls)
 	}
 	evidence.AuthorizationScope = "scope:other"
@@ -244,5 +247,26 @@ func TestRuntimeDirectedProjectionCommitsBeforeReplay(t *testing.T) {
 	if _, err := owner.DeliverParticipantDirectedView(t.Context(), identity, participant, view, evidence, "new-delivery"); !errors.Is(err, provider.ErrStaleBaseSnapshot) {
 		category, _ := fault.CategoryOf(err)
 		t.Fatalf("old snapshot authorized fresh delivery: %v (%s)", err, category)
+	}
+}
+
+func checkProjectionCannotOmitOpacity(t *testing.T, owner *runtimeOwner, store *startupStore, identity crossingIdentity,
+	view binding.ParticipantStatusViewV1, evidence *CrossingEvidence, resolver *crossingFixture) {
+	t.Helper()
+	input, err := transportObject(crossingOpacityFixture(t, admission.OpacitySupport, "base-0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	support, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, input, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver.opacity = []admission.Fragment{support}
+	defer func() { resolver.opacity = nil }()
+	before, audits, records := store.snapshot, len(store.events), len(store.records)
+	_, err = owner.DeliverParticipantDirectedView(t.Context(), identity, identity.audiences[0].ParticipantAddress, view, evidence, "delivery")
+	if err == nil || err.Error() != "conflict: runtime-crossing-opacity-unavailable" ||
+		!sameWire(store.snapshot, before) || len(store.events) != audits || len(store.records) != records {
+		t.Fatalf("route-local omission of active opacity support reached delivery: %v", err)
 	}
 }

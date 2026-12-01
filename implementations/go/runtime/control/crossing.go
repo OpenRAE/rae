@@ -283,7 +283,7 @@ func (p *runtimeOwner) appendCrossing(ctx context.Context, baseline binding.Runt
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, err
 	}
-	if validateErr := p.validateCrossingHistory(ctx, baseline, address, history); validateErr != nil {
+	if validateErr := p.validateCrossingHistory(ctx, baseline, address, history, true); validateErr != nil {
 		return binding.RuntimeSnapshotV1{}, validateErr
 	}
 	// Preserve every untouched participant history.
@@ -300,7 +300,7 @@ func (p *runtimeOwner) appendCrossing(ctx context.Context, baseline binding.Runt
 	return snapshot, err
 }
 
-func (p *runtimeOwner) validateCrossingHistory(ctx context.Context, snapshot binding.RuntimeSnapshotV1, address string, history []json.RawMessage) error {
+func (p *runtimeOwner) validateCrossingHistory(ctx context.Context, snapshot binding.RuntimeSnapshotV1, address string, history []json.RawMessage, appending bool) error {
 	detached, err := isolatedSnapshot(snapshot)
 	if err != nil {
 		return err
@@ -310,6 +310,9 @@ func (p *runtimeOwner) validateCrossingHistory(ctx context.Context, snapshot bin
 	})
 	if err != nil || len(history) == 0 {
 		return err
+	}
+	if appending && len(trusted.OpacityEnforcementSupports) != 0 {
+		return fault.New(fault.Conflict, "runtime-crossing-opacity-unavailable", nil)
 	}
 	authority := crossingHistoryContext{evidence: trusted.KnownEvidenceRefs, authority: trusted.KnownAuthorityBasisRefs}
 	for _, row := range history {

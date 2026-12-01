@@ -287,6 +287,7 @@ The runtime checks the retained crossing records against the resolver's known su
 An interrupted mixed operation binds the validated prefix to its recorded decision and result heads.
 The resolver receives that prefix with the remaining history withheld until reconciliation.
 Startup refuses a saved opacity enforcement binding until the runtime can verify its exact profile.
+New crossings also require that proof when the resolver declares active opacity support.
 
 An inject delivery binds the authenticated audience to the compiled delivery specification.
 The operation must reference the same instantiated SDL and the scheduled inject in the exact compiled event, script, and story.
