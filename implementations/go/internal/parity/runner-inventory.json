@@ -1,6 +1,8 @@
 {
   "implemented": [
     "canonical encode",
+    "cli conformance backend",
+    "cli conformance processor",
     "cli processor exploit-path",
     "cli processor manifest",
     "cli processor plan",

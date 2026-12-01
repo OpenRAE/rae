@@ -1,0 +1,1590 @@
+{
+  "issue": 2079,
+  "source_revision": "a3a0ab71c34668383c1be11bc0bed3f3ba90d9ab",
+  "scope": "Issue #2079 portable conformance checks, including the 2026-11-30 scope change. Recorded reference vectors come from the testdata/reference_*.py scripts, which wrap the reference functions while these targeted test modules run. A mapping is review evidence, not an execution report.",
+  "module_audit": [
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/processor.py",
+      "sha256": "796d32170e3abf59b07e2d6247794104f64e7db13b34da0b5862d8259aa2d730",
+      "disposition": "processor-suite",
+      "boundary": "Ported as Checker.CheckProcessor with a small Processor interface."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/report.py",
+      "sha256": "486f2f0e703f36fdaf2ea84a93be8383d235caef8f5099d4d57b1484a1928aa7",
+      "disposition": "report",
+      "boundary": "Ported as Checker.ValidateReport and Checker.EncodeReport. Probe-family carriers stay null for #1796."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/report_text.py",
+      "sha256": "1ed51f7463b40a532c318151777fa89aa5872a42c714f42e0a0deab8a0d16a88",
+      "disposition": "excluded",
+      "boundary": "Not ported. The JSON report is the machine-readable surface; the command adapter (#2083) renders text."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/fixture_suite.py",
+      "sha256": "5a1fac884b450dcbe5fc679514dfc12dec838dcc8303a2d372a37aae5cd874bf",
+      "disposition": "fixture-suite",
+      "boundary": "Ported as Checker.CheckFixtures over caller-supplied fs.FS trees."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/profiles.py",
+      "sha256": "d3318f293aa86276fac60932b5b137297deb949b900ac424231a338dc4532e2c",
+      "disposition": "fixture-suite",
+      "boundary": "Ported in the fixture suite profile loader."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/validators.py",
+      "sha256": "7d61f42ec2da6b689c0625cff510d9ae0df2c12a63a31d02d821b833010ce51d",
+      "disposition": "fixture-suite",
+      "boundary": "Ported as the contract registry and Checker.CheckContract."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/control_context_assets.py",
+      "sha256": "39cf89bf285d0f8cbafba89f4ff22395c41dec3c661c13a1cee645ca4ace7716",
+      "disposition": "fixture-suite",
+      "boundary": "Ported in Checker.CheckContract through contract admission."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/diagnostics.py",
+      "sha256": "c301125896e62bde5f1eb18ed1a8ae943f5c965f97dd77c61ce0d961f06d020f",
+      "disposition": "fixture-suite",
+      "boundary": "Ported as fixed diagnostic codes."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/semantics.py",
+      "sha256": "55affe598134632f21a5c9725a9c09b86a9c57161b375923d8145979e048dbaa",
+      "disposition": "runtime-state",
+      "boundary": "Ported as the semantic phase dispatch."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/observability.py",
+      "sha256": "a645240513e7f77f3fdd2b8bb2545c6b1c8a05df538fdd7c9559b57ecd39f9db",
+      "disposition": "runtime-state",
+      "boundary": "Ported as the experiment-run observability rules."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/conformance/snapshot_semantics.py",
+      "sha256": "86fae1a380b2e9e9c123ce800dfc1c64cc9e4f262d58fe34ed2c2f33fe205da3",
+      "disposition": "runtime-state",
+      "boundary": "Ported as the runtime-snapshot composition (scope change of 2026-11-30)."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/verification_authority.py",
+      "sha256": "45ba8ab38c69726acc8731b31e9ce56f5d6517ff60a4ad28930d78f117f9c630",
+      "disposition": "evidence",
+      "boundary": "Ported as the shared verification binding and record identity."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/necessity_types.py",
+      "sha256": "c36707d3312e403cb2dc1c007f5877e9a174a7b7572df231a64c5403e56d1715",
+      "disposition": "evidence",
+      "boundary": "Ported as necessity case and evidence types."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/necessity_validation.py",
+      "sha256": "c28fc7c80eb09aac52aabdbd01a7ef1dfa81f415e8939e729f719af7e77fde3e",
+      "disposition": "evidence",
+      "boundary": "Ported as CompareNecessity."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/necessity_evidence.py",
+      "sha256": "9473d4852ae0dfbeddad9cc7360246d6ded05005c770d398c875d048e3867796",
+      "disposition": "evidence",
+      "boundary": "Ported as AssembleNecessity."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/repeatability_types.py",
+      "sha256": "a5f40cdca11191a69db26a65fdce6950b1b3a8bbb5bf908d3738878b10f4982c",
+      "disposition": "evidence",
+      "boundary": "Ported as repeatability case and evidence types."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/repeatability_validation.py",
+      "sha256": "05223db5c1e0b36a715eb871903ca423c96ade9c6f969b13de314ec2918e90eb",
+      "disposition": "evidence",
+      "boundary": "Ported as CompareRepeatability."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/repeatability_evidence.py",
+      "sha256": "6303325187b44d98d76c23c37dd4dd964d4d22b3aebd0069c5992a0c7482eb54",
+      "disposition": "evidence",
+      "boundary": "Ported as AssembleRepeatability."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/behavioral_validation.py",
+      "sha256": "f8aad99dd132ec63f3aae1d8b461710f87c17954297e63c0aebc8b2d93dfe4f1",
+      "disposition": "evidence",
+      "boundary": "Ported as RunProbe."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/_realization_models.py",
+      "sha256": "049674e4340609b6533cd75ba2791e29da1af4ffb27850db8cffeaa9e05a4501",
+      "disposition": "realization",
+      "boundary": "Ported as the realization records (scope change of 2026-11-30)."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/_realization_validation.py",
+      "sha256": "5e2126ba216f71be000ac9ce9d3d340cadd4fcbe2b63433e266d88c55f596499",
+      "disposition": "realization",
+      "boundary": "Ported as the realization diagnostics (scope change of 2026-11-30)."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/artifact_transformations.py",
+      "sha256": "910f0fc504145d6f60caf040d85ee2392b101e001e8122a25a5347d71206196a",
+      "disposition": "transformations",
+      "boundary": "Ported as Checker.CheckTransformations."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/time_semantics.py",
+      "sha256": "448388955317888e26f43747c4ead061661d560d34565844758e732763a0ec6c",
+      "disposition": "time",
+      "boundary": "Ported as Checker.CheckTimeModel."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/authoring_adapters.py",
+      "sha256": "6a050f1150e5825215334fb462ae635aa45e81c04405c0fc78014ea208ead883",
+      "disposition": "excluded",
+      "boundary": "Already ported by #1789 in processor/analysis."
+    },
+    {
+      "python_module": "implementations/python/packages/raes_conformance/_authoring_observations.py",
+      "sha256": "95398124b7be4c08adb7fc6d4dd6ed72cbe8f9e6aed784e397927d12fd1d36d2",
+      "disposition": "excluded",
+      "boundary": "Already ported by #1789 in processor/analysis."
+    }
+  ],
+  "source_sha256": {
+    "implementations/python/tests/test_issue_222_conformance_reporting.py": "f26b2a30c1034ff357c9a5276dd9d86160ac94e098fb1f281c0bddf0c5553328",
+    "implementations/python/tests/test_issue_304_tool_support.py": "0d2187cd6fde094394af85e7454a714e2b634feed67c6b9547c9d225959d96dc",
+    "implementations/python/tests/test_runtime_conformance.py": "9bc57fa5e62fe14dbeee58b792f1d3a6fd0f5aca31cd6ae41b44545e56708559",
+    "implementations/python/tests/test_conformance_facade_parity.py": "c43c9e484b9b7986963f24b5a2f428f37a638ecb337e89ebadb4dc255ac33c9b",
+    "implementations/python/tests/test_observability_evidence_conformance.py": "e4e16f3b44d0579feea67dfd76f783dbbed9f63b567b02fd0e5cbd7c60660d4e",
+    "implementations/python/tests/test_run_311_participant_episode_lifecycle.py": "7ebcf1aa6140086a83f0330fef8b4d7b209d666561f682412087f4a373466e96",
+    "implementations/python/tests/test_run_307_shared_operational_state.py": "f0a86ca5b36d3679e497edc8317a7b483c9fc30ad3c21795633cc2993d09fb93",
+    "implementations/python/tests/test_run_308_concurrent_participant_execution.py": "6833bfd2e542a4501ac8b436474a9fa5955970ef7446cf5d0284113df7fbfe05",
+    "implementations/python/tests/test_act_604_dynamic_information_state.py": "b67cfd431dad08a20522833becc3cea43c97427c895632c1986caaa3999e2f3b",
+    "implementations/python/tests/test_sem_222_episode_termination_semantics.py": "bd37ad0781be6ef10dc4a8802a8b4ed0c30537b030487535326d8bc37d4724be",
+    "implementations/python/tests/test_sem_222_episode_termination_oracle.py": "d9be0d4aeed2a25043bd40bcb7e713dab3fd2d6c80215d272556d8a2d53b418c",
+    "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py": "500cc59b56cae98abb23ae054c6e1af39d28cda192155c029cce2c1a994e616f",
+    "implementations/python/tests/test_issue_2020_participant_release.py": "e08437845e1e44ff2bb34c6c82255869f40a08593d93b99201ea510b9c5c4ca3",
+    "implementations/python/tests/test_necessity_validation.py": "97f17b8ddf832d100dee1da120c2a484daba24696962c79e4932f6b4f1131b79",
+    "implementations/python/tests/test_repeatability_validation.py": "aa16f462b6f1ef42f0bd3e0dbc3781402c733dabb8c350e10bf2e69702ab48ac",
+    "implementations/python/tests/test_behavioral_validation_probes.py": "035931c06251378eb3f9b546b827b15f99ac2abf6555bf33cf725537c5c7accd",
+    "implementations/python/tests/test_realization_honesty_conformance.py": "b44c9ba690022f53a1a16952e986f553e63f5c98bc81c2a90c96db083c634ac7"
+  },
+  "evidence_groups": {
+    "processor-suite": {
+      "boundary": "Finite processor probes, selection limits, stage diagnostics and planning joins. The corpus runner checks the recorded command reports.",
+      "go_tests": [
+        "implementations/go/internal/parity/conformance_operations.go:conformanceProcessorRunner (corpus cli/conformance-processor)",
+        "implementations/go/internal/conformance/processor_test.go:TestReferenceProcessorPassesWithBoundedEvidence",
+        "implementations/go/internal/conformance/processor_test.go:TestUnsupportedProcessorRequestNeverPasses",
+        "implementations/go/internal/conformance/processor_test.go:TestMissingProcessorProbesStayIncomplete",
+        "implementations/go/internal/conformance/processor_test.go:TestProcessorFailureIsNotAPass",
+        "implementations/go/internal/conformance/processor_test.go:TestInvalidProcessorManifestDoesNotExecute",
+        "implementations/go/internal/conformance/processor_test.go:TestEmptyPlanFailsThePlanningProbe",
+        "implementations/go/internal/conformance/processor_test.go:TestStageDiagnosticsKeepCodesWithoutPrivateValues",
+        "implementations/go/internal/conformance/processor_test.go:TestCompilationSuccessIsIndependentOfPlanningRefusal",
+        "implementations/go/internal/conformance/processor_test.go:TestCompilationNegativeCannotBorrowAPlanningRefusal",
+        "implementations/go/internal/conformance/processor_test.go:TestInvalidSelectionIsRefused",
+        "implementations/go/internal/conformance/processor_test.go:TestCanceledProcessorRunGivesNoReport",
+        "implementations/go/internal/parity/conformance_operations_test.go:TestConformanceProcessorArguments",
+        "implementations/go/internal/parity/conformance_operations_test.go:TestConformanceBackendArguments"
+      ]
+    },
+    "report": {
+      "boundary": "Report honesty: subject, coverage, outcomes, claim strength, native evidence and claim chains. Reports with probe-family bindings stay with #1796.",
+      "go_tests": [
+        "implementations/go/internal/conformance/report_vectors_test.go:TestReportValidationMatchesRecordedVectors"
+      ]
+    },
+    "fixture-suite": {
+      "boundary": "Backend profile loading, fixture order, schema gate and semantic phase. The corpus runner checks the recorded command reports.",
+      "go_tests": [
+        "implementations/go/internal/parity/conformance_operations.go:conformanceBackendRunner (corpus cli/conformance-backend)",
+        "implementations/go/internal/parity/conformance_contract_test.go:TestContractCheckMatchesSemanticConformanceCorpus",
+        "implementations/go/internal/conformance/contract_test.go:TestContextualContractNeedsTrustedContext",
+        "implementations/go/internal/conformance/contract_test.go:TestControlContextAssetNeedsContentBinding",
+        "implementations/go/internal/conformance/contract_test.go:TestContractRegistry",
+        "implementations/go/internal/conformance/fixtures_test.go:TestEmptyValidFixtureDirectoryIsIncomplete",
+        "implementations/go/internal/conformance/fixtures_test.go:TestMissingPositiveFixturesKeepInvalidResults",
+        "implementations/go/internal/conformance/fixtures_test.go:TestFixtureReportBindsProfileContractsAndProvenance",
+        "implementations/go/internal/conformance/fixtures_test.go:TestProfileLoadFailuresAreReportDiagnostics",
+        "implementations/go/internal/conformance/fixtures_test.go:TestUnreadableFixtureFailsTheRun"
+      ]
+    },
+    "runtime-state": {
+      "boundary": "Workflow, evaluation and participant-episode state, history streams, behavior history and runtime-snapshot rules through the semantic phase.",
+      "go_tests": [
+        "implementations/go/internal/contract/runtimestate/vectors_test.go:TestRecordedVectors",
+        "implementations/go/internal/conformance/semantics_test.go:TestSemanticPhaseMatchesRecordedVectors",
+        "implementations/go/internal/base/pyrepr/value_test.go:TestConversionsMatchRecordedVectors",
+        "implementations/go/internal/contract/runtimestate/workflow_contract_test.go:TestFixedAttemptsCompareExactly",
+        "implementations/go/processor/participant_history_replay_test.go:TestBoundaryReplayIsPreparedOnceAndCharged",
+        "implementations/go/processor/participant_history_replay_test.go:TestBoundaryReplayStopsAtTheWorkBudget"
+      ]
+    },
+    "evidence": {
+      "boundary": "Shared verification admission, case admission, run-bound assembly and the necessity, repeatability and behavioral-probe comparisons.",
+      "go_tests": [
+        "implementations/go/internal/conformance/evidence/compare_vectors_test.go:TestComparisonsMatchRecordedVectors",
+        "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestAssembliesMatchRecordedVectors",
+        "implementations/go/internal/conformance/evidence/case_vectors_test.go:TestCaseValidationMatchesRecordedVectors",
+        "implementations/go/internal/conformance/evidence/behavioral_test.go:TestInvalidProbeCaseNeverExecutes",
+        "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestSealedEvidenceOwnsItsData",
+        "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestNecessityAssemblyRefusesFaultyValidator",
+        "implementations/go/internal/conformance/evidence/assembly_vectors_test.go:TestRepeatabilityAssemblyRefusesFaultyValidator"
+      ]
+    },
+    "realization": {
+      "boundary": "Realization probe records: operation inventory, observation, transformation diagnostics and required strengths. The probe runner stays with #1796.",
+      "go_tests": [
+        "implementations/go/internal/conformance/realization/vectors_test.go:TestRealizationChecksMatchRecordedVectors"
+      ]
+    },
+    "transformations": {
+      "boundary": "Checked-in artifact-transformation cases, case limits and local case failure.",
+      "go_tests": [
+        "implementations/go/internal/conformance/transformations_test.go:TestTransformationsMatchReferenceSuite",
+        "implementations/go/internal/conformance/transformations_test.go:TestTransformationCaseFailuresStayLocal"
+      ]
+    },
+    "time": {
+      "boundary": "Backend time capability, runtime clock readback and run disclosure as one claim.",
+      "go_tests": [
+        "implementations/go/internal/conformance/time_test.go:TestTimeModelMatchesRecordedVectors"
+      ]
+    },
+    "excluded": {
+      "boundary": "The test checks a probe family, a live runtime path, a Python constructor type or text rendering. Another issue owns it, or the Go design removes the surface.",
+      "go_tests": []
+    }
+  },
+  "source_cases": [
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_passing_report_cannot_hide_required_gaps_or_top_level_errors",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_duplicate_case_identity_cannot_satisfy_coverage",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_failed_report_cannot_keep_a_native_qualification",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_expected_rejection_is_a_pass_and_retains_its_diagnostic",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_omitted_required_check_is_reported_without_achievement",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_human_view_preserves_support_gaps_limits_and_escapes_controls",
+      "disposition": "excluded"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_empty_valid_fixture_directory_is_incomplete",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_reports_actual_checks_versions_and_bounded_evidence",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_unsupported_request_never_achieves_a_profile",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_missing_probes_remain_incomplete",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_false_processor_support_and_unrelated_negative_failure_are_not_passes",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_manifest_failure_stays_structured_and_does_not_execute",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_default_processor_probe_detects_a_canned_empty_plan",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_backend_fixture_report_binds_profile_contracts_and_fixture_provenance",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_a_mixed_native_and_hermetic_report_cannot_claim_native_qualification",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_specialist_unsupported_combinations_keep_their_exact_evidence",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_partial_declared_support_does_not_become_observed_support",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_keeps_stage_codes_without_private_diagnostic_values",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_compilation_only_success_is_independent_of_planning_refusal",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_text_preserves_cleanup_and_residual_state_without_terminal_controls",
+      "disposition": "excluded"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_native_label_without_bound_observations_is_rejected",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_compilation_negative_cannot_borrow_a_planning_refusal",
+      "disposition": "processor-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_failed_target_report_preserves_known_subject_identity",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_missing_positive_fixtures_do_not_hide_invalid_fixture_results",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_reference_processor_declares_tool_profile_semantics",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_planning_rejects_undeclared_tool_support_without_authored_feature_refs",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_supported_profile_is_admitted",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_capacity_is_evaluated_for_honest_bounded_support",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_scoped_profile_requires_independent_scoped_support",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_selected_processor_cannot_borrow_backend_claims",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_tool_free_scenario_retains_legacy_support",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_static_conformance_does_not_promote_declaration_to_execution",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_unknown_constraint_cannot_be_accepted_as_exact_support",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_trial_compilation_checks_selected_processor_and_backend_before_sealing",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_runtime_rechecks_backend_support_after_plan_diagnostics_are_removed",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_disclosed_weak_support_is_not_an_implicit_downgrade",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_version_claim_and_mutated_capacity_fail_closed",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_positive_support_requires_versions_presence_evidence_and_contracts",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_portable_diagnostic_does_not_echo_private_claim_values",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_tool_support_rejects_blank_evidence_reference",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_false_declaration_is_kept_separate_from_failed_observed_probe",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_tool_profile_requires_each_selected_participant_role",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_imported_profiles_keep_independent_capacity",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_new_wire_coordinates_have_schema_and_model_shape_parity",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_public_manifest_emitter_revalidates_mutated_tool_coordinates",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_processor_capacity_is_independent_of_unbounded_backend_support",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_304_tool_support.py:test_unsupported_claims_still_validate_their_references",
+      "disposition": "report"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_fixture_suite_passes_for_orchestration_evaluation_profile",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_stub_target_realization_claim_fails_closed_until_its_envelope_is_constructive",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_records_evidence_backed_exact_policy_support",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_full_remote_control_plane_profile_requires_api_406_carriers",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_fixture_suite_validates_api_406_carrier_fixtures",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_profile_is_inferred_as_full_when_manifest_declares_participant_runtime",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_profile_falls_back_to_orchestration_evaluation_without_participant_runtime",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_live_probe_catches_participant_runtime_that_does_not_populate_snapshot",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_rejects_participant_capability_claims_without_contract_evidence",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_fixture_suite_passes_for_full_remote_control_plane_profile",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_semantic_diagnostics_reject_invalid_participant_episode_state",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_semantic_diagnostics_reject_invalid_participant_episode_history",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_history_refs_must_match_snapshot_entries",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_history_requires_participant_behavior_binding",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_history_validates_joint_action_order_across_participants",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_visibility_validation_is_participant_local",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_history_rejects_outer_key_participant_mismatch",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_fails_when_declared_contracts_do_not_cover_profile_requirements",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_required_contracts_authority_is_the_published_backend_profile",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_uses_profiles_root_override",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_in_code_profile_requirements_table_is_removed",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_required_contracts_rejects_unknown_profile_id",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_reports_profile_load_failure_as_diagnostic",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_reports_malformed_profile_json_as_diagnostic",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_reports_schema_invalid_profile_as_diagnostic",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_rejects_swapped_profile_identity",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_target_conformance_surfaces_profile_load_failure",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_target_conformance_refuses_unknown_profile_id",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_path_traversal_id_surfaces_as_load_diagnostic",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_load_failure_diagnostic_does_not_echo_input",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_default_scenario_fails_fixed_topology_backend",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_accepts_supplied_reference_scenario",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_supplied_reference_scenario_still_enforces_mutation_guard",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_conformance_facade_parity.py:test_public_all_matches_expected_surface",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_conformance_facade_parity.py:test_public_names_are_singular_objects",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_conformance_facade_parity.py:test_private_hooks_are_importable_and_singular",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_conformance_facade_parity.py:test_private_hooks_excluded_from_star_exports",
+      "disposition": "fixture-suite"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_published_observability_profile_exercises_plane_boundaries",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_published_augmentation_cases",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_augmentation_fixture_preserves_conditional_evidence",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_published_profile_detects_corrupted_valid_augmentation",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_augmentation_evidence_requires_exact_run_traceability",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_native_observability_does_not_create_experimental_demand",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_authored_capture_demand_is_separate_from_native_source",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_observability_evidence_conformance_accepts_traced_augmentation",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_observability_evidence_conformance_requires_affected_refs",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_observability_evidence_conformance_requires_authored_ref_for_run_refinement",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_observability_evidence_conformance.py:test_fixture_suite_exercises_experiment_run_observability_semantics",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_first_episode_initializes_with_stable_identity",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_terminal_states_require_matching_terminal_reason",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_reset_creates_new_episode_preserving_participant_identity",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_restart_after_termination_creates_new_episode_with_link_to_prior",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_first_episode_rejects_reset_or_restart_control_action",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_subsequent_episode_requires_previous_episode_id",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_history_event_terminal_reason_must_match_event_type",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_history_event_control_action_must_match_event_type",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_history_event_payload_round_trip_for_full_lifecycle",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_initialized_history_event_requires_sequence_number_zero",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_reset_and_restart_history_events_require_sequence_number_greater_than_zero",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_invalid_participant_episode_result",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_invalid_participant_episode_history_event",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_outer_key_mismatch_on_result",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_outer_key_mismatch_on_history_event",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_history_sequence_going_backward",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_sequence_increment_without_reset_or_restart",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_episode_id_changing_within_sequence",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_stream_violations_do_not_cascade",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_episode_id_mismatch_reports_transitions_not_repeats",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_stale_result_not_matching_history_head",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_terminated_result_with_non_terminal_history_head",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_terminal_reason_mismatch_with_history_head",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_rejects_running_result_with_terminal_history_head",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_accepts_result_matching_history_head",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_apply_path_accepts_valid_participant_episode_snapshot",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_snapshot_with_entries_preserves_participant_episode_surfaces",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_runtime_snapshot_semantic_diagnostics_accept_valid_populated_payload",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_311_participant_episode_lifecycle.py:TestRun311ParticipantEpisodeLifecycle::test_published_state_schema_matches_bundle_for_run_311",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_runtime_snapshot_exposes_shared_state_records_and_history",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_shared_state_record_requires_revision_or_digest",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_runtime_snapshot_semantics_reject_unresolved_shared_state_ref",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_shared_state_semantics_reject_invalid_container_shapes",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_shared_state_semantics_reject_invalid_record_shapes_and_accesses",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_shared_state_semantics_reject_invalid_history_shapes",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_shared_state_history_transition_rejects_removed_or_shrunk_history",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_backend_apply_rejects_shared_state_in_metadata",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_307_shared_operational_state.py:test_backend_apply_rejects_shared_state_history_rewrite",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_runtime_snapshot_publishes_joint_action_and_time_context_records",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_joint_action_record_contract_rejects_unordered_conflicting_writes",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_joint_action_record_contract_rejects_exact_claim_without_time_context",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_joint_action_record_contract_rejects_concurrency_guardrails",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_joint_action_record_contract_accepts_unsupported_policy_disclosure",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_time_management_context_contract_rejects_wall_clock_exact_claim",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_time_management_context_contract_rejects_mode_guardrails",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_runtime_state_diagnostics_reject_unresolved_concurrency_refs",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_runtime_state_diagnostics_reject_shared_state_refs_when_index_empty",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_runtime_state_diagnostics_reject_exact_claim_with_bounded_time_context",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_runtime_state_diagnostics_reject_rollback_refs_when_history_empty",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_concurrency_snapshot_validator_rejects_malformed_maps",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_concurrency_snapshot_validator_rejects_malformed_records",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_concurrency_snapshot_validator_rejects_malformed_joint_action_fields",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_concurrency_snapshot_validator_rejects_conflict_guardrails",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_concurrency_snapshot_validator_rejects_time_context_guardrails",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_backend_apply_rejects_rewriting_joint_action_records",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_backend_apply_accounts_for_participant_addresses_not_disclosure_record_ids",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_participant_concurrency_transition_validator_rejects_rewriting_records",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_run_308_concurrent_participant_execution.py:test_joint_action_and_time_context_model_round_trip",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_strong_observation_guarantees_require_reconstruction_authority",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_lossy_observation_guarantee_requires_loss_disclosure",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_information_state_record_and_reconstruction_profile_are_closed_contracts",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_strong_information_state_requires_reconstruction_refs_and_matching_digest",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_perfect_recall_information_state_requires_occurrence_order_witness",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_contextual_information_state_validation_resolves_profile_history_sources_and_proof",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_contextual_information_state_validation_rejects_projection_mismatch",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_observation_only_information_state_does_not_claim_reconstruction",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_every_typed_source_must_resolve_inside_the_exact_cut_and_policy_coordinate",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_source_governed_coordinate_rejects_each_identity_and_policy_mismatch",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_each_typed_source_validator_rejects_cross_participant_resolution",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_strong_information_state_cannot_collapse_distinct_occurrences",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_decision_surface_information_state_join_enforces_every_coordinate",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_schema_bundle_and_conformance_publish_information_state_contracts",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_context_view_accepts_information_state_as_a_closed_source_layer",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_reconstruction_profile_loader_is_closed_and_path_safe",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_runtime_snapshot_round_trips_first_class_information_state_history",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_information_state_history_participates_in_expected_heads_and_restart_count",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_information_state_snapshot_semantics_reject_key_mismatch_and_metadata_smuggling",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_information_state_history_is_append_only_across_backend_apply",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_information_state_history_transition_rejects_removal",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_information_state_contract_fixture_corpora",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_runtime_snapshot_conformance_preserves_information_state_semantics",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_conformance_and_runtime_snapshot_acceptance_fail_closed_without_context",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_backend_ingestion_rejects_unresolved_or_forged_new_information_state",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_control_plane_snapshot_model_exposes_information_state_history",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_604_dynamic_information_state.py:test_operational_summary_counts_information_state_history_without_payloads",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_governed_signal_reason_map_is_distinct_and_total",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_rejects_ungoverned_signal_reason_mapping",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_round_trip",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_requires_evidence",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_rejects_unknown_signal",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_valid_closure_record_has_no_violations",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_reason_must_match_realized_terminal_reason",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_absent_generation_fails_closed",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_cross_episode_fails_closed",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_outer_key_must_match_participant_address",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_record_against_non_terminal_episode_fails_closed",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_closure_records_container_must_be_mapping",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_runtime_closure_diagnostics_accept_valid_record",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_runtime_closure_diagnostics_reject_unrelated_terminal",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_canonical_runtime_state_validation_enforces_closure_records",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_public_runtime_snapshot_preserves_and_validates_closure_records",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_semantics.py:test_public_runtime_snapshot_rejects_invalid_closure_record_semantics",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_oracle.py:test_catalog_matches_design_ownership",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_oracle.py:test_each_invariant_rejects_its_targeted_mutation",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_sem_222_episode_termination_oracle.py:test_canonical_progression_satisfies_all_invariants",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_runtime_snapshot_rejects_misaddressed_autonomous_state",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_runtime_snapshot_rejects_unaccounted_autonomous_attempts",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_runtime_snapshot_validates_policy_identity_and_time_segment",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_control_plane_store_round_trips_valid_autonomous_state",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_control_plane_stores_revalidate_mutated_autonomous_state",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_local_control_plane_store_rejects_invalid_durable_state",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_local_control_plane_store_rejects_durable_clock_segment_mismatch",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_local_control_plane_store_rejects_corrupted_payload",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_conformance_conversion_preserves_autonomous_state",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_conformance_reports_inconsistent_terminal_autonomous_state",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_durable_snapshot_rejects_clock_segment_mismatch",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py:test_durable_snapshot_rejects_episode_mismatch",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_participant_waits_until_backend_reports_range_ready",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_undecided_or_false_readiness_keeps_participant_waiting",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_unsupported_readiness_refuses_execution_instead_of_waiting_forever",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_negative_starting_assertion_releases_only_on_true_assertion_outcome",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_agent_without_starting_assertions_starts_in_the_apply_handoff",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_delayed_release_starts_at_the_next_authored_cadence_tick",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_replayed_report_and_scheduler_passes_start_the_episode_once",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_clock_reset_does_not_start_or_reset_a_waiting_participant",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_release_requires_an_admitted_true_result_for_every_assertion",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_release_refuses_true_results_that_do_not_match_admitted_entries",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_participants_release_independently_by_their_own_assertions",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_durable_run_stays_pending_across_restart_until_release",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_paused_clock_holds_release_until_resume",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_direct_episode_initialization_of_a_waiting_participant_is_refused",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_report_before_the_durable_start_phase_waits_for_that_phase",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_wall_clock_driver_releases_after_a_deferred_truth_result",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_clock_controls_keep_independent_drain_and_teardown_of_waiting_service",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_report_before_the_evaluation_phase_is_refused",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_setup_starts_only_participants_without_starting_assertions",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_direct_initialization_requires_service_admission_after_a_true_report",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_shared_clock_reset_keeps_a_drained_waiting_service",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_2020_participant_release.py:test_clock_lifecycle_keeps_a_drained_service_with_released_participants",
+      "disposition": "runtime-state"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_verified_true_to_false_comparison_supports_only_the_bounded_claim",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_comparison_evidence_cannot_be_constructed_from_caller_booleans",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_verification_inputs_cannot_assert_disposition_binding_or_digest",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_comparator_rejects_an_unsealed_copy_of_assembled_evidence",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_comparator_rejects_authority_mismatch_in_sealed_evidence",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_case_digest_changes_for_every_causal_join_identity",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_both_worlds_true_refutes_the_claim_without_reporting_execution_failure",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_false_baseline_or_unknown_truth_is_inconclusive",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_unsupported_truth_remains_unsupported_instead_of_becoming_false",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_unsupported_verification_disposition_remains_unsupported",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_intervention_comparability_and_cleanup_gates_fail_closed",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_wrong_relation_or_stale_catalog_coordinate_fails_before_comparison",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_non_finite_claim_boundary_is_not_interpreted_by_binary_comparator",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_claim_candidate_and_outcome_identities_must_match_the_case",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_assembler_rejects_case_world_that_does_not_match_the_typed_run",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_assembler_runs_the_canonical_task_run_validator",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_assembler_rejects_validator_outside_the_case_authority_pin",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_assembler_rejects_truth_evidence_from_the_other_world_run",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_assembler_requires_truth_evidence_in_run_traceability",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_assembler_rejects_verification_record_for_another_run",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_case_digest_mismatch_is_rejected_before_comparison",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_unsupported_criterion_is_rejected_before_comparison",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_truth_for_another_outcome_is_rejected_before_comparison",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_verification_evidence_must_resolve_through_counterfactual_run",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_missing_comparator_capability_fails_before_evidence_interpretation",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_case_rejects_reused_run_identity_and_unrelated_world_lineage",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_necessity_world_ref_shape_is_enforced",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_matching_policy_requires_unique_nonempty_dimensions_and_differences",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_case_rejects_malformed_field_types",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_case_requires_unique_nonempty_capabilities",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_verification_record_header_is_enforced",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_necessity_validation.py:test_diagnostics_are_stable_and_do_not_echo_untrusted_values",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_claim_binds_the_existing_canonical_artifact_identity_relation",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_verified_equal_pair_is_consistent",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_divergent_projected_outcomes_refute_without_execution_failure",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_comparison_evidence_cannot_be_constructed_directly",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_verification_inputs_cannot_assert_disposition_binding_or_digest",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_comparator_rejects_an_unsealed_copy_of_assembled_evidence",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_comparator_rejects_authority_mismatch_in_sealed_evidence",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_comparator_rejects_pair_evidence_mismatch_in_sealed_evidence",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_case_digest_changes_for_every_join_identity",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_indeterminate_projected_outcome_is_inconclusive",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_unsupported_projected_outcome_remains_unsupported",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_unsupported_verification_disposition_remains_unsupported",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_variation_reset_and_cleanup_gates_fail_closed",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_unpermitted_observed_variation_makes_the_pair_incomparable",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_wrong_relation_or_stale_catalog_coordinate_fails_before_comparison",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_non_finite_claim_boundary_is_not_interpreted_by_the_comparator",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_claim_carriers_must_identify_the_baseline_and_repetition_artifacts",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_unsupported_criterion_is_rejected_before_comparison",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_case_digest_mismatch_is_rejected_before_comparison",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_missing_comparator_capability_fails_before_evidence_interpretation",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_diagnostics_use_a_stable_json_pointer_address_and_hide_untrusted_values",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_assembler_rejects_a_side_that_does_not_match_the_typed_run",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_assembler_runs_the_canonical_task_run_validator",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_assembler_rejects_validator_outside_the_case_authority_pin",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_assembler_rejects_projection_evidence_from_the_other_run",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_run_pair_ids_must_match_the_case",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_assembler_rejects_verification_evidence_outside_the_pair",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_variation_verification_must_match_the_declared_policy",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_variation_and_reset_verification_must_cover_the_pair",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_cleanup_verification_must_match_the_admitted_subject",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_evidence_records_must_use_unique_ids",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_verification_records_must_use_unique_record_ids",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_assembler_requires_typed_projection_values",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_assembler_requires_the_projection_to_identify_its_run",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_assembler_requires_typed_disposition_values",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_case_requires_a_distinct_lineage_preserving_pair",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_repetition_projection_shape_is_enforced",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_case_rejects_malformed_field_types",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_case_requires_at_least_one_capability",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_variation_policy_requires_and_dedupes_dimensions",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_verification_binding_shape_is_enforced",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_repetition_ref_shape_is_enforced",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_repeatability_validation.py:test_verification_record_header_is_enforced",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_probe_result_joins_subject_claim_binding_execution_and_evidence",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_case_digest_changes_when_any_joined_identity_changes",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_unknown_claim_relation_fails_closed_before_execution",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_claim_for_another_subject_fails_closed_before_execution",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_missing_executor_capability_fails_closed_before_execution",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_passed_probe_requires_evidence",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_passed_probe_rejects_blank_evidence_reference",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_executor_reported_failure_is_preserved_without_synthetic_diagnostic",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_executor_diagnostic_is_preserved_and_downgrades_passed_outcome",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_mutating_probe_requires_verified_cleanup_without_residual_state",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_executor_failure_is_sanitized_and_fails_closed",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_behavioral_validation_probes.py:test_executor_failure_is_logged_once_without_values",
+      "disposition": "evidence"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_constructive_envelope_runs_positive_and_negative_honesty_probes",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_positive_probe_enforces_declared_daemon_or_guest_strength",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_conformance_rejects_different_source_even_when_formerly_ranked_stronger",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_dishonest_positive_behaviors_fail_for_stable_reason",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_negative_probe_requires_rejection_without_mutation",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_open_published_envelope_fails_as_non_constructive_without_fallback",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_configuration_modes_refuse_wrong_configuration_envelope_before_execution",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_only_native_live_can_support_native_conformance",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_failed_report_cannot_claim_native_conformance",
+      "disposition": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_report_payload_enumerates_probe_evidence_without_raw_values",
+      "disposition": "realization"
+    }
+  ]
+}

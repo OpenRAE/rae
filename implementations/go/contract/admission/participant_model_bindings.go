@@ -35,20 +35,46 @@ func jointActionModel(v any) error {
 }
 
 func jointActionConflict(access []any) string {
+	accesses := make([]JointAccess, 0, len(access))
+	for _, item := range access {
+		accesses = append(accesses, JointAccess{Reads: set(at(item, "shared_state_read_refs")), Writes: jointActionWrites(item)})
+	}
+	return JointActionConflict(accesses)
+}
+
+// JointAccess is the shared-state reads and the writes, including exclusive
+// resources, of one joint action member.
+type JointAccess struct{ Reads, Writes map[string]bool }
+
+// JointActionConflict classifies the conflicts between each pair of member
+// accesses: "write_write", "read_write" or "none". Each caller builds every
+// member's sets once.
+func JointActionConflict(accesses []JointAccess) string {
 	conflict := postureNone
-	for index, left := range access {
-		leftWrites := jointActionWrites(left)
-		for _, right := range access[index+1:] {
-			rightWrites := jointActionWrites(right)
-			if !disjoint(boolKeys(leftWrites), rightWrites) {
+	for index, left := range accesses {
+		for _, right := range accesses[index+1:] {
+			if overlaps(left.Writes, right.Writes) {
 				return "write_write"
 			}
-			if !disjoint(boolKeys(leftWrites), set(at(right, "shared_state_read_refs"))) || !disjoint(stringsOf(at(left, "shared_state_read_refs")), rightWrites) {
+			if overlaps(left.Writes, right.Reads) || overlaps(left.Reads, right.Writes) {
 				conflict = "read_write"
 			}
 		}
 	}
 	return conflict
+}
+
+// overlaps reports whether two sets share a member.
+func overlaps(left, right map[string]bool) bool {
+	if len(left) > len(right) {
+		left, right = right, left
+	}
+	for value := range left {
+		if right[value] {
+			return true
+		}
+	}
+	return false
 }
 
 func jointActionWrites(access any) map[string]bool {

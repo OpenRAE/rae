@@ -16,15 +16,19 @@ import (
 const participantHistoryLocator = "runtime.snapshot.participant-behavior-history"
 
 type participantHistoryAnalysis struct {
-	model      *runtimeModel
+	authority  participantHistoryAuthority
 	events     []participantHistoryEvent
 	findings   []diagnostic.Diagnostic
 	violations *participantViolations
 	episodes   participantEpisodeHistories
+	replays    map[string]boundaryReplay
 }
 
-func newParticipantHistoryAnalysis(model *runtimeModel) *participantHistoryAnalysis {
-	return &participantHistoryAnalysis{model: model, events: []participantHistoryEvent{}, findings: []diagnostic.Diagnostic{}, violations: newParticipantViolations()}
+func newParticipantHistoryAnalysis(authority participantHistoryAuthority) *participantHistoryAnalysis {
+	return &participantHistoryAnalysis{
+		authority: authority, events: []participantHistoryEvent{}, findings: []diagnostic.Diagnostic{}, violations: newParticipantViolations(),
+		replays: map[string]boundaryReplay{},
+	}
 }
 func participantEventLocator(index int) string {
 	return fmt.Sprintf("%s[%d]", participantHistoryLocator, index)
@@ -67,11 +71,11 @@ func (analysis *participantHistoryAnalysis) normalize(raw []json.RawMessage, par
 	}
 }
 func (analysis *participantHistoryAnalysis) addressViolations(event participantHistoryEvent, pointer string) {
-	if _, present := analysis.model.participants.actions[participantText(event.Action)]; !present {
+	if scope := analysis.authority.actionScope; scope != nil && !scope[participantText(event.Action)] {
 		analysis.add(pointer, "participant behavior event references unknown action_contract_address "+participantOptionalRepr(event.Action))
 	}
-	if event.Boundary != nil {
-		if _, present := analysis.model.participants.boundaries[*event.Boundary]; !present {
+	if scope := analysis.authority.boundaryScope; scope != nil && event.Boundary != nil {
+		if !scope[*event.Boundary] {
 			analysis.add(pointer, "participant behavior event references unknown observation_boundary_address "+pyrepr.Quote(*event.Boundary))
 		}
 	}
@@ -172,12 +176,33 @@ func sortedParticipantKeys[T any](values map[string]T) []string {
 	slices.Sort(result)
 	return result
 }
+
+// observationViolations checks transition anchors and visibility when the
+// caller supplied observation boundaries.
+func (analysis *participantHistoryAnalysis) observationViolations() {
+	if analysis.authority.boundaries == nil {
+		return
+	}
+	analysis.anchorViolations()
+	if analysis.violations.err == nil {
+		analysis.visibilityViolations()
+	}
+}
 func (analysis *participantHistoryAnalysis) contractViolations() {
+	if analysis.authority.actions != nil {
+		analysis.actionContractViolations()
+		analysis.temporalViolations()
+	}
+	if analysis.authority.outcomes != nil {
+		analysis.outcomeContractViolations()
+	}
+}
+func (analysis *participantHistoryAnalysis) actionContractViolations() {
 	for index, event := range analysis.events {
 		if !event.terminal() {
 			continue
 		}
-		action, present := analysis.model.participants.actions[participantText(event.Action)]
+		action, present := analysis.authority.actions[participantText(event.Action)]
 		if !present || len(action.PreconditionClasses)+len(action.EffectClasses)+len(action.FailureClasses) == 0 {
 			continue
 		}
@@ -190,8 +215,6 @@ func (analysis *participantHistoryAnalysis) contractViolations() {
 		event.Result.contractViolations(action, participantText(event.Action), analysis.violations)
 		analysis.collect(pointer, start)
 	}
-	analysis.temporalViolations()
-	analysis.outcomeContractViolations()
 }
 func (analysis *participantHistoryAnalysis) outcomeContractViolations() {
 	for index, event := range analysis.events {
@@ -199,7 +222,7 @@ func (analysis *participantHistoryAnalysis) outcomeContractViolations() {
 			continue
 		}
 		for _, record := range event.Outcomes {
-			rule, present := analysis.model.participants.outcomes[record.Rule]
+			rule, present := analysis.authority.outcomes[record.Rule]
 			if !present {
 				analysis.add(participantEventLocator(index), fmt.Sprintf("outcome interpretation %s references unknown rule_address %s", pyrepr.Quote(record.ID), pyrepr.Quote(record.Rule)))
 				continue
@@ -233,7 +256,7 @@ func ParticipantBehaviorHistoryViolations(model RuntimeModel, participantAddress
 	if raw == nil {
 		return nil, participantContractInput()
 	}
-	analysis := newParticipantHistoryAnalysis(owned)
+	analysis := newParticipantHistoryAnalysis(compiledHistoryAuthority(owned))
 	analysis.episodes, err = parseParticipantEpisodeHistories(episodeHistory)
 	if err != nil {
 		return nil, err
@@ -242,7 +265,13 @@ func ParticipantBehaviorHistoryViolations(model RuntimeModel, participantAddress
 	if len(analysis.findings) > 0 || analysis.violations.err != nil {
 		return analysis.result()
 	}
-	for _, check := range []func(){analysis.structureViolations, analysis.outcomeGroundingViolations, analysis.contractViolations, analysis.anchorViolations, analysis.visibilityViolations} {
+	return analysis.checks()
+}
+
+// checks runs the structure, contract and observation checks in the
+// reference order and stops at an aggregate work failure.
+func (analysis *participantHistoryAnalysis) checks() ([]diagnostic.Diagnostic, error) {
+	for _, check := range []func(){analysis.structureViolations, analysis.outcomeGroundingViolations, analysis.contractViolations, analysis.observationViolations} {
 		if analysis.violations.err != nil {
 			return analysis.result()
 		}
@@ -260,13 +289,13 @@ func ParticipantJointActionViolations(histories admission.Fragment) ([]diagnosti
 	if raw == nil {
 		return nil, participantContractInput()
 	}
-	analysis := newParticipantHistoryAnalysis(nil)
+	analysis := newParticipantHistoryAnalysis(participantHistoryAuthority{})
 	for _, key := range sortedParticipantKeys(raw) {
 		var entries []json.RawMessage
 		if participantDecode(raw[key], &entries) != nil || entries == nil {
 			continue
 		}
-		group := newParticipantHistoryAnalysis(nil)
+		group := newParticipantHistoryAnalysis(participantHistoryAuthority{})
 		group.normalize(entries, "", false)
 		if !analysis.violations.work.spend(len(entries)) {
 			return nil, participantContractInput()

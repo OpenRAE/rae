@@ -21,6 +21,8 @@ func runners() map[string]Runner {
 		"cli processor satisfiability": processorAnalysisRunner("satisfiability"),
 		"cli processor exploit-path":   processorAnalysisRunner("exploit-path"),
 		"cli processor manifest":       processorManifestRunner(),
+		"cli conformance processor":    conformanceProcessorRunner(),
+		"cli conformance backend":      conformanceBackendRunner(),
 		"cli processor plan":           processorPlanRunner(),
 		"cli processor reconcile":      processorReconcileRunner(),
 		"cli semantic compile":         semanticOperationRunner(),
