@@ -34,8 +34,9 @@ project/tool/build dependencies, installed wheel/sdist smokes, private verified
 installations, proof isolation, vocabulary identity and concurrent CI.
 Native workflows and updater configuration own their execution settings;
 focused checks replace parallel workflow models and inventory-site accounting.
-Component qualification runs for relevant changes or explicit maintenance,
-without aggregate qualification-hash renewal.
+Component qualification runs for every pull request into `dev` that changes
+more than release bookkeeping, and for explicit maintenance, without aggregate
+qualification-hash renewal.
 
 Keep exact release SHA, real-container requirements, standard provenance/SBOM,
 tested output digests and separate publishers. #1227 owns ordinary same-byte
@@ -204,3 +205,4 @@ acceptance; closing #1168 does not claim that the migration issues are shipped.
 |------|-----------|---------|
 | 2026-09-06 | #1229 | Recorded the maintainer acceptance already established by merged PR #1229 and added the ADR to the accepted-content pin manifest. |
 | 2026-09-17 | #1313 | Narrowed the operating scope to connected single-maintainer OSS development and ordinary release recovery; preserved the original accepted design as history. |
+| 2026-12-01 | #1731 | Component qualification runs for every pull request into `dev` except release bookkeeping, because a positive path filter cannot list every shared input. |

@@ -243,11 +243,19 @@ def test_checkout_must_not_persist_credentials(tmp_path: Path, workflow: dict) -
 
 
 def test_component_qualification_runs_for_every_pull_request_into_dev() -> None:
-    # The job imports shared repository code, so a path filter cannot list every input (issue #1731).
+    # The job imports shared repository code, so a positive path filter cannot list every input (#1731).
+    # Only release bookkeeping skips it, as for the other check workflows (ADR-106, ADR-107).
     root = Path(__file__).resolve().parents[3]
     workflow = yaml.safe_load((root / ".github/workflows/bootstrap-qualification.yml").read_text())
     triggers = workflow.get("on", workflow.get(True))
-    assert triggers["pull_request"] == {"branches": ["dev"]}
+    assert triggers["pull_request"] == {
+        "branches": ["dev"],
+        "paths-ignore": [
+            ".release-please-manifest.json",
+            "CHANGELOG.md",
+            "implementations/python/packages/raes/_version.py",
+        ],
+    }
     assert "workflow_dispatch" in triggers
 
 

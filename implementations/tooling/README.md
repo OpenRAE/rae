@@ -75,7 +75,8 @@ Ubuntu 22.04 proof host.
 The optional [development container](../../docs/explain/development-container.md)
 uses a digest-pinned base, signed ordinary Ubuntu repositories and a non-root
 account. Dockerfile/devcontainer configuration owns native setup, not a full
-parallel policy model. Relevant changes/manual runs qualify the components;
+parallel policy model. Each pull request into `dev`, except release bookkeeping,
+and each manual run qualify the components;
 ordinary unrelated application edits do not regenerate/restore offline kits.
 
 Private tool/proof caches retain no-follow ownership checks, bounded extraction,

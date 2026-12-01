@@ -1,10 +1,15 @@
 name: Bootstrap qualification
 
-# Qualify every pull request into dev. The job imports shared repository code, so a path
-# filter cannot list every file that changes its result.
+# Qualify every pull request into dev except release bookkeeping (ADR-106, ADR-107). The job
+# imports shared repository code, so a positive path filter cannot list every file that
+# changes its result.
 on:
   pull_request:
     branches: [dev]
+    paths-ignore:
+      - '.release-please-manifest.json'
+      - 'CHANGELOG.md'
+      - 'implementations/python/packages/raes/_version.py'
   workflow_dispatch:
 
 permissions:
