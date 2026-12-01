@@ -6,8 +6,10 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -94,10 +96,23 @@ func TestRuntimeOwnerRefusesUnusableCompositionBeforeOpeningStore(t *testing.T) 
 		name   string
 		change func(*Options)
 	}{
+		{"missing authorizer", func(o *Options) { o.Authority = nil }},
+		{"missing store", func(o *Options) { o.Store = nil }},
+		{"initial state must come from the store", func(o *Options) { o.InitialSnapshot = &binding.RuntimeSnapshotV1{} }},
 		{"served profile requires a host", func(o *Options) { o.Profile = profile.P2 }},
+		{"coordinated profile is unavailable", func(o *Options) { o.Profile = profile.P3 }},
+		{"unknown profile", func(o *Options) { o.Profile = "unrecognized" }},
 		{"durable profile requires a lease", func(o *Options) { o.Lease = nil }},
+		{"durable profile requires a durable store", func(o *Options) {
+			store, _ := o.Store.(*startupStore)
+			o.Store = ephemeralStartupStore{store}
+		}},
 		{"invalid run scope", func(o *Options) { o.RunScope = "run:with spaces" }},
+		{"empty explicit run identifier", func(o *Options) { o.RunScope = "run:" }},
 		{"nonpositive effect capacity", func(o *Options) { o.Supervision.EffectCapacity = -1 }},
+		{"excess store capacity", func(o *Options) { o.Supervision.StoreCapacity = 65 }},
+		{"fractional millisecond admission budget", func(o *Options) { o.Supervision.Admission = 1500 * time.Microsecond }},
+		{"excess commit budget", func(o *Options) { o.Supervision.Commit = (1 << 31) * time.Millisecond }},
 		{"dispatcher requires a provider", func(o *Options) { o.Distributed = &workerDispatcher{} }},
 	} {
 		t.Run(row.name, func(t *testing.T) {

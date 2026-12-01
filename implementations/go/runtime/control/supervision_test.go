@@ -77,6 +77,44 @@ func TestRuntimeSupervisionRetainsOneUseControl(t *testing.T) {
 	}
 }
 
+func TestRuntimeCancellationLeavesUnverifiedResponsesPending(t *testing.T) {
+	for _, row := range []struct {
+		name, kind, control string
+	}{
+		{"response for another control", "control", "foreign-control"},
+		{"reconciliation returned for cancellation", "reconciliation", "cancel-pending"},
+		{"outcome returned for cancellation", "outcome", ""},
+		{"response with a foreign control digest", "control", "cancel-pending"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			bindTestInvocation(t, store)
+			calls := 0
+			owner.target.components.Operations = supervisedBackend{cancel: func(binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error) {
+				calls++
+				inv := provider.OperationData(store.records[interruptedID]).Invocation
+				return makeProviderResponse(inv.Request, 1, map[string]any{
+					keyKind: row.kind, "control_id": row.control, "control_digest": digest.SHA256([]byte("foreign control")), "disposition": "accepted",
+				})
+			}}
+			actor := startupIdentity("supervisor")
+			const controlID = "cancel-pending"
+			request := SupervisionRequest{OperationID: interruptedID, ControlID: controlID, Action: Cancel}
+			for range 2 {
+				if _, err := owner.SuperviseOperation(t.Context(), actor, request); err != nil {
+					t.Fatal(err)
+				}
+			}
+			result, err := owner.ControlResponse(t.Context(), actor, interruptedID, controlID)
+			inv := provider.OperationData(store.records[interruptedID]).Invocation
+			if err != nil || result != nil || calls != 1 || len(inv.Responses) != 0 ||
+				!slices.Equal(inv.Delivered, []string{controlID}) || store.snapshot.Revision != 12 {
+				t.Fatalf("unverified response altered cancellation state: %d calls, %v, %v", calls, result, err)
+			}
+		})
+	}
+}
+
 func checkSupervisionOneUse(t *testing.T, hasDisposition bool) {
 	t.Helper()
 	owner, store := emptyOwner(t)

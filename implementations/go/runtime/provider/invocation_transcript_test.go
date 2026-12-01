@@ -32,6 +32,20 @@ func TestRetainedInvocationTranscriptRequiresOrderedAdmittedResponses(t *testing
 			inv.Responses = slices.Delete(inv.Responses, 1, 2)
 			return nil
 		}},
+		{"admission after start acknowledgement", func(data *provider.OperationRecordData) error {
+			inv := data.Invocation
+			late := inv.Responses[0]
+			late.Sequence = inv.Responses[2].Sequence
+			inv.Responses[2] = late
+			return nil
+		}},
+		{"second start acknowledgement", func(data *provider.OperationRecordData) error {
+			inv := data.Invocation
+			repeated := inv.Responses[1]
+			repeated.Sequence = inv.Responses[2].Sequence
+			inv.Responses[2] = repeated
+			return nil
+		}},
 		{"late progress", func(data *provider.OperationRecordData) error {
 			late := data.Invocation.Responses[2]
 			if err := late.Sequence.UnmarshalJSON([]byte("5")); err != nil {
@@ -61,6 +75,36 @@ func TestRetainedInvocationTranscriptRequiresOrderedAdmittedResponses(t *testing
 				t.Fatal("invalid provider transcript was retained")
 			}
 		})
+	}
+}
+
+func TestRetainedInvocationReservesAnOutcomeAtTheOrdinaryResponseLimit(t *testing.T) {
+	const limit = 768
+	data := invocationTranscriptFixture(t)
+	transcript := data.Invocation.Responses
+	responses := slices.Clone(transcript[:3])
+	outcome := transcript[3]
+	for seq := len(responses) + 1; seq <= limit; seq++ {
+		progress := transcript[2]
+		if err := setRecordFixtureField(&progress.Sequence, seq); err != nil {
+			t.Fatal(err)
+		}
+		responses = append(responses, progress)
+	}
+	if err := setRecordFixtureField(&outcome.Sequence, limit+2); err != nil {
+		t.Fatal(err)
+	}
+	data.Invocation.Responses = append(slices.Clone(responses), outcome)
+	if _, err := provider.NewOperationRecord(data); err != nil {
+		t.Fatalf("outcome was refused after %d ordinary responses: %v", limit, err)
+	}
+	extra := transcript[2]
+	if err := setRecordFixtureField(&extra.Sequence, limit+1); err != nil {
+		t.Fatal(err)
+	}
+	data.Invocation.Responses = append(slices.Clone(responses), extra, outcome)
+	if _, err := provider.NewOperationRecord(data); err == nil {
+		t.Fatal("an extra progress response exceeded the ordinary transcript limit")
 	}
 }
 
