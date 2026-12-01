@@ -127,8 +127,52 @@ func TestRuntimeParticipantEpisodeReferenceTrace(t *testing.T) {
 	}
 	for _, step := range steps {
 		checkReferenceEpisodeStep(t, owner, identity, step.input, expected.Responses[step.response].Body)
+		if step.response == 0 {
+			checkReferenceInitialEpisodeReadback(t, owner, identity, expected.Responses[1:3])
+		}
 	}
 	checkReferenceSnapshot(t, owner, identity, expected.Responses[7])
+}
+
+func checkReferenceInitialEpisodeReadback(t *testing.T, owner *runtimeOwner, identity Identity, expected []referenceResponse) {
+	t.Helper()
+	var status struct {
+		Participant string         `json:"participant_address"`
+		Episode     string         `json:"episode_id"`
+		State       map[string]any `json:"episode_state"`
+	}
+	var history struct {
+		Participant string            `json:"participant_address"`
+		Episode     string            `json:"episode_id"`
+		Episodes    []map[string]any  `json:"episode_history"`
+		Behavior    []json.RawMessage `json:"behavior_history"`
+	}
+	if err := json.Unmarshal(expected[0].Body, &status); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(expected[1].Body, &history); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := owner.Snapshot(t.Context(), identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision := strconv.FormatInt(snapshot.Revision, 10)
+	if revision != expected[0].Headers["x-raes-snapshot-revision"] || revision != expected[1].Headers["x-raes-snapshot-revision"] {
+		t.Fatalf("initial episode readback used revision %s", revision)
+	}
+	status.State[keyParticipantAddress], status.State[keyEpisodeID] = status.Participant, status.Episode
+	for _, row := range history.Episodes {
+		row[keyParticipantAddress], row[keyEpisodeID] = history.Participant, history.Episode
+	}
+	results, _ := snapshot.Snapshot.ParticipantEpisodeResults.Value()
+	episodes, _ := snapshot.Snapshot.ParticipantEpisodeHistory.Value()
+	behavior, _ := snapshot.Snapshot.ParticipantBehaviorHistory.Value()
+	if !sameCarrier(results[status.Participant], status.State) ||
+		!sameCarrier(episodes[history.Participant], history.Episodes) ||
+		len(behavior[history.Participant]) != len(history.Behavior) {
+		t.Fatal("the initial episode state or history differed from the reference")
+	}
 }
 
 func checkReferenceEpisodeStep(t *testing.T, owner *runtimeOwner, identity Identity, input ParticipantCommandInput, expected json.RawMessage) {
