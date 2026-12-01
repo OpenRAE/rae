@@ -169,10 +169,14 @@ type materializationFixture struct {
 type materializationInventoryFixture struct {
 	materializationFixture
 
-	Envelope json.RawMessage `json:"Envelope"`
-	Retained []struct {
-		Record binding.MaterializationArchiveRecordV1 `json:"Record"`
-	} `json:"Retained"`
+	Envelope json.RawMessage                  `json:"Envelope"`
+	Retained []materializationRetainedFixture `json:"Retained"`
+}
+
+type materializationRetainedFixture struct {
+	SDL    string                                 `json:"SDL"`
+	Phase  materializationPhaseFixture            `json:"Phase"`
+	Record binding.MaterializationArchiveRecordV1 `json:"Record"`
 }
 
 type augmentationCompilerFixture struct {
@@ -417,6 +421,7 @@ type runtimeInventoryFixture struct {
 	materializationCompilerFixture
 
 	envelope validation.Value
+	retained []materializationRetainedFixture
 }
 
 func (c runtimeInventoryFixture) MaterializationEnvelope() validation.Value { return c.envelope }
@@ -425,7 +430,27 @@ func (runtimeInventoryFixture) MaterializationExecutionSnapshot() admission.Mate
 	return admission.MaterializationExecutionSnapshot{}
 }
 
-func (runtimeInventoryFixture) RetainedMaterializationSDL(_ json.RawMessage) ([]byte, error) {
+func (c runtimeInventoryFixture) CompileMaterialization(request admission.MaterializationCompileRequest) (admission.MaterializationCompilation, error) {
+	checksum := digest.SHA256(request.Source)
+	for _, prior := range c.retained {
+		if checksum == prior.Phase.SourceSHA256 {
+			compiler := materializationCompilerFixture{c.original, prior.Phase}
+			return compiler.CompileMaterialization(request)
+		}
+	}
+	return c.materializationCompilerFixture.CompileMaterialization(request)
+}
+
+func (c runtimeInventoryFixture) RetainedMaterializationSDL(raw json.RawMessage) ([]byte, error) {
+	var record binding.MaterializationArchiveRecordV1
+	if err := json.Unmarshal(raw, &record); err != nil {
+		return nil, err
+	}
+	for _, prior := range c.retained {
+		if sameCarrier(record, prior.Record) {
+			return []byte(prior.SDL), nil
+		}
+	}
 	return nil, invalidCommand()
 }
 
@@ -487,8 +512,10 @@ func checkInventoryAttemptBinding(t *testing.T, phase *materializationPhase, pla
 type refreshCollectorFixture struct {
 	backend.Provisioner
 
-	calls int
-	bound bool
+	calls      int
+	bound      bool
+	attempt    string
+	submission string
 }
 
 type inventoryRefreshOperator struct{ startupIdentity }
@@ -500,15 +527,23 @@ func (inventoryRefreshOperator) TargetRef() string { return "target:" + inventor
 func (collector *refreshCollectorFixture) RefreshInventory(_ context.Context, plan binding.ProvisioningPlanV1,
 	previous binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 	collector.calls++
-	id, _ := plan.OperationId.Value()
-	attempt, _ := plan.InventoryAttemptId.Value()
+	rawID, _ := plan.OperationId.Value()
+	rawAttempt, _ := plan.InventoryAttemptId.Value()
+	var id, attempt string
 	refresh, _ := plan.InventoryRefresh.Value()
-	if !refresh || len(id) == 0 || !bytes.Equal(attempt, []byte(`"attempt:`+string(id[1:]))) {
+	if !refresh || json.Unmarshal(rawID, &id) != nil || json.Unmarshal(rawAttempt, &attempt) != nil || id == "" {
+		return runtimecontract.ApplyResult{}, invalidCommand()
+	}
+	expected := collector.attempt
+	if expected == "" {
+		expected = "attempt:" + id
+	}
+	if attempt != expected {
 		return runtimecontract.ApplyResult{}, invalidCommand()
 	}
 	collector.bound = true
-	invalidReport, err := runtimecontract.NewMaterializationSubmission([]byte("name: incomplete-inventory"))
-	return runtimecontract.ApplyResult{Success: true, Snapshot: previous, MaterializationAttestation: &invalidReport}, err
+	report, err := runtimecontract.NewMaterializationSubmission([]byte(collector.submission))
+	return runtimecontract.ApplyResult{Success: true, Snapshot: previous, MaterializationAttestation: &report}, err
 }
 
 func TestRuntimeInventoryRefreshRequiresAcceptedSourceBeforeDispatch(t *testing.T) {
@@ -597,6 +632,50 @@ func TestRuntimeInventoryRefreshKeepsUnverifiedReportIndeterminate(t *testing.T)
 	}
 }
 
+func TestRuntimeInventoryRefreshProjectsOnlyTheVerifiedReport(t *testing.T) {
+	owner, store, collector, plan := inventoryRefreshRuntime(t)
+	var fixtures []materializationInventoryFixture
+	readMaterializationFixture(t, "../../contract/admission/testdata/materialization-inventory.json", &fixtures)
+	refresh := fixtures[1]
+	envelope, err := owner.validator.Validate("realization-envelope-v1", refresh.Envelope, snapshotLimits(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiler := runtimeInventoryFixture{materializationCompilerFixture: materializationCompilerFixture{refresh.Original, refresh.Current},
+		envelope: envelope, retained: refresh.Retained}
+	next := fixtures[2].Retained[1].Record
+	rebindFixtureArchiveBytes(t, &next, refresh.Submission)
+	archive := &materializationArchiveFixture{record: next}
+	owner.materialization = materializationOwner{compiler: compiler, inventory: compiler, archive: archive}
+	collector.submission = refresh.Submission
+	rawAttempt, _ := plan.InventoryAttemptId.Value()
+	if decodeErr := json.Unmarshal(rawAttempt, &collector.attempt); decodeErr != nil {
+		t.Fatal(decodeErr)
+	}
+	effect := inventoryRefreshEffect(t, owner, plan)
+	baseline, err := owner.providerPredecessor(t.Context(), &effect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcome := owner.executeEffect(t.Context(), baseline.Snapshot, effect)
+	assertVerifiedInventoryRefresh(t, outcome, archive, collector, store)
+}
+
+func assertVerifiedInventoryRefresh(t *testing.T, outcome settlement, archive *materializationArchiveFixture,
+	collector *refreshCollectorFixture, store *startupStore) {
+	t.Helper()
+	if outcome.state != stateSucceeded || outcome.applied == nil || collector.calls != 1 || !archive.read {
+		t.Fatalf("inventory refresh settled as %q after %d calls, protected read=%t: %+v", outcome.state, collector.calls, archive.read, outcome.diagnostics)
+	}
+	const added = "provision.node.later"
+	newEntries, _ := outcome.applied.Snapshot.Entries.Value()
+	oldEntries, _ := store.snapshot.Snapshot.Entries.Value()
+	retained, _ := outcome.applied.Snapshot.MaterializationAttestations.Value()
+	if oldEntries[added] != nil || newEntries[added] == nil || len(retained) != 2 || !slices.Contains(outcome.applied.ChangedAddresses, added) {
+		t.Fatal("the runtime did not project and archive the newly reported descendant")
+	}
+}
+
 func inventoryRefreshRuntime(t *testing.T) (*runtimeOwner, *startupStore, *refreshCollectorFixture, binding.ProvisioningPlanV1) {
 	t.Helper()
 	var fixtures []materializationInventoryFixture
@@ -610,7 +689,7 @@ func inventoryRefreshRuntime(t *testing.T) (*runtimeOwner, *startupStore, *refre
 	if err := setField(&store.snapshot.Snapshot.SchemaVersion, "runtime-snapshot/v1"); err != nil {
 		t.Fatal(err)
 	}
-	collector := &refreshCollectorFixture{}
+	collector := &refreshCollectorFixture{submission: "name: incomplete-inventory"}
 	target := &runtimeTarget{name: inventoryFixtureTargetName, manifest: refresh.Manifest, components: Components{Provisioner: collector}}
 	compiler := runtimeInventoryFixture{materializationCompilerFixture: materializationCompilerFixture{refresh.Original, refresh.Current}}
 	owner, err := newRuntimeOwner(t.Context(), target, Options{
