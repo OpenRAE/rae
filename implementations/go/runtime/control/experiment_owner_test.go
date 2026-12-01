@@ -1,0 +1,186 @@
+package control
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/processor/trial"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/rae/implementations/go/sdl"
+)
+
+type experimentAdmissionFixture struct {
+	trialServiceFixture
+
+	cuts []string
+}
+
+type experimentTestActor struct {
+	startupIdentity
+
+	target string
+}
+
+func (actor experimentTestActor) TargetRef() string { return actor.target }
+
+func (service *experimentAdmissionFixture) Admit(ctx context.Context, request TrialUnitRequest) error {
+	if ctx.Value(extensionContextKey{}) == nil {
+		return errors.New("trial callback lacked its extension context")
+	}
+	service.cuts = append(service.cuts, request.PlanEntryID)
+	return nil
+}
+
+func TestRuntimeExperimentAdmitsNativeTrialPlansBeforeMountingRuns(t *testing.T) {
+	input := experimentRealizationFixture(t)
+	owner, store := experimentRuntimeOwner(t, input)
+	service := &experimentAdmissionFixture{}
+	mounts := 0
+	request := ExperimentRequest{Inputs: input, Services: service, StoreFactory: func(context.Context, string) (provider.AtomicStore, error) {
+		mounts++
+		return nil, errors.New("unexpected run mount")
+	}}
+	actor := experimentTestActor{startupIdentity("operator"), owner.targetRef()}
+	id, err := owner.AdmitExperiment(t.Context(), actor, request)
+	expected, _ := input.Plan.PlanId.Value()
+	entries, _ := input.Plan.Entries.Value()
+	if err != nil || id != expected || len(service.cuts) != len(entries) || len(store.decisions) != 1 {
+		t.Fatalf("experiment admission = %q, cuts %v, decisions %d: %v", id, service.cuts, len(store.decisions), err)
+	}
+	other := experimentTestActor{startupIdentity("other"), owner.targetRef()}
+	if _, readErr := owner.ExperimentResults(t.Context(), other, id); readErr == nil {
+		t.Fatal("foreign actor obtained experiment results")
+	}
+	if cancelErr := owner.CancelExperiment(t.Context(), other, id); cancelErr == nil {
+		t.Fatal("foreign actor cancelled the experiment")
+	}
+	results, err := owner.ExperimentResults(t.Context(), actor, id)
+	if err != nil || len(results) != 0 || mounts != 0 {
+		t.Fatalf("unstarted experiment yielded results or mounted runs: %d results, %d mounts, %v", len(results), mounts, err)
+	}
+}
+
+func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runtimeOwner, *startupStore) {
+	t.Helper()
+	validator, err := contractOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := admission.NormalizeBackendManifest(validator, *input.ApparatusManifests[input.BackendKey].Backend)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := pendingStore(t, stateRunning)
+	clear(store.records)
+	name := input.BackendKey.ComponentName
+	store.target = "target:" + name
+	target := &runtimeTarget{name: name, manifest: manifest}
+	owner, err := newRuntimeOwner(t.Context(), target, Options{
+		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return owner, store
+}
+
+type experimentRealizationSource struct {
+	Family     json.RawMessage                            `json:"family"`
+	Experiment json.RawMessage                            `json:"experiment"`
+	Envelope   json.RawMessage                            `json:"realization_envelope"`
+	Task       binding.ExperimentTaskV1                   `json:"task"`
+	Capture    map[string]binding.ExperimentCaptureSpecV1 `json:"capture_specs"`
+	Manifests  []struct {
+		Key      [4]string       `json:"key"`
+		Manifest json.RawMessage `json:"manifest"`
+	} `json:"apparatus_manifests"`
+}
+
+func experimentRealizationFixture(t *testing.T) trial.RealizationInputs {
+	t.Helper()
+	source, err := os.ReadFile("../../processor/trial/testdata/compiler-reference.json.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader, err := gzip.NewReader(bytes.NewReader(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := reader.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	var corpus struct {
+		Cases []struct {
+			Name    string                      `json:"name"`
+			Plan    binding.AdmittedTrialPlanV1 `json:"plan"`
+			Request experimentRealizationSource `json:"request"`
+		} `json:"cases"`
+	}
+	if err := json.NewDecoder(reader).Decode(&corpus); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range corpus.Cases {
+		if row.Name == "processor-realization" {
+			return experimentRealizationInputs(t, row.Plan, row.Request)
+		}
+	}
+	t.Fatal("processor-realization fixture was unavailable")
+	return trial.RealizationInputs{}
+}
+
+func experimentRealizationInputs(t *testing.T, plan binding.AdmittedTrialPlanV1, source experimentRealizationSource) trial.RealizationInputs {
+	t.Helper()
+	owner, err := contractOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	family, err := sdl.Parse(source.Family, sdl.DefaultParseOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	family, err = sdl.AdmitFamily(family)
+	if err != nil {
+		t.Fatal(err)
+	}
+	experiment, err := owner.Validate("experiment-authoring-input-v1", source.Experiment, snapshotLimits(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	envelope, err := owner.Validate("realization-envelope-v1", source.Envelope, snapshotLimits(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := trial.RealizationInputs{Plan: plan, Family: family, Experiment: experiment, RealizationEnvelope: envelope,
+		Task: source.Task, CaptureSpecs: source.Capture, ApparatusManifests: map[trial.ApparatusManifestKey]admission.ApparatusManifest{}}
+	for _, row := range source.Manifests {
+		key := trial.ApparatusManifestKey{ComponentKind: row.Key[0], ComponentName: row.Key[1], ComponentVersion: row.Key[2], ManifestVersion: row.Key[3]}
+		value := admission.ApparatusManifest{Backend: new(binding.BackendManifestV2)}
+		if key.ComponentKind == "backend" {
+			input.BackendKey = key
+			err = json.Unmarshal(row.Manifest, value.Backend)
+		} else {
+			value = admission.ApparatusManifest{Processor: new(binding.ProcessorManifestV2)}
+			err = json.Unmarshal(row.Manifest, value.Processor)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		input.ApparatusManifests[key] = value
+	}
+	return input
+}

@@ -61,6 +61,12 @@ func (d *workerDispatcher) DeliverControl(context.Context, binding.BackendOperat
 func (*workerDispatcher) Close() error { return nil }
 
 func TestRuntimeWorkerGrantsAreConsumedBeforeDelivery(t *testing.T) {
+	t.Run("known completion", func(t *testing.T) { testWorkerGrants(t, true) })
+	t.Run("lost completion", func(t *testing.T) { testWorkerGrants(t, false) })
+}
+
+func testWorkerGrants(t *testing.T, conclusivelyCancelled bool) {
+	t.Helper()
 	owner, store := emptyOwner(t)
 	dispatcher := &workerDispatcher{}
 	owner.distributed, owner.workerID = dispatcher, dispatcher.WorkerIdentity()
@@ -115,7 +121,7 @@ func TestRuntimeWorkerGrantsAreConsumedBeforeDelivery(t *testing.T) {
 	if _, claimErr := worker.Claim(t.Context(), ref, providerBackend.caps, willing); !errors.Is(claimErr, provider.ErrConflict) {
 		t.Fatalf("worker obtained a second effect grant: %v", claimErr)
 	}
-	checkWorkerControlAndTerminalState(t, owner, store, worker, dispatcher, operator, ref, request, providerBackend.caps, willing)
+	checkWorkerControlAndTerminalState(t, owner, store, worker, dispatcher, operator, ref, request, providerBackend.caps, willing, conclusivelyCancelled)
 }
 
 func cleanupWorkerDelivery(t *testing.T, owner *runtimeOwner, id string) {
@@ -136,7 +142,7 @@ func cleanupWorkerDelivery(t *testing.T, owner *runtimeOwner, id string) {
 
 func checkWorkerControlAndTerminalState(t *testing.T, owner *runtimeOwner, store *startupStore, worker execution.WorkerAuthority,
 	dispatcher *workerDispatcher, operator Identity, ref execution.EngineReference, request binding.BackendOperationRequestV1,
-	capabilities binding.BackendOperationCapabilitiesV1, willing binding.BackendOperationResponseV1) {
+	capabilities binding.BackendOperationCapabilitiesV1, willing binding.BackendOperationResponseV1, conclusivelyCancelled bool) {
 	t.Helper()
 	id := ref.OperationID
 	acknowledgement, err := makeProviderResponse(request, 3, map[string]any{"kind": "acknowledgement", "disposition": "accepted", "reason": nil})
@@ -156,15 +162,41 @@ func checkWorkerControlAndTerminalState(t *testing.T, owner *runtimeOwner, store
 	if _, lookupErr := worker.ClaimControl(t.Context(), ref, "stop"); !errors.Is(lookupErr, provider.ErrConflict) {
 		t.Fatalf("worker obtained a second control grant: %v", lookupErr)
 	}
-	terminal, err := worker.Indeterminate(t.Context(), ref)
-	state, _ := terminal.State.Value()
-	if err != nil || state != "indeterminate" || store.snapshot.Revision != 12 {
-		t.Fatalf("unknown distributed effect = %q, %v", state, err)
-	}
+	checkWorkerTermination(t, store, worker, ref, request, conclusivelyCancelled)
 	if _, err := worker.Claim(t.Context(), ref, capabilities, willing); err == nil {
 		t.Fatal("terminal invocation yielded a new grant")
 	} else if category, _ := fault.CategoryOf(err); category != fault.Conflict {
 		t.Fatal(err)
+	}
+}
+
+func checkWorkerTermination(t *testing.T, store *startupStore, worker execution.WorkerAuthority, ref execution.EngineReference,
+	request binding.BackendOperationRequestV1, conclusivelyCancelled bool) {
+	t.Helper()
+	var terminal binding.OperationStatusV1
+	want := stateIndeterminate
+	var err error
+	if conclusivelyCancelled {
+		want = stateCancelled
+		response, constructErr := makeProviderResponse(request, 5, map[string]any{
+			"kind": "outcome", "proposed_state": stateCancelled, "satisfaction": "unsatisfied",
+			"release_gates_satisfied": true, "cancellation_established": true,
+			"effects": map[string]any{"effect": "absent", "cessation_established": true, "residual_scope": []string{},
+				"evidence_refs": []map[string]string{{"contract_id": "runtime-snapshot-v1",
+					"artifact_id": "absence", "digest": digest.SHA256([]byte("retained worker result"))}}},
+		})
+		if constructErr != nil {
+			t.Fatal(constructErr)
+		}
+		terminal, err = worker.Publish(t.Context(), ref, response)
+	} else {
+		terminal, err = worker.Indeterminate(t.Context(), ref)
+	}
+	state, _ := terminal.State.Value()
+	data := provider.OperationData(store.records[ref.OperationID])
+	if err != nil || string(state) != want || store.snapshot.Revision != 12 ||
+		data.Invocation.Reserved == conclusivelyCancelled || (data.Invocation.ReleaseCommitment != nil) != conclusivelyCancelled {
+		t.Fatalf("distributed effect settled in %q, expected %q: %v", state, want, err)
 	}
 }
 

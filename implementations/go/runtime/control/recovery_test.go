@@ -30,6 +30,7 @@ type startupStore struct {
 	decisions   []provider.RuntimeDecision
 	target, run string
 	acknowledge bool
+	stopped     bool
 	admitCalls  int
 }
 
@@ -71,8 +72,14 @@ func (s *startupStore) FindByIdempotency(_ context.Context, key string, scope *p
 	return nil, nil //nolint:nilnil // Store lookup represents a missing record with nil.
 }
 
-func (*startupStore) EffectAdmissionStopped(context.Context) (bool, error) {
-	return false, nil
+func (s *startupStore) EffectAdmissionStopped(context.Context) (bool, error) {
+	return s.stopped, nil
+}
+
+func (s *startupStore) StopEffectAdmission(_ context.Context, event provider.AuditEvent) error {
+	s.stopped = true
+	s.events = append(s.events, event)
+	return nil
 }
 
 func (s *startupStore) LoadRuntimeDecisions(context.Context) ([]provider.RuntimeDecision, error) {
@@ -106,7 +113,8 @@ func (s *startupStore) ClaimRecord(_ context.Context, candidate provider.Operati
 		}
 		records = append(records, record)
 	}
-	if err := provider.ValidateNewClaim(candidate, provider.ClaimState{Snapshot: s.snapshot, Records: records}, options); err != nil {
+	state := provider.ClaimState{Snapshot: s.snapshot, Records: records, EffectAdmissionStopped: s.stopped}
+	if err := provider.ValidateNewClaim(candidate, state, options); err != nil {
 		return nil, err
 	}
 	id, _ := candidate.Receipt().OperationId.Value()
