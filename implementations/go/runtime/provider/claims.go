@@ -109,7 +109,7 @@ func sameAuthority(left, right OperationAdmissionContext) bool {
 
 // ValidateIdempotencyReplay admits a retained receipt only for the original intent.
 func ValidateIdempotencyReplay(existing, candidate OperationRecord, legacyFingerprint string) error {
-	if existing == nil || candidate == nil || existing.ClaimIdentity() != candidate.ClaimIdentity() {
+	if existing == nil || candidate == nil || candidate.ClaimIdentity().IdempotencyKey == "" || existing.ClaimIdentity() != candidate.ClaimIdentity() {
 		return ErrIdempotencyConflict
 	}
 	original, current := existing.AdmissionContext(), candidate.AdmissionContext()

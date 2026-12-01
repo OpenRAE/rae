@@ -113,7 +113,7 @@ func (p *runtimeOwner) prepareProvisioning(ctx context.Context, preparation prov
 		return preparedProvisioning{}, invalidCommand()
 	}
 	notices := append(slices.Clone(proposal.Diagnostics), profileFindings...)
-	checkedNotices, err := p.admitPreparationNotices(bound, append(notices, findings...))
+	checkedNotices, err := admitBackendFindings(bound, append(notices, findings...))
 	return preparedProvisioning{plan: bound, selection: selection, notices: checkedNotices}, err
 }
 
@@ -134,39 +134,8 @@ func validatePreparedProfiles(ctx context.Context, component backend.PreparingPr
 	return nil, nil
 }
 
-func (p *runtimeOwner) admitPreparationNotices(plan binding.ProvisioningPlanV1, findings []diagnostic.Diagnostic) ([]portableDiagnostic, error) {
-	if !cleanPreparationDiagnostics(findings) {
-		return nil, invalidCommand()
-	}
-	accounts, err := credentialAccountPayloads(plan)
-	if err != nil {
-		return nil, err
-	}
-	var notices []portableDiagnostic
-	schemas, err := supervisionSchemas()
-	if err != nil {
-		return nil, err
-	}
-	for _, finding := range findings {
-		message := finding.Message
-		if len(accounts) != 0 {
-			message = "Backend reported an account credential diagnostic."
-		}
-		notice := portableDiagnostic{finding.Code, finding.Domain, finding.Address, message, finding.Severity}
-		body, err := json.Marshal(notice)
-		if err != nil {
-			return nil, err
-		}
-		if _, err := schemas.DecodeObjectFragment("operation-status-v1", "#/$defs/DiagnosticModel", body, snapshotLimits()); err != nil {
-			return nil, invalidCommand()
-		}
-		notices = append(notices, notice)
-	}
-	return notices, nil
-}
-
 func cleanPreparationDiagnostics(findings []diagnostic.Diagnostic) bool {
-	return len(findings) <= 1024 && !slices.ContainsFunc(findings, func(finding diagnostic.Diagnostic) bool {
+	return len(findings) <= portableDiagnosticLimit && !slices.ContainsFunc(findings, func(finding diagnostic.Diagnostic) bool {
 		return finding.Severity != "warning" && finding.Severity != "info"
 	})
 }

@@ -210,6 +210,20 @@ func pendingStore(t *testing.T, state string) *startupStore {
 
 func testStartupClock() time.Time { return time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC) }
 
+func TestRuntimeTerminalDiagnosticsKeepTheStateAtThePortableLimit(t *testing.T) {
+	advice := portableDiagnostic{"runtime.fixture-advice", runtimeDomain, "/runtime/fixture", "Backend advisory.", "warning"}
+	findings := slices.Repeat([]portableDiagnostic{advice}, 1024)
+	for _, state := range []string{stateSucceeded, stateFailed, stateCancelled, stateIndeterminate} {
+		retained := terminalDiagnostics(settlement{state: state, diagnostics: findings})
+		if len(retained) != 1024 {
+			t.Fatalf("state %s retained %d diagnostics", state, len(retained))
+		}
+		if hasStateDiagnostic := retained[len(retained)-1].Address == "/state"; hasStateDiagnostic != (state != stateSucceeded) {
+			t.Fatalf("state %s published the wrong final diagnostic: %v", state, retained[len(retained)-1])
+		}
+	}
+}
+
 type ephemeralStartupStore struct{ *startupStore }
 
 func (ephemeralStartupStore) Capabilities() provider.Capabilities {

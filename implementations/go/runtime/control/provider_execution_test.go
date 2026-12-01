@@ -11,6 +11,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -304,6 +305,16 @@ func (providerExecutionEvidence) ResolveResult(_ context.Context, _ binding.Back
 	return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
 }
 
+type advisingProviderEvidence struct{ providerExecutionEvidence }
+
+func (advisingProviderEvidence) ResolveResult(_ context.Context, _ binding.BackendOperationRequestV1, _ binding.BackendOperationResponseV1,
+	snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot, Diagnostics: []diagnostic.Diagnostic{{
+		Code: "runtime.fixture-provider-advice", Domain: provisioningDomain, Address: "provider/fixture~location",
+		Message: "Provisioning completed with a backend advisory.", Severity: "warning",
+	}}}, nil
+}
+
 func TestRuntimeProviderConsumptionAndResultCommitment(t *testing.T) {
 	for _, test := range []struct {
 		name, state string
@@ -321,7 +332,7 @@ func TestRuntimeProviderConsumptionAndResultCommitment(t *testing.T) {
 func checkProviderResultCommitment(t *testing.T, matching bool, wantState string, wantRevision int64) {
 	t.Helper()
 	owner, store := emptyOwner(t)
-	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	owner.evidence, owner.generation = advisingProviderEvidence{}, 1
 	backend := installProviderResultBackend(t, owner, store, matching)
 	effect := effectRequest{
 		kind: "provisioning", key: "provider-retry",
@@ -344,10 +355,29 @@ func checkProviderResultCommitment(t *testing.T, matching bool, wantState string
 	if string(state) != wantState || store.snapshot.Revision != wantRevision || invocation.Reserved == (state == "succeeded") {
 		t.Fatalf("terminal state %q, revision %d, reserved %v", state, store.snapshot.Revision, invocation.Reserved)
 	}
+	checkProviderFinding(t, record, matching)
 	replayed, err := owner.submitProviderEffect(t.Context(), identity, effect)
 	replayedID, _ := replayed.OperationId.Value()
 	if err != nil || replayedID != id || backend.checks != 2 || backend.starts != 1 || backend.observes != 1 {
 		t.Fatalf("provider replay = %q, checks %d, starts %d, observes %d, %v", replayedID, backend.checks, backend.starts, backend.observes, err)
+	}
+}
+
+func checkProviderFinding(t *testing.T, record provider.OperationRecord, expected bool) {
+	t.Helper()
+	findings, _ := record.Status().Diagnostics.Value()
+	for _, finding := range findings {
+		code, _ := finding.Code.Value()
+		if code == "runtime.fixture-provider-advice" {
+			address, _ := finding.Address.Value()
+			if !expected || address != "/provider~1fixture~0location" {
+				t.Fatalf("unverified or unescaped advisory: %q", address)
+			}
+			return
+		}
+	}
+	if expected {
+		t.Fatal("verified provider advisory was missing")
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -124,7 +125,9 @@ func verifyRuntimeCredentialPublication(t *testing.T, planned, returned, want st
 			entry := map[string]any{"address": address, "domain": provisioningDomain, "resource_type": "account-placement",
 				"status": "ready", "payload": syntheticAccountFixture(returned)}
 			setErr := setField(&snapshot.Entries, map[string]any{address: entry})
-			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot, ChangedAddresses: []string{address}}, setErr
+			findings := []diagnostic.Diagnostic{{Code: "runtime.fixture-credential", Domain: provisioningDomain,
+				Address: address, Message: returned, Severity: "warning"}}
+			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot, ChangedAddresses: []string{address}, Diagnostics: findings}, setErr
 		}}
 	receipt, _, err := owner.submitEffect(t.Context(), startupIdentity("operator"), effect)
 	if err != nil {
@@ -136,6 +139,25 @@ func verifyRuntimeCredentialPublication(t *testing.T, planned, returned, want st
 	if err != nil || string(state) != want || bytes.Contains(snapshot, []byte("synthetic-fixture-")) ||
 		(bytes.Contains(snapshot, []byte(`"value_present":true`))) != (want == stateSucceeded) {
 		t.Fatalf("credential-bearing result settled as %q at revision %d", state, store.snapshot.Revision)
+	}
+	if state == stateSucceeded {
+		checkCredentialFinding(t, store.records[id], address)
+	}
+}
+
+func checkCredentialFinding(t *testing.T, record provider.OperationRecord, address string) {
+	t.Helper()
+	if bytes.Contains(record.JSON(), []byte("synthetic-fixture-")) {
+		t.Fatal("an account diagnostic disclosed the fixture value")
+	}
+	findings, _ := record.Status().Diagnostics.Value()
+	if len(findings) != 1 {
+		t.Fatalf("retained %d account diagnostics", len(findings))
+	}
+	message, _ := findings[0].Message.Value()
+	location, _ := findings[0].Address.Value()
+	if message != "Backend reported an account credential diagnostic." || location != "/"+address {
+		t.Fatalf("credential diagnostic reported %q at %q", message, location)
 	}
 }
 

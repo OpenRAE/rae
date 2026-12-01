@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -86,6 +87,10 @@ func (p *runtimeOwner) finishProviderOutcome(ctx context.Context, effect effectR
 	if err != nil || out.state == stateSucceeded && !admitted.Success || !effect.resultMatches(before, admitted) || effect.checkPreparedDelivery(before, admitted) != nil {
 		return unknown
 	}
+	findings, err := admitBackendFindings(effect.plan, admitted.Diagnostics)
+	if err != nil {
+		return unknown
+	}
 	reportContext, cancelReport := context.WithTimeout(ctx, attempt.remaining())
 	defer cancelReport()
 	if verifyErr := p.checkProvisioningReadback(reportContext, effect, before, &admitted); verifyErr != nil {
@@ -95,6 +100,7 @@ func (p *runtimeOwner) finishProviderOutcome(ctx context.Context, effect effectR
 	if reportErr != nil {
 		failed := effect.failedMaterialization(before, admitted)
 		failed.release = out.release
+		failed.diagnostics = slices.Concat(effect.preparationNotices, findings, failed.diagnostics)
 		return failed
 	}
 	if sanitizeErr := effect.sanitizePreparedSnapshot(&admitted); sanitizeErr != nil {
@@ -109,7 +115,7 @@ func (p *runtimeOwner) finishProviderOutcome(ctx context.Context, effect effectR
 		}
 	}
 	out.applied = &admitted
-	out.diagnostics = append(effect.preparationNotices, out.diagnostics...)
+	out.diagnostics = slices.Concat(effect.preparationNotices, findings)
 	return out
 }
 

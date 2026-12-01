@@ -204,6 +204,48 @@ func TestRuntimeReplayReturnsOriginalReceipt(t *testing.T) {
 	}
 }
 
+type replayingKeylessStore struct {
+	*startupStore
+
+	replay provider.OperationRecord
+}
+
+//nolint:ireturn // Store records use the provider-owned sealed interface.
+func (store *replayingKeylessStore) ClaimRecord(ctx context.Context, candidate provider.OperationRecord, options provider.ClaimOptions) (provider.OperationRecord, error) {
+	if store.replay != nil {
+		return store.replay, nil
+	}
+	return store.startupStore.ClaimRecord(ctx, candidate, options)
+}
+
+func TestRuntimeRejectsAReceiptReplayWithoutAnIdempotencyKey(t *testing.T) {
+	owner, store := emptyOwner(t)
+	adapter := &replayingKeylessStore{startupStore: store}
+	owner.store = adapter
+	var calls int
+	effect := effectRequest{kind: provisioningDomain, commitment: requestCommitment{valueFree: digest.SHA256([]byte("keyless request"))},
+		apply: func(_ context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+			calls++
+			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+		}}
+	actor := startupIdentity("operator")
+	first, _, err := owner.submitEffect(t.Context(), actor, effect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := first.OperationId.Value()
+	adapter.replay = store.records[id]
+	if _, _, replayErr := owner.submitEffect(t.Context(), actor, effect); !errors.Is(replayErr, provider.ErrIdempotencyConflict) || calls != 1 {
+		t.Fatalf("keyless operation reused a receipt or dispatched again: %d dispatches, %v", calls, replayErr)
+	}
+	adapter.replay = nil
+	second, _, err := owner.submitEffect(t.Context(), actor, effect)
+	next, _ := second.OperationId.Value()
+	if err != nil || id == next || calls != 2 || len(store.records) != 2 {
+		t.Fatalf("independent keyless call did not get a separate receipt: %d dispatches, %v", calls, err)
+	}
+}
+
 func TestRuntimeExplicitBaseFencesNewClaimsButPermitsExactReplay(t *testing.T) {
 	owner, store, plan := plannerRuntime(t)
 	actor := startupIdentity("operator")
@@ -274,6 +316,14 @@ func TestRuntimeBackendValidationRunsAfterClaimAndStopsApply(t *testing.T) {
 	state, _ := store.records[id].Status().State.Value()
 	if !validated || applied || state != stateFailed || store.snapshot.Revision != 12 || len(store.events) != 1 {
 		t.Fatal("validation refusal did not settle the claim before dispatch")
+	}
+	findings, _ := store.records[id].Status().Diagnostics.Value()
+	if len(findings) != 3 {
+		t.Fatalf("validation refusal retained %d diagnostics", len(findings))
+	}
+	code, _ := findings[0].Code.Value()
+	if code != "test.validation-refused" {
+		t.Fatalf("validation refusal dropped its backend evidence: %q", code)
 	}
 }
 

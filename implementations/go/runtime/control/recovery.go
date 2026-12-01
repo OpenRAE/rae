@@ -16,14 +16,6 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
-type portableDiagnostic struct {
-	Code     string `json:"code"`
-	Domain   string `json:"domain"`
-	Address  string `json:"address"`
-	Message  string `json:"message"`
-	Severity string `json:"severity"`
-}
-
 type settlement struct {
 	state                string
 	diagnostics          []portableDiagnostic
@@ -165,21 +157,6 @@ func isolatedSnapshot(snapshot binding.RuntimeSnapshotV1) (binding.RuntimeSnapsh
 		return binding.RuntimeSnapshotV1{}, err
 	}
 	return detached, nil
-}
-
-func terminalDiagnostics(outcome settlement) []portableDiagnostic {
-	out := append([]portableDiagnostic{}, outcome.diagnostics...)
-	message := map[string]string{
-		stateFailed:        "Operation completed with a known failure.",
-		stateCancelled:     "Operation was cancelled without an unclassified backend effect.",
-		stateIndeterminate: "Operation outcome could not be established; explicit resolution is required.",
-	}[outcome.state]
-	if message != "" {
-		out = append(out, portableDiagnostic{
-			"runtime.control-plane.operation-" + outcome.state, runtimeDomain, "/state", message, severityError,
-		})
-	}
-	return out
 }
 
 func (p *runtimeOwner) commit(ctx context.Context, previous provider.SnapshotState, original provider.OperationRecord, outcome settlement) (provider.SnapshotState, error) {

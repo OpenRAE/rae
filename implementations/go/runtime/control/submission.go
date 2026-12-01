@@ -361,13 +361,11 @@ func (p *runtimeOwner) validateEffectClaim(candidate, retained provider.Operatio
 }
 
 func (p *runtimeOwner) executeEffect(ctx context.Context, baseline binding.RuntimeSnapshotV1, request effectRequest) settlement {
-	if request.validate != nil {
-		findings, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, request.validate)
-		if err != nil || len(findings) > 1024 || slices.ContainsFunc(findings, func(item diagnostic.Diagnostic) bool {
-			return item.Severity == "" || item.Severity == severityError
-		}) {
-			return effectRefusal(stateFailed, "backend-validation-failed", "The backend refused the operation before dispatch.")
-		}
+	findings, err := p.validateNativeEffect(ctx, request)
+	if err != nil {
+		refused := effectRefusal(stateFailed, "backend-validation-failed", "The backend refused the operation before dispatch.")
+		refused.diagnostics = append(findings, refused.diagnostics...)
+		return refused
 	}
 	snapshot, err := isolatedSnapshot(baseline)
 	if err != nil {
@@ -379,7 +377,27 @@ func (p *runtimeOwner) executeEffect(ctx context.Context, baseline binding.Runti
 	if err != nil {
 		return effectRefusal(stateIndeterminate, "backend-effect-unobservable", "The runtime could not establish the backend effect.")
 	}
-	return p.admitEffectOutcome(ctx, baseline, request, proposal)
+	out := p.admitEffectOutcome(ctx, baseline, request, proposal)
+	out.diagnostics = append(findings, out.diagnostics...)
+	return out
+}
+
+func (p *runtimeOwner) validateNativeEffect(ctx context.Context, request effectRequest) ([]portableDiagnostic, error) {
+	if request.validate == nil {
+		return nil, nil
+	}
+	findings, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, request.validate)
+	if err != nil {
+		return nil, err
+	}
+	admitted, err := admitBackendFindings(request.plan, findings)
+	if err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(admitted, func(item portableDiagnostic) bool { return item.Severity == severityError }) {
+		return admitted, invalidCommand()
+	}
+	return admitted, nil
 }
 
 func (p *runtimeOwner) admitEffectOutcome(ctx context.Context, baseline binding.RuntimeSnapshotV1, request effectRequest, proposal runtimecontract.ApplyResult) settlement {
@@ -390,13 +408,19 @@ func (p *runtimeOwner) admitEffectOutcome(ctx context.Context, baseline binding.
 	if err != nil || !request.resultMatches(baseline, admitted) || request.checkPreparedDelivery(baseline, admitted) != nil {
 		return effectRefusal(stateIndeterminate, "backend-effect-result-invalid", "The runtime refused the backend result.")
 	}
+	findings, err := admitBackendFindings(request.plan, admitted.Diagnostics)
+	if err != nil {
+		return effectRefusal(stateIndeterminate, "backend-effect-result-invalid", "The runtime refused the backend result.")
+	}
 	if err := p.checkProvisioningReadback(ctx, request, baseline, &admitted); err != nil {
 		return effectRefusal(stateIndeterminate, "backend-realization-invalid", "The runtime could not verify the realized values against the admitted plan.")
 	}
 	if reportErr := p.finishMaterialization(ctx, request, baseline, &admitted); reportErr != nil {
-		return request.failedMaterialization(baseline, admitted)
+		failed := request.failedMaterialization(baseline, admitted)
+		failed.diagnostics = append(findings, failed.diagnostics...)
+		return failed
 	}
-	out := settlement{state: stateSucceeded, applied: &admitted}
+	out := settlement{state: stateSucceeded, applied: &admitted, diagnostics: findings}
 	if !admitted.Success {
 		out.state = stateFailed
 		return out
