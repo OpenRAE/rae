@@ -262,6 +262,13 @@ def test_checkout_must_not_persist_credentials(tmp_path: Path, workflow: dict) -
         ("implementations/tooling/artifacts.lock.json", True),
         ("implementations/python/uv.lock", True),
         (".devcontainer/Dockerfile", False),
+        ("examples/README.md", False),
+        ("docs/explain/reference/documentation-style-guide.md", False),
+        ("contracts/schemas/control-plane/observation-demand-v1.json", False),
+        ("implementations/python/packages/raes_cli/entrypoint.py", False),
+        ("contracts/fixtures/experiment-core/experiment-run-v1/valid/reference.json", True),
+        ("implementations/python/hatch_build.py", True),
+        ("tools/policy/checker_cli.py", True),
         (".github/workflows/bootstrap-qualification.yml", True),
     ],
 )

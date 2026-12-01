@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import tomllib
 from pathlib import Path
 
@@ -1009,7 +1010,7 @@ _TESTS_ROOT = REPO_ROOT / _TEST_DIR
 # The lane test checks this list against the lane source.
 _INSTALLED_DISTRIBUTION_SCRIPTS = ("assigned_trial_inputs.py", "installed_assigned_trial_consumer.py")
 # The smoke helpers read checked-in fixtures from these trees; the filters cover each tree whole.
-_SMOKE_DATA_ROOTS = ("contracts/fixtures", "examples")
+_SMOKE_DATA_ROOTS = ("contracts/fixtures",)
 
 
 def _hatch_build_hooks(table: object) -> list[str]:
@@ -1069,35 +1070,95 @@ def _lane_child_modules(lane: Path) -> list[str]:
     return sorted(names)
 
 
-def _qualification_entry_points(
-    commands: list[str], roots: dict[str, Path]
-) -> tuple[list[str], list[Path], list[Path]]:
-    """Return the modules, entry files and installed-distribution scripts that the job runs."""
+_UV_RUN_VALUE_OPTIONS = {"--project", "--group"}
 
-    from tools.nox_support.config import INSTALLATION_QUALIFICATION_HARNESSES
 
-    # Join shell line continuations, then compare commands with single spaces.
-    text = " ".join(" ".join(commands).replace("\\\n", " ").split())
-    modules = re.findall(r"python -m (tools\.[\w.]+)", text)
-    paths = re.findall(r"python ((?:tools|implementations)/[\w/]+\.py)", text)
-    files: list[Path] = []
-    for selection in re.findall(r"pytest -q ((?:implementations/python/tests/\w+\.py )+)-m integration -k (\w+)", text):
-        tests, keyword = selection
-        for test in tests.split():
-            files.append(REPO_ROOT / test)
-            modules += _selected_test_imports(REPO_ROOT / test, keyword, roots)
-    installed: list[Path] = []
-    for session in re.findall(r"nox -f noxfile\.py -s ([\w-]+)", text):
-        if session == "python-compatibility":
-            installed += [_TESTS_ROOT / name for name in _INSTALLED_DISTRIBUTION_SCRIPTS]
-            modules += _lane_child_modules(REPO_ROOT / "tools/nox_support/compatibility_lanes.py")
+def _command_program(words: list[str]) -> tuple[str, list[str]] | None:
+    """Return the program and arguments of one ``uv run`` command, or None for another command."""
+
+    if words[:2] != ["uv", "run"]:
+        return None
+    index = 2
+    while index < len(words) and words[index].startswith("-"):
+        index += 2 if words[index] in _UV_RUN_VALUE_OPTIONS else 1
+    return (words[index], words[index + 1 :]) if index < len(words) else None
+
+
+def _option_value(arguments: list[str], option: str) -> str | None:
+    return arguments[arguments.index(option) + 1] if option in arguments[:-1] else None
+
+
+class _JobInputs:
+    """The modules, entry files and installed-distribution scripts that the job runs."""
+
+    def __init__(self, roots: dict[str, Path]) -> None:
+        self.roots = roots
+        self.modules: list[str] = []
+        self.files: list[Path] = []
+        self.installed: list[Path] = []
+        self.unrecognized: list[str] = []
+
+    def add_path(self, path: str) -> None:
+        relative = Path(path).relative_to(_TEST_DIR) if Path(path).parent == Path(_TEST_DIR) else Path(path)
+        self.files.append(REPO_ROOT / path)
+        self.modules.append(".".join(relative.with_suffix("").parts))
+
+    def add_nox(self, arguments: list[str], line: str) -> None:
+        from tools.nox_support.config import INSTALLATION_QUALIFICATION_HARNESSES
+
+        session = _option_value(arguments, "-s")
+        noxfile = _option_value(arguments, "-f")
+        if noxfile is None or Path(noxfile) != Path("noxfile.py"):
+            self.unrecognized.append(line)
+        elif session == "python-compatibility":
+            self.installed += [_TESTS_ROOT / name for name in _INSTALLED_DISTRIBUTION_SCRIPTS]
+            self.modules += _lane_child_modules(REPO_ROOT / "tools/nox_support/compatibility_lanes.py")
+        elif session in INSTALLATION_QUALIFICATION_HARNESSES:
+            self.add_path(INSTALLATION_QUALIFICATION_HARNESSES[session][0])
         else:
-            paths.append(INSTALLATION_QUALIFICATION_HARNESSES[session][0])
-    for path in map(Path, paths):
-        # A test helper imports from the tests directory as a top-level module.
-        relative = path.relative_to(_TEST_DIR) if path.parent == Path(_TEST_DIR) else path
-        modules.append(".".join(relative.with_suffix("").parts))
-    return modules, files, installed
+            self.unrecognized.append(line)
+
+    def add_python(self, arguments: list[str], line: str) -> None:
+        if arguments[:2] == ["-m", "pytest"]:
+            keyword = _option_value(arguments, "-k")
+            for test in (argument for argument in arguments if argument.endswith(".py")):
+                self.files.append(REPO_ROOT / test)
+                stem = Path(test).stem
+                imports = (
+                    _selected_test_imports(REPO_ROOT / test, keyword, self.roots) if keyword is not None else [stem]
+                )
+                self.modules += imports
+        elif arguments[:1] == ["-m"] and len(arguments) > 1 and arguments[1].startswith("tools."):
+            self.modules.append(arguments[1])
+        elif arguments and arguments[0].endswith(".py"):
+            self.add_path(arguments[0])
+        else:
+            self.unrecognized.append(line)
+
+    def add(self, line: str) -> None:
+        words = shlex.split(line)
+        if not words or words[:2] == ["uv", "sync"]:
+            return
+        command = _command_program(words)
+        if command is None:
+            self.unrecognized.append(line)
+        elif command[0] == "nox":
+            self.add_nox(command[1], line)
+        elif command[0] == "python":
+            self.add_python(command[1], line)
+        else:
+            self.unrecognized.append(line)
+
+
+def _qualification_entry_points(commands: list[str], roots: dict[str, Path]) -> _JobInputs:
+    """Account for every command of the job; a command the parser does not know is reported."""
+
+    inputs = _JobInputs(roots)
+    for command in commands:
+        # Join shell line continuations; each remaining line is one command.
+        for line in command.replace("\\\n", " ").splitlines():
+            inputs.add(line.strip())
+    return inputs
 
 
 def test_the_installed_distribution_script_list_matches_the_compatibility_lane() -> None:
@@ -1116,7 +1177,9 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     filters = [_workflow_path_filter(pattern) for pattern in pull_request["paths"]]
     helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
     roots = {**_IMPORT_ROOTS, **helpers}
-    modules, files, installed = _qualification_entry_points(commands, roots)
+    inputs = _qualification_entry_points(commands, roots)
+    assert inputs.unrecognized == []
+    modules, files, installed = inputs.modules, inputs.files, inputs.installed
     modules += _imported_modules("noxfile", REPO_ROOT / "noxfile.py", _IMPORT_ROOTS)
     required = [_BOOTSTRAP_QUALIFICATION, REPO_ROOT / "noxfile.py", REPO_ROOT / "tools" / "direct_launch.py", *files]
     required += _import_closure(tuple(modules), roots).values()
@@ -1145,7 +1208,7 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
     # The compatibility lane builds the distribution, so the build hooks run from source.
     project = REPO_ROOT / "implementations/python"
     hatch = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["hatch"]
-    required += [project / path for path in _hatch_build_hooks(hatch)]
+    required += [project / "pyproject.toml", *(project / path for path in _hatch_build_hooks(hatch))]
     # The source distribution force-includes these checkout files; the packaged corpus tree follows the package boundary.
     included = hatch["build"]["targets"]["sdist"]["force-include"]
     required += [path for path in ((project / source).resolve() for source in included) if path.is_file()]

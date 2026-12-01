@@ -48,8 +48,10 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   This includes the scripts and modules that its Nox lanes launch, the Hatch
   build hook, the root files that the source distribution includes, and the
   root marker that the smoke helpers use.
-  The filters cover `contracts/fixtures/**` and `examples/**` whole, because the
-  smoke helpers read fixtures from these trees.
+  The filters cover `contracts/fixtures/**` whole, because the smoke helpers
+  read fixtures from this tree. The test fails on a job command that it cannot
+  parse. Static import analysis also includes helpers that the smoke imports
+  only on branches it does not take; the maintainer accepted these triggers.
   The filters do not cover the package sources that the lane installs. Normal CI
   runs the same installed smoke on Linux x86-64, and the workflow policy test
   keeps runtime sources outside this component trigger.
