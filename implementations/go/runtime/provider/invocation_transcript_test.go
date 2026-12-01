@@ -63,15 +63,64 @@ func TestRetainedInvocationTranscriptRequiresOrderedAdmittedResponses(t *testing
 	}
 }
 
+func TestRetainedCancellationTranscriptBindsItsControl(t *testing.T) {
+	record := makeRecord(t, providerTranscriptFixture(t, "cancel-race", []string{"cancel-race-01", "cancel-race-02", "cancel-race-03"}, "cancel-race-01"))
+	if reopened, err := provider.DecodeOperationRecord(record.JSON()); err != nil || !provider.RecordsEqual(record, reopened) {
+		t.Fatalf("cancellation transcript did not reopen: %v", err)
+	}
+	for _, row := range []struct {
+		name   string
+		change func(*provider.InvocationState)
+	}{
+		{"missing control", func(inv *provider.InvocationState) {
+			inv.Controls, inv.Delivered = nil, nil
+		}},
+		{"duplicate control", func(inv *provider.InvocationState) {
+			inv.Controls = append(inv.Controls, inv.Controls[0])
+		}},
+		{"duplicate delivery", func(inv *provider.InvocationState) {
+			inv.Delivered = append(inv.Delivered, inv.Delivered[0])
+		}},
+		{"automatic cancellation", func(inv *provider.InvocationState) {
+			inv.Automatic = slices.Clone(inv.Delivered)
+		}},
+		{"duplicate response for a control", func(inv *provider.InvocationState) {
+			response := inv.Responses[1]
+			response.Sequence = inv.Responses[2].Sequence
+			inv.Responses[2] = response
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			data := provider.OperationData(record)
+			row.change(data.Invocation)
+			if _, err := provider.NewOperationRecord(data); err == nil {
+				t.Fatal("cancellation transcript admitted unbound control authority")
+			}
+		})
+	}
+}
+
 func invocationTranscriptFixture(t *testing.T) provider.OperationRecordData {
+	t.Helper()
+	return providerTranscriptFixture(t, "accepted", []string{"accepted-01", "accepted-02", "accepted-03", "accepted-04"}, "")
+}
+
+func providerTranscriptFixture(t *testing.T, request string, responses []string, control string) provider.OperationRecordData {
 	t.Helper()
 	data := recordInput(t)
 	inv := &provider.InvocationState{Consumed: true, Reserved: true}
-	readInvocationTranscriptFixture(t, "backend-operation-request-v1/valid/accepted.json", &inv.Request)
-	for _, name := range []string{"accepted-01", "accepted-02", "accepted-03", "accepted-04"} {
+	readInvocationTranscriptFixture(t, "backend-operation-request-v1/valid/"+request+".json", &inv.Request)
+	for _, name := range responses {
 		var response binding.BackendOperationResponseV1
 		readInvocationTranscriptFixture(t, "backend-operation-response-v1/valid/"+name+".json", &response)
 		inv.Responses = append(inv.Responses, response)
+	}
+	if control != "" {
+		var submitted binding.BackendOperationControlV1
+		readInvocationTranscriptFixture(t, "backend-operation-control-v1/valid/"+control+".json", &submitted)
+		id, _ := submitted.ControlId.Value()
+		inv.Controls = []binding.BackendOperationControlV1{submitted}
+		inv.Delivered = []string{id}
 	}
 	bound, _ := inv.Request.Binding.Value()
 	admission, _ := bound.Context.Value()

@@ -220,12 +220,12 @@ func (ephemeralStartupStore) Capabilities() provider.Capabilities {
 	return capabilities
 }
 
-func TestRuntimeEphemeralProfileReadsWithoutLease(t *testing.T) {
+func TestRuntimeEphemeralProfileCommitsAndReplaysWithoutLease(t *testing.T) {
 	ledger := pendingStore(t, "running")
 	clear(ledger.records)
 	ledger.snapshot.Revision = 0
 	target := &runtimeTarget{name: "stub"}
-	options := Options{Store: ephemeralStartupStore{ledger}, Authority: startupAuthority{}}
+	options := Options{Store: ephemeralStartupStore{ledger}, Authority: startupAuthority{}, Clock: testStartupClock}
 	owner, err := New(target, options)
 	if err != nil {
 		t.Fatal(err)
@@ -235,9 +235,32 @@ func TestRuntimeEphemeralProfileReadsWithoutLease(t *testing.T) {
 			t.Error(closeErr)
 		}
 	})
-	snapshot, err := owner.Snapshot(t.Context(), startupIdentity("operator"))
+	actor := startupIdentity("operator")
+	snapshot, err := owner.Snapshot(t.Context(), actor)
 	if err != nil || snapshot.Revision != 0 {
 		t.Fatalf("ephemeral snapshot at revision %d: %v", snapshot.Revision, err)
+	}
+	runtime, ok := owner.(*runtimeOwner)
+	if !ok {
+		t.Fatal("New did not return a local runtime owner")
+	}
+	request := Request{Command: participantInitializationForTest(t, runtime), IdempotencyKey: "ephemeral-episode"}
+	receipt, err := owner.Submit(t.Context(), actor, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed, err := owner.Submit(t.Context(), actor, request)
+	if err != nil || !sameCarrier(receipt, replayed) {
+		t.Fatalf("ephemeral runtime did not retain the receipt: %v", err)
+	}
+	id, _ := receipt.OperationId.Value()
+	status, err := owner.Operation(t.Context(), actor, id)
+	state, _ := status.State.Value()
+	if err != nil || state != stateSucceeded || ledger.snapshot.Revision != 1 || len(ledger.events) != 1 {
+		t.Fatalf("ephemeral operation settled as %q at revision %d: %v", state, ledger.snapshot.Revision, err)
+	}
+	if _, err := owner.Operation(t.Context(), startupIdentity("other"), id); err == nil {
+		t.Fatal("different actor read an ephemeral operation")
 	}
 }
 
