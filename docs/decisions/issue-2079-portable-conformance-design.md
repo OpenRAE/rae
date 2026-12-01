@@ -249,7 +249,7 @@ Each recorder script stays in its package `testdata` directory and records from 
 `internal/conformance/testdata/source-case-map.json` links each scoped Python test to its evidence group and Go tests.
 
 Local runs select explicit tests. CI runs full tests, coverage, mutation testing and fuzzing.
-The shared Go test group in CI includes `internal/conformance`.
+A separate Go test group in CI runs `internal/conformance`.
 
 <!-- go-api implementations/go/internal/contract/runtimestate 9542f0edcd83ee90e163d17877f1c65583d50d8143d76fc06e189bdf8f774c0e -->
 
