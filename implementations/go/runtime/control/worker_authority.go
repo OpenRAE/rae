@@ -106,12 +106,15 @@ func (w *workerAuthority) Claim(ctx context.Context, reference execution.EngineR
 	if err != nil {
 		return execution.InvocationGrant{}, err
 	}
-	remaining := pending.attempt.remaining()
-	if !consumed || remaining < time.Millisecond {
+	if !consumed {
 		return execution.InvocationGrant{}, provider.ErrConflict
 	}
-	if err := p.ready(); err != nil {
+	if err := p.readyForRequest(ctx); err != nil {
 		return execution.InvocationGrant{}, err
+	}
+	remaining := pending.attempt.remaining()
+	if remaining < time.Millisecond {
+		return execution.InvocationGrant{}, provider.ErrConflict
 	}
 	return execution.InvocationGrant{Request: invocation.Request, RemainingBudget: remaining}, nil
 }

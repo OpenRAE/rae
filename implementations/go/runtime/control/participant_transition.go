@@ -325,7 +325,7 @@ func (p *runtimeOwner) commitParticipantWrite(ctx context.Context, baseline prov
 	defer p.directory.gate.Unlock()
 	p.mutation.Lock()
 	defer p.mutation.Unlock()
-	if err := p.ready(); err != nil {
+	if err := p.lifecycleReady(); err != nil {
 		return nil, err
 	}
 	current, err := p.loadSnapshot(ctx)

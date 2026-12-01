@@ -140,6 +140,9 @@ An unreadable ledger also prevents a ready result.
 Lease confirmation and ledger reads share the same probe deadline.
 If the runtime cannot confirm the lease, the probe reports that reason before it reads the ledger.
 
+Caller admission checks the lease within the store call budget.
+Store and effect calls check the lease again inside their supervised callbacks.
+
 ## Invocation supervision
 
 An authorized operator can supervise operations in the same target and run.

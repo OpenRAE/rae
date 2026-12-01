@@ -134,7 +134,7 @@ func (p *runtimeOwner) MixedControlPlanningAdmission(ctx context.Context) (plann
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := p.ready(); err != nil {
+	if err := p.readyForRequest(ctx); err != nil {
 		return nil, err
 	}
 	if p.mixed == nil {

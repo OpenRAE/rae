@@ -37,12 +37,8 @@ func Readiness(ctx context.Context, plane ControlPlane) Health {
 	}
 	ctx, cancel := context.WithTimeout(ctx, owner.supervision.Commit)
 	defer cancel()
-	if owner.hasRuntimeLease() {
-		if _, leaseErr := boundedCall(ctx, owner, execution.Store, owner.supervision.Commit, func(context.Context) (struct{}, error) {
-			return struct{}{}, owner.assertRuntimeLease()
-		}); leaseErr != nil {
-			return healthForReasons(leaseUnavailable)
-		}
+	if leaseErr := owner.boundedLeaseCheck(ctx); leaseErr != nil {
+		return healthForReasons(leaseUnavailable)
 	}
 	probe, err := boundedCall(ctx, owner, execution.Store, owner.supervision.Commit, owner.readHealthLedger)
 	if err != nil {
@@ -63,10 +59,6 @@ func healthForReasons(reasons ...string) Health {
 		return Health{Status: stateReady, Reasons: []string{}}
 	}
 	return Health{Status: "unready", Reasons: reasons}
-}
-
-func (p *runtimeOwner) hasRuntimeLease() bool {
-	return componentPresent(p.lease) || componentPresent(p.directory.root.lease)
 }
 
 func (p *runtimeOwner) lifecycleHealthReasons() []string {

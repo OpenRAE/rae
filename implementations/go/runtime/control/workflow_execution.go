@@ -610,7 +610,7 @@ func (driver *workflowDriver) checkpointClaim(ctx context.Context, dispatch *bin
 	}
 	p.mutation.Lock()
 	defer p.mutation.Unlock()
-	if readyErr := p.ready(); readyErr != nil {
+	if readyErr := p.lifecycleReady(); readyErr != nil {
 		return nil, readyErr
 	}
 	current, err := p.loadSnapshot(ctx)

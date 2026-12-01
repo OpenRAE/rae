@@ -58,7 +58,7 @@ func (p *runtimeOwner) Run(ctx context.Context, identity Identity, scope string)
 	if child == nil {
 		return nil, fault.New(fault.NotFound, "runtime-run-not-found", nil)
 	}
-	if err := child.ready(); err != nil {
+	if err := child.readyForRequest(ctx); err != nil {
 		return nil, err
 	}
 	return scopedRun{child}, nil

@@ -198,7 +198,7 @@ func (p *runtimeOwner) RegisterPlannerProducedPlan(ctx context.Context, incoming
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := p.ready(); err != nil {
+	if err := p.readyForRequest(ctx); err != nil {
 		return nil, err
 	}
 	if !planning.IsPlannerProduced(incoming) || !incoming.Valid() || !p.validPlanScope(incoming) {
@@ -281,7 +281,7 @@ func (p *runtimeOwner) IsPlannerAuthorized(ctx context.Context, input Registered
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if err := p.ready(); err != nil {
+	if err := p.readyForRequest(ctx); err != nil {
 		return false, err
 	}
 	plan, ok := input.(*registeredPlan)

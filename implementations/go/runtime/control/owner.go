@@ -372,6 +372,13 @@ func (p *runtimeOwner) checkRetiredRunRecords(ctx context.Context) error {
 func (p *runtimeOwner) targetRef() string { return "target:" + p.target.name }
 
 func (p *runtimeOwner) ready() error {
+	if err := p.lifecycleReady(); err != nil {
+		return err
+	}
+	return p.assertRuntimeLease()
+}
+
+func (p *runtimeOwner) lifecycleReady() error {
 	if p.closed.Load() || p.poisoned.Load() || p.draining.Load() {
 		return fault.New(fault.Operational, "runtime-owner-unavailable", nil)
 	}
@@ -379,7 +386,31 @@ func (p *runtimeOwner) ready() error {
 	if p.target.owner.Load() != root || root.closed.Load() || root.poisoned.Load() || root.draining.Load() {
 		return fault.New(fault.Conflict, "runtime-target-owner-lost", nil)
 	}
-	return p.assertRuntimeLease()
+	return nil
+}
+
+func (p *runtimeOwner) readyForRequest(ctx context.Context) error {
+	if err := p.lifecycleReady(); err != nil {
+		return err
+	}
+	if err := p.boundedLeaseCheck(ctx); err != nil {
+		return fault.New(fault.Conflict, ownerLeaseLost, nil)
+	}
+	return nil
+}
+
+func (p *runtimeOwner) hasRuntimeLease() bool {
+	return componentPresent(p.lease) || componentPresent(p.directory.root.lease)
+}
+
+func (p *runtimeOwner) boundedLeaseCheck(ctx context.Context) error {
+	if !p.hasRuntimeLease() {
+		return nil
+	}
+	_, err := boundedCall(ctx, p, execution.Store, p.supervision.Commit, func(context.Context) (struct{}, error) {
+		return struct{}{}, p.assertRuntimeLease()
+	})
+	return err
 }
 
 func (p *runtimeOwner) assertRuntimeLease() error {
@@ -397,7 +428,7 @@ func (p *runtimeOwner) authorize(ctx context.Context, identity Identity, action 
 	if ctx == nil || ctx.Value(extensionContextKey{}) != nil {
 		return fault.New(fault.Authorization, "runtime-extension-reentry", nil)
 	}
-	if err := p.ready(); err != nil {
+	if err := p.readyForRequest(ctx); err != nil {
 		return err
 	}
 	if !componentPresent(identity) || !validReference(identity.ActorRef()) || identity.TargetRef() != p.targetRef() ||
@@ -493,7 +524,7 @@ func boundedCall[T any](ctx context.Context, owner *runtimeOwner, lane execution
 
 //nolint:ireturn // The type parameter preserves the concrete result type.
 func storeCall[T any](ctx context.Context, owner *runtimeOwner, f func(context.Context) (T, error)) (T, error) {
-	if err := owner.ready(); err != nil {
+	if err := owner.lifecycleReady(); err != nil {
 		var zero T
 		return zero, err
 	}

@@ -61,6 +61,51 @@ func TestRuntimeAdmissionCanonicalizesScopedIdentitiesBeforeAuthorization(t *tes
 	}
 }
 
+func TestRuntimeAdmissionTimesOutWhenTheOwnerLeaseCannotBeConfirmed(t *testing.T) {
+	owner, store := emptyOwner(t)
+	lease := blockedHealthLease{OwnerLease: owner.lease, entered: make(chan struct{}), release: make(chan struct{}), completed: make(chan struct{})}
+	ledger := &closedOwnerLedger{AtomicStore: store}
+	authority := &admissionBoundaryAuthority{}
+	owner.lease, owner.store, owner.authority = lease, ledger, authority
+	owner.supervision.Commit = 250 * time.Millisecond
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	var returned bool
+	go func() {
+		_, err := owner.Snapshot(ctx, startupIdentity("operator"))
+		done <- err
+	}()
+	defer func() {
+		cancel()
+		close(lease.release)
+		if !returned {
+			if err := <-done; err == nil {
+				t.Error("admission succeeded after cancellation")
+			}
+		}
+		select {
+		case <-lease.entered:
+			<-lease.completed
+		default:
+		}
+		owner.lease = lease.OwnerLease
+	}()
+	select {
+	case <-lease.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("runtime did not check its owner lease")
+	}
+	select {
+	case err := <-done:
+		returned = true
+		if err == nil || err.Error() != "conflict: "+ownerLeaseLost || ledger.reads != 0 || authority.calls != 0 {
+			t.Fatalf("unconfirmed lease reached runtime admission: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("lease confirmation blocked caller admission past the store budget")
+	}
+}
+
 func checkInvalidRuntimeIdentity(t *testing.T, owner *runtimeOwner, identity admissionBoundaryIdentity) {
 	t.Helper()
 	tests := []struct {
