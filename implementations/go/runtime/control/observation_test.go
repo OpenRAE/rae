@@ -127,6 +127,75 @@ func TestRuntimeObservationRefusesUnsafePolicy(t *testing.T) {
 	}
 }
 
+type incompleteObservationSource struct {
+	observationSource
+
+	collected int
+}
+
+func (source *incompleteObservationSource) Collect(ctx context.Context, request ObservationRequest) ([]any, error) {
+	source.collected++
+	if source.collected == 2 {
+		return nil, errors.New("fixture observation is unavailable")
+	}
+	return source.observationSource.Collect(ctx, request)
+}
+
+func TestRuntimeObservationDoesNotPublishPartialCapture(t *testing.T) {
+	owner, store := emptyOwner(t)
+	source := &incompleteObservationSource{}
+	owner.target.observation = source
+	capabilities, manifest := testObservationPolicy()
+	peer := observationDemand(t)
+	peer["scope"] = "/peer"
+	selectors, _ := peer["selectors"].([]any)
+	selector, _ := selectors[0].(map[string]any)
+	selector["semantic_scope"] = "/peer"
+	peerCapability := capabilities[0]
+	peerCapability.ID, peerCapability.Selector.Scope = "peer-state-observer", "/peer"
+	steps, err := owner.observationSteps([]any{observationDemand(t), peer}, validation.Value{}, append(capabilities, peerCapability), manifest, false)
+	if err != nil || len(steps) != 2 {
+		t.Fatalf("selected %d observations: %v", len(steps), err)
+	}
+	effect := effectRequest{kind: provisioningDomain, commitment: requestCommitment{valueFree: digest.SHA256([]byte("two observations"))},
+		observations: steps, apply: func(_ context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+		}}
+	receipt, _, err := owner.submitEffect(t.Context(), startupIdentity("operator"), effect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	data := provider.OperationData(store.records[id])
+	state, _ := data.Status.State.Value()
+	if source.collected != 2 || source.protected != 1 || state != stateIndeterminate || data.Observation != nil ||
+		len(data.RetainedObservations) != 0 || store.snapshot.Revision != 12 {
+		t.Fatalf("incomplete collection published values in state %q at revision %d", state, store.snapshot.Revision)
+	}
+}
+
+func TestRuntimeOperationalObservationsPublishOnlyACount(t *testing.T) {
+	owner, store := emptyOwner(t)
+	source := &observationSource{}
+	owner.target.observation = source
+	capabilities, manifest := testObservationPolicy()
+	demand := observationDemand(t)
+	demand["purpose"], demand["retention"] = "operational", "disable"
+	steps, err := owner.observationSteps([]any{demand}, validation.Value{}, capabilities, manifest, false)
+	if err != nil || len(steps) != 1 {
+		t.Fatalf("selected %d operational observations: %v", len(steps), err)
+	}
+	observed, err := owner.collectObservations(t.Context(), store.snapshot.Snapshot, steps)
+	if err != nil || observed == nil {
+		t.Fatalf("operational observation was refused: %v", err)
+	}
+	metadata := observed.metadata
+	if metadata.OperationalCount != 1 || len(metadata.Collected)+len(metadata.Retained)+len(metadata.Exported) != 0 ||
+		len(observed.retained) != 0 || source.protected != 0 {
+		t.Fatalf("operational observation exposed data beyond its count: %+v", metadata)
+	}
+}
+
 func TestRuntimeRetryRetainsReceiptAfterObservationAdmissionChanges(t *testing.T) {
 	owner, store := emptyOwner(t)
 	actor := startupIdentity("operator")

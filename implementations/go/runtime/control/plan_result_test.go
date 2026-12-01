@@ -39,6 +39,11 @@ func TestRuntimePlanRejectsUnownedSnapshotChanges(t *testing.T) {
 		}},
 		{"unplanned resource", addUnplannedResultEntry},
 		{"changed exact realization concern", replaceResultNodeKind},
+		{"successful result without the planned resource", func(out *runtimecontract.ApplyResult) error {
+			entries, _ := out.Snapshot.Entries.Value()
+			delete(entries, "provision.node.server")
+			return setField(&out.Snapshot.Entries, entries)
+		}},
 		{"undisclosed resource transition", func(out *runtimecontract.ApplyResult) error {
 			out.ChangedAddresses = nil
 			return nil

@@ -615,6 +615,10 @@ func TestRuntimeReopenBindsTheRequiredOperationGuarantees(t *testing.T) {
 	if _, startupErr := newRuntimeOwner(t.Context(), target, options); !errors.Is(startupErr, provider.ErrConflict) || len(store.events) != 0 {
 		t.Fatalf("weaker reopen reached recovery: %v", startupErr)
 	}
+	options.Lease, options.RequiredOperationGuarantees = &ownerLease{}, []string{"effect-observation"}
+	if _, startupErr := newRuntimeOwner(t.Context(), target, options); !errors.Is(startupErr, provider.ErrConflict) || len(store.events) != 0 {
+		t.Fatalf("reopen changed the required guarantees: %v", startupErr)
+	}
 	options.Lease, options.RequiredOperationGuarantees = &ownerLease{}, []string{"cessation-evidence"}
 	reopened, err := newRuntimeOwner(t.Context(), target, options)
 	if err != nil || reopened == nil || len(store.events) != 1 {
