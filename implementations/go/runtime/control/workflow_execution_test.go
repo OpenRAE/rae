@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 	"strconv"
@@ -1264,6 +1265,7 @@ func TestRuntimeWorkflowCancellationStopsBeforeNextStep(t *testing.T) {
 	const invocationID = "workflow-test-invocation"
 	entry, invocation := installRunningTestWorkflow(t, owner, store, plan, invocationID)
 	before := store.snapshot
+	checkWorkflowEntryLifecycle(t, before.Snapshot, entry)
 	var input binding.WorkflowCancellationRequestV1
 	if updateErr := setField(&input.RunId, "different-invocation"); updateErr != nil {
 		t.Fatal(updateErr)
@@ -1283,6 +1285,12 @@ func TestRuntimeWorkflowCancellationStopsBeforeNextStep(t *testing.T) {
 	request.Command, err = WorkflowCancellationCommand(entry.Address, input)
 	if err != nil {
 		t.Fatal(err)
+	}
+	stale := request
+	stale.BaseSnapshot = new(plan.Context().Snapshot)
+	if _, submitErr := owner.Submit(t.Context(), identity, stale); !errors.Is(submitErr, provider.ErrStaleBaseSnapshot) ||
+		len(store.records) != 0 || !sameWire(store.snapshot, before) {
+		t.Fatalf("cancellation with an old predecessor changed the run: %v", submitErr)
 	}
 	receipt, err := owner.Submit(t.Context(), identity, request)
 	if err != nil {
@@ -1304,6 +1312,28 @@ func TestRuntimeWorkflowCancellationStopsBeforeNextStep(t *testing.T) {
 		t.Fatalf("cancellation retry changed the committed result: %v", err)
 	}
 	checkWorkflowCancellationAfterTerminal(t, owner, store, identity, request, stored)
+}
+
+func checkWorkflowEntryLifecycle(t *testing.T, baseline binding.RuntimeSnapshotV1, entry workflowEntry) {
+	t.Helper()
+	entry.Action = actionUnchanged
+	next, changed, err := installWorkflowEntries(baseline, []workflowEntry{entry})
+	if err != nil || len(changed) != 0 || !sameWire(next, baseline) {
+		t.Fatalf("unchanged workflow rewrote its retained state: %v", err)
+	}
+	entry.Action = actionDelete
+	next, changed, err = installWorkflowEntries(baseline, []workflowEntry{entry})
+	if err != nil || !slices.Equal(changed, []string{entry.Address}) {
+		t.Fatalf("workflow deletion retained changes %v: %v", changed, err)
+	}
+	entries, _ := next.Entries.Value()
+	results, _ := next.OrchestrationResults.Value()
+	histories, _ := next.OrchestrationHistory.Value()
+	prior, _ := baseline.OrchestrationHistory.Value()
+	if _, remains := results[entry.Address]; remains || entries[entry.Address] != nil ||
+		len(histories[entry.Address]) != 0 || len(prior[entry.Address]) != 1 {
+		t.Fatal("workflow deletion did not isolate its inventory, result and history changes")
+	}
 }
 
 func checkWorkflowCancellationAfterTerminal(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,

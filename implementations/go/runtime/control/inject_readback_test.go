@@ -64,6 +64,7 @@ func TestRuntimeInjectReadbackMatchesReferenceCorrelation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkInjectRecordRequiresItsAuthorityAndTranscript(t, record)
 	store := pendingStore(t, "running")
 	clear(store.records)
 	store.target, store.run, store.records[id] = "target:reference", "run:environment-1", record
@@ -90,5 +91,53 @@ func TestRuntimeInjectReadbackMatchesReferenceCorrelation(t *testing.T) {
 	foreign, err := owner.InjectOutcome(t.Context(), injectTestIdentity("other"), id)
 	if err != nil || foreign != nil {
 		t.Fatal("inject outcome was disclosed to a different actor")
+	}
+}
+
+func checkInjectRecordRequiresItsAuthorityAndTranscript(t *testing.T, record provider.OperationRecord) {
+	t.Helper()
+	for _, row := range []struct {
+		name   string
+		change func(*provider.OperationRecordData) error
+	}{
+		{"outcome without occurrence", func(data *provider.OperationRecordData) error {
+			data.Inject = nil
+			return nil
+		}},
+		{"occurrence from a different operation", func(data *provider.OperationRecordData) error {
+			return setField(&data.Inject.OperationId, "another-inject-operation")
+		}},
+		{"occurrence with different actor authority", func(data *provider.OperationRecordData) error {
+			context, _ := data.Inject.Admission.Value()
+			if err := setField(&context.ActorId, "another-operator"); err != nil {
+				return err
+			}
+			return setField(&data.Inject.Admission, context)
+		}},
+		{"outcome without invocation", func(data *provider.OperationRecordData) error {
+			data.Invocation = nil
+			return nil
+		}},
+		{"outcome without its response", func(data *provider.OperationRecordData) error {
+			data.Invocation.Responses = data.Invocation.Responses[:1]
+			return nil
+		}},
+		{"outcome bound to another occurrence", func(data *provider.OperationRecordData) error {
+			occurrence, _ := data.InjectOutcome.Occurrence.Value()
+			if err := setField(&occurrence.ArtifactId, "foreign-occurrence"); err != nil {
+				return err
+			}
+			return setField(&data.InjectOutcome.Occurrence, occurrence)
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			data := provider.OperationData(record)
+			if err := row.change(&data); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := provider.NewOperationRecord(data); err == nil {
+				t.Fatal("inject record accepted an unbound outcome or occurrence")
+			}
+		})
 	}
 }

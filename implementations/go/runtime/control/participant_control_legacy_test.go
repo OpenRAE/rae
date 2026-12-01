@@ -62,6 +62,16 @@ func installLegacyControlFixture(t *testing.T, owner *runtimeOwner) policyTestId
 }
 
 func TestRuntimeParticipantControlCommitsIngressWithTheProposal(t *testing.T) {
+	t.Run("authorized proposal", func(t *testing.T) {
+		checkProposalIngress(t, false)
+	})
+	t.Run("unavailable final sink", func(t *testing.T) {
+		checkProposalIngress(t, true)
+	})
+}
+
+func checkProposalIngress(t *testing.T, requireFlow bool) {
+	t.Helper()
 	owner, store := emptyOwner(t)
 	actor := installLegacyControlFixture(t, owner)
 	owner.target.manifest = crossingManifest(t, "participant_ingress_admission")
@@ -74,7 +84,7 @@ func TestRuntimeParticipantControlCommitsIngressWithTheProposal(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolver := &governedTestPolicy{policy: policy}
-	owner.crossing = resolver
+	owner.crossing, owner.requireFlow = resolver, requireFlow
 	proposal := legacyControlIntentFixture(t, owner, proposalKind)
 	if _, refuseErr := owner.RecordParticipantControl(t.Context(), actor, actor.participant, proposal, nil, "propose"); !errors.Is(refuseErr, provider.ErrConflict) {
 		t.Fatalf("proposal passed ingress without policy evidence: %v", refuseErr)
@@ -83,14 +93,21 @@ func TestRuntimeParticipantControlCommitsIngressWithTheProposal(t *testing.T) {
 		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
 		RequiredEvidenceRefs: []string{"requirement:crossing-review"}, ObjectMarkingRefs: []string{"marking:controller"},
 		LossAndLimitations: []string{"limitation:bounded-proposal"}}
-	_, err = owner.RecordParticipantControl(t.Context(), actor, actor.participant, proposal, evidence, "propose")
+	receipt, err := owner.RecordParticipantControl(t.Context(), actor, actor.participant, proposal, evidence, "propose")
 	if err != nil {
 		t.Fatal(err)
 	}
 	crossing, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
 	control, _ := store.snapshot.Snapshot.ParticipantControlHistory.Value()
-	if resolver.calls != 1 || len(crossing[actor.participant]) != 2 || len(control[actor.participant]) != 1 || store.snapshot.Revision != 13 {
-		t.Fatalf("proposal and checked ingress were not committed together at revision %d", store.snapshot.Revision)
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[id].Status().State.Value()
+	wantControlEvents, wantState, wantReason := 1, stateSucceeded, ""
+	if requireFlow {
+		wantControlEvents, wantState, wantReason = 0, stateFailed, "flow-sink-refused"
+	}
+	if resolver.calls != 1 || len(crossing[actor.participant]) != 2 || len(control[actor.participant]) != wantControlEvents ||
+		string(state) != wantState || len(store.events) != 1 || store.events[0].Reason != wantReason || store.snapshot.Revision != 13 {
+		t.Fatalf("ingress at revision %d retained state %s with %d control events", store.snapshot.Revision, state, len(control[actor.participant]))
 	}
 }
 
