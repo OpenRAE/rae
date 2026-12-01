@@ -58,7 +58,7 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   the other platforms. The policy validator also reads repository-wide data,
   such as the dev-container files and other workflows. Canonical CI runs that
   validator on every pull request, so those files do not trigger this job.
-  `test_issue_1238_development_container.py` checks this coverage.
+  `test_issue_1731_bootstrap_trigger.py` checks this coverage.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with
   exact blob and SHA-256 pins. Keep that bundle intact unless a reviewed

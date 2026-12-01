@@ -20,6 +20,7 @@ on:
       - 'implementations/python/tests/test_issue_1220_isabelle_acquisition.py'
       - 'implementations/python/tests/test_issue_1238_development_container.py'
       - 'implementations/python/tests/test_issue_1313_workflow_policy.py'
+      - 'implementations/python/tests/test_issue_1731_bootstrap_trigger.py'
       - 'tools/bootstrap_profile.py'
       - 'tools/check_tooling_artifact_policy.py'
       - 'tools/tooling_*.py'
