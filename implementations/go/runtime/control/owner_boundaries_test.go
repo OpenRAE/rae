@@ -91,6 +91,68 @@ func checkInvalidRuntimeIdentity(t *testing.T, owner *runtimeOwner, identity adm
 	}
 }
 
+func TestRuntimeChecksAuthorityBeforeInspectingRestrictedRequests(t *testing.T) {
+	owner, store := emptyOwner(t)
+	authority := &admissionBoundaryAuthority{}
+	owner.authority = authority
+	identity := startupIdentity("operator")
+	revision, decisions, events := store.snapshot.Revision, len(store.decisions), len(store.events)
+	for _, row := range []struct {
+		name string
+		call func(context.Context) error
+	}{
+		{"read run", func(ctx context.Context) error {
+			_, err := owner.Run(ctx, identity, "run:unknown")
+			return err
+		}},
+		{"open run", func(ctx context.Context) error {
+			_, err := owner.OpenRun(ctx, identity, Options{})
+			return err
+		}},
+		{"retire run", func(ctx context.Context) error { return owner.RetireRun(ctx, identity, "run:unknown") }},
+		{"admit experiment", func(ctx context.Context) error {
+			_, err := owner.AdmitExperiment(ctx, identity, ExperimentRequest{})
+			return err
+		}},
+		{"bind sequence", func(ctx context.Context) error {
+			_, err := owner.BindSequence(ctx, identity, SequenceOptions{})
+			return err
+		}},
+		{"submit inject", func(ctx context.Context) error {
+			_, err := owner.SubmitInject(ctx, identity, binding.InjectTriggerRequestV1{})
+			return err
+		}},
+		{"deliver inject", func(ctx context.Context) error {
+			_, err := owner.DeliverParticipantInject(ctx, identity, binding.ParticipantInjectApplicationV1{})
+			return err
+		}},
+		{"deliver participant view", func(ctx context.Context) error {
+			_, err := owner.DeliverParticipantDirectedView(ctx, identity, "", binding.ParticipantStatusViewV1{}, nil, "")
+			return err
+		}},
+		{"read time", func(ctx context.Context) error {
+			_, err := owner.ReadTime(ctx, identity)
+			return err
+		}},
+		{"request worker authority", func(ctx context.Context) error {
+			_, err := owner.WorkerAuthority(ctx, identity)
+			return err
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			calls := authority.calls
+			err := row.call(t.Context())
+			if err == nil || err.Error() != "authorization: runtime-action-forbidden" || authority.calls != calls+1 {
+				t.Fatalf("the authority did not decide the request: %v", err)
+			}
+		})
+	}
+	if store.snapshot.Revision != revision || len(store.records) != 0 ||
+		len(store.decisions) != decisions || len(store.events) != events {
+		t.Fatal("refusing the requests changed the ledger")
+	}
+}
+
 func TestRuntimeOwnerRefusesUnusableCompositionBeforeOpeningStore(t *testing.T) {
 	for _, row := range []struct {
 		name   string
