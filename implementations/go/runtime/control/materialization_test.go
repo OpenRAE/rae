@@ -182,6 +182,11 @@ type augmentationProvisionerFixture struct {
 	report binding.BackendAugmentationScopeV1
 }
 
+type augmentationTimeFixture struct {
+	backend.TimeRuntime
+	augmentationProvisionerFixture
+}
+
 func (fixture augmentationProvisionerFixture) PrepareAugmentation(context.Context, validation.Value, binding.RuntimeSnapshotV1) (binding.BackendAugmentationScopeV1, error) {
 	return fixture.report, nil
 }
@@ -225,6 +230,7 @@ func TestRuntimeAugmentationPreparationBindsThePlan(t *testing.T) {
 		t.Fatalf("bound prospective content yielded %v", err)
 	}
 	checkBoundAugmentationPreview(t, &owner, fixture.Plan, fixture.Previous, fixture.Report, expected.preview)
+	checkClockAugmentationBoundary(t, &owner, fixture.Plan, fixture.Previous, fixture.Report, compiler)
 	cut := admission.MaterializationExecutionSnapshot{Plan: plan, Submission: []byte("fixture materialization")}
 	compiler.materialized = fixture.Prospective
 	compiler.materialized.SourceSHA256 = digest.SHA256(cut.Submission)
@@ -242,6 +248,29 @@ func TestRuntimeAugmentationPreparationBindsThePlan(t *testing.T) {
 	}
 	if _, err := owner.admitAugmentationPreparation(t.Context(), plan, fixture.Previous, fixture.Report); err == nil {
 		t.Fatal("prospective effects from another operation were accepted")
+	}
+}
+
+func checkClockAugmentationBoundary(t *testing.T, owner *runtimeOwner, plan binding.ProvisioningPlanV1, previous binding.RuntimeSnapshotV1,
+	report binding.BackendAugmentationScopeV1, compiler augmentationCompilerFixture) {
+	t.Helper()
+	mode := materializationPhase{contract: "provisioning-plan-v1", augmentation: true}
+	effect := effectRequest{kind: provisioningDomain, plan: plan, materialization: &mode}
+	owner.target.components.Time = augmentationTimeFixture{report: report}
+	if err := owner.checkTimeAugmentation(t.Context(), effect, previous); err == nil {
+		t.Fatal("the clock preparer acquired authority to change authored content")
+	}
+	if err := setField(&report.Effects, []any{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&report.Content, string(compiler.original.FullDocument)); err != nil {
+		t.Fatal(err)
+	}
+	compiler.prospective = compiler.original
+	owner.materialization.compiler = compiler
+	owner.target.components.Time = augmentationTimeFixture{report: report}
+	if err := owner.checkTimeAugmentation(t.Context(), effect, previous); err != nil {
+		t.Fatalf("the clock preparer's unchanged content was refused: %v", err)
 	}
 }
 
