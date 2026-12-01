@@ -277,7 +277,10 @@ def test_component_qualification_runs_only_for_relevant_inputs(path: str, expect
     workflow = yaml.safe_load((root / ".github/workflows/bootstrap-qualification.yml").read_text())
     triggers = workflow.get("on", workflow.get(True))
     pull_request = triggers["pull_request"]
-    matches = any(fnmatch(path, pattern) for pattern in pull_request.get("paths", ["**"]))
+    patterns = pull_request.get("paths", ["**"])
+    # This positive matcher is valid only while the trigger lists no exclusion.
+    assert not any(pattern.startswith("!") for pattern in patterns)
+    matches = any(fnmatch(path, pattern) for pattern in patterns)
     assert matches is expected
     assert "workflow_dispatch" in triggers
 

@@ -1003,6 +1003,17 @@ def _workflow_path_filter(pattern: str) -> re.Pattern[str]:
     return re.compile("".join(translated.get(part, re.escape(part)) for part in parts))
 
 
+def _workflow_paths_match(path: str, patterns: list[str]) -> bool:
+    """Apply GitHub Actions path filters in order: a later ``!`` pattern excludes an earlier match."""
+
+    matched = False
+    for pattern in patterns:
+        negated = pattern.startswith("!")
+        if _workflow_path_filter(pattern.removeprefix("!")).fullmatch(path):
+            matched = not negated
+    return matched
+
+
 _BOOTSTRAP_QUALIFICATION = REPO_ROOT / ".github/workflows/bootstrap-qualification.yml"
 _TEST_DIR = "implementations/python/tests"
 _TESTS_ROOT = REPO_ROOT / _TEST_DIR
@@ -1029,6 +1040,16 @@ def _qualification_job() -> tuple[dict[str, object], list[str]]:
     return triggers["pull_request"], commands
 
 
+def _is_autouse_fixture(node: ast.FunctionDef) -> bool:
+    """Return true for a fixture that pytest runs for every test of its module."""
+
+    return any(
+        isinstance(decorator, ast.Call)
+        and any(keyword.arg == "autouse" and getattr(keyword.value, "value", False) for keyword in decorator.keywords)
+        for decorator in node.decorator_list
+    )
+
+
 def _selected_test_imports(path: Path, keyword: str, roots: dict[str, Path]) -> list[str]:
     """Return the imports that a ``-k keyword`` run of one test module executes.
 
@@ -1039,6 +1060,7 @@ def _selected_test_imports(path: Path, keyword: str, roots: dict[str, Path]) -> 
     tree = ast.parse(path.read_text(encoding="utf-8"))
     functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
     pending = [name for name in functions if name.startswith("test_") and keyword in name]
+    pending += [name for name, node in functions.items() if _is_autouse_fixture(node)]
     reached: set[str] = set()
     while pending:
         name = pending.pop()
@@ -1213,7 +1235,7 @@ def test_the_installed_distribution_script_list_matches_the_compatibility_lane()
 
 def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_changes() -> None:
     pull_request, commands = _qualification_job()
-    filters = [_workflow_path_filter(pattern) for pattern in pull_request["paths"]]
+    patterns = list(pull_request["paths"])
     helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
     roots = {**_IMPORT_ROOTS, **helpers}
     inputs = _qualification_entry_points(commands, roots)
@@ -1256,7 +1278,7 @@ def test_bootstrap_qualification_runs_when_a_file_that_its_job_runs_or_imports_c
         {
             path.relative_to(REPO_ROOT).as_posix()
             for path in required
-            if not any(pattern.fullmatch(path.relative_to(REPO_ROOT).as_posix()) for pattern in filters)
+            if not _workflow_paths_match(path.relative_to(REPO_ROOT).as_posix(), patterns)
         }
     )
 
@@ -1310,3 +1332,29 @@ def test_the_trigger_guard_reports_a_command_form_it_cannot_account_for(command:
     inputs = _qualification_entry_points([command], {**_IMPORT_ROOTS, **helpers})
 
     assert inputs.unrecognized == [command]
+
+
+def test_a_later_exclusion_removes_an_earlier_path_filter_match() -> None:
+    patterns = ["tools/policy/*.py", "!tools/policy/checker_cli.py"]
+
+    assert _workflow_paths_match("tools/policy/common.py", patterns)
+    assert not _workflow_paths_match("tools/policy/checker_cli.py", patterns)
+    assert _workflow_paths_match("tools/policy/checker_cli.py", [*patterns, "tools/policy/checker_cli.py"])
+
+
+def test_the_selected_test_scan_follows_an_autouse_fixture(tmp_path: Path) -> None:
+    module = tmp_path / "test_autouse_probe.py"
+    module.write_text(
+        "import pytest\n\n"
+        "@pytest.fixture(autouse=True)\n"
+        "def _setup():\n"
+        "    from tools import check_attack_tactic_vocabulary\n\n"
+        "def test_real_curl_probe():\n"
+        "    pass\n",
+        encoding="utf-8",
+    )
+
+    imports = _selected_test_imports(module, "real_curl", _IMPORT_ROOTS)
+
+    assert "tools" in imports
+    assert "tools.check_attack_tactic_vocabulary" in imports
