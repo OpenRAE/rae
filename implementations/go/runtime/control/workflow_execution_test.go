@@ -14,6 +14,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
@@ -166,6 +167,84 @@ func TestRuntimeWorkflowClaimsStepBeforeDispatch(t *testing.T) {
 	retained, err := owner.Submit(t.Context(), identity, request)
 	if err != nil || !sameCarrier(retained, receipt) || len(component.steps) != 2 {
 		t.Fatalf("retry did not retain the original workflow receipt: %v", err)
+	}
+}
+
+type refusingWorkflowDispatchStore struct {
+	*startupStore
+
+	refuseGrant bool
+	refusals    int
+}
+
+//nolint:ireturn // Only an admitted store operation can return the sealed record.
+func (store *refusingWorkflowDispatchStore) ClaimRecord(ctx context.Context, record provider.OperationRecord,
+	options provider.ClaimOptions) (provider.OperationRecord, error) {
+	checkpoint := workflowCheckpointRecord(record)
+	if !store.refuseGrant && checkpoint != nil && checkpoint.Dispatch != nil {
+		store.refusals++
+		return nil, provider.ErrConflict
+	}
+	return store.startupStore.ClaimRecord(ctx, record, options)
+}
+
+func (store *refusingWorkflowDispatchStore) CommitInvocationTransition(ctx context.Context, before, after provider.OperationRecord,
+	event provider.AuditEvent) (provider.SnapshotState, error) {
+	checkpoint := workflowCheckpointRecord(after)
+	if store.refuseGrant && event.Action == workflowDispatchAudit && checkpoint != nil && checkpoint.Dispatch != nil {
+		store.refusals++
+		return provider.SnapshotState{}, provider.ErrConflict
+	}
+	return store.startupStore.CommitInvocationTransition(ctx, before, after, event)
+}
+
+func TestRuntimeWorkflowNeverDispatchesWithoutConfirmedCheckpointAndGrant(t *testing.T) {
+	for _, row := range []struct {
+		name, state string
+		refuseGrant bool
+	}{
+		{"checkpoint refused", stateIndeterminate, false},
+		{"dispatch grant refused", stateRunning, true},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store, plan := plannerRuntimeSource(t, workflowTestSource)
+			refusing := &refusingWorkflowDispatchStore{startupStore: store, refuseGrant: row.refuseGrant}
+			owner.store = refusing
+			component := &workflowTestOrchestrator{Orchestrator: owner.target.components.Orchestrator, store: store, requireGrant: true}
+			owner.target.components.Orchestrator = component
+			command := workflowFixtureCommand(t, owner, plan)
+			_, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command})
+			if category, _ := fault.CategoryOf(err); (category == fault.EvidenceIntegrity) != row.refuseGrant ||
+				(err != nil) != row.refuseGrant || owner.poisoned.Load() != row.refuseGrant {
+				t.Fatalf("unconfirmed grant yielded %v and stopped=%t", err, owner.poisoned.Load())
+			}
+			if refusing.refusals != 1 || len(component.steps) != 0 {
+				t.Fatalf("unconfirmed dispatch made %d refusals and steps %v", refusing.refusals, component.steps)
+			}
+			assertNoWorkflowDispatchGrant(t, store, row.state)
+		})
+	}
+}
+
+func assertNoWorkflowDispatchGrant(t *testing.T, store *startupStore, wantState string) {
+	t.Helper()
+	var state string
+	for _, record := range store.records {
+		checkpoint := workflowCheckpointRecord(record)
+		if checkpoint != nil && checkpoint.Kind == workflowRootKind {
+			observed, _ := record.Status().State.Value()
+			state = string(observed)
+		}
+		if checkpoint == nil || checkpoint.Dispatch == nil {
+			continue
+		}
+		if checkpoint.Response != nil || hasWorkflowDispatchGrant(record, store.events) ||
+			checkpoint.DispatchStarted == nil || *checkpoint.DispatchStarted {
+			t.Fatal("an unconfirmed dispatch left a grant or response in the ledger")
+		}
+	}
+	if state != wantState {
+		t.Fatalf("the workflow root settled as %q, expected %q", state, wantState)
 	}
 }
 
