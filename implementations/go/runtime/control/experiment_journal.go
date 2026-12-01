@@ -65,43 +65,113 @@ type trialRetirementDecision struct {
 		Run     string `json:"run_id"`
 		Entry   string `json:"plan_entry_id"`
 	} `json:"receipt"`
+	Observation struct {
+		Kind  string `json:"kind"`
+		Ready bool   `json:"ready"`
+	} `json:"observation"`
 }
 
-func (p *runtimeOwner) checkRetiringTrial(ctx context.Context, scope string) error {
+func (p *runtimeOwner) checkRetiringTrial(ctx context.Context, child *runtimeOwner) error {
 	decisions, err := storeCall(ctx, p, p.store.LoadRuntimeDecisions)
 	if err != nil {
 		return err
 	}
-	return verifyTrialRetirement(decisions, scope)
+	retries, err := retiringTrialRetryRequirements(decisions, child.scope)
+	if err != nil || len(retries) == 0 {
+		return err
+	}
+	records, err := storeCall(ctx, child, child.store.LoadRecords)
+	if err != nil {
+		return err
+	}
+	return child.verifyTrialRetirementRetries(records, retries)
 }
 
-func verifyTrialRetirement(decisions []provider.RuntimeDecision, scope string) error {
+type retirementRetry struct {
+	attempt string
+	ready   bool
+}
+
+func retiringTrialRetryRequirements(decisions []provider.RuntimeDecision, scope string) (map[string]retirementRetry, error) {
 	var starts []trialRetirementDecision
 	terminals := make(map[string]trialRetirementDecision)
+	ready := make(map[string]bool)
 	for _, decision := range decisions {
 		if decision == nil {
-			return invalidJournalRecord()
+			return nil, invalidJournalRecord()
 		}
 		version := decision.SchemaVersion()
-		if version != "runtime-trial-attempt/v1" && version != "runtime-trial-terminal/v1" {
+		switch version {
+		case "runtime-trial-attempt/v1", "runtime-trial-terminal/v1", "runtime-trial-observation/v1":
+		default:
 			continue
 		}
 		var row trialRetirementDecision
 		if json.Unmarshal(decision.JSON(), &row) != nil {
-			return invalidJournalRecord()
+			return nil, invalidJournalRecord()
 		}
-		if version == "runtime-trial-terminal/v1" {
+		switch {
+		case version == "runtime-trial-terminal/v1":
 			terminals[row.Attempt] = row
-		} else if "run:"+row.Run == scope {
+		case version == "runtime-trial-attempt/v1" && "run:"+row.Run == scope:
 			starts = append(starts, row)
+		case row.Observation.Kind == retryPhase:
+			ready[row.Attempt] = row.Observation.Ready
 		}
 	}
+	return bindRetiringTrialRetries(starts, terminals, ready)
+}
+
+func bindRetiringTrialRetries(starts []trialRetirementDecision, terminals map[string]trialRetirementDecision,
+	ready map[string]bool) (map[string]retirementRetry, error) {
+	retries := make(map[string]retirementRetry, len(starts))
 	for _, start := range starts {
 		terminal := terminals[start.Attempt]
 		receipt := terminal.Receipt
 		if !terminal.Reusable || receipt.Attempt != start.Attempt || receipt.Run != start.Run || receipt.Entry != start.Entry {
+			return nil, provider.ErrConflict
+		}
+		key, err := trialPhaseKey(start.Attempt, retryPhase)
+		if err != nil {
+			return nil, err
+		}
+		retries[key] = retirementRetry{start.Attempt, ready[start.Attempt]}
+	}
+	return retries, nil
+}
+
+func (p *runtimeOwner) verifyTrialRetirementRetries(records map[string]provider.OperationRecord, retries map[string]retirementRetry) error {
+	verified := make(map[string]bool)
+	for _, record := range records {
+		if record == nil {
+			return invalidJournalRecord()
+		}
+		claim := record.ClaimIdentity()
+		retry, found := retries[claim.IdempotencyKey]
+		if !found || claim.OperationKind != compositionPhaseKind {
+			continue
+		}
+		scope := record.AdmissionContext()
+		if scope.RunScope != p.scope || scope.TargetScope != p.targetRef() || verified[claim.IdempotencyKey] || !reusableTrialRetry(record, retry) {
+			return provider.ErrConflict
+		}
+		verified[claim.IdempotencyKey] = true
+	}
+	for key, retry := range retries {
+		if retry.ready && !verified[key] {
 			return provider.ErrConflict
 		}
 	}
 	return nil
+}
+
+func reusableTrialRetry(record provider.OperationRecord, retry retirementRetry) bool {
+	state, _ := record.Status().State.Value()
+	if state != stateSucceeded || !retry.ready {
+		return false
+	}
+	row, err := decodeTrialPhase(provider.OperationData(record).TrialObservation)
+	var proof retryTrialWire
+	return err == nil && row.Attempt == retry.attempt && row.Kind == retryPhase &&
+		json.Unmarshal(row.Payload, &proof) == nil && proof.Ready
 }

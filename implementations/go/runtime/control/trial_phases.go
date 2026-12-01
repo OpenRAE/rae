@@ -75,7 +75,7 @@ func (h *trialHost) applyTrialPhase(ctx context.Context, input experiment.Trial,
 	if err != nil {
 		return experiment.Phase{}, err
 	}
-	key, err := commitmentOf([]string{input.ExecutionAttemptID, kind})
+	key, err := trialPhaseKey(input.ExecutionAttemptID, kind)
 	if err != nil {
 		return experiment.Phase{}, err
 	}
@@ -88,7 +88,7 @@ func (h *trialHost) applyTrialPhase(ctx context.Context, input experiment.Trial,
 	}
 	var payload json.RawMessage
 	effect := effectRequest{
-		kind: compositionPhaseKind, domain: orchestrationDomain, key: "trial-phase:" + strings.TrimPrefix(key, "sha256:"), commitment: bound,
+		kind: compositionPhaseKind, domain: orchestrationDomain, key: key, commitment: bound,
 		apply: func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 			applied, observation, workErr := work(ctx, request, snapshot)
 			if workErr != nil || !applied.Success {
@@ -118,6 +118,11 @@ func (h *trialHost) applyTrialPhase(ctx context.Context, input experiment.Trial,
 		return experiment.Phase{}, err
 	}
 	return h.readTrialPhase(ctx, child, receipt, input.ExecutionAttemptID, kind)
+}
+
+func trialPhaseKey(attempt, kind string) (string, error) {
+	key, err := commitmentOf([]string{attempt, kind})
+	return "trial-phase:" + strings.TrimPrefix(key, "sha256:"), err
 }
 
 func (h *trialHost) readTrialPhase(ctx context.Context, child *runtimeOwner, receipt binding.OperationReceiptV1, attempt, kind string) (experiment.Phase, error) {

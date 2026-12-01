@@ -8,6 +8,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/processor/trial"
+	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -278,6 +280,9 @@ func checkRetirementAfterTrialEvidence(t *testing.T, root *runtimeOwner, store *
 		}
 		previous := len(store.decisions)
 		store.decisions = append(store.decisions, terminal)
+		if row.want == nil {
+			checkRetirementWaitsForVerifiedRetry(t, root, store, actor, scope)
+		}
 		if err := root.RetireRun(t.Context(), actor, scope); !errors.Is(err, row.want) {
 			t.Fatalf("retirement with evidence for %q and reusable=%t yielded %v", row.run, row.reusable, err)
 		}
@@ -285,6 +290,67 @@ func checkRetirementAfterTrialEvidence(t *testing.T, root *runtimeOwner, store *
 			store.decisions = store.decisions[:previous]
 		}
 	}
+}
+
+func checkRetirementWaitsForVerifiedRetry(t *testing.T, root *runtimeOwner, store *startupStore, actor Identity, scope string) {
+	t.Helper()
+	request := trialRequestFixture(t)
+	const run = "run-a"
+	const attempt = "attempt-1"
+	input := experiment.Trial{RunID: run, Plan: request.Plan, PlanEntryID: request.PlanEntryID, ExecutionAttemptID: attempt,
+		Realization: trial.Realization{SnapshotDigest: request.InstantiatedSDLDigest, ProvisioningPlan: request.ProvisioningPlan,
+			OrchestrationPlan: request.OrchestrationPlan, EvaluationPlan: request.EvaluationPlan}}
+	host := &trialHost{owner: root, identity: actor, actor: experimentIdentity(actor), services: &trialServiceFixture{}}
+	phase, err := host.PrepareRetry(t.Context(), input)
+	if err != nil || phase.State != stateSucceeded {
+		t.Fatalf("fixture did not retain the retry phase: %+v, %v", phase, err)
+	}
+	if retireErr := root.RetireRun(t.Context(), actor, scope); !errors.Is(retireErr, provider.ErrConflict) {
+		t.Fatalf("retirement released a retry before coordinator verification: %v", retireErr)
+	}
+	var evidence binding.ExperimentEvidenceRecordV1
+	readMaterializationFixture(t, "../../../../contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json", &evidence)
+	ref, _ := evidence.RunRef.Value()
+	if updateErr := setField(&ref.RefId, run); updateErr != nil {
+		t.Fatal(updateErr)
+	}
+	if updateErr := setField(&evidence.RunRef, ref); updateErr != nil {
+		t.Fatal(updateErr)
+	}
+	observation, err := runtimeDecisionFrom(map[string]any{
+		"schema_version": "runtime-trial-observation/v1", "execution_attempt_id": attempt,
+		"observation": map[string]any{"kind": retryPhase, "ready": true, "evidence": []binding.ExperimentEvidenceRecordV1{evidence},
+			"verified_compensations": []string{}, "obligation_results": map[string]any{}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.decisions = append(store.decisions, observation)
+	checkVerifiedRetryRequiresLocalReceipt(t, root, actor, scope, attempt)
+}
+
+func checkVerifiedRetryRequiresLocalReceipt(t *testing.T, root *runtimeOwner, actor Identity, scope, attempt string) {
+	t.Helper()
+	store, ok := root.directory.mounts[scope].store.(*startupStore)
+	if !ok {
+		t.Fatal("trial fixture did not retain its local store")
+	}
+	key, err := trialPhaseKey(attempt, retryPhase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, record := range store.records {
+		if record.ClaimIdentity().IdempotencyKey != key {
+			continue
+		}
+		delete(store.records, id)
+		defer func() { store.records[id] = record }()
+		if err := root.RetireRun(t.Context(), actor, scope); !errors.Is(err, provider.ErrConflict) {
+			t.Fatalf("journal retry readiness compensated for a missing local receipt: %v", err)
+		}
+		return
+	}
+	t.Fatal("fixture did not retain a local retry receipt")
 }
 
 func TestRuntimeRetiredRunReopensForHistoricalReadback(t *testing.T) {

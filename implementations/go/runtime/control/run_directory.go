@@ -307,7 +307,7 @@ func (p *runtimeOwner) retireScopedRun(ctx context.Context, scope string) error 
 	if retained || child.inFlight || child.supervising != 0 || child.hasPendingDelivery() {
 		return provider.ErrConflict
 	}
-	if err := p.checkRetiringTrial(ctx, scope); err != nil {
+	if err := p.checkRetiringTrial(ctx, child); err != nil {
 		return err
 	}
 	if err := p.claimRunMount(ctx, directory, runMountRecord{runMountVersion, scope, directory.opened[scope], "retired"}); err != nil {
