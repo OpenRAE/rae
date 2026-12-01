@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"slices"
 	"strconv"
@@ -135,7 +136,30 @@ func TestRuntimeInjectReleaseRetainsOneResult(t *testing.T) {
 	if err != nil || !sameWire(replay, receipt) || fixture.admitted != 1 || fixture.fresh != 1 {
 		t.Fatalf("replayed release did not retain the same cut: %v, admitted %d, rechecked %d", err, fixture.admitted, fixture.fresh)
 	}
+	checkReleasePositionCannotBeReused(t, owner, store, actor, command)
 	checkInjectCaptureReadback(t, owner, store, actor, receipt)
+}
+
+func checkReleasePositionCannotBeReused(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,
+	request binding.InjectTriggerRequestV1) {
+	t.Helper()
+	if err := setField(&request.RequestKey, "second-notice"); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&request.OccurrenceId, "second-notice-occurrence"); err != nil {
+		t.Fatal(err)
+	}
+	before := store.snapshot.Revision
+	records := len(store.records)
+	component, ok := owner.target.components.Operations.(*releaseProviderFixture)
+	if !ok {
+		t.Fatal("release provider fixture unavailable")
+	}
+	_, err := owner.SubmitInject(t.Context(), actor, request)
+	if !errors.Is(err, provider.ErrConflict) || len(store.records) != records ||
+		store.snapshot.Revision != before || component.starts != 1 {
+		t.Fatalf("another occurrence reused the release position: %v", err)
+	}
 }
 
 func prepareReleaseFixture(t *testing.T, owner *runtimeOwner, plan planning.ExecutionPlan) (*releaseResolverFixture, binding.InjectTriggerRequestV1) {

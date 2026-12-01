@@ -590,30 +590,36 @@ func TestRuntimeWorkflowCallsKeepSeparateInvocations(t *testing.T) {
       again: {type: call, workflow: child, on_success: finish}
       finish: {type: end}
 `
-	const parallelCalls = `      execute: {type: parallel, branches: [a, b], join: barrier}
-      a: {type: call, workflow: child, on_success: barrier}
-      b: {type: call, workflow: child, on_success: barrier}
-      barrier: {type: join, next: finish}
-      finish: {type: end}
-`
-	const child = `  child:
-    start: check
-    steps:
-      check: {type: objective, objective: first, on_success: child_end}
-      child_end: {type: end}
-`
 	for _, fixture := range []struct {
 		name, source string
 		steps        []string
 	}{
 		{"repeated", repeated, []string{"execute", "check", "child_end", "again", "check", "child_end", "finish"}},
-		{"parallel", parallelCalls, []string{"execute", "a", "b", "check", "child_end", "barrier", "check", "child_end", "barrier", "finish"}},
+		{"parallel", parallelWorkflowCalls, parallelWorkflowCallSteps()},
 	} {
 		t.Run(fixture.name, func(t *testing.T) {
 			prefix, _, _ := strings.Cut(workflowTestSource, "      execute: {type: objective")
-			checkWorkflowCalls(t, prefix+fixture.source+child, fixture.steps)
+			checkWorkflowCalls(t, prefix+fixture.source+workflowChild, fixture.steps)
 		})
 	}
+}
+
+const parallelWorkflowCalls = `      execute: {type: parallel, branches: [a, b], join: barrier}
+      a: {type: call, workflow: child, on_success: barrier}
+      b: {type: call, workflow: child, on_success: barrier}
+      barrier: {type: join, next: finish}
+      finish: {type: end}
+`
+
+const workflowChild = `  child:
+    start: check
+    steps:
+      check: {type: objective, objective: first, on_success: child_end}
+      child_end: {type: end}
+`
+
+func parallelWorkflowCallSteps() []string {
+	return []string{"execute", "a", "b", "check", "child_end", "barrier", "check", "child_end", "barrier", "finish"}
 }
 
 func checkWorkflowCalls(t *testing.T, source string, steps []string) {
@@ -624,6 +630,11 @@ func checkWorkflowCalls(t *testing.T, source string, steps []string) {
 	if state != "succeeded" || !slices.Equal(component.steps, steps) {
 		t.Fatalf("operation state %q with steps %v", state, component.steps)
 	}
+	checkDistinctChildInvocations(t, component, store)
+}
+
+func checkDistinctChildInvocations(t *testing.T, component *workflowTestOrchestrator, store *startupStore) {
+	t.Helper()
 	runs := map[string]bool{}
 	for i, name := range component.steps {
 		if name == "check" {
@@ -1003,6 +1014,7 @@ type lostWorkflowOwnerStore struct {
 
 	lost    bool
 	cut     string
+	step    string
 	onGrant func()
 }
 
@@ -1024,7 +1036,8 @@ func (store *lostWorkflowOwnerStore) CommitTerminalOperation(ctx context.Context
 	}
 	out, err := store.startupStore.CommitTerminalOperation(ctx, input)
 	if err == nil && store.cut == "after-response" && data.Workflow != nil && data.Workflow.Response != nil {
-		store.lost = true
+		step, _ := data.Workflow.Dispatch.StepName.Value()
+		store.lost = store.step == "" || store.step == step
 	}
 	return out, err
 }
@@ -1065,6 +1078,35 @@ func TestRuntimeWorkflowResumesFromRetainedCheckpoint(t *testing.T) {
 			checkWorkflowResume(t, fixture.cut, fixture.steps)
 		})
 	}
+}
+
+func TestRuntimeWorkflowResumesParallelChildInvocations(t *testing.T) {
+	prefix, _, _ := strings.Cut(workflowTestSource, "      execute: {type: objective")
+	owner, store, plan := plannerRuntimeSource(t, prefix+parallelWorkflowCalls+workflowChild)
+	component := &workflowTestOrchestrator{Orchestrator: owner.target.components.Orchestrator, store: store}
+	owner.target.components.Orchestrator = component
+	owner.store = &lostWorkflowOwnerStore{startupStore: store, cut: "after-response", step: "check"}
+	identity := startupIdentity("operator")
+	const key = "resume-parallel-workflow"
+	command := workflowFixtureCommand(t, owner, plan)
+	want := parallelWorkflowCallSteps()
+	if _, err := owner.Submit(t.Context(), identity, Request{Command: command, IdempotencyKey: key}); err == nil ||
+		!slices.Equal(component.steps, want[:4]) {
+		t.Fatalf("interrupted workflow yielded %v and steps %v", err, component.steps)
+	}
+	root := retainedWorkflowRootID(t, store)
+	if err := owner.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened := reopenWorkflowFixture(t, owner, store)
+	command = workflowFixtureCommand(t, reopened, plan)
+	receipt, err := reopened.Submit(t.Context(), identity, Request{Command: command, IdempotencyKey: key})
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[root].Status().State.Value()
+	if err != nil || id != root || state != stateSucceeded || !slices.Equal(component.steps, want) {
+		t.Fatalf("parallel resume yielded original receipt %v, state %q, steps %v, error %v", id == root, state, component.steps, err)
+	}
+	checkDistinctChildInvocations(t, component, store)
 }
 
 func checkWorkflowResume(t *testing.T, cut string, steps []string) {

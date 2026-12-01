@@ -3,9 +3,13 @@ package control
 import (
 	"context"
 	"errors"
+	"maps"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -91,5 +95,95 @@ func TestRuntimeParticipantEpisodeReplayBindsAction(t *testing.T) {
 	}
 	if _, err = owner.Submit(t.Context(), actor, Request{Command: command, IdempotencyKey: "maintenance"}); !errors.Is(err, provider.ErrIdempotencyConflict) || store.snapshot.Revision != revision {
 		t.Fatalf("restart reused a reset receipt or changed the snapshot: %v", err)
+	}
+}
+
+type missingParticipantAuditStore struct {
+	*startupStore
+}
+
+func (store missingParticipantAuditStore) ReadAudit(context.Context) ([]provider.AuditEvent, error) {
+	return nil, nil
+}
+
+func TestRuntimeParticipantWriteRequiresCommitEvidence(t *testing.T) {
+	t.Run("complete readback", func(t *testing.T) {
+		owner, store := emptyOwner(t)
+		command := participantInitializationForTest(t, owner)
+		store.acknowledge = false
+		actor := startupIdentity("operator")
+		request := Request{Command: command, IdempotencyKey: "initialize-without-ack"}
+		receipt, err := owner.Submit(t.Context(), actor, request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		replay, err := owner.Submit(t.Context(), actor, request)
+		id, _ := receipt.OperationId.Value()
+		state, _ := store.records[id].Status().State.Value()
+		if err != nil || !sameCarrier(replay, receipt) || store.snapshot.Revision != 13 || state != stateSucceeded || len(store.events) != 1 {
+			t.Fatalf("verified write did not retain one completed transition: %q, %v", state, err)
+		}
+	})
+	t.Run("missing audit", func(t *testing.T) {
+		owner, store := emptyOwner(t)
+		command := participantInitializationForTest(t, owner)
+		store.acknowledge = false
+		owner.store = missingParticipantAuditStore{store}
+		_, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command})
+		category, _ := fault.CategoryOf(err)
+		if category != fault.EvidenceIntegrity || !owner.poisoned.Load() {
+			t.Fatalf("commit without verifiable audit yielded %v", err)
+		}
+	})
+}
+
+const transitionTestParticipant = "participant.behavior.agent"
+
+//nolint:ireturn // Only the native constructor mints the runtime command.
+func participantInitializationForTest(t *testing.T, owner *runtimeOwner) Command {
+	t.Helper()
+	component, err := stub.NewParticipantRuntimeWithConfiguration(stub.Configuration{Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.target.components.Participant = component
+	command, err := ParticipantCommand(ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{
+		ParticipantAddress: transitionTestParticipant,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return command
+}
+
+type unrelatedEpisodeOutput struct {
+	backend.ParticipantRuntime
+}
+
+func (component unrelatedEpisodeOutput) Initialize(ctx context.Context, request runtimecontract.EpisodeInitializeRequest,
+	snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	result, err := component.ParticipantRuntime.Initialize(ctx, request, snapshot)
+	if err != nil {
+		return result, err
+	}
+	histories, _ := result.Snapshot.ParticipantEpisodeHistory.Value()
+	foreign := maps.Clone(histories)
+	foreign["participant.behavior.other"] = histories[request.ParticipantAddress]
+	return result, setField(&result.Snapshot.ParticipantEpisodeHistory, foreign)
+}
+
+func TestRuntimeParticipantEpisodeCannotPublishUnrelatedHistory(t *testing.T) {
+	owner, store := emptyOwner(t)
+	command := participantInitializationForTest(t, owner)
+	owner.target.components.Participant = unrelatedEpisodeOutput{owner.target.components.Participant}
+	receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[id].Status().State.Value()
+	histories, _ := store.snapshot.Snapshot.ParticipantEpisodeHistory.Value()
+	if state != stateIndeterminate || store.snapshot.Revision != 12 || len(histories) != 0 {
+		t.Fatalf("out-of-scope episode change yielded state %q and revision %d", state, store.snapshot.Revision)
 	}
 }

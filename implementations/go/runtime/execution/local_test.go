@@ -127,6 +127,40 @@ func TestLocalExecutionBounds(t *testing.T) {
 	}
 }
 
+func TestLocalDeadlineRunsRecoveryWhenItsCallbackPanics(t *testing.T) {
+	adapter, err := execution.NewLocal(1, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := adapter.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	recovered := make(chan struct{})
+	if err := adapter.ArmDeadline("expiry", 0, func() {
+		panic("fixture deadline callback failure")
+	}, func() { close(recovered) }); err != nil {
+		t.Fatal(err)
+	}
+	waitSignal(t, recovered)
+
+	// A handled failure must free the key for a later deadline.
+	fired := make(chan struct{})
+	if err := adapter.ArmDeadline("expiry", 0, func() { close(fired) }, func() {
+		t.Error("successful deadline invoked its recovery callback")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	waitSignal(t, fired)
+	if drained, err := adapter.Drain(t.Context(), time.Second); err != nil || !drained {
+		t.Fatalf("completed timer callbacks prevented draining: %v", err)
+	}
+	if err := adapter.ArmDeadline("after-drain", 0, func() {}, nil); err == nil {
+		t.Fatal("drained adapter accepted a timer")
+	}
+}
+
 func succeeds(context.Context) (any, error) { return "done", nil }
 
 func waitSignal(t *testing.T, signal <-chan struct{}) {
