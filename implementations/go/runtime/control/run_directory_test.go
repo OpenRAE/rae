@@ -117,6 +117,40 @@ func TestRuntimeRunMountRefusesInvalidOptionsBeforeReservingTarget(t *testing.T)
 	}
 }
 
+func TestRuntimeRunCannotDispatchAfterItsParentLosesOwnership(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	parentLease, ok := root.lease.(*ownerLease)
+	if !ok {
+		t.Fatal("parent did not retain its test lease")
+	}
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:lease-bound"
+	actor := startupIdentity("operator")
+	child, err := root.openScopedRun(t.Context(), actor, Options{RunScope: childStore.run, Store: childStore, Lease: &ownerLease{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parentLease.lost = true
+	defer func() { parentLease.lost = false }()
+	attempted := false
+	effect := effectRequest{kind: provisioningDomain, key: "after-parent-lease-loss",
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("lease-bound effect"))},
+		apply: func(_ context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+			attempted = true
+			return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
+		}}
+	if _, _, err := child.submitEffect(t.Context(), actor, effect); err == nil || attempted {
+		t.Fatalf("child dispatched after the parent lost ownership: %v", err)
+	}
+	if _, err := child.Snapshot(t.Context(), actor); err == nil {
+		t.Fatal("child exposed a snapshot after the parent lost ownership")
+	}
+	if len(childStore.records) != 0 || childStore.snapshot.Revision != 12 || len(rootStore.records) != 0 {
+		t.Fatal("displaced run retained a new operation")
+	}
+}
+
 type reopenMountStore struct {
 	*startupStore
 
