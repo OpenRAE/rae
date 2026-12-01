@@ -109,6 +109,10 @@ type backendProfile struct {
 	version, digest string
 }
 
+// profileInvalid is the fixed reason for a profile that fails closed-world
+// validation.
+const profileInvalid = "profile artifact failed closed-world validation"
+
 // loadProfile reads and checks one published backend profile. The file name
 // must match the profile ID of the payload. A failure gives a diagnostic
 // with a fixed reason, never the file content.
@@ -131,11 +135,11 @@ func (c *Checker) loadProfile(profiles fs.FS, id string) (backendProfile, []diag
 		return failed("profile artifact is not valid JSON")
 	}
 	if c.admission.CheckPortable(backendProfileContract, data, limits) != nil {
-		return failed("profile artifact failed closed-world validation")
+		return failed(profileInvalid)
 	}
 	defaulted, err := c.schemas.Defaulted(backendProfileContract, data, limits)
 	if err != nil {
-		return failed("profile artifact failed closed-world validation")
+		return failed(profileInvalid)
 	}
 	var payload struct {
 		Profile   string   `json:"profile"`
@@ -144,7 +148,7 @@ func (c *Checker) loadProfile(profiles fs.FS, id string) (backendProfile, []diag
 	}
 	raw, err := json.Marshal(defaulted)
 	if err != nil || json.Unmarshal(raw, &payload) != nil {
-		return failed("profile artifact failed closed-world validation")
+		return failed(profileInvalid)
 	}
 	if payload.Profile != id {
 		return failed("the payload profile ID does not match the requested profile ID")

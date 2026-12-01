@@ -8,7 +8,10 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/address"
 )
 
-const autonomousRoot = "runtime.snapshot.participant-autonomous-execution-states"
+const (
+	autonomousRoot = "runtime.snapshot.participant-autonomous-execution-states"
+	episodeField   = "." + fieldEpisodeID
+)
 
 var sha256Digest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
@@ -103,17 +106,17 @@ func autonomousEpisodeFindings(s snapshot, state autonomousState, locator string
 	raw, ok := s.EpisodeResults.values[state.Participant]
 	var episode map[string]any
 	if !ok || decode(raw, &episode) != nil || episode == nil {
-		return []Finding{{locator + ".episode_id", "The autonomous participant state needs matching participant episode state."}}
+		return []Finding{{locator + episodeField, "The autonomous participant state needs matching participant episode state."}}
 	}
 	findings := []Finding{}
 	if episode[fieldEpisodeID] != state.EpisodeID {
-		findings = append(findings, Finding{locator + ".episode_id", "The episode ID must match the live participant episode."})
+		findings = append(findings, Finding{locator + episodeField, "The episode ID must match the live participant episode."})
 	}
 	if episode[fieldParticipantAddress] != state.Participant {
 		findings = append(findings, Finding{locator + ".participant_address", "The state must match the embedded episode participant."})
 	}
 	if episode[fieldStatus] == statusTerminated {
-		findings = append(findings, Finding{locator + ".episode_id", "The state cannot reference a terminated episode."})
+		findings = append(findings, Finding{locator + episodeField, "The state cannot reference a terminated episode."})
 	}
 	return findings
 }

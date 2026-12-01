@@ -63,10 +63,11 @@ func AssembleRepeatability(checker *conformance.Checker, c RepeatabilityCase, ba
 		return RepeatabilityEvidence{}, err
 	}
 	evidence := RepeatabilityEvidence{sealed: true, baselineArtifact: c.Baseline.ArtifactRef, repetitionArt: c.Repetition.ArtifactRef, binding: binding}
-	if evidence.baseline, err = project(validator, "baseline", c, baseline.Run.Run, records, c.Baseline.RunRef, index, baseRun); err != nil {
+	projector := projector{validator: validator, c: c, records: records, index: index}
+	if evidence.baseline, err = projector.project("baseline", baseline.Run.Run, c.Baseline.RunRef, baseRun); err != nil {
 		return RepeatabilityEvidence{}, err
 	}
-	if evidence.repetition, err = project(validator, "repetition", c, repetition.Run.Run, records, c.Repetition.RunRef, index, repeatRun); err != nil {
+	if evidence.repetition, err = projector.project("repetition", repetition.Run.Run, c.Repetition.RunRef, repeatRun); err != nil {
 		return RepeatabilityEvidence{}, err
 	}
 	if err = repeatabilityJoins(c, verification, index, baseRun, repeatRun); err != nil {
@@ -126,13 +127,23 @@ func (e *RepeatabilityEvidence) verify(validator RepeatabilityValidator, c Repea
 	return nil
 }
 
-func project(validator RepeatabilityValidator, role string, c RepeatabilityCase, run validation.Value, records []validation.Value, runRef string, index map[string]recordView, view runView) (Projection, error) {
-	projection, err := validator.ProjectOutcome(role, c, run, records)
+// projector derives the projection of each run of one assembly.
+type projector struct {
+	validator RepeatabilityValidator
+	c         RepeatabilityCase
+	records   []validation.Value
+	index     map[string]recordView
+}
+
+// project derives one run's projection, requires it to identify the run and
+// resolves its evidence through that run.
+func (p projector) project(role string, run validation.Value, runRef string, view runView) (Projection, error) {
+	projection, err := p.validator.ProjectOutcome(role, p.c, run, p.records)
 	if err != nil || projection.validate() != nil || projection.RunRef != runRef {
 		return Projection{}, invalid()
 	}
 	projection.EvidenceRefs = slices.Clone(projection.EvidenceRefs)
-	return projection, resolve(projection.EvidenceRefs, index, view)
+	return projection, resolve(projection.EvidenceRefs, p.index, view)
 }
 
 // clone returns records that share no slice with the caller.

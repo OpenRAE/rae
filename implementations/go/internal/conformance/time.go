@@ -15,7 +15,10 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
-const timeDomain = "time-conformance"
+const (
+	timeDomain   = "time-conformance"
+	timeRequires = "time model requires "
+)
 
 func timeDiagnostic(code, address, message string) diagnostic.Diagnostic {
 	return diagnostic.Diagnostic{Code: code, Domain: timeDomain, Address: address, Message: message, Severity: severityError}
@@ -212,10 +215,10 @@ func timeTerms(capability *timeCapability, model timeDeclaration) []timeTerm {
 func timeLimitGaps(capability *timeCapability, model timeDeclaration) []string {
 	gaps := []string{}
 	if capability.MaxDomains != nil && len(model.Domains) > *capability.MaxDomains {
-		gaps = append(gaps, "time model requires "+strconv.Itoa(len(model.Domains))+" domains; backend limit is "+strconv.Itoa(*capability.MaxDomains))
+		gaps = append(gaps, timeRequires+strconv.Itoa(len(model.Domains))+" domains; backend limit is "+strconv.Itoa(*capability.MaxDomains))
 	}
 	if capability.MaxClocks != nil && len(model.Clocks) > *capability.MaxClocks {
-		gaps = append(gaps, "time model requires "+strconv.Itoa(len(model.Clocks))+" clocks; backend limit is "+strconv.Itoa(*capability.MaxClocks))
+		gaps = append(gaps, timeRequires+strconv.Itoa(len(model.Clocks))+" clocks; backend limit is "+strconv.Itoa(*capability.MaxClocks))
 	}
 	pause, jump := false, false
 	for _, clock := range model.Clocks {
@@ -227,7 +230,7 @@ func timeLimitGaps(capability *timeCapability, model timeDeclaration) []string {
 	}{{pause, capability.Pause, "pause control"}, {jump, capability.Jump, "jump control"}, {len(model.Mappings) > 0, capability.Rational, "exact rational mappings"},
 		{true, capability.History, "append-only clock transition history"}, {true, capability.Provenance, "realized run provenance"}} {
 		if requirement.required && !requirement.supported {
-			gaps = append(gaps, "time model requires "+requirement.label)
+			gaps = append(gaps, timeRequires+requirement.label)
 		}
 	}
 	return gaps
