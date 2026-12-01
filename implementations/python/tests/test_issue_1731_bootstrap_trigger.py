@@ -227,6 +227,19 @@ _PYTEST_SETTINGS = {"addopts", "markers", "pythonpath", "testpaths", "timeout"}
 _SMOKE_ONLY = "RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY"
 
 
+def _runs_compatibility_lane(run: str) -> bool:
+    """Return true when a step runs the compatibility session, parsed as the dependency scan parses it."""
+
+    for line in run.replace("\\\n", " ").splitlines():
+        words = shlex.split(line) if line.strip() else []
+        command = _command_program(words) if words else None
+        if command is not None and command[0] == "nox":
+            options = command[1][: command[1].index("--")] if "--" in command[1] else command[1]
+            if _option_value(options, "-s") == "python-compatibility":
+                return True
+    return False
+
+
 def _qualification_settings() -> list[str]:
     """Return each workflow or pytest setting of the job that the guard does not model."""
 
@@ -235,7 +248,7 @@ def _qualification_settings() -> list[str]:
     scopes = [workflow.get("env", {}), job.get("env", {}), *(step.get("env", {}) for step in job["steps"])]
     unmodelled = [f"env {name}" for scope in scopes for name in scope if name not in _QUALIFICATION_ENVIRONMENT]
     # The lane runs the smoke only when the effective value on its step is "1"; it defaults to the full suite.
-    for step in (step for step in job["steps"] if "-s python-compatibility" in " ".join(step.get("run", "").split())):
+    for step in (step for step in job["steps"] if _runs_compatibility_lane(step.get("run", ""))):
         effective = next(
             (
                 str(scope[_SMOKE_ONLY])
@@ -615,7 +628,7 @@ def test_a_wildcard_filter_that_matches_unrelated_files_is_surplus() -> None:
     assert _surplus_filters(patterns, required, _tracked_files()) == ["implementations/python/tests/**"]
 
 
-@pytest.mark.parametrize("placement", ["deleted", "unrelated-step", "compatibility-step-zero"])
+@pytest.mark.parametrize("placement", ["deleted", "unrelated-step", "compatibility-step-zero", "quoted-step-zero"])
 def test_the_trigger_guard_requires_smoke_only_mode_on_the_compatibility_step(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, placement: str
 ) -> None:
@@ -628,8 +641,13 @@ def test_the_trigger_guard_requires_smoke_only_mode_on_the_compatibility_step(
         next(step for step in steps if "pytest" in step.get("run", "")).setdefault("env", {})[_SMOKE_ONLY] = "1"
     elif placement == "compatibility-step-zero":
         compatibility.setdefault("env", {})[_SMOKE_ONLY] = "0"
+    elif placement == "quoted-step-zero":
+        job["env"][_SMOKE_ONLY] = "1"
+        quoted = {"run": compatibility["run"].replace("-s python-compatibility", '-s "python-compatibility"')}
+        steps.append({**quoted, "env": {_SMOKE_ONLY: "0"}})
     changed = tmp_path / "bootstrap-qualification.yml"
     changed.write_text(yaml.safe_dump(workflow), encoding="utf-8")
     monkeypatch.setattr(sys.modules[__name__], "_BOOTSTRAP_QUALIFICATION", changed)
 
     assert any(setting.startswith(f"env {_SMOKE_ONLY}=") for setting in _qualification_settings())
+    assert _runs_compatibility_lane('uv run --frozen nox -f noxfile.py -s "python-compatibility"')

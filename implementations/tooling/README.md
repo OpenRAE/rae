@@ -40,7 +40,7 @@ the TLS certificate-generation fixture dependency. Run real acquisition tests
 with the optional group:
 
 ```shell
-uv run --project implementations/tooling/python --frozen --no-default-groups --group acquisition-tests python -m pytest implementations/python/tests/test_issue_1217_bootstrap_profiles.py -m integration -k real_curl
+uv run --project implementations/tooling/python --frozen --no-default-groups --group acquisition-tests python -m pytest -m integration implementations/python/tests/test_maintained_curl_qualification.py
 ```
 
 Regenerate build constraints and project smoke projections after reviewed lock
