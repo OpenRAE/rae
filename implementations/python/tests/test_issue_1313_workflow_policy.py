@@ -259,9 +259,9 @@ def test_component_qualification_runs_for_every_pull_request_into_dev() -> None:
     }
     assert "workflow_dispatch" in triggers
     # A pull request whose base changes to dev emits "edited"; the matrix runs then, but not for text edits.
-    condition = workflow["jobs"]["generic-tool-platforms"]["if"]
-    assert "github.event.changes.base" in condition
-    assert "github.event.action != 'edited'" in condition
+    assert workflow["jobs"]["generic-tool-platforms"]["if"] == (
+        "github.event_name != 'pull_request' || github.event.action != 'edited' || github.event.changes.base"
+    )
 
 
 def test_ordinary_bootstrap_does_not_build_disconnected_kits() -> None:
