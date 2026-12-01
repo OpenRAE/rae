@@ -146,6 +146,7 @@ func checkWorkerControlAndTerminalState(t *testing.T, owner *runtimeOwner, store
 	if _, publishErr := worker.Publish(t.Context(), ref, acknowledgement); publishErr != nil {
 		t.Fatal(publishErr)
 	}
+	checkWorkerObservationProgress(t, store, worker, ref, request)
 	if _, superviseOperationErr := owner.SuperviseOperation(t.Context(), operator, SupervisionRequest{OperationID: id, ControlID: "stop", Action: Cancel}); superviseOperationErr != nil {
 		t.Fatal(superviseOperationErr)
 	}
@@ -164,5 +165,34 @@ func checkWorkerControlAndTerminalState(t *testing.T, owner *runtimeOwner, store
 		t.Fatal("terminal invocation yielded a new grant")
 	} else if category, _ := fault.CategoryOf(err); category != fault.Conflict {
 		t.Fatal(err)
+	}
+}
+
+func checkWorkerObservationProgress(t *testing.T, store *startupStore, worker execution.WorkerAuthority,
+	ref execution.EngineReference, request binding.BackendOperationRequestV1) {
+	t.Helper()
+	grant, err := worker.Observation(t.Context(), ref)
+	if err != nil || grant.RemainingBudget <= 0 || grant.RemainingBudget > ref.ControlBudget {
+		t.Fatalf("worker observation grant exceeded its budget: %v", err)
+	}
+	id, _ := grant.Control.ControlId.Value()
+	action, _ := grant.Control.Action.Value()
+	cut := provider.OperationData(store.records[ref.OperationID]).Invocation
+	if action != "observe" || len(cut.Automatic) != 1 || cut.Automatic[0] != id || len(cut.Delivered) != 1 || cut.Delivered[0] != id {
+		t.Fatal("automatic observation was not consumed before delivery")
+	}
+	progress, err := makeProviderResponse(request, 4, map[string]any{"kind": "progress", "phase": "executing", "evidence_refs": []any{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		status, err := worker.Publish(t.Context(), ref, progress)
+		if state, _ := status.State.Value(); err != nil || state != stateRunning {
+			t.Fatalf("progress changed the operation's terminal state: %q, %v", state, err)
+		}
+	}
+	retained := provider.OperationData(store.records[ref.OperationID]).Invocation
+	if len(retained.Responses) != len(cut.Responses)+1 || !sameWire(retained.Responses[len(retained.Responses)-1], progress) {
+		t.Fatal("replayed worker progress created a second retained observation")
 	}
 }

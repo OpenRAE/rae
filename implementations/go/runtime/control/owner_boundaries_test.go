@@ -1,0 +1,112 @@
+package control
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+)
+
+type admissionBoundaryAuthority struct {
+	calls int
+}
+
+func (a *admissionBoundaryAuthority) Authorize(_ context.Context, _ Identity, action, _ string) error {
+	a.calls++
+	if action != "snapshot" {
+		return errors.New("internal policy detail")
+	}
+	return nil
+}
+
+type admissionBoundaryIdentity struct {
+	startupIdentity
+
+	scopes    []string
+	audiences []ParticipantAudienceBinding
+}
+
+func (identity admissionBoundaryIdentity) AuthorizationScopes() []string { return identity.scopes }
+func (identity admissionBoundaryIdentity) ParticipantAudienceSubjects() []ParticipantAudienceBinding {
+	return identity.audiences
+}
+
+func TestRuntimeAdmissionCanonicalizesScopedIdentitiesBeforeAuthorization(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	authority := &admissionBoundaryAuthority{}
+	owner.authority = authority
+	identity := admissionBoundaryIdentity{startupIdentity: "operator", scopes: []string{"role:operator", "examples:basic"},
+		audiences: []ParticipantAudienceBinding{{"participant.example", "audience:reader"}, {"participant.example", "audience:reader"}}}
+	scopes := identityScopes(identity)
+	want := []string{"examples:basic", "participant-audience:participant.example:audience:reader", "role:operator"}
+	if !slices.Equal(scopes, want) || identity.scopes[0] != "role:operator" {
+		t.Fatalf("scope canonicalization modified its source or lost an audience: %v", scopes)
+	}
+	if _, err := owner.Snapshot(t.Context(), identity); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := owner.Audit(t.Context(), identity); err == nil || err.Error() != "authorization: runtime-action-forbidden" {
+		t.Fatalf("authority rejection leaked an internal detail: %v", err)
+	}
+	checkInvalidRuntimeIdentity(t, owner, identity)
+	if authority.calls != 2 {
+		t.Fatalf("invalid requests reached the authority, called %d times", authority.calls)
+	}
+}
+
+func checkInvalidRuntimeIdentity(t *testing.T, owner *runtimeOwner, identity admissionBoundaryIdentity) {
+	t.Helper()
+	tests := []struct {
+		name    string
+		reentry bool
+		edit    func(*admissionBoundaryIdentity)
+	}{
+		{"duplicate scope", false, func(i *admissionBoundaryIdentity) { i.scopes = []string{"role:operator", "role:operator"} }},
+		{"empty scope", false, func(i *admissionBoundaryIdentity) { i.scopes = nil }},
+		{"unaddressable audience binding", false, func(i *admissionBoundaryIdentity) {
+			i.audiences = []ParticipantAudienceBinding{{"not an address", "audience:reader"}}
+		}},
+		{"extension reentry", true, func(*admissionBoundaryIdentity) {}},
+	}
+	for _, row := range tests {
+		t.Run(row.name, func(t *testing.T) {
+			next := identity
+			row.edit(&next)
+			ctx := t.Context()
+			if row.reentry {
+				ctx = context.WithValue(ctx, extensionContextKey{}, true)
+			}
+			_, err := owner.Snapshot(ctx, next)
+			if category, _ := fault.CategoryOf(err); category != fault.Authorization {
+				t.Fatalf("invalid identity was admitted: %v", err)
+			}
+		})
+	}
+}
+
+func TestRuntimeOwnerRefusesUnusableCompositionBeforeOpeningStore(t *testing.T) {
+	for _, row := range []struct {
+		name   string
+		change func(*Options)
+	}{
+		{"served profile requires a host", func(o *Options) { o.Profile = profile.P2 }},
+		{"durable profile requires a lease", func(o *Options) { o.Lease = nil }},
+		{"invalid run scope", func(o *Options) { o.RunScope = "run:with spaces" }},
+		{"nonpositive effect capacity", func(o *Options) { o.Supervision.EffectCapacity = -1 }},
+		{"dispatcher requires a provider", func(o *Options) { o.Distributed = &workerDispatcher{} }},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			store := pendingStore(t, stateRunning)
+			options := Options{Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{},
+				Supervision: DefaultSupervision()}
+			row.change(&options)
+			owner, err := newRuntimeOwner(t.Context(), &runtimeTarget{name: "stub"}, options)
+			if owner != nil || err == nil || store.admitCalls != 0 {
+				t.Fatalf("invalid runtime composition admitted: %v, %d store calls", err, store.admitCalls)
+			}
+		})
+	}
+}

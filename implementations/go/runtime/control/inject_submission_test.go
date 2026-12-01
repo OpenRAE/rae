@@ -123,6 +123,12 @@ func TestRuntimeInjectReleaseRetainsOneResult(t *testing.T) {
 	fixture := &releaseResolverFixture{plan: plan.Orchestration(), resolved: releaseEvidence(t, owner)}
 	loadInjectFixture(t, "inject-occurrence-v1/valid/participant-free-environment.json", &fixture.cut)
 	loadInjectFixture(t, "inject-occurrence-outcome-v1/valid/participant-free-environment.json", &fixture.outcome)
+	view := plan.Model().View()
+	scenarioDigest, err := sdl.CanonicalDigest(view.Original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.cut["scenario"] = map[string]string{"contract_id": "instantiated-scenario-v1", "artifact_id": view.Name, "digest": scenarioDigest}
 	owner.inject, owner.evidence, owner.generation = fixture, providerExecutionEvidence{}, 1
 	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
 	if err != nil {
@@ -140,9 +146,82 @@ func TestRuntimeInjectReleaseRetainsOneResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkReleaseReadback(t, owner, store, actor, receipt)
+	checkScheduledReleaseCorrelation(t, owner, actor, receipt, &injectDeliveryInstallation{model: plan.Model()})
 	replay, err := owner.SubmitInject(t.Context(), actor, command)
 	if err != nil || !sameWire(replay, receipt) || fixture.admitted != 1 || fixture.fresh != 1 {
 		t.Fatalf("replayed release did not retain the same cut: %v, admitted %d, rechecked %d", err, fixture.admitted, fixture.fresh)
+	}
+	checkInjectCaptureReadback(t, owner, store, actor, receipt)
+}
+
+func checkScheduledReleaseCorrelation(t *testing.T, owner *runtimeOwner, actor Identity, receipt binding.OperationReceiptV1,
+	delivery *injectDeliveryInstallation) {
+	t.Helper()
+	owner.delivery = delivery
+	id, _ := receipt.OperationId.Value()
+	var application binding.ParticipantInjectApplicationV1
+	if err := setField(&application.WorldOperationId, id); err != nil {
+		t.Fatal(err)
+	}
+	spec := injectDeliverySpec{Inject: "orchestration.inject.release", Event: "orchestration.event.gate",
+		Script: "orchestration.script.notice", Story: "orchestration.story.notice"}
+	if result, err := owner.deliveryCorrelation(t.Context(), actor, application, spec); err != nil || result == nil {
+		t.Fatalf("the authored delivery lost its world release correlation: %v", err)
+	}
+	spec.Script = "orchestration.script.other"
+	if result, err := owner.deliveryCorrelation(t.Context(), actor, application, spec); result != nil || err == nil {
+		t.Fatalf("a different script reused a retained release: %v", err)
+	}
+}
+
+func checkInjectCaptureReadback(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity, receipt binding.OperationReceiptV1) {
+	t.Helper()
+	id, _ := receipt.OperationId.Value()
+	original := store.records[id]
+	data := provider.OperationData(original)
+	owner.target.observation = &observationSource{}
+	capabilities, manifest := testObservationPolicy()
+	steps, err := owner.observationSteps([]any{observationDemand(t)}, validation.Value{}, capabilities, manifest, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{stateSucceeded, stateFailed} {
+		t.Run(mode, func(t *testing.T) {
+			allowance := beginProviderBudget(owner.supervision.Observation)
+			if mode == stateFailed {
+				allowance = beginProviderBudget(0)
+			}
+			evidence := *data.InjectEvidence
+			outcome := settlement{state: stateSucceeded, injectOutcome: data.InjectOutcome,
+				injectEvidence: &evidence, release: data.Invocation.ReleaseCommitment}
+			attempt := providerAttempt{baseline: store.snapshot, remaining: allowance}
+			owner.captureInjectOutcome(t.Context(), attempt, steps, &outcome)
+			record, _, err := owner.terminalRecord(original, outcome)
+			if err != nil {
+				t.Fatal(err)
+			}
+			store.records[id] = record
+			capture, err := owner.InjectCapture(t.Context(), actor, id)
+			assertCaptureReadback(t, capture, mode, err)
+		})
+	}
+}
+
+func assertCaptureReadback(t *testing.T, capture *InjectCaptureResult, mode string, err error) {
+	t.Helper()
+	if err != nil || capture == nil || capture.Status != mode {
+		t.Fatalf("capture status = %+v, %v", capture, err)
+	}
+	if mode == stateFailed {
+		if capture.Observation != nil {
+			t.Fatal("failed capture exposed observation payload")
+		}
+		return
+	}
+	observed, err := json.Marshal(capture.Observation)
+	if err != nil || !bytes.Contains(observed, []byte(`"redacted"`)) ||
+		bytes.Contains(observed, []byte("raw-source-value")) {
+		t.Fatalf("capture did not retain only the protected observation: %v", err)
 	}
 }
 
@@ -151,6 +230,8 @@ func releaseRequestFixture(t *testing.T, owner *runtimeOwner, planDigest string)
 	var raw map[string]any
 	loadInjectFixture(t, "inject-trigger-request-v1/valid/participant-free-environment.json", &raw)
 	raw["target_scope"], raw["run_scope"] = owner.targetRef(), owner.scope
+	raw["placement"] = map[string]string{"kind": "schedule", "event": "orchestration.event.gate", "script": "orchestration.script.notice",
+		"story": "orchestration.story.notice", "slot": "notice-slot"}
 	pin, _ := raw["plan"].(map[string]any)
 	pin["digest"] = planDigest
 	var request binding.InjectTriggerRequestV1

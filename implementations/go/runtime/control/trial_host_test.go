@@ -2,10 +2,12 @@ package control
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
 	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
@@ -32,6 +34,15 @@ type trialServiceFixture struct {
 	cleanup  binding.TrialCleanupReceiptV1
 	verified int
 	stops    int
+	admitted int
+}
+
+func (service *trialServiceFixture) Admit(ctx context.Context, request TrialUnitRequest) error {
+	if ctx.Value(extensionContextKey{}) == nil || request.PlanEntryID != "entry-a" {
+		return errors.New("unbound trial admission")
+	}
+	service.admitted++
+	return nil
 }
 
 func (*trialServiceFixture) Configure(_ context.Context, _ TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialConfigurationObservation, error) {
@@ -92,6 +103,45 @@ func TestTrialHostRetainsOneReceiptPerPhaseInItsRun(t *testing.T) {
 		t.Fatalf("cancellation retry dispatched again: %v", err)
 	}
 	checkTrialHostSummary(t, host, input, service, store, rootStore)
+}
+
+func TestTrialHostAdvancesOnlyItsMountedRun(t *testing.T) {
+	root, rootStore, plan := plannerRuntimeConfigured(t, "name: example\nnodes:\n  server: {type: compute}\n", func(
+		_ *binding.BackendManifestV2, _ *Components, options *planning.Options,
+	) {
+		options.Scope = &planning.Scope{RunID: new("run-a"), InstantiationID: new("entry-a")}
+	})
+	request := trialRequestFixture(t)
+	input := experiment.Trial{RunID: "run-a", Plan: request.Plan, PlanEntryID: request.PlanEntryID, ExecutionAttemptID: request.ExecutionAttemptID,
+		Realization: trial.Realization{SnapshotDigest: request.InstantiatedSDLDigest, ExecutionPlan: plan, ProvisioningPlan: plan.Provisioning(),
+			OrchestrationPlan: plan.Orchestration(), EvaluationPlan: plan.Evaluation()}}
+	store := &trialStoreFixture{startupStore: pendingStore(t, stateRunning)}
+	store.run = "run:run-a"
+	clear(store.records)
+	service := &trialServiceFixture{}
+	actor := startupIdentity("operator")
+	host := &trialHost{owner: root, identity: actor, actor: experimentIdentity(actor), services: service,
+		storeFactory: func(_ context.Context, run string) (provider.AtomicStore, error) {
+			if run != input.RunID {
+				return nil, provider.ErrConflict
+			}
+			return store, nil
+		}}
+	if err := host.Authorize(t.Context(), host.actor, "trial-1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := host.Authorize(t.Context(), experimentIdentity(startupIdentity("other")), "trial-1"); err == nil {
+		t.Fatal("foreign actor obtained trial authority")
+	}
+	if cut, err := host.Admit(t.Context(), input); err != nil || !validReference(cut) || service.admitted != 1 {
+		t.Fatalf("admission returned %q and called the service %d times: %v", cut, service.admitted, err)
+	}
+	if phase, err := host.Advance(t.Context(), input); err != nil || phase.State != stateProgress {
+		t.Fatalf("trial provisioning did not advance: %+v, %v", phase, err)
+	}
+	if len(rootStore.records) != 0 || len(store.records) != 1 || store.leaseCalls != 1 {
+		t.Fatalf("trial executed outside its run: root %d, trial %d, leases %d", len(rootStore.records), len(store.records), store.leaseCalls)
+	}
 }
 
 func checkRetainedTrialPhases(t *testing.T, host *trialHost, input experiment.Trial) {

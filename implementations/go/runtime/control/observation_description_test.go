@@ -159,3 +159,33 @@ func TestRuntimeObservationCapabilitySelectionDetachesAndRanksSelectors(t *testi
 		t.Fatal("duplicate observation capability accepted")
 	}
 }
+
+func TestRuntimeObservationAdmitsPlanDemandsBeforeCapture(t *testing.T) {
+	owner, _, _ := plannerRuntime(t)
+	capabilities, manifest := testObservationPolicy()
+	owner.target.observation = &descriptionObserver{capabilities: capabilities}
+	declared, _ := owner.target.manifest.Capabilities.Value()
+	if err := setField(&declared.Observation, manifest); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&owner.target.manifest.Capabilities, declared); err != nil {
+		t.Fatal(err)
+	}
+	var plan map[string]any
+	readMaterializationFixture(t, "../../../../contracts/fixtures/plans/orchestration-plan-v1/valid/minimal.json", &plan)
+	demand := observationDemand(t)
+	plan["observation_demands"] = []any{demand}
+	steps, err := owner.planObservationCut(t.Context(), Orchestration, plan, true)
+	if err != nil || len(steps) != 1 || steps[0].request.Plan.ContractID() != "orchestration-plan-v1" ||
+		steps[0].request.Demand == nil || steps[0].request.CapabilityID != capabilities[0].ID {
+		t.Fatalf("plan did not bind its admitted observation demand to the selected capability: %v", err)
+	}
+	demand["required"] = false
+	raw, _ := demand["selectors"].([]any)
+	selector, _ := raw[0].(map[string]any)
+	selector["names"] = []string{"unsupported"}
+	steps, err = owner.planObservationCut(t.Context(), Orchestration, plan, true)
+	if err != nil || len(steps) != 0 {
+		t.Fatalf("optional unavailable demand: %d steps, %v", len(steps), err)
+	}
+}

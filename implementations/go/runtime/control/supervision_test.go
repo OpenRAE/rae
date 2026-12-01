@@ -108,7 +108,9 @@ func checkSupervisionOneUse(t *testing.T, hasDisposition bool) {
 }
 
 func supervisedCancellationResponse(store *startupStore, control binding.BackendOperationControlV1, hasDisposition bool) (binding.BackendOperationResponseV1, error) {
-	current := provider.OperationData(store.records[interruptedID]).Invocation
+	bound, _ := control.Binding.Value()
+	operation, _ := bound.OperationId.Value()
+	current := provider.OperationData(store.records[operation]).Invocation
 	id, _ := control.ControlId.Value()
 	if !slices.Contains(current.Delivered, id) || len(current.Controls) != 1 {
 		return binding.BackendOperationResponseV1{}, errors.New("control dispatched before consumption")
@@ -120,12 +122,11 @@ func supervisedCancellationResponse(store *startupStore, control binding.Backend
 	if err != nil {
 		return binding.BackendOperationResponseV1{}, err
 	}
-	bound, _ := control.Binding.Value()
 	requestDigest, _ := control.RequestDigest.Value()
 	var response binding.BackendOperationResponseV1
 	err = encodeTo(map[string]any{
 		"schema_version": "backend-operation-response/v1", "binding": bound,
-		"request_digest": requestDigest, "sequence": 1,
+		"request_digest": requestDigest, "sequence": len(current.Responses) + 1,
 		"message": map[string]any{"kind": "control", "control_id": id, "control_digest": controlDigest, "disposition": "accepted"},
 	}, &response)
 	return response, err
