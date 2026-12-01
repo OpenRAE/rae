@@ -1157,6 +1157,11 @@ class _JobInputs:
                 self.unrecognized.append(line)
                 continue
             self.files.append(REPO_ROOT / test)
+            # The runner also loads each conftest.py from the repository root down to the module.
+            for folder in reversed((REPO_ROOT / test).parents):
+                if folder.is_relative_to(REPO_ROOT) and (folder / "conftest.py").is_file():
+                    self.files.append(folder / "conftest.py")
+                    self.modules += _imported_modules("conftest", folder / "conftest.py", self.roots)
             if node:
                 imports = _selected_test_imports(REPO_ROOT / test, node.split("[")[0], self.roots)
                 if imports is None:
@@ -1465,3 +1470,27 @@ def test_the_curl_step_names_every_real_curl_integration_test() -> None:
 def test_the_path_matcher_refuses_filter_syntax_it_does_not_implement(pattern: str) -> None:
     with pytest.raises(ValueError, match="unsupported path filter syntax"):
         paths_match("tools/policy/checker_cli.py", ["tools/**", pattern])
+
+
+# Exact filters that the job does not run or read from the checkout. The workflow policy and
+# development container tests verify this workflow, and the policy validator checks the
+# Python project lock against the reviewed closures.
+_QUALIFICATION_POLICY_PATHS = {
+    "implementations/python/uv.lock",
+    "implementations/python/tests/test_issue_1219_verified_tool_installation.py",
+    "implementations/python/tests/test_issue_1238_development_container.py",
+    "implementations/python/tests/test_issue_1313_workflow_policy.py",
+}
+
+
+def test_each_bootstrap_qualification_filter_names_a_job_input() -> None:
+    pull_request, _commands = _qualification_job()
+    required, _inputs = _qualification_required_paths()
+
+    surplus = [
+        pattern
+        for pattern in pull_request["paths"]
+        if pattern not in _QUALIFICATION_POLICY_PATHS and not any(paths_match(path, [pattern]) for path in required)
+    ]
+
+    assert surplus == []

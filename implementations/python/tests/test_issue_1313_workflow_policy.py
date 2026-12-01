@@ -263,6 +263,8 @@ def test_checkout_must_not_persist_credentials(tmp_path: Path, workflow: dict) -
         ("implementations/python/uv.lock", True),
         (".devcontainer/Dockerfile", False),
         ("examples/README.md", False),
+        ("implementations/formal/participant_crossing/graph.py", False),
+        ("implementations/python/packages/raes_contracts/behavioral_relation_profiles.py", False),
         ("docs/explain/reference/documentation-style-guide.md", False),
         ("contracts/schemas/control-plane/observation-demand-v1.json", False),
         ("implementations/python/packages/raes_cli/entrypoint.py", False),
