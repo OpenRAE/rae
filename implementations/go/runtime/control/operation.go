@@ -25,6 +25,11 @@ type wireContext struct {
 	Parent             *string  `json:"parent_operation_id"`
 }
 
+func operationWireContext(scope provider.OperationAdmissionContext) wireContext {
+	return wireContext{scope.ActorID, scope.AuthorizationScope, scope.TargetScope, scope.RunScope,
+		scope.OperationKind, scope.RequestCommitment, scope.ParentOperationID}
+}
+
 type receiptWire struct {
 	Version     string               `json:"schema_version"`
 	ID          string               `json:"operation_id"`
@@ -68,9 +73,7 @@ func (p *runtimeOwner) newClaim(claim operationClaim, state string) (provider.Op
 //nolint:ireturn // Store records use the provider-owned sealed interface.
 func makeClaim(claim operationClaim, id, timestamp, state string) (provider.OperationRecord, error) {
 	const version = "runtime-operation/v1"
-	scope := claim.scope
-	context := wireContext{scope.ActorID, scope.AuthorizationScope, scope.TargetScope, scope.RunScope,
-		scope.OperationKind, scope.RequestCommitment, scope.ParentOperationID}
+	context := operationWireContext(claim.scope)
 	receipt := receiptWire{version, id, claim.domain, timestamp, true, context, []portableDiagnostic{}}
 	status := statusWire{version, id, claim.domain, timestamp, timestamp, state, context, []portableDiagnostic{}, []string{}}
 	data := provider.OperationRecordData{IdempotencyKey: claim.key, RequestFingerprint: claim.fingerprint}

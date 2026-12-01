@@ -26,16 +26,21 @@ type controlEvaluation struct {
 		Blockers []string `json:"blockers"`
 	} `json:"composition"`
 	Commit struct {
-		Status  string `json:"status"`
-		Receipt struct {
-			Reference string `json:"ref"`
-		} `json:"receipt"`
+		Status  string                     `json:"status"`
+		Receipt controlEffectCommitReceipt `json:"receipt"`
 	} `json:"commit"`
 	Effects struct {
 		Requests []json.RawMessage `json:"effects"`
 		Outcomes []json.RawMessage `json:"effect_outcomes"`
 		Runnable []string          `json:"runnable_effect_ids"`
 	} `json:"effect_plan"`
+}
+
+type controlEffectCommitReceipt struct {
+	Kind      string `json:"kind"`
+	Reference string `json:"ref"`
+	Revision  string `json:"revision"`
+	Digest    string `json:"digest"`
 }
 
 type controlEffectRequest struct {
@@ -144,7 +149,7 @@ func (p *runtimeOwner) admitRetainedControlEvaluation(ctx context.Context, parti
 	case "participant-control-evaluation/v2":
 		contract, resolver = "participant-control-evaluation-v2", p.participantControl.input.ResolverV2
 		if evaluation.Commit.Status == "committed" {
-			origin = retainedOperationAt(records, evaluation.Commit.Receipt.Reference)
+			origin = retainedControlOrigin(records, evaluation.Commit.Receipt)
 		}
 	default:
 		return evaluation, invalidCommand()
@@ -177,6 +182,25 @@ func (p *runtimeOwner) admitRetainedControlEvaluation(ctx context.Context, parti
 		return struct{}{}, witnessErr
 	})
 	return evaluation, err
+}
+
+//nolint:ireturn // Only an exact retained provider record carries the receipt's authority.
+func retainedControlOrigin(records map[string]provider.OperationRecord, receipt controlEffectCommitReceipt) provider.OperationRecord {
+	if receipt.Kind != "receipt" || receipt.Revision != "rev1" {
+		return nil
+	}
+	record := retainedOperationAt(records, receipt.Reference)
+	if record == nil {
+		return nil
+	}
+	commitment, err := commitmentOf(map[string]any{
+		keyOperationID: receipt.Reference,
+		"context":      operationWireContext(record.AdmissionContext()),
+	})
+	if err != nil || commitment != receipt.Digest {
+		return nil
+	}
+	return record
 }
 
 func (p *runtimeOwner) collectControlOutcomes(evaluation controlEvaluation, completed map[string]EffectRealization, order *[]string) error {

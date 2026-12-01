@@ -227,6 +227,7 @@ Controlled participant delivery also requires the crossing and live-cut owners.
 An admitted planner artifact cannot substitute another model or control owner at registration.
 Participant control installation binds each selected instance to its declared protocol.
 Version two binds every slot policy, its allowed state predecessor, and the exact selection and evaluation schema digests.
+Readback verifies the version two commit receipt against the retained operation identifier and its admission context.
 
 An inject claim binds a registered orchestration plan and the current snapshot revision.
 The core checks the occurrence and revalidates it before consuming dispatch permission.

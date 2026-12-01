@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"testing"
 
@@ -21,6 +22,61 @@ type retainedEffectAuthority struct {
 func (owner *retainedEffectAuthority) ValidationContext(context.Context, admission.Fragment) (admission.ControlResolutionContext, error) {
 	owner.calls++
 	return nil, errors.New("retained evaluation authority unavailable")
+}
+
+//nolint:ireturn // Only an admitted projection could supply the sealed fragment.
+func (*retainedEffectAuthority) Projection(context.Context, admission.Fragment, string, []admission.Fragment) (admission.Fragment, error) {
+	return nil, invalidCommand()
+}
+
+func TestRuntimeV2EffectReadbackRequiresExactCommittedReceipt(t *testing.T) {
+	owner, store := emptyOwner(t)
+	resolver := &retainedEffectAuthority{}
+	owner.participantControl = &participantControlInstallation{input: ControlInstallation{ResolverV2: resolver}}
+	store.records[interruptedID] = pendingStore(t, stateRunning).records[interruptedID]
+	const participant = "participants.student"
+	var evaluation map[string]json.RawMessage
+	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/owner-flow.json", &evaluation)
+	// This digest is the reference Python operation_receipt value for pendingStore.
+	const receiptDigest = "sha256:71c43b07e75aacb06e6ed72a22736c9a90a13b8c61d288affec0ae2c7664438a"
+	for _, row := range []struct {
+		name, kind, reference, revision, digest string
+		wantCalls                               int
+	}{
+		{"matching receipt", "receipt", interruptedID, "rev1", receiptDigest, 1},
+		{"foreign receipt", "receipt", "foreign-operation", "rev1", receiptDigest, 0},
+		{"wrong context commitment", "receipt", interruptedID, "rev1", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 0},
+		{"wrong artifact kind", "evidence", interruptedID, "rev1", receiptDigest, 0},
+		{"wrong revision", "receipt", interruptedID, "rev2", receiptDigest, 0},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			resolver.calls = 0
+			receipt := controlEffectCommitReceipt{row.kind, row.reference, row.revision, row.digest}
+			checkRetainedV2Receipt(t, owner, store, evaluation, participant, receipt)
+			if resolver.calls != row.wantCalls {
+				t.Fatalf("receipt reached the authority %d times, expected %d", resolver.calls, row.wantCalls)
+			}
+		})
+	}
+}
+
+func checkRetainedV2Receipt(t *testing.T, owner *runtimeOwner, store *startupStore, evaluation map[string]json.RawMessage,
+	participant string, receipt controlEffectCommitReceipt) {
+	t.Helper()
+	commitment, err := transportObject(evaluation["commit"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	commitment["status"], commitment["receipt"] = "committed", receipt
+	commit, err := json.Marshal(commitment)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := maps.Clone(evaluation)
+	row["commit"] = commit
+	if _, err := owner.admitRetainedControlEvaluation(t.Context(), participant, row, store.records, nil); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("readback without live verification yielded %v", err)
+	}
 }
 
 func TestRuntimeParticipantEffectReadbackRequiresOriginAndLiveVerification(t *testing.T) {
