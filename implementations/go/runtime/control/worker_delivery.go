@@ -2,8 +2,6 @@ package control
 
 import (
 	"context"
-	"strings"
-	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -37,41 +35,10 @@ func (p *runtimeOwner) bindDelivery(ctx context.Context, attempt providerAttempt
 	if err != nil {
 		return execution.DeliveryBinding{}, err
 	}
-	if !validReference(bound.Namespace) || !validReference(bound.WorkflowQueue) || !validReference(bound.WorkflowID) ||
-		bound.Reference.ControlBudget > p.supervision.Observation || !validEngineReference(bound.Reference, attempt.request) {
+	if bound.Reference.ControlBudget > p.supervision.Observation {
 		return execution.DeliveryBinding{}, invalidCommand()
 	}
 	return bound, nil
-}
-
-func validEngineReference(reference execution.EngineReference, request binding.BackendOperationRequestV1) bool {
-	binding, _ := request.Binding.Value()
-	id, _ := binding.OperationId.Value()
-	invocation, _ := binding.InvocationId.Value()
-	deployment, _ := binding.DeploymentId.Value()
-	workerID, _ := binding.WorkerId.Value()
-	owner, _ := binding.OwnerGeneration.Value()
-	generation, _ := binding.ExecutionGeneration.Value()
-	ownerGeneration, ownerErr := owner.Int64()
-	executionGeneration, genErr := generation.Int64()
-	budget, _ := request.Budget.Value()
-	remaining, _ := budget.RemainingMs.Value()
-	remainingMS, budgetErr := remaining.Int64()
-	requestDigest, digestErr := supervisionRequestDigest(request)
-	return ownerErr == nil && genErr == nil && budgetErr == nil && digestErr == nil &&
-		reference.SchemaVersion == "raes-engine-operation/v1" && reference.OperationID == id && reference.InvocationID == invocation &&
-		reference.DeploymentID == deployment && reference.WorkerID == workerID && reference.OwnerGeneration == ownerGeneration &&
-		reference.ExecutionGeneration == executionGeneration && reference.RequestDigest == requestDigest &&
-		reference.ExecutionBudget.Milliseconds() == remainingMS && validWorkerBudget(reference.ExecutionBudget) &&
-		validWorkerBudget(reference.ControlBudget) && validQueue(reference.EffectQueue) && validQueue(reference.ControlQueue)
-}
-
-func validWorkerBudget(budget time.Duration) bool {
-	return budget >= time.Millisecond && budget <= (1<<31-1)*time.Millisecond && budget%time.Millisecond == 0
-}
-
-func validQueue(queue string) bool {
-	return len(queue) <= 128 && validReference(queue) && !strings.ContainsAny(queue, " \t\r\n")
 }
 
 func (p *runtimeOwner) dispatchProviderDelivery(ctx context.Context, pending providerDelivery, bound execution.DeliveryBinding) error {

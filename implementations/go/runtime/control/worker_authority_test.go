@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -18,6 +19,8 @@ type workerDispatcher struct {
 
 	admitted execution.DeliveryBinding
 	controls int
+	requests int
+	foreign  bool
 }
 
 func (*workerDispatcher) WorkerIdentity() string { return "worker:remote" }
@@ -46,10 +49,14 @@ func (d *workerDispatcher) Binding(request binding.BackendOperationRequestV1) (e
 			RequestDigest: requestDigest, EffectQueue: "effects", ControlQueue: "controls",
 			ExecutionBudget: time.Duration(milliseconds) * time.Millisecond, ControlBudget: time.Second,
 		}}
+	if d.foreign {
+		d.admitted.Reference.OwnerGeneration++
+	}
 	return d.admitted, nil
 }
 
 func (d *workerDispatcher) Submit(context.Context, binding.BackendOperationRequestV1) (string, error) {
+	d.requests++
 	return d.admitted.WorkflowID, nil
 }
 
@@ -63,6 +70,25 @@ func (*workerDispatcher) Close() error { return nil }
 func TestRuntimeWorkerGrantsAreConsumedBeforeDelivery(t *testing.T) {
 	t.Run("known completion", func(t *testing.T) { testWorkerGrants(t, true) })
 	t.Run("lost completion", func(t *testing.T) { testWorkerGrants(t, false) })
+}
+
+func TestRuntimeRefusesForeignWorkerDeliveryBeforeClaim(t *testing.T) {
+	owner, store := emptyOwner(t)
+	dispatcher := &workerDispatcher{foreign: true}
+	owner.distributed, owner.workerID = dispatcher, dispatcher.WorkerIdentity()
+	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	installProviderResultBackend(t, owner, store, false)
+	receipt, err := owner.submitProviderEffect(t.Context(), startupIdentity("operator"), workerEffectFixture())
+	accepted, present := receipt.Accepted.Value()
+	if err != nil || !present || accepted || len(store.records) != 0 || dispatcher.requests != 0 {
+		t.Fatalf("runtime claimed or dispatched a foreign worker binding: accepted %t, %v", accepted, err)
+	}
+}
+
+func workerEffectFixture() effectRequest {
+	return effectRequest{kind: "provisioning", key: "worker-retry",
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("worker-artifact"))},
+		plan:       map[string]any{"purpose": "execution", "operations": []any{}}}
 }
 
 func testWorkerGrants(t *testing.T, conclusivelyCancelled bool) {
@@ -80,11 +106,8 @@ func testWorkerGrants(t *testing.T, conclusivelyCancelled bool) {
 	}, &providerBackend.caps); err != nil {
 		t.Fatal(err)
 	}
-	effect := effectRequest{kind: "provisioning", key: "worker-retry",
-		commitment: requestCommitment{valueFree: digest.SHA256([]byte("worker-artifact"))},
-		plan:       map[string]any{"purpose": "execution", "operations": []any{}}}
 	operator := startupIdentity("operator")
-	receipt, err := owner.submitProviderEffect(t.Context(), operator, effect)
+	receipt, err := owner.submitProviderEffect(t.Context(), operator, workerEffectFixture())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,6 +116,7 @@ func testWorkerGrants(t *testing.T, conclusivelyCancelled bool) {
 	if record := store.records[id]; record == nil || provider.OperationData(record).Invocation.Consumed {
 		t.Fatal("engine receipt granted an effect")
 	}
+	checkRetainedWorkerDelivery(t, store.records[id])
 	worker, err := owner.WorkerAuthority(t.Context(), sequenceWorker(dispatcher.WorkerIdentity()))
 	if err != nil {
 		t.Fatal(err)
@@ -122,6 +146,49 @@ func testWorkerGrants(t *testing.T, conclusivelyCancelled bool) {
 		t.Fatalf("worker obtained a second effect grant: %v", claimErr)
 	}
 	checkWorkerControlAndTerminalState(t, owner, store, worker, dispatcher, operator, ref, request, providerBackend.caps, willing, conclusivelyCancelled)
+}
+
+func checkRetainedWorkerDelivery(t *testing.T, record provider.OperationRecord) {
+	t.Helper()
+	if decoded, err := provider.DecodeOperationRecord(record.JSON()); err != nil || !provider.RecordsEqual(decoded, record) {
+		t.Fatalf("valid worker delivery failed to reopen: %v", err)
+	}
+	for _, row := range []struct {
+		name   string
+		change func(*execution.DeliveryBinding)
+	}{
+		{"request digest", func(delivery *execution.DeliveryBinding) {
+			delivery.Reference.RequestDigest = digest.SHA256([]byte("other request"))
+		}},
+		{"owner generation", func(delivery *execution.DeliveryBinding) { delivery.Reference.OwnerGeneration++ }},
+		{"worker identity", func(delivery *execution.DeliveryBinding) { delivery.Reference.WorkerID = "worker:other" }},
+		{"execution budget", func(delivery *execution.DeliveryBinding) { delivery.Reference.ExecutionBudget += time.Millisecond }},
+		{"queue", func(delivery *execution.DeliveryBinding) { delivery.Reference.ControlQueue = "wrong queue" }},
+		{"namespace", func(delivery *execution.DeliveryBinding) { delivery.Namespace = "" }},
+	} {
+		data := provider.OperationData(record)
+		row.change(data.Invocation.Delivery)
+		raw, err := withWorkerLedgerDelivery(record.JSON(), data.Invocation)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := provider.DecodeOperationRecord(raw); err == nil {
+			t.Errorf("reopened invocation accepted a changed %s", row.name)
+		}
+	}
+}
+
+func withWorkerLedgerDelivery(raw []byte, invocation *provider.InvocationState) ([]byte, error) {
+	var stored map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &stored); err != nil {
+		return nil, err
+	}
+	updated, err := json.Marshal(invocation)
+	if err != nil {
+		return nil, err
+	}
+	stored["invocation"] = updated
+	return json.Marshal(stored)
 }
 
 func cleanupWorkerDelivery(t *testing.T, owner *runtimeOwner, id string) {

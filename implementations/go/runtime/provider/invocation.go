@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
@@ -216,17 +217,7 @@ type backendMessage struct {
 
 func validateInvocation(owner *admission.Validator, input operationWire) error {
 	inv := input.Invocation
-	reqBinding, _ := inv.Request.Binding.Value()
-	reqContext, _ := reqBinding.Context.Value()
-	receiptContext, _ := input.Receipt.Context.Value()
-	reqID, _ := reqBinding.OperationId.Value()
-	receiptID, _ := input.Receipt.OperationId.Value()
-	state, _ := input.Status.State.Value()
-	if reqID != receiptID || !sameWire(reqContext, receiptContext) ||
-		inv.Native && inv.Delivery != nil || inv.Consumed && state == stateAccepted ||
-		!inv.Consumed && state == stateRunning ||
-		inv.Consumed && !inv.Reserved && inv.ReleaseCommitment == nil ||
-		inv.ReleaseCommitment != nil && !validDigest(*inv.ReleaseCommitment) {
+	if !validInvocationAuthority(input) {
 		return invalidRecord()
 	}
 	request, err := json.Marshal(inv.Request)
@@ -237,7 +228,66 @@ func validateInvocation(owner *admission.Validator, input operationWire) error {
 	if err != nil {
 		return err
 	}
-	return validateResponses(owner, inv, request, controls)
+	if err := validateResponses(owner, inv, request, controls); err != nil {
+		return err
+	}
+	if inv.Delivery != nil && !validInvocationDelivery(inv) {
+		return invalidRecord()
+	}
+	return nil
+}
+
+func validInvocationAuthority(input operationWire) bool {
+	inv := input.Invocation
+	reqBinding, _ := inv.Request.Binding.Value()
+	reqContext, _ := reqBinding.Context.Value()
+	receiptContext, _ := input.Receipt.Context.Value()
+	reqID, _ := reqBinding.OperationId.Value()
+	receiptID, _ := input.Receipt.OperationId.Value()
+	state, _ := input.Status.State.Value()
+	return reqID == receiptID && sameWire(reqContext, receiptContext) &&
+		(!inv.Native || inv.Delivery == nil) &&
+		(!inv.Consumed || state != stateAccepted) && (inv.Consumed || state != stateRunning) &&
+		(!inv.Consumed || inv.Reserved || inv.ReleaseCommitment != nil) &&
+		(inv.ReleaseCommitment == nil || validDigest(*inv.ReleaseCommitment))
+}
+
+func validInvocationDelivery(inv *InvocationState) bool {
+	delivery := inv.Delivery
+	if !validText(delivery.Namespace, 256) || !validText(delivery.WorkflowQueue, 256) || !validText(delivery.WorkflowID, 256) ||
+		len(inv.Responses) == 0 {
+		return false
+	}
+	// The initial response has already been checked against the normalized
+	// request. Use its digest to bind the delivery to that same request.
+	digest, _ := inv.Responses[0].RequestDigest.Value()
+	bound, _ := inv.Request.Binding.Value()
+	id, _ := bound.OperationId.Value()
+	invocation, _ := bound.InvocationId.Value()
+	deployment, _ := bound.DeploymentId.Value()
+	worker, _ := bound.WorkerId.Value()
+	owner, _ := bound.OwnerGeneration.Value()
+	generation, _ := bound.ExecutionGeneration.Value()
+	ownerGeneration, ownerErr := owner.Int64()
+	executionGeneration, generationErr := generation.Int64()
+	budget, _ := inv.Request.Budget.Value()
+	remaining, _ := budget.RemainingMs.Value()
+	remainingMS, budgetErr := remaining.Int64()
+	ref := delivery.Reference
+	return ownerErr == nil && generationErr == nil && budgetErr == nil &&
+		ref.SchemaVersion == "raes-engine-operation/v1" && ref.OperationID == id && ref.InvocationID == invocation &&
+		ref.DeploymentID == deployment && ref.WorkerID == worker && ref.OwnerGeneration == ownerGeneration &&
+		ref.ExecutionGeneration == executionGeneration && ref.RequestDigest == digest &&
+		ref.ExecutionBudget.Milliseconds() == remainingMS && validWorkerBudget(ref.ExecutionBudget) &&
+		validWorkerBudget(ref.ControlBudget) && validWorkerQueue(ref.EffectQueue) && validWorkerQueue(ref.ControlQueue)
+}
+
+func validWorkerBudget(budget time.Duration) bool {
+	return budget >= time.Millisecond && budget <= (1<<31-1)*time.Millisecond && budget%time.Millisecond == 0
+}
+
+func validWorkerQueue(queue string) bool {
+	return len(queue) <= 128 && validText(queue, 256) && !strings.ContainsAny(queue, " \t\r\n")
 }
 
 func indexControls(owner *admission.Validator, inv *InvocationState) (map[string]binding.BackendOperationControlV1, error) {

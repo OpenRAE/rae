@@ -67,7 +67,7 @@ func (w *workerAuthority) retainedInvocation(ctx context.Context, reference exec
 	scope := record.AdmissionContext()
 	invocation := provider.OperationData(record).Invocation
 	if invocation == nil || invocation.Delivery == nil || invocation.Delivery.Reference != reference ||
-		scope.TargetScope != p.targetRef() || scope.RunScope != p.scope || !validEngineReference(reference, invocation.Request) {
+		scope.TargetScope != p.targetRef() || scope.RunScope != p.scope {
 		return nil, nil, workerForbidden()
 	}
 	return record, invocation, nil

@@ -98,12 +98,15 @@ func (p *runtimeOwner) admitProviderEffect(ctx context.Context, identity Identit
 		}
 		data.Invocation.Delivery = &delivery
 	}
-	candidate, err = provider.NewOperationRecord(data)
-	if err != nil {
+	sealed, err := provider.NewOperationRecord(data)
+	switch {
+	case err != nil && data.Invocation.Delivery != nil:
+		return p.refusedProviderReceipt(candidate)
+	case err != nil:
 		return binding.OperationReceiptV1{}, err
 	}
 	effect.revision = &baseline.Revision
-	claimed, _, replay, err := p.claimEffect(ctx, candidate, &effect)
+	claimed, _, replay, err := p.claimEffect(ctx, sealed, &effect)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
