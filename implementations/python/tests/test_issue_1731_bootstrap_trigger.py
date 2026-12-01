@@ -225,6 +225,7 @@ _QUALIFICATION_ENVIRONMENT = {
 }
 _PYTEST_SETTINGS = {"addopts", "markers", "pythonpath", "testpaths", "timeout"}
 _SMOKE_ONLY = "RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY"
+_MODELLED_PYTHONPATH = {"../..", "packages", "tests"}
 
 
 def _runs_compatibility_lane(run: str) -> bool:
@@ -262,6 +263,14 @@ def _qualification_settings() -> list[str]:
     project = tomllib.loads((REPO_ROOT / "implementations/python/pyproject.toml").read_text(encoding="utf-8"))
     pytest_settings = project["tool"]["pytest"]["ini_options"]
     unmodelled += [f"pytest {name}" for name in pytest_settings if name not in _PYTEST_SETTINGS]
+    # The scan resolves imports from the repository root, the source packages and the test helpers. Another
+    # pythonpath entry that exists could supply modules that the scan does not see.
+    project_root = REPO_ROOT / "implementations/python"
+    unmodelled += [
+        f"pytest pythonpath {entry}"
+        for entry in pytest_settings.get("pythonpath", [])
+        if entry not in _MODELLED_PYTHONPATH and (project_root / entry).exists()
+    ]
     # The configured addopts may only select markers; a plugin or config option could load other files.
     addopts = shlex.split(pytest_settings.get("addopts", ""))
     values = {index + 1 for index, option in enumerate(addopts) if option == "-m"}
@@ -314,12 +323,21 @@ def _lane_file_inputs(lane: Path) -> list[Path]:
     ]
 
 
+def _package_roots() -> dict[str, Path]:
+    """Return the source packages that pytest's ``packages`` path entry makes importable."""
+
+    packages = REPO_ROOT / "implementations/python/packages"
+    return {folder.name: packages for folder in packages.iterdir() if (folder / "__init__.py").is_file()}
+
+
 def _qualification_required_paths() -> tuple[set[str], _JobInputs]:
     """Return each checkout file that the pull-request job runs, imports, builds with or reads."""
 
     _pull_request, commands = _qualification_job()
     helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
-    roots = {**IMPORT_ROOTS, **helpers}
+    # A checkout module imports the tools, the source packages and the test helpers that pytest's pythonpath
+    # names; _qualification_settings reports a pythonpath entry outside these roots.
+    roots = {**IMPORT_ROOTS, **_package_roots(), **helpers}
     inputs = _qualification_entry_points(commands, roots)
     modules = [*inputs.modules, *imported_modules("noxfile", REPO_ROOT / "noxfile.py", IMPORT_ROOTS)]
     required = [_BOOTSTRAP_QUALIFICATION, REPO_ROOT / "noxfile.py", REPO_ROOT / "tools" / "direct_launch.py"]
@@ -651,3 +669,18 @@ def test_the_trigger_guard_requires_smoke_only_mode_on_the_compatibility_step(
 
     assert any(setting.startswith(f"env {_SMOKE_ONLY}=") for setting in _qualification_settings())
     assert _runs_compatibility_lane('uv run --frozen nox -f noxfile.py -s "python-compatibility"')
+
+
+def test_the_trigger_guard_reports_an_unmodelled_pythonpath_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    original = tomllib.loads
+    project = (REPO_ROOT / "implementations/python/pyproject.toml").read_text(encoding="utf-8")
+
+    def with_extra_entry(text: str) -> dict[str, object]:
+        document = original(text)
+        if text == project:
+            document["tool"]["pytest"]["ini_options"]["pythonpath"] = ["../..", "packages", "tests", "../tooling"]
+        return document
+
+    monkeypatch.setattr(tomllib, "loads", with_extra_entry)
+
+    assert "pytest pythonpath ../tooling" in _qualification_settings()
