@@ -145,7 +145,8 @@ func hasParticipantScope(scopes []string, participant string) bool {
 }
 
 func hasPendingParticipantWork(records map[string]provider.OperationRecord, participant string) bool {
-	for _, record := range records {
+	for id := range records {
+		record := retainedOperationAt(records, id)
 		if record == nil {
 			return true
 		}

@@ -68,6 +68,65 @@ func makeCancellationOccurrenceForeign(t *testing.T, store *startupStore, partic
 	}
 }
 
+func TestRuntimeCancellationProvesPreventionOnlyWithoutPendingParticipantWork(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant = "participant.alice"
+	base := startupIdentity("operator")
+	matching := policyTestIdentity{base, participant, "controller:teacher"}
+	other := policyTestIdentity{base, "participant.bob", "controller:teacher"}
+	for _, row := range []struct {
+		name, state     string
+		identity        Identity
+		alias, prevents bool
+	}{
+		{"accepted action", stateAccepted, matching, false, false},
+		{"running action", stateRunning, matching, false, false},
+		{"uncertain action", stateIndeterminate, matching, false, false},
+		{"unscoped action", stateRunning, base, false, false},
+		{"completed action", stateSucceeded, matching, false, true},
+		{"another participant", stateRunning, other, false, true},
+		{"unverified ledger index", stateRunning, other, true, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			records := pendingParticipantFixture(t, owner, row.identity, row.state, row.alias)
+			link := cancellationLink{Participant: participant, Episode: "episode-1", TargetKind: proposalKind, TargetRef: "proposal:schedule"}
+			err := owner.bindCancellationTarget(store.snapshot, records, &link)
+			if err != nil || (link.Prevention != nil) != row.prevents || link.TargetOperation != nil {
+				t.Fatalf("prevention evidence=%v, want %t: %v", link.Prevention != nil, row.prevents, err)
+			}
+		})
+	}
+}
+
+func pendingParticipantFixture(t *testing.T, owner *runtimeOwner, actor Identity, state string, alias bool) map[string]provider.OperationRecord {
+	t.Helper()
+	claim, err := owner.bindClaim(actor, participantActionKind, "participant-work",
+		requestCommitment{valueFree: digest.SHA256([]byte("participant action fixture"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim.domain = participantDomain
+	initial := stateRunning
+	if state == stateAccepted {
+		initial = state
+	}
+	record, err := owner.newClaim(claim, initial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state != initial {
+		record, _, err = owner.terminalRecord(record, settlement{state: state})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	id, _ := record.Receipt().OperationId.Value()
+	if alias {
+		id = "different-operation"
+	}
+	return map[string]provider.OperationRecord{id: record}
+}
+
 func TestRuntimeCancellationBindsAttemptToItsAdmittedInvocation(t *testing.T) {
 	owner, store := emptyOwner(t)
 	const participant, episode, action = "participant.alice", "ep-0001", "act-0001"
