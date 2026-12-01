@@ -213,6 +213,7 @@ func admitControlInstallation(validator *admission.Validator, manifest binding.B
 
 func (p *runtimeOwner) open(ctx context.Context, ownsAdapter bool) (err error) {
 	acquiredTarget := false
+	var prior *runtimeOwner
 	defer func() {
 		if err == nil {
 			return
@@ -221,7 +222,7 @@ func (p *runtimeOwner) open(ctx context.Context, ownsAdapter bool) (err error) {
 			err = errors.Join(err, p.adapter.Close())
 		}
 		if acquiredTarget && p.adapter.PendingCalls() == 0 {
-			p.target.owner.CompareAndSwap(p, nil)
+			p.target.owner.CompareAndSwap(p, prior)
 		}
 	}()
 	if _, err = p.runGuaranteeDecision(); err != nil {
@@ -229,7 +230,11 @@ func (p *runtimeOwner) open(ctx context.Context, ownsAdapter bool) (err error) {
 	}
 	_, _ = rand.Read(p.commandKey[:])
 	if p.directory.root == p {
-		acquiredTarget = p.target.owner.CompareAndSwap(nil, p)
+		prior = p.target.owner.Load()
+		if prior != nil && !p.canReopenTarget(ctx, prior) {
+			return fault.New(fault.Conflict, "runtime-target-already-owned", nil)
+		}
+		acquiredTarget = p.target.owner.CompareAndSwap(prior, p)
 		if !acquiredTarget {
 			return fault.New(fault.Conflict, "runtime-target-already-owned", nil)
 		}
@@ -238,6 +243,16 @@ func (p *runtimeOwner) open(ctx context.Context, ownsAdapter bool) (err error) {
 		return err
 	}
 	return p.directory.restore(ctx, p)
+}
+
+func (p *runtimeOwner) canReopenTarget(ctx context.Context, prior *runtimeOwner) bool {
+	if !prior.closed.Load() || !prior.shutdown.uncertain || prior.shutdown.ledger == "" || prior.scope != p.scope {
+		return false
+	}
+	digest, err := boundedCall(ctx, p, execution.Store, p.supervision.Commit, func(context.Context) (string, error) {
+		return provider.RuntimeStoreDigest(p.store.Identity())
+	})
+	return err == nil && digest == prior.shutdown.ledger
 }
 
 func checkProfile(options Options) error {

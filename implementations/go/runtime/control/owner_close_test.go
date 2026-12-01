@@ -13,6 +13,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
@@ -137,6 +138,46 @@ func closeWhileStoreIsBlocked(t *testing.T, owner *runtimeOwner) error {
 	}
 }
 
+type blockedShutdownLedger struct {
+	provider.AtomicStore
+
+	release <-chan struct{}
+	reads   atomic.Int32
+	closes  atomic.Int32
+}
+
+func (store *blockedShutdownLedger) LoadRecords(ctx context.Context) (map[string]provider.OperationRecord, error) {
+	store.reads.Add(1)
+	<-store.release
+	return store.AtomicStore.LoadRecords(ctx)
+}
+
+func (store *blockedShutdownLedger) Close() error {
+	store.closes.Add(1)
+	return store.AtomicStore.Close()
+}
+
+func TestRuntimeCloseWaitsForOutstandingLedgerInspection(t *testing.T) {
+	owner, store := emptyOwner(t)
+	release := make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(release) })
+	defer unblock()
+	component := &blockedShutdownLedger{AtomicStore: store, release: release}
+	owner.store = component
+	owner.supervision.Drain = 100 * time.Millisecond
+	for range 2 {
+		if err := closeWhileStoreIsBlocked(t, owner); err == nil || component.reads.Load() != 1 ||
+			component.closes.Load() != 0 || owner.target.owner.Load() != owner || owner.lease.Closed() {
+			t.Fatalf("close continued while its ledger inspection was pending: %v", err)
+		}
+	}
+	unblock()
+	owner.supervision.Drain = 2 * time.Second
+	if err := owner.Close(); err != nil || component.closes.Load() != 1 || owner.target.owner.Load() != nil {
+		t.Fatalf("completed ledger inspection did not release ownership: %v", err)
+	}
+}
+
 type retryCloseAdapter struct {
 	execution.Adapter
 
@@ -163,5 +204,87 @@ func TestRuntimeCloseSkipsPreviouslyClosedResourcesAfterFailure(t *testing.T) {
 	}
 	if err := owner.Close(); err != nil || adapter.calls != 2 || component.calls.Load() != 1 || !owner.lease.Closed() {
 		t.Fatalf("retry repeated a completed store close: %v", err)
+	}
+}
+
+func TestRuntimeCloseRetainsUncertainEffectsForTheirOriginalLedger(t *testing.T) {
+	owner, store := emptyOwner(t)
+	running := pendingStore(t, stateRunning).records[interruptedID]
+	record, _, err := owner.terminalRecord(running, settlement{state: stateIndeterminate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.records[interruptedID] = record
+	if closeErr := owner.Close(); closeErr != nil || owner.target.owner.Load() != owner || !owner.lease.Closed() {
+		t.Fatalf("close lost the unresolved target claim or held the old lease: %v", closeErr)
+	}
+
+	other := pendingStore(t, stateRunning)
+	options := Options{Profile: profile.P1, Store: &reopenMountStore{startupStore: other, path: "different-ledger"},
+		Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock}
+	if next, openErr := newRuntimeOwner(t.Context(), owner.target, options); openErr == nil || next != nil || other.admitCalls != 0 {
+		t.Fatalf("a different ledger reopened the unresolved target: %v", openErr)
+	}
+	options.Store = store
+	options.RunScope = "run:other"
+	if next, openErr := newRuntimeOwner(t.Context(), owner.target, options); openErr == nil || next != nil {
+		t.Fatalf("a different run reopened the unresolved target: %v", openErr)
+	}
+	options.RunScope = owner.scope
+	verifyFailedTargetReopen(t, owner, options)
+	reopened, err := newRuntimeOwner(t.Context(), owner.target, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := reopened.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	verifyReopenedReservation(t, reopened)
+}
+
+type refusingShutdownLedger struct {
+	provider.AtomicStore
+
+	calls int
+}
+
+func (store *refusingShutdownLedger) AdmitRuntime(context.Context, string, string) error {
+	store.calls++
+	return errors.New("retained ledger unavailable")
+}
+
+func verifyFailedTargetReopen(t *testing.T, owner *runtimeOwner, options Options) {
+	t.Helper()
+	refusing := &refusingShutdownLedger{AtomicStore: options.Store}
+	options.Store = refusing
+	if next, err := newRuntimeOwner(t.Context(), owner.target, options); err == nil || next != nil ||
+		refusing.calls != 1 || owner.target.owner.Load() != owner {
+		t.Fatalf("failed same-ledger reopen released the old target claim: %v", err)
+	}
+}
+
+func verifyReopenedReservation(t *testing.T, owner *runtimeOwner) {
+	t.Helper()
+	identity := startupIdentity("operator")
+	status, err := owner.Operation(t.Context(), identity, interruptedID)
+	state, _ := status.State.Value()
+	if err != nil || state != stateIndeterminate {
+		t.Fatalf("reopened ledger lost its unresolved operation: %q, %v", state, err)
+	}
+	effect := effectRequest{kind: provisioningDomain, key: "blocked-after-reopen",
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("next fixture effect"))}}
+	_, _, claimErr := owner.submitEffect(t.Context(), identity, effect)
+	if category, _ := fault.CategoryOf(claimErr); category != fault.Conflict {
+		t.Fatalf("reopened ledger did not block a fresh effect: %v", claimErr)
+	}
+	if _, err := owner.ResolveIndeterminateOperation(t.Context(), identity, ResolutionRequest{
+		OperationID: interruptedID, Disposition: AcceptCurrentSnapshot, IdempotencyKey: "resolve-reopened",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := owner.Close(); err != nil || owner.target.owner.Load() != nil {
+		t.Fatalf("resolved ledger retained a target claim after close: %v", err)
 	}
 }

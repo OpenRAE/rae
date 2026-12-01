@@ -135,7 +135,12 @@ func (p *runtimeOwner) retainsRunEffects(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	for _, record := range records {
+	return unresolvedRunRecords(records)
+}
+
+func unresolvedRunRecords(records map[string]provider.OperationRecord) (bool, error) {
+	for id := range records {
+		record := retainedOperationAt(records, id)
 		if record == nil {
 			return false, provider.ErrConflict
 		}

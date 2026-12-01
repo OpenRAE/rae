@@ -269,6 +269,7 @@ func TestRuntimeRunRetirementRequiresResolutionOfUncertainEffects(t *testing.T) 
 	if _, _, err := root.submitEffect(t.Context(), actor, effect); !errors.Is(err, provider.ErrAdmissionStopped) || len(rootStore.records) != 0 {
 		t.Fatalf("parent reserved the target before the child resolved its effect: %v", err)
 	}
+	root, child = reopenEngineWithUncertainRun(t, root, rootStore, childStore, actor)
 	if _, err := child.ResolveIndeterminateOperation(t.Context(), actor, ResolutionRequest{OperationID: id,
 		IdempotencyKey: "resolve-uncertain-effect", Disposition: AcceptCurrentSnapshot}); err != nil {
 		t.Fatal(err)
@@ -276,6 +277,30 @@ func TestRuntimeRunRetirementRequiresResolutionOfUncertainEffects(t *testing.T) 
 	if err := root.RetireRun(t.Context(), actor, childStore.run); err != nil || !root.directory.permits(root) {
 		t.Fatalf("retirement did not release a resolved run: %v", err)
 	}
+}
+
+func reopenEngineWithUncertainRun(t *testing.T, root *runtimeOwner, rootStore, childStore *startupStore, actor Identity) (*runtimeOwner, *runtimeOwner) {
+	t.Helper()
+	if err := root.Close(); err != nil || root.target.owner.Load() != root {
+		t.Fatalf("engine close lost the uncertain child reservation: %v", err)
+	}
+	reopened, err := newRuntimeOwner(t.Context(), root.target, Options{
+		Profile: profile.P1, Store: rootStore, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := reopened.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	options := Options{Store: childStore, RunScope: childStore.run}
+	child := restoreRunFixture(t, reopened, actor, options)
+	if !reopened.directory.permits(child) || reopened.directory.permits(reopened) {
+		t.Fatal("engine reopen did not restore the child's exclusive target reservation")
+	}
+	return reopened, child
 }
 
 func checkRetirementRejectsUnboundResolution(t *testing.T, root, child *runtimeOwner, store *startupStore, actor Identity,
