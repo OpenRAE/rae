@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import re
 import shlex
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -600,23 +601,45 @@ _QUALIFICATION_POLICY_PATHS = {
 }
 
 
-def _surplus_filters(patterns: list[str], required: set[str]) -> list[str]:
-    """Return the inclusion filters that match no job input; the coverage check handles exclusions."""
+# Reviewed wildcard filters that also match files the job does not use, such as the tooling lock
+# documentation and tool wrappers outside the selected lanes. Any other wildcard filter must match
+# job inputs only, so it cannot start the platform matrix for unrelated files.
+_REVIEWED_BROAD_FILTERS = {"implementations/tooling/**", "tools/tooling_*.py", "tools/*_tool.py"}
 
-    return [
-        pattern
-        for pattern in patterns
-        if not pattern.startswith("!")
-        and pattern not in _QUALIFICATION_POLICY_PATHS
-        and not any(paths_match(path, [pattern]) for path in required)
-    ]
+
+def _tracked_files() -> list[str]:
+    listing = subprocess.run(  # noqa: S603  # fixed git command in the checkout
+        ["git", "ls-files"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,  # noqa: S607
+    )
+    return listing.stdout.splitlines()
+
+
+def _surplus_filters(patterns: list[str], required: set[str], tracked: list[str]) -> list[str]:
+    """Return the inclusion filters that match no job input or, for a wildcard, a file outside the inputs.
+
+    The ordered coverage check handles exclusions.
+    """
+
+    surplus = []
+    for pattern in (pattern for pattern in patterns if not pattern.startswith("!")):
+        if pattern in _QUALIFICATION_POLICY_PATHS:
+            continue
+        matched = {path for path in tracked if paths_match(path, [pattern])}
+        broad = "*" in pattern and pattern not in _REVIEWED_BROAD_FILTERS and not matched <= required
+        if broad or not any(paths_match(path, [pattern]) for path in required):
+            surplus.append(pattern)
+    return surplus
 
 
 def test_each_bootstrap_qualification_filter_names_a_job_input() -> None:
     pull_request, _commands = _qualification_job()
     required, _inputs = _qualification_required_paths()
 
-    assert _surplus_filters(list(pull_request["paths"]), required) == []
+    assert _surplus_filters(list(pull_request["paths"]), required, _tracked_files()) == []
 
 
 def test_an_exclusion_that_keeps_every_job_input_passes_both_trigger_checks() -> None:
@@ -625,7 +648,7 @@ def test_an_exclusion_that_keeps_every_job_input_passes_both_trigger_checks() ->
     patterns = [*pull_request["paths"], "!implementations/tooling/README.md"]
 
     assert "implementations/tooling/README.md" not in required
-    assert _surplus_filters(patterns, required) == []
+    assert _surplus_filters(patterns, required, _tracked_files()) == []
     assert [path for path in required if not paths_match(path, patterns)] == []
     assert not paths_match("implementations/tooling/README.md", patterns)
 
@@ -716,3 +739,11 @@ def test_the_selected_test_scan_follows_a_declared_plugin(tmp_path: Path) -> Non
     }
 
     assert "tools/pytest_shard_plugin.py" in required
+
+
+def test_a_wildcard_filter_that_matches_unrelated_files_is_surplus() -> None:
+    pull_request, _commands = _qualification_job()
+    required, _inputs = _qualification_required_paths()
+    patterns = [*pull_request["paths"], "implementations/python/tests/**"]
+
+    assert _surplus_filters(patterns, required, _tracked_files()) == ["implementations/python/tests/**"]
