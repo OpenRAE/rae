@@ -374,7 +374,7 @@ flowchart BT
 | `github.com/OpenRAE/rae/implementations/go/sdl/module` | rae | LockfileName, Lockfile, Admitter, TrustPolicy, LoadLockfile, ResolveLock, LockRecord, VerificationFacts, RegistryTrust, Policy, DefaultPolicy, Policy.AdmitModule, DecodeLockfile, PublicationAdmitter, SourceAdmitter |  | environment-packs, lilrae, runtime | #1785 |
 | `github.com/OpenRAE/rae/implementations/go/sdl/language` | rae | Edit, EditResult, ApplyEdit, Completions, Diagnostics, Format | rae:contract/diagnostic, rae:sdl | environment-packs, lilrae | #1786 |
 | `github.com/OpenRAE/rae/implementations/go/processor` | rae | Compilation, Compile, CompileInstantiated, RuntimeModel, TimeModelContract, ScenarioComponentOptions, ComponentOptions, CompiledComponentOptions, CompileOptions, CompileWithOptions, CompileMaterialized, Manifest, CompiledScenario, Resource, ResourcePayload, NodeCapabilities, Definition, ObservationDemand, CaptureDemand, ExecutionPolicy, AdmitCompilation, AdmitRuntimeModel, EvaluationFacts, CapabilityConstraint, TimeDomain, Clock, TimeMapping, TimePolicy, TemporalConstraint, CompiledTimeModel, DomainTopology, ArtifactConsumer, ArtifactFacts, ServiceMaterialization, Scalar, ResolveRealization, ResolveParticipantActionArguments, ParticipantFailureClass, ParticipantActionResultViolations, ParticipantOutcomeInterpretationViolations, ParticipantTemporalStateMachineViolations, ParticipantBehaviorHistoryViolations, ParticipantJointActionViolations, GeneratedArtifactConsumers, CaptureInputs, CompileCaptureDemands, PreparedResourceContext | rae:contract/binding, rae:contract/diagnostic, rae:sdl, rae:contract/admission, rae:processor/realization | environment-packs, lilrae, runtime | #1787 |
-| `github.com/OpenRAE/rae/implementations/go/processor/planning` | rae | Plan, Result, PlanWithManifest, ExecutionPlan, Scope, Closure, ApparatusDefaultResolver, ArtifactAvailability, MixedControlAdmission, Options, RequirementKey, PlanningContext, NewMixedControlAdmission, Actions, Reconciliation, Reconcile, AssumedSnapshot, PreparedSelection, CheckPreparedSelection, CheckPreparedDelivery, SanitizePreparedSnapshot | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic, rae:contract/validation, rae:processor, rae:processor/realization | environment-packs, lilrae, runtime | #1787 |
+| `github.com/OpenRAE/rae/implementations/go/processor/planning` | rae | Plan, Result, PlanWithManifest, ExecutionPlan, IsPlannerProduced, Scope, Closure, ApparatusDefaultResolver, ArtifactAvailability, MixedControlAdmission, Options, RequirementKey, PlanningContext, NewMixedControlAdmission, Actions, Reconciliation, Reconcile, AssumedSnapshot, PreparedSelection, CheckPreparedSelection, CheckPreparedDelivery, SanitizePreparedSnapshot | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic, rae:contract/validation, rae:processor, rae:processor/realization | environment-packs, lilrae, runtime | #1787 |
 | `github.com/OpenRAE/rae/implementations/go/processor/trial` | rae | Request, Compile, PlanBatchSchedule, ScheduledEntry, BatchSchedule, ParticipantManifestKey, ApparatusManifestKey, ConfigurationValidatorKey, Limits, MixedCompositionLimits, Result, DefaultLimits, DefaultMixedCompositionLimits, Limits.Validate, MixedCompositionLimits.Validate, RealizationInputs, Realization, RealizationOptions, InstantiateEntry, RealizeEntry, ControlContextProvider, ReplacementRequest, ReplacementResult, CompileContext, Readmit, CompileReplacement, RealizationAssignmentKey, PlanBatchScheduleValue | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic, rae:contract/validation, rae:processor/planning, rae:sdl | environment-packs, lilrae, runtime | #1788 |
 | `github.com/OpenRAE/rae/implementations/go/processor/realization` | rae | ProjectConcern, ConcernDescriptors, HasRequiredObservationSupport, Descriptor, Requirement, Authority, Resolution, Compile, Resolve, Equivalent, SanitizeSnapshot, Decision, ResolveOptions, ValueConstraint, ProcessResourceLimit, AdmitRequirement, EvaluationOptions, Provenance, Evaluation, Evaluate, ArtifactAvailability, ArtifactSupport, SelectionAdmits, CompilePreparedNode, SanitizePreparedNodeSnapshot, PlannedAuthorityDiagnostics, PlannedRequirements, EvaluatePlanned, CleanupPlannedDiagnostics | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic, rae:sdl | environment-packs, lilrae, runtime | #1787 |
 | `github.com/OpenRAE/rae/implementations/go/processor/analysis` | rae | Analyze, AnalyzeContext, ReplayContext, OpenSolver, Request, Result, SourceInput, JSONInput, ComparisonInput, AuthoringOutput, AuthoringInput, Solver | rae:contract/diagnostic, rae:contract/profile, rae:contract/validation, rae:processor, rae:processor/comparison, rae:sdl | lilrae, runtime | #1789 |
@@ -397,7 +397,7 @@ flowchart BT
 | `raes` | runtime | `RUNTIME/cmd/raes` | rae:command/authoring, runtime:runtime/control |
 | `raes-mcp` | rae | `github.com/OpenRAE/rae/implementations/go/cmd/raes-mcp` | rae:sdl/language, rae:processor, rae:contract/admission |
 
-<!-- go-consumer a22ecaea118a7ef657b25bd822e0aa6f00ebc543e70fdc06a945680ee7433d92 -->
+<!-- go-consumer c9d8270e400695a95db7be68e95a58421cdf1013a0f4d466a4f3021d001e704e -->
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -421,7 +421,7 @@ flowchart BT
 | `docs/decisions/issue-1783-sdl-semantics-design.md` | `1ff7e382c7099d8273b4b27fc2f8997a4a58d8f36909c63b7a34c313ba064be7` |
 | `docs/decisions/issue-1784-runtime-inventory-design.md` | `fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d` |
 | `docs/decisions/issue-1785-sdl-operations-design.md` | `c8c1de53beeafec5ed46e9f1c319d0ee23e5ffa9461dd857f58f90cf95499e48` |
-| `docs/decisions/issue-1787-processor-design.md` | `4a2857c7f8982692a59a4033605fe9734b615f6ec3c394d0fae100fed5096fd4` |
+| `docs/decisions/issue-1787-processor-design.md` | `3bbde63fcdce81e81377acfac48c5c66df8fa3b8f6c99d483919fe691ee0772e` |
 | `docs/decisions/issue-1787-processor-semantics-preflight.md` | `0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c` |
 | `docs/decisions/issue-1788-experiments-design.md` | `de36ac515400c42f7d47b5985278d59852755f3c09b5556d1eeb415ca8e292dd` |
 | `docs/decisions/issue-1788-experiments-trials-preflight.md` | `42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483` |
@@ -436,18 +436,18 @@ flowchart BT
 | `docs/decisions/issue-2008-sdl-semantic-fixtures-design.md` | `93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base ec403ad13712ecbe57650abe4e1c34deca67e8a8dc8de6770ca2dd931b1595bd -->
-<!-- go-component contract 9f64f25ca2873de0749739a797aa8f5a5d52e924af895ca38484d0fa4c176725 -->
-<!-- go-component sdl b6ab4d1a29be8a5973dee77a37c9f1564141db29051bb3fd2036124aeb1d50b3 -->
-<!-- go-component processor c7083f32a88fe2d59c9684d75b9b9dd4d8869e46e8ebca7908b81ce040dc8ca8 -->
-<!-- go-component backend 1188a5d12699f318b22b7f0cd26848f7db530017dc25024e2393885bef7ab5b1 -->
-<!-- go-component runtime da3f17d0d7bf2851bb57e8476155855da5a6d090a4602b33798c429d8b85d2a1 -->
-<!-- go-component conformance c5288953ff513dde136bca74a518d90bd608cf192f2f1aa848d743ca15be20c9 -->
-<!-- go-component app 519a851bf8a42b1f58910c383bd1b39379e2b097100c9494cb0d5adeb918ae36 -->
-<!-- go-component adapter 17ddcf149513d384f03e78432f3f220797fbcffa6ca6df176de53ab81b772f1e -->
-<!-- go-component command 1beb9119833bde247a567e7e30ca7c8e5fc9f02e1a8eb0bad86017ab1fff19ff -->
-<!-- go-component parity f843e66efce9a6e71e8f0558b687afd19b7eba99f62b592b70f180c6dac787d1 -->
-<!-- go-component tooling 8b9e2c8edb0c4aa127cad9ce890fa7153cf1150a3943ab9d47e5224a595bc354 -->
+<!-- go-component base 8d4b5468dc25a64acfb5ca21dcbb9bf6c810e29466fa057a83e0364efd3f4d32 -->
+<!-- go-component contract 52aa41619d6767cebc06413f7103ec422c1e4bff69b15f0e443ba27af00eaa5b -->
+<!-- go-component sdl c1bbd99a073bbf681488dd7d4e7892434763e39975c6c2b5751c7dd78b4918c0 -->
+<!-- go-component processor 6318cd7ac9a7179d977cb6f61ba0fa2979d2dc6e4de9a3067532b6c3f872f78a -->
+<!-- go-component backend 0368667a2ba5da6533de9e41be1594569fafd8a47ce6b81e46e0606b2ea55b19 -->
+<!-- go-component runtime b7581cffaf382dfbe420ebbcf98c62d7fedf8d379a96eb7c6792fc8ada645e3c -->
+<!-- go-component conformance b15d7a9f5aadc2a73d4848693332810fa7748f27cc58361865bf41d0cf61058b -->
+<!-- go-component app 1037db729f553a3e5c58a16344013d42f94ce3dcca20ee3f03491afc82531f64 -->
+<!-- go-component adapter 2ff3f44edfc4f095781b5f9f532a898cf9cfa8ea61e4b53f0f34d7772b2d8a3f -->
+<!-- go-component command 04b3ee889b52c48336a2e0a156219bfcd291f65b3f6c98bdbb43ecc2885eb335 -->
+<!-- go-component parity fe418734cbb36c5e3dac995f2ea1d6d465e3b4bb7179fea33299083aa9b56494 -->
+<!-- go-component tooling df204af3a61647f426c1d3b47d761a0bcc5fced82645bfa462505a91ac2dbac8 -->
 
 <!-- /go-view -->
 

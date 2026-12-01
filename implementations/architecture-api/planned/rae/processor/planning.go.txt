@@ -82,6 +82,7 @@ type Reconciliation struct {
 
 func Plan(compilation processor.Compilation, manifest validation.Value, options Options) (Result, error)
 func PlanWithManifest(compilation processor.Compilation, manifest binding.BackendManifestV2, options Options) (Result, error)
+func IsPlannerProduced(plan ExecutionPlan) bool
 func Reconcile(baseline, candidate processor.Compilation, manifest binding.BackendManifestV2, options Options) (Reconciliation, error)
 func AssumedSnapshot(input ExecutionPlan) (binding.RuntimeSnapshotV1, error)
 

@@ -321,6 +321,8 @@ Deferred requirements keep their original native source privately.
 Resolution lowers that source under the frozen apparatus decision.
 
 `processor/planning` owns operation construction, resource matching, and reconciliation.
+Consumers call `IsPlannerProduced` to check a plan's origin before reading its data.
+
 `Reconcile` calls the same planner for the baseline and candidate.
 `AssumedSnapshot` requires an empty-base, valid plan.
 Its output is assumed state, not evidence of backend delivery.
@@ -517,7 +519,7 @@ No dictionary-conformance claim follows from this review.
 
 <!-- go-api implementations/go/processor/realization 221eb6dcce12c91448327698c337c009d8da99af1ca923bae1e30024c0bfcd65 -->
 
-<!-- go-api implementations/go/processor/planning 03928704e5d0d352d7f028b6437e379c6ff24a2ae23ba833aa46563ce3b05190 -->
+<!-- go-api implementations/go/processor/planning 0306387273a6f4ee45380b87ceb73e22ac159036d76089c2d0f01840c1d62650 -->
 
 ### Participant resource measures
 

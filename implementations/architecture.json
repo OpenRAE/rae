@@ -14360,7 +14360,7 @@
     "docs/decisions/issue-1785-sdl-operations-design.md": "c8c1de53beeafec5ed46e9f1c319d0ee23e5ffa9461dd857f58f90cf95499e48",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d",
     "docs/decisions/issue-2008-sdl-semantic-fixtures-design.md": "93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6",
-    "docs/decisions/issue-1787-processor-design.md": "4a2857c7f8982692a59a4033605fe9734b615f6ec3c394d0fae100fed5096fd4",
+    "docs/decisions/issue-1787-processor-design.md": "3bbde63fcdce81e81377acfac48c5c66df8fa3b8f6c99d483919fe691ee0772e",
     "docs/decisions/issue-1787-processor-semantics-preflight.md": "0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c",
     "docs/decisions/issue-1781-concept-profile-design.md": "61e6f9a4f00fb1d8835ad21963e92142d99b9f3bbefd2af5c4bfe76378ffa386",
     "docs/decisions/issue-1788-experiments-design.md": "de36ac515400c42f7d47b5985278d59852755f3c09b5556d1eeb415ca8e292dd",
@@ -15077,6 +15077,7 @@
           "Result",
           "PlanWithManifest",
           "ExecutionPlan",
+          "IsPlannerProduced",
           "Scope",
           "Closure",
           "ApparatusDefaultResolver",
@@ -15112,7 +15113,7 @@
           "runtime"
         ],
         "declarations": "implementations/architecture-api/planned/rae/processor/planning.go.txt",
-        "declarations_sha256": "635c37a06d13b4b5b1311dae92d20a2dde8fa4ecd0c8e8cea00b7edac225bea5"
+        "declarations_sha256": "074937707892f14e078ab90ad19662870947589286c3ee69c26f1bb35b244a9c"
       },
       {
         "owner": "rae",

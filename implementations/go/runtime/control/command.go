@@ -195,10 +195,13 @@ func (p *runtimeOwner) RegisterPlannerProducedPlan(ctx context.Context, incoming
 	if ctx == nil || ctx.Value(extensionContextKey{}) != nil {
 		return nil, invalidCommand()
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := p.ready(); err != nil {
 		return nil, err
 	}
-	if !componentPresent(incoming) || !incoming.Valid() || !p.validPlanScope(incoming) {
+	if !planning.IsPlannerProduced(incoming) || !incoming.Valid() || !p.validPlanScope(incoming) {
 		return nil, invalidCommand()
 	}
 	if err := p.verifyPlanningControl(incoming); err != nil {
