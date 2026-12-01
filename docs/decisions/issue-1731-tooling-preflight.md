@@ -59,6 +59,10 @@ the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
   such as the dev-container files and other workflows. Canonical CI runs that
   validator on every pull request, so those files do not trigger this job.
   `test_issue_1731_bootstrap_trigger.py` checks this coverage.
+- The real-curl qualification tests and their helpers live in
+  `test_maintained_curl_qualification.py`. The job runs that whole module, so
+  the guard accounts for the module and all of its imports. The guard reports a
+  job command that selects part of a test module.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with
   exact blob and SHA-256 pins. Keep that bundle intact unless a reviewed

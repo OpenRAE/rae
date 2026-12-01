@@ -21,6 +21,7 @@ on:
       - 'implementations/python/tests/test_issue_1238_development_container.py'
       - 'implementations/python/tests/test_issue_1313_workflow_policy.py'
       - 'implementations/python/tests/test_issue_1731_bootstrap_trigger.py'
+      - 'implementations/python/tests/test_maintained_curl_qualification.py'
       - 'tools/bootstrap_profile.py'
       - 'tools/check_tooling_artifact_policy.py'
       - 'tools/tooling_*.py'
@@ -49,7 +50,6 @@ on:
       - 'tools/direct_launch.py'
       - 'tools/documentation_tools.py'
       - 'tools/generate_python_closures_locks.py'
-      - 'tools/isabelle_sandbox.py'
       - 'tools/nox_support/__init__.py'
       - 'tools/nox_support/graph.py'
       - 'tools/nox_support/machine_check_lane.py'
@@ -153,13 +153,7 @@ jobs:
       - name: Exercise maintained curl behavior
         run: |
           uv run --project implementations/tooling/python --frozen --no-default-groups --group acquisition-tests python \
-            -m pytest -q -m integration \
-            implementations/python/tests/test_issue_1217_bootstrap_profiles.py::test_real_curl_enforces_unknown_length_limit_and_native_retry \
-            implementations/python/tests/test_issue_1217_bootstrap_profiles.py::test_real_curl_keeps_tls_and_https_redirect_enforcement \
-            implementations/python/tests/test_issue_1217_bootstrap_profiles.py::test_real_curl_fails_closed_on_disconnect_and_total_deadline \
-            implementations/python/tests/test_issue_1220_isabelle_acquisition.py::test_real_curl_large_object_budget_keeps_size_redirect_tls_and_disconnect_enforcement \
-            implementations/python/tests/test_issue_1220_isabelle_acquisition.py::test_real_curl_large_object_budget_uses_native_bounded_retry \
-            implementations/python/tests/test_issue_1220_isabelle_acquisition.py::test_real_curl_large_object_budget_aborts_stalled_and_overdue_transfers
+            -m pytest -q -m integration implementations/python/tests/test_maintained_curl_qualification.py
       - name: Exercise verified local installation behavior
         run: >-
           uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py

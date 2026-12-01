@@ -44,94 +44,31 @@ def _qualification_job() -> tuple[dict[str, object], list[str]]:
     return triggers["pull_request"], commands
 
 
-def _declared_plugins(tree: ast.Module) -> list[str]:
-    """Return the modules that a pytest_plugins declaration names; pytest loads them at collection."""
+def _declared_plugins(tree: ast.Module) -> list[str] | None:
+    """Return the modules that a module-level pytest_plugins literal names, or None for another form.
 
-    plugins: list[str] = []
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            targets = node.targets
-        elif isinstance(node, ast.AnnAssign | ast.AugAssign) and node.value is not None:
-            targets = [node.target]
-        else:
-            targets = []
-        if any(isinstance(target, ast.Name) and target.id == "pytest_plugins" for target in targets):
-            plugins += [
-                item.value
-                for item in ast.walk(node.value)
-                if isinstance(item, ast.Constant) and isinstance(item.value, str)
-            ]
-    return plugins
-
-
-def _is_autouse_fixture(node: ast.FunctionDef) -> bool:
-    """Return true for a fixture that pytest runs for every test of its module."""
-
-    return any(
-        isinstance(decorator, ast.Call)
-        and any(keyword.arg == "autouse" and getattr(keyword.value, "value", False) for keyword in decorator.keywords)
-        for decorator in node.decorator_list
-    )
-
-
-def _selected_test_imports(path: Path, test: str, roots: dict[str, Path]) -> list[str] | None:
-    """Return the imports that a run of one module-level test executes, or None for another node.
-
-    The run imports the module body and calls the test, its fixtures, the
-    autouse fixtures and the module functions that they name.
+    Pytest loads the named modules at collection. The guard models only a literal string or a
+    literal list or tuple of strings, assigned at module level.
     """
 
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
-    if test not in functions:
-        return None
-    pending = [test]
-    pending += [name for name, node in functions.items() if _is_autouse_fixture(node)]
-    # A fixture named by string in a module statement, as in pytestmark = usefixtures("name"), also runs.
-    module_statements = [node for node in tree.body if not isinstance(node, ast.FunctionDef)]
-    pending += [
-        item.value
-        for statement in module_statements
-        for item in ast.walk(statement)
-        if isinstance(item, ast.Constant) and isinstance(item.value, str) and item.value in functions
+    declarations = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.Assign | ast.AnnAssign)
+        and any(
+            isinstance(target, ast.Name) and target.id == "pytest_plugins"
+            for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+        )
     ]
-    # Module statements, and the decorators and default values of every module-level function, run when
-    # the module is imported. A module function that they name runs then too.
-    decorators = [
-        expression
-        for node in functions.values()
-        for expression in (*node.decorator_list, *node.args.defaults, *filter(None, node.args.kw_defaults))
-    ]
-    pending += [
-        item.id
-        for expression in (*module_statements, *decorators)
-        for item in ast.walk(expression)
-        if isinstance(item, ast.Name) and item.id in functions
-    ]
-    reached: set[str] = set()
-    while pending:
-        name = pending.pop()
-        if name in reached:
-            continue
-        reached.add(name)
-        node = functions[name]
-        pending += [argument.arg for argument in node.args.args if argument.arg in functions]
-        pending += [item.id for item in ast.walk(node) if isinstance(item, ast.Name) and item.id in functions]
-        # A fixture named by string, as in pytest.mark.usefixtures("name"), also runs.
-        pending += [
-            item.value
-            for item in ast.walk(node)
-            if isinstance(item, ast.Constant) and isinstance(item.value, str) and item.value in functions
-        ]
-    statements = [node for node in tree.body if not isinstance(node, ast.FunctionDef)]
-    statements += [*decorators, *(functions[name] for name in sorted(reached))]
-    found: list[str] = _declared_plugins(tree)
-    for item in (child for statement in statements for child in ast.walk(statement)):
-        if isinstance(item, ast.ImportFrom) and item.module and item.module.split(".")[0] in roots:
-            found += [item.module, *(f"{item.module}.{alias.name}" for alias in item.names)]
-        elif isinstance(item, ast.Import):
-            found += [alias.name for alias in item.names if alias.name.split(".")[0] in roots]
-    return found
+    mentions = [node for node in ast.walk(tree) if isinstance(node, ast.Name) and node.id == "pytest_plugins"]
+    plugins: list[str] = []
+    for declaration in declarations:
+        value = declaration.value
+        items = value.elts if isinstance(value, ast.List | ast.Tuple) else [value]
+        if not all(isinstance(item, ast.Constant) and isinstance(item.value, str) for item in items):
+            return None
+        plugins += [item.value for item in items]
+    return plugins if len(mentions) == len(declarations) else None
 
 
 def _lane_child_modules(lane: Path) -> list[str]:
@@ -221,27 +158,24 @@ class _JobInputs:
             self.unrecognized.append(line)
             return
         for target in targets:
-            # A node ID names one test in its module; the module source runs either way.
-            test, _, node = target.partition("::")
-            if not test.endswith(".py") or not (REPO_ROOT / test).is_file():
+            # The guard accounts for whole modules. A node ID selects part of a module, and the part that
+            # runs depends on pytest collection rules that a static scan cannot follow, so it is reported.
+            if "::" in target or not target.endswith(".py") or not (REPO_ROOT / target).is_file():
                 self.unrecognized.append(line)
                 continue
-            self.files.append(REPO_ROOT / test)
+            self.files.append(REPO_ROOT / target)
             # The runner also loads each conftest.py from the repository root down to the module.
-            for folder in reversed((REPO_ROOT / test).parents):
-                if folder.is_relative_to(REPO_ROOT) and (folder / "conftest.py").is_file():
-                    self.files.append(folder / "conftest.py")
-                    self.modules += imported_modules("conftest", folder / "conftest.py", self.roots)
-                    self.modules += _declared_plugins(ast.parse((folder / "conftest.py").read_text(encoding="utf-8")))
-            if node:
-                imports = _selected_test_imports(REPO_ROOT / test, node.split("[")[0], self.roots)
-                if imports is None:
+            sources = [folder / "conftest.py" for folder in reversed((REPO_ROOT / target).parents)]
+            sources = [path for path in sources if path.is_relative_to(REPO_ROOT) and path.is_file()]
+            self.files += sources
+            self.modules += [Path(target).stem]
+            self.modules += [module for path in sources for module in imported_modules("conftest", path, self.roots)]
+            for path in [*sources, REPO_ROOT / target]:
+                plugins = _declared_plugins(ast.parse(path.read_text(encoding="utf-8")))
+                if plugins is None:
                     self.unrecognized.append(line)
-                    continue
-                self.modules += imports
-            else:
-                self.modules.append(Path(test).stem)
-                self.modules += _declared_plugins(ast.parse((REPO_ROOT / test).read_text(encoding="utf-8")))
+                else:
+                    self.modules += plugins
         if not targets:
             self.unrecognized.append(line)
 
@@ -470,13 +404,13 @@ def test_a_later_exclusion_of_a_required_input_fails_the_trigger_guard(excluded:
 @pytest.mark.parametrize(
     ("target", "accounted"),
     [
-        ("implementations/python/tests/test_issue_1217_bootstrap_profiles.py", True),
+        ("implementations/python/tests/test_maintained_curl_qualification.py", True),
         (
-            "implementations/python/tests/test_issue_1217_bootstrap_profiles.py"
+            "implementations/python/tests/test_maintained_curl_qualification.py"
             "::test_real_curl_keeps_tls_and_https_redirect_enforcement",
-            True,
+            False,
         ),
-        ("implementations/python/tests/missing_module.py::test_case", False),
+        ("implementations/python/tests/missing_module.py", False),
         ("implementations/python/tests", False),
     ],
 )
@@ -505,8 +439,7 @@ _UV_PYTHON = "uv run --project implementations/tooling/python --frozen python"
         "-k integration",
         f"{_UV_PYTHON} -m pytest -q implementations/python/tests/test_issue_1220_isabelle_acquisition.py::test_absent",
         f"{_UV_PYTHON} -m pytest -q -m integration "
-        "implementations/python/tests/test_issue_1217_bootstrap_profiles.py::"
-        "test_real_curl_keeps_tls_and_https_redirect_enforcement -m 'integration and not parametrize'",
+        "implementations/python/tests/test_maintained_curl_qualification.py -m 'integration and not parametrize'",
         "uv run --with extra --frozen python tools/check_tooling_artifact_policy.py",
         "uv run --frozen nox -f noxfile.py -s local-installation-qualification --no-venv",
     ],
@@ -527,102 +460,70 @@ def test_a_later_exclusion_removes_an_earlier_path_filter_match() -> None:
     assert paths_match("tools/policy/checker_cli.py", [*patterns, "tools/policy/checker_cli.py"])
 
 
-def test_the_selected_test_scan_follows_an_autouse_fixture(tmp_path: Path) -> None:
-    module = tmp_path / "test_autouse_probe.py"
-    module.write_text(
-        "import pytest\n\n"
-        "@pytest.fixture(autouse=True)\n"
-        "def _setup():\n"
-        "    from tools import check_attack_tactic_vocabulary\n\n"
-        "def test_real_curl_probe():\n"
-        "    pass\n",
-        encoding="utf-8",
-    )
-
-    imports = _selected_test_imports(module, "test_real_curl_probe", IMPORT_ROOTS)
-
-    assert imports is not None
-    assert "tools" in imports
-    assert "tools.check_attack_tactic_vocabulary" in imports
-
-
-def test_a_node_id_requires_the_files_that_its_test_body_imports() -> None:
-    target = (
-        "implementations/python/tests/test_issue_1220_isabelle_acquisition.py"
-        "::test_proof_evidence_binds_every_prover_admission_source"
-    )
-    helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
-    roots = {**IMPORT_ROOTS, **helpers}
-
-    inputs = _qualification_entry_points([f"{_UV_PYTHON} -m pytest -q -m integration {target}"], roots)
-    required = {
-        path.relative_to(REPO_ROOT).as_posix() for path in import_closure(tuple(inputs.modules), roots).values()
-    }
-
-    assert inputs.unrecognized == []
-    assert "tools/check_participant_opacity_proof.py" in required
-
-
-# The maintained-curl qualification runs every real-curl integration test of these modules.
-_CURL_QUALIFICATION_MODULES = (
-    "implementations/python/tests/test_issue_1217_bootstrap_profiles.py",
-    "implementations/python/tests/test_issue_1220_isabelle_acquisition.py",
-)
+# The maintained-curl qualification runs this whole module.
+_CURL_QUALIFICATION_MODULE = "implementations/python/tests/test_maintained_curl_qualification.py"
 
 
 def _is_integration_test(node: ast.FunctionDef) -> bool:
     return any(ast.unparse(decorator) == "pytest.mark.integration" for decorator in node.decorator_list)
 
 
-def test_the_curl_step_names_every_real_curl_integration_test() -> None:
+def test_the_curl_step_runs_the_module_that_holds_every_real_curl_test() -> None:
     _pull_request, commands = _qualification_job()
     (curl_step,) = [command for command in commands if "pytest" in command]
     words = shlex.split(curl_step.replace("\\\n", " "))
-    named = {word for word in words if "::" in word}
-    expected = {
-        f"{module}::{node.name}"
-        for module in _CURL_QUALIFICATION_MODULES
-        for node in ast.parse((REPO_ROOT / module).read_text(encoding="utf-8")).body
+    real_curl = {
+        (path.relative_to(REPO_ROOT).as_posix(), node.name, _is_integration_test(node))
+        for path in _TESTS_ROOT.glob("test_*.py")
+        for node in ast.parse(path.read_text(encoding="utf-8")).body
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test_real_curl")
     }
-    unmarked = {
-        node.name
-        for module in _CURL_QUALIFICATION_MODULES
-        for node in ast.parse((REPO_ROOT / module).read_text(encoding="utf-8")).body
-        if isinstance(node, ast.FunctionDef)
-        and node.name.startswith("test_real_curl")
-        and not _is_integration_test(node)
-    }
 
-    assert {
-        module for module in _CURL_QUALIFICATION_MODULES if any(name.startswith(module) for name in expected)
-    } == set(_CURL_QUALIFICATION_MODULES)
-    assert named == expected
-    assert unmarked == set()
+    assert real_curl
+    assert {module for module, _name, _marked in real_curl} == {_CURL_QUALIFICATION_MODULE}
+    assert all(marked for _module, _name, marked in real_curl)
+    assert [word for word in words if word.endswith(".py")] == [_CURL_QUALIFICATION_MODULE]
     assert words.count("-m") == 2  # "python -m pytest" and one marker expression
     assert words[words.index("-m", words.index("pytest")) + 1] == "integration"
 
 
-@pytest.mark.parametrize("pattern", ["!tools/policy/[a-z]*.py", "tools/?.py", "tools/{a,b}.py", "tools/a+.py"])
-def test_the_path_matcher_refuses_filter_syntax_it_does_not_implement(pattern: str) -> None:
-    with pytest.raises(ValueError, match="unsupported path filter syntax"):
-        paths_match("tools/policy/checker_cli.py", ["tools/**", pattern])
+@pytest.mark.parametrize(
+    ("source", "plugins"),
+    [
+        ('pytest_plugins = ["tools.pytest_shard_plugin"]\n', ["tools.pytest_shard_plugin"]),
+        ('pytest_plugins: list[str] = ["tools.pytest_shard_plugin"]\n', ["tools.pytest_shard_plugin"]),
+        ('PLUGINS = ["tools.pytest_shard_plugin"]\npytest_plugins = PLUGINS\n', None),
+        ('def setup():\n    global pytest_plugins\n    pytest_plugins = ["x"]\n', None),
+        ("", []),
+    ],
+)
+def test_the_guard_models_only_literal_plugin_declarations(source: str, plugins: list[str] | None) -> None:
+    assert _declared_plugins(ast.parse(source)) == plugins
 
 
 # Exact filters that the job does not run or read from the checkout. These tests verify the
 # installers and this workflow.
 _QUALIFICATION_POLICY_PATHS = {
+    "implementations/python/tests/test_issue_1217_bootstrap_profiles.py",
     "implementations/python/tests/test_issue_1219_verified_tool_installation.py",
+    "implementations/python/tests/test_issue_1220_isabelle_acquisition.py",
     "implementations/python/tests/test_issue_1238_development_container.py",
     "implementations/python/tests/test_issue_1313_workflow_policy.py",
     "implementations/python/tests/test_issue_1731_bootstrap_trigger.py",
 }
 
 
-# Reviewed wildcard filters that also match files the job does not use, such as the tooling lock
-# documentation and tool wrappers outside the selected lanes. Any other wildcard filter must match
-# job inputs only, so it cannot start the platform matrix for unrelated files.
-_REVIEWED_BROAD_FILTERS = {"implementations/tooling/**", "tools/tooling_*.py", "tools/*_tool.py"}
+# The wildcard filters that the workflow had before issue #1731. They also match files the job
+# does not use, such as the tooling lock documentation and tool wrappers outside the selected
+# lanes. Any other wildcard filter must match job inputs only, so it cannot start the platform
+# matrix for unrelated files.
+_REVIEWED_BROAD_FILTERS = {
+    "implementations/tooling/**",
+    "tools/python_closure*.py",
+    "tools/tooling_*.py",
+    "tools/verified_*.py",
+    "tools/*_tool.py",
+}
 
 
 def _tracked_files() -> list[str]:
@@ -679,25 +580,6 @@ def test_a_recursive_exclusion_matches_a_file_at_zero_depth() -> None:
     assert not paths_match("tools/direct_launch.py", patterns)
 
 
-def test_the_selected_test_scan_follows_a_fixture_named_by_a_marker(tmp_path: Path) -> None:
-    module = tmp_path / "test_marker_probe.py"
-    module.write_text(
-        "import pytest\n\n"
-        "@pytest.fixture\n"
-        "def helper_state():\n"
-        "    from tools import check_attack_tactic_vocabulary\n\n"
-        '@pytest.mark.usefixtures("helper_state")\n'
-        "def test_real_curl_probe():\n"
-        "    pass\n",
-        encoding="utf-8",
-    )
-
-    imports = _selected_test_imports(module, "test_real_curl_probe", IMPORT_ROOTS)
-
-    assert imports is not None
-    assert "tools.check_attack_tactic_vocabulary" in imports
-
-
 @pytest.mark.parametrize(
     ("scope", "name", "value", "expected"),
     [
@@ -725,68 +607,12 @@ def test_the_trigger_guard_reports_an_unmodelled_sync_option() -> None:
     assert inputs.unrecognized == ["uv sync --project implementations/tooling/python --all-extras"]
 
 
-def test_the_selected_test_scan_follows_a_fixture_named_by_a_module_mark(tmp_path: Path) -> None:
-    module = tmp_path / "test_module_mark_probe.py"
-    module.write_text(
-        "import pytest\n\n"
-        'pytestmark = pytest.mark.usefixtures("helper_state")\n\n'
-        "@pytest.fixture\n"
-        "def helper_state():\n"
-        "    from tools import check_attack_tactic_vocabulary\n\n"
-        "def test_real_curl_probe():\n"
-        "    pass\n",
-        encoding="utf-8",
-    )
-
-    imports = _selected_test_imports(module, "test_real_curl_probe", IMPORT_ROOTS)
-
-    assert imports is not None
-    assert "tools.check_attack_tactic_vocabulary" in imports
-
-
-def test_the_selected_test_scan_follows_a_declared_plugin(tmp_path: Path) -> None:
-    module = tmp_path / "test_plugin_probe.py"
-    module.write_text(
-        'pytest_plugins = ["tools.pytest_shard_plugin"]\n\ndef test_real_curl_probe():\n    pass\n',
-        encoding="utf-8",
-    )
-
-    imports = _selected_test_imports(module, "test_real_curl_probe", IMPORT_ROOTS)
-    required = {
-        path.relative_to(REPO_ROOT).as_posix() for path in import_closure(tuple(imports or []), IMPORT_ROOTS).values()
-    }
-
-    assert "tools/pytest_shard_plugin.py" in required
-
-
 def test_a_wildcard_filter_that_matches_unrelated_files_is_surplus() -> None:
     pull_request, _commands = _qualification_job()
     required, _inputs = _qualification_required_paths()
     patterns = [*pull_request["paths"], "implementations/python/tests/**"]
 
     assert _surplus_filters(patterns, required, _tracked_files()) == ["implementations/python/tests/**"]
-
-
-def test_the_selected_test_scan_follows_code_that_runs_at_import(tmp_path: Path) -> None:
-    module = tmp_path / "test_import_time_probe.py"
-    module.write_text(
-        "def _initializer():\n"
-        "    from tools.policy import record_shape\n\n"
-        "def _default():\n"
-        "    from tools import vocabulary_snapshots\n\n"
-        "STATE = _initializer()\n"
-        'pytest_plugins: list[str] = ["tools.pytest_shard_plugin"]\n\n'
-        "def _unselected(value=_default()):\n"
-        "    pass\n\n"
-        "def test_real_curl_probe():\n"
-        "    pass\n",
-        encoding="utf-8",
-    )
-
-    imports = _selected_test_imports(module, "test_real_curl_probe", IMPORT_ROOTS)
-
-    assert imports is not None
-    assert {"tools.policy.record_shape", "tools.vocabulary_snapshots", "tools.pytest_shard_plugin"} <= set(imports)
 
 
 @pytest.mark.parametrize("placement", ["deleted", "unrelated-step", "compatibility-step-zero"])

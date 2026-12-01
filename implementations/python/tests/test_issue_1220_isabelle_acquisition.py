@@ -11,7 +11,6 @@ import stat
 import subprocess
 import sys
 import tarfile
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
@@ -829,109 +828,6 @@ def test_cli_describe_tree_reports_the_reviewable_identity(
         "symlink_count": lock.selection.installed_tree.symlink_count,
     }
     assert described["symlink_count"] == 2
-
-
-def _large_object_transfer(
-    server_port: int,
-    path: str,
-    output: Path,
-    *,
-    ca_cert: Path,
-    budget: client.TransferBudget = client.LARGE_OBJECT_TRANSFER_BUDGET,
-    max_time_seconds: int | None = None,
-) -> dict[str, str]:
-    return client.run_curl_transfer(
-        client.SYSTEM_CURL,
-        f"https://127.0.0.1:{server_port}{path}",
-        output,
-        ca_cert=ca_cert,
-        max_bytes=1024,
-        max_time_seconds=max_time_seconds,
-        budget=budget,
-    )
-
-
-@pytest.mark.integration
-def test_real_curl_large_object_budget_keeps_size_redirect_tls_and_disconnect_enforcement(tmp_path: Path) -> None:
-    from test_issue_1217_bootstrap_profiles import _https_fixture
-
-    server, ca_cert = _https_fixture(tmp_path)
-    port = server.server_port
-    try:
-        assert _large_object_transfer(port, "/oversize", tmp_path / "oversize", ca_cert=ca_cert) == {
-            "outcome": "failed",
-            "reason_code": "curl-size-limit-enforced",
-        }
-        assert not (tmp_path / "oversize").exists()
-        assert _large_object_transfer(port, "/redirect", tmp_path / "redirect", ca_cert=ca_cert) == {
-            "outcome": "passed",
-            "reason_code": "curl-transfer-qualified",
-        }
-        assert _large_object_transfer(port, "/small", tmp_path / "tls", ca_cert=tmp_path / "wrong-ca.pem") == {
-            "outcome": "failed",
-            "reason_code": "curl-tls-rejected",
-        }
-        assert _large_object_transfer(port, "/disconnect", tmp_path / "disconnect", ca_cert=ca_cert) == {
-            "outcome": "failed",
-            "reason_code": "curl-transfer-failed",
-        }
-    finally:
-        server.shutdown()
-
-
-@pytest.mark.integration
-def test_real_curl_large_object_budget_uses_native_bounded_retry(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    import test_issue_1217_bootstrap_profiles as curl_fixture
-
-    server, ca_cert = curl_fixture._https_fixture(tmp_path)
-    monkeypatch.setattr(curl_fixture._CurlFixture, "retries", {})
-    try:
-        result = _large_object_transfer(server.server_port, "/retry503", tmp_path / "retry", ca_cert=ca_cert)
-    finally:
-        server.shutdown()
-
-    assert result == {"outcome": "passed", "reason_code": "curl-transfer-qualified"}
-    assert curl_fixture._CurlFixture.retries["/retry503"] == 1
-
-
-@pytest.mark.integration
-def test_real_curl_large_object_budget_aborts_stalled_and_overdue_transfers(tmp_path: Path) -> None:
-    from test_issue_1217_bootstrap_profiles import _https_fixture
-
-    server, ca_cert = _https_fixture(tmp_path)
-    stalled_budget = replace(
-        client.LARGE_OBJECT_TRANSFER_BUDGET,
-        low_speed_bytes_per_second=1024 * 1024,
-        low_speed_seconds=1,
-        retries=0,
-    )
-    try:
-        began = time.monotonic()
-        stalled = _large_object_transfer(
-            server.server_port,
-            "/trickle",
-            tmp_path / "stalled",
-            ca_cert=ca_cert,
-            budget=stalled_budget,
-            max_time_seconds=30,
-        )
-        stalled_seconds = time.monotonic() - began
-        overdue = _large_object_transfer(
-            server.server_port,
-            "/slow",
-            tmp_path / "overdue",
-            ca_cert=ca_cert,
-            max_time_seconds=1,
-        )
-    finally:
-        server.shutdown()
-
-    assert stalled == {"outcome": "failed", "reason_code": "curl-transfer-deadline"}
-    assert stalled_seconds < 15
-    assert overdue == {"outcome": "failed", "reason_code": "curl-transfer-deadline"}
 
 
 _TREE_POLICY = {
