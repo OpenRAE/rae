@@ -540,6 +540,49 @@ func TestRuntimeStartupQuarantinesInterruptedWorkflowDispatch(t *testing.T) {
 	}
 }
 
+func TestRuntimeWorkflowRecoveryRequiresContiguousCheckpointsAndExactIDs(t *testing.T) {
+	store := pendingStore(t, stateRunning)
+	installInterruptedWorkflow(t, store)
+	root := store.records[interruptedID]
+	identity := provider.OperationData(root).Workflow
+	parent := root.AdmissionContext()
+	parent.OperationKind, parent.ParentOperationID = compositionPhaseKind, new(interruptedID)
+	checkpoint := func(id string, sequence, predecessor int64) provider.OperationRecord {
+		t.Helper()
+		claim := operationClaim{scope: parent, domain: orchestrationDomain, fingerprint: parent.RequestCommitment, key: id}
+		record, err := makeClaim(claim, id, referenceTimestamp(testStartupClock()), stateSucceeded)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data := provider.OperationData(record)
+		data.Workflow = &provider.WorkflowState{Kind: checkpointKind, RootOperationID: identity.RootOperationID,
+			ProgramDigest: identity.ProgramDigest, Sequence: sequence, PredecessorRevision: new(predecessor),
+			Continuation: json.RawMessage(`{"schema_version":"runtime-workflow-continuation/v1"}`)}
+		sealed, err := provider.NewOperationRecord(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sealed
+	}
+	const first, last = "checkpoint-first", "checkpoint-last"
+	initial := checkpoint(first, 1, 11)
+	latest := checkpoint(last, 2, 12)
+	held := map[string]provider.OperationRecord{first: initial, last: latest, interruptedID: root}
+	if recovery := workflowRecoveryCut(root, 13, held); recovery.sequence != 2 || recovery.checkpoint == nil {
+		t.Fatal("contiguous checkpoint records did not recover")
+	}
+	held[first] = checkpoint(first, 0, 11)
+	if recovery := workflowRecoveryCut(root, 13, held); recovery.sequence != 0 {
+		t.Fatal("a zero sequence concealed a missing first checkpoint")
+	}
+	held[first] = initial
+	delete(held, last)
+	held["aliased-checkpoint"] = latest
+	if recovery := workflowRecoveryCut(root, 13, held); recovery.sequence != 0 {
+		t.Fatal("an aliased checkpoint authorized restart")
+	}
+}
+
 func installInterruptedWorkflow(t *testing.T, store *startupStore) {
 	t.Helper()
 	previous := store.records[interruptedID]

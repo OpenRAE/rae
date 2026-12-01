@@ -46,12 +46,13 @@ func workflowRecoveryCut(root provider.OperationRecord, revision int64, records 
 	}
 	var recovery recoverableWorkflow
 	sequences := map[int64]bool{}
-	for _, record := range records {
+	for id, record := range records {
 		workflow := workflowCheckpointRecord(record)
 		if workflow == nil || workflow.Kind != checkpointKind || workflow.RootOperationID != identity.RootOperationID {
 			continue
 		}
-		if sequences[workflow.Sequence] || !workflowCheckpointAuthority(root, record, identity, workflow) || !recovery.accept(record, workflow) {
+		if workflow.Sequence < 1 || sequences[workflow.Sequence] || retainedOperationAt(records, id) == nil ||
+			!workflowCheckpointAuthority(root, record, identity, workflow) || !recovery.accept(record, workflow) {
 			return recoverableWorkflow{}
 		}
 		sequences[workflow.Sequence] = true
