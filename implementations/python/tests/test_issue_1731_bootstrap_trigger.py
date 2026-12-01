@@ -226,6 +226,29 @@ _QUALIFICATION_ENVIRONMENT = {
 _PYTEST_SETTINGS = {"addopts", "markers", "pythonpath", "testpaths", "timeout"}
 _SMOKE_ONLY = "RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY"
 _MODELLED_PYTHONPATH = {"../..", "packages", "tests"}
+_PACKAGED_CORPUS = {"../../contracts"}
+_PYTEST_CONFIGURATION_FILES = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
+
+
+def _pytest_configuration_candidates() -> list[Path]:
+    """Return each file that pytest could read as configuration before or at the modelled pyproject.toml."""
+
+    candidates: list[Path] = []
+    for folder in (_TESTS_ROOT, REPO_ROOT / "implementations/python"):
+        for name in _PYTEST_CONFIGURATION_FILES:
+            path = folder / name
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            # pyproject.toml, tox.ini and setup.cfg configure pytest only with a pytest section.
+            if (
+                name in {"pytest.ini", ".pytest.ini"}
+                or "[tool.pytest" in text
+                or "[pytest]" in text
+                or "[tool:pytest]" in text
+            ):
+                candidates.append(path)
+    return candidates
 
 
 def _runs_compatibility_lane(run: str) -> bool:
@@ -263,6 +286,21 @@ def _qualification_settings() -> list[str]:
     project = tomllib.loads((REPO_ROOT / "implementations/python/pyproject.toml").read_text(encoding="utf-8"))
     pytest_settings = project["tool"]["pytest"]["ini_options"]
     unmodelled += [f"pytest {name}" for name in pytest_settings if name not in _PYTEST_SETTINGS]
+    # The source distribution force-includes the contract corpus, which the installed-content boundary covers.
+    # Another force-included directory would be a build input outside that boundary.
+    hatch = project["tool"]["hatch"]
+    unmodelled += [
+        f"hatch force-include directory {source}"
+        for source in hatch["build"]["targets"]["sdist"]["force-include"]
+        if source not in _PACKAGED_CORPUS and (REPO_ROOT / "implementations/python" / source).resolve().is_dir()
+    ]
+    # Pytest takes its configuration from the first pytest.ini, .pytest.ini, pyproject.toml, tox.ini or
+    # setup.cfg on the path up from the test module. The guard models implementations/python/pyproject.toml.
+    unmodelled += [
+        f"pytest configuration {path.relative_to(REPO_ROOT).as_posix()}"
+        for path in _pytest_configuration_candidates()
+        if path != REPO_ROOT / "implementations/python/pyproject.toml"
+    ]
     # The scan resolves imports from the repository root, the source packages and the test helpers. Another
     # pythonpath entry that exists could supply modules that the scan does not see.
     project_root = REPO_ROOT / "implementations/python"
@@ -323,6 +361,25 @@ def _lane_file_inputs(lane: Path) -> list[Path]:
     ]
 
 
+def _smoke_closure(scripts: list[str], helpers: dict[str, Path]) -> list[Path]:
+    """Return the smoke scripts, their helper imports and the sibling files that any of them runs by path."""
+
+    names = set(scripts)
+    while True:
+        closure = list(import_closure(tuple(sorted(names)), helpers).values())
+        # A smoke file can run a sibling helper file by path, for example with runpy.run_path.
+        siblings = {
+            node.value.removesuffix(".py")
+            for path in closure
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".py")
+            if (_TESTS_ROOT / node.value).is_file()
+        }
+        if siblings <= names:
+            return closure
+        names |= siblings
+
+
 def _package_roots() -> dict[str, Path]:
     """Return the source packages that pytest's ``packages`` path entry makes importable."""
 
@@ -349,16 +406,7 @@ def _qualification_required_paths() -> tuple[set[str], _JobInputs]:
     # that the job reads from the checkout trigger it: the script, its test helpers and the build inputs.
     # The policy validator also reads repository-wide data such as the dev-container files and other workflows.
     # Canonical CI runs that validator on every pull request, and the workflow policy test keeps those files out.
-    scripts = {script.stem for script in inputs.installed}
-    for script in inputs.installed:
-        # An installed-distribution script also runs sibling helper files by path.
-        tree = ast.parse(script.read_text(encoding="utf-8"))
-        scripts |= {
-            node.value.removesuffix(".py")
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith(".py")
-        }
-    smoke = list(import_closure(tuple(sorted(scripts)), helpers).values())
+    smoke = _smoke_closure([script.stem for script in inputs.installed], helpers)
     required += smoke
     # A smoke helper locates the checkout by a marker file at the repository root.
     required += [
@@ -388,6 +436,7 @@ def _qualification_required_paths() -> tuple[set[str], _JobInputs]:
     # The source distribution force-includes these checkout files; the packaged corpus tree follows the package boundary.
     included = hatch["build"]["targets"]["sdist"]["force-include"]
     required += [path for path in ((project / source).resolve() for source in included) if path.is_file()]
+    # _qualification_settings reports a force-included directory other than the packaged contract corpus.
     # The smoke helpers read checked-in fixtures; each fixture file must start the job.
     required += [path for root in _SMOKE_DATA_ROOTS for path in (REPO_ROOT / root).rglob("*") if path.is_file()]
     return {path.relative_to(REPO_ROOT).as_posix() for path in required}, inputs
@@ -684,3 +733,46 @@ def test_the_trigger_guard_reports_an_unmodelled_pythonpath_entry(monkeypatch: p
     monkeypatch.setattr(tomllib, "loads", with_extra_entry)
 
     assert "pytest pythonpath ../tooling" in _qualification_settings()
+
+
+def test_the_trigger_guard_reports_a_pytest_configuration_before_the_modelled_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "pytest.ini").write_text("[pytest]\naddopts = -p tools.pytest_shard_plugin\n", encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "_TESTS_ROOT", tests)
+    monkeypatch.setattr(sys.modules[__name__], "REPO_ROOT", tmp_path)
+
+    assert _pytest_configuration_candidates() == [tests / "pytest.ini"]
+
+
+def test_the_smoke_closure_follows_a_sibling_that_a_helper_runs_by_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "entry.py").write_text("import helper\n", encoding="utf-8")
+    (tmp_path / "helper.py").write_text('import runpy\nrunpy.run_path("sibling.py")\n', encoding="utf-8")
+    (tmp_path / "sibling.py").write_text("from tools.policy import record_shape\n", encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "_TESTS_ROOT", tmp_path)
+    helpers = {path.stem: tmp_path for path in tmp_path.glob("*.py")}
+
+    closure = {path.name for path in _smoke_closure(["entry"], helpers)}
+
+    assert closure == {"entry.py", "helper.py", "sibling.py"}
+
+
+def test_the_trigger_guard_reports_a_force_included_directory_outside_the_corpus(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = tomllib.loads
+    project = (REPO_ROOT / "implementations/python/pyproject.toml").read_text(encoding="utf-8")
+
+    def with_extra_directory(text: str) -> dict[str, object]:
+        document = original(text)
+        if text == project:
+            document["tool"]["hatch"]["build"]["targets"]["sdist"]["force-include"]["../../examples"] = "examples"
+        return document
+
+    monkeypatch.setattr(tomllib, "loads", with_extra_directory)
+
+    assert "hatch force-include directory ../../examples" in _qualification_settings()
