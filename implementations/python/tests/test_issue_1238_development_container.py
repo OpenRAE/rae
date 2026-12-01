@@ -1050,16 +1050,18 @@ def _is_autouse_fixture(node: ast.FunctionDef) -> bool:
     )
 
 
-def _selected_test_imports(path: Path, keyword: str, roots: dict[str, Path]) -> list[str]:
-    """Return the imports that a ``-k keyword`` run of one test module executes.
+def _selected_test_imports(path: Path, test: str, roots: dict[str, Path]) -> list[str] | None:
+    """Return the imports that a run of one module-level test executes, or None for another node.
 
-    The run imports the module body and calls the selected tests, their fixtures
-    and the module functions that they name.
+    The run imports the module body and calls the test, its fixtures, the
+    autouse fixtures and the module functions that they name.
     """
 
     tree = ast.parse(path.read_text(encoding="utf-8"))
     functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
-    pending = [name for name in functions if name.startswith("test_") and keyword in name]
+    if test not in functions:
+        return None
+    pending = [test]
     pending += [name for name, node in functions.items() if _is_autouse_fixture(node)]
     reached: set[str] = set()
     while pending:
@@ -1096,7 +1098,8 @@ def _lane_child_modules(lane: Path) -> list[str]:
 # the guard does not see, so the guard reports it instead of guessing.
 _UV_RUN_VALUE_OPTIONS = {"--project", "--group"}
 _UV_RUN_FLAGS = {"--frozen", "--no-default-groups"}
-_PYTEST_VALUE_OPTIONS = {"-k", "-m"}
+# A -k keyword also matches marker names, so the guard requires node IDs instead.
+_PYTEST_VALUE_OPTIONS = {"-m"}
 _PYTEST_FLAGS = {"-q"}
 _NOX_VALUE_OPTIONS = {"-f", "-s"}
 _SHELL_OPERATORS = ("&&", "||", ";", "|", "$(", "`", ">", "<")
@@ -1158,14 +1161,11 @@ class _JobInputs:
             self.unrecognized.append(line)
 
     def add_pytest(self, arguments: list[str], line: str) -> None:
-        keyword = _option_value(arguments, "-k")
         values = {index + 1 for index, argument in enumerate(arguments) if argument in _PYTEST_VALUE_OPTIONS}
         options = [argument for index, argument in enumerate(arguments) if index not in values and argument[:1] == "-"]
         targets = [argument for index, argument in enumerate(arguments) if index not in values and argument[:1] != "-"]
-        # A -k keyword selects tests by one name fragment; an expression could select other tests.
-        if not set(options) <= _PYTEST_FLAGS | _PYTEST_VALUE_OPTIONS or (
-            keyword is not None and re.fullmatch(r"\w+", keyword) is None
-        ):
+        # A -m marker only narrows the named targets, so the targets bound what runs.
+        if not set(options) <= _PYTEST_FLAGS | _PYTEST_VALUE_OPTIONS:
             self.unrecognized.append(line)
             return
         for target in targets:
@@ -1175,11 +1175,14 @@ class _JobInputs:
                 self.unrecognized.append(line)
                 continue
             self.files.append(REPO_ROOT / test)
-            selection = node.split("::")[-1].split("[")[0] if node else keyword
-            if selection is None:
-                self.modules.append(Path(test).stem)
+            if node:
+                imports = _selected_test_imports(REPO_ROOT / test, node.split("[")[0], self.roots)
+                if imports is None:
+                    self.unrecognized.append(line)
+                    continue
+                self.modules += imports
             else:
-                self.modules += _selected_test_imports(REPO_ROOT / test, selection, self.roots)
+                self.modules.append(Path(test).stem)
         if not targets:
             self.unrecognized.append(line)
 
@@ -1322,6 +1325,9 @@ _UV_PYTHON = "uv run --project implementations/tooling/python --frozen python"
         "implementations/python/tests/test_issue_1217_bootstrap_profiles.py",
         f"{_UV_PYTHON} -m pytest -q implementations/python/tests/test_issue_1220_isabelle_acquisition.py "
         "-k 'real_curl or native_tool_installation'",
+        f"{_UV_PYTHON} -m pytest -q -m integration implementations/python/tests/test_issue_1220_isabelle_acquisition.py "
+        "-k integration",
+        f"{_UV_PYTHON} -m pytest -q implementations/python/tests/test_issue_1220_isabelle_acquisition.py::test_absent",
         "uv run --with extra --frozen python tools/check_tooling_artifact_policy.py",
         "uv run --frozen nox -f noxfile.py -s local-installation-qualification --no-venv",
     ],
@@ -1354,7 +1360,25 @@ def test_the_selected_test_scan_follows_an_autouse_fixture(tmp_path: Path) -> No
         encoding="utf-8",
     )
 
-    imports = _selected_test_imports(module, "real_curl", _IMPORT_ROOTS)
+    imports = _selected_test_imports(module, "test_real_curl_probe", _IMPORT_ROOTS)
 
+    assert imports is not None
     assert "tools" in imports
     assert "tools.check_attack_tactic_vocabulary" in imports
+
+
+def test_a_node_id_requires_the_files_that_its_test_body_imports() -> None:
+    target = (
+        "implementations/python/tests/test_issue_1220_isabelle_acquisition.py"
+        "::test_proof_evidence_binds_every_prover_admission_source"
+    )
+    helpers = {path.stem: _TESTS_ROOT for path in _TESTS_ROOT.glob("*.py")}
+    roots = {**_IMPORT_ROOTS, **helpers}
+
+    inputs = _qualification_entry_points([f"{_UV_PYTHON} -m pytest -q -m integration {target}"], roots)
+    required = {
+        path.relative_to(REPO_ROOT).as_posix() for path in _import_closure(tuple(inputs.modules), roots).values()
+    }
+
+    assert inputs.unrecognized == []
+    assert "tools/check_participant_opacity_proof.py" in required
