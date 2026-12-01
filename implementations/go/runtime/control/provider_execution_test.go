@@ -73,11 +73,11 @@ func (b *providerExecutionTestBackend) ObserveOperation(_ context.Context, contr
 	id, _ := bound.OperationId.Value()
 	controlID, _ := control.ControlId.Value()
 	cut := provider.OperationData(b.store.records[id])
-	if cut.Invocation == nil || len(cut.Invocation.Delivered) != b.observes || cut.Invocation.Delivered[b.observes-1] != controlID {
+	if cut.Invocation == nil || len(cut.Invocation.Delivered) == 0 || cut.Invocation.Delivered[len(cut.Invocation.Delivered)-1] != controlID {
 		return binding.BackendOperationResponseV1{}, errors.New("observer called without a consumed control")
 	}
-	sequence := 3 + b.observes
-	if b.progressFirst && b.observes == 1 {
+	sequence := len(cut.Invocation.Responses) + 1
+	if b.progressFirst && len(cut.Invocation.Delivered) == 1 {
 		return makeProviderResponse(b.request, sequence, map[string]any{"kind": "progress", "phase": "executing", "evidence_refs": []any{}})
 	}
 	if b.terminalAbsent != "" {
@@ -222,6 +222,60 @@ func TestRuntimeWorkflowVerifiesProviderResponseArtifact(t *testing.T) {
 				t.Fatalf("workflow state %q, provider calls %d, local steps %v", state, native.starts, component.steps)
 			}
 		})
+	}
+}
+
+type blockingWorkflowProvider struct {
+	*providerExecutionTestBackend
+
+	entered, release chan struct{}
+}
+
+func (component blockingWorkflowProvider) StartOperation(ctx context.Context, request binding.BackendOperationRequestV1) (binding.BackendOperationResponseV1, error) {
+	response, err := component.providerExecutionTestBackend.StartOperation(ctx, request)
+	if err != nil || component.starts != 1 {
+		return response, err
+	}
+	close(component.entered)
+	select {
+	case <-component.release:
+		return response, nil
+	case <-ctx.Done():
+		return binding.BackendOperationResponseV1{}, ctx.Err()
+	}
+}
+
+func TestRuntimeCancelsWorkflowWhileProviderStepIsReserved(t *testing.T) {
+	owner, store, plan := plannerRuntimeSource(t, workflowTestSource)
+	owner.evidence, owner.generation = workflowProviderFixtureEvidence{}, 1
+	native := installProviderResultBackend(t, owner, store, true)
+	if err := setField(&native.caps.SupportedOperationKinds, []string{orchestrationDomain}); err != nil {
+		t.Fatal(err)
+	}
+	component := blockingWorkflowProvider{native, make(chan struct{}), make(chan struct{})}
+	owner.target.components.Operations = component
+	actor := startupIdentity("operator")
+	command := workflowFixtureCommand(t, owner, plan)
+	done := make(chan error, 1)
+	go func() {
+		_, err := owner.Submit(t.Context(), actor, Request{Command: command})
+		done <- err
+	}()
+	select {
+	case <-component.entered:
+	case err := <-done:
+		t.Fatalf("workflow did not dispatch to the provider: %v", err)
+	case <-t.Context().Done():
+		t.Fatal("workflow did not dispatch")
+	}
+	receipt, cancelErr := cancelInFlightWorkflow(t, owner, actor)
+	close(component.release)
+	runErr := <-done
+	root := retainedWorkflowRootID(t, store)
+	state, _ := store.records[root].Status().State.Value()
+	accepted, _ := receipt.Accepted.Value()
+	if cancelErr != nil || runErr != nil || !accepted || state != stateCancelled || native.starts != 1 {
+		t.Fatalf("cancel %v, run %v, accepted %t, state %q, provider dispatches %d", cancelErr, runErr, accepted, state, native.starts)
 	}
 }
 

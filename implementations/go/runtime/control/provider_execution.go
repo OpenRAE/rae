@@ -323,7 +323,7 @@ func (p *runtimeOwner) dispatchLocalProvider(ctx context.Context, identity Ident
 	acknowledgement, err := boundedCall(ctx, p, execution.Effect, attempt.remaining(), func(ctx context.Context) (binding.BackendOperationResponseV1, error) {
 		return p.target.components.Operations.StartOperation(ctx, detached)
 	})
-	if err != nil || !p.retainProviderAcknowledgement(context.WithoutCancel(ctx), attempt, original, acknowledgement) {
+	if err != nil || !p.retainProviderAcknowledgement(context.WithoutCancel(ctx), original, acknowledgement) {
 		return unknown
 	}
 	outcome, err := p.observeProviderOutcome(ctx, identity, attempt, original)
@@ -336,7 +336,7 @@ func (p *runtimeOwner) dispatchLocalProvider(ctx context.Context, identity Ident
 	return p.admitProviderOutcome(ctx, effect, attempt, outcome)
 }
 
-func (p *runtimeOwner) retainProviderAcknowledgement(ctx context.Context, attempt providerAttempt, original provider.OperationRecord, response binding.BackendOperationResponseV1) bool {
+func (p *runtimeOwner) retainProviderAcknowledgement(ctx context.Context, original provider.OperationRecord, response binding.BackendOperationResponseV1) bool {
 	if admission.CheckTransport(response, snapshotLimits()) != nil {
 		return false
 	}
@@ -351,7 +351,9 @@ func (p *runtimeOwner) retainProviderAcknowledgement(ctx context.Context, attemp
 		return false
 	}
 	data := provider.OperationData(current)
-	if !appendProviderResponse(data.Invocation, response) || p.updateProviderRecord(ctx, attempt.baseline, current, data) != nil {
+	// An authorized workflow cancellation may commit while StartOperation runs.
+	baseline, err := p.loadSnapshot(ctx)
+	if err != nil || !appendProviderResponse(data.Invocation, response) || p.updateProviderRecord(ctx, baseline, current, data) != nil {
 		return false
 	}
 	return message.Disposition == stateAccepted

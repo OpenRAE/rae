@@ -58,7 +58,7 @@ func validScopes(scopes []string) bool {
 
 func validOperationKind(kind string) bool {
 	switch kind {
-	case "provisioning", "orchestration", "evaluation", "workflow-cancellation",
+	case "provisioning", "orchestration", "evaluation", workflowCancellationKind,
 		"workflow-timeout-reconciliation", participantActionKind, participantControlKind,
 		"participant-crossing", "composition-phase", indeterminateResolution:
 		return true
@@ -168,10 +168,11 @@ func validateRetainedClaims(candidate OperationRecord, records []OperationRecord
 	scope := candidate.AdmissionContext()
 	data := OperationData(candidate)
 	cancellation := claimCancellationLink(scope, data)
+	workflowCancellation := scope.OperationKind == workflowCancellationKind && data.Invocation == nil
 	inject := data.Inject
 	var occurrences [][]byte
 	for _, existing := range records {
-		if err := checkRetainedClaim(candidateID, scope, existing, records, cancellation); err != nil {
+		if err := checkRetainedClaim(candidateID, scope, existing, records, cancellation, workflowCancellation); err != nil {
 			return err
 		}
 		if inject != nil {
@@ -188,7 +189,8 @@ func validateRetainedClaims(candidate OperationRecord, records []OperationRecord
 	return validateInjectClaim(inject, occurrences)
 }
 
-func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, existing OperationRecord, records []OperationRecord, cancellation *participantCancellationLink) error {
+func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, existing OperationRecord, records []OperationRecord,
+	cancellation *participantCancellationLink, workflowCancellation bool) error {
 	if existing == nil {
 		return ErrConflict
 	}
@@ -202,7 +204,9 @@ func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, exi
 	}
 	if status == stateAccepted || status == stateRunning {
 		prior := OperationData(existing)
-		if prior.Invocation != nil && prior.Invocation.Reserved && !cancelsUnconsumedInvocation(scope, existing, prior.Invocation, cancellation) {
+		if prior.Invocation != nil && prior.Invocation.Reserved &&
+			!cancelsWorkflowStep(scope, existing, prior.Invocation, workflowCancellation) &&
+			!cancelsUnconsumedInvocation(scope, existing, prior.Invocation, cancellation) {
 			return ErrConflict
 		}
 		if activeWorkflowBlocksClaim(prior.Workflow, scope) {
@@ -213,8 +217,16 @@ func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, exi
 }
 
 func activeWorkflowBlocksClaim(workflow *WorkflowState, scope OperationAdmissionContext) bool {
-	return workflow != nil && workflow.Kind == "root" && scope.OperationKind != "workflow-cancellation" &&
+	return workflow != nil && workflow.Kind == "root" && scope.OperationKind != workflowCancellationKind &&
 		(scope.ParentOperationID == nil || *scope.ParentOperationID != workflow.RootOperationID)
+}
+
+func cancelsWorkflowStep(scope OperationAdmissionContext, existing OperationRecord, invocation *InvocationState, workflowCancellation bool) bool {
+	if !workflowCancellation || !invocation.Request.WorkflowStep.Present() {
+		return false
+	}
+	parent := existing.AdmissionContext()
+	return parent.ParentOperationID != nil && parent.RunScope == scope.RunScope && parent.TargetScope == scope.TargetScope
 }
 
 func claimCancellationLink(scope OperationAdmissionContext, data OperationRecordData) *participantCancellationLink {
