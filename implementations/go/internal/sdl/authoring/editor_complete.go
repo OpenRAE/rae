@@ -15,7 +15,7 @@ type endpointBound struct {
 
 var endpointBounds = map[string]endpointBound{ //nolint:gochecknoglobals // A fixed table.
 	scopeRefsField:         {sides: []string{sourceField, targetField}, field: "operating_scope", purpose: operatingScopeDomain},
-	"authority_basis_refs": {sides: []string{sourceField}, field: "authority_anchors", purpose: "eligible:authority_anchor"},
+	"authority_basis_refs": {sides: []string{sourceField}, field: "authority_anchors", purpose: authorityAnchorDomain},
 }
 
 // Complete returns the completion context and candidates for a pointer, before
@@ -104,7 +104,7 @@ func (t editorTables) fieldTarget(path []string, field string) string {
 	target := t.FieldTargets[path[0]][field]
 	switch target {
 	case "derived:controller_authority_anchors":
-		return "eligible:authority_anchor"
+		return authorityAnchorDomain
 	case "derived:behavior-and-controller-scope":
 		return "eligible:authority_scope"
 	}
@@ -317,7 +317,7 @@ func (e *Editor) controllerStateHeld(pointer []string) ([]string, bool) {
 	}
 	switch pointer[5] {
 	case "authority_basis_refs":
-		return e.resolveAll(stringList(controller["authority_anchors"]), "eligible:authority_anchor"), true
+		return e.resolveAll(stringList(controller["authority_anchors"]), authorityAnchorDomain), true
 	case scopeRefsField:
 		ownerScope := e.resolveAll(stringList(owner["authority_scope_refs"]), "eligible:authority_scope")
 		return intersect(ownerScope, e.resolveAll(stringList(controller["operating_scope"]), operatingScopeDomain)), true

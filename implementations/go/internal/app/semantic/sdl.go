@@ -17,6 +17,9 @@ const (
 	maxParseFindings = 20
 )
 
+// parseRefusalMessage is the fixed text of a parse refusal.
+const parseRefusalMessage = "SDL input was rejected at the parse stage."
+
 // The metadata fields that are not authoring planes.
 var metadataFields = []string{"name", "version", "description", "semantic_revision", "module", "imports", "realization", "evidence_requirements"} //nolint:gochecknoglobals // A fixed set.
 
@@ -32,7 +35,7 @@ func (s *Service) runSDL(ctx context.Context, command Command, raw []byte) (Resu
 		return refuse(result, Internal, diagnostic("cli.internal", "cli", "The semantic operation did not produce a result.")), nil
 	}
 	if !utf8.Valid(raw) {
-		return refuse(result, Invalid, diagnostic("sdl.parse", parseDomain, "SDL input was rejected at the parse stage.")), nil
+		return refuse(result, Invalid, diagnostic("sdl.parse", parseDomain, parseRefusalMessage)), nil
 	}
 	request := pipeline.Request{Source: raw, MigrationPolicy: sdl.MigrationPolicy(command.MigrationPolicy), Through: pipeline.SemanticValidation}
 	switch command.Operation {
@@ -83,10 +86,10 @@ func refusal(result Result, err error) (Result, error) {
 func parseFindings(failure *pipeline.Error) []Diagnostic {
 	findings := make([]Diagnostic, 0, min(len(failure.Source), maxParseFindings))
 	for _, item := range failure.Source[:min(len(failure.Source), maxParseFindings)] {
-		findings = append(findings, Diagnostic{Code: item.Code, Domain: parseDomain, Address: item.Pointer, Message: "SDL input was rejected at the parse stage.", Severity: item.Severity})
+		findings = append(findings, Diagnostic{Code: item.Code, Domain: parseDomain, Address: item.Pointer, Message: parseRefusalMessage, Severity: item.Severity})
 	}
 	if len(findings) == 0 {
-		findings = []Diagnostic{diagnostic("sdl.parse", parseDomain, "SDL input was rejected at the parse stage.")}
+		findings = []Diagnostic{diagnostic("sdl.parse", parseDomain, parseRefusalMessage)}
 	}
 	return findings
 }

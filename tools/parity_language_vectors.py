@@ -19,6 +19,7 @@ import gzip
 import json
 import sys
 from collections.abc import Iterator
+from itertools import chain, islice
 from pathlib import Path
 from typing import Any
 
@@ -74,6 +75,20 @@ MAX_DEPTH = 12
 MAX_POINTERS = 20_000
 
 
+def plain_token(key: object) -> bool:
+    """Return whether a mapping key is a pointer token that needs no escape."""
+    return isinstance(key, str) and "/" not in key and "~" not in key
+
+
+def children(value: object, tokens: list[str]) -> list[tuple[object, list[str]]]:
+    """Return each child of a node with its pointer tokens, in authored order."""
+    if isinstance(value, dict):
+        return [(child, [*tokens, key]) for key, child in value.items() if plain_token(key)]
+    if isinstance(value, list):
+        return [(child, [*tokens, str(index)]) for index, child in enumerate(value)]
+    return []
+
+
 def pointers(value: object, tokens: list[str], path: tuple[int, ...] = ()) -> Iterator[list[str]]:
     """Yield the pointer of each authored node to a fixed depth.
 
@@ -81,34 +96,26 @@ def pointers(value: object, tokens: list[str], path: tuple[int, ...] = ()) -> It
     """
     if tokens:
         yield tokens
-    if len(tokens) >= MAX_DEPTH or id(value) in path:
-        return
-    path = (*path, id(value))
-    if isinstance(value, dict):
-        for key, child in value.items():
-            if isinstance(key, str) and "/" not in key and "~" not in key:
-                yield from pointers(child, [*tokens, key], path)
-    elif isinstance(value, list):
-        for index, child in enumerate(value):
-            yield from pointers(child, [*tokens, str(index)], path)
+    if len(tokens) < MAX_DEPTH and id(value) not in path:
+        for child, child_tokens in children(value, tokens):
+            yield from pointers(child, child_tokens, (*path, id(value)))
 
 
 # Edit inputs: small corpus edit documents, one for each set of top-level keys.
 MAX_EDIT_INPUT_BYTES = 6_000
 MAX_EDIT_INPUTS = 20
 EDIT_VALUES = ('"edited"', '{"b": 1, "a": [1, 2.5, true, null]}', "not json")
+NAME_POINTER = "/name"
 
 
-def first_list(value: object, tokens: list[str]) -> list[str] | None:
-    """Return the tokens of the first sequence in authored order."""
+def first_list(value: object, tokens: list[str]) -> tuple[list[str], list[object]] | None:
+    """Return the tokens and items of the first sequence in authored order."""
     if isinstance(value, list):
-        return tokens
-    if isinstance(value, dict):
-        for key, child in value.items():
-            if isinstance(key, str) and "/" not in key and "~" not in key:
-                found = first_list(child, [*tokens, key])
-                if found is not None:
-                    return found
+        return tokens, value
+    for child, child_tokens in children(value, tokens) if isinstance(value, dict) else []:
+        found = first_list(child, child_tokens)
+        if found is not None:
+            return found
     return None
 
 
@@ -117,22 +124,23 @@ def edits(data: dict[str, Any]) -> list[tuple[str, str, str]]:
     matrix = [("set", "/description", value) for value in EDIT_VALUES]
     matrix += [
         ("delete", "/description", "null"),
-        ("append", "/name", '"x"'),
+        ("append", NAME_POINTER, '"x"'),
         ("set", "/missing/child", "1"),
-        ("bogus", "/name", '"x"'),
-        (" Set ", "/name", '"y"'),
+        ("bogus", NAME_POINTER, '"x"'),
+        (" Set ", NAME_POINTER, '"y"'),
         ("set", "name", '"x"'),
         ("delete", "", "null"),
     ]
     sections = [key for key, value in data.items() if isinstance(value, dict) and value]
     if sections:
         entry = next(iter(data[sections[0]]))
-        if isinstance(entry, str) and "/" not in entry and "~" not in entry:
+        if plain_token(entry):
             matrix.append(("delete", f"/{sections[0]}/{entry}", "null"))
-    tokens = first_list(data, [])
-    if tokens:
+    found = first_list(data, [])
+    if found and found[0]:
+        tokens, items = found
         pointer = "/" + "/".join(tokens)
-        size = len(data_at(data, tokens))
+        size = len(items)
         matrix += [
             ("append", pointer, '"x"'),
             ("set", f"{pointer}/{size}", '"x"'),
@@ -141,12 +149,6 @@ def edits(data: dict[str, Any]) -> list[tuple[str, str, str]]:
             ("set", f"{pointer}/-", '"x"'),
         ]
     return matrix
-
-
-def data_at(data: object, tokens: list[str]) -> Any:
-    for token in tokens:
-        data = data[int(token)] if isinstance(data, list) else data[token]
-    return data
 
 
 def edit_inputs() -> Iterator[tuple[str, str, dict[str, Any]]]:
@@ -218,27 +220,40 @@ def section_checks(data: dict[str, Any]) -> list[dict[str, str]]:
     return checks
 
 
-def tool_calls() -> Iterator[tuple[str, str, dict[str, str]]]:
-    """Yield (tool, corpus case, replaced arguments) for each recorded tool call."""
+def edit_calls() -> Iterator[tuple[str, str, dict[str, str]]]:
+    """Yield the edit matrix of each edit input."""
     for name, _content, data in edit_inputs():
         for operation, pointer, value_json in edits(data):
             yield "sdl_apply_edit", name, {"operation": operation, "pointer": pointer, "value_json": value_json}
+
+
+def element_calls() -> Iterator[tuple[str, str, dict[str, str]]]:
+    """Yield an element request for each element name of each element input."""
     for name, content in corpus_inputs("sdl_get_element"):
         data = loaded(content)
         for element in element_names(data) if data is not None else []:
             yield "sdl_get_element", name, {"element_name": element}
+
+
+def list_calls() -> Iterator[tuple[str, str, dict[str, str]]]:
+    """Yield a listing for each section of each listing input, and for a missing section."""
     for name, content in corpus_inputs("sdl_list_elements"):
         data = loaded(content)
         for section in [*section_names(data), "missing"] if data is not None else []:
             yield "sdl_list_elements", name, {"section": section}
-    documents = 0
-    for _name, content in corpus_inputs("sdl_get_element"):
-        data = loaded(content)
-        if data is None or documents >= MAX_SECTION_INPUTS:
-            continue
-        documents += 1
+
+
+def section_calls() -> Iterator[tuple[str, str, dict[str, str]]]:
+    """Yield the section checks of the first element inputs that load."""
+    documents = [data for _name, content in corpus_inputs("sdl_get_element") if (data := loaded(content)) is not None]
+    for data in documents[:MAX_SECTION_INPUTS]:
         for check in section_checks(data):
             yield "sdl_validate_section", "", check
+
+
+def tool_calls() -> Iterator[tuple[str, str, dict[str, str]]]:
+    """Yield (tool, corpus case, replaced arguments) for each recorded tool call."""
+    return chain(edit_calls(), element_calls(), list_calls(), section_calls())
 
 
 def loaded(content: str) -> dict[str, Any] | None:
@@ -265,6 +280,29 @@ def relationship_kind(data: dict[str, Any], name: str) -> str:
     return f"{entry.get('type')}:{','.join(details)}"
 
 
+def cursor_shape(data: dict[str, Any], tokens: list[str]) -> tuple[str, ...]:
+    """Return the shape of a cursor.
+
+    List positions and entry names do not change the code path. A relationship
+    keeps its type and detail fields, because they select the candidates.
+    """
+    relationship = tokens[0] == "relationships"
+    return tuple(
+        relationship_kind(data, token)
+        if position == 1 and relationship
+        else "#"
+        if token.isdecimal() or position == 1
+        else token
+        for position, token in enumerate(tokens)
+    )
+
+
+def is_reference(data: dict[str, Any], tokens: list[str]) -> bool:
+    """Return whether the completion context of a cursor is a reference."""
+    reference = tokens[:-1] if tokens[-1].isdecimal() else tokens
+    return _completion_target_section(reference, data) is not None
+
+
 def reference_cursors(
     content: str,
     shapes: set[tuple[str, ...]] | None = None,
@@ -273,34 +311,19 @@ def reference_cursors(
     """Return one cursor for each new shape whose completion context is a reference.
 
     Shared shapes deduplicate cursors across documents. Shared relationship
-    shapes deduplicate only the relationship cursors across documents.
+    shapes deduplicate only the relationship cursors across documents. A
+    document with more than MAX_POINTERS nodes has no cursors.
     """
-    try:
-        data = yaml.safe_load(content)
-    except yaml.YAMLError:
+    data = loaded(content)
+    candidates = list(islice(pointers(data, []), MAX_POINTERS + 1)) if data is not None else []
+    if data is None or len(candidates) > MAX_POINTERS:
         return []
-    if not isinstance(data, dict):
-        return []
-    cursors = []
     shapes = set() if shapes is None else shapes
     relationship_shapes = shapes if relationship_shapes is None else relationship_shapes
-    for count, tokens in enumerate(pointers(data, [])):
-        if count >= MAX_POINTERS:
-            return []
-        reference = tokens[:-1] if tokens[-1].isdecimal() else tokens
-        if _completion_target_section(reference, data) is None:
-            continue
-        # One cursor for each shape: list positions and entry names do not change the code path.
-        # A relationship keeps its type and detail fields, because they select the candidates.
-        shape = tuple(
-            relationship_kind(data, token)
-            if position == 1 and tokens[0] == "relationships"
-            else "#"
-            if token.isdecimal() or position == 1
-            else token
-            for position, token in enumerate(tokens)
-        )
+    cursors = []
+    for tokens in (tokens for tokens in candidates if is_reference(data, tokens)):
         seen = relationship_shapes if tokens[0] == "relationships" else shapes
+        shape = cursor_shape(data, tokens)
         if shape not in seen:
             seen.add(shape)
             cursors.append("/" + "/".join(tokens))
@@ -309,14 +332,9 @@ def reference_cursors(
 
 def declared_symbols(content: str) -> list[str]:
     """Return the qualified symbol of the first entry of each section, in authored order."""
-    try:
-        data = yaml.safe_load(content)
-    except yaml.YAMLError:
-        return []
-    if not isinstance(data, dict):
-        return []
+    data = loaded(content)
     symbols: list[str] = []
-    for section, entries in data.items():
+    for section, entries in data.items() if data is not None else []:
         if isinstance(section, str) and isinstance(entries, dict):
             # One symbol for each section: the entry name does not change the code path.
             names = [name for name in entries if isinstance(name, str)]
@@ -340,9 +358,8 @@ class Results:
         return self.encoded.setdefault(encoded, len(self.encoded))
 
 
-def record() -> str:
-    """Return the vectors of all tools."""
-    results = Results()
+def completion_vectors(results: Results) -> list[dict[str, Any]]:
+    """Return the completion vectors of the corpus inputs and of the input documents."""
     completions: list[dict[str, Any]] = []
     # A relationship kind and field select the same candidate rules in every document.
     relationship_shapes: set[tuple[str, ...]] = set()
@@ -360,17 +377,36 @@ def record() -> str:
         for cursor in cursors:
             result = language_completions(content, cursor_path=cursor)
             completions.append({"cursor": cursor, "input": path.name, "result": results.index(result)})
+    return completions
+
+
+def reference_vectors(results: Results) -> list[dict[str, Any]]:
+    """Return the reference lookup vectors of the corpus reference inputs."""
     references: list[dict[str, Any]] = []
     for name, content in corpus_inputs("sdl_references"):
         for symbol in declared_symbols(content):
             result = language_references(content, symbol)
             references.append({"case": name, "symbol": symbol, "result": results.index(result)})
+    return references
+
+
+def call_vectors(results: Results) -> list[dict[str, Any]]:
+    """Return the tool call vectors."""
     calls: list[dict[str, Any]] = []
     contents = {name: content for tool in TOOLS for name, content in corpus_inputs(tool)}
     for tool, name, replaced in tool_calls():
         arguments = {"sdl_content": contents[name], **replaced} if name else dict(replaced)
         result = results.machine(tool_result(tool, arguments))
         calls.append({"arguments": replaced, "case": name, "result": result, "tool": tool})
+    return calls
+
+
+def record() -> str:
+    """Return the vectors of all tools."""
+    results = Results()
+    completions = completion_vectors(results)
+    references = reference_vectors(results)
+    calls = call_vectors(results)
     document = {
         "calls": calls,
         "completions": completions,

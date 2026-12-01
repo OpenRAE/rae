@@ -9,8 +9,9 @@ import (
 // Domain tokens name the candidate domain of a reference field: a section
 // name, a plain purpose, or eligible:<purpose>[+<purpose>...] for a conjunction.
 const (
-	eligiblePrefix       = "eligible:"
-	operatingScopeDomain = "derived:operating_scope"
+	eligiblePrefix        = "eligible:"
+	authorityAnchorDomain = eligiblePrefix + "authority_anchor"
+	operatingScopeDomain  = "derived:operating_scope"
 )
 
 // purposeNames are the published purpose names, in purpose order.
