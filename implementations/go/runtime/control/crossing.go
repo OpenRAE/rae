@@ -19,8 +19,9 @@ import (
 )
 
 const (
-	crossingContract = "participant-crossing-occurrence-v1"
-	crossingHistory  = "participant_crossing_history"
+	crossingContract   = "participant-crossing-occurrence-v1"
+	crossingHistory    = "participant_crossing_history"
+	maxCrossingHistory = 16384
 )
 
 type participantProjection struct {
@@ -269,23 +270,12 @@ func (c crossingHistoryContext) CrossingAuthorityRefs() []string { return c.auth
 
 func (p *runtimeOwner) appendCrossing(ctx context.Context, baseline binding.RuntimeSnapshotV1, address string,
 	events ...binding.ParticipantCrossingOccurrenceV1) (binding.RuntimeSnapshotV1, error) {
-	snapshot, err := isolatedSnapshot(baseline)
-	if err != nil {
-		return snapshot, err
-	}
-	trusted, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(ctx context.Context) (CrossingValidation, error) {
-		return p.crossing.ValidationContext(ctx, snapshot, address)
-	})
-	if err != nil {
-		return binding.RuntimeSnapshotV1{}, err
-	}
 	histories, _ := baseline.ParticipantCrossingHistory.Value()
-	if len(events) == 0 || len(histories[address]) > 16384-len(events) {
+	if len(events) == 0 || len(histories[address]) > maxCrossingHistory-len(events) {
 		return binding.RuntimeSnapshotV1{}, invalidCommand()
 	}
 	history := make([]json.RawMessage, 0, len(histories[address])+len(events))
-	authority := crossingHistoryContext{evidence: trusted.KnownEvidenceRefs, authority: trusted.KnownAuthorityBasisRefs}
-	history, err = appendCrossingRows(history, histories[address])
+	history, err := appendCrossingRows(history, histories[address])
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, err
 	}
@@ -293,18 +283,7 @@ func (p *runtimeOwner) appendCrossing(ctx context.Context, baseline binding.Runt
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, err
 	}
-	for _, row := range history {
-		authority.history = append(authority.history, row)
-	}
-	authority.subjects, err = crossingFragments(trusted.KnownSubjects, admission.CrossingSubject)
-	if err != nil {
-		return binding.RuntimeSnapshotV1{}, err
-	}
-	authority.policies, err = crossingFragments(trusted.Policies, admission.CrossingPolicy)
-	if err != nil {
-		return binding.RuntimeSnapshotV1{}, err
-	}
-	if _, validateErr := p.validator.Validate(crossingContract, history[len(history)-1], snapshotLimits(), authority); validateErr != nil {
+	if validateErr := p.validateCrossingHistory(ctx, baseline, address, history); validateErr != nil {
 		return binding.RuntimeSnapshotV1{}, validateErr
 	}
 	// Preserve every untouched participant history.
@@ -313,12 +292,39 @@ func (p *runtimeOwner) appendCrossing(ctx context.Context, baseline binding.Runt
 		wire[key] = retained
 	}
 	wire[address] = history
-	snapshot, err = isolatedSnapshot(baseline)
+	snapshot, err := isolatedSnapshot(baseline)
 	if err != nil {
 		return snapshot, err
 	}
 	err = setField(&snapshot.ParticipantCrossingHistory, wire)
 	return snapshot, err
+}
+
+func (p *runtimeOwner) validateCrossingHistory(ctx context.Context, snapshot binding.RuntimeSnapshotV1, address string, history []json.RawMessage) error {
+	detached, err := isolatedSnapshot(snapshot)
+	if err != nil {
+		return err
+	}
+	trusted, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(ctx context.Context) (CrossingValidation, error) {
+		return p.crossing.ValidationContext(ctx, detached, address)
+	})
+	if err != nil || len(history) == 0 {
+		return err
+	}
+	authority := crossingHistoryContext{evidence: trusted.KnownEvidenceRefs, authority: trusted.KnownAuthorityBasisRefs}
+	for _, row := range history {
+		authority.history = append(authority.history, row)
+	}
+	authority.subjects, err = crossingFragments(trusted.KnownSubjects, admission.CrossingSubject)
+	if err != nil {
+		return err
+	}
+	authority.policies, err = crossingFragments(trusted.Policies, admission.CrossingPolicy)
+	if err != nil {
+		return err
+	}
+	_, err = p.validator.Validate(crossingContract, history[len(history)-1], snapshotLimits(), authority)
+	return err
 }
 
 func appendCrossingRows[T any](history []json.RawMessage, rows []T) ([]json.RawMessage, error) {

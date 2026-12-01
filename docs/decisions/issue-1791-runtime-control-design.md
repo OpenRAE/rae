@@ -276,9 +276,14 @@ The operation record retains the bounded phase observation in the same transacti
 Recovery reads that observation before it considers another callback.
 
 Participant egress checks the live episode, projected subject, crossing policy, and any required flow decision.
-Startup requires a crossing policy resolver if the retained snapshot has crossing history.
 The terminal commit appends the crossing history and retains the governed content for an identical retry.
 The runtime releases the content after it confirms the commit.
+
+Startup requires a crossing policy resolver if the retained snapshot has crossing history.
+The runtime checks the retained crossing records against the resolver's known subjects, policies, evidence, and authority.
+An interrupted mixed operation binds the validated prefix to its recorded decision and result heads.
+The resolver receives that prefix with the remaining history withheld until reconciliation.
+Startup refuses a saved opacity enforcement binding until the runtime can verify its exact profile.
 
 An inject delivery binds the authenticated audience to the compiled delivery specification.
 The operation must reference the same instantiated SDL and the scheduled inject in the exact compiled event, script, and story.

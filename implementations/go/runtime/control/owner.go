@@ -335,14 +335,23 @@ func (p *runtimeOwner) recoverLedger(ctx context.Context) error {
 	if len(crossings) > 0 && !componentPresent(p.crossing) {
 		return fault.New(fault.InvalidInput, "runtime-crossing-resolver-required", nil)
 	}
-	if bindErr := p.bindRunGuarantees(ctx); bindErr != nil {
-		return bindErr
-	}
 	records, err := storeCall(ctx, p, p.store.LoadRecords)
 	if err != nil {
 		return err
 	}
-	return p.recover(ctx, snapshot, records)
+	pending, err := p.pendingRecovery(records)
+	if err != nil {
+		return err
+	}
+	if componentPresent(p.crossing) {
+		if historyErr := p.validateRestoredCrossings(ctx, snapshot.Snapshot, records); historyErr != nil {
+			return historyErr
+		}
+	}
+	if bindErr := p.bindRunGuarantees(ctx); bindErr != nil {
+		return bindErr
+	}
+	return p.recover(ctx, snapshot, records, pending)
 }
 
 func (p *runtimeOwner) checkRetiredRunRecords(ctx context.Context) error {

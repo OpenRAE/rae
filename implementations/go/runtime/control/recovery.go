@@ -30,11 +30,7 @@ type settlement struct {
 	workflowContinuation json.RawMessage
 }
 
-func (p *runtimeOwner) recover(ctx context.Context, snapshot provider.SnapshotState, records map[string]provider.OperationRecord) error {
-	pending, err := p.pendingRecovery(records)
-	if err != nil {
-		return err
-	}
+func (p *runtimeOwner) recover(ctx context.Context, snapshot provider.SnapshotState, records map[string]provider.OperationRecord, pending []provider.OperationRecord) error {
 	resumableRoot := recoverableWorkflowRoot(snapshot, records)
 	for _, record := range pending {
 		data := provider.OperationData(record)
@@ -42,10 +38,11 @@ func (p *runtimeOwner) recover(ctx context.Context, snapshot provider.SnapshotSt
 			continue
 		}
 		outcome := p.classifyRecovery(ctx, snapshot.Snapshot, record, data)
-		snapshot, err = p.commit(ctx, snapshot, record, outcome)
+		next, err := p.commit(ctx, snapshot, record, outcome)
 		if err != nil {
 			return err
 		}
+		snapshot = next
 	}
 	return nil
 }
