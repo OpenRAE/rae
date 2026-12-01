@@ -120,9 +120,9 @@ func compatibleComposition(manifest binding.BackendManifestV2, components Compon
 			return false
 		}
 	}
-	if slices.Contains(contracts, "backend-runtime-descendants-v1") {
+	if slices.Contains(contracts, materializationInventoryContract) {
 		reporter, ok := components.Provisioner.(backend.InventoryReporter)
-		if !ok || !componentPresent(reporter) {
+		if !ok || !componentPresent(reporter) || !slices.Contains(contracts, materializationAttestationContract) {
 			return false
 		}
 	}
