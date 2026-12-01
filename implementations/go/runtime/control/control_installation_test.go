@@ -119,9 +119,42 @@ func TestRuntimeLegacyControlInstallationBindsOnlySelectedProviders(t *testing.T
 		t.Fatal("constructor returned an unexpected binding")
 	}
 	checkLegacyProviderBindings(t, input)
+	checkControlInstallationAdmission(t, owner, installed)
 	delete(input.Providers, "influence")
 	if installed.input.Providers["influence"] != service {
 		t.Fatal("caller removed the installed provider through the input map")
+	}
+}
+
+type foreignControlInstallation struct{ ParticipantControlBinding }
+
+func checkControlInstallationAdmission(t *testing.T, validator *admission.Validator, installed *participantControlInstallation) {
+	t.Helper()
+	supported := crossingManifest(t, "participant_modular_control")
+	unsupported := crossingManifest(t)
+	for _, row := range []struct {
+		name                string
+		binding             ParticipantControlBinding
+		crossing            CrossingResolver
+		support, wantActive bool
+	}{
+		{"matching declared support", installed, &crossingFixture{}, true, true},
+		{"missing crossing authority", installed, (*crossingFixture)(nil), true, false},
+		{"missing capability", installed, &crossingFixture{}, false, false},
+		{"foreign installation", foreignControlInstallation{installed}, &crossingFixture{}, true, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			manifest := unsupported
+			if row.support {
+				manifest = supported
+			}
+			active, err := admitControlInstallation(validator, manifest, Options{
+				ParticipantControl: row.binding, CrossingPolicy: row.crossing,
+			})
+			if (err == nil) != row.wantActive || (active == installed) != row.wantActive {
+				t.Fatalf("control installation admitted=%t, want %t: %v", active != nil, row.wantActive, err)
+			}
+		})
 	}
 }
 
