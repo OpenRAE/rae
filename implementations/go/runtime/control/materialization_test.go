@@ -107,10 +107,11 @@ func (phase materializationPhaseFixture) normalizedNode(request admission.Materi
 }
 
 type materializationArchiveFixture struct {
-	record binding.MaterializationArchiveRecordV1
-	stored []byte
-	tamper bool
-	read   bool
+	record      binding.MaterializationArchiveRecordV1
+	stored      []byte
+	tamper      bool
+	unavailable bool
+	read        bool
 }
 
 type materializationProvisionerFixture struct {
@@ -135,6 +136,9 @@ func (fixture *materializationProvisionerFixture) Apply(_ context.Context, plan 
 }
 
 func (a *materializationArchiveFixture) PublishMaterialization(_ context.Context, source []byte) (binding.MaterializationArchiveRecordV1, error) {
+	if a.unavailable {
+		return binding.MaterializationArchiveRecordV1{}, invalidCommand()
+	}
 	a.stored = slices.Clone(source)
 	return a.record, nil
 }
@@ -502,26 +506,35 @@ func TestRuntimeMaterializationDispatchRetainsOnlyAttestedPublication(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, missing := range []bool{false, true} {
-		t.Run(fmt.Sprintf("missing-report=%t", missing), func(t *testing.T) {
-			archive := &materializationArchiveFixture{record: materializationReportRecord(t, fixture)}
+	for _, row := range []struct {
+		name                           string
+		missing, unavailable, tampered bool
+		published, read                bool
+	}{
+		{"accepted report", false, false, false, true, true},
+		{"missing report", true, false, false, false, false},
+		{"archive unavailable", false, true, false, false, false},
+		{"archive readback changed", false, false, true, false, true},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			archive := &materializationArchiveFixture{record: materializationReportRecord(t, fixture), unavailable: row.unavailable, tamper: row.tampered}
 			owner, _ := emptyOwner(t)
 			owner.target.manifest = fixture.Manifest
 			owner.materialization = materializationOwner{compiler: materializationCompilerFixture{fixture.Original, fixture.Current}, archive: archive}
 			proposal := runtimecontract.ApplyResult{Success: true, Snapshot: fixture.Actual,
 				ChangedAddresses: materializationChangedAddresses(fixture.Predecessor, fixture.Actual, nil)}
-			if !missing {
+			if !row.missing {
 				proposal.MaterializationAttestation = &submission
 			}
 			component := &materializationProvisionerFixture{id: id, result: proposal}
 			owner.target.components.Provisioner = component
-			verifyMaterializationDispatch(t, owner, fixture, archive, component, missing)
+			verifyMaterializationDispatch(t, owner, fixture, archive, component, row.published, row.read)
 		})
 	}
 }
 
 func verifyMaterializationDispatch(t *testing.T, owner *runtimeOwner, fixture materializationFixture, archive *materializationArchiveFixture,
-	component *materializationProvisionerFixture, missing bool) {
+	component *materializationProvisionerFixture, published, read bool) {
 	t.Helper()
 	actor := startupIdentity("operator")
 	commitment, err := owner.requestCommitment(provisioningDomain, fixture.Plan, &fixture.Predecessor)
@@ -542,8 +555,11 @@ func verifyMaterializationDispatch(t *testing.T, owner *runtimeOwner, fixture ma
 		t.Fatalf("operation stopped in %q before publishing the admitted result: %+v", outcome.state, outcome.diagnostics)
 	}
 	refs, _ := outcome.applied.Snapshot.MaterializationAttestations.Value()
-	if (outcome.state == stateSucceeded) == missing || (len(refs) == 1) == missing || archive.read == missing {
-		t.Fatalf("materialization missing=%t settled as %q, refs=%d, protected read=%t", missing, outcome.state, len(refs), archive.read)
+	if (outcome.state == stateSucceeded) != published || (len(refs) == 1) != published || archive.read != read {
+		t.Fatalf("materialization settled as %q, refs=%d, protected read=%t", outcome.state, len(refs), archive.read)
+	}
+	if !published && (outcome.state != stateFailed || outcome.applied.Success || !sameWire(outcome.applied.Snapshot, fixture.Actual)) {
+		t.Fatal("materialization failure did not preserve the resources that require cleanup")
 	}
 }
 
