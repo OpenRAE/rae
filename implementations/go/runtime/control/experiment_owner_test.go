@@ -9,6 +9,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
@@ -72,6 +73,76 @@ func TestRuntimeExperimentAdmitsNativeTrialPlansBeforeMountingRuns(t *testing.T)
 	if len(store.decisions) != 2 || mounts != 0 {
 		t.Fatal("cancelling an unstarted experiment did not retain exactly one new decision")
 	}
+}
+
+func TestRuntimeExperimentHoldsTrialWithUnverifiedRealization(t *testing.T) {
+	input := experimentRealizationFixture(t)
+	owner, root := experimentRuntimeOwner(t, input)
+	var envelope binding.RealizationEnvelopeV1
+	if err := json.Unmarshal(input.RealizationEnvelope.JSON(), &envelope); err != nil {
+		t.Fatal(err)
+	}
+	provisioner, err := stub.NewProvisionerWithConfiguration(stub.Configuration{Envelope: &envelope})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.target.components.Provisioner = provisioner
+	service := &experimentAdmissionFixture{}
+	mounted := make(map[string]*trialStoreFixture)
+	request := ExperimentRequest{Inputs: input, Services: service, StoreFactory: func(_ context.Context, run string) (provider.AtomicStore, error) {
+		store := &trialStoreFixture{startupStore: pendingStore(t, stateRunning)}
+		clear(store.records)
+		store.target, store.run = root.target, "run:"+run
+		mounted[run] = store
+		return store, nil
+	}}
+	actor := experimentTestActor{startupIdentity("operator"), owner.targetRef()}
+	id, err := owner.AdmitExperiment(t.Context(), actor, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var firstAttempt string
+	for range 2 {
+		progress, err := owner.AdvanceExperiment(t.Context(), actor, id)
+		if err != nil || progress.ExperimentID != id || progress.State != stateIndeterminate ||
+			progress.ExecutionAttemptID == nil || len(mounted) != 1 {
+			t.Fatalf("unverified realization did not hold the admitted trial: %+v, %v", progress, err)
+		}
+		if firstAttempt != "" && firstAttempt != *progress.ExecutionAttemptID {
+			t.Fatal("retry replaced the unsettled trial attempt")
+		}
+		firstAttempt = *progress.ExecutionAttemptID
+	}
+	for _, store := range mounted {
+		checkUnverifiedTrialRun(t, store)
+	}
+	if len(root.records) != 0 {
+		t.Fatal("experiment provisioned resources in its parent ledger")
+	}
+}
+
+func checkUnverifiedTrialRun(t *testing.T, store *trialStoreFixture) {
+	t.Helper()
+	entries, _ := store.snapshot.Snapshot.Entries.Value()
+	if len(store.records) != 2 || store.leaseCalls != 1 || len(entries) != 0 || store.snapshot.Revision != 13 {
+		t.Fatal("unverified realization altered the committed trial state")
+	}
+	for _, record := range store.records {
+		if record.AdmissionContext().OperationKind != provisioningDomain {
+			continue
+		}
+		state, _ := record.Status().State.Value()
+		if state != stateIndeterminate {
+			t.Fatalf("unverified provisioning settled as %q", state)
+		}
+		diagnostics, _ := record.Status().Diagnostics.Value()
+		for _, item := range diagnostics {
+			if code, _ := item.Code.Value(); code == "runtime.control-plane.backend-realization-invalid" {
+				return
+			}
+		}
+	}
+	t.Fatal("trial did not retain the missing realization evidence diagnostic")
 }
 
 func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runtimeOwner, *startupStore) {

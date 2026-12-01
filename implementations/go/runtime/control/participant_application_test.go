@@ -212,3 +212,39 @@ func checkCompiledDeliveryAuthority(t *testing.T, owner *runtimeOwner, snapshot 
 		t.Fatal("delivery acted before the retained handoff")
 	}
 }
+
+func TestRuntimeControlScriptUsesTheNextStepAndIntersectionOfAuthorityWindows(t *testing.T) {
+	const transition = "control.handoff"
+	const step = "script.handoff"
+	policy := controlPolicy{Form: "finite-script", Steps: []controlScriptStep{
+		{Address: step, Transition: transition, Expected: new(int64(0)), From: new(int64(6)), Until: new(int64(13))},
+	}}
+	source := controllerState{From: 1, Until: 12}
+	target := controllerState{From: 5, Until: 16}
+	edge := controlTransition{Address: transition, From: 4, Until: 15}
+	for _, row := range []struct {
+		name        string
+		cursor      int
+		revision    int64
+		order       int64
+		step        string
+		from, until int64
+		refusal     string
+	}{
+		{"first admitted order", 0, 0, 6, step, 6, 12, ""},
+		{"last admitted order", 0, 0, 12, step, 6, 12, ""},
+		{"before script window", 0, 0, 5, step, 6, 12, "late-authority"},
+		{"after controller expiry", 0, 0, 13, step, 6, 12, "late-authority"},
+		{"wrong step", 0, 0, 10, "script.other", 5, 12, "script-step-mismatch"},
+		{"wrong revision", 0, 1, 10, step, 5, 12, "script-step-mismatch"},
+		{"exhausted script", 1, 1, 10, step, 5, 12, "script-exhausted"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			episode := controlEpisode{Cursor: row.cursor, Revision: row.revision}
+			begin, end, reason := applicationWindow(policy, episode, edge, source, target, controlApplication{Order: row.order, Step: row.step})
+			if reason != row.refusal || begin != row.from || end != row.until {
+				t.Fatalf("authority window [%d, %d] returned %q", begin, end, reason)
+			}
+		})
+	}
+}

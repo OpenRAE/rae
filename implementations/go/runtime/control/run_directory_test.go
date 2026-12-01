@@ -159,3 +159,42 @@ func TestRuntimeRunMountRecoversOnlyWithItsRetainedLedger(t *testing.T) {
 		t.Fatalf("ledger recovery created a different mount: %v", err)
 	}
 }
+
+func TestRuntimeRunRetirementRequiresResolutionOfUncertainEffects(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:uncertain"
+	actor := startupIdentity("operator")
+	child, err := root.openScopedRun(t.Context(), actor, Options{RunScope: childStore.run, Store: childStore, Lease: &ownerLease{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	effect := effectRequest{kind: provisioningDomain, key: "uncertain-effect",
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("fixture effect"))},
+		apply: func(context.Context, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+			return runtimecontract.ApplyResult{}, errors.New("fixture response was lost")
+		}}
+	receipt, _, err := child.submitEffect(t.Context(), actor, effect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	state, _ := childStore.records[id].Status().State.Value()
+	if state != stateIndeterminate {
+		t.Fatalf("the lost response settled as %q", state)
+	}
+	if err := root.RetireRun(t.Context(), actor, childStore.run); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("retirement accepted a run with an unresolved effect: %v", err)
+	}
+	if _, _, err := root.submitEffect(t.Context(), actor, effect); !errors.Is(err, provider.ErrAdmissionStopped) || len(rootStore.records) != 0 {
+		t.Fatalf("parent reserved the target before the child resolved its effect: %v", err)
+	}
+	if _, err := child.ResolveIndeterminateOperation(t.Context(), actor, ResolutionRequest{OperationID: id,
+		IdempotencyKey: "resolve-uncertain-effect", Disposition: AcceptCurrentSnapshot}); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.RetireRun(t.Context(), actor, childStore.run); err != nil || !root.directory.permits(root) {
+		t.Fatalf("retirement did not release a resolved run: %v", err)
+	}
+}

@@ -1267,6 +1267,22 @@ func TestRuntimeWorkflowCancellationStopsBeforeNextStep(t *testing.T) {
 	if err != nil || !sameCarrier(replay, receipt) || !sameWire(store.snapshot, stored) {
 		t.Fatalf("cancellation retry changed the committed result: %v", err)
 	}
+	checkWorkflowCancellationAfterTerminal(t, owner, store, identity, request, stored)
+}
+
+func checkWorkflowCancellationAfterTerminal(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,
+	request Request, terminal provider.SnapshotState) {
+	t.Helper()
+	request.IdempotencyKey = "cancel-already-terminal"
+	receipt, err := owner.Submit(t.Context(), actor, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[id].Status().State.Value()
+	if state != stateSucceeded || !sameWire(store.snapshot, terminal) {
+		t.Fatalf("cancelling an already terminal workflow changed its result: %q", state)
+	}
 }
 
 func installRunningTestWorkflow(t *testing.T, owner *runtimeOwner, store *startupStore, plan planning.ExecutionPlan, invocationID string) (workflowEntry, workflowInvocation) {
