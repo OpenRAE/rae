@@ -15398,6 +15398,9 @@
         "layer": "runtime",
         "symbols": [
           "New",
+          "Health",
+          "Liveness",
+          "Readiness",
           "ControlPlane",
           "ControlPlane.Submit",
           "ControlPlane.Operation",
@@ -15523,7 +15526,7 @@
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/control.go.txt",
-        "declarations_sha256": "4984a2db5c9bd6e893bd406eac16de3e8ea047d1064376095273e161cc8b3cbe"
+        "declarations_sha256": "e8148eebbb2c03338afd734cdb3c0ed05d5df88df6163eb48c68da987df316ce"
       },
       {
         "owner": "runtime",

@@ -100,7 +100,7 @@ func workflowObservation(snapshot binding.RuntimeSnapshotV1, address string) (bo
 	status, _ := row.Status.Value()
 	raw, _ := row.Passed.Value()
 	var passed *bool
-	if status != "ready" || json.Unmarshal(raw, &passed) != nil || passed == nil {
+	if status != stateReady || json.Unmarshal(raw, &passed) != nil || passed == nil {
 		return false, "", workflowUnavailable()
 	}
 	checksum, err := commitmentOf(row)

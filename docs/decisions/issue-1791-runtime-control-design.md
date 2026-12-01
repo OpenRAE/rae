@@ -131,6 +131,12 @@ If startup cannot verify a recovery commit, only the same run and ledger can reo
 If a commit might have failed, the runtime reads the record, revision, and audit from the store.
 If these records disagree, the runtime requires a restart before a new effect can run.
 
+`control.Readiness` reads lifecycle, lease, and recovery state from one owner cut.
+It reports only a status and a list of fixed reason codes.
+An indeterminate operation without a verified resolution prevents a ready result.
+An unreadable ledger also prevents a ready result.
+`control.Liveness` reports that the probe can respond.
+
 ## Invocation supervision
 
 An authorized operator can supervise operations in the same target and run.
@@ -430,4 +436,4 @@ These names replace the planned getter names before the Go API ships.
 
 <!-- go-api implementations/go/runtime/result 64e252a13d8954c0c87f826df409c106e8575c515bae6e1e9e5f5b47910ee8f8 -->
 
-<!-- go-api implementations/go/runtime/control fb16d9cf3bca9bcede7c7a0eb6478191997b55d85827877c358e3c08b756113f -->
+<!-- go-api implementations/go/runtime/control eff64df55eace5d204ed41ad965ff7eeb18c96072880770ab5c3a1cad1846222 -->

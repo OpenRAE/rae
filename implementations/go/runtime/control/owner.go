@@ -27,6 +27,7 @@ import (
 const (
 	defaultRunScope    = "run:default"
 	maxOperationScopes = 64
+	ownerLeaseLost     = "runtime-owner-lease-lost"
 )
 
 type runtimeOwner struct {
@@ -370,10 +371,10 @@ func (p *runtimeOwner) ready() error {
 		return fault.New(fault.Conflict, "runtime-target-owner-lost", nil)
 	}
 	if componentPresent(p.lease) && (p.lease.Closed() || p.lease.AssertOwner() != nil) {
-		return fault.New(fault.Conflict, "runtime-owner-lease-lost", nil)
+		return fault.New(fault.Conflict, ownerLeaseLost, nil)
 	}
 	if root != p && componentPresent(root.lease) && (root.lease.Closed() || root.lease.AssertOwner() != nil) {
-		return fault.New(fault.Conflict, "runtime-owner-lease-lost", nil)
+		return fault.New(fault.Conflict, ownerLeaseLost, nil)
 	}
 	return nil
 }

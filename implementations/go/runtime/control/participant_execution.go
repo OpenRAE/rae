@@ -156,7 +156,7 @@ func validateExecutionControlResult(ctx context.Context, component backend.Contr
 }
 
 func executionTransitionMatches(action string, before, next binding.ParticipantExecutionServiceStateV1) bool {
-	wantLifecycle, wantReadiness, wantAccept := stateRunning, "ready", true
+	wantLifecycle, wantReadiness, wantAccept := stateRunning, stateReady, true
 	switch action {
 	case "pause":
 		wantLifecycle, wantReadiness, wantAccept = statePaused, stateNotReady, false

@@ -33,6 +33,7 @@ const (
 	stateFailed                   = "failed"
 	stateIndeterminate            = "indeterminate"
 	statePaused                   = "paused"
+	stateReady                    = "ready"
 	statePending                  = "pending"
 	stateRunning                  = "running"
 	stateSucceeded                = "succeeded"
