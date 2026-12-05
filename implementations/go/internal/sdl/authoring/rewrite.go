@@ -457,11 +457,11 @@ func rewriteReferenceObject(value map[string]any, symbols importSymbols, domain 
 		kind := text(value[kindField])
 		target := ""
 		switch kind {
-		case "participant":
+		case participantField:
 			target = "=agents"
 		case termDeploymentTenant:
 			target = "=deployment_tenants"
-		case "shared_service":
+		case sharedServiceField:
 			target = "!node-service"
 		}
 		if target != "" {
@@ -598,7 +598,7 @@ func rewriteVariationMembers(point map[string]any, symbols importSymbols, target
 			for _, rule := range []struct {
 				path   []string
 				domain string
-			}{{[]string{termReference}, targetDomain}, {[]string{"references"}, termNamed}, {[]string{"inventory", "*"}, termNamed}, {[]string{termConsumers, "*", termNode}, "=nodes"}, {[]string{"requires", "*", "point"}, variationPointsField}, {[]string{"excludes", "*", "point"}, variationPointsField}} {
+			}{{[]string{termReference}, targetDomain}, {[]string{termReferences}, termNamed}, {[]string{"inventory", "*"}, termNamed}, {[]string{termConsumers, "*", termNode}, "=nodes"}, {[]string{"requires", "*", "point"}, variationPointsField}, {[]string{"excludes", "*", "point"}, variationPointsField}} {
 				if _, err := rewritePath(member, rule.path, symbols, rule.domain); err != nil {
 					return err
 				}

@@ -32,3 +32,8 @@ func (p *Parser) checkMaterializedFormat(document *Document) error {
 	}
 	return nil
 }
+
+// Materialized reports whether the document is a materialized scenario. The
+// reference checks materialized semantics even when a caller skips semantic
+// validation.
+func (d *Document) Materialized() bool { return d.contract == materializedContract }

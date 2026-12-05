@@ -113,7 +113,7 @@ func (a semanticAutonomousCheck) evaluation() {
 	switch a.policy.Authority.Mode {
 	case noneTerm:
 		a.nonEvaluated()
-	case "declared":
+	case termDeclared:
 		a.declaredAuthority()
 	}
 }

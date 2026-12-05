@@ -57,12 +57,12 @@ func processorPlanOptions(c Case, arguments []operationOption, defaultJSON []byt
 	hasFormat := false
 	for _, argument := range arguments {
 		switch argument.name {
-		case "--format":
+		case flagFormat:
 			if argument.value != termJSON {
 				return nil, false
 			}
 			hasFormat = true
-		case "--manifest":
+		case flagManifest:
 			var present bool
 			manifestJSON, present = c.Files[argument.value]
 			if !present {

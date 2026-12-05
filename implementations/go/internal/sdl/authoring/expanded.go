@@ -54,7 +54,7 @@ func (p *Parser) loadExpandedSchema(packaged fs.FS) error {
 	for _, name := range []string{importsField, termCapabilityConstraints, termParameterDerivations, termExplicitness, termRealizationDesignations, termRealizationConstraints} {
 		expansion[name] = phaseProperties[name]
 	}
-	definitions["ExpansionProvenance"] = map[string]any{"type": termObject, "properties": expansion, "additionalProperties": false}
+	definitions["ExpansionProvenance"] = map[string]any{termType: termObject, "properties": expansion, "additionalProperties": false}
 	root["$defs"] = definitions
 	properties := maps.Clone(object(root["properties"]))
 	for _, name := range []string{"module", importsField, "realization"} {

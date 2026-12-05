@@ -11,7 +11,8 @@ import (
 
 // TestCorpus checks each command that has a runner against the corpus. It
 // skips each command without a runner, so its output reports the commands
-// that the Go implementation does not cover yet.
+// that the Go implementation does not cover yet. Commands and cases are
+// independent, so they run in parallel.
 func TestCorpus(t *testing.T) {
 	cases, err := loadTestCases()
 	if err != nil {
@@ -43,6 +44,7 @@ func TestCorpus(t *testing.T) {
 	}
 	for _, key := range slices.Sorted(maps.Keys(byKey)) {
 		t.Run(key, func(t *testing.T) {
+			t.Parallel()
 			run, ok := registered[key]
 			if !ok {
 				t.Skipf("no Go runner covers %q (%d cases)", key, len(byKey[key]))
@@ -52,11 +54,13 @@ func TestCorpus(t *testing.T) {
 	}
 }
 
-// checkCases runs each case and compares its result with the recorded result.
+// checkCases runs each case in parallel and compares its result with the
+// recorded result. A runner must be safe for concurrent cases.
 func checkCases(t *testing.T, run Runner, cases []Case) {
 	t.Helper()
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
+			t.Parallel()
 			got, err := run(t.Context(), c)
 			if err != nil {
 				t.Fatalf("run(%s) error = %v", c.Name, err)
@@ -82,6 +86,10 @@ func expectedResult(t *testing.T, c Case) json.RawMessage {
 	case "shared carrier":
 		decision = "maintainer-1779-2026-10-31"
 	}
+	if c.Surface == "mcp" && governedProse(expected) {
+		// A reference prose refusal that parses as YAML is free text, not machine data.
+		decision = "maintainer-1786-2026-11-29"
+	}
 	if decision != "" {
 		var governed struct {
 			Decision  string          `json:"decision"`
@@ -97,4 +105,12 @@ func expectedResult(t *testing.T, c Case) json.RawMessage {
 		expected = governed.Go
 	}
 	return expected
+}
+
+// governedProse reports a recorded MCP prose refusal with a maintainer decision.
+func governedProse(result json.RawMessage) bool {
+	var governed struct {
+		Decision string `json:"decision"`
+	}
+	return json.Unmarshal(result, &governed) == nil && governed.Decision == "maintainer-1786-2026-11-29"
 }

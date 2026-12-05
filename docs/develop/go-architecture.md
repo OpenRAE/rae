@@ -229,11 +229,11 @@ Product CI decodes and scans this retained store before running its Go tests.
 | `processor` | implemented packages | sdl, contract, base |
 | `backend` | implemented packages | contract, base |
 | `runtime` | implemented packages | backend, processor, sdl, contract, base |
-| `conformance` | planned | runtime, backend, processor, sdl, contract, base |
-| `app` | planned | conformance, runtime, backend, processor, sdl, contract, base |
+| `conformance` | implemented packages | backend, processor, sdl, contract, base |
+| `app` | implemented packages | conformance, runtime, backend, processor, sdl, contract, base |
 | `adapter` | planned | app, runtime, contract, base |
 | `command` | planned | adapter, base |
-| `parity` | implemented packages | base, contract, sdl, processor |
+| `parity` | implemented packages | conformance, app, base, contract, sdl, processor |
 | `tooling` | implemented packages | base, contract |
 
 ```mermaid
@@ -258,7 +258,6 @@ flowchart BT
     L5 --> L1
     L5 --> L0
     L6["conformance"]
-    L6 --> L5
     L6 --> L4
     L6 --> L3
     L6 --> L2
@@ -281,6 +280,8 @@ flowchart BT
     L9 --> L8
     L9 --> L0
     L10["parity"]
+    L10 --> L6
+    L10 --> L7
     L10 --> L0
     L10 --> L1
     L10 --> L2
@@ -299,7 +300,7 @@ flowchart BT
 | `implementations/go/internal/base/jsonpointer` | base | true | false |  |
 | `implementations/go/internal/base/randstream` | base | true | false | implementations/go/base/fault |
 | `implementations/go/internal/base/urisafety` | base | true | false | implementations/go/base/fault |
-| `implementations/go/internal/parity` | parity | false | false | implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/diagnostic, implementations/go/contract/validation, implementations/go/internal/base/domain, implementations/go/internal/base/graph, implementations/go/internal/base/jsonpointer, implementations/go/internal/base/logrecord, implementations/go/internal/base/randstream, implementations/go/internal/base/secretref, implementations/go/internal/base/softwareversion, implementations/go/internal/base/timestamp, implementations/go/internal/base/urisafety, implementations/go/internal/base/value, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source, implementations/go/sdl/module, implementations/go/processor, implementations/go/processor/planning, implementations/go/sdl, implementations/go/contract/binding, implementations/go/processor/analysis |
+| `implementations/go/internal/parity` | parity | false | false | implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/validation, implementations/go/internal/app/authoring, implementations/go/internal/app/semantic, implementations/go/internal/base/domain, implementations/go/internal/base/graph, implementations/go/internal/base/jsonpointer, implementations/go/internal/base/logrecord, implementations/go/internal/base/randstream, implementations/go/internal/base/secretref, implementations/go/internal/base/softwareversion, implementations/go/internal/base/timestamp, implementations/go/internal/base/urisafety, implementations/go/internal/base/value, implementations/go/internal/conformance, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source, implementations/go/processor, implementations/go/processor/analysis, implementations/go/processor/planning, implementations/go/sdl, implementations/go/sdl/module |
 | `implementations/tooling/go/arch` | tooling | false | true |  |
 | `implementations/tooling/go/cmd/archcheck` | tooling | false | false | implementations/tooling/go/arch |
 | `implementations/tooling/go/cmd/raesvet` | tooling | false | false | implementations/tooling/go/lint/getprefix, implementations/tooling/go/lint/gotwant, implementations/tooling/go/lint/wrapverb |
@@ -345,6 +346,16 @@ flowchart BT
 | `implementations/go/backend/stub` | backend | true | true | implementations/go/backend, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/runtime, implementations/go/internal/base/pyrepr, implementations/go/internal/base/timestamp, implementations/go/internal/base/value, implementations/go/internal/contract/corpus |
 | `implementations/go/contract/runtime` | contract | true | true | implementations/go/base/address, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/internal/base/value |
 | `implementations/go/processor/analysis` | processor | true | true | implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/concept, implementations/go/contract/diagnostic, implementations/go/contract/profile, implementations/go/contract/validation, implementations/go/internal/base/jsonpointer, implementations/go/processor, implementations/go/processor/comparison, implementations/go/sdl |
+| `implementations/go/internal/app/resources` | app | true | false | implementations/go/internal/contract/corpus |
+| `implementations/go/internal/sdl/language` | sdl | true | false | implementations/go/base/fault, implementations/go/contract/diagnostic, implementations/go/internal/base/jsonpointer, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source |
+| `implementations/go/sdl/language` | sdl | true | true | implementations/go/contract/diagnostic, implementations/go/internal/sdl/language, implementations/go/sdl, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source |
+| `implementations/go/internal/app/pipeline` | app | true | false | implementations/go/base/fault, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/processor, implementations/go/processor/planning, implementations/go/sdl, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source |
+| `implementations/go/internal/app/semantic` | app | true | false | implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/internal/app/pipeline, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source, implementations/go/sdl, implementations/go/internal/base/logrecord |
+| `implementations/go/internal/app/authoring` | app | true | false | implementations/go/base/fault, implementations/go/backend/stub, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/profile, implementations/go/internal/app/pipeline, implementations/go/internal/app/resources, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/language, implementations/go/internal/sdl/source, implementations/go/processor, implementations/go/sdl, implementations/go/base/canonjson, implementations/go/base/ingress, implementations/go/contract/validation |
+| `implementations/go/internal/contract/runtimestate` | contract | true | false | implementations/go/base/address, implementations/go/contract/admission, implementations/go/contract/diagnostic, implementations/go/internal/base/pyrepr, implementations/go/internal/base/timestamp |
+| `implementations/go/internal/conformance` | conformance | true | false | implementations/go/backend/stub, implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/concept, implementations/go/contract/diagnostic, implementations/go/contract/profile, implementations/go/contract/validation, implementations/go/internal/contract/corpus, implementations/go/internal/contract/runtimestate, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source, implementations/go/processor, implementations/go/processor/planning, implementations/go/sdl |
+| `implementations/go/internal/conformance/evidence` | conformance | false | false | implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/contract/admission, implementations/go/contract/diagnostic, implementations/go/contract/validation, implementations/go/internal/conformance |
+| `implementations/go/internal/conformance/realization` | conformance | false | false | implementations/go/contract/binding, implementations/go/contract/diagnostic |
 | `implementations/go/runtime/profile` | runtime | true | true |  |
 | `implementations/go/runtime/execution` | runtime | true | true | implementations/go/base/fault, implementations/go/contract/binding |
 | `implementations/go/runtime/provider` | runtime | true | true | implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/runtime/profile |
@@ -397,7 +408,7 @@ flowchart BT
 | `raes` | runtime | `RUNTIME/cmd/raes` | rae:command/authoring, runtime:runtime/control |
 | `raes-mcp` | rae | `github.com/OpenRAE/rae/implementations/go/cmd/raes-mcp` | rae:sdl/language, rae:processor, rae:contract/admission |
 
-<!-- go-consumer 69dff5ec56845929cd68080a507b0cdfbf4006cd26e99785aef314ce336f36ef -->
+<!-- go-consumer 8120fc52df6d524f1bf6b79cbbbf47acf2c9f0f22682b8971bf8826cc2ef01e8 -->
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -416,17 +427,17 @@ flowchart BT
 | `docs/decisions/issue-1779-ingress-design.md` | `0dcde22676a7429a0c92d01ed2e8d0eaf15da84d5be800404e12c9414348bed1` |
 | `docs/decisions/issue-1779-random-streams-design.md` | `dae79083acb2909a63a43849e9aeb0ddf4594d3e7d54d118b2a1dd54f68cdb8b` |
 | `docs/decisions/issue-1779-shared-primitives-completion.md` | `3a1f75caee0cbdafd1810d93b8a3f31dcc800ebfde9152f5efb505e045a29335` |
-| `docs/decisions/issue-1780-contract-validation-design.md` | `0ad772c5ec10922efc55cbb556045500fe9db3cdf3ad1f53c7adcd702558f39c` |
-| `docs/decisions/issue-1781-concept-profile-design.md` | `61e6f9a4f00fb1d8835ad21963e92142d99b9f3bbefd2af5c4bfe76378ffa386` |
+| `docs/decisions/issue-1780-contract-validation-design.md` | `414f99e9f513db58c4f625bbeb9b30e9621e7815307f09dab3629854057a986c` |
+| `docs/decisions/issue-1781-concept-profile-design.md` | `b7913998e3ef92a4c18f8f6fd43acd808dd8853845353d172590ce79b8dfd068` |
 | `docs/decisions/issue-1783-sdl-semantics-design.md` | `1ff7e382c7099d8273b4b27fc2f8997a4a58d8f36909c63b7a34c313ba064be7` |
 | `docs/decisions/issue-1784-runtime-inventory-design.md` | `fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d` |
 | `docs/decisions/issue-1785-sdl-operations-design.md` | `c8c1de53beeafec5ed46e9f1c319d0ee23e5ffa9461dd857f58f90cf95499e48` |
-| `docs/decisions/issue-1787-processor-design.md` | `3bbde63fcdce81e81377acfac48c5c66df8fa3b8f6c99d483919fe691ee0772e` |
+| `docs/decisions/issue-1787-processor-design.md` | `bc0b7b7d1e8951fb93c2ced49b8ac581626889e302adc9795be48b70795be0c4` |
 | `docs/decisions/issue-1787-processor-semantics-preflight.md` | `0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c` |
-| `docs/decisions/issue-1788-experiments-design.md` | `de36ac515400c42f7d47b5985278d59852755f3c09b5556d1eeb415ca8e292dd` |
+| `docs/decisions/issue-1788-experiments-design.md` | `789e7738c2d0247affb4896f05139130db7eb0d336230b358576f0048244037e` |
 | `docs/decisions/issue-1788-experiments-trials-preflight.md` | `42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483` |
 | `docs/decisions/issue-1788-validator-key-decision.md` | `c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af` |
-| `docs/decisions/issue-1789-processor-analysis-design.md` | `3959e37e5575f630344d8381b4b4f0dbaff677eddd2441497c45b97a4eb65c6a` |
+| `docs/decisions/issue-1789-processor-analysis-design.md` | `eedf732e24c25da32bba5e7315f67db94c7ca5bad9723bc367760e7d44319fd4` |
 | `docs/decisions/issue-1790-backend-design.md` | `bb3e4697a3e1bd3fdc82b0adae6477e02c196b9fb65c801c44c81570816ff3c9` |
 | `docs/decisions/issue-1799-go-governance-design.md` | `dfc4b1584878d9471df90fb91df7ba065141ac4bbea80f9c2940dc85624055bf` |
 | `docs/decisions/issue-1825-public-go-api.md` | `4b9c41818ad1ea21a638a301cc96e61b1796ee46a71e248d3b6609ecde584f00` |
@@ -436,18 +447,18 @@ flowchart BT
 | `docs/decisions/issue-2008-sdl-semantic-fixtures-design.md` | `93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base 8d4b5468dc25a64acfb5ca21dcbb9bf6c810e29466fa057a83e0364efd3f4d32 -->
-<!-- go-component contract 52aa41619d6767cebc06413f7103ec422c1e4bff69b15f0e443ba27af00eaa5b -->
-<!-- go-component sdl c1bbd99a073bbf681488dd7d4e7892434763e39975c6c2b5751c7dd78b4918c0 -->
-<!-- go-component processor 6318cd7ac9a7179d977cb6f61ba0fa2979d2dc6e4de9a3067532b6c3f872f78a -->
-<!-- go-component backend 0368667a2ba5da6533de9e41be1594569fafd8a47ce6b81e46e0606b2ea55b19 -->
-<!-- go-component runtime d1155e91f8ff616f894d9048be73c7b85f925ad1281c3bd55344035b2b1870c0 -->
-<!-- go-component conformance b15d7a9f5aadc2a73d4848693332810fa7748f27cc58361865bf41d0cf61058b -->
-<!-- go-component app 1037db729f553a3e5c58a16344013d42f94ce3dcca20ee3f03491afc82531f64 -->
-<!-- go-component adapter 2ff3f44edfc4f095781b5f9f532a898cf9cfa8ea61e4b53f0f34d7772b2d8a3f -->
-<!-- go-component command 04b3ee889b52c48336a2e0a156219bfcd291f65b3f6c98bdbb43ecc2885eb335 -->
-<!-- go-component parity fe418734cbb36c5e3dac995f2ea1d6d465e3b4bb7179fea33299083aa9b56494 -->
-<!-- go-component tooling df204af3a61647f426c1d3b47d761a0bcc5fced82645bfa462505a91ac2dbac8 -->
+<!-- go-component base 3737b52d71ffa8bf4b1b25a011aee19a1aa2f17af8ab29c49bef855ee2f45aa8 -->
+<!-- go-component contract e5df66718bde266358faa52286968251272153fb8f8a9c1370540b81d24965c8 -->
+<!-- go-component sdl 63348182e1b82d6795a1ae86fae03f92f6a3d83a37de0ac58b78fbffc1e83d36 -->
+<!-- go-component processor 071dfccceafe08b07c510bf3023f9e5b7189f7172ebf916a3f3ca7780f2aa798 -->
+<!-- go-component backend 7c54a563fd83a1a85fe1c7d5eb36fc973d2f98da49042d9f316aa5a922eb7529 -->
+<!-- go-component runtime 55e3a5d3f25865d1d43a4281f33ffbbabe49964ec9ba19f04838c9d9a54892be -->
+<!-- go-component conformance 4f0961f657942479d985fb20d1f1056b386b6bdd19ba9bcac6a0f782ac003f20 -->
+<!-- go-component app 0089e9339bba7088292ce87fe2d83850158bd0f0ee01d0a4b55bb6b67e12f751 -->
+<!-- go-component adapter 084dfdb3c56936132f487e6b809ce5234adf3098f4f9e83afefbf41fff35e380 -->
+<!-- go-component command dde867d0de9f5c068c0f51695a68644867db3692226251084f5141a9ad177f91 -->
+<!-- go-component parity e22268b7cc17e676bb6d590fdab77fdb4365f19d7c34a2803861e1f90ee0bf8d -->
+<!-- go-component tooling 5618a5c8ffb60f9a644ac554eb96f582674bdf704d8bee6b22baeeb03e7d2e52 -->
 
 <!-- /go-view -->
 

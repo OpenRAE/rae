@@ -1,0 +1,692 @@
+accounts:
+  admin:
+    node: dc
+    username: Administrator
+  partner-admin:
+    node: partner-dc
+    username: Administrator
+action_contracts:
+  scan:
+    behavioral_granularity: atomic
+    effects:
+    - description: no environment effect
+      effect_class: no_effect
+      effect_id: no-effect
+    failure_classes:
+    - unknown
+    fidelity_claim: records intent
+    lifecycle_state: active
+    preconditions:
+    - description: authorized
+      precondition_class: authority
+      precondition_id: authority-in-scope
+    procedure_basis: service discovery
+    realization_profile: backend-declared
+    semantic_version: 1.0.0
+agents:
+  blue: {}
+  red-agent:
+    actions:
+    - scan
+    affiliations:
+    - red-team
+    observation_boundaries:
+    - red-view
+assertions:
+  done:
+    proposition: ready
+    role: postcondition
+behavior_specifications:
+  red-briefing:
+    action_contract_refs:
+    - scan
+    behavior_mode: policy-directed
+    lifecycle_state: active
+    observation_boundary_refs:
+    - red-view
+    outcome_interpretation_rule_refs:
+    - scan-outcome
+    participant_inject_deliveries:
+      briefing:
+        delivery_kind: disclosure
+        delivery_policy:
+          audience_scope_ref: audience.participant.red-agent
+          disclosure_basis_ref: disclosures.briefing.v1
+          exposure_policy_ref: exposure-policy.red.v1
+          policy_ref: projection-policy.red.v1
+          policy_revision: 1.0.0
+          visibility_basis_ref: visibility-bases.briefing.v1
+        evidence_requirement_refs:
+        - briefing-delivery-evidence
+        failure_disposition: reject-no-delivery
+        inject_ref: briefing-inject
+        observation_boundary_ref: red-view
+        occurrence:
+          event_ref: briefing-event
+          script_ref: briefing-script
+          story_ref: briefing-story
+        order_basis: orchestration-occurrence-and-shared-time
+        participant_ref: red-agent
+        result_item_ref: content.briefing
+        source_item_ref: content.briefing
+        temporal_constraint_refs:
+        - briefing-window
+    participant_refs:
+    - red-agent
+    semantic_version: 1.0.0
+    tool_affordances:
+      scanner:
+        action_contract_refs:
+        - scan
+        observation_boundary_refs:
+        - red-view
+        tool_ref: library
+clocks:
+  exercise-clock:
+    authority_kind: runtime
+    authority_ref: runtime.scheduler
+    description: exercise scheduler clock
+    monotonicity: non_decreasing
+    supports_reset: true
+    time_domain_ref: exercise-time
+conditions:
+  alive:
+    command: 'true'
+    interval: 5
+  workstation:
+    command: 'true'
+    interval: 5
+content:
+  briefing:
+    path: /opt/briefing.txt
+    target: app
+    text: briefing
+    type: file
+  library:
+    items:
+    - name: handbook
+    target: app
+    type: dataset
+control_context_assets:
+  instruction:
+    asset_id: privacy-instruction
+    asset_version: one
+    content:
+      artifact_id: instruction-one
+      checksum:
+        algorithm: sha256
+        value: 8b718e2a26e1f7a98dd6e00e2e70a2b63a18ac4a24e8c4bfc48dbfa88e9f15ce
+      created_at: '2026-10-26T00:00:00Z'
+      description: null
+      media_type: text/plain
+      role: documentation
+      satisfies_refs: []
+      sensitivity: restricted
+      size_bytes: 34
+      source: publisher-reference
+      uri: urn:sha256:8b718e2a26e1f7a98dd6e00e2e70a2b63a18ac4a24e8c4bfc48dbfa88e9f15ce
+    kind: instruction
+    participant_addresses: []
+    provenance_refs:
+    - provenance.authoring
+    publication_authority_ref: authorities.publisher
+    retention_policy_ref: retention.governed
+    role_refs:
+    - blue
+    schema_version: participant-control-context-asset/v1
+deployment_cells:
+  range-a-cell:
+    cross_tenant_isolation: default_deny
+    node_refs:
+    - dc
+    - partner-dc
+    - app
+    - carrier
+    - workstation
+    - services
+    - runtime
+    - partner-dc-2
+    tenant_ref: range-a
+deployment_tenants:
+  range-a: {}
+  shared-platform: {}
+entities:
+  blue:
+    role: blue
+  red-team:
+    entities:
+      recon:
+        role: red
+    role: red
+events:
+  briefing-event:
+    injects:
+    - briefing-inject
+evidence_requirements:
+  briefing-delivery-evidence:
+    artifact_role: delivery_evidence
+    channel: log
+    description: capture delivery evidence
+    integrity: checksum
+    loss_disclosure: required
+    redaction: none
+    retention: study_lifetime
+    scope_refs:
+    - app
+    sensitivity: plain
+    source_refs:
+    - behavior_specifications.red-briefing.participant_inject_deliveries.briefing
+    window: briefing delivery window
+features:
+  stack:
+    source:
+      name: stack-source
+      version: local
+    type: service
+generated_artifacts:
+  certs:
+    consumers:
+    - access_mode: read_only
+      mount_destination: /etc/certs
+      node: app
+    generator: certificate_bundle
+    lifecycle: reuse_valid
+    outputs:
+    - name: root-ca
+      path: root-ca.pem
+      sensitivity: public
+    provenance: config/certs.yml
+identity_domains:
+  corp:
+    authority_account_ref: admin
+    dns_name: corp.example
+    netbios_name: CORP
+    profile: active_directory
+  partner-corp:
+    authority_account_ref: partner-admin
+    dns_name: partner.example
+    netbios_name: PARTNER
+    profile: active_directory
+identity_facades:
+  workforce-oidc:
+    protocol: oidc
+    service_ref: nodes.app.services.http
+identity_forests:
+  enterprise:
+    domain_refs:
+    - corp
+    root_domain_ref: corp
+  partner:
+    domain_refs:
+    - partner-corp
+    root_domain_ref: partner-corp
+infrastructure:
+  lan:
+    acls:
+    - action: allow
+      direction: in
+      from_net: lan
+      name: allow-web
+      ports:
+      - 80
+      protocol: tcp
+    count: 1
+    properties:
+      cidr: 10.0.0.0/24
+      gateway: 10.0.0.1
+injects:
+  briefing-inject:
+    description: orchestration briefing
+    environment:
+    - set-exercise-banner
+name: declaration-kinds
+nodes:
+  app:
+    endpoint_persona: service
+    os: linux
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    runtime:
+      app_authorizations:
+      - app_authorization_id: app-authorizations
+        permission_grants:
+        - grant_id: permission-grants
+        principals:
+        - principal_id: principals
+        role_mappings:
+        - mapping_id: role-mappings
+        roles:
+        - role_id: roles
+        tenants:
+        - tenant_id: tenants
+      applications:
+      - application_id: web
+      database_services:
+      - database_service_id: db
+        databases:
+        - database_id: databases
+          name: databases
+      datastore_services:
+      - datastore_service_id: datastore-services
+        mappings:
+        - mapping_id: mappings
+        nodes:
+        - endpoints:
+          - endpoint_id: endpoints
+          node_id: nodes
+          plugins:
+          - plugin_id: plugins
+        partitions:
+        - partition_id: partitions
+        settings:
+        - setting_id: settings
+        templates:
+        - template_id: templates
+      dns_services:
+      - dns_service_id: dns-services
+        zones:
+        - name: corp.example
+          rrsets:
+          - owner: www
+            record_type: A
+            records:
+            - address: 192.0.2.10
+            rrset_id: rrsets
+          zone_id: zones
+      file_services:
+      - access_observations:
+        - observation_id: access-observations
+          resource_ref: shares
+          subject_ref: principals
+        access_rules:
+        - resource_ref: shares
+          rule_id: access-rules
+          subject_ref: principals
+        file_service_id: file-services
+        principals:
+        - name: principals
+          principal_id: principals
+        shares:
+        - name: shares
+          share_id: shares
+      identity_authorities:
+      - access_observations:
+        - action: read
+          observation_id: access-observations
+          outcome: unknown
+          principal_ref: nodes.app.runtime.identity_authorities.identity-authorities.subjects.subjects
+          resource_ref: nodes.app
+        identity_authority_id: identity-authorities
+        identity_uses:
+        - mode: attached
+          principal_ref: nodes.app.runtime.identity_authorities.identity-authorities.subjects.subjects
+          use_id: identity-uses
+          workload_ref: nodes.app
+        policies:
+        - policy_id: policies
+        relationships:
+        - external_target: external-target
+          relationship_id: relationships
+          source_ref: subjects
+        resource_scopes:
+        - audit_logs:
+          - audit_log_id: audit-logs
+            log_type: example-read
+            service: example-service
+          provider: example
+          scope_id: resource-scopes
+          scope_kind: project
+        services:
+        - service_id: services
+        subjects:
+        - name: subjects
+          subject_id: subjects
+      mail_services:
+      - aliases:
+        - alias_id: aliases
+        components:
+        - component_id: components
+          name: components
+        domains:
+        - domain_id: domains
+          name: domains
+        listeners:
+        - listener_id: listeners
+        mail_service_id: mail
+        mailbox_stores:
+        - store_id: mailbox-stores
+        mailboxes:
+        - address: user@corp.example
+          mailbox_id: mailboxes
+        queues:
+        - queue_id: queues
+        routing_rules:
+        - rule_id: routing-rules
+        settings:
+        - name: settings
+          setting_id: settings
+      network_detection_engines:
+      - control_channels:
+        - channel_id: control-channels
+        network_detection_engine_id: network-detection-engines
+        network_sets:
+        - set_id: network-sets
+        output_streams:
+        - stream_id: output-streams
+        rule_sources:
+        - source_id: rule-sources
+      network_sensors:
+      - network_sensor_id: network-sensors
+      orchestration_authorities:
+      - orchestration_authority_id: orchestration-authorities
+        realized_children:
+        - workload_id: realized-children
+        spawn_templates:
+        - template_id: spawn-templates
+      platform_applications:
+      - capabilities:
+        - capability_id: capabilities
+        cloud_limits:
+        - limit_id: cloud-limits
+          maximum: 0
+          name: service-limit
+          unit: requests
+        connectors:
+        - connector_id: connectors
+        content_objects:
+        - content_object_id: content-objects
+        markings:
+        - marking_id: markings
+        organizations:
+        - organization_id: organizations
+        platform_application_id: platform-applications
+        secrets:
+        - consumers:
+          - consumer_ref: nodes.app
+            selection_id: consumers
+            version_ref: nodes.app.runtime.platform_applications.platform-applications.secrets.secrets.versions.versions
+          secret_id: secrets
+          versions:
+          - version_id: versions
+        settings:
+        - setting_id: settings
+        tenants:
+        - tenant_id: tenants
+        upstream_bindings:
+        - binding_id: upstream-bindings
+      scheduled_jobs:
+      - scheduled_job_id: scheduled-jobs
+      security_monitoring_managers:
+      - agent_groups:
+        - group_id: agent-groups
+        agents:
+        - agent_id: agents
+          name: agents
+        components:
+        - component_id: components
+          name: components
+        content_sets:
+        - content_id: content-sets
+        detection_definitions:
+        - definition_id: detection-definitions
+        listeners:
+        - listener_id: listeners
+        security_monitoring_manager_id: siem
+        settings:
+        - name: settings
+          setting_id: settings
+      service_listeners:
+      - service_listener_id: service-listeners
+      ssh_servers:
+      - match_rules:
+        - criteria:
+          - kind: user
+            pattern: operator
+          match_id: match-rules
+        service: http
+        ssh_server_id: ssh-servers
+    services:
+    - name: http
+      port: 80
+    type: compute
+  carrier:
+    endpoint_persona: carrier
+    os: linux
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    type: compute
+  dc:
+    endpoint_persona: service
+    os: windows
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    roles:
+      ops:
+        username: operator
+    services:
+    - name: ldap
+      port: 389
+    type: compute
+  lan:
+    type: switch
+  partner-dc:
+    endpoint_persona: service
+    os: windows
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    type: compute
+  partner-dc-2:
+    endpoint_persona: service
+    os: windows
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    type: compute
+  runtime:
+    os: linux
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    runtime:
+      applications:
+      - application_id: resolver
+    services:
+    - name: dns
+      port: 53
+    type: compute
+  services:
+    os: linux
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    runtime:
+      applications:
+      - application_id: portal
+    services:
+    - name: smtp
+      port: 25
+    type: compute
+  workstation:
+    endpoint_persona: workforce
+    os: windows
+    resources:
+      cpu: 1
+      ram: 1 GiB
+    type: compute
+objectives:
+  goal:
+    owner: blue
+    success:
+      assertions:
+      - done
+    targets:
+    - nodes.app
+observation_boundaries:
+  red-view:
+    evidence_refs:
+    - evidence.scan-output
+    latency_profile: delivery-order bound
+    observable_refs:
+    - content.briefing
+    - behavior_specifications.red-briefing.tool_affordances.scanner
+    projection_basis: participant-local view
+    redaction_policy: hidden refs remain hidden
+    view_rules:
+    - boundary_class: observable_resource
+      disposition: observable
+      information_ref: behavior_specifications.red-briefing.tool_affordances.scanner
+      visibility_basis: declared participant tool
+    - boundary_class: instruction
+      disclosure_rule: disclosures.briefing.v1
+      disposition: disclosed
+      information_ref: content.briefing
+      visibility_basis: visibility-bases.briefing.v1
+outcome_interpretation_rules:
+  scan-outcome:
+    evidence_refs:
+    - evidence.scan-output
+    interpretation_basis: participant-local evidence only
+    limitations:
+    - not objective success
+    observation_point_basis: terminal participant observation event
+    participant_scope: participant_local
+    semantic_version: 1.0.0
+    source_bindings:
+    - evidence_refs:
+      - evidence.scan-output
+      interpretation_role: local action status input
+      ref: scan
+      source_id: local-action
+      source_layer: participant_action_outcome
+    target_bindings:
+    - evidence_refs:
+      - evidence.scan-output
+      ref: evidence.scan-output
+      relation: supports an evidence claim only
+      target_id: scan-evidence
+      target_layer: evidence_claim
+persistent_volumes:
+  range-state:
+    access_mode: read_write_once
+    consumers:
+    - access_mode: read_write
+      mount_destination: /var/lib/range
+      node: app
+    lifecycle: ephemeral
+propositions:
+  ready:
+    basis: declared_state
+    description: The app host is ready.
+    predicate:
+      expected: true
+      kind: boolean
+      operator: equals
+      property: ready
+      semantic_ref: urn:raes:declared-property:ready
+    subjects:
+    - nodes.app
+relationships:
+  dc-role:
+    domain_controller: {}
+    source: dc
+    target: corp
+    type: domain_controller_for
+  link:
+    source: nodes.workstation
+    target: nodes.app.services.http
+    type: connects_to
+  partner-dc-role:
+    domain_controller: {}
+    source: partner-dc
+    target: partner-corp
+    type: domain_controller_for
+  probe:
+    source: identity_forests.enterprise
+    target: identity_forests.partner
+    type: forest_trusts
+scripts:
+  briefing-script:
+    end_time: 10
+    events:
+      briefing-event: 5
+    speed: 1
+    start_time: 0
+stories:
+  briefing-story:
+    scripts:
+    - briefing-script
+temporal_constraints:
+  app-window:
+    clock_ref: exercise-clock
+    constraint_kind: window
+    description: app window
+    end:
+      tick: 2
+    start:
+      tick: 1
+    subject_refs:
+    - nodes.app
+  briefing-window:
+    clock_ref: exercise-clock
+    constraint_kind: window
+    description: delivery window
+    end:
+      tick: 6
+    start:
+      tick: 4
+    subject_refs:
+    - behavior_specifications.red-briefing.participant_inject_deliveries.briefing
+time_domain_mappings:
+  exercise-to-evidence:
+    description: anchor
+    mapping_kind: affine_rational
+    offset_ticks: 0
+    scale:
+      denominator: 1
+      numerator: 1000000000
+    source_domain_ref: exercise-time
+    target_domain_ref: evidence-time
+time_domains:
+  evidence-time:
+    description: evidence timestamps
+    epoch: unix
+    kind: wall_clock
+    tick_period_seconds:
+      denominator: 1000000000
+      numerator: 1
+    visibility: evidence_only
+  exercise-time:
+    description: exercise logical time
+    epoch: scenario_start
+    kind: logical
+    tick_period_seconds:
+      denominator: 1
+      numerator: 1
+    visibility: participant_visible
+time_progression_policies:
+  exercise-progression:
+    advancement_mode: stepped
+    clock_ref: exercise-clock
+    description: stepped progression
+    replay_behavior: restore_recorded_advances
+    reset_behavior: new_segment_zero
+    step_ticks: 1
+    synchronization_mode: barrier
+variables:
+  port:
+    default: 80
+    type: integer
+workflows:
+  response:
+    start: validate
+    steps:
+      finish:
+        type: end
+      validate:
+        objective: goal
+        on_success: finish
+        type: objective

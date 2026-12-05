@@ -11,14 +11,17 @@ func sdlIdentityDomain(v any) error {
 	dns := stringAt(v, "dns_name")
 	if dns != "" && !variableRef(dns) {
 		if len(dns) > 253 {
-			return invalid()
+			return memberInvalid("dns_name")
 		}
 		for label := range strings.SplitSeq(dns, ".") {
 			if !sdlDomainLabel.MatchString(label) {
-				return invalid()
+				return memberInvalid("dns_name")
 			}
 		}
 	}
 	netbios := stringAt(v, "netbios_name")
-	return require(netbios == "" || variableRef(netbios) || len(netbios) <= 15 && sdlDomainLabel.MatchString(netbios))
+	if netbios == "" || variableRef(netbios) || len(netbios) <= 15 && sdlDomainLabel.MatchString(netbios) {
+		return nil
+	}
+	return memberInvalid("netbios_name")
 }

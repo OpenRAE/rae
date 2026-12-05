@@ -1,0 +1,8 @@
+
+name: invalid-domain-name
+identity_domains:
+  corp:
+    profile: active_directory
+    dns_name: 'corp.example'
+    netbios_name: 'INVALID/NAME'
+    authority_account_ref: domain-admin

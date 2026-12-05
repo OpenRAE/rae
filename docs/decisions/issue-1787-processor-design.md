@@ -515,7 +515,11 @@ No dictionary-conformance claim follows from this review.
 
 <!-- go-api implementations/go/sdl d0f356c51c7d38ef5545e7109580d2b322db955f12f18a006dc957f2309a566e -->
 
-<!-- go-api implementations/go/processor e1e02c6c80b13256c283084b9f2181e75bfe980cc915e92ce5b3c5431134a875 -->
+Issue #2079 adds the behavior-history entry points that the conformance fixture suite uses.
+`ParticipantSnapshotHistoryViolations` reads action contracts and observation boundaries from snapshot entries.
+`ParticipantHistoryViolations` and `CheckParticipantHistoryEvent` check a history stream and one event.
+
+<!-- go-api implementations/go/processor 099c96193857385d4c8eb50f794e3eabce1f00fbe44f01c1ae6691c1fc958e6e -->
 
 <!-- go-api implementations/go/processor/realization 221eb6dcce12c91448327698c337c009d8da99af1ca923bae1e30024c0bfcd65 -->
 
@@ -611,7 +615,9 @@ It never grants identity or authority.
 Typed resource coordinates keep their complete independent identity.
 Tests cover quote choice, escapes, and characters added after Unicode 16.
 
-<!-- go-api implementations/go/internal/base/pyrepr 23d65359768393690fdaa21e17ce8c36ed2a4827853b1c02d0f8df2188d62acc -->
+Issue #2079 adds the reference text, representation, integer and truth-value conversions of free JSON values.
+
+<!-- go-api implementations/go/internal/base/pyrepr b214ed68b40bec2e04806e7a32b4890cc063ea5726fcf87bfa300f091f519345 -->
 
 `realization.ArtifactAvailability` owns explicit availability and verified evidence facts.
 The planning type is an alias of that record, preserving its existing fields.

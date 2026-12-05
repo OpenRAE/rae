@@ -21,10 +21,8 @@ type participantHistoryBoundary struct {
 
 func (analysis *participantHistoryAnalysis) boundaries() []participantHistoryBoundary {
 	result := []participantHistoryBoundary{}
-	for _, resource := range analysis.model.view.ParticipantResources {
-		if resource.Kind == termObservationBoundary {
-			result = append(result, participantHistoryBoundary{resource.Address, analysis.model.participants.boundaries[resource.Address]})
-		}
+	for _, address := range analysis.authority.boundaryOrder {
+		result = append(result, participantHistoryBoundary{address, analysis.authority.boundaries[address]})
 	}
 	return result
 }
@@ -102,9 +100,13 @@ func participantAnchorViolation(transition compiledViewTransition, address strin
 	return "visibility transition anchor does not resolve to " + article + " " + transition.eventType + " event"
 }
 func (analysis *participantHistoryAnalysis) effectiveRelation(boundary participantBoundary, address string, observationIndex int, anchors participantHistoryAnchors) (map[string]string, string) {
+	replay, ready := analysis.replay(boundary, address)
+	if !ready {
+		return nil, ""
+	}
 	relation := analysis.initialRelation(boundary)
 	effective := big.NewInt(-1)
-	for _, transition := range boundary.transitions {
+	for _, transition := range replay.transitions {
 		if !analysis.violations.work.spend(1) {
 			analysis.violations.err = participantContractInput()
 			return nil, ""
@@ -113,14 +115,98 @@ func (analysis *participantHistoryAnalysis) effectiveRelation(boundary participa
 		if !present || index > observationIndex || transition.informationRef != "" && transition.from != "" && relation[transition.informationRef] != transition.from {
 			continue
 		}
-		if transition.informationRef != "" && transition.to != "" {
-			relation[transition.informationRef] = transition.to
+		delta := transitionDelta(transition, replay.deltas)
+		if !analysis.violations.spend(len(delta)) {
+			return nil, ""
 		}
+		maps.Copy(relation, delta)
 		if transition.integerOrder.Cmp(effective) > 0 {
 			effective = transition.integerOrder
 		}
 	}
 	return relation, effective.String()
+}
+
+// boundaryReplay is the replay order of a boundary's view transitions and,
+// when a transition needs them, its timeline deltas.
+type boundaryReplay struct {
+	transitions []compiledViewTransition
+	deltas      map[string]map[string]string
+}
+
+// replay prepares the replay of one boundary once per analysis. It charges
+// the sort and, only when a transition falls back to the timeline, the scan
+// of every timeline entry.
+func (analysis *participantHistoryAnalysis) replay(boundary participantBoundary, address string) (boundaryReplay, bool) {
+	if cached, present := analysis.replays[address]; present {
+		return cached, true
+	}
+	if !analysis.violations.spend(len(boundary.transitions)) {
+		return boundaryReplay{}, false
+	}
+	result := boundaryReplay{transitions: orderedTransitions(boundary.transitions)}
+	fallback := slices.ContainsFunc(result.transitions, func(transition compiledViewTransition) bool {
+		return transition.informationRef == "" || transition.to == ""
+	})
+	if fallback {
+		work := len(boundary.ViewRelationTimeline)
+		for _, snapshot := range boundary.ViewRelationTimeline {
+			work += len(snapshot.ViewRelation)
+		}
+		if !analysis.violations.spend(work) {
+			return boundaryReplay{}, false
+		}
+		result.deltas = timelineDeltas(boundary)
+	}
+	analysis.replays[address] = result
+	return result, true
+}
+
+// transitionDelta returns the relation change of a transition: its own
+// reference and target disposition, or else the timeline change at its order.
+func transitionDelta(transition compiledViewTransition, deltas map[string]map[string]string) map[string]string {
+	if transition.informationRef != "" && transition.to != "" {
+		return map[string]string{transition.informationRef: transition.to}
+	}
+	return deltas[transition.integerOrder.String()]
+}
+
+// timelineDeltas returns, for each timeline order after the first, the
+// references whose disposition changed from the previous snapshot.
+func timelineDeltas(boundary participantBoundary) map[string]map[string]string {
+	timeline := slices.Clone(boundary.ViewRelationTimeline)
+	slices.SortStableFunc(timeline, func(left, right viewSnapshot) int {
+		l, _ := new(big.Int).SetString(string(left.EffectiveOrder), 10)
+		r, _ := new(big.Int).SetString(string(right.EffectiveOrder), 10)
+		if l == nil || r == nil {
+			return 0
+		}
+		return l.Cmp(r)
+	})
+	deltas := map[string]map[string]string{}
+	for index := 1; index < len(timeline); index++ {
+		delta := map[string]string{}
+		for ref, disposition := range timeline[index].ViewRelation {
+			if previous, present := timeline[index-1].ViewRelation[ref]; !present || previous != disposition {
+				delta[ref] = disposition
+			}
+		}
+		deltas[string(timeline[index].EffectiveOrder)] = delta
+	}
+	return deltas
+}
+
+// orderedTransitions returns the transitions with an integer order, sorted
+// stably by that order. The reference skips a transition without one.
+func orderedTransitions(transitions []compiledViewTransition) []compiledViewTransition {
+	result := []compiledViewTransition{}
+	for _, transition := range transitions {
+		if transition.integerOrder != nil {
+			result = append(result, transition)
+		}
+	}
+	slices.SortStableFunc(result, func(left, right compiledViewTransition) int { return left.integerOrder.Cmp(right.integerOrder) })
+	return result
 }
 func (analysis *participantHistoryAnalysis) initialRelation(boundary participantBoundary) map[string]string {
 	relation := map[string]string{}
@@ -178,7 +264,7 @@ func (analysis *participantHistoryAnalysis) visibilityViolations() {
 		if event.Type != termObservationEmitted || event.Result == nil && len(event.Attributions)+len(event.Outcomes) == 0 {
 			continue
 		}
-		boundary, present := analysis.model.participants.boundaries[participantText(event.Boundary)]
+		boundary, present := analysis.authority.boundaries[participantText(event.Boundary)]
 		if !present {
 			continue
 		}
@@ -194,7 +280,7 @@ func (analysis *participantHistoryAnalysis) detailVisibilityViolations(anchors p
 		if event.Type != termObservationEmitted {
 			continue
 		}
-		boundary, present := analysis.model.participants.boundaries[participantText(event.Boundary)]
+		boundary, present := analysis.authority.boundaries[participantText(event.Boundary)]
 		if !present {
 			continue
 		}

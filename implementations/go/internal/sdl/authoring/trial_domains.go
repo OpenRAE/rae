@@ -120,7 +120,7 @@ func trialScalarKey(value any) (string, error) {
 			kind = numberType
 		}
 	}
-	raw, err := json.Marshal(map[string]any{"type": kind, valueField: value})
+	raw, err := json.Marshal(map[string]any{termType: kind, valueField: value})
 	if err != nil {
 		return "", err
 	}
