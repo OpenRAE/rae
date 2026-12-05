@@ -112,14 +112,17 @@ func installLegacyControlFixture(t *testing.T, owner *runtimeOwner) policyTestId
 
 func TestRuntimeParticipantControlCommitsIngressWithTheProposal(t *testing.T) {
 	t.Run("authorized proposal", func(t *testing.T) {
-		checkProposalIngress(t, false)
+		checkProposalIngress(t, policyPermit, false, "")
+	})
+	t.Run("denied proposal", func(t *testing.T) {
+		checkProposalIngress(t, policyDeny, false, "crossing-refused")
 	})
 	t.Run("unavailable final sink", func(t *testing.T) {
-		checkProposalIngress(t, true)
+		checkProposalIngress(t, policyPermit, true, "flow-sink-refused")
 	})
 }
 
-func checkProposalIngress(t *testing.T, requireFlow bool) {
+func checkProposalIngress(t *testing.T, gate string, requireFlow bool, wantReason string) {
 	t.Helper()
 	owner, store := emptyOwner(t)
 	actor := installLegacyControlFixture(t, owner)
@@ -132,7 +135,7 @@ func checkProposalIngress(t *testing.T, requireFlow bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resolver := &governedTestPolicy{policy: policy}
+	resolver := &governedTestPolicy{policy: policy, actionGate: gate}
 	owner.crossing, owner.requireFlow = resolver, requireFlow
 	proposal := legacyControlIntentFixture(t, owner, proposalKind)
 	if _, refuseErr := owner.RecordParticipantControl(t.Context(), actor, actor.participant, proposal, nil, "propose"); !errors.Is(refuseErr, provider.ErrConflict) {
@@ -150,9 +153,9 @@ func checkProposalIngress(t *testing.T, requireFlow bool) {
 	control, _ := store.snapshot.Snapshot.ParticipantControlHistory.Value()
 	id, _ := receipt.OperationId.Value()
 	state, _ := store.records[id].Status().State.Value()
-	wantControlEvents, wantState, wantReason := 1, stateSucceeded, ""
-	if requireFlow {
-		wantControlEvents, wantState, wantReason = 0, stateFailed, "flow-sink-refused"
+	wantControlEvents, wantState := 1, stateSucceeded
+	if wantReason != "" {
+		wantControlEvents, wantState = 0, stateFailed
 	}
 	if resolver.calls != 1 || len(crossing[actor.participant]) != 2 || len(control[actor.participant]) != wantControlEvents ||
 		string(state) != wantState || len(store.events) != 1 || store.events[0].Reason != wantReason || store.snapshot.Revision != 13 {
