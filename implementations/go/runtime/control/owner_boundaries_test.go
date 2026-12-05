@@ -11,6 +11,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -160,8 +161,23 @@ func TestRuntimeChecksAuthorityBeforeInspectingRestrictedRequests(t *testing.T) 
 			_, err := owner.AdmitExperiment(ctx, identity, ExperimentRequest{})
 			return err
 		}},
+		{"advance experiment", func(ctx context.Context) error {
+			_, err := owner.AdvanceExperiment(ctx, identity, "unknown-experiment")
+			return err
+		}},
+		{"experiment results", func(ctx context.Context) error {
+			_, err := owner.ExperimentResults(ctx, identity, "unknown-experiment")
+			return err
+		}},
+		{"cancel experiment", func(ctx context.Context) error {
+			return owner.CancelExperiment(ctx, identity, "unknown-experiment")
+		}},
 		{"bind sequence", func(ctx context.Context) error {
 			_, err := owner.BindSequence(ctx, identity, SequenceOptions{})
+			return err
+		}},
+		{"advance sequence", func(ctx context.Context) error {
+			_, err := owner.AdvanceSequence(ctx, identity, execution.RuntimeSequenceReference{})
 			return err
 		}},
 		{"submit inject", func(ctx context.Context) error {
@@ -176,8 +192,35 @@ func TestRuntimeChecksAuthorityBeforeInspectingRestrictedRequests(t *testing.T) 
 			_, err := owner.DeliverParticipantDirectedView(ctx, identity, "", binding.ParticipantStatusViewV1{}, nil, "")
 			return err
 		}},
+		{"record participant control", func(ctx context.Context) error {
+			_, err := owner.RecordParticipantControl(ctx, identity, "", nil, nil, "")
+			return err
+		}},
+		{"dispatch participant control effects", func(ctx context.Context) error {
+			_, err := owner.DispatchParticipantControlEffects(ctx, identity, "")
+			return err
+		}},
+		{"dispatch participant cancellation", func(ctx context.Context) error {
+			_, err := owner.DispatchParticipantCancellation(ctx, identity, "")
+			return err
+		}},
+		{"supervise operation", func(ctx context.Context) error {
+			_, err := owner.SuperviseOperation(ctx, identity, SupervisionRequest{OperationID: "operation-1", ControlID: "observe-1", Action: Observe})
+			return err
+		}},
+		{"resolve indeterminate operation", func(ctx context.Context) error {
+			_, err := owner.ResolveIndeterminateOperation(ctx, identity, ResolutionRequest{
+				OperationID: "operation-1", IdempotencyKey: "resolve-1", Disposition: AcceptCurrentSnapshot,
+			})
+			return err
+		}},
+		{"stop admission", func(ctx context.Context) error { return owner.StopAdmission(ctx, identity) }},
 		{"read time", func(ctx context.Context) error {
 			_, err := owner.ReadTime(ctx, identity)
+			return err
+		}},
+		{"apply time", func(ctx context.Context) error {
+			_, err := owner.ApplyTime(ctx, identity, TimeRequest{Action: PauseTime, Clock: "time.clock.logical"})
 			return err
 		}},
 		{"request worker authority", func(ctx context.Context) error {

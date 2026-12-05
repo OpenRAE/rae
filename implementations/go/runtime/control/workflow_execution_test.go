@@ -623,15 +623,24 @@ func TestRuntimeWorkflowRechecksDeadlineAfterGrantAcknowledgement(t *testing.T) 
 func TestRuntimeWorkflowObjectiveSuccessUsesAdmittedTruth(t *testing.T) {
 	source := strings.Replace(workflowTestSource, "type: objective, objective:", "type: objective, execution_mode: objective, objective:", 1)
 	for _, fixture := range []struct {
-		truth, outcome, state string
-		steps                 []string
+		name, truth, outcome, state string
+		success                     string
+		steps                       []string
 	}{
-		{"truth:health", "true", "succeeded", []string{"execute", "finish"}},
-		{"truth:foreign", "true", "indeterminate", []string{"execute"}},
-		{"truth:health", "false", "indeterminate", []string{"execute"}},
+		{"all assertions", "truth:health", "true", "succeeded", "", []string{"execute", "finish"}},
+		{"foreign result", "truth:foreign", "true", "indeterminate", "", []string{"execute"}},
+		{"false result", "truth:health", "false", "indeterminate", "", []string{"execute"}},
+		{"any assertion", "truth:health", "true", "succeeded", "mode: any_of", []string{"execute", "finish"}},
+		{"threshold met", "truth:health", "true", "succeeded", "mode: at_least, threshold: 1", []string{"execute", "finish"}},
+		{"threshold unmet", "truth:health", "true", "indeterminate", "mode: at_least, threshold: 2", []string{"execute"}},
 	} {
-		t.Run(fixture.truth+"/"+fixture.outcome, func(t *testing.T) {
-			owner, store, plan := plannerRuntimeConfigured(t, source, enableObjectiveWorkflowSteps(t))
+		t.Run(fixture.name, func(t *testing.T) {
+			workflow := source
+			if fixture.success != "" {
+				workflow = strings.Replace(workflow, "objectives:", "  secondary: {proposition: health, role: postcondition}\nobjectives:", 1)
+				workflow = strings.Replace(workflow, "assertions: [result]", "assertions: [result, secondary], "+fixture.success, 1)
+			}
+			owner, store, plan := plannerRuntimeConfigured(t, workflow, enableObjectiveWorkflowSteps(t))
 			seedWorkflowObjectiveTruth(t, owner, store, plan, fixture.outcome)
 			component := &workflowTestOrchestrator{Orchestrator: owner.target.components.Orchestrator, store: store,
 				objectiveTruth: fixture.truth}

@@ -35,6 +35,53 @@ func (store unavailableRuntimeStore) StopEffectAdmission(context.Context, provid
 	return store.err
 }
 
+type unavailableSnapshotStore struct {
+	provider.AtomicStore
+
+	err error
+}
+
+func (store unavailableSnapshotStore) LoadSnapshotState(context.Context) (provider.SnapshotState, error) {
+	return provider.SnapshotState{}, store.err
+}
+
+func TestRuntimeSupervisionRequiresSnapshotBeforePublishingAControl(t *testing.T) {
+	owner, store := emptyOwner(t)
+	bindTestInvocation(t, store)
+	original, baseline := store.records[interruptedID], store.snapshot
+	dispatched := 0
+	owner.target.components.Operations = supervisedBackend{cancel: func(binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error) {
+		dispatched++
+		return binding.BackendOperationResponseV1{}, errors.New("unexpected control delivery")
+	}}
+	unavailable := fault.New(fault.Operational, "fixture-snapshot-unavailable", nil)
+	owner.store = unavailableSnapshotStore{store, unavailable}
+	request := SupervisionRequest{OperationID: interruptedID, ControlID: "unavailable-snapshot", Action: Cancel}
+	control, err := owner.SuperviseOperation(t.Context(), startupIdentity("operator"), request)
+	if !errors.Is(err, unavailable) || control.ControlId.Present() || dispatched != 0 ||
+		!provider.RecordsEqual(original, store.records[interruptedID]) || !sameWire(store.snapshot, baseline) || len(store.events) != 0 {
+		t.Fatalf("snapshot outage published a control or changed the ledger: %v", err)
+	}
+}
+
+func TestRuntimeResolutionRequiresSnapshotBeforeClaimingChild(t *testing.T) {
+	owner, store := emptyOwner(t)
+	store.records[interruptedID] = pendingStore(t, stateRunning).records[interruptedID]
+	if err := owner.recoverLedger(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	parent := store.records[interruptedID]
+	events := len(store.events)
+	unavailable := fault.New(fault.Operational, "fixture-snapshot-unavailable", nil)
+	owner.store = unavailableSnapshotStore{store, unavailable}
+	request := ResolutionRequest{OperationID: interruptedID, IdempotencyKey: "unavailable-snapshot", Disposition: AcceptCurrentSnapshot}
+	receipt, err := owner.ResolveIndeterminateOperation(t.Context(), startupIdentity("operator"), request)
+	if !errors.Is(err, unavailable) || receipt.OperationId.Present() || len(store.records) != 1 ||
+		!provider.RecordsEqual(parent, store.records[interruptedID]) || len(store.events) != events {
+		t.Fatalf("snapshot outage published a resolution or changed the parent: %v", err)
+	}
+}
+
 func TestRuntimeStoreOutageStopsCommandsWithoutDispatch(t *testing.T) {
 	owner, store, plan := plannerRuntime(t)
 	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
