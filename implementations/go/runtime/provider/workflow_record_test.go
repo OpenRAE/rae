@@ -32,6 +32,20 @@ func TestWorkflowCheckpointRequiresExactPredecessorAndResponse(t *testing.T) {
 			data.Workflow.Kind = "root"
 			return nil
 		}},
+		{"unknown workflow record kind", func(data *provider.OperationRecordData) error {
+			data.Workflow.Kind = "unrecognized"
+			return nil
+		}},
+		{"response has no provider invocation", func(data *provider.OperationRecordData) error {
+			data.Workflow.Kind = "response"
+			data.Workflow.PredecessorRevision = nil
+			data.Workflow.DispatchStarted = nil
+			return nil
+		}},
+		{"negative checkpoint sequence", func(data *provider.OperationRecordData) error {
+			data.Workflow.Sequence = -1
+			return nil
+		}},
 		{"different program in dispatch", func(data *provider.OperationRecordData) error {
 			return setRecordFixtureField(&data.Workflow.Dispatch.ProgramDigest, commitment)
 		}},

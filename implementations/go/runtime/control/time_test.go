@@ -229,6 +229,26 @@ func checkTimeInitialization(t *testing.T, fixture *initializingTimeFixture, mod
 	if err != nil || !reused.Success || !sameWire(out.Snapshot, reused.Snapshot) || fixture.calls != 1 {
 		t.Fatalf("initialized time state was not reused: %v", err)
 	}
+	checkSharedTimeRejectsForeignDeclaration(t, owner, fixture, apply, out.Snapshot)
+}
+
+func checkSharedTimeRejectsForeignDeclaration(t *testing.T, owner *runtimeOwner, fixture *initializingTimeFixture,
+	apply applyEffect, snapshot binding.RuntimeSnapshotV1) {
+	t.Helper()
+	state, err := owner.timeState(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updateErr := setField(&state.DeclarationDigest, digest.SHA256([]byte("different declared clock"))); updateErr != nil {
+		t.Fatal(updateErr)
+	}
+	if updateErr := setField(&snapshot.TimeModelState, state); updateErr != nil {
+		t.Fatal(updateErr)
+	}
+	result, err := apply(t.Context(), snapshot)
+	if err == nil || result.Success || fixture.calls != 1 {
+		t.Fatalf("the runtime reused or reinitialized a foreign clock declaration: %v", err)
+	}
 }
 
 func TestRuntimeRunPublishesSharedTimeBeforeLaterPhases(t *testing.T) {
