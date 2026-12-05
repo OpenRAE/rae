@@ -381,7 +381,9 @@ Targeted tests cover changed declarations, path refusals and read budgets.
 
 <!-- go-api implementations/go/contract/binding 2d8a35b64dd1fc296047088b4347ee3ff22ef4368240766245e2aa3930a0875a -->
 
-<!-- go-api implementations/go/contract/validation a2417749b05f60969d3e1808e5bc6a32a41c1fa977164c59349ba91231ab055e -->
+`Validator.Schema` returns one published schema with HTML escaping off. Issue #2079 uses it for conformance contract digests.
+
+<!-- go-api implementations/go/contract/validation 1506e067f36f79a7948c9be170757d979950b2ee3cc19f9e008045ab4e8fc093 -->
 
 <!-- go-api implementations/tooling/go/contractgen a124096793b5528da05d79e58acc932f5205108421c08ce9e16e8e45c432f2d6 -->
 

@@ -1,0 +1,751 @@
+[
+ {
+  "json": "null",
+  "str": "None",
+  "repr": "None",
+  "truthy": false,
+  "int": null,
+  "items": null
+ },
+ {
+  "json": "true",
+  "str": "True",
+  "repr": "True",
+  "truthy": true,
+  "int": "1",
+  "items": null
+ },
+ {
+  "json": "false",
+  "str": "False",
+  "repr": "False",
+  "truthy": false,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "0",
+  "str": "0",
+  "repr": "0",
+  "truthy": false,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "-0",
+  "str": "0",
+  "repr": "0",
+  "truthy": false,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "1",
+  "str": "1",
+  "repr": "1",
+  "truthy": true,
+  "int": "1",
+  "items": null
+ },
+ {
+  "json": "-17",
+  "str": "-17",
+  "repr": "-17",
+  "truthy": true,
+  "int": "-17",
+  "items": null
+ },
+ {
+  "json": "123456789012345678901234567890",
+  "str": "123456789012345678901234567890",
+  "repr": "123456789012345678901234567890",
+  "truthy": true,
+  "int": "123456789012345678901234567890",
+  "items": null
+ },
+ {
+  "json": "-123456789012345678901234567890",
+  "str": "-123456789012345678901234567890",
+  "repr": "-123456789012345678901234567890",
+  "truthy": true,
+  "int": "-123456789012345678901234567890",
+  "items": null
+ },
+ {
+  "json": "0.0",
+  "str": "0.0",
+  "repr": "0.0",
+  "truthy": false,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "-0.0",
+  "str": "-0.0",
+  "repr": "-0.0",
+  "truthy": false,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "1.0",
+  "str": "1.0",
+  "repr": "1.0",
+  "truthy": true,
+  "int": "1",
+  "items": null
+ },
+ {
+  "json": "1.5",
+  "str": "1.5",
+  "repr": "1.5",
+  "truthy": true,
+  "int": "1",
+  "items": null
+ },
+ {
+  "json": "-2.5",
+  "str": "-2.5",
+  "repr": "-2.5",
+  "truthy": true,
+  "int": "-2",
+  "items": null
+ },
+ {
+  "json": "0.1",
+  "str": "0.1",
+  "repr": "0.1",
+  "truthy": true,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "1e2",
+  "str": "100.0",
+  "repr": "100.0",
+  "truthy": true,
+  "int": "100",
+  "items": null
+ },
+ {
+  "json": "1E2",
+  "str": "100.0",
+  "repr": "100.0",
+  "truthy": true,
+  "int": "100",
+  "items": null
+ },
+ {
+  "json": "1e-2",
+  "str": "0.01",
+  "repr": "0.01",
+  "truthy": true,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "1e-5",
+  "str": "1e-05",
+  "repr": "1e-05",
+  "truthy": true,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "0.0001",
+  "str": "0.0001",
+  "repr": "0.0001",
+  "truthy": true,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "0.00001",
+  "str": "1e-05",
+  "repr": "1e-05",
+  "truthy": true,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "123456789.125",
+  "str": "123456789.125",
+  "repr": "123456789.125",
+  "truthy": true,
+  "int": "123456789",
+  "items": null
+ },
+ {
+  "json": "1e15",
+  "str": "1000000000000000.0",
+  "repr": "1000000000000000.0",
+  "truthy": true,
+  "int": "1000000000000000",
+  "items": null
+ },
+ {
+  "json": "1e16",
+  "str": "1e+16",
+  "repr": "1e+16",
+  "truthy": true,
+  "int": "10000000000000000",
+  "items": null
+ },
+ {
+  "json": "1.5e16",
+  "str": "1.5e+16",
+  "repr": "1.5e+16",
+  "truthy": true,
+  "int": "15000000000000000",
+  "items": null
+ },
+ {
+  "json": "12345678901234567.0",
+  "str": "1.2345678901234568e+16",
+  "repr": "1.2345678901234568e+16",
+  "truthy": true,
+  "int": "12345678901234568",
+  "items": null
+ },
+ {
+  "json": "1e300",
+  "str": "1e+300",
+  "repr": "1e+300",
+  "truthy": true,
+  "int": "1000000000000000052504760255204420248704468581108159154915854115511802457988908195786371375080447864043704443832883878176942523235360430575644792184786706982848387200926575803737830233794788090059368953234970799945081119038967640880074652742780142494579258788820056842838115669472196386865459400540160",
+  "items": null
+ },
+ {
+  "json": "1e400",
+  "str": "inf",
+  "repr": "inf",
+  "truthy": true,
+  "int": null,
+  "items": null
+ },
+ {
+  "json": "-1e400",
+  "str": "-inf",
+  "repr": "-inf",
+  "truthy": true,
+  "int": null,
+  "items": null
+ },
+ {
+  "json": "2.5e-300",
+  "str": "2.5e-300",
+  "repr": "2.5e-300",
+  "truthy": true,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "5e-324",
+  "str": "5e-324",
+  "repr": "5e-324",
+  "truthy": true,
+  "int": "0",
+  "items": null
+ },
+ {
+  "json": "\"\"",
+  "str": "",
+  "repr": "''",
+  "truthy": false,
+  "int": null,
+  "items": []
+ },
+ {
+  "json": "\"a\"",
+  "str": "a",
+  "repr": "'a'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "a"
+  ]
+ },
+ {
+  "json": "\" 12 \"",
+  "str": " 12 ",
+  "repr": "' 12 '",
+  "truthy": true,
+  "int": "12",
+  "items": [
+   " ",
+   "1",
+   "2",
+   " "
+  ]
+ },
+ {
+  "json": "\"+12\"",
+  "str": "+12",
+  "repr": "'+12'",
+  "truthy": true,
+  "int": "12",
+  "items": [
+   "+",
+   "1",
+   "2"
+  ]
+ },
+ {
+  "json": "\"-12\"",
+  "str": "-12",
+  "repr": "'-12'",
+  "truthy": true,
+  "int": "-12",
+  "items": [
+   "-",
+   "1",
+   "2"
+  ]
+ },
+ {
+  "json": "\"1_000\"",
+  "str": "1_000",
+  "repr": "'1_000'",
+  "truthy": true,
+  "int": "1000",
+  "items": [
+   "1",
+   "_",
+   "0",
+   "0",
+   "0"
+  ]
+ },
+ {
+  "json": "\"_1\"",
+  "str": "_1",
+  "repr": "'_1'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "_",
+   "1"
+  ]
+ },
+ {
+  "json": "\"1_\"",
+  "str": "1_",
+  "repr": "'1_'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "1",
+   "_"
+  ]
+ },
+ {
+  "json": "\"1__0\"",
+  "str": "1__0",
+  "repr": "'1__0'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "1",
+   "_",
+   "_",
+   "0"
+  ]
+ },
+ {
+  "json": "\"+-1\"",
+  "str": "+-1",
+  "repr": "'+-1'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "+",
+   "-",
+   "1"
+  ]
+ },
+ {
+  "json": "\"-_1\"",
+  "str": "-_1",
+  "repr": "'-_1'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "-",
+   "_",
+   "1"
+  ]
+ },
+ {
+  "json": "\"0x10\"",
+  "str": "0x10",
+  "repr": "'0x10'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "0",
+   "x",
+   "1",
+   "0"
+  ]
+ },
+ {
+  "json": "\"1.5\"",
+  "str": "1.5",
+  "repr": "'1.5'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "1",
+   ".",
+   "5"
+  ]
+ },
+ {
+  "json": "\"abc\"",
+  "str": "abc",
+  "repr": "'abc'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "json": "\"\\u0661\\u0662\"",
+  "str": "١٢",
+  "repr": "'١٢'",
+  "truthy": true,
+  "int": "12",
+  "items": [
+   "١",
+   "٢"
+  ]
+ },
+ {
+  "json": "\"\\u00e9t\\u00e9\"",
+  "str": "été",
+  "repr": "'été'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "é",
+   "t",
+   "é"
+  ]
+ },
+ {
+  "json": "\"it's\"",
+  "str": "it's",
+  "repr": "\"it's\"",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "i",
+   "t",
+   "'",
+   "s"
+  ]
+ },
+ {
+  "json": "\"say \\\"hi\\\"\"",
+  "str": "say \"hi\"",
+  "repr": "'say \"hi\"'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "s",
+   "a",
+   "y",
+   " ",
+   "\"",
+   "h",
+   "i",
+   "\""
+  ]
+ },
+ {
+  "json": "\"tab\\tnew\\nline\"",
+  "str": "tab\tnew\nline",
+  "repr": "'tab\\tnew\\nline'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "t",
+   "a",
+   "b",
+   "\t",
+   "n",
+   "e",
+   "w",
+   "\n",
+   "l",
+   "i",
+   "n",
+   "e"
+  ]
+ },
+ {
+  "json": "\"\\u2028\"",
+  "str": " ",
+  "repr": "'\\u2028'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   " "
+  ]
+ },
+ {
+  "json": "\"\\u00a0 5 \"",
+  "str": "  5 ",
+  "repr": "'\\xa0 5 '",
+  "truthy": true,
+  "int": "5",
+  "items": [
+   " ",
+   " ",
+   "5",
+   " "
+  ]
+ },
+ {
+  "json": "\"\\u001c5\"",
+  "str": "\u001c5",
+  "repr": "'\\x1c5'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "\u001c",
+   "5"
+  ]
+ },
+ {
+  "json": "\"\\u00855\\u2003\"",
+  "str": "5 ",
+  "repr": "'\\x855\\u2003'",
+  "truthy": true,
+  "int": "5",
+  "items": [
+   "",
+   "5",
+   " "
+  ]
+ },
+ {
+  "json": "\"\\u000b7\\u000c\"",
+  "str": "\u000b7\f",
+  "repr": "'\\x0b7\\x0c'",
+  "truthy": true,
+  "int": "7",
+  "items": [
+   "\u000b",
+   "7",
+   "\f"
+  ]
+ },
+ {
+  "json": "\"\\u0663_\\u0664\"",
+  "str": "٣_٤",
+  "repr": "'٣_٤'",
+  "truthy": true,
+  "int": "34",
+  "items": [
+   "٣",
+   "_",
+   "٤"
+  ]
+ },
+ {
+  "json": "\"1 2\"",
+  "str": "1 2",
+  "repr": "'1 2'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "1",
+   " ",
+   "2"
+  ]
+ },
+ {
+  "json": "\"--1\"",
+  "str": "--1",
+  "repr": "'--1'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "-",
+   "-",
+   "1"
+  ]
+ },
+ {
+  "json": "\"+\"",
+  "str": "+",
+  "repr": "'+'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "+"
+  ]
+ },
+ {
+  "json": "\"-\"",
+  "str": "-",
+  "repr": "'-'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "-"
+  ]
+ },
+ {
+  "json": "\" \"",
+  "str": " ",
+  "repr": "' '",
+  "truthy": true,
+  "int": null,
+  "items": [
+   " "
+  ]
+ },
+ {
+  "json": "\"0_0\"",
+  "str": "0_0",
+  "repr": "'0_0'",
+  "truthy": true,
+  "int": "0",
+  "items": [
+   "0",
+   "_",
+   "0"
+  ]
+ },
+ {
+  "json": "\"007\"",
+  "str": "007",
+  "repr": "'007'",
+  "truthy": true,
+  "int": "7",
+  "items": [
+   "0",
+   "0",
+   "7"
+  ]
+ },
+ {
+  "json": "\"\\ud835\\udfd7\"",
+  "str": "𝟗",
+  "repr": "'𝟗'",
+  "truthy": true,
+  "int": "9",
+  "items": [
+   "𝟗"
+  ]
+ },
+ {
+  "json": "\"\\uff11\\uff12\"",
+  "str": "１２",
+  "repr": "'１２'",
+  "truthy": true,
+  "int": "12",
+  "items": [
+   "１",
+   "２"
+  ]
+ },
+ {
+  "json": "\"\\u00b2\"",
+  "str": "²",
+  "repr": "'²'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "²"
+  ]
+ },
+ {
+  "json": "\"\\u2167\"",
+  "str": "Ⅷ",
+  "repr": "'Ⅷ'",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "Ⅷ"
+  ]
+ },
+ {
+  "json": "[]",
+  "str": "[]",
+  "repr": "[]",
+  "truthy": false,
+  "int": null,
+  "items": []
+ },
+ {
+  "json": "[1, 2]",
+  "str": "[1, 2]",
+  "repr": "[1, 2]",
+  "truthy": true,
+  "int": null,
+  "items": [
+   1,
+   2
+  ]
+ },
+ {
+  "json": "[\"a\", null, true]",
+  "str": "['a', None, True]",
+  "repr": "['a', None, True]",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "a",
+   null,
+   true
+  ]
+ },
+ {
+  "json": "[[1], {}]",
+  "str": "[[1], {}]",
+  "repr": "[[1], {}]",
+  "truthy": true,
+  "int": null,
+  "items": [
+   [
+    1
+   ],
+   {}
+  ]
+ },
+ {
+  "json": "{}",
+  "str": "{}",
+  "repr": "{}",
+  "truthy": false,
+  "int": null,
+  "items": []
+ },
+ {
+  "json": "{\"a\": 1}",
+  "str": "{'a': 1}",
+  "repr": "{'a': 1}",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "a"
+  ]
+ },
+ {
+  "json": "{\"a\": [1, 2], \"b\": {\"c\": null}}",
+  "str": "{'a': [1, 2], 'b': {'c': None}}",
+  "repr": "{'a': [1, 2], 'b': {'c': None}}",
+  "truthy": true,
+  "int": null,
+  "items": [
+   "a",
+   "b"
+  ]
+ }
+]

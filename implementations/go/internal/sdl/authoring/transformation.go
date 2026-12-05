@@ -2,6 +2,7 @@ package authoring
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"maps"
 	"slices"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 )
 
@@ -38,6 +40,15 @@ type transformation struct {
 // Transform atomically applies an exact declaration request. The result bytes
 // contain its published report and transformed linked binding documents.
 func (p *Parser) Transform(document *Document, request []byte) (*Document, []byte, error) {
+	return p.TransformContext(context.Background(), document, request)
+}
+
+// TransformContext applies Transform using caller cancellation for the
+// transformed source admission.
+func (p *Parser) TransformContext(ctx context.Context, document *Document, request []byte) (*Document, []byte, error) {
+	if err := canceled(ctx); err != nil {
+		return nil, nil, err
+	}
 	if !document.Validated() || document.contract != authoringContract && document.contract != expandedContract {
 		return nil, nil, invalid()
 	}
@@ -49,9 +60,9 @@ func (p *Parser) Transform(document *Document, request []byte) (*Document, []byt
 		return operation.finish(nil, result, nil)
 	}
 	if operation.request.Operation == removeProfile {
-		return operation.remove()
+		return operation.remove(ctx)
 	}
-	return operation.rename()
+	return operation.rename(ctx)
 }
 func (p *Parser) newTransformation(document *Document, raw []byte) (*transformation, error) {
 	request, err := p.transformationRequest(raw)
@@ -173,8 +184,11 @@ func (t *transformation) selectTarget() map[string]any {
 	}
 	return nil
 }
-func (t *transformation) rename() (*Document, []byte, error) {
-	candidate, err := t.candidate(t.source, t.old, t.next, false)
+func (t *transformation) rename(ctx context.Context) (*Document, []byte, error) {
+	candidate, err := t.candidate(ctx, t.source, t.old, t.next, false)
+	if cancelErr := canceled(ctx); cancelErr != nil {
+		return nil, nil, cancelErr
+	}
 	if err != nil {
 		return t.finish(nil, t.refused(termTargetInvalid, "The complete transformed candidate failed structural or semantic admission.", []string{termSourceAdmitted, termTargetExact, termTargetInjective, termTargetSupported}, true, false), nil)
 	}
@@ -182,14 +196,18 @@ func (t *transformation) rename() (*Document, []byte, error) {
 	if err != nil {
 		return t.finish(nil, t.refused("linked-artifact-stale", "A supplied linked artifact does not resolve against the exact source and target identities.", []string{termSourceAdmitted, termTargetExact, termTargetInjective, termTargetSupported}, true, false), nil)
 	}
-	if !t.roundTrip(candidate) {
+	preserved, err := t.roundTrip(ctx, candidate)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !preserved {
 		return t.finish(nil, t.refused("preservation-failed", "The transformed candidate did not satisfy the identity-transport round-trip relation.", []string{termLinkedArtifactsCurrent, termSourceAdmitted, termTargetAdmitted, termTargetExact, termTargetInjective, termTargetSupported}, true, false), nil)
 	}
 	report := t.success(candidate, []string{termLinkedArtifactsCurrent, termSourceAdmitted, termTargetExact, termTargetInjective, termTargetSupported}, []string{"identity-map-bijective", "linked-artifacts-retargeted", "round-trip-canonical-identity", termTargetAdmitted})
 	report[termIdentityMap] = []any{map[string]any{"declaration_kind": t.declaration.collisionKind, "before": t.request.Request.Target, "after": t.after}}
 	return t.finish(candidate, report, bindings)
 }
-func (t *transformation) remove() (*Document, []byte, error) {
+func (t *transformation) remove(ctx context.Context) (*Document, []byte, error) {
 	passed := []string{termSourceAdmitted, termTargetExact}
 	if !slices.Contains(t.request.Policy.Losses, termDeclarationRemoved) {
 		return t.finish(nil, t.refused("loss-not-authorized", "Declaration removal requires explicit authorization of its exact loss kind.", passed, true, true), nil)
@@ -198,7 +216,10 @@ func (t *transformation) remove() (*Document, []byte, error) {
 	if len(t.request.Bindings) > 0 {
 		return t.finish(nil, t.refused("linked-artifact-unsupported", "Declaration removal cannot silently discard or retarget supplied concept bindings.", passed, true, true), nil)
 	}
-	candidate, err := t.candidate(t.source, t.old, "", true)
+	candidate, err := t.candidate(ctx, t.source, t.old, "", true)
+	if cancelErr := canceled(ctx); cancelErr != nil {
+		return nil, nil, cancelErr
+	}
 	if err != nil {
 		return t.finish(nil, t.refused(termTargetInvalid, "The complete transformed candidate failed structural or semantic admission.", passed, true, true), nil)
 	}
@@ -206,7 +227,10 @@ func (t *transformation) remove() (*Document, []byte, error) {
 	report[termLosses] = []any{t.loss("warning")}
 	return t.finish(candidate, report, nil)
 }
-func (t *transformation) candidate(source *Document, old, next string, remove bool) (*Document, error) {
+func (t *transformation) candidate(ctx context.Context, source *Document, old, next string, remove bool) (*Document, error) {
+	if err := canceled(ctx); err != nil {
+		return nil, err
+	}
 	decoded, err := ingress.Parse(source.JSON(), modelLimits(source.data), ingress.Object)
 	if err != nil {
 		return nil, err
@@ -233,7 +257,7 @@ func (t *transformation) candidate(source *Document, old, next string, remove bo
 	if err != nil {
 		return nil, invalid()
 	}
-	constructed, err := t.parser.Decode(Request{Source: raw, Name: source.sourceName})
+	constructed, err := t.parser.DecodeContext(ctx, Request{Source: raw, Name: source.sourceName})
 	if err != nil {
 		return nil, err
 	}
@@ -303,24 +327,40 @@ func rewriteTransformationExports(payload map[string]any, section, old, next str
 		exports[section] = result
 	}
 }
-func (t *transformation) roundTrip(candidate *Document) bool {
+
+// roundTrip reports whether the reverse rename restores the source. A
+// canceled context is an error, not a failed relation.
+func (t *transformation) roundTrip(ctx context.Context, candidate *Document) (bool, error) {
 	if _, present := candidate.semantic.index.declarations[t.request.Request.Target]; present {
-		return false
+		return false, nil
 	}
 	ownerDeclaration, present := candidate.semantic.index.declarations[t.after]
 	if !present || ownerDeclaration.collisionKind != t.declaration.collisionKind || len(candidate.semantic.index.declarations) != len(t.source.semantic.index.declarations) {
-		return false
+		return false, nil
 	}
-	reversed, err := t.candidate(candidate, t.next, t.old, false)
-	if err != nil {
-		return false
+	reversed, err := t.candidate(ctx, candidate, t.next, t.old, false)
+	if cancelErr := canceled(ctx); cancelErr != nil {
+		return false, cancelErr
 	}
+	return err == nil && t.restores(reversed), nil
+}
+
+// restores reports whether a document has the canonical bytes of the source.
+func (t *transformation) restores(reversed *Document) bool {
 	before, err := t.source.CanonicalBytes()
 	if err != nil {
 		return false
 	}
 	after, err := reversed.CanonicalBytes()
 	return err == nil && bytes.Equal(before, after)
+}
+
+// canceled returns the operational fault of a canceled or expired context.
+func canceled(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return fault.New(fault.Operational, "sdl-operation-canceled", err)
+	}
+	return nil
 }
 func (t *transformation) finish(output *Document, report map[string]any, bindings []any) (*Document, []byte, error) {
 	return t.parser.operationResult(output, report, bindings)

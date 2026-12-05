@@ -88,12 +88,12 @@ func processorReconcileOptions(c Case, defaultJSON []byte) ([]byte, bool) {
 			return nil, false
 		}
 		switch c.Args[index] {
-		case "--format":
+		case flagFormat:
 			if c.Args[index+1] != termJSON {
 				return nil, false
 			}
 			hasFormat = true
-		case "--manifest":
+		case flagManifest:
 			var present bool
 			targetJSON, present = c.Files[c.Args[index+1]]
 			if !present {

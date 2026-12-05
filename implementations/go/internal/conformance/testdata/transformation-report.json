@@ -1,0 +1,42 @@
+{
+ "profile": "artifact-transformations/v1",
+ "passed": true,
+ "cases": [
+  {
+   "case_id": "canonicalize-portable-contract",
+   "passed": true,
+   "status": "success",
+   "report_digest": "sha256:29b25eda6ba50b32cd4761103431d80c1a9c3fb064428e8bab1ea352d69aa431"
+  },
+  {
+   "case_id": "refuse-collision",
+   "passed": true,
+   "status": "refused",
+   "report_digest": "sha256:1a069d8c78e0f9a330bd04cd8000478452a2138a5ababde79d07410f04f988b8"
+  },
+  {
+   "case_id": "remove-with-explicit-loss",
+   "passed": true,
+   "status": "success",
+   "report_digest": "sha256:7256b1e6e3563b6873ce7f8b8c302c5a28dfdb35b2572c43168580845bdd03fc"
+  },
+  {
+   "case_id": "rename-composed-reference",
+   "passed": true,
+   "status": "success",
+   "report_digest": "sha256:4fcf4803fbf3fe9a065b4f8bfa3f3e712bb0845c504bc2b486722a639576ea7f"
+  },
+  {
+   "case_id": "rename-nested-references",
+   "passed": true,
+   "status": "success",
+   "report_digest": "sha256:dc1bc7c9228bd04ae62371f3bf3a69af5462a1f3fbfbc1074f707c06c757d362"
+  },
+  {
+   "case_id": "rename-references",
+   "passed": true,
+   "status": "success",
+   "report_digest": "sha256:bb95b2829295460573414e9335483ce6e9e98116ab59443c87381c527c6c66f3"
+  }
+ ]
+}

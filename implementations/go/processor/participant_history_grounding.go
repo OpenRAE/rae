@@ -48,6 +48,13 @@ func parseParticipantEpisodeHistories(input admission.Fragment) (participantEpis
 	if err != nil {
 		return result, err
 	}
+	return parseParticipantEpisodeRaw(raw)
+}
+
+// parseParticipantEpisodeRaw indexes the valid terminal events of a history
+// list or of a mapping of histories.
+func parseParticipantEpisodeRaw(raw []byte) (participantEpisodeHistories, error) {
+	result := participantEpisodeHistories{statuses: map[participantEpisodeKey]map[string]bool{}}
 	groups, isList := participantEpisodeGroups(raw)
 	result.list = isList
 	owner, err := processorAdmissionOwner()
@@ -210,7 +217,7 @@ func (analysis *participantHistoryAnalysis) temporalViolations() {
 			continue
 		}
 		pointer := participantEventLocator(index)
-		action, present := analysis.model.participants.actions[participantText(event.Action)]
+		action, present := analysis.authority.actions[participantText(event.Action)]
 		if !present {
 			analysis.add(pointer, "temporal context cannot resolve action contract "+pyrepr.Quote(participantText(event.Action)))
 			continue

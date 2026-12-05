@@ -55,7 +55,7 @@ func semanticArguments(args []string) (semanticCommand, bool) {
 	}
 	bound.operation = args[1]
 	switch bound.operation {
-	case "parse", "validate", "normalize", "resolve", "compile", "transform", "inspect", "conformance":
+	case "parse", "validate", "normalize", "resolve", "compile", "transform", "inspect", commandConformance:
 	default:
 		return bound, false
 	}
