@@ -3,7 +3,9 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -17,11 +19,19 @@ type executionServiceFixture struct {
 
 	before, after                binding.ParticipantExecutionServiceStateV1
 	foreign, badReadback, refuse bool
+	controlErr                   error
+	remaining                    time.Duration
 	calls                        int
 }
 
-func (runtime *executionServiceFixture) ControlExecution(_ context.Context, _ binding.ParticipantExecutionControlV1, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+func (runtime *executionServiceFixture) ControlExecution(ctx context.Context, _ binding.ParticipantExecutionControlV1, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 	runtime.calls++
+	if deadline, ok := ctx.Deadline(); ok {
+		runtime.remaining = time.Until(deadline)
+	}
+	if runtime.controlErr != nil {
+		return runtimecontract.ApplyResult{}, runtime.controlErr
+	}
 	if runtime.refuse && !runtime.foreign {
 		return runtimecontract.ApplyResult{Snapshot: snapshot}, nil
 	}
@@ -64,6 +74,34 @@ func TestRuntimeParticipantExecutionDrainsOnlyTheAdmittedGeneration(t *testing.T
 		t.Run(test.name, func(t *testing.T) {
 			checkExecutionDrain(t, test)
 		})
+	}
+}
+
+func TestRuntimeParticipantExecutionBoundsBackendAndRetainsUncertainOutcome(t *testing.T) {
+	owner, store := emptyOwner(t)
+	component, control := installExecutionServiceFixture(t, owner, &store.snapshot.Snapshot)
+	owner.supervision.Execution = time.Minute
+	component.controlErr = errors.New("backend lost the execution result")
+	if err := setField(&control.TimeoutSeconds, 2); err != nil {
+		t.Fatal(err)
+	}
+	command, err := ParticipantCommand(ParticipantCommandInput{ExecutionControl: &control})
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor := startupIdentity("operator")
+	request := Request{Command: command, IdempotencyKey: "bounded-drain"}
+	receipt, err := owner.Submit(t.Context(), actor, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkExecutionSettlement(t, store, component, receipt, stateIndeterminate, 1)
+	if component.remaining <= 0 || component.remaining > 2*time.Second {
+		t.Fatalf("backend received %v to perform a two-second operation", component.remaining)
+	}
+	replayed, err := owner.Submit(t.Context(), actor, request)
+	if err != nil || !sameWire(replayed, receipt) || component.calls != 1 {
+		t.Fatalf("retry dispatched an operation with uncertain outcome: %v", err)
 	}
 }
 

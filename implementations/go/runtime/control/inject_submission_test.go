@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
@@ -180,6 +181,75 @@ func TestRuntimeInjectKeepsReservationWhenEvidenceBelongsToAnotherScenario(t *te
 	correlation, err := owner.InjectCorrelation(t.Context(), actor, id)
 	if err != nil || correlation != nil {
 		t.Fatalf("foreign scenario evidence was exposed as a correlation: %v", err)
+	}
+}
+
+func TestRuntimeInjectRefusesMismatchedAdmissionWithoutDispatch(t *testing.T) {
+	owner, store, plan := plannerRuntimeSource(t, releaseFixtureSource)
+	fixture, request := prepareReleaseFixture(t, owner, plan)
+	installReleaseFixture(t, owner, store, fixture)
+	actor := startupIdentity("operator")
+	revision := store.snapshot.Revision
+	foreignTarget := request
+	if err := setField(&foreignTarget.TargetScope, "target:other"); err != nil {
+		t.Fatal(err)
+	}
+	foreignRun := request
+	if err := setField(&foreignRun.RunScope, "other-run"); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		name     string
+		identity Identity
+		request  binding.InjectTriggerRequestV1
+		want     fault.Category
+	}{
+		{"missing request", actor, binding.InjectTriggerRequestV1{}, fault.InvalidInput},
+		{"foreign target", actor, foreignTarget, fault.Conflict},
+		{"foreign run", actor, foreignRun, fault.Conflict},
+		{"reader", admissionBoundaryIdentity{startupIdentity: "reader", scopes: []string{"role:reader"}}, request, fault.Authorization},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			_, err := owner.SubmitInject(t.Context(), row.identity, row.request)
+			if category, _ := fault.CategoryOf(err); category != row.want {
+				t.Fatalf("inject request returned %v, want %s", err, row.want)
+			}
+		})
+	}
+	checkInjectUnavailableAuthority(t, owner, store, actor, request)
+	if fixture.admitted != 0 || store.snapshot.Revision != revision || len(store.records) != 0 || len(store.events) != 0 {
+		t.Fatal("a refused request changed the store or reached the admission resolver")
+	}
+}
+
+func checkInjectUnavailableAuthority(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity, request binding.InjectTriggerRequestV1) {
+	t.Helper()
+	component := owner.target.components.Operations
+	storeBefore := owner.store
+	plan, _ := request.Plan.Value()
+	pin, _ := plan.Digest.Value()
+	for _, row := range []struct {
+		name string
+		cut  func()
+	}{
+		{"provider absent", func() { owner.target.components.Operations = nil }},
+		{"store absent", func() {
+			owner.target.components.Operations = component
+			owner.store = unavailableRuntimeStore{store, errors.New("fixture snapshot unavailable")}
+		}},
+		{"registered plan absent", func() {
+			owner.store = storeBefore
+			owner.injectPlans.Delete(pin)
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			row.cut()
+			receipt, err := owner.SubmitInject(t.Context(), actor, request)
+			accepted, present := receipt.Accepted.Value()
+			if err != nil || !present || accepted {
+				t.Fatalf("missing admission prerequisite gave an accepted receipt: %+v, %v", receipt, err)
+			}
+		})
 	}
 }
 
