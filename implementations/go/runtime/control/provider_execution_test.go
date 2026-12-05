@@ -28,6 +28,7 @@ type providerExecutionTestBackend struct {
 	operationChecks          int
 	refuseStart              bool
 	refuseAdmission          bool
+	withdrawAdmission        bool
 	terminalAbsent           string
 	foreignArtifact          bool
 	progressFirst            bool
@@ -50,7 +51,7 @@ func (b *providerExecutionTestBackend) CheckOperation(_ context.Context, request
 	if err != nil {
 		return binding.BackendOperationResponseV1{}, err
 	}
-	if b.refuseAdmission {
+	if b.refuseAdmission || b.withdrawAdmission && b.operationChecks > 1 {
 		return makeProviderResponse(request, b.operationChecks, map[string]any{
 			"kind": "admission", "disposition": "refused", "capability_digest": capabilityDigest, "reason": "context-refused",
 		})
@@ -583,6 +584,36 @@ func TestRuntimeProviderRefusalAfterGrantKeepsReservation(t *testing.T) {
 	effect.key = "next"
 	if _, err := owner.submitProviderEffect(t.Context(), identity, effect); !errors.Is(err, provider.ErrIndeterminateBlocked) || component.starts != 1 {
 		t.Fatalf("new work escaped the reservation: %d total starts, error = %v", component.starts, err)
+	}
+}
+
+func TestRuntimeProviderWithdrawalSettlesBeforeDispatch(t *testing.T) {
+	owner, store := emptyOwner(t)
+	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	component := installProviderResultBackend(t, owner, store, true)
+	component.withdrawAdmission = true
+	actor := startupIdentity("operator")
+	effect := effectRequest{kind: provisioningDomain, key: "withdraw-before-dispatch",
+		commitment: requestCommitment{valueFree: digest.SHA256([]byte("provider withdrawal fixture"))},
+		plan:       map[string]any{"purpose": "execution", "operations": []any{}}}
+	baseline := store.snapshot
+	receipt, err := owner.submitProviderEffect(t.Context(), actor, effect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	record := store.records[id]
+	if record == nil {
+		t.Fatal("the provider withdrawal had no retained receipt")
+	}
+	state, _ := record.Status().State.Value()
+	invocation := provider.OperationData(record).Invocation
+	if component.checks != 2 || component.starts != 0 || component.observes != 0 || state != stateCancelled ||
+		invocation == nil || invocation.Consumed || invocation.Reserved || !sameWire(store.snapshot, baseline) {
+		t.Fatalf("provider withdrawal did not settle without dispatch: state %q, checks %d, starts %d", state, component.checks, component.starts)
+	}
+	if replay, err := owner.submitProviderEffect(t.Context(), actor, effect); err != nil || !sameWire(replay, receipt) || component.checks != 2 {
+		t.Fatalf("replay did not retain the cancelled attempt: %v", err)
 	}
 }
 

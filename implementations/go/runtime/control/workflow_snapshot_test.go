@@ -2,10 +2,12 @@ package control
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 func TestRuntimeWorkflowCancellationRequiresTheCompiledResultContract(t *testing.T) {
@@ -32,6 +34,35 @@ func TestRuntimeWorkflowCancellationRequiresTheCompiledResultContract(t *testing
 	if category, _ := fault.CategoryOf(err); category != fault.EvidenceIntegrity ||
 		len(store.records) != 0 || !sameWire(store.snapshot, before) {
 		t.Fatalf("cancellation accepted a workflow without its compiled result contract: %v", err)
+	}
+}
+
+func TestRuntimeWorkflowCancellationWaitsForAnUnrelatedEffect(t *testing.T) {
+	owner, store, plan := plannerRuntimeSource(t, workflowTestSource)
+	entry, _ := installRunningTestWorkflow(t, owner, store, plan, "workflow-test-invocation")
+	command, err := WorkflowCancellationCommand(entry.Address, binding.WorkflowCancellationRequestV1{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := Request{Command: command, IdempotencyKey: "cancel-while-effect-active"}
+	actor := startupIdentity("operator")
+	before := store.snapshot
+	owner.inFlight = true
+	if receipt, submitErr := owner.Submit(t.Context(), actor, request); !errors.Is(submitErr, provider.ErrAdmissionStopped) || receipt.OperationId.Present() {
+		t.Fatalf("cancellation while another effect was active yielded %v", submitErr)
+	}
+	if !sameWire(store.snapshot, before) || len(store.records) != 0 || len(store.events) != 0 {
+		t.Fatal("the blocked workflow cancellation changed the ledger")
+	}
+	owner.inFlight = false
+	receipt, err := owner.Submit(t.Context(), actor, request)
+	id, _ := receipt.OperationId.Value()
+	if err != nil || store.records[id] == nil || store.snapshot.Revision != before.Revision+1 {
+		t.Fatalf("cancellation did not settle once the other effect ended: %v", err)
+	}
+	results, _ := store.snapshot.Snapshot.OrchestrationResults.Value()
+	if status, _ := results[entry.Address].WorkflowStatus.Value(); status != stateCancelled {
+		t.Fatalf("workflow remained in state %q", status)
 	}
 }
 

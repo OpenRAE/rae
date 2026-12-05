@@ -242,6 +242,58 @@ func TestRuntimeRunMountRecoversOnlyWithItsRetainedLedger(t *testing.T) {
 	}
 }
 
+type unavailableMountJournal struct {
+	*startupStore
+
+	err error
+}
+
+func (store unavailableMountJournal) ClaimRuntimeDecision(ctx context.Context, decision provider.RuntimeDecision) (bool, error) {
+	if decision.SchemaVersion() == runMountVersion {
+		return false, store.err
+	}
+	return store.startupStore.ClaimRuntimeDecision(ctx, decision)
+}
+
+func TestRuntimeRunMountAndRetirementRequireDurableDecisions(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:mount-commit"
+	actor := startupIdentity("operator")
+	options := Options{RunScope: childStore.run, Store: childStore, Lease: &ownerLease{}}
+	unavailable := errors.New("fixture mount journal unavailable")
+	baseline := len(rootStore.decisions)
+	root.store = unavailableMountJournal{rootStore, unavailable}
+	if child, err := root.openScopedRun(t.Context(), actor, options); child != nil || !errors.Is(err, unavailable) {
+		t.Fatalf("mount without a durable decision yielded %v", err)
+	}
+	if childStore.admitCalls != 0 || len(rootStore.decisions) != baseline || len(root.directory.opened) != 0 || !root.directory.permits(root) {
+		t.Fatal("the failed mount accessed the child ledger or reserved the target")
+	}
+	root.store = rootStore
+	child, err := root.openScopedRun(t.Context(), actor, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root.store = unavailableMountJournal{rootStore, unavailable}
+	if err := root.RetireRun(t.Context(), actor, options.RunScope); !errors.Is(err, unavailable) {
+		t.Fatalf("retirement without a durable decision yielded %v", err)
+	}
+	if child.retired.Load() || len(root.directory.retired) != 0 || len(rootStore.decisions) != baseline+1 {
+		t.Fatal("the failed retirement changed the mounted run")
+	}
+	root.store = rootStore
+	for range 2 {
+		if err := root.RetireRun(t.Context(), actor, options.RunScope); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !child.retired.Load() || len(rootStore.decisions) != baseline+2 {
+		t.Fatal("retirement did not settle exactly once after the journal recovered")
+	}
+}
+
 func TestRuntimeRunRetirementRequiresResolutionOfUncertainEffects(t *testing.T) {
 	root, rootStore := emptyOwner(t)
 	childStore := pendingStore(t, stateRunning)

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 )
 
@@ -34,6 +36,31 @@ func TestRuntimePlanAuthorizationRequiresItsRegisteredOwner(t *testing.T) {
 	extension := context.WithValue(t.Context(), extensionContextKey{}, true)
 	if allowed, err := owner.IsPlannerAuthorized(extension, registered, Provisioning); err == nil || allowed {
 		t.Fatal("extension callback obtained planner authority through public readback")
+	}
+}
+
+func TestRuntimeRunRejectsPlansBoundToAnotherTargetOrRun(t *testing.T) {
+	const source = "name: example\nnodes:\n  server: {type: compute}\n"
+	for _, row := range []struct {
+		name  string
+		scope planning.Scope
+	}{
+		{"another target", planning.Scope{TargetName: new("other-target")}},
+		{"another run", planning.Scope{RunID: new("other-run")}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store, plan := plannerRuntimeConfigured(t, source, func(_ *binding.BackendManifestV2, _ *Components, options *planning.Options) {
+				options.Scope = &row.scope
+			})
+			baseline, decisions := store.snapshot, len(store.decisions)
+			_, err := owner.advancePlan(t.Context(), startupIdentity("operator"), plan, "foreign-plan")
+			if category, _ := fault.CategoryOf(err); category != fault.InvalidInput {
+				t.Fatalf("the runtime admitted a plan for %s: %v", row.name, err)
+			}
+			if !sameWire(store.snapshot, baseline) || len(store.records) != 0 || len(store.events) != 0 || len(store.decisions) != decisions {
+				t.Fatal("foreign run plan changed the ledger")
+			}
+		})
 	}
 }
 
