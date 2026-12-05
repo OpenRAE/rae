@@ -49,6 +49,33 @@ func TestWorkflowCancellationCannotBypassAnOrdinaryInvocationReservation(t *test
 	}
 }
 
+func TestNewClaimRefusesUnavailableOrInconsistentLedgerState(t *testing.T) {
+	active := makeRecord(t, recordInput(t))
+	terminal := recordAtLifecycle(t, "succeeded", "2026-01-01T00:00:00Z")
+	for _, row := range []struct {
+		name      string
+		candidate provider.OperationRecord
+		state     provider.ClaimState
+		block     provider.NewClaimBlock
+		want      error
+	}{
+		{"missing candidate", nil, provider.ClaimState{}, provider.ClaimAllowed, provider.ErrConflict},
+		{"negative revision", active, provider.ClaimState{Snapshot: provider.SnapshotState{Revision: -1}}, provider.ClaimAllowed, provider.ErrConflict},
+		{"terminal candidate", terminal, provider.ClaimState{}, provider.ClaimAllowed, provider.ErrConflict},
+		{"missing retained record", active, provider.ClaimState{Records: []provider.OperationRecord{nil}}, provider.ClaimAllowed, provider.ErrConflict},
+		{"stale snapshot", active, provider.ClaimState{}, provider.BlockStaleBaseSnapshot, provider.ErrStaleBaseSnapshot},
+		{"indeterminate state", active, provider.ClaimState{}, provider.BlockIndeterminate, provider.ErrIndeterminateBlocked},
+		{"explicit stop", active, provider.ClaimState{EffectAdmissionStopped: true}, provider.ClaimAllowed, provider.ErrAdmissionStopped},
+		{"unknown block", active, provider.ClaimState{}, "unknown", provider.ErrConflict},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			if err := provider.ValidateNewClaim(row.candidate, row.state, provider.ClaimOptions{NewClaimBlocked: row.block}); !errors.Is(err, row.want) {
+				t.Fatalf("admission returned %v, want %v", err, row.want)
+			}
+		})
+	}
+}
+
 //nolint:ireturn // The fixture uses the provider-owned sealed record.
 func resolutionClaimFixture(t *testing.T, parent string) provider.OperationRecord {
 	t.Helper()

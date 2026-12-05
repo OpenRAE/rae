@@ -78,6 +78,27 @@ func TestRecordIsSealedAndBound(t *testing.T) {
 	}
 }
 
+func TestOperationRecordRestoreRejectsAmbiguousOrInvalidLedgerRows(t *testing.T) {
+	record := makeRecord(t, recordInput(t))
+	wire := string(record.JSON())
+	for _, row := range []struct {
+		name string
+		wire string
+	}{
+		{"nonobject", "[]"},
+		{"trailing record", wire + wire},
+		{"duplicate claim key", `{"idempotency_key":"another-key",` + wire[1:]},
+		{"invalid fingerprint", strings.Replace(wire, `"request_fingerprint":"`+commitment+`"`, `"request_fingerprint":"invalid"`, 1)},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			restored, err := provider.DecodeOperationRecord([]byte(row.wire))
+			if err == nil || restored != nil {
+				t.Fatal("invalid ledger bytes restored a provider record")
+			}
+		})
+	}
+}
+
 func TestOperationRecordEnforcesClosedLifecycleTransitions(t *testing.T) {
 	states := []string{"accepted", "running", "succeeded", "failed", "cancelled", "indeterminate"}
 	allowed := map[[2]string]bool{
@@ -202,6 +223,27 @@ func TestRecordClaimReplayUsesOriginalAuthorityAndHeads(t *testing.T) {
 	for _, invalid := range []string{" ", "key\t", "α", strings.Repeat("x", 257)} {
 		if _, err := provider.IdempotencyClaimIdentity(stored.AdmissionContext(), invalid); err == nil {
 			t.Fatalf("invalid key %q accepted", invalid)
+		}
+	}
+}
+
+func TestLegacyRecordReplayRequiresItsArchivedFingerprint(t *testing.T) {
+	input := recordInput(t)
+	current := makeRecord(t, input)
+	oldFingerprint := digest.SHA256([]byte("original request before normalization"))
+	wire := bytes.Replace(current.JSON(), []byte(`"request_fingerprint":"`+commitment+`"`),
+		[]byte(`"request_fingerprint":"`+oldFingerprint+`"`), 1)
+	wire = bytes.Replace(wire, []byte(`"legacy_request_commitment":false`), []byte(`"legacy_request_commitment":true`), 1)
+	archived, err := provider.DecodeOperationRecord(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := provider.ValidateIdempotencyReplay(archived, current, oldFingerprint); err != nil {
+		t.Fatalf("the archived request could not replay: %v", err)
+	}
+	for _, changed := range []string{"", commitment} {
+		if err := provider.ValidateIdempotencyReplay(archived, current, changed); !errors.Is(err, provider.ErrIdempotencyConflict) {
+			t.Fatalf("replay admitted an unverified legacy fingerprint: %v", err)
 		}
 	}
 }

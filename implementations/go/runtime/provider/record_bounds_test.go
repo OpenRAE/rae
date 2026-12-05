@@ -88,3 +88,43 @@ func TestOperationRecordEnforcesTheDiagnosticLimit(t *testing.T) {
 		t.Fatal("record above the diagnostic limit was retained")
 	}
 }
+
+func TestOperationRecordRefusesInvalidAdmissionScope(t *testing.T) {
+	scopes := make([]string, 65)
+	for i := range scopes {
+		scopes[i] = "role:" + strings.Repeat("x", i+1)
+	}
+	for _, row := range []struct {
+		name   string
+		member string
+		value  any
+	}{
+		{"missing scope", "authorization_scope", []string{}},
+		{"duplicate scope", "authorization_scope", []string{"role:operator", "role:operator"}},
+		{"too many scopes", "authorization_scope", scopes},
+		{"unknown operation kind", "operation_kind", "unregistered"},
+		{"parent is not an identifier", "parent_operation_id", []string{"parent"}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			original := recordInput(t)
+			var declaration map[string]any
+			context, _ := original.Receipt.Context.Value()
+			raw, err := json.Marshal(context)
+			if err != nil {
+				t.Fatal(err)
+			}
+			decode(t, string(raw), &declaration)
+			declaration[row.member] = row.value
+			if receiptErr := setRecordFixtureField(&original.Receipt.Context, declaration); receiptErr != nil {
+				t.Fatal(receiptErr)
+			}
+			if statusErr := setRecordFixtureField(&original.Status.Context, declaration); statusErr != nil {
+				t.Fatal(statusErr)
+			}
+			record, err := provider.NewOperationRecord(original)
+			if err == nil || record != nil {
+				t.Fatal("invalid admission scope reached the retained ledger")
+			}
+		})
+	}
+}
