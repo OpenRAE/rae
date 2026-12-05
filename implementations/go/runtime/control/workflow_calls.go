@@ -235,6 +235,10 @@ func (driver *workflowDriver) adoptWorkflowStop(ctx context.Context, current pro
 	for _, stop := range stops {
 		stop.invocation.Status, stop.invocation.locations = stateCancelled, nil
 		stop.invocation.Updated, stop.invocation.Terminal = stop.stamp, &stop.reason
+		if stop.compensationPending {
+			stop.invocation.Compensation = statePending
+			stop.invocation.CompensationUpdated = new(stop.stamp)
+		}
 	}
 	var updates []workflowUpdate
 	for _, stop := range stops {
@@ -255,9 +259,10 @@ func (driver *workflowDriver) adoptWorkflowStop(ctx context.Context, current pro
 }
 
 type committedWorkflowStop struct {
-	invocation *workflowInvocation
-	reason     string
-	stamp      string
+	invocation          *workflowInvocation
+	reason              string
+	stamp               string
+	compensationPending bool
 }
 
 func (driver *workflowDriver) checkedWorkflowStops(current provider.SnapshotState, candidates map[string]*workflowInvocation) ([]committedWorkflowStop, error) {
@@ -275,6 +280,8 @@ func (driver *workflowDriver) checkedWorkflowStops(current provider.SnapshotStat
 		var stop committedWorkflowStop
 		stop.invocation = candidate
 		stop.stamp, _ = row.UpdatedAt.Value()
+		compensation, _ := row.CompensationStatus.Value()
+		stop.compensationPending = compensation == statePending
 		reason, _ := row.TerminalReason.Value()
 		if err := json.Unmarshal(reason, &stop.reason); err != nil {
 			return nil, provider.ErrStaleBaseSnapshot

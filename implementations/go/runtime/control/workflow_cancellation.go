@@ -2,7 +2,9 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/base/clock"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -171,8 +173,39 @@ func cancelledWorkflowSnapshot(snapshot binding.RuntimeSnapshotV1, address, invo
 		return binding.RuntimeSnapshotV1{}, err
 	}
 	state["workflow_status"], state["updated_at"], state["terminal_reason"] = stateCancelled, stamp, reason
-	state["compensation_status"] = "not_required"
+	state["compensation_status"] = workflowNoCompensation
+	if cancelledWorkflowNeedsCompensation(snapshot, address, state) {
+		state["compensation_status"], state["compensation_updated_at"] = statePending, stamp
+	}
 	event := map[string]any{keyEventType: "workflow_cancelled", "timestamp": stamp, "details": map[string]string{keyReason: reason},
 		keyInvocationID: invocation}
 	return renderWorkflow(snapshot, address, state, []any{event})
+}
+
+func cancelledWorkflowNeedsCompensation(snapshot binding.RuntimeSnapshotV1, address string, state map[string]any) bool {
+	var entry struct {
+		Payload struct {
+			Execution struct {
+				workflowCompensationPolicy
+
+				Targets map[string]string `json:"compensation_targets"`
+			} `json:"execution_contract"`
+		} `json:"payload"`
+	}
+	entries, _ := snapshot.Entries.Value()
+	if json.Unmarshal(entries[address], &entry) != nil {
+		return false
+	}
+	policy := entry.Payload.Execution
+	if policy.Mode != workflowAutomaticCompensation || !slices.Contains(policy.Triggers, stateCancelled) {
+		return false
+	}
+	steps, _ := state["steps"].(map[string]any)
+	for step, target := range policy.Targets {
+		completed, _ := steps[step].(map[string]any)
+		if target != "" && completed["lifecycle"] == workflowCompleted && completed["outcome"] == stateSucceeded {
+			return true
+		}
+	}
+	return false
 }

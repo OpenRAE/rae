@@ -415,16 +415,10 @@ func checkBranchObservation(t *testing.T, owner *runtimeOwner, store *startupSto
 	t.Helper()
 	want := map[string]string{}
 	if ready {
-		stamp := referenceTimestamp(testStartupClock())
-		row := map[string]any{"state_schema_version": "evaluation-result-state/v1", "resource_type": "objective",
-			"run_id": "evaluation-run", "status": "ready", "observed_at": stamp, "updated_at": stamp,
-			"passed": true, "score": nil, "max_score": nil, "detail": nil, "evidence_refs": []string{}}
-		if err := setField(&store.snapshot.Snapshot.EvaluationResults, map[string]any{objective: row}); err != nil {
-			t.Fatal(err)
-		}
-		checksum, err := commitmentOf(row)
-		if err != nil {
-			t.Fatal(err)
+		applyWorkflowFixturePhases(t, owner, store, plan)
+		passed, checksum, err := workflowObservation(store.snapshot.Snapshot, objective)
+		if err != nil || !passed {
+			t.Fatalf("the evaluation did not retain a passing objective: %v", err)
 		}
 		want[objective] = checksum
 	}
@@ -674,6 +668,20 @@ func enableObjectiveWorkflowSteps(t *testing.T) func(*binding.BackendManifestV2,
 
 func seedWorkflowObjectiveTruth(t *testing.T, owner *runtimeOwner, store *startupStore, plan planning.ExecutionPlan, outcome string) {
 	t.Helper()
+	applyWorkflowFixturePhases(t, owner, store, plan)
+	const assertion = "evaluation.assertion.result"
+	truth := runStartTruthFixture("evaluation.proposition.health", outcome, "declared_state")
+	truth["assertion_address"], truth["result_id"] = assertion, "truth:health"
+	truth["declared_artifact_digest"] = digest.SHA256([]byte("health fixture"))
+	truth["evidence_refs"] = []string{"evidence:health"}
+	if err := setField(&store.snapshot.Snapshot.PropositionTruthResults, map[string]any{assertion: truth}); err != nil {
+		t.Fatal(err)
+	}
+	store.snapshot.Revision++
+}
+
+func applyWorkflowFixturePhases(t *testing.T, owner *runtimeOwner, store *startupStore, plan planning.ExecutionPlan) {
+	t.Helper()
 	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
 	if err != nil {
 		t.Fatal(err)
@@ -692,15 +700,6 @@ func seedWorkflowObjectiveTruth(t *testing.T, owner *runtimeOwner, store *startu
 			t.Fatalf("%s ended in %q", phase, status)
 		}
 	}
-	const assertion = "evaluation.assertion.result"
-	truth := runStartTruthFixture("evaluation.proposition.health", outcome, "declared_state")
-	truth["assertion_address"], truth["result_id"] = assertion, "truth:health"
-	truth["declared_artifact_digest"] = digest.SHA256([]byte("health fixture"))
-	truth["evidence_refs"] = []string{"evidence:health"}
-	if err := setField(&store.snapshot.Snapshot.PropositionTruthResults, map[string]any{assertion: truth}); err != nil {
-		t.Fatal(err)
-	}
-	store.snapshot.Revision++
 }
 
 //nolint:ireturn // The fixture supplies the planner-owned sealed plan.
@@ -1113,6 +1112,8 @@ func TestRuntimeWorkflowRecordsCancellationBeforeNativeCallReturns(t *testing.T)
 	if !slices.Equal(component.steps, []string{"execute", "hold"}) {
 		t.Errorf("steps before cessation: %v", component.steps)
 	}
+	stopped, _ := store.snapshot.Snapshot.OrchestrationResults.Value()
+	pending, _ := stopped["orchestration.workflow.flow"].CompensationStatus.Value()
 	close(release)
 	runErr := <-done
 	accepted, _ := cancelReceipt.Accepted.Value()
@@ -1120,9 +1121,10 @@ func TestRuntimeWorkflowRecordsCancellationBeforeNativeCallReturns(t *testing.T)
 	state, _ := store.records[root].Status().State.Value()
 	results, _ := store.snapshot.Snapshot.OrchestrationResults.Value()
 	compensation, _ := results["orchestration.workflow.flow"].CompensationStatus.Value()
-	if cancelErr != nil || !accepted || runErr != nil || state != "cancelled" || compensation != "succeeded" ||
+	if cancelErr != nil || !accepted || runErr != nil || state != "cancelled" || pending != statePending || compensation != "succeeded" ||
 		!slices.Equal(component.steps, []string{"execute", "hold", "undo", "undone"}) {
-		t.Fatalf("cancellation %v, workflow error %v, state %q, compensation %q, steps %v", cancelErr, runErr, state, compensation, component.steps)
+		t.Fatalf("cancellation %v, workflow error %v, state %q, compensation %q then %q, steps %v",
+			cancelErr, runErr, state, pending, compensation, component.steps)
 	}
 }
 
