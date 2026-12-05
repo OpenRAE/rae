@@ -333,26 +333,32 @@ func (providerExecutionEvidence) ResolveResult(_ context.Context, _ binding.Back
 	return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, nil
 }
 
-type advisingProviderEvidence struct{ providerExecutionEvidence }
+type advisingProviderEvidence struct {
+	providerExecutionEvidence
 
-func (advisingProviderEvidence) ResolveResult(_ context.Context, _ binding.BackendOperationRequestV1, _ binding.BackendOperationResponseV1,
+	diagnosticDomain string
+}
+
+func (e advisingProviderEvidence) ResolveResult(_ context.Context, _ binding.BackendOperationRequestV1, _ binding.BackendOperationResponseV1,
 	snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 	return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot, Diagnostics: []diagnostic.Diagnostic{{
-		Code: "runtime.fixture-provider-advice", Domain: provisioningDomain, Address: "provider/fixture~location",
+		Code: "runtime.fixture-provider-advice", Domain: e.diagnosticDomain, Address: "provider/fixture~location",
 		Message: "Provisioning completed with a backend advisory.", Severity: "warning",
 	}}}, nil
 }
 
 func TestRuntimeProviderConsumptionAndResultCommitment(t *testing.T) {
 	for _, test := range []struct {
-		name, state string
-		revision    int64
+		name, state, diagnosticDomain string
+		revision                      int64
+		matchResult                   bool
 	}{
-		{"matching-result", "succeeded", 13},
-		{"foreign-result", "indeterminate", 12},
+		{"matching-result", "succeeded", provisioningDomain, 13, true},
+		{"foreign-result", "indeterminate", provisioningDomain, 12, false},
+		{"nonportable-diagnostic", "indeterminate", "invalid diagnostic domain", 12, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			checkProviderResultCommitment(t, test.name == "matching-result", test.state, test.revision)
+			checkProviderResultCommitment(t, test.matchResult, test.diagnosticDomain, test.state, test.revision)
 		})
 	}
 }
@@ -447,10 +453,10 @@ func providerResidualOutcome(t *testing.T, proposal runtimecontract.ApplyResult)
 	return fixture.Message
 }
 
-func checkProviderResultCommitment(t *testing.T, matching bool, wantState string, wantRevision int64) {
+func checkProviderResultCommitment(t *testing.T, matching bool, diagnosticDomain, wantState string, wantRevision int64) {
 	t.Helper()
 	owner, store := emptyOwner(t)
-	owner.evidence, owner.generation = advisingProviderEvidence{}, 1
+	owner.evidence, owner.generation = advisingProviderEvidence{diagnosticDomain: diagnosticDomain}, 1
 	backend := installProviderResultBackend(t, owner, store, matching)
 	effect := effectRequest{
 		kind: "provisioning", key: "provider-retry",
@@ -473,7 +479,7 @@ func checkProviderResultCommitment(t *testing.T, matching bool, wantState string
 	if string(state) != wantState || store.snapshot.Revision != wantRevision || invocation.Reserved == (state == "succeeded") {
 		t.Fatalf("terminal state %q, revision %d, reserved %v", state, store.snapshot.Revision, invocation.Reserved)
 	}
-	checkProviderFinding(t, record, matching)
+	checkProviderFinding(t, record, wantState == stateSucceeded)
 	replayed, err := owner.submitProviderEffect(t.Context(), identity, effect)
 	replayedID, _ := replayed.OperationId.Value()
 	if err != nil || replayedID != id || backend.checks != 2 || backend.starts != 1 || backend.observes != 1 {
