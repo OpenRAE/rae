@@ -1,0 +1,111 @@
+package provider_test
+
+import (
+	"encoding/json"
+	"os"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+)
+
+func TestWorkflowCheckpointRequiresExactPredecessorAndResponse(t *testing.T) {
+	record := makeRecord(t, workflowCheckpointFixture(t))
+	reopened, err := provider.DecodeOperationRecord(record.JSON())
+	if err != nil || !provider.RecordsEqual(record, reopened) {
+		t.Fatalf("verified checkpoint was lost on reopen: %v", err)
+	}
+	for _, row := range []struct {
+		name   string
+		change func(*provider.OperationRecordData) error
+	}{
+		{"missing predecessor revision", func(data *provider.OperationRecordData) error {
+			data.Workflow.PredecessorRevision = nil
+			return nil
+		}},
+		{"different predecessor revision", func(data *provider.OperationRecordData) error {
+			data.Workflow.PredecessorRevision = new(int64(2))
+			return nil
+		}},
+		{"checkpoint changed into root", func(data *provider.OperationRecordData) error {
+			data.Workflow.Kind = "root"
+			return nil
+		}},
+		{"different program in dispatch", func(data *provider.OperationRecordData) error {
+			return setRecordFixtureField(&data.Workflow.Dispatch.ProgramDigest, commitment)
+		}},
+		{"response before dispatch", func(data *provider.OperationRecordData) error {
+			data.Workflow.DispatchStarted = new(false)
+			return nil
+		}},
+		{"binding changed after dispatch", func(data *provider.OperationRecordData) error {
+			return setRecordFixtureField(&data.Workflow.Response.Observations, map[string]string{"foreign": commitment})
+		}},
+		{"continuation in an unfinished operation", func(data *provider.OperationRecordData) error {
+			return setRecordFixtureField(&data.Status.State, "running")
+		}},
+		{"continuation in a different format", func(data *provider.OperationRecordData) error {
+			data.Workflow.Continuation = json.RawMessage(`{"schema_version":"unrecognized"}`)
+			return nil
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			data := provider.OperationData(record)
+			if err := row.change(&data); err != nil {
+				t.Fatal(err)
+			}
+			if candidate, err := provider.NewOperationRecord(data); err == nil || candidate != nil {
+				t.Fatal("inconsistent workflow checkpoint was retained")
+			}
+		})
+	}
+}
+
+func workflowCheckpointFixture(t *testing.T) provider.OperationRecordData {
+	t.Helper()
+	const fixtures = "../../../../contracts/fixtures/control-plane/"
+	dispatchRaw, err := os.ReadFile(fixtures + "workflow-step-dispatch-v1/valid/objective.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	responseRaw, err := os.ReadFile(fixtures + "workflow-step-response-v1/valid/objective.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dispatch binding.WorkflowStepDispatchV1
+	var response binding.WorkflowStepResponseV1
+	decode(t, string(dispatchRaw), &dispatch)
+	decode(t, string(responseRaw), &response)
+	validator, err := admission.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, err := admission.WorkflowStepDispatchDigest(validator, dispatchRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fieldErr := setRecordFixtureField(&response.DispatchDigest, digest); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	root, _ := dispatch.RootOperationId.Value()
+	program, _ := dispatch.ProgramDigest.Value()
+	data := recordInput(t)
+	data.Workflow = &provider.WorkflowState{Kind: "checkpoint", RootOperationID: root, ProgramDigest: program,
+		Sequence: 1, PredecessorRevision: new(int64(1)), Dispatch: &dispatch, Response: &response, DispatchStarted: new(true),
+		Continuation: json.RawMessage(`{"schema_version":"runtime-workflow-continuation/v1"}`)}
+	scope, _ := data.Receipt.Context.Value()
+	if fieldErr := setRecordFixtureField(&scope.ParentOperationId, root); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	if fieldErr := setRecordFixtureField(&data.Receipt.Context, scope); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	if fieldErr := setRecordFixtureField(&data.Status.Context, scope); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	if fieldErr := setRecordFixtureField(&data.Status.State, "succeeded"); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	return data
+}

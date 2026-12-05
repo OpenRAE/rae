@@ -86,7 +86,39 @@ func TestMaterializationInventoryBindsLineageAndLifecycleToProtectedPredecessor(
 			if _, err = e.Validate("backend-runtime-descendants-v1", controlJSON(t, report), ingress.Limits{MaxBytes: 8 * 1048576, MaxDepth: 64}, c); err != nil {
 				t.Fatal(err)
 			}
+			checkAdmittedRuntimeDescendantInventory(t, e, c, report)
 		})
+	}
+}
+
+func checkAdmittedRuntimeDescendantInventory(t *testing.T, owner *Validator, context MaterializationInventoryContext, report any) {
+	t.Helper()
+	snapshot, actual, err := AdmitRuntimeDescendantInventory(owner, context)
+	if err != nil {
+		t.Fatal(err)
+	}
+	normalized, err := materializationJSON(controlJSON(t, actual))
+	if err != nil || !equal(normalized, report) {
+		t.Fatalf("projection did not retain the admitted report: %v", err)
+	}
+	entries, _ := snapshot.Entries.Value()
+	for _, row := range array(at(report, "descendants")) {
+		address, state := stringAt(row, "address"), stringAt(row, "state")
+		entry := entries[address]
+		if state == termAutoremoved {
+			if entry != nil {
+				t.Fatalf("removed descendant %q is still live", address)
+			}
+			continue
+		}
+		payload, err := materializationJSON(entry)
+		status := termReady
+		if state == termTerminated {
+			status = termTerminated
+		}
+		if err != nil || stringAt(payload, "status") != status {
+			t.Fatalf("descendant %q did not retain status %q: %v", address, status, err)
+		}
 	}
 }
 

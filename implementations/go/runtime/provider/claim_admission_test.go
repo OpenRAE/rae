@@ -1,0 +1,87 @@
+package provider_test
+
+import (
+	"encoding/json"
+	"errors"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+)
+
+func TestNewClaimRequiresResolutionForAnIndeterminatePredecessor(t *testing.T) {
+	const now = "2026-01-01T00:00:00Z"
+	parent := recordAtLifecycle(t, "indeterminate", now)
+	parentID, _ := parent.Receipt().OperationId.Value()
+	data := recordInput(t)
+	setClaimFixtureScope(t, &data, "new-operation", "provisioning", nil, commitment)
+	candidate := makeRecord(t, data)
+	resolution := resolutionClaimFixture(t, parentID)
+	for _, row := range []struct {
+		name        string
+		resolutions []provider.OperationRecord
+		want        error
+	}{
+		{"unresolved", nil, provider.ErrIndeterminateBlocked},
+		{"foreign target", []provider.OperationRecord{resolutionClaimFixture(t, "another-operation")}, provider.ErrIndeterminateBlocked},
+		{"verified resolution", []provider.OperationRecord{resolution}, nil},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			records := append([]provider.OperationRecord{parent}, row.resolutions...)
+			if err := provider.ValidateNewClaim(candidate, provider.ClaimState{Records: records}, provider.ClaimOptions{}); !errors.Is(err, row.want) {
+				t.Fatalf("admission returned %v, expected %v", err, row.want)
+			}
+		})
+	}
+	if err := provider.ValidateNewClaim(candidate, provider.ClaimState{Records: []provider.OperationRecord{candidate}}, provider.ClaimOptions{}); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("duplicate operation identity passed first-claim admission: %v", err)
+	}
+}
+
+func TestWorkflowCancellationCannotBypassAnOrdinaryInvocationReservation(t *testing.T) {
+	prior := makeRecord(t, providerTranscriptFixture(t, "accepted", []string{"accepted-01", "accepted-02"}, ""))
+	data := recordInput(t)
+	setClaimFixtureScope(t, &data, "workflow-cancellation", "workflow-cancellation", nil, commitment)
+	candidate := makeRecord(t, data)
+	state := provider.ClaimState{Records: []provider.OperationRecord{prior}}
+	if err := provider.ValidateNewClaim(candidate, state, provider.ClaimOptions{}); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("workflow cancellation bypassed a nonworkflow reservation: %v", err)
+	}
+}
+
+//nolint:ireturn // The fixture uses the provider-owned sealed record.
+func resolutionClaimFixture(t *testing.T, parent string) provider.OperationRecord {
+	t.Helper()
+	const now = "2026-01-01T00:00:00Z"
+	data := provider.OperationData(recordAtLifecycle(t, "succeeded", now))
+	data.IdempotencyKey = "resolution-once"
+	commitment := digest.SHA256([]byte(`{"base_snapshot":null,"domain":"raes.runtime.control-plane.indeterminate-resolution.request-commitment/v1","request":{"disposition":"accept-current-snapshot"}}`))
+	setClaimFixtureScope(t, &data, "resolution-operation", "indeterminate-resolution", &parent, commitment)
+	return makeRecord(t, data)
+}
+
+func setClaimFixtureScope(t *testing.T, data *provider.OperationRecordData, id, kind string, parent *string, digest string) {
+	t.Helper()
+	context, err := json.Marshal(map[string]any{
+		"actor_id": "operator", "authorization_scope": []string{"role:operator"}, "operation_kind": kind,
+		"parent_operation_id": parent, "request_commitment": digest, "run_scope": "run:default", "target_scope": "target:stub",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	operation, err := json.Marshal(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []struct {
+		raw    []byte
+		decode func([]byte) error
+	}{
+		{context, data.Receipt.Context.UnmarshalJSON}, {context, data.Status.Context.UnmarshalJSON},
+		{operation, data.Receipt.OperationId.UnmarshalJSON}, {operation, data.Status.OperationId.UnmarshalJSON},
+	} {
+		if err := field.decode(field.raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

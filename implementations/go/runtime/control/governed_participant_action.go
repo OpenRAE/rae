@@ -1,0 +1,234 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+)
+
+func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, identity Identity, command governedParticipantActionCommand,
+	key string, base *binding.RuntimeSnapshotV1, expected map[string]*string) (binding.OperationReceiptV1, error) {
+	if err := p.authorize(ctx, identity, participantActionKind); err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	input, err := runtimecontract.ParticipantActionInputFor(command.action)
+	if err != nil || !componentPresent(p.target.components.Participant) || p.mixed != nil {
+		return binding.OperationReceiptV1{}, invalidCommand()
+	}
+	participant := input.ParticipantAddress
+	controller, err := actionController(identity, participant, command.evidence.AudienceScopeRef)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	baseline, err := p.loadSnapshot(ctx)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	_, arguments, apply, err := p.participantAction(command.action)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	intent, err := p.governedActionIntent(baseline.Snapshot, input, arguments, controller, command.evidence)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	commitment, err := p.requestCommitment(participantActionKind, map[string]any{
+		keyParticipantCommand: "governed-action", keyArguments: arguments, keyEpisodeID: intent.EpisodeID,
+		keyAudienceScopeRef: intent.AudienceScopeRef, keyControllerRef: intent.ControllerRef, keyAuthorityBasisRefs: intent.AuthorityBasisRefs,
+		keyRequiredEvidenceRefs: intent.RequiredEvidenceRefs, keyProvenanceRefs: intent.ProvenanceRefs, keyEvidenceRefs: intent.EvidenceRefs,
+		keyObjectMarkingRefs: intent.ObjectMarkingRefs, keyAuthorizationScope: intent.AuthorizationScope, keyLossAndLimitations: intent.LossAndLimitations,
+	}, base)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	claim, err := p.bindClaim(identity, participantActionKind, key, commitment)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	claim.domain = participantDomain
+	candidate, err := p.projectionCandidate(claim, baseline, participant)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	if expected != nil && !sameWire(expected, candidate.DecisionHistoryHeads()) {
+		return binding.OperationReceiptV1{}, provider.ErrConflict
+	}
+	prior, err := p.providerReplay(ctx, candidate, commitment.exact)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	if prior != nil {
+		return prior.Receipt(), nil
+	}
+	effect := effectRequest{kind: participantActionKind, revision: &baseline.Revision, base: base, key: key, commitment: commitment, apply: apply}
+	return p.applyGovernedParticipantAction(ctx, identity, baseline, candidate, intent, effect)
+}
+
+func (p *runtimeOwner) applyGovernedParticipantAction(ctx context.Context, identity Identity, baseline provider.SnapshotState,
+	candidate provider.OperationRecord, intent CrossingIntent, effect effectRequest) (binding.OperationReceiptV1, error) {
+	cut, allowed, err := p.prepareActionCrossing(ctx, identity, baseline, candidate, intent)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	record, _, replay, err := p.claimEffect(ctx, candidate, &effect)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	if replay {
+		return record.Receipt(), nil
+	}
+	defer func() {
+		p.mutation.Lock()
+		p.inFlight = false
+		p.mutation.Unlock()
+	}()
+	if err := p.publishActionCrossing(ctx, baseline, cut); err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	if allowed {
+		authorized := provider.SnapshotState{Snapshot: cut.NextSnapshot, Revision: baseline.Revision + 1}
+		outcome := p.executeEffect(ctx, authorized.Snapshot, effect)
+		p.mutation.Lock()
+		defer p.mutation.Unlock()
+		if err := p.finishParticipantTransition(ctx, authorized, cut.Record, intent.ParticipantAddress, behaviorHistory, outcome, nil); err != nil {
+			return binding.OperationReceiptV1{}, err
+		}
+	}
+	return record.Receipt(), nil
+}
+
+func actionController(identity Identity, participant, audience string) (string, error) {
+	prefix := "participant-control:" + participant + ":"
+	var controller string
+	for _, scope := range identityScopes(identity) {
+		ref, matches := strings.CutPrefix(scope, prefix)
+		if !matches {
+			continue
+		}
+		if controller != "" || !validReference(ref) {
+			return "", fault.New(fault.Authorization, "runtime-participant-controller-forbidden", nil)
+		}
+		controller = ref
+	}
+	if controller == "" || !participantAudienceAllows(identity, participant, audience) {
+		return "", fault.New(fault.Authorization, "runtime-participant-controller-forbidden", nil)
+	}
+	return controller, nil
+}
+
+func (p *runtimeOwner) governedActionIntent(snapshot binding.RuntimeSnapshotV1, input runtimecontract.ParticipantActionInput,
+	arguments any, controller string, evidence CrossingEvidence) (CrossingIntent, error) {
+	participant := input.ParticipantAddress
+	episodes, _ := snapshot.ParticipantEpisodeResults.Value()
+	live := episodes[participant]
+	episode, _ := live.EpisodeId.Value()
+	status, _ := live.Status.Value()
+	if !validReference(episode) || status != stateRunning || !componentPresent(p.participantModel) {
+		return CrossingIntent{}, provider.ErrConflict
+	}
+	authority := p.actionAuthority(input)
+	if len(authority) == 0 {
+		return CrossingIntent{}, provider.ErrConflict
+	}
+	digest, err := commitmentOf(arguments)
+	if err != nil {
+		return CrossingIntent{}, err
+	}
+	ref := "participant-action-admission:" + participant + ":" + episode + ":" + input.ActionInstanceID
+	subject, err := admission.AdmitFragment(p.validator, admission.CrossingSubject, map[string]any{
+		keySubjectKind: "participant-action-admission", keyContractID: "participant-action-admission-v1",
+		keySubjectRef: ref, keySubjectDigest: digest, keyParticipantAddress: participant, keyEpisodeID: episode,
+	}, snapshotLimits())
+	if err != nil {
+		return CrossingIntent{}, err
+	}
+	intent, err := projectionIntent(snapshot, participant, episode, input.ActionContractAddress, subject, evidence)
+	if err != nil {
+		return CrossingIntent{}, err
+	}
+	intent.Direction, intent.InteractionKind, intent.RequestedOperation = ingressDirection, "action-proposal", "admission"
+	if input.ValidatedSelection != nil {
+		intent.InteractionKind = "candidate-selection"
+	}
+	intent.ControllerRef, intent.AuthorityBasisRefs = controller, authority
+	return intent, nil
+}
+
+func (p *runtimeOwner) actionAuthority(input runtimecontract.ParticipantActionInput) []string {
+	for _, resource := range p.participantModel.View().ParticipantResources {
+		if resource.Address != input.ParticipantAddress || resource.Kind != "participant-behavior" {
+			continue
+		}
+		var behavior struct {
+			Actions    []string `json:"action_contract_addresses"`
+			Boundaries []string `json:"observation_boundary_addresses"`
+			Addresses  []string `json:"authority_anchor_addresses"`
+			Refs       []string `json:"authority_anchor_refs"`
+		}
+		if json.Unmarshal(resource.Payload.JSON(), &behavior) != nil {
+			return nil
+		}
+		if !slices.Contains(behavior.Actions, input.ActionContractAddress) || !slices.Contains(behavior.Boundaries, input.ObservationBoundaryAddress) {
+			return nil
+		}
+		return preferredReferences(behavior.Addresses, behavior.Refs)
+	}
+	return nil
+}
+
+func (p *runtimeOwner) prepareActionCrossing(ctx context.Context, identity Identity, baseline provider.SnapshotState,
+	candidate provider.OperationRecord, intent CrossingIntent) (CrossingCut, bool, error) {
+	policy, err := p.resolveCrossing(ctx, baseline, intent)
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
+	events, err := p.crossingEvents(intent, policy, identity.ActorRef())
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
+	next, err := p.appendCrossing(ctx, baseline.Snapshot, intent.ParticipantAddress, events[:]...)
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
+	if _, snapshotErr := p.checkedSnapshot(next); snapshotErr != nil || baseline.Revision == math.MaxInt64 {
+		return CrossingCut{}, false, provider.ErrConflict
+	}
+	cut := CrossingCut{Intent: intent, Identity: identity, NextSnapshot: next, ExpectedHistoryHeads: candidate.DecisionHistoryHeads(),
+		Record: candidate, Decision: &events[1], Disposition: &policy.disposition, GovernedSubject: intent.Subject}
+	allowed := policy.disposition == policyPermit && p.crossingFlowPermits(ctx, baseline, cut, "action-argument")
+	if !allowed {
+		denial, settleErr := p.finalizeProjectionCut(cut, stateFailed, participantProjection{})
+		return denial, false, settleErr
+	}
+	data := provider.OperationData(candidate)
+	data.ResultHistoryHeads, err = participantHistoryHeads(next, intent.ParticipantAddress)
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
+	cut.Record, err = provider.NewOperationRecord(data)
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
+	cut.Audit = invocationAudit(p, cut.Record, "authorize_participant_action", identity.ActorRef())
+	cut.Audit.Timestamp, _ = data.Status.UpdatedAt.Value()
+	cut.Audit.Allowed, cut.Audit.Reason = true, "authorized"
+	return cut, true, nil
+}
+
+func (p *runtimeOwner) publishActionCrossing(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut) error {
+	p.mutation.Lock()
+	defer p.mutation.Unlock()
+	return p.publishParticipantWrite(ctx, provider.Transition{
+		ParticipantAddress: cut.Intent.ParticipantAddress, ExpectedRevision: baseline.Revision, Snapshot: cut.NextSnapshot,
+		ExpectedHistoryHeads: cut.ExpectedHistoryHeads, ExpectedHead: cut.ExpectedHistoryHeads[crossingHistory+":"+cut.Intent.ParticipantAddress],
+		Record: cut.Record, Audit: cut.Audit,
+	})
+}

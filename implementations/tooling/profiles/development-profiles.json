@@ -400,9 +400,11 @@
       "bootstrap_payload_ids": [
         "conftest",
         "cpython-3.14",
+        "doc-tools",
         "gitleaks",
         "go",
         "osv-scanner",
+        "ste-cli",
         "uv",
         "vale",
         "temporal-cli-runtime-test",
