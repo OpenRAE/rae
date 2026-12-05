@@ -25,6 +25,38 @@ func TestRuntimeControlHistoryChecksEveryRecordAgainstItsStream(t *testing.T) {
 	}
 }
 
+func TestLegacyControlRequiresCurrentPolicyStateAndAuthorityWindow(t *testing.T) {
+	const revision, controller = "policy-2", "participant.control.active"
+	spec := controlSpecification{Order: "total-effective-order", Revision: revision}
+	transition := controlTransition{Revision: revision, Source: controller, Expected: 4, Order: 5, From: 4, Until: 6}
+	state := controllerState{Status: stateActive, From: 3, Until: 7}
+	input := map[string]any{"policy_revision": revision, "expected_state_revision": json.Number("4")}
+	if reason := legacyControlRejection(spec, transition, state, controller, 4, input); reason != "" {
+		t.Fatalf("current control authority refused: %q", reason)
+	}
+	oldPolicy := map[string]any{"policy_revision": "policy-1", "expected_state_revision": json.Number("4")}
+	for _, row := range []struct {
+		name  string
+		spec  controlSpecification
+		state controllerState
+		head  int64
+		input map[string]any
+		want  string
+	}{
+		{"unordered specification", controlSpecification{Revision: revision}, state, 4, input, "unsupported-order-strategy"},
+		{"old policy", spec, state, 4, oldPolicy, "stale-policy"},
+		{"old controller state", spec, state, 5, input, "stale-state"},
+		{"revoked controller", spec, controllerState{Status: "revoked", From: 3, Until: 7}, 4, input, "revoked-authority"},
+		{"expired authority", spec, controllerState{Status: stateActive, From: 3, Until: 4}, 4, input, "late-authority"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			if got := legacyControlRejection(row.spec, transition, row.state, controller, row.head, row.input); got != row.want {
+				t.Fatalf("control refusal = %q, want %q", got, row.want)
+			}
+		})
+	}
+}
+
 func TestRuntimeLegacyParticipantControlRetainsProposalApprovalOrder(t *testing.T) {
 	owner, store := emptyOwner(t)
 	actor := installLegacyControlFixture(t, owner)
