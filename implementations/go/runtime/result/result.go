@@ -89,7 +89,7 @@ func AdmitApplyResult(context Context, result runtimecontract.ApplyResult) (runt
 	}
 	raw, err := encodeCarrier(result.Snapshot)
 	if err != nil || context.Validator.CheckPortable("runtime-snapshot-v1", raw, limits()) != nil ||
-		!appendOnlyHistory(context.Predecessor, result.Snapshot) {
+		!appendOnlyHistory(context.Predecessor, result.Snapshot) || runtimecontract.CheckSnapshotResults(raw) != nil {
 		return runtimecontract.ApplyResult{}, invalidResult()
 	}
 	details, err := copyDetails(result.Details)

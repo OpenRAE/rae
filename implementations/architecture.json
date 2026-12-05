@@ -12560,12 +12560,14 @@
         "implementations/go/contract/admission",
         "implementations/go/contract/binding",
         "implementations/go/contract/diagnostic",
-        "implementations/go/internal/base/value"
+        "implementations/go/internal/base/value",
+        "implementations/go/internal/contract/runtimestate"
       ],
       "design": "docs/decisions/issue-1790-backend-design.md",
       "api": {
         "linux-amd64": [
           "func github.com/OpenRAE/rae/implementations/go/contract/runtime.BindParticipantAction(input github.com/OpenRAE/rae/implementations/go/contract/runtime.ParticipantActionInput) (github.com/OpenRAE/rae/implementations/go/contract/runtime.ParticipantActionRequest, error)",
+          "func github.com/OpenRAE/rae/implementations/go/contract/runtime.CheckSnapshotResults(data []byte) error",
           "func github.com/OpenRAE/rae/implementations/go/contract/runtime.NewMaterializationSubmission(sdl []byte) (github.com/OpenRAE/rae/implementations/go/contract/runtime.MaterializationSubmission, error)",
           "func github.com/OpenRAE/rae/implementations/go/contract/runtime.ParticipantActionInputFor(request github.com/OpenRAE/rae/implementations/go/contract/runtime.ParticipantActionRequest) (github.com/OpenRAE/rae/implementations/go/contract/runtime.ParticipantActionInput, error)",
           "func github.com/OpenRAE/rae/implementations/go/contract/runtime.PrepareForRequest(plan github.com/OpenRAE/rae/implementations/go/contract/binding.ProvisioningPlanV1, snapshot github.com/OpenRAE/rae/implementations/go/contract/binding.RuntimeSnapshotV1, operations []github.com/OpenRAE/rae/implementations/go/contract/runtime.ProvisionOperation, success bool, diagnostics []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic) (github.com/OpenRAE/rae/implementations/go/contract/runtime.RealizationPreparation, error)",
@@ -14843,7 +14845,7 @@
     "docs/decisions/issue-1788-experiments-design.md": "789e7738c2d0247affb4896f05139130db7eb0d336230b358576f0048244037e",
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
-    "docs/decisions/issue-1790-backend-design.md": "bb3e4697a3e1bd3fdc82b0adae6477e02c196b9fb65c801c44c81570816ff3c9",
+    "docs/decisions/issue-1790-backend-design.md": "c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0",
     "docs/decisions/issue-1789-processor-analysis-design.md": "eedf732e24c25da32bba5e7315f67db94c7ca5bad9723bc367760e7d44319fd4"
   },
   "consumer_api": {
@@ -16202,6 +16204,7 @@
         "symbols": [
           "ApplyResult",
           "BindParticipantAction",
+          "CheckSnapshotResults",
           "EpisodeInitializeRequest",
           "EpisodeResetRequest",
           "EpisodeRestartRequest",
@@ -16233,14 +16236,15 @@
           "rae:contract/diagnostic"
         ],
         "issues": [
-          1790
+          1790,
+          1791
         ],
         "consumers": [
           "lilrae",
           "runtime"
         ],
         "declarations": "implementations/architecture-api/planned/rae/contract/runtime.go.txt",
-        "declarations_sha256": "12662d504c0d33992967e176befac4b659873b32bde9c89555cf90132c0bc08e"
+        "declarations_sha256": "7bec1d90f875ae7d3279eff0534cfd940a879ff3d34c2dffcd612d4126c23ae9"
       },
       {
         "owner": "rae",

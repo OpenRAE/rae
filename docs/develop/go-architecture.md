@@ -344,7 +344,7 @@ flowchart BT
 | `implementations/go/runtime/experiment` | runtime | true | true | implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/validation, implementations/go/processor/trial |
 | `implementations/go/backend` | backend | true | true | implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/profile, implementations/go/contract/runtime, implementations/go/contract/validation |
 | `implementations/go/backend/stub` | backend | true | true | implementations/go/backend, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/runtime, implementations/go/internal/base/pyrepr, implementations/go/internal/base/timestamp, implementations/go/internal/base/value, implementations/go/internal/contract/corpus |
-| `implementations/go/contract/runtime` | contract | true | true | implementations/go/base/address, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/internal/base/value |
+| `implementations/go/contract/runtime` | contract | true | true | implementations/go/base/address, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/internal/base/value, implementations/go/internal/contract/runtimestate |
 | `implementations/go/processor/analysis` | processor | true | true | implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/concept, implementations/go/contract/diagnostic, implementations/go/contract/profile, implementations/go/contract/validation, implementations/go/internal/base/jsonpointer, implementations/go/processor, implementations/go/processor/comparison, implementations/go/sdl |
 | `implementations/go/internal/app/resources` | app | true | false | implementations/go/internal/contract/corpus |
 | `implementations/go/internal/sdl/language` | sdl | true | false | implementations/go/base/fault, implementations/go/contract/diagnostic, implementations/go/internal/base/jsonpointer, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source |
@@ -399,7 +399,7 @@ flowchart BT
 | `RUNTIME/runtime/temporal` | runtime | New, Adapter, Configuration, Worker, ClientOptions, Client, WorkerOptions, DefaultConfiguration, Dial, NewWorker, Configuration.Validate, RuntimeWorkerOptions, NewRuntimeWorker | rae:backend, runtime:runtime/execution | coldlight | #1793 |
 | `RUNTIME/runtime/result` | runtime | AdmitResult, Context, EvidenceResolver, WorkflowStepEvidenceResolver, AdmitApplyResult, AdmitStepResult | rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, rae:processor | lilrae, coldlight | #1791, #1794, #1795 |
 | `RUNTIME/runtime/profile` | runtime | ID, P0, P1, P2, P3, Capability, Claim, Declaration, StoreCapabilities, DeclarationFor, Select, RequireCapabilities, CoreCapabilities, ErrProfileUnavailable, NewStoreCapabilities, StoreCapabilities.Values, ActorBoundary, RecoveryObservationRequirement |  | coldlight, lilrae | #1791, #1792 |
-| `github.com/OpenRAE/rae/implementations/go/contract/runtime` | rae | ApplyResult, BindParticipantAction, EpisodeInitializeRequest, EpisodeResetRequest, EpisodeRestartRequest, EpisodeTerminateRequest, InvocationToolIdentity, MaterializationSubmission, NativeActionExecution, NativeActionInvoker, NativeActionOutcome, NewMaterializationSubmission, ObservedOperatingSystemIdentity, ParticipantActionApplyResult, ParticipantActionInput, ParticipantActionInputFor, ParticipantActionRequest, PrepareForRequest, ProvisionOperation, RealizationObservationDisclosure, RealizationPreparation, RecoveryObservationRequest, RecoveryObservationResult, ToolActionDecision, ToolActionReceipt, ToolActionRequest | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic | lilrae, runtime | #1790 |
+| `github.com/OpenRAE/rae/implementations/go/contract/runtime` | rae | ApplyResult, BindParticipantAction, CheckSnapshotResults, EpisodeInitializeRequest, EpisodeResetRequest, EpisodeRestartRequest, EpisodeTerminateRequest, InvocationToolIdentity, MaterializationSubmission, NativeActionExecution, NativeActionInvoker, NativeActionOutcome, NewMaterializationSubmission, ObservedOperatingSystemIdentity, ParticipantActionApplyResult, ParticipantActionInput, ParticipantActionInputFor, ParticipantActionRequest, PrepareForRequest, ProvisionOperation, RealizationObservationDisclosure, RealizationPreparation, RecoveryObservationRequest, RecoveryObservationResult, ToolActionDecision, ToolActionReceipt, ToolActionRequest | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic | lilrae, runtime | #1790, #1791 |
 | `github.com/OpenRAE/rae/implementations/go/processor/comparison` | rae | Artifact, Options, FromScenario, FromDocument, FromModule, Coordinate, BuildImpactScope, Analyze | rae:contract/admission, rae:contract/profile, rae:contract/validation, rae:sdl | environment-packs, lilrae, runtime | #1787 |
 | `RUNTIME/runtime/experiment` | runtime | Identity, Trial, Observation, Host, Decision, Journal, OwnerCaller, Options, Progress, Coordinator, RunMetadata, RecordSource, Accounting, RecordBundle, EvidenceInputs, EvidenceReader, Archive, RecordOptions, DecodeDecision, New, Phase | rae:base/clock, rae:contract/admission, rae:contract/binding, rae:processor/trial | lilrae, coldlight | #1788, #1791 |
 
@@ -408,7 +408,7 @@ flowchart BT
 | `raes` | runtime | `RUNTIME/cmd/raes` | rae:command/authoring, runtime:runtime/control |
 | `raes-mcp` | rae | `github.com/OpenRAE/rae/implementations/go/cmd/raes-mcp` | rae:sdl/language, rae:processor, rae:contract/admission |
 
-<!-- go-consumer 8120fc52df6d524f1bf6b79cbbbf47acf2c9f0f22682b8971bf8826cc2ef01e8 -->
+<!-- go-consumer 481972c530a0763005e127e3e3f9484ab34518742d1bf235f04fc62b066ebab7 -->
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -438,7 +438,7 @@ flowchart BT
 | `docs/decisions/issue-1788-experiments-trials-preflight.md` | `42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483` |
 | `docs/decisions/issue-1788-validator-key-decision.md` | `c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af` |
 | `docs/decisions/issue-1789-processor-analysis-design.md` | `eedf732e24c25da32bba5e7315f67db94c7ca5bad9723bc367760e7d44319fd4` |
-| `docs/decisions/issue-1790-backend-design.md` | `bb3e4697a3e1bd3fdc82b0adae6477e02c196b9fb65c801c44c81570816ff3c9` |
+| `docs/decisions/issue-1790-backend-design.md` | `c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0` |
 | `docs/decisions/issue-1799-go-governance-design.md` | `dfc4b1584878d9471df90fb91df7ba065141ac4bbea80f9c2940dc85624055bf` |
 | `docs/decisions/issue-1825-public-go-api.md` | `4b9c41818ad1ea21a638a301cc96e61b1796ee46a71e248d3b6609ecde584f00` |
 | `docs/decisions/issue-1859-go-architecture-contract-design.md` | `9ad0996b9e0b6c02a2ec0809f135b464a9f1f6e54760532c13169a4baf64527e` |
@@ -447,18 +447,18 @@ flowchart BT
 | `docs/decisions/issue-2008-sdl-semantic-fixtures-design.md` | `93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base 3737b52d71ffa8bf4b1b25a011aee19a1aa2f17af8ab29c49bef855ee2f45aa8 -->
-<!-- go-component contract e5df66718bde266358faa52286968251272153fb8f8a9c1370540b81d24965c8 -->
-<!-- go-component sdl 63348182e1b82d6795a1ae86fae03f92f6a3d83a37de0ac58b78fbffc1e83d36 -->
-<!-- go-component processor 071dfccceafe08b07c510bf3023f9e5b7189f7172ebf916a3f3ca7780f2aa798 -->
-<!-- go-component backend 7c54a563fd83a1a85fe1c7d5eb36fc973d2f98da49042d9f316aa5a922eb7529 -->
-<!-- go-component runtime 55e3a5d3f25865d1d43a4281f33ffbbabe49964ec9ba19f04838c9d9a54892be -->
-<!-- go-component conformance 4f0961f657942479d985fb20d1f1056b386b6bdd19ba9bcac6a0f782ac003f20 -->
-<!-- go-component app 0089e9339bba7088292ce87fe2d83850158bd0f0ee01d0a4b55bb6b67e12f751 -->
-<!-- go-component adapter 084dfdb3c56936132f487e6b809ce5234adf3098f4f9e83afefbf41fff35e380 -->
-<!-- go-component command dde867d0de9f5c068c0f51695a68644867db3692226251084f5141a9ad177f91 -->
-<!-- go-component parity e22268b7cc17e676bb6d590fdab77fdb4365f19d7c34a2803861e1f90ee0bf8d -->
-<!-- go-component tooling 5618a5c8ffb60f9a644ac554eb96f582674bdf704d8bee6b22baeeb03e7d2e52 -->
+<!-- go-component base e8feec7011922b34426be04b7fa58991cfad0eaee9c31837b24540f52e66da39 -->
+<!-- go-component contract bcffb9bd51f5a2826fc3036049d6271336e9d1c76c62faebea9a3ac0445323f1 -->
+<!-- go-component sdl 8ca7a62afaeb095f8fb54d5d4c5cb85cd8af7a5b5d50e6290cdb6d408c4615bd -->
+<!-- go-component processor 56a51b37fb7537998641ac7c35035ad51aac482dcb1c0b4e1768a63e6664214b -->
+<!-- go-component backend 2c0a5fe70b88e2e9f234c34e3957181dcbc3f704c711d23a3a965ea6fcf5d8ab -->
+<!-- go-component runtime c730fb26d1b7709d2a71dda22deaf8e5136d65d3df21db9c806be8256ae78974 -->
+<!-- go-component conformance 41172e3c87bc230f875c59147b17fef340d91f5b30ae37a1a0a43859168221ce -->
+<!-- go-component app 9d95f2a258ce0bad5d3e1c6539615396ac2958997ce1dfdc65c56b75c278dd3b -->
+<!-- go-component adapter 89f6016fab4732365259861a9e3c494b92765ebd4b49062de821949760515511 -->
+<!-- go-component command a6f14e83e54f8977bf9fed69039db43afcac23d12b51bb4be4497528e70f1a1f -->
+<!-- go-component parity 8102e44f068089fa058d46a0bebbdf69bf2cff108255e5f53facab97fad3d9eb -->
+<!-- go-component tooling 4528f729df2c9ff6c0092f5e4b564b943e319b6e7459891695fa3283da6381f5 -->
 
 <!-- /go-view -->
 

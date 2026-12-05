@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
@@ -207,6 +209,47 @@ func TestAdmitNativeResultPreservesRetainedHistoriesAndBudgetEvents(t *testing.T
 			t.Fatal("native result erased retained budget events")
 		}
 	})
+}
+
+func TestAdmitNativeResultRequiresCompiledResultContracts(t *testing.T) {
+	validator, err := admission.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var baseline binding.RuntimeSnapshotV1
+	readResponseFixture(t, "../snapshots/runtime-snapshot-v1/valid/reference.json", &baseline)
+	ctx := result.Context{Validator: validator, Predecessor: baseline}
+	for _, address := range []string{"orchestration.workflow.response", "evaluation.objective.validate"} {
+		t.Run(address, func(t *testing.T) {
+			candidate := snapshotWithoutResultContract(t, validator, baseline, address)
+			if _, err := result.AdmitApplyResult(ctx, runtimecontract.ApplyResult{Success: true, Snapshot: candidate}); err == nil {
+				t.Fatal("accepted a result without its compiled contract")
+			}
+		})
+	}
+}
+
+func snapshotWithoutResultContract(t *testing.T, validator *admission.Validator, candidate binding.RuntimeSnapshotV1, address string) binding.RuntimeSnapshotV1 {
+	t.Helper()
+	original, _ := candidate.Entries.Value()
+	entries := maps.Clone(original)
+	delete(entries, address)
+	rawEntries, err := json.Marshal(entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decodeErr := candidate.Entries.UnmarshalJSON(rawEntries); decodeErr != nil {
+		t.Fatal(decodeErr)
+	}
+	raw, err := json.Marshal(candidate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bounds := ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64}
+	if checkErr := validator.CheckPortable("runtime-snapshot-v1", raw, bounds); checkErr != nil {
+		t.Fatalf("the candidate must pass the schema check: %v", checkErr)
+	}
+	return candidate
 }
 
 func TestAdmitNativeResultChecksAndCopiesEvidence(t *testing.T) {
