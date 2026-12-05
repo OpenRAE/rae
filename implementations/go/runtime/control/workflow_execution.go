@@ -630,7 +630,7 @@ func (driver *workflowDriver) checkpointCommit(ctx context.Context, record provi
 	p := driver.owner
 	var invalid error
 	if outcome.applied != nil {
-		if _, invalid = p.checkedSnapshot(outcome.applied.Snapshot); invalid != nil {
+		if invalid = p.checkWorkflowSnapshot(outcome.applied.Snapshot); invalid != nil {
 			outcome = workflowUncertain()
 		}
 	}

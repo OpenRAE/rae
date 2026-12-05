@@ -144,10 +144,18 @@ func (p *runtimeOwner) workflowCancellationResult(snapshot binding.RuntimeSnapsh
 	if err != nil {
 		return settlement{}, err
 	}
-	if _, err := p.checkedSnapshot(next); err != nil {
+	if err := p.checkWorkflowSnapshot(next); err != nil {
 		return settlement{}, err
 	}
 	return settlement{state: stateSucceeded, applied: &runtimecontract.ApplyResult{Success: true, Snapshot: next, ChangedAddresses: []string{command.address}}}, nil
+}
+
+func (p *runtimeOwner) checkWorkflowSnapshot(snapshot binding.RuntimeSnapshotV1) error {
+	raw, err := p.checkedSnapshot(snapshot)
+	if err != nil {
+		return err
+	}
+	return runtimecontract.CheckSnapshotResults(raw)
 }
 
 func cancelledWorkflowSnapshot(snapshot binding.RuntimeSnapshotV1, address, invocation, reason, stamp string) (binding.RuntimeSnapshotV1, error) {
