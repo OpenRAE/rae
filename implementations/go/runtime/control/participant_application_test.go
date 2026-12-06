@@ -342,3 +342,32 @@ func TestRuntimeControlApplicationChecksLiveAuthorityAndEvidence(t *testing.T) {
 		})
 	}
 }
+
+func TestRuntimeRejectsAmbiguousOrUnboundedLiveControlEvidence(t *testing.T) {
+	makeCut := func() LiveCut {
+		return LiveCut{RequestRef: "cut-1", EffectiveOrder: 1, ActiveAuthorityBasisRefs: []string{"authority:one"},
+			AuthorizedScopeRefs: []string{"scope:one"}, EvidenceRefs: []string{"evidence:one"}}
+	}
+	if !validLiveControlCut(makeCut()) {
+		t.Fatal("an independently verifiable live cut was refused")
+	}
+	for _, row := range []struct {
+		name   string
+		change func(*LiveCut)
+	}{
+		{"no evidence", func(c *LiveCut) { c.EvidenceRefs = nil }},
+		{"no request identity", func(c *LiveCut) { c.RequestRef = "" }},
+		{"order outside authorized history", func(c *LiveCut) { c.EffectiveOrder = 1_000_001 }},
+		{"duplicate evidence", func(c *LiveCut) { c.EvidenceRefs = []string{"evidence:one", "evidence:one"} }},
+		{"missing scope identity", func(c *LiveCut) { c.AuthorizedScopeRefs = []string{""} }},
+		{"too many authority references", func(c *LiveCut) { c.ActiveAuthorityBasisRefs = make([]string, 257) }},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			cut := makeCut()
+			row.change(&cut)
+			if validLiveControlCut(cut) {
+				t.Fatal("ambiguous or unbounded live authority was admitted")
+			}
+		})
+	}
+}

@@ -128,3 +128,18 @@ func checkExperimentYAMLReference(t *testing.T, c experimentYAMLReferenceCase) {
 		t.Fatalf("experiment = %s, want %s", actual, expected)
 	}
 }
+
+func TestExperimentYAMLMappingKeysKeepNativeEquality(t *testing.T) {
+	for _, row := range []struct{ name, text, code string }{
+		{"boolean true and one", "true: value\n1: value\n", "duplicate-key"},
+		{"boolean false and zero", "false: value\n0: value\n", "duplicate-key"},
+		{"null spellings", "~: value\nnull: value\n", "duplicate-key"},
+		{"positive infinity spellings", ".inf: value\n+.Inf: value\n", "duplicate-key"},
+		{"successive NaN keys", ".nan: value\n.NaN: value\n", "invalid-json-value"},
+		{"identical binary keys", "!!binary Zg==: value\n!!binary Zg==: value\n", "duplicate-key"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			checkExperimentYAMLReference(t, experimentYAMLReferenceCase{Text: row.text, Code: &row.code})
+		})
+	}
+}

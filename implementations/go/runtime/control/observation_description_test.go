@@ -88,10 +88,10 @@ func TestRuntimeDescriptionPreservesVerifiedEvidenceAcrossProtection(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, mode := range []string{"verified", "unverified", "substituted", "absent", "weak-basis", "backend-selected"} {
+	for _, mode := range []string{"verified", "unverified", "substituted", "absent", "missing-evidence", "transient", "weak-basis", "backend-selected"} {
 		t.Run(mode, func(t *testing.T) { testDescriptionMode(t, mode, owner, observer, baseline.Snapshot, steps[0]) })
 	}
-	if observer.verified != 3 || observer.protections != 3 {
+	if observer.verified != 4 || observer.protections != 4 {
 		t.Fatalf("verified %d descriptions and protected %d", observer.verified, observer.protections)
 	}
 }
@@ -105,6 +105,10 @@ func testDescriptionMode(t *testing.T, mode string, owner *runtimeOwner, observe
 	switch mode {
 	case "absent":
 		observer.proposal, step.demand.Required = nil, false
+	case "missing-evidence":
+		observer.proposal.EvidenceRef = ""
+	case "transient":
+		step.demand.Retention = "disable"
 	case "weak-basis":
 		observer.proposal.Basis = backendSelected
 	case "backend-selected":
@@ -117,9 +121,9 @@ func testDescriptionMode(t *testing.T, mode string, owner *runtimeOwner, observe
 		assertDescription(t, out, err, stateObserved, "evidence:configuration")
 	case "backend-selected":
 		assertDescription(t, out, err, "backend-realized", "")
-	case "absent":
+	case "absent", "transient":
 		if err != nil || out == nil || len(out.metadata.Disclosures) != 0 {
-			t.Fatalf("optional absent description: %v, %v", out, err)
+			t.Fatalf("description that should stay out of retention: %v, %v", out, err)
 		}
 	default:
 		if err == nil || out != nil {

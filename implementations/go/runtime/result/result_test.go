@@ -310,6 +310,7 @@ func checkInvalidNativeEvidence(t *testing.T, ctx result.Context, input runtimec
 		{{Address: "host", FieldPath: "/configuration/state"}},
 		{{Address: "provision.node.host", FieldPath: strings.Repeat("x", 2049)}},
 		make([]runtimecontract.RealizationObservationDisclosure, 16385),
+		largeObservationEvidence(),
 	} {
 		candidate := input
 		candidate.OperationalRealizationObservations = observations
@@ -317,4 +318,15 @@ func checkInvalidNativeEvidence(t *testing.T, ctx result.Context, input runtimec
 			t.Fatal("invalid observation evidence was accepted")
 		}
 	}
+}
+
+func largeObservationEvidence() []runtimecontract.RealizationObservationDisclosure {
+	value := strings.Repeat("x", 1<<20)
+	observations := make([]runtimecontract.RealizationObservationDisclosure, 8)
+	for i := range observations {
+		observations[i] = runtimecontract.RealizationObservationDisclosure{
+			Address: "provision.node.host", FieldPath: "/configuration/state", ObservedValue: &value,
+		}
+	}
+	return observations
 }

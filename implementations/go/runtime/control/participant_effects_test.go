@@ -8,6 +8,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -97,7 +98,7 @@ func TestRuntimeParticipantEffectReadbackRequiresOriginAndLiveVerification(t *te
 	if out, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant); !errors.Is(err, provider.ErrConflict) || len(out) != 0 || resolver.calls != 0 {
 		t.Fatalf("orphaned retained evaluation reached its resolver: %v, %v", out, err)
 	}
-	putEvaluationOrigin(t, owner, store, actor, retained)
+	putEvaluationOrigin(t, owner, store, actor, retained, "retained-evaluation")
 	checkEvaluationOriginRejectsAlias(t, owner, store, actor, resolver)
 	if out, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant); !errors.Is(err, provider.ErrConflict) || len(out) != 0 || resolver.calls != 1 {
 		t.Fatalf("unverified retained evaluation exposed effects: %v, %v", out, err)
@@ -126,13 +127,13 @@ func checkEvaluationOriginRejectsAlias(t *testing.T, owner *runtimeOwner, store 
 	}
 }
 
-func putEvaluationOrigin(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity, retained map[string]json.RawMessage) {
+func putEvaluationOrigin(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity, retained map[string]json.RawMessage, idempotencyKey string) {
 	t.Helper()
 	var evaluation string
 	if err := json.Unmarshal(retained["evaluation_id"], &evaluation); err != nil {
 		t.Fatal(err)
 	}
-	claim, err := owner.controlCandidate(actor, actor.participant, map[string]any{"evaluation": evaluation}, nil, "retained-evaluation", store.snapshot)
+	claim, err := owner.controlCandidate(actor, actor.participant, map[string]any{"evaluation": evaluation}, nil, idempotencyKey, store.snapshot)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,5 +209,72 @@ func checkRetainedEffectConflicts(t *testing.T, owner *runtimeOwner, evaluation 
 				t.Fatalf("unverified effect outcome was retained: %v", err)
 			}
 		})
+	}
+}
+
+func TestRuntimeParticipantEffectReadbackRejectsAmbiguousOrigins(t *testing.T) {
+	owner, store := emptyOwner(t)
+	resolver := &retainedEffectAuthority{}
+	owner.participantControl = &participantControlInstallation{input: ControlInstallation{Resolver: resolver}}
+	const participant = "participants.student"
+	actor := policyTestIdentity{startupIdentity("operator"), participant, "controller:teacher"}
+	var retained map[string]json.RawMessage
+	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &retained)
+	if err := setField(&store.snapshot.Snapshot.ParticipantControlEvaluationHistory,
+		map[string][]map[string]json.RawMessage{participant: {retained}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, request := range []string{"original-evaluation", "second-evaluation"} {
+		putEvaluationOrigin(t, owner, store, actor, retained, request)
+	}
+	if len(store.records) != 2 {
+		t.Fatal("fixture did not retain two claims for one evaluation")
+	}
+	if outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant); !errors.Is(err, provider.ErrConflict) ||
+		len(outcomes) != 0 || resolver.calls != 0 {
+		t.Fatalf("ambiguous effect origin reached resolution: %v, %v", outcomes, err)
+	}
+}
+
+type unavailableEffectsLedger struct {
+	provider.AtomicStore
+
+	outage error
+}
+
+func (store unavailableEffectsLedger) LoadRecords(context.Context) (map[string]provider.OperationRecord, error) {
+	return nil, store.outage
+}
+
+func TestRuntimeParticipantEffectReadbackRequiresAvailableStoreAndResolver(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant = "participants.student"
+	actor := admissionBoundaryIdentity{startupIdentity: "operator", scopes: []string{"role:operator"},
+		audiences: []ParticipantAudienceBinding{{participant, "scope:student"}}}
+	checkEffectReadbackUnavailable(t, owner, actor, participant, fault.Conflict, "runtime-participant-control-installation-required")
+	resolver := &retainedEffectAuthority{}
+	owner.participantControl = &participantControlInstallation{input: ControlInstallation{Resolver: resolver}}
+	outage := errors.New("fixture unavailable")
+	for _, unavailable := range []provider.AtomicStore{
+		unavailableSnapshotStore{AtomicStore: store, err: outage},
+		unavailableEffectsLedger{AtomicStore: store, outage: outage},
+	} {
+		owner.store = unavailable
+		if outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant); !errors.Is(err, outage) ||
+			len(outcomes) != 0 || resolver.calls != 0 {
+			t.Fatalf("incomplete readback reached its resolver: %v, %v", outcomes, err)
+		}
+	}
+	owner.store = store
+	owner.authority = &admissionBoundaryAuthority{}
+	checkEffectReadbackUnavailable(t, owner, actor, participant, fault.Authorization, "runtime-action-forbidden")
+}
+
+func checkEffectReadbackUnavailable(t *testing.T, owner *runtimeOwner, actor Identity, participant string, category fault.Category, code string) {
+	t.Helper()
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant)
+	classified, ok := errors.AsType[*fault.Error](err)
+	if !ok || classified.Category() != category || classified.Code() != code || len(outcomes) != 0 {
+		t.Fatalf("unavailable effect readback yielded %v, %v", outcomes, err)
 	}
 }

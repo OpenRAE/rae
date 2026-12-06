@@ -207,6 +207,36 @@ func TestRuntimeSharedTimeInitializationKeepsTheAdmittedCut(t *testing.T) {
 	}
 }
 
+func TestRuntimeClockInitializationRefusalMustPreserveTheEntireSnapshot(t *testing.T) {
+	owner, store := emptyOwner(t)
+	baseline := store.snapshot.Snapshot
+	changed, err := isolatedSnapshot(baseline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&changed.Metadata, map[string]string{"source": "time-adapter"}); err != nil {
+		t.Fatal(err)
+	}
+	var declaration binding.TimeModelV1
+	model := processor.CompiledTimeModel{}
+	for _, row := range []struct {
+		name     string
+		snapshot binding.RuntimeSnapshotV1
+		known    bool
+	}{
+		{"unchanged failure", baseline, true},
+		{"failure with an unowned effect", changed, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			result := runtimecontract.ApplyResult{Snapshot: row.snapshot}
+			returned, verifyErr := owner.validateSharedTimeInitialization(t.Context(), baseline, result, declaration, model)
+			if (verifyErr == nil) != row.known || returned.Success || row.known && !sameWire(returned.Snapshot, baseline) {
+				t.Fatalf("clock failure evidence = %+v, %v", returned, verifyErr)
+			}
+		})
+	}
+}
+
 func checkTimeInitialization(t *testing.T, fixture *initializingTimeFixture, model processor.CompiledTimeModel, invalid bool) {
 	t.Helper()
 	owner, store := emptyOwner(t)

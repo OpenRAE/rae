@@ -7,6 +7,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/backend"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -210,6 +214,70 @@ func TestRuntimeRunRejectsAnInconsistentPhaseJournal(t *testing.T) {
 			if !errors.Is(err, provider.ErrConflict) || len(store.records) != 0 ||
 				len(store.decisions) != len(row.rows) || store.snapshot.Revision != initialRevision {
 				t.Fatalf("inconsistent run journal changed the run or returned the wrong error: %v", err)
+			}
+		})
+	}
+}
+
+type refusingRunProvisioner struct {
+	backend.Provisioner
+
+	validations int
+}
+
+func (p *refusingRunProvisioner) Validate(context.Context, binding.ProvisioningPlanV1) ([]diagnostic.Diagnostic, error) {
+	p.validations++
+	return []diagnostic.Diagnostic{{
+		Code: "fixture.missing-resource", Domain: "runtime", Address: "/runtime/provisioning",
+		Message: "Provisioning resource unavailable.", Severity: "error",
+	}}, nil
+}
+
+func TestRuntimeRunReplaysTerminalProvisioningRefusal(t *testing.T) {
+	owner, store, plan := plannerRuntime(t)
+	provisioner := &refusingRunProvisioner{Provisioner: owner.target.components.Provisioner}
+	owner.target.components.Provisioner = provisioner
+	before := store.snapshot
+	actor := startupIdentity("operator")
+	const execution = "refused-provisioning"
+	first, err := owner.advancePlan(t.Context(), actor, plan, execution)
+	if err != nil || first.State != stateFailed || first.Phase != 0 || len(first.OperationIDs) != 1 {
+		t.Fatalf("run did not retain the failed provisioning receipt: %+v, %v", first, err)
+	}
+	decisions := len(store.decisions)
+	replayed, err := owner.advancePlan(t.Context(), actor, plan, execution)
+	if err != nil || !sameWire(replayed, first) || len(store.decisions) != decisions ||
+		len(store.records) != 1 || provisioner.validations != 1 || !sameWire(store.snapshot, before) {
+		t.Fatalf("terminal refusal was not replayed exactly: %+v, %v", replayed, err)
+	}
+}
+
+func TestRuntimeRunRefusesInvalidExecutionIdentityAndPlan(t *testing.T) {
+	owner, store, plan := plannerRuntime(t)
+	actor := startupIdentity("operator")
+	baseline := store.snapshot
+	for _, row := range []struct {
+		name      string
+		execution string
+		plan      planning.ExecutionPlan
+		denied    bool
+	}{
+		{"empty execution", "", plan, false},
+		{"missing plan", "valid-execution", nil, false},
+		{"denied actor", "valid-execution", plan, true},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			if row.denied {
+				owner.authority = &admissionBoundaryAuthority{}
+			}
+			_, err := owner.advancePlan(t.Context(), actor, row.plan, row.execution)
+			category, _ := fault.CategoryOf(err)
+			expected := fault.InvalidInput
+			if row.denied {
+				expected = fault.Authorization
+			}
+			if category != expected || len(store.records) != 0 || len(store.decisions) != 0 || !sameWire(store.snapshot, baseline) {
+				t.Fatalf("invalid run input reached the ledger: %v", err)
 			}
 		})
 	}

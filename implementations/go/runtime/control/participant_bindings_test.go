@@ -7,7 +7,9 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/processor"
+	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
+	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
 
 type episodeOnlyCut struct{ CutResolver }
@@ -92,4 +94,74 @@ func TestRuntimeMixedControlPlanningAuthorityRequiresALiveContext(t *testing.T) 
 	if _, err := owner.MixedControlPlanningAdmission(reentry); err == nil {
 		t.Fatal("an extension obtained a planning binding through reentry")
 	}
+}
+
+func TestRuntimePlanRegistrationRequiresItsOwnMixedControlAuthority(t *testing.T) {
+	const source = "name: control-planning\nnodes: {}\n"
+	owner, store, baseline := plannerRuntimeConfigured(t, source, nil)
+	scenario, err := sdl.Parse([]byte(source), sdl.DefaultParseOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiled, err := processor.Compile(scenario, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authority, err := planning.NewMixedControlAdmission(compiled.Model())
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := planning.PlanWithManifest(compiled, owner.target.Manifest(), planning.Options{
+		Snapshot: &store.snapshot.Snapshot, MixedControlAdmission: authority,
+		RealizationEnvelope: baseline.Context().RealizationEnvelope,
+	})
+	if err != nil || result.Plan == nil || !result.Plan.Valid() {
+		t.Fatalf("planning fixture failed: %v, %v", err, result.Diagnostics)
+	}
+	before := store.snapshot.Revision
+	for _, row := range []struct {
+		name  string
+		model processor.RuntimeModel
+	}{
+		{"uninstalled", nil},
+		{"different compilation of the same source", compilePlanningControlFixture(t, scenario)},
+		{"shared compiler-owned model", compiled.Model()},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			checkMixedControlRegistration(t, owner, result.Plan, row.model, row.model == compiled.Model())
+			if store.snapshot.Revision != before || len(store.records) != 0 {
+				t.Fatal("plan registration changed execution state")
+			}
+		})
+	}
+}
+
+func checkMixedControlRegistration(t *testing.T, owner *runtimeOwner, plan planning.ExecutionPlan, model processor.RuntimeModel, accepted bool) {
+	t.Helper()
+	owner.mixed = nil
+	if model != nil {
+		bound, err := NewMixedControlBinding(model, controlCutFixture{}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		owner.mixed, _ = bound.(*mixedControlInstallation)
+	}
+	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
+	if accepted {
+		if err != nil || registered == nil {
+			t.Fatalf("shared planning authority was refused: %v", err)
+		}
+	} else if category, _ := fault.CategoryOf(err); category != fault.Conflict || registered != nil {
+		t.Fatalf("accepted plan without matching runtime authority: %v", err)
+	}
+}
+
+//nolint:ireturn // Recompilation must produce a distinct compiler-owned model.
+func compilePlanningControlFixture(t *testing.T, scenario sdl.Scenario) processor.RuntimeModel {
+	t.Helper()
+	second, err := processor.Compile(scenario, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return second.Model()
 }

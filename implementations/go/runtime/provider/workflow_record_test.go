@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"testing"
 
@@ -122,4 +123,45 @@ func workflowCheckpointFixture(t *testing.T) provider.OperationRecordData {
 		t.Fatal(fieldErr)
 	}
 	return data
+}
+
+func TestWorkflowDispatchGrantBindsItsAuditAndCannotBeReplayed(t *testing.T) {
+	data := workflowCheckpointFixture(t)
+	data.Workflow.Continuation, data.Workflow.Response = nil, nil
+	data.Workflow.DispatchStarted = new(false)
+	if err := setRecordFixtureField(&data.Status.State, "running"); err != nil {
+		t.Fatal(err)
+	}
+	before := makeRecord(t, data)
+	data.Workflow.DispatchStarted = new(true)
+	after := makeRecord(t, data)
+	id, _ := after.Receipt().OperationId.Value()
+	stamp, _ := after.Status().UpdatedAt.Value()
+	event := provider.AuditEvent{Action: "operation_workflow_dispatch", OperationID: id, Target: "target:stub",
+		Identity: "operator", Timestamp: stamp, Allowed: true}
+	if err := provider.ValidateInvocationTransition(before, after, event); err != nil {
+		t.Fatalf("confirmed workflow dispatch grant was refused: %v", err)
+	}
+	for _, row := range []struct {
+		name   string
+		change func(*provider.AuditEvent)
+	}{
+		{"wrong action", func(event *provider.AuditEvent) { event.Action = "operation_invocation" }},
+		{"wrong operation", func(event *provider.AuditEvent) { event.OperationID = "another-operation" }},
+		{"wrong target", func(event *provider.AuditEvent) { event.Target = "target:other" }},
+		{"wrong identity", func(event *provider.AuditEvent) { event.Identity = "foreign" }},
+		{"wrong cut", func(event *provider.AuditEvent) { event.Timestamp = "2026-01-02T00:00:00Z" }},
+		{"refused", func(event *provider.AuditEvent) { event.Allowed = false }},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			changed := event
+			row.change(&changed)
+			if err := provider.ValidateInvocationTransition(before, after, changed); !errors.Is(err, provider.ErrConflict) {
+				t.Fatalf("different audit authorized the grant: %v", err)
+			}
+		})
+	}
+	if err := provider.ValidateInvocationTransition(after, after, event); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("consumed dispatch grant was replayed: %v", err)
+	}
 }

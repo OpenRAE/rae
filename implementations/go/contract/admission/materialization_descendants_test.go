@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
@@ -89,6 +90,54 @@ func TestMaterializationInventoryBindsLineageAndLifecycleToProtectedPredecessor(
 			checkAdmittedRuntimeDescendantInventory(t, e, c, report)
 		})
 	}
+}
+
+func TestMaterializationInventoryRefusesMissingOrInconsistentTrustedInputs(t *testing.T) {
+	owner := boundTestOwner(t)
+	var cases []materializationInventoryFixture
+	readFullReferenceJSON(t, "testdata/materialization-inventory.json", &cases)
+	for _, row := range []struct {
+		name   string
+		change func(*testing.T, *materializationInventoryTestContext)
+	}{
+		{"missing protected predecessor", func(_ *testing.T, c *materializationInventoryTestContext) { c.retained = nil }},
+		{"unavailable compilation", func(_ *testing.T, c *materializationInventoryTestContext) {
+			c.snapshot.Submission = []byte("unknown source")
+		}},
+		{"missing admitted plan", func(_ *testing.T, c *materializationInventoryTestContext) { c.snapshot.Plan = validation.Value{} }},
+		{"missing inventory report", func(t *testing.T, c *materializationInventoryTestContext) {
+			t.Helper()
+			alterFixtureInventory(t, c, "remove")
+		}},
+		{"report belongs to another attempt", func(t *testing.T, c *materializationInventoryTestContext) {
+			t.Helper()
+			alterFixtureInventory(t, c, "different-attempt")
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			context := materializationInventoryTestFixture(t, owner, cases[1])
+			row.change(t, context)
+			snapshot, report, err := AdmitRuntimeDescendantInventory(owner, context)
+			if err == nil || snapshot.Entries.Present() || report.AttemptId.Present() || strings.Contains(err.Error(), "private-protected") {
+				t.Fatalf("unverified inventory yielded a projection or a private owner error: %v", err)
+			}
+		})
+	}
+}
+
+func alterFixtureInventory(t *testing.T, c *materializationInventoryTestContext, attempt string) {
+	t.Helper()
+	full, err := materializationJSON(c.current.FullDocument)
+	if err != nil {
+		t.Fatal(err)
+	}
+	provenance := object(at(full, "materialization_provenance"))
+	if attempt == "remove" {
+		delete(provenance, "inventory")
+	} else {
+		object(at(provenance, "inventory"))["attempt_id"] = attempt
+	}
+	c.current.FullDocument = controlJSON(t, full)
 }
 
 func checkAdmittedRuntimeDescendantInventory(t *testing.T, owner *Validator, context MaterializationInventoryContext, report any) {

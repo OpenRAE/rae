@@ -105,6 +105,35 @@ func TestRuntimeParticipantExecutionBoundsBackendAndRetainsUncertainOutcome(t *t
 	}
 }
 
+func TestRuntimeParticipantExecutionTimeoutUsesOnlyBoundedSeconds(t *testing.T) {
+	for _, row := range []struct {
+		name    string
+		seconds json.RawMessage
+		want    time.Duration
+		invalid bool
+	}{
+		{"absent", nil, 0, false},
+		{"explicit null", json.RawMessage(`null`), 0, false},
+		{"two seconds", json.RawMessage(`2`), 2 * time.Second, false},
+		{"zero", json.RawMessage(`0`), 0, true},
+		{"fractional", json.RawMessage(`1.5`), 0, true},
+		{"duration overflow falls back to runtime budget", json.RawMessage(`9223372037`), 0, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			var request binding.ParticipantExecutionControlV1
+			if row.seconds != nil {
+				if err := request.TimeoutSeconds.UnmarshalJSON(row.seconds); err != nil {
+					t.Fatal(err)
+				}
+			}
+			duration, err := executionControlTimeout(request)
+			if duration != row.want || (err != nil) != row.invalid {
+				t.Fatalf("execution timeout = %s, %v, want %s", duration, err, row.want)
+			}
+		})
+	}
+}
+
 type serviceLifecycleCase struct {
 	action, lifecycle, readiness string
 	generation                   int64

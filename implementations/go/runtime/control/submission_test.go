@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"math"
 	"strings"
@@ -68,6 +69,62 @@ func TestRuntimeSnapshotRevisionLimitBlocksNewEffectsAndAllowsReplay(t *testing.
 		store.snapshot.Revision != math.MaxInt64 || len(store.records) != 1 {
 		t.Fatalf("revision limit yielded %d dispatches at revision %d: %v", component.applies, store.snapshot.Revision, err)
 	}
+}
+
+func TestRuntimePlanSubmissionRequiresInstalledPhaseAndOwner(t *testing.T) {
+	owner, store, plan := plannerRuntimeConfigured(t, "name: minimal\nnodes: {}\n", func(manifest *binding.BackendManifestV2, components *Components, _ *planning.Options) {
+		disableOptionalPhases(t, manifest, components)
+	})
+	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, otherStore := emptyOwner(t)
+	actor := startupIdentity("operator")
+	for _, row := range []struct {
+		name  string
+		owner *runtimeOwner
+		phase PlanPhase
+	}{
+		{"uninstalled orchestration", owner, Orchestration},
+		{"uninstalled evaluation", owner, Evaluation},
+		{"different plan owner", other, Provisioning},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			command, commandErr := PlanCommand(registered, row.phase, false)
+			if commandErr != nil {
+				t.Fatal(commandErr)
+			}
+			receipt, submitErr := row.owner.Submit(t.Context(), actor, Request{Command: command})
+			if category, _ := fault.CategoryOf(submitErr); category != fault.InvalidInput || receipt.OperationId.Present() {
+				t.Fatalf("unusable phase returned a receipt: %v", submitErr)
+			}
+		})
+	}
+	if len(store.records) != 0 || len(otherStore.records) != 0 || len(store.events) != 0 || len(otherStore.events) != 0 {
+		t.Fatal("an unusable plan phase changed a ledger")
+	}
+}
+
+func disableOptionalPhases(t *testing.T, manifest *binding.BackendManifestV2, components *Components) {
+	t.Helper()
+	capabilities, _ := manifest.Capabilities.Value()
+	capabilities.Evaluator, capabilities.Orchestrator = binding.Field[json.RawMessage]{}, binding.Field[json.RawMessage]{}
+	if err := setField(&manifest.Capabilities, capabilities); err != nil {
+		t.Fatal(err)
+	}
+	declarations, _ := manifest.ConceptBindings.Value()
+	filtered := declarations[:0:0]
+	for _, declaration := range declarations {
+		scope, _ := declaration.Scope.Value()
+		if !strings.HasPrefix(scope, "capabilities.evaluator.") && !strings.HasPrefix(scope, "capabilities.orchestrator.") {
+			filtered = append(filtered, declaration)
+		}
+	}
+	if err := setField(&manifest.ConceptBindings, filtered); err != nil {
+		t.Fatal(err)
+	}
+	components.Orchestrator, components.Evaluator = nil, nil
 }
 
 //nolint:ireturn // The fixture supplies the planner-owned sealed plan.

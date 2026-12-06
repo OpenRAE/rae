@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
@@ -72,6 +73,36 @@ func TestRuntimeExperimentAdmitsNativeTrialPlansBeforeMountingRuns(t *testing.T)
 	}
 	if len(store.decisions) != 2 || mounts != 0 {
 		t.Fatal("cancelling an unstarted experiment did not retain exactly one new decision")
+	}
+}
+
+func TestRuntimeExperimentJournalOutageCannotDispatchOrPublish(t *testing.T) {
+	input := experimentRealizationFixture(t)
+	owner, store := experimentRuntimeOwner(t, input)
+	mounts := 0
+	request := ExperimentRequest{Inputs: input, Services: &experimentAdmissionFixture{}, StoreFactory: func(context.Context, string) (provider.AtomicStore, error) {
+		mounts++
+		return nil, errors.New("unexpected run mount")
+	}}
+	actor := experimentTestActor{startupIdentity("operator"), owner.targetRef()}
+	id, err := owner.AdmitExperiment(t.Context(), actor, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decisions := len(store.decisions)
+	owner.store = unavailableRunJournal{store, "read", fault.New(fault.Operational, "fixture-experiment-journal-unavailable", nil)}
+	if progress, advanceErr := owner.AdvanceExperiment(t.Context(), actor, id); advanceErr == nil || progress.ExecutionAttemptID != nil {
+		t.Fatalf("journal outage advanced the experiment: %+v, %v", progress, advanceErr)
+	}
+	if results, readErr := owner.ExperimentResults(t.Context(), actor, id); readErr == nil || len(results) != 0 {
+		t.Fatalf("journal outage published experiment results: %v", readErr)
+	}
+	if cancelErr := owner.CancelExperiment(t.Context(), actor, id); cancelErr == nil || len(store.decisions) != decisions+1 || mounts != 0 {
+		t.Fatalf("journal outage lost the cancellation claim, acknowledged completion, or mounted a run: %v", cancelErr)
+	}
+	owner.store = store
+	if cancelErr := owner.CancelExperiment(t.Context(), actor, id); cancelErr != nil || len(store.decisions) != decisions+1 {
+		t.Fatalf("recovered journal did not retain the cancellation: %v", cancelErr)
 	}
 }
 
