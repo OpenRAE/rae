@@ -70,9 +70,10 @@ Host profiles list the bootstrap payloads and the native capabilities that a
 host needs. To see them, run
 `python -m tools.bootstrap_profile setup-plan <host-profile>` or
 `inspect-profile <host-profile>`. The setup plan reports what a host needs. It
-does not run package commands as a privileged user. Install native
-prerequisites from trusted, signed sources. Generic transfers need curl 8.4.0
-or newer. You can carry the proof archive from a suitable acquisition host to
+does not run package commands as a privileged user.
+
+Install native prerequisites from trusted, signed sources. Generic transfers
+need curl 8.4.0 or newer. You can carry the proof archive from a suitable acquisition host to
 its isolated Ubuntu 22.04 proof host.
 
 The optional [development container](../../docs/explain/development-container.md)
@@ -84,9 +85,10 @@ qualifies them. Ordinary application edits do not make or restore offline kits.
 
 The private tool and proof caches keep their safety checks. These are owner
 checks that do not follow links, bounded extraction, full identity checks, locks,
-atomic publication and crash recovery. The shared import of fixed seeds is gone,
-and so are the allowed lists of filesystem types. A real filesystem failure
-still stops the run. The full hash of the proof tree stays, because the cache
+atomic publication and crash recovery.
+
+The shared import of fixed seeds is gone, and so are the allowed lists of
+filesystem types. A real filesystem failure still stops the run. The full hash of the proof tree stays, because the cache
 owner can change read-only files. A marker or a metadata shortcut cannot prove
 that the content is intact. The proof sandbox does not change.
 
@@ -100,8 +102,9 @@ wheelhouse or need native snapshots.
 The mCRL2 model checker uses the same verified-tree installer, with an admitted
 Debian carrier. Its `model-check-ubuntu-26.04-x86_64` host profile lists the
 native decoder, the limiter, the runtime libraries and Bubblewrap as
-prerequisites. You must start the acquisition yourself. The comparison checks
-the whole installed tree. It runs with fixed arguments in an offline sandbox.
+prerequisites. You must start the acquisition yourself.
+
+The comparison checks the whole installed tree. It runs with fixed arguments in an offline sandbox.
 See the [crossing corpus instructions](../formal/participant_crossing/README.md).
 
 ## Release evidence and current scope
