@@ -111,20 +111,6 @@ def _source_tactics(source: AttackEnterpriseTacticsSourceModel) -> list[dict[str
     ]
 
 
-def _source_tactics(source: AttackEnterpriseTacticsSourceModel) -> list[dict[str, str]]:
-    return [
-        {
-            "tactic_id": tactic.tactic_id,
-            "shortname": tactic.shortname,
-            "name": tactic.name,
-            "description": tactic.description,
-            "url": tactic.url,
-            "stix_id": tactic.stix_id,
-        }
-        for tactic in source.tactics
-    ]
-
-
 def _check_source_metadata(source: AttackEnterpriseTacticsSourceModel) -> list[str]:
     expected = {
         "source_authority": SOURCE_AUTHORITY,

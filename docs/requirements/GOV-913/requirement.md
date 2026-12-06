@@ -9,15 +9,15 @@ created_at: 2026-04-03T07:58:36.322037Z
 updated_at: 2026-10-21T00:00:00Z
 ---
 
-# GOV-913 — Trust And Integrity Of Reusable Assets
+# `GOV-913` — Trust and integrity of reusable assets
 
 ## Statement
 
-The ecosystem shall support trust, authenticity, and integrity policies for reusable scenarios, modules, tasks, studies, behavior vocabularies, and comparable reusable assets.
+The ecosystem shall support trust, authenticity and integrity policies for reusable assets. These assets include scenarios, modules, tasks, studies, behavior vocabularies and similar assets.
 
 ## Rationale
 
-Requirement inventory expansion. Reusable ecosystem assets need explicit trust and integrity expectations so experiment meaning does not drift across reuse boundaries.
+This requirement comes from the requirement inventory expansion. Reusable assets need clear trust and integrity rules. Without these rules, the meaning of an experiment can change when people reuse its assets.
 
 ## Traceability
 
@@ -93,7 +93,7 @@ Requirement inventory expansion. Reusable ecosystem assets need explicit trust a
 - TESTS → TEST `implementations/python/tests/test_tooling_artifact_policy.py` (Artifact identity, drift, closure projection, bootstrap integrity, coverage, and fail-before-acquisition regressions)
 - IMPLEMENTS → GITHUB_ISSUE `1217` (Qualify maintained bootstrap clients and host profiles)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1217-bootstrap-clients-host-profiles-preflight.md` (Bootstrap-client and host-profile qualification preflight)
-- IMPLEMENTS → CONFIG `.github/workflows/bootstrap-qualification.yml` (Relevant-change cross-platform bootstrap and manual development-image checks)
+- IMPLEMENTS → CONFIG `.github/workflows/bootstrap-qualification.yml` (Cross-platform bootstrap on each pull request into dev except release-bookkeeping-only changes, and manual development-image checks)
 - IMPLEMENTS → CODE_FILE `tools/bootstrap_profile.py` (Selected host inspection and verified bootstrap payload acquisition and installation)
 - IMPLEMENTS → CONFIG `implementations/tooling/profiles/development-profiles.json` (Host identities and capability prerequisites)
 - IMPLEMENTS → CONFIG `implementations/tooling/schemas/profiles.schema.json` (Selected artifact, Python closure, and host-profile shapes)

@@ -4,8 +4,24 @@ Reviewed checkout `83458f149a` against the requirement-free issue contract.
 Share code where callers have the same contract. Keep validation, authority, and
 error handling with their current owners. Preserve public calls and command
 output, including help, exit codes, streams, ordering, and empty results.
-The checkout has 80 Python files in scope that directly change `sys.path`.
+That checkout had 80 Python files in scope that directly changed `sys.path`.
 The issue's counts describe an older revision.
+
+## Current branch
+
+Commit `c93beee5a5` on `origin/dev` landed the shared owners in
+[ADR-123](adrs/adr-123-shared-repository-tool-infrastructure.md).
+
+Commit `477f9d31d6` on the follow-up branch uses the public
+`raes_contracts.behavioral_relation_profiles.MULTI_INPUT_CLASSES` in both
+multi-operation models. This name exposes the existing tuple from its owner.
+Keep its values and order. It describes the admitted input domain.
+
+Each model still owns its transitions. Its AST import check permits the
+public profile module, and the private-import test checks the boundary.
+
+The follow-up removes a second, identical `_source_tactics` definition from
+the ATT&CK checker. Keep the common flow in `vocabulary_snapshots`.
 
 ## Entry points and policy
 
@@ -22,11 +38,16 @@ The issue's counts describe an older revision.
   current interpreter during setup. Keep that import closure on Python 3.12
   with the base image's dependencies. The Ruff target table in the Python
   project and `test_issue_1238_development_container.py` must agree exactly.
-  The table now has 37 entries, with 32 under `tools/`.
+  The original review counted 37 entries, with 32 under `tools/`.
   Preserve the closed lifecycle, mount, and environment shapes checked by
   `tooling_artifact_policy_devcontainer.py`. Keep import roots out of the child
   validator's environment. The policy import graph's root selection serves a
   separate purpose and verifies module origins for the graph under review.
+- The bootstrap qualification workflow runs on every pull request into `dev`
+  except release bookkeeping, as the other check workflows do. Its job imports
+  shared repository code, so a positive path filter cannot list every file that
+  changes its result. The maintainer chose this rule, and ADR-106 and ADR-107
+  record it as an amendment.
 - Keep the base-owned PR guards independent of the project environment. The
   body guard runs with `python -I -S` and has a two-file migration bundle with
   exact blob and SHA-256 pins. Keep that bundle intact unless a reviewed
@@ -110,11 +131,16 @@ function identities and AST dependencies. Keep model-specific transitions in
 each model and preserve the existing independence checks and diagnostics.
 Any shared worklist code must preserve each model's state cap and refusal.
 
-**Source identity needs a maintainer decision.** The single manifest hashes
-`export.py` and the model files as subject sources. The multi manifest hashes
-its full source list. Moving code from these files changes returned manifest
-bytes even when all graphs match. Keep those extractions on hold until the
-maintainer approves a live-source repin as the intended output difference.
+ADR-123 records the maintainer's approval for exporter source digest changes.
+The single exporter checks its full source list for drift and publishes
+digests for its subject sources. The multi exporter publishes digests for its
+full list, including the models, exporter, and public profile module changed
+by the follow-up. Its `source_digests` and `source_revision` reflect those
+bytes. The single exporter already checks the public profile module for
+drift.
+
+The approved difference concerns source identity. Preserve every graph
+artifact and its digest. Refer any other observable difference to the maintainer.
 
 Never reuse old hashes for new bytes. Add any approved shared source to the
 applicable stability checks and follow its use through the counterexample and
