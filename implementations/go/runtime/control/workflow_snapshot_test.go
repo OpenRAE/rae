@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -9,6 +10,71 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
+
+type unavailableCancellationStore struct {
+	*startupStore
+
+	cut string
+	err error
+}
+
+func (store unavailableCancellationStore) LoadSnapshotState(ctx context.Context) (provider.SnapshotState, error) {
+	if store.cut == "snapshot" {
+		return provider.SnapshotState{}, store.err
+	}
+	return store.startupStore.LoadSnapshotState(ctx)
+}
+
+//nolint:ireturn // Only the provider can mint a sealed record.
+func (store unavailableCancellationStore) ClaimRecord(ctx context.Context, record provider.OperationRecord, options provider.ClaimOptions) (provider.OperationRecord, error) {
+	if store.cut == "claim" {
+		return nil, store.err
+	}
+	return store.startupStore.ClaimRecord(ctx, record, options)
+}
+
+func (store unavailableCancellationStore) CommitTerminalOperation(context.Context, provider.TerminalCommit) (provider.SnapshotState, error) {
+	return provider.SnapshotState{}, store.err
+}
+
+func TestRuntimeWorkflowCancellationRequiresDurablePublication(t *testing.T) {
+	for _, cut := range []string{"snapshot", "claim", "commit"} {
+		t.Run(cut, func(t *testing.T) {
+			owner, store, plan := plannerRuntimeSource(t, workflowTestSource)
+			entry, _ := installRunningTestWorkflow(t, owner, store, plan, "workflow-test-invocation")
+			command, err := WorkflowCancellationCommand(entry.Address, binding.WorkflowCancellationRequestV1{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			unavailable := fault.New(fault.Operational, "fixture-cancellation-store-unavailable", nil)
+			before := store.snapshot
+			owner.store = unavailableCancellationStore{store, cut, unavailable}
+			receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command, IdempotencyKey: "cancel-while-store-unavailable"})
+			if receipt.OperationId.Present() || !sameWire(store.snapshot, before) || len(store.events) != 0 {
+				t.Fatal("an unconfirmed cancellation was published")
+			}
+			checkCancellationStoreFailure(t, owner, store, cut, unavailable, err)
+		})
+	}
+}
+
+func checkCancellationStoreFailure(t *testing.T, owner *runtimeOwner, store *startupStore, cut string, unavailable, err error) {
+	t.Helper()
+	if cut != "commit" {
+		if !errors.Is(err, unavailable) || len(store.records) != 0 || owner.poisoned.Load() {
+			t.Fatalf("cancellation failed before claim with %v", err)
+		}
+		return
+	}
+	if category, _ := fault.CategoryOf(err); category != fault.EvidenceIntegrity || len(store.records) != 1 || !owner.poisoned.Load() {
+		t.Fatalf("an unverified cancellation commit did not stop admission: %v", err)
+	}
+	for _, record := range store.records {
+		if state, _ := record.Status().State.Value(); state != stateRunning {
+			t.Fatalf("unverified cancellation retained terminal state %q", state)
+		}
+	}
+}
 
 func TestRuntimeWorkflowCancellationRequiresTheCompiledResultContract(t *testing.T) {
 	owner, store, plan := plannerRuntimeSource(t, workflowTestSource)

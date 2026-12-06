@@ -3,12 +3,63 @@ package control
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 )
+
+func TestRuntimeCommandsRefuseAmbiguousInputs(t *testing.T) {
+	const participant = "participant.behavior.agent"
+	initial := &runtimecontract.EpisodeInitializeRequest{ParticipantAddress: participant}
+	for _, row := range []struct {
+		name  string
+		input ParticipantCommandInput
+	}{
+		{"missing action", ParticipantCommandInput{}},
+		{"two episode actions", ParticipantCommandInput{Initialize: initial, Reset: &runtimecontract.EpisodeResetRequest{ParticipantAddress: participant}}},
+		{"invalid address", ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{ParticipantAddress: "not an address"}}},
+		{"invalid execution control", ParticipantCommandInput{ExecutionControl: &binding.ParticipantExecutionControlV1{}}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			if command, err := ParticipantCommand(row.input); err == nil || command != nil {
+				t.Fatal("an invalid participant command obtained authority")
+			}
+		})
+	}
+}
+
+func TestRuntimeWorkflowCancellationCommandBoundsReferencesAndReason(t *testing.T) {
+	const address = "orchestration.workflow.flow"
+	for _, row := range []struct {
+		name, reason string
+		run          any
+		admitted     bool
+	}{
+		{"same run", "stop at cut", "run-one", true},
+		{"maximum reason", strings.Repeat("a", 4096), nil, true},
+		{"oversized reason", strings.Repeat("a", 4097), nil, false},
+		{"blank run", "stop at cut", "", false},
+		{"numeric run", "stop at cut", 23, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			input := binding.WorkflowCancellationRequestV1{}
+			if err := setField(&input.Reason, row.reason); err != nil {
+				t.Fatal(err)
+			}
+			if err := setField(&input.RunId, row.run); err != nil {
+				t.Fatal(err)
+			}
+			command, err := WorkflowCancellationCommand(address, input)
+			if (err == nil) != row.admitted || (command != nil) != row.admitted {
+				t.Fatalf("cancellation admission = %v, want %t", err, row.admitted)
+			}
+		})
+	}
+}
 
 func TestRuntimePlanAuthorizationRequiresItsRegisteredOwner(t *testing.T) {
 	owner, _, plan := plannerRuntime(t)

@@ -145,3 +145,30 @@ func TestTransformationCaseFailuresStayLocal(t *testing.T) {
 		t.Errorf("an empty suite passed = %v, error = %v", empty.Passed, err)
 	}
 }
+
+func TestCanonicalTransformationRefusesInvalidSourceBeforeReportingSuccess(t *testing.T) {
+	checker, err := testChecker()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const source = "concept-authority/external-concept-bindings-v1/valid/attack-enterprise.json"
+	descriptor := strings.Replace(canonicalCase, source, transformationCases+"/candidate.source", 1)
+	for _, row := range []struct{ name, source string }{
+		{"unclosed object", `{`},
+		{"duplicate object member", `{"profile":"one","profile":"two"}`},
+		{"nonobject", `[]`},
+		{"wrong portable contract", `{"schema_version":"runtime-snapshot/v1","entries":{}}`},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			fixtures := transformationFixtures(t, map[string]string{"case.json": descriptor, "candidate.source": row.source})
+			report, err := checker.CheckTransformations(t.Context(), fixtures)
+			if err != nil || report.Passed || len(report.Cases) != 1 {
+				t.Fatalf("malformed source yielded %+v, %v", report, err)
+			}
+			item := report.Cases[0]
+			if item.Passed || item.ReportDigest != "" || item.Failure != "The transformation case could not run." {
+				t.Fatalf("unadmitted source produced a derivation: %+v", item)
+			}
+		})
+	}
+}

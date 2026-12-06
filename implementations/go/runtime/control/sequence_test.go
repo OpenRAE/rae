@@ -3,6 +3,7 @@ package control
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
@@ -89,6 +90,62 @@ func TestRuntimeSequenceRecoveryRequiresItsRetainedBinding(t *testing.T) {
 	})
 	reopened.workerID = worker.ActorRef()
 	verifyReopenedWorkerSequence(t, reopened, store, request, actor, worker, reference)
+}
+
+type unavailableSequenceIdentity struct{ *startupStore }
+
+func (unavailableSequenceIdentity) Identity() provider.LedgerIdentity {
+	return provider.LedgerIdentity{Kind: "unrecognized"}
+}
+
+func TestRuntimeSequenceRequiresDurableEngineIdentityAndValidBudget(t *testing.T) {
+	owner, store, plan := plannerRuntime(t)
+	actor, worker := startupIdentity("operator"), sequenceWorker("worker:validation")
+	options := SequenceOptions{Kind: runProgramKind, ScopeID: owner.scope, ExecutionID: "validate-sequence",
+		WorkerID: worker.ActorRef(), StateQueue: "runtime-state", Plan: plan}
+	invalid := options
+	invalid.ScopeID = "run:other"
+	assertSequenceRefused(t, owner, actor, invalid)
+	invalid = options
+	invalid.ActivityBudget = time.Millisecond / 2
+	assertSequenceRefused(t, owner, actor, invalid)
+	owner.store = unavailableSequenceIdentity{store}
+	assertSequenceRefused(t, owner, actor, options)
+	owner.store = store
+	ref, err := owner.BindSequence(t.Context(), actor, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkSequenceWorkerEngine(t, owner, store, worker, ref)
+}
+
+func assertSequenceRefused(t *testing.T, owner *runtimeOwner, actor Identity, options SequenceOptions) {
+	t.Helper()
+	if ref, err := owner.BindSequence(t.Context(), actor, options); err == nil || ref != (execution.RuntimeSequenceReference{}) {
+		t.Fatalf("invalid sequence returned a reference: %v", err)
+	}
+}
+
+func checkSequenceWorkerEngine(t *testing.T, owner *runtimeOwner, store *startupStore, worker Identity, ref execution.RuntimeSequenceReference) {
+	t.Helper()
+	foreign := ref
+	foreign.EngineID = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if _, err := owner.AdvanceSequence(t.Context(), worker, foreign); err == nil {
+		t.Fatal("foreign engine advanced the run")
+	}
+	invalid := ref
+	invalid.PollInterval = time.Nanosecond
+	if _, err := owner.AdvanceSequence(t.Context(), worker, invalid); err == nil {
+		t.Fatal("unbounded poll interval advanced the run")
+	}
+	owner.store = unavailableSequenceIdentity{store}
+	if _, err := owner.AdvanceSequence(t.Context(), worker, ref); err == nil || len(store.records) != 0 {
+		t.Fatal("worker advanced without a valid local ledger identity")
+	}
+	owner.store = store
+	if progress, err := owner.AdvanceSequence(t.Context(), worker, ref); err != nil || progress != stateProgress || len(store.records) != 1 {
+		t.Fatalf("correct binding did not advance exactly once: %q, %v", progress, err)
+	}
 }
 
 func verifyReopenedWorkerSequence(t *testing.T, owner *runtimeOwner, store *startupStore, request SequenceOptions,

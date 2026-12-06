@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
@@ -614,6 +615,35 @@ func TestRuntimeProviderWithdrawalSettlesBeforeDispatch(t *testing.T) {
 	}
 	if replay, err := owner.submitProviderEffect(t.Context(), actor, effect); err != nil || !sameWire(replay, receipt) || component.checks != 2 {
 		t.Fatalf("replay did not retain the cancelled attempt: %v", err)
+	}
+}
+
+func TestRuntimeProviderPreconditionsDoNotReserveEffects(t *testing.T) {
+	for _, row := range []struct {
+		name   string
+		change func(*runtimeOwner, *effectRequest)
+	}{
+		{"missing evidence owner", func(owner *runtimeOwner, _ *effectRequest) { owner.evidence = nil }},
+		{"stale revision", func(_ *runtimeOwner, effect *effectRequest) { effect.revision = new(int64(11)) }},
+		{"unsupported effect plan", func(_ *runtimeOwner, effect *effectRequest) { effect.plan = map[string]any{"purpose": "preview"} }},
+		{"oversized operation identifier", func(_ *runtimeOwner, effect *effectRequest) {
+			effect.plan = map[string]any{"operation_id": strings.Repeat("a", 257)}
+		}},
+		{"nonportable plan", func(_ *runtimeOwner, effect *effectRequest) { effect.plan = make(chan int) }},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner, store := emptyOwner(t)
+			owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+			component := installProviderResultBackend(t, owner, store, true)
+			effect := workerEffectFixture()
+			row.change(owner, &effect)
+			baseline := store.snapshot
+			receipt, err := owner.submitProviderEffect(t.Context(), startupIdentity("operator"), effect)
+			if err == nil || receipt.OperationId.Present() || component.checks != 0 || component.starts != 0 ||
+				len(store.records) != 0 || len(store.events) != 0 || !sameWire(store.snapshot, baseline) {
+				t.Fatalf("provider precondition failure reached the provider or ledger: %v", err)
+			}
+		})
 	}
 }
 

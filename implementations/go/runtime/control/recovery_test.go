@@ -888,6 +888,51 @@ func TestRuntimeWorkflowRecoveryRequiresContiguousCheckpointsAndExactIDs(t *test
 	}
 }
 
+func TestRuntimeWorkflowRecoveryRequiresUnconsumedContiguousPermission(t *testing.T) {
+	store := pendingStore(t, stateRunning)
+	installInterruptedWorkflow(t, store)
+	root := store.records[interruptedID]
+	var template provider.OperationRecordData
+	for id, record := range store.records {
+		if id != interruptedID {
+			template = provider.OperationData(record)
+		}
+	}
+	for _, row := range []struct {
+		name       string
+		state      string
+		permission *bool
+		revision   int64
+		accepted   bool
+	}{
+		{"unconsumed at current revision", stateRunning, new(false), store.snapshot.Revision, true},
+		{"unconsumed at previous revision", stateRunning, new(false), store.snapshot.Revision + 1, false},
+		{"dispatch may have started", stateRunning, new(true), store.snapshot.Revision, false},
+		{"missing permission", stateRunning, nil, store.snapshot.Revision, false},
+		{"success without continuation", stateSucceeded, new(false), store.snapshot.Revision, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			candidate := template
+			workflow := *candidate.Workflow
+			workflow.Dispatch = nil
+			workflow.DispatchStarted = row.permission
+			candidate.Workflow = &workflow
+			if err := setField(&candidate.Status.State, row.state); err != nil {
+				t.Fatal(err)
+			}
+			checkpoint, err := provider.NewOperationRecord(candidate)
+			if err != nil {
+				t.Fatal(err)
+			}
+			id, _ := checkpoint.Receipt().OperationId.Value()
+			cut := workflowRecoveryCut(root, row.revision, map[string]provider.OperationRecord{interruptedID: root, id: checkpoint})
+			if accepted := cut.sequence == 1 && cut.pending != nil; accepted != row.accepted {
+				t.Fatalf("restart authorized = %t, want %t", accepted, row.accepted)
+			}
+		})
+	}
+}
+
 func installInterruptedWorkflow(t *testing.T, store *startupStore) {
 	t.Helper()
 	previous := store.records[interruptedID]

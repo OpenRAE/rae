@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -10,9 +11,57 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/processor/trial"
 	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
+
+type refusingTrialVerification struct {
+	trialServiceFixture
+
+	configured int
+}
+
+func (service *refusingTrialVerification) Configure(_ context.Context, _ TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialConfigurationObservation, error) {
+	service.configured++
+	return runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}, TrialConfigurationObservation{}, nil
+}
+
+func (service *refusingTrialVerification) Verify(context.Context, TrialUnitRequest, TrialObservation) error {
+	service.verified++
+	return errors.New("fixture observation was not independently verified")
+}
+
+func TestRuntimeTrialRefusesUnverifiedConfigurationOnReplay(t *testing.T) {
+	owner, root := emptyOwner(t)
+	request := trialRequestFixture(t)
+	input := experiment.Trial{RunID: "run-a", Plan: request.Plan, PlanEntryID: request.PlanEntryID, ExecutionAttemptID: request.ExecutionAttemptID,
+		Realization: trial.Realization{SnapshotDigest: request.InstantiatedSDLDigest, ProvisioningPlan: request.ProvisioningPlan,
+			OrchestrationPlan: request.OrchestrationPlan, EvaluationPlan: request.EvaluationPlan}}
+	store := &trialStoreFixture{startupStore: pendingStore(t, stateRunning)}
+	store.run = "run:run-a"
+	clear(store.records)
+	service := &refusingTrialVerification{}
+	actor := startupIdentity("operator")
+	host := &trialHost{owner: owner, identity: actor, actor: experimentIdentity(actor), services: service,
+		storeFactory: func(context.Context, string) (provider.AtomicStore, error) { return store, nil }}
+	input.Identity = host.actor
+	baseline := store.snapshot
+	for range 2 {
+		phase, err := host.Configure(t.Context(), input)
+		if err != nil || phase.State != stateIndeterminate || phase.Observation != nil || !sameWire(store.snapshot, baseline) {
+			t.Fatalf("unverified trial configuration was published: %+v, %v", phase, err)
+		}
+	}
+	if service.configured != 1 || service.verified != 1 || len(store.records) != 1 || len(root.records) != 0 {
+		t.Fatal("an unverified configuration replay repeated work or altered the root run")
+	}
+	for _, record := range store.records {
+		if len(provider.OperationData(record).TrialObservation) != 0 {
+			t.Fatal("the indeterminate receipt retained unverified observation evidence")
+		}
+	}
+}
 
 func TestRuntimeTrialPhaseRetentionIsAtomicAndIdempotent(t *testing.T) {
 	owner, store := emptyOwner(t)

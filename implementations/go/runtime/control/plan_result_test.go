@@ -75,6 +75,65 @@ func TestRuntimePlanRejectsUnownedSnapshotChanges(t *testing.T) {
 	}
 }
 
+func TestRuntimePlanResultChecksInventoryLifecycle(t *testing.T) {
+	const address = "evaluation.assertion.result"
+	for _, row := range []struct {
+		name, action                     string
+		before, after, reported, allowed bool
+	}{
+		{"create an absent resource", "create", false, true, true, true},
+		{"create an existing resource", "create", true, true, true, false},
+		{"update an existing resource", "update", true, true, true, true},
+		{"update an absent resource", "update", false, true, true, false},
+		{"delete an existing resource", actionDelete, true, false, true, true},
+		{"delete an absent resource", actionDelete, false, false, true, false},
+		{"undefined transition", "unknown", true, true, true, false},
+		{"unchanged without a resource", actionUnchanged, false, false, false, false},
+		{"unchanged with a reported effect", actionUnchanged, true, true, true, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			entry := map[string]any{"address": address, "domain": evaluationDomain, "resource_type": "assertion"}
+			var before, after map[string]any
+			if row.before {
+				before = entry
+			}
+			if row.after {
+				after = entry
+			}
+			authority := planResultAuthority{domain: evaluationDomain, success: true,
+				operations: map[string]any{address: map[string]any{"action": row.action, "resource_type": "assertion"}},
+				reported:   map[string]bool{address: row.reported}}
+			if allowed := authority.admitsEntry(address, before, after); allowed != row.allowed {
+				t.Fatalf("inventory transition allowed = %t, want %t", allowed, row.allowed)
+			}
+		})
+	}
+}
+
+func TestRuntimePlanResultCannotPublishEvidenceForAnotherPhase(t *testing.T) {
+	const address = "orchestration.workflow.flow"
+	evidence := map[string]any{address: map[string]any{"status": "running"}}
+	for _, row := range []struct {
+		name, domain, field, action string
+		reported, allowed           bool
+	}{
+		{"planned workflow evidence", orchestrationDomain, "orchestration_results", "create", true, true},
+		{"workflow evidence from evaluation", evaluationDomain, "orchestration_results", "create", true, false},
+		{"evaluation evidence from orchestration", orchestrationDomain, "evaluation_results", "create", true, false},
+		{"workflow evidence outside plan", orchestrationDomain, "orchestration_results", "", false, false},
+		{"workflow evidence omitted from changes", orchestrationDomain, "orchestration_results", "update", false, false},
+		{"provisioning readback from evaluation", evaluationDomain, "realization_observations", "update", true, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			authority := planResultAuthority{domain: row.domain,
+				operations: map[string]any{address: map[string]any{"action": row.action}}, reported: map[string]bool{address: row.reported}}
+			if allowed := authority.admitsField(row.field, nil, evidence); allowed != row.allowed {
+				t.Fatalf("evidence publication allowed = %t, want %t", allowed, row.allowed)
+			}
+		})
+	}
+}
+
 func replaceResultNodeKind(out *runtimecontract.ApplyResult) error {
 	const address = "provision.node.server"
 	entries, _ := out.Snapshot.Entries.Value()

@@ -60,3 +60,32 @@ func TestObservationSelectionKeepsNarrowerPolicyAndPurpose(t *testing.T) {
 		t.Fatal("excluded scope selected", err)
 	}
 }
+
+func TestObservationNormalizationRefusesPartialPolicyOnExhaustion(t *testing.T) {
+	owner := boundTestOwner(t)
+	var document binding.ObservationDemandV1
+	raw := []byte(`{"schema_version":"observation-demand/v1","document_id":"example","scope_profile":"recursive-realization-constraint/v1","rules":[{"rule_id":"selected","scope":"","purpose":"experimental","mode":"selected","selector":{"semantic_scope":"","data_kind":"stream","names":["events"]},"collection":"require","redaction":"none","integrity":"checksum","authority_ref":"author"}]}`)
+	if err := json.Unmarshal(raw, &document); err != nil {
+		t.Fatal(err)
+	}
+	scopes := []string{"/nodes/one", "/nodes/two"}
+	limits := DefaultConstraintLimits()
+	result, err := NormalizeObservationDemands(owner, document, scopes, limits)
+	if err != nil || len(result.Effective) != len(scopes) {
+		t.Fatalf("valid scope normalization = %+v, %v", result, err)
+	}
+	for _, budget := range []int{1, 2, 4, 8, 12} {
+		limited := limits
+		limited.MaxOperations = budget
+		limitedResult, limitedErr := NormalizeObservationDemands(owner, document, scopes, limited)
+		if limitedErr == nil || len(limitedResult.Effective) != 0 {
+			t.Fatalf("work budget %d admitted partial policy: %+v, %v", budget, limitedResult, limitedErr)
+		}
+	}
+	limited := limits
+	limited.MaxNodes = 1
+	result, err = NormalizeObservationDemands(owner, document, scopes, limited)
+	if err == nil || len(result.Effective) != 0 {
+		t.Fatalf("node budget admitted partial policy: %+v, %v", result, err)
+	}
+}

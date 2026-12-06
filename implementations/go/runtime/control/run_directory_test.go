@@ -33,6 +33,7 @@ func TestRuntimeRunMountRejectsContradictoryRetainedIdentities(t *testing.T) {
 		name string
 		rows []provider.RuntimeDecision
 	}{
+		{"missing ledger row", []provider.RuntimeDecision{nil}},
 		{"duplicate open", []provider.RuntimeDecision{opened, opened}},
 		{"different store for one run", []provider.RuntimeDecision{opened, decision(scope, second, mountOpened)}},
 		{"same store for two runs", []provider.RuntimeDecision{opened, decision(other, first, mountOpened)}},
@@ -53,6 +54,46 @@ func TestRuntimeRunMountRejectsContradictoryRetainedIdentities(t *testing.T) {
 	directory := newRunDirectory(root)
 	if err := directory.restoreMounts(t.Context()); err != nil || directory.retired[scope] != first || !directory.permits(root) {
 		t.Fatalf("matching decisions did not restore retirement: %v", err)
+	}
+}
+
+func TestRuntimeRunRetirementRequiresAnAvailableQuiescentLedger(t *testing.T) {
+	root, rootStore := emptyOwner(t)
+	childStore := pendingStore(t, stateRunning)
+	clear(childStore.records)
+	childStore.run = "run:quiescent"
+	actor := startupIdentity("operator")
+	child, err := root.openScopedRun(t.Context(), actor, Options{RunScope: childStore.run, Store: childStore, Lease: &ownerLease{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := len(rootStore.decisions)
+	unavailable := errors.New("fixture child ledger unavailable")
+	child.store = unavailableSnapshotStore{childStore, unavailable}
+	if retireErr := root.RetireRun(t.Context(), actor, childStore.run); !errors.Is(retireErr, unavailable) {
+		t.Fatalf("retirement bypassed a missing child snapshot: %v", retireErr)
+	}
+	child.store = childStore
+	childStore.records[interruptedID] = pendingStore(t, stateRunning).records[interruptedID]
+	checkRetirementRefusesActiveOrInconsistentRecord(t, root, childStore, actor)
+	if child.retired.Load() || len(rootStore.decisions) != before {
+		t.Fatal("an unsafe retirement changed the mount journal")
+	}
+	clear(childStore.records)
+	if retireErr := root.RetireRun(t.Context(), actor, childStore.run); retireErr != nil || !child.retired.Load() {
+		t.Fatalf("quiescent run did not retire after storage recovered: %v", retireErr)
+	}
+}
+
+func checkRetirementRefusesActiveOrInconsistentRecord(t *testing.T, root *runtimeOwner, childStore *startupStore, actor Identity) {
+	t.Helper()
+	if err := root.RetireRun(t.Context(), actor, childStore.run); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("retirement accepted a running operation: %v", err)
+	}
+	childStore.records["incorrect-index"] = childStore.records[interruptedID]
+	delete(childStore.records, interruptedID)
+	if err := root.RetireRun(t.Context(), actor, childStore.run); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("retirement accepted an inconsistent record index: %v", err)
 	}
 }
 
