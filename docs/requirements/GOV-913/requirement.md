@@ -9,15 +9,15 @@ created_at: 2026-04-03T07:58:36.322037Z
 updated_at: 2026-10-21T00:00:00Z
 ---
 
-# GOV-913 — Trust And Integrity Of Reusable Assets
+# `GOV-913` — Trust and integrity of reusable assets
 
 ## Statement
 
-The ecosystem shall support trust, authenticity, and integrity policies for reusable scenarios, modules, tasks, studies, behavior vocabularies, and comparable reusable assets.
+The ecosystem shall support trust, authenticity and integrity policies for reusable assets. These assets include scenarios, modules, tasks, studies, behavior vocabularies and similar assets.
 
 ## Rationale
 
-Requirement inventory expansion. Reusable ecosystem assets need explicit trust and integrity expectations so experiment meaning does not drift across reuse boundaries.
+This requirement comes from the requirement inventory expansion. Reusable assets need clear trust and integrity rules. Without these rules, the meaning of an experiment can change when people reuse its assets.
 
 ## Traceability
 
