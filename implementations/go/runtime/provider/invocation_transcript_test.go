@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -245,5 +246,45 @@ func readInvocationTranscriptFixture(t *testing.T, name string, into any) {
 	}
 	if err := json.Unmarshal(raw, into); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRetainedSupervisionRequiresTheSameControlAndAuditedActor(t *testing.T) {
+	fixture := providerTranscriptFixture(t, "cancel-race", []string{"cancel-race-01", "cancel-race-02"}, "cancel-race-01")
+	observed := makeRecord(t, fixture)
+	actor, _ := fixture.Invocation.Controls[0].ActorId.Value()
+	fixture.Invocation.Responses = fixture.Invocation.Responses[:1]
+	delivered := makeRecord(t, fixture)
+	fixture.Invocation.Delivered = nil
+	claimed := makeRecord(t, fixture)
+	fixture.Invocation.Controls = nil
+	baseline := makeRecord(t, fixture)
+
+	id, _ := observed.Receipt().OperationId.Value()
+	stamp, _ := observed.Status().UpdatedAt.Value()
+	audit := provider.AuditEvent{Action: "operation_supervision", OperationID: id, Target: observed.AdmissionContext().TargetScope,
+		Identity: actor, Timestamp: stamp, Allowed: true}
+	for _, row := range []struct {
+		name          string
+		before, after provider.OperationRecord
+		valid         bool
+	}{
+		{"claim one control", baseline, claimed, true},
+		{"claim and deliver one control", baseline, delivered, true},
+		{"admit the bound response", delivered, observed, true},
+		{"incomplete delivery audit", claimed, delivered, false},
+		{"response before acknowledged delivery", claimed, observed, false},
+		{"response reused as new evidence", observed, observed, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			err := provider.ValidateInvocationTransition(row.before, row.after, audit)
+			if row.valid && err != nil || !row.valid && !errors.Is(err, provider.ErrConflict) {
+				t.Fatalf("audit admitted=%t, want %t: %v", err == nil, row.valid, err)
+			}
+		})
+	}
+	audit.Identity = "foreign-supervisor"
+	if err := provider.ValidateInvocationTransition(delivered, observed, audit); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("foreign supervisor adopted the response: %v", err)
 	}
 }
