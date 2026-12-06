@@ -529,12 +529,12 @@
       "version": "2.10.0"
     },
     {
-      "filename": "semver-3.0.4-py3-none-any.whl",
+      "filename": "semver-3.2.1-py3-none-any.whl",
       "name": "semver",
-      "sha256": "9c824d87ba7f7ab4a1890799cec8596f15c1241cb473404ea1cb0c55e4b04746",
-      "size": 17912,
-      "url": "https://files.pythonhosted.org/packages/a6/24/4d91e05817e92e3a61c8a21e08fd0f390f5301f1c448b137c57c4bc6e543/semver-3.0.4-py3-none-any.whl",
-      "version": "3.0.4"
+      "sha256": "51f2a9e3d7104549ee62a6e8951a9bcec81d4b9b99b4525b268ce2d42f137278",
+      "size": 20346,
+      "url": "https://files.pythonhosted.org/packages/3f/13/2c23d0ff6afa5e70478bf372a5e2e6289aafb45d9719c4bdaaf5763d25c1/semver-3.2.1-py3-none-any.whl",
+      "version": "3.2.1"
     },
     {
       "filename": "shellingham-1.5.4-py2.py3-none-any.whl",
@@ -770,8 +770,8 @@
     }
   ],
   "lock_path": "implementations/python/uv.lock",
-  "lock_sha256": "eb9067ad022f7946fa2e101f1eaffabb610d1a3b233450277145d387bb56c6db",
+  "lock_sha256": "820fe0420b10f3df842976fc6be64d6473560a15e8f07ec495c4a270185accb3",
   "python_closure_profile_id": "public-linux-arm64-cp314-all-extras",
-  "requirements_sha256": "538b3691717a400b8309e729194e3cced867c12d49523e40f04c8adb12812673",
+  "requirements_sha256": "b59f5df0227de23ac78604b9b3b7ed6744faf5528e0e892d6dd5692558098719",
   "schema_version": "raes-python-wheelhouse-manifest/v1"
 }
