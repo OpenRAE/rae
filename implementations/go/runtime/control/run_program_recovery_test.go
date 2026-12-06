@@ -4,11 +4,98 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
+
+func TestRuntimeRunResumesFromCommittedEvaluationBeforeWorkflow(t *testing.T) {
+	owner, store, plan := plannerRuntimeSource(t, workflowTestSource)
+	component := &workflowTestOrchestrator{Orchestrator: owner.target.components.Orchestrator, store: store, requireGrant: true}
+	owner.target.components.Orchestrator = component
+	actor := startupIdentity("operator")
+	const execution = "workflow-after-evaluation-restart"
+	for phase := range 4 {
+		progress, err := owner.advancePlan(t.Context(), actor, plan, execution)
+		if err != nil || progress.State != stateProgress || progress.Phase != phase+1 {
+			t.Fatalf("phase %d yielded %+v: %v", phase, progress, err)
+		}
+	}
+	if len(store.records) != 2 || len(component.steps) != 0 {
+		t.Fatal("the run did not commit provisioning and evaluation before workflow dispatch")
+	}
+	if err := owner.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened := reopenWorkflowFixture(t, owner, store)
+	for phase := 4; phase < runPlanPhaseCount; phase++ {
+		progress, err := reopened.advancePlan(t.Context(), actor, plan, execution)
+		if err != nil || progress.State != stateProgress || progress.Phase != phase+1 {
+			t.Fatalf("phase %d after restart yielded %+v: %v", phase, progress, err)
+		}
+	}
+	if !slices.Equal(component.steps, []string{"execute", "finish"}) {
+		t.Fatalf("workflow used the wrong resumed order: %v", component.steps)
+	}
+	revision, records, decisions := store.snapshot.Revision, len(store.records), len(store.decisions)
+	progress, err := reopened.advancePlan(t.Context(), actor, plan, execution)
+	if err != nil || progress.State != stateSucceeded || progress.Phase != runPlanPhaseCount ||
+		store.snapshot.Revision != revision || len(store.records) != records || len(store.decisions) != decisions {
+		t.Fatalf("terminal replay changed the run: %+v, %v", progress, err)
+	}
+}
+
+type unavailableRunJournal struct {
+	*startupStore
+
+	cut string
+	err error
+}
+
+func (store unavailableRunJournal) LoadRuntimeDecisions(ctx context.Context) ([]provider.RuntimeDecision, error) {
+	if store.cut == "read" {
+		return nil, store.err
+	}
+	return store.startupStore.LoadRuntimeDecisions(ctx)
+}
+
+func (store unavailableRunJournal) ClaimRuntimeDecision(ctx context.Context, decision provider.RuntimeDecision) (bool, error) {
+	if decision.SchemaVersion() == store.cut {
+		return false, store.err
+	}
+	return store.startupStore.ClaimRuntimeDecision(ctx, decision)
+}
+
+func TestRuntimeRunWaitsForJournalAdmissionBeforeProvisioning(t *testing.T) {
+	for _, cut := range []string{"read", runProgramVersion, runPhaseVersion} {
+		t.Run(cut, func(t *testing.T) {
+			owner, store, plan := plannerRuntime(t)
+			actor := startupIdentity("operator")
+			const execution = "run-journal-unavailable"
+			unavailable := errors.New("fixture run journal unavailable")
+			baseline, decisions := store.snapshot, len(store.decisions)
+			owner.store = unavailableRunJournal{store, cut, unavailable}
+			if _, err := owner.advancePlan(t.Context(), actor, plan, execution); !errors.Is(err, unavailable) {
+				t.Fatalf("journal failure yielded %v", err)
+			}
+			wantDecisions := decisions
+			if cut == runPhaseVersion {
+				wantDecisions++ // The program may be claimed before its first phase starts.
+			}
+			if !sameWire(store.snapshot, baseline) || len(store.records) != 0 || len(store.events) != 0 || len(store.decisions) != wantDecisions {
+				t.Fatal("an unconfirmed phase changed the run")
+			}
+			owner.store = store
+			progress, err := owner.advancePlan(t.Context(), actor, plan, execution)
+			if err != nil || progress.State != stateProgress || progress.Phase != 1 ||
+				len(store.records) != 1 || len(store.decisions) != decisions+3 || store.snapshot.Revision != baseline.Revision+1 {
+				t.Fatalf("retry after the journal recovered yielded %+v: %v", progress, err)
+			}
+		})
+	}
+}
 
 type unavailableRunPhaseJournal struct {
 	*startupStore
@@ -105,6 +192,7 @@ func TestRuntimeRunRejectsAnInconsistentPhaseJournal(t *testing.T) {
 		name string
 		rows []provider.RuntimeDecision
 	}{
+		{"missing ledger record", []provider.RuntimeDecision{nil}},
 		{"missing program", []provider.RuntimeDecision{start}},
 		{"duplicate program", []provider.RuntimeDecision{program.record, program.record}},
 		{"missing start", []provider.RuntimeDecision{program.record, success}},

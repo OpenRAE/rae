@@ -247,6 +247,14 @@ func checkWorkerRefusesUnboundDelivery(t *testing.T, store *startupStore, worker
 	ref execution.EngineReference, request binding.BackendOperationRequestV1, capability binding.BackendOperationCapabilitiesV1) {
 	t.Helper()
 	original := store.records[ref.OperationID]
+	missing := ref
+	missing.OperationID = "missing-operation"
+	if _, err := worker.Request(t.Context(), missing); err == nil {
+		t.Fatal("worker read an unknown operation")
+	}
+	if _, err := worker.Publish(t.Context(), ref, binding.BackendOperationResponseV1{}); err == nil {
+		t.Fatal("worker published a response without a message")
+	}
 	acknowledgement, err := makeProviderResponse(request, 3, map[string]any{"kind": "acknowledgement", "disposition": "accepted", "reason": nil})
 	if err != nil {
 		t.Fatal(err)
@@ -461,10 +469,17 @@ func checkWorkerObservationProgress(t *testing.T, store *startupStore, worker ex
 		t.Fatal(err)
 	}
 	for range 2 {
-		status, err := worker.Publish(t.Context(), ref, progress)
-		if state, _ := status.State.Value(); err != nil || state != stateRunning {
-			t.Fatalf("progress changed the operation's terminal state: %q, %v", state, err)
+		status, publishErr := worker.Publish(t.Context(), ref, progress)
+		if state, _ := status.State.Value(); publishErr != nil || state != stateRunning {
+			t.Fatalf("progress changed the operation's terminal state: %q, %v", state, publishErr)
 		}
+	}
+	conflicting, err := makeProviderResponse(request, 4, map[string]any{"kind": "progress", "phase": "settling", "evidence_refs": []any{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := worker.Publish(t.Context(), ref, conflicting); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("worker replaced a retained response at the same sequence: %v", err)
 	}
 	retained := provider.OperationData(store.records[ref.OperationID]).Invocation
 	if len(retained.Responses) != len(cut.Responses)+1 || !sameWire(retained.Responses[len(retained.Responses)-1], progress) {
