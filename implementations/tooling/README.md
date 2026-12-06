@@ -111,8 +111,9 @@ See the [crossing corpus instructions](../formal/participant_crossing/README.md)
 
 The standard SBOM and provenance stay. So do the producer identity, the exact
 release SHA and the hashes of the tested output. Build inputs read the native
-release and reusable workflows. #1227 owns the recovery of an ordinary
-publication with the same bytes. #684 owns the acceptance of a real publication.
-This design adds no distribution service, independent backup copy, deputy,
+release and reusable workflows.
+
+#1227 owns the recovery of an ordinary publication with the same bytes. #684
+owns the acceptance of a real publication. This design adds no distribution service, independent backup copy, deputy,
 load service, retention or cleanup service, or release gate that blocks all
 work. See the [current design scope](../../docs/decisions/package-artifacts/README.md).
