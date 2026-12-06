@@ -19,7 +19,9 @@ type registeredPlan struct {
 	digests map[PlanPhase]string
 }
 
-func (*registeredPlan) registeredPlan() {}
+func (*registeredPlan) registeredPlan() {
+	// Seal registered plan handles to this package.
+}
 
 func (plan *registeredPlan) Digest(phase PlanPhase) (string, error) {
 	if value, ok := plan.digests[phase]; ok {
@@ -35,26 +37,34 @@ type planCommand struct {
 	augmentationPreview string
 }
 
-func (planCommand) operationCommand() {}
+func (planCommand) operationCommand() {
+	// Mark a registered plan phase as a runtime-owned command.
+}
 
 type participantCommand struct {
 	input ParticipantCommandInput
 }
 
-func (participantCommand) operationCommand() {}
+func (participantCommand) operationCommand() {
+	// Mark a participant lifecycle request as a runtime-owned command.
+}
 
 type governedParticipantActionCommand struct {
 	action   runtimecontract.ParticipantActionRequest
 	evidence CrossingEvidence
 }
 
-func (governedParticipantActionCommand) operationCommand() {}
+func (governedParticipantActionCommand) operationCommand() {
+	// Mark an admitted participant action as a runtime-owned command.
+}
 
 type workflowCancellationCommand struct {
 	address, invocation, reason string
 }
 
-func (workflowCancellationCommand) operationCommand() {}
+func (workflowCancellationCommand) operationCommand() {
+	// Mark a workflow cancellation as a runtime-owned command.
+}
 
 func invalidCommand() error { return fault.New(fault.InvalidInput, "runtime-command-invalid", nil) }
 

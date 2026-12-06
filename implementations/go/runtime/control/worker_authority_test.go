@@ -222,7 +222,8 @@ func testWorkerGrants(t *testing.T, terminal string) {
 		checkWorkerStartRefusal(t, owner, store, worker, ref, request)
 		return
 	}
-	checkWorkerControlAndTerminalState(t, owner, store, worker, dispatcher, operator, ref, request, providerBackend.caps, willing, terminal == stateCancelled)
+	fixture := workerControlFixture{owner: owner, store: store, worker: worker, dispatcher: dispatcher, operator: operator}
+	fixture.checkControlAndTerminalState(t, ref, request, providerBackend.caps, willing, terminal == stateCancelled)
 }
 
 func checkWorkerStartRefusal(t *testing.T, owner *runtimeOwner, store *startupStore, worker execution.WorkerAuthority,
@@ -342,8 +343,15 @@ func cleanupWorkerDelivery(t *testing.T, owner *runtimeOwner, id string) {
 	})
 }
 
-func checkWorkerControlAndTerminalState(t *testing.T, owner *runtimeOwner, store *startupStore, worker execution.WorkerAuthority,
-	dispatcher *workerDispatcher, operator Identity, ref execution.EngineReference, request binding.BackendOperationRequestV1,
+type workerControlFixture struct {
+	owner      *runtimeOwner
+	store      *startupStore
+	worker     execution.WorkerAuthority
+	dispatcher *workerDispatcher
+	operator   Identity
+}
+
+func (f workerControlFixture) checkControlAndTerminalState(t *testing.T, ref execution.EngineReference, request binding.BackendOperationRequestV1,
 	capabilities binding.BackendOperationCapabilitiesV1, willing binding.BackendOperationResponseV1, conclusivelyCancelled bool) {
 	t.Helper()
 	id := ref.OperationID
@@ -351,22 +359,22 @@ func checkWorkerControlAndTerminalState(t *testing.T, owner *runtimeOwner, store
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, publishErr := worker.Publish(t.Context(), ref, acknowledgement); publishErr != nil {
+	if _, publishErr := f.worker.Publish(t.Context(), ref, acknowledgement); publishErr != nil {
 		t.Fatal(publishErr)
 	}
-	checkWorkerObservationProgress(t, store, worker, ref, request)
-	if _, superviseOperationErr := owner.SuperviseOperation(t.Context(), operator, SupervisionRequest{OperationID: id, ControlID: "stop", Action: Cancel}); superviseOperationErr != nil {
+	checkWorkerObservationProgress(t, f.store, f.worker, ref, request)
+	if _, superviseOperationErr := f.owner.SuperviseOperation(t.Context(), f.operator, SupervisionRequest{OperationID: id, ControlID: "stop", Action: Cancel}); superviseOperationErr != nil {
 		t.Fatal(superviseOperationErr)
 	}
-	if _, lookupErr := worker.ClaimControl(t.Context(), ref, "stop"); lookupErr != nil || dispatcher.controls != 1 {
-		t.Fatalf("control grant = %v, delivered %d", lookupErr, dispatcher.controls)
+	if _, lookupErr := f.worker.ClaimControl(t.Context(), ref, "stop"); lookupErr != nil || f.dispatcher.controls != 1 {
+		t.Fatalf("control grant = %v, delivered %d", lookupErr, f.dispatcher.controls)
 	}
-	if _, lookupErr := worker.ClaimControl(t.Context(), ref, "stop"); !errors.Is(lookupErr, provider.ErrConflict) {
+	if _, lookupErr := f.worker.ClaimControl(t.Context(), ref, "stop"); !errors.Is(lookupErr, provider.ErrConflict) {
 		t.Fatalf("worker obtained a second control grant: %v", lookupErr)
 	}
-	checkExpiredWorkerControl(t, owner, store, worker, operator, ref)
-	checkWorkerTermination(t, store, worker, ref, request, conclusivelyCancelled)
-	if _, err := worker.Claim(t.Context(), ref, capabilities, willing); err == nil {
+	checkExpiredWorkerControl(t, f.owner, f.store, f.worker, f.operator, ref)
+	checkWorkerTermination(t, f.store, f.worker, ref, request, conclusivelyCancelled)
+	if _, err := f.worker.Claim(t.Context(), ref, capabilities, willing); err == nil {
 		t.Fatal("terminal invocation yielded a new grant")
 	} else if category, _ := fault.CategoryOf(err); category != fault.Conflict {
 		t.Fatal(err)

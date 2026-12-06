@@ -294,8 +294,8 @@ func (p *runtimeOwner) supervisionBudget(control binding.BackendOperationControl
 }
 
 //nolint:ireturn // Store records use the provider-owned sealed interface.
-func (p *runtimeOwner) persistSupervision(ctx context.Context, baseline provider.SnapshotState, previous provider.OperationRecord,
-	next provider.OperationRecord, actor string) (provider.OperationRecord, error) {
+func (p *runtimeOwner) persistSupervision(ctx context.Context, baseline provider.SnapshotState,
+	previous, next provider.OperationRecord, actor string) (provider.OperationRecord, error) {
 	return p.persistInvocation(ctx, baseline, previous, next, invocationAudit(p, next, "operation_supervision", actor))
 }
 

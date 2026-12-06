@@ -26,7 +26,9 @@ func (run scopedRun) ScopeRef() string { return run.owner.scope }
 
 //nolint:ireturn // The approved runtime API exposes this interface.
 func (run scopedRun) Control() ControlPlane { return run.owner }
-func (scopedRun) runContext()               {}
+func (scopedRun) runContext() {
+	// Seal run contexts to the runtime owner.
+}
 
 func (run scopedRun) AdvancePlan(ctx context.Context, identity Identity, plan planning.ExecutionPlan, executionID string) (RunProgress, error) {
 	return run.owner.advancePlan(ctx, identity, plan, executionID)

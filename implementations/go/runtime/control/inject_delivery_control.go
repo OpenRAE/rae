@@ -100,7 +100,9 @@ func (p *runtimeOwner) requireDeliveryControl(ctx context.Context, identity Iden
 	if err != nil {
 		return err
 	}
-	current, err := p.deliveryControlState(ctx, snapshot, delivery.Participant, episode, spec, policy, detail.StateRevision, raw, archived)
+	current, err := p.deliveryControlState(ctx, snapshot, spec, policy, deliveryControlHistory{
+		participant: delivery.Participant, episode: episode, revision: detail.StateRevision, selected: raw, archived: archived,
+	})
 	if err != nil {
 		return err
 	}
@@ -132,19 +134,26 @@ func checkedDeliveryControlDetail(event binding.ParticipantControlOccurrenceV2, 
 	return detail, evidence, nil
 }
 
-func (p *runtimeOwner) deliveryControlState(ctx context.Context, snapshot binding.RuntimeSnapshotV1, participant, episode string,
-	spec controlSpecification, policy controlPolicy, revision int64, raw []byte, archived map[string]admission.Fragment) (controllerState, error) {
+type deliveryControlHistory struct {
+	participant, episode string
+	revision             int64
+	selected             json.RawMessage
+	archived             map[string]admission.Fragment
+}
+
+func (p *runtimeOwner) deliveryControlState(ctx context.Context, snapshot binding.RuntimeSnapshotV1,
+	spec controlSpecification, policy controlPolicy, control deliveryControlHistory) (controllerState, error) {
 	streams, _ := snapshot.ParticipantControlHistory.Value()
-	history := streams[participant]
-	rows, err := readControlHistory(participant, history)
+	history := streams[control.participant]
+	rows, err := readControlHistory(control.participant, history)
 	if err != nil {
 		return controllerState{}, err
 	}
-	if historyErr := p.verifyDeliveryHistory(ctx, history, raw, archived); historyErr != nil {
+	if historyErr := p.verifyDeliveryHistory(ctx, history, control.selected, control.archived); historyErr != nil {
 		return controllerState{}, historyErr
 	}
-	live, err := foldControlEpisode(policy, episode, rows)
-	if err != nil || live.Revision != revision {
+	live, err := foldControlEpisode(policy, control.episode, rows)
+	if err != nil || live.Revision != control.revision {
 		return controllerState{}, provider.ErrConflict
 	}
 	index := slices.IndexFunc(spec.States, func(state controllerState) bool { return state.Address == live.State })

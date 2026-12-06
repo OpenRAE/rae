@@ -21,7 +21,9 @@ type mixedControlInstallation struct {
 	controlled bool
 }
 
-func (*mixedControlInstallation) mixedControlBinding() {}
+func (*mixedControlInstallation) mixedControlBinding() {
+	// Seal installed mixed-control bindings to this package.
+}
 
 // NewMixedControlBinding binds a native compiled model to its live-cut owner.
 //
@@ -49,7 +51,9 @@ type injectDeliveryInstallation struct {
 	declaration *binding.TimeModelV1
 }
 
-func (*injectDeliveryInstallation) injectDeliveryBinding() {}
+func (*injectDeliveryInstallation) injectDeliveryBinding() {
+	// Seal installed inject-delivery bindings to this package.
+}
 
 // NewInjectDeliveryBinding retains a compiled delivery context and its owner.
 //

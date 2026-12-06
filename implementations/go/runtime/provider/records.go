@@ -68,7 +68,9 @@ func recordLimits() ingress.Limits {
 
 func invalidRecord() error { return fault.New(fault.InvalidInput, "runtime-record-invalid", nil) }
 
-func (operationRecord) operationRecord() {}
+func (operationRecord) operationRecord() {
+	// This marker restricts direct implementations of OperationRecord to this package.
+}
 
 func (r operationRecord) JSON() []byte                        { return bytes.Clone(r.wire) }
 func (r operationRecord) LegacyRequestCommitment() bool       { return r.legacy }

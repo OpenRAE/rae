@@ -13,6 +13,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
+const observationDescriptionInvalidCode = "observation-description-invalid"
+
 type completedObservation struct {
 	metadata provider.ObservationResult
 	retained []provider.RetainedObservation
@@ -124,14 +126,14 @@ func (p *runtimeOwner) collectDescription(ctx context.Context, step observationS
 	}
 	proposal, err := p.target.observation.Describe(ctx, request)
 	if err != nil {
-		return observationRefusal("observation-description-invalid")
+		return observationRefusal(observationDescriptionInvalidCode)
 	}
 	if proposal == nil && !step.demand.Required {
 		return nil
 	}
 	if proposal == nil || len(proposal.Values) != 1 || !observationBasis(proposal.Basis, step.demand.Basis) ||
 		admission.CheckTransportTree(proposal.Values, snapshotLimits()) != nil {
-		return observationRefusal("observation-description-invalid")
+		return observationRefusal(observationDescriptionInvalidCode)
 	}
 	if proposal.Basis != backendSelected {
 		if err = p.verifyDescriptionEvidence(ctx, step.request, *proposal); err != nil {
@@ -140,7 +142,7 @@ func (p *runtimeOwner) collectDescription(ctx context.Context, step observationS
 	}
 	protected, err := p.protectObservation(ctx, step, *proposal)
 	if err != nil || len(protected.Values) != 1 {
-		return observationRefusal("observation-description-invalid")
+		return observationRefusal(observationDescriptionInvalidCode)
 	}
 	if step.demand.Retention == requiredPolicy {
 		disclosure, err := p.descriptionDisclosure(step.key, protected)
@@ -199,7 +201,7 @@ func (p *runtimeOwner) descriptionDisclosure(key string, item ObservationItem) (
 	}
 	raw, err := json.Marshal(body)
 	if err != nil || p.validator.CheckModelFragment("experiment-run-v1", "#/$defs/ExperimentRealizedFormDisclosureModel", raw, snapshotLimits()) != nil {
-		return nil, observationRefusal("observation-description-invalid")
+		return nil, observationRefusal(observationDescriptionInvalidCode)
 	}
 	return admission.AdmitFragment(p.validator, admission.RealizationValue, body, snapshotLimits())
 }

@@ -17,7 +17,10 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
-const controlHistory = "participant_control_history"
+const (
+	controlHistory         = "participant_control_history"
+	participantControlKind = "participant-control"
+)
 
 type controlSpecification struct {
 	Address        string              `json:"address"`
@@ -66,9 +69,17 @@ type retainedControl struct {
 	Details     map[string]any `json:"occurrence"`
 }
 
+type controlRecordRequest struct {
+	identity    Identity
+	participant string
+	evidence    *CrossingEvidence
+	key         string
+	baseline    provider.SnapshotState
+}
+
 func (p *runtimeOwner) RecordParticipantControl(ctx context.Context, identity Identity, participant string,
 	intent admission.Fragment, evidence *CrossingEvidence, key string) (binding.OperationReceiptV1, error) {
-	if err := p.authorize(ctx, identity, "participant-control"); err != nil {
+	if err := p.authorize(ctx, identity, participantControlKind); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	if !address.Valid(participant) || p.mixed == nil || admission.CheckFragment(intent, admission.ParticipantControlIntent) != nil {
@@ -83,10 +94,11 @@ func (p *runtimeOwner) RecordParticipantControl(ctx context.Context, identity Id
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
+	request := controlRecordRequest{identity: identity, participant: participant, evidence: evidence, key: key, baseline: baseline}
 	if input["application"] != nil {
-		return p.recordControlApplication(ctx, identity, participant, intent, evidence, key, baseline, spec)
+		return p.recordControlApplication(ctx, request, intent, spec)
 	}
-	return p.recordLegacyControl(ctx, identity, participant, input, evidence, key, baseline, spec, transition, state)
+	return p.recordLegacyControl(ctx, request, input, spec, transition, state)
 }
 
 func (p *runtimeOwner) selectControlTransition(identity Identity, participant string, input map[string]any) (controlSpecification, controlTransition, controllerState, error) {
@@ -162,11 +174,11 @@ func (p *runtimeOwner) controlCandidate(identity Identity, participant string, i
 			keyLossAndLimitations: evidence.LossAndLimitations,
 		}
 	}
-	commitment, err := p.requestCommitment("participant-control", request, nil)
+	commitment, err := p.requestCommitment(participantControlKind, request, nil)
 	if err != nil {
 		return nil, err
 	}
-	claim, err := p.bindClaim(identity, "participant-control", key, commitment)
+	claim, err := p.bindClaim(identity, participantControlKind, key, commitment)
 	if err != nil {
 		return nil, err
 	}
@@ -174,10 +186,9 @@ func (p *runtimeOwner) controlCandidate(identity Identity, participant string, i
 	return p.projectionCandidate(claim, baseline, participant)
 }
 
-func (p *runtimeOwner) recordLegacyControl(ctx context.Context, identity Identity, participant string, input map[string]any,
-	evidence *CrossingEvidence, key string, baseline provider.SnapshotState, spec controlSpecification,
-	transition controlTransition, controller controllerState) (binding.OperationReceiptV1, error) {
-	candidate, err := p.controlCandidate(identity, participant, input, evidence, key, baseline)
+func (p *runtimeOwner) recordLegacyControl(ctx context.Context, request controlRecordRequest, input map[string]any,
+	spec controlSpecification, transition controlTransition, controller controllerState) (binding.OperationReceiptV1, error) {
+	candidate, err := p.controlCandidate(request.identity, request.participant, input, request.evidence, request.key, request.baseline)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -189,7 +200,7 @@ func (p *runtimeOwner) recordLegacyControl(ctx context.Context, identity Identit
 	}
 	episode, _ := input[keyEpisodeID].(string)
 	decl := controlDeclaration(spec, controller, transition, episode)
-	working, reason, err := p.controlIngress(ctx, identity, baseline, candidate, decl, input, evidence, transition.Order)
+	working, reason, err := p.controlIngress(ctx, request, candidate, decl, input, transition.Order)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -199,7 +210,7 @@ func (p *runtimeOwner) recordLegacyControl(ctx context.Context, identity Identit
 			return binding.OperationReceiptV1{}, err
 		}
 	}
-	return p.publishControlDecision(ctx, baseline, working, candidate, participant, reason, nil)
+	return p.publishControlDecision(ctx, request.baseline, working, candidate, request.participant, reason, nil)
 }
 
 func controlDeclaration(spec controlSpecification, state controllerState, transition controlTransition, episode string) admission.ControlDeclaration {
@@ -221,8 +232,9 @@ func preferredReferences(preferred, fallback []string) []string {
 
 func decimal(input int64) json.Number { return json.Number(strconv.FormatInt(input, 10)) }
 
-func (p *runtimeOwner) controlIngress(ctx context.Context, identity Identity, baseline provider.SnapshotState, candidate provider.OperationRecord,
-	decl admission.ControlDeclaration, input map[string]any, evidence *CrossingEvidence, order int64) (binding.RuntimeSnapshotV1, string, error) {
+func (p *runtimeOwner) controlIngress(ctx context.Context, request controlRecordRequest, candidate provider.OperationRecord,
+	decl admission.ControlDeclaration, input map[string]any, order int64) (binding.RuntimeSnapshotV1, string, error) {
+	baseline, evidence := request.baseline, request.evidence
 	if !componentPresent(p.crossing) && evidence == nil {
 		return baseline.Snapshot, "", nil
 	}
@@ -263,7 +275,7 @@ func (p *runtimeOwner) controlIngress(ctx context.Context, identity Identity, ba
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}
-	stages, err := p.crossingEvents(intent, policy, identity.ActorRef())
+	stages, err := p.crossingEvents(intent, policy, request.identity.ActorRef())
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}
@@ -271,7 +283,7 @@ func (p *runtimeOwner) controlIngress(ctx context.Context, identity Identity, ba
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}
-	cut := CrossingCut{Intent: intent, Identity: identity, NextSnapshot: next, Record: candidate,
+	cut := CrossingCut{Intent: intent, Identity: request.identity, NextSnapshot: next, Record: candidate,
 		ExpectedHistoryHeads: candidate.DecisionHistoryHeads(), Decision: &stages[1], Disposition: &policy.disposition, GovernedSubject: subject}
 	if policy.disposition != policyPermit {
 		return next, "crossing-refused", nil
@@ -348,8 +360,10 @@ func (p *runtimeOwner) applyLegacyControl(ctx context.Context, snapshot binding.
 		delete(detail, key)
 	}
 	setLegacyControlDetails(detail, decl, transition, cut, len(history))
-	newEvent := p.controlEvent(decl.ParticipantAddress, decl.EpisodeID, decl.ControllerRef, decl.ControlledScopeRefs[0],
-		controlOccurrenceV1, decl.EffectiveOrder, predecessor, input, detail)
+	newEvent := p.controlEvent(controlEventLocation{
+		participant: decl.ParticipantAddress, episode: decl.EpisodeID, controller: decl.ControllerRef, scope: decl.ControlledScopeRefs[0],
+		version: controlOccurrenceV1, order: decl.EffectiveOrder, predecessor: predecessor,
+	}, input, detail)
 	newHistory, err := p.verifyControlHistory(ctx, spec, archived, history, newEvent, nil)
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
@@ -400,20 +414,24 @@ func setLegacyControlDetails(detail map[string]any, decl admission.ControlDeclar
 	}
 }
 
-func (p *runtimeOwner) controlEvent(participant, episode, controller, scope, version string, order json.Number,
-	predecessor string, input, detail map[string]any) map[string]any {
+type controlEventLocation struct {
+	participant, episode, controller, scope, version, predecessor string
+	order                                                         json.Number
+}
+
+func (p *runtimeOwner) controlEvent(location controlEventLocation, input, detail map[string]any) map[string]any {
 	now := referenceTimestamp(clock.Read(p.clock))
 	predecessors := []string{}
-	if predecessor != "" {
-		predecessors = append(predecessors, predecessor)
+	if location.predecessor != "" {
+		predecessors = append(predecessors, location.predecessor)
 	}
 	return map[string]any{"event_id": "participant-control." + operationID(), "schema_name": controlOccurrenceKind,
-		keySchemaVersion: version, keyEventType: controlOccurrenceKind, "extension_policy": "closed",
-		keyParticipantAddress: participant, keyEpisodeID: episode, "occurred_at": now, "recorded_at": now, "ingested_at": now,
-		"clock_authority": "runtime.control-plane.clock", "ordering_basis": "logical_clock", "logical_order_ref": "effective-order:" + string(order),
-		"predecessor_event_refs": predecessors, "actor_ref": controller, "producer_ref": "runtime.control-plane." + p.target.name,
+		keySchemaVersion: location.version, keyEventType: controlOccurrenceKind, "extension_policy": "closed",
+		keyParticipantAddress: location.participant, keyEpisodeID: location.episode, "occurred_at": now, "recorded_at": now, "ingested_at": now,
+		"clock_authority": "runtime.control-plane.clock", "ordering_basis": "logical_clock", "logical_order_ref": "effective-order:" + string(location.order),
+		"predecessor_event_refs": predecessors, "actor_ref": location.controller, "producer_ref": "runtime.control-plane." + p.target.name,
 		keyProvenanceRefs: input[keyProvenanceRefs], keyEvidenceRefs: input[keyEvidenceRefs], keyObjectMarkingRefs: input[keyObjectMarkingRefs],
-		keyAuthorizationScope: scope, "occurrence": detail}
+		keyAuthorizationScope: location.scope, "occurrence": detail}
 }
 
 func readControlHistory(participant string, raw []json.RawMessage) ([]retainedControl, error) {

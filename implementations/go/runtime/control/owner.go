@@ -24,6 +24,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/result"
 )
 
+const runtimeSnapshotInvalidCode = "runtime-snapshot-invalid"
+
 const (
 	defaultRunScope    = "run:default"
 	maxOperationScopes = 64
@@ -562,7 +564,7 @@ func (p *runtimeOwner) loadSnapshot(ctx context.Context) (provider.SnapshotState
 		return provider.SnapshotState{}, err
 	}
 	if state.Revision < 0 {
-		return provider.SnapshotState{}, fault.New(fault.EvidenceIntegrity, "runtime-snapshot-invalid", nil)
+		return provider.SnapshotState{}, fault.New(fault.EvidenceIntegrity, runtimeSnapshotInvalidCode, nil)
 	}
 	raw, err := p.checkedSnapshot(state.Snapshot)
 	if err != nil {
@@ -570,7 +572,7 @@ func (p *runtimeOwner) loadSnapshot(ctx context.Context) (provider.SnapshotState
 	}
 	var snapshot binding.RuntimeSnapshotV1
 	if err := json.Unmarshal(raw, &snapshot); err != nil {
-		return provider.SnapshotState{}, fault.New(fault.EvidenceIntegrity, "runtime-snapshot-invalid", nil)
+		return provider.SnapshotState{}, fault.New(fault.EvidenceIntegrity, runtimeSnapshotInvalidCode, nil)
 	}
 	state.Snapshot = snapshot
 	return state, nil
@@ -583,7 +585,7 @@ func (p *runtimeOwner) checkedSnapshot(snapshot binding.RuntimeSnapshotV1) ([]by
 			return raw, nil
 		}
 	}
-	return nil, fault.New(fault.EvidenceIntegrity, "runtime-snapshot-invalid", nil)
+	return nil, fault.New(fault.EvidenceIntegrity, runtimeSnapshotInvalidCode, nil)
 }
 
 func snapshotLimits() ingress.Limits { return ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64} }

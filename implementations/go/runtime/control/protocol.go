@@ -30,7 +30,7 @@ type Identity interface {
 
 // Authority checks a named action for an identity at a target.
 type Authority interface {
-	Authorize(ctx context.Context, identity Identity, action string, target string) error
+	Authorize(ctx context.Context, identity Identity, action, target string) error
 }
 
 // Target holds an admitted backend manifest and its installed components.
@@ -357,7 +357,7 @@ type LiveCut struct {
 
 // CutResolver supplies the live authority for an episode policy and proposed control intent.
 type CutResolver interface {
-	ResolveCut(ctx context.Context, policy admission.Fragment, intent admission.Fragment, snapshot binding.RuntimeSnapshotV1) (LiveCut, error)
+	ResolveCut(ctx context.Context, policy, intent admission.Fragment, snapshot binding.RuntimeSnapshotV1) (LiveCut, error)
 }
 
 // DeliveryCutResolver adds a live authority check for directed inject delivery.
@@ -614,7 +614,7 @@ type RetryTrialRuntimeServices interface {
 type TrialArchiveOwner interface {
 	BuildRun(ctx context.Context, request TrialUnitRequest, realization trial.Realization, results []TrialUnitResult) (binding.ExperimentRunV1, error)
 	WriteRun(ctx context.Context, record binding.ExperimentRunV1) error
-	ReadRun(ctx context.Context, id string, version string) (binding.ExperimentRunV1, error)
+	ReadRun(ctx context.Context, id, version string) (binding.ExperimentRunV1, error)
 }
 
 // ExperimentReplacement supplies compilation and archive inputs for a replacement attempt.
@@ -652,7 +652,7 @@ type ControlPlane interface {
 	InjectOutcome(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceOutcomeV1, error)
 	InjectCorrelation(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceCorrelationV1, error)
 	InjectResult(ctx context.Context, identity Identity, operationID string) (*binding.AssociatedArtifactManifestV1, error)
-	InjectArtifact(ctx context.Context, identity Identity, operationID string, artifactID string) ([]byte, bool, error)
+	InjectArtifact(ctx context.Context, identity Identity, operationID, artifactID string) ([]byte, bool, error)
 	InjectDelivery(ctx context.Context, identity Identity, operationID string) (*binding.ParticipantInjectDeliveryV1, error)
 	InjectCapture(ctx context.Context, identity Identity, operationID string) (*InjectCaptureResult, error)
 	DeliverParticipantDirectedView(ctx context.Context, identity Identity, participant string, view binding.ParticipantStatusViewV1, evidence *CrossingEvidence, key string) (binding.ParticipantStatusViewV1, error)
@@ -662,7 +662,7 @@ type ControlPlane interface {
 	ParticipantCancellationStatus(ctx context.Context, identity Identity, operationID string) (ParticipantCancellationStatus, error)
 	SuperviseOperation(ctx context.Context, identity Identity, request SupervisionRequest) (binding.BackendOperationControlV1, error)
 	SubmitOperationControl(ctx context.Context, identity Identity, control binding.BackendOperationControlV1) (binding.BackendOperationControlV1, error)
-	ControlResponse(ctx context.Context, identity Identity, operationID string, controlID string) (*binding.BackendOperationResponseV1, error)
+	ControlResponse(ctx context.Context, identity Identity, operationID, controlID string) (*binding.BackendOperationResponseV1, error)
 	StopAdmission(ctx context.Context, identity Identity) error
 	ResolveIndeterminateOperation(ctx context.Context, identity Identity, request ResolutionRequest) (binding.OperationReceiptV1, error)
 	OpenRun(ctx context.Context, identity Identity, options Options) (RunContext, error)

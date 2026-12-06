@@ -336,22 +336,23 @@ func TestRuntimeWorkflowSelectsScriptedBranchFromRetainedState(t *testing.T) {
 	}
 }
 
+type branchObservationCase struct {
+	name, state string
+	ready       bool
+	tamper      bool
+	steps       []string
+}
+
 func TestRuntimeWorkflowBindsBranchObservationToDispatch(t *testing.T) {
-	const objective = "evaluation.objective.first"
 	const decision = "      choose: {type: decision, when: {objectives: [first]}, then: finish, else: other}\n"
-	for _, test := range []struct {
-		name, state string
-		ready       bool
-		tamper      bool
-		steps       []string
-	}{
+	for _, test := range []branchObservationCase{
 		{"ready", "succeeded", true, false, []string{"execute", "choose", "finish"}},
 		{"missing", "indeterminate", false, false, []string{"execute"}},
 		{"tampered", "indeterminate", true, true, []string{"execute", "choose"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			owner, store, plan := plannerRuntimeSource(t, branchWorkflowSource(decision))
-			checkBranchObservation(t, owner, store, plan, objective, test.ready, test.tamper, test.state, test.steps)
+			checkBranchObservation(t, owner, store, plan, test)
 		})
 	}
 }
@@ -410,11 +411,11 @@ func checkWorkflowAssertionBranch(t *testing.T, fixture, outcome, want string, w
 	}
 }
 
-func checkBranchObservation(t *testing.T, owner *runtimeOwner, store *startupStore, plan planning.ExecutionPlan,
-	objective string, ready, tamper bool, wantState string, wantSteps []string) {
+func checkBranchObservation(t *testing.T, owner *runtimeOwner, store *startupStore, plan planning.ExecutionPlan, test branchObservationCase) {
 	t.Helper()
+	const objective = "evaluation.objective.first"
 	want := map[string]string{}
-	if ready {
+	if test.ready {
 		applyWorkflowFixturePhases(t, owner, store, plan)
 		passed, checksum, err := workflowObservation(store.snapshot.Snapshot, objective)
 		if err != nil || !passed {
@@ -422,8 +423,8 @@ func checkBranchObservation(t *testing.T, owner *runtimeOwner, store *startupSto
 		}
 		want[objective] = checksum
 	}
-	component, state := submitBranchWorkflow(t, owner, store, plan, tamper)
-	if state != wantState || !slices.Equal(component.steps, wantSteps) || !maps.Equal(component.observations, want) {
+	component, state := submitBranchWorkflow(t, owner, store, plan, test.tamper)
+	if state != test.state || !slices.Equal(component.steps, test.steps) || !maps.Equal(component.observations, want) {
 		t.Fatalf("workflow state %q with steps %v and observations %v", state, component.steps, component.observations)
 	}
 }

@@ -27,7 +27,7 @@ func (identity policyTestIdentity) AuthorizationScopes() []string {
 
 type controlCutFixture struct{}
 
-func (controlCutFixture) ResolveCut(_ context.Context, _ admission.Fragment, intent admission.Fragment, _ binding.RuntimeSnapshotV1) (LiveCut, error) {
+func (controlCutFixture) ResolveCut(_ context.Context, _, intent admission.Fragment, _ binding.RuntimeSnapshotV1) (LiveCut, error) {
 	cut := LiveCut{RequestRef: "episode-admission", ActiveAuthorityBasisRefs: []string{"entities.red-team", "entities.blue-team"},
 		AuthorizedScopeRefs: []string{"provision.node.web"}, EvidenceRefs: []string{"entities.red-team", "entities.blue-team"}}
 	if intent != nil {
@@ -336,7 +336,9 @@ func TestRuntimeControlApplicationChecksLiveAuthorityAndEvidence(t *testing.T) {
 			request := map[string]any{"client_correlation_id": "handoff", "policy_revision": policy.Revision,
 				"expected_state_revision": json.Number("0"), "completion_evidence_ref": "evidence.completion"}
 			row.change(&cut, &live, &destination, request)
-			if reason := applicationRefusal(policy, live, source, destination, edge, intent, cut, 2, []string{"evidence.intent"}, true, true, request); reason != row.refusal {
+			planned := controlApplicationTransition{policy: policy, edge: edge, source: source, target: destination, request: intent}
+			observed := controlApplicationCut{live: live, cut: cut, head: 2, evidence: []string{"evidence.intent"}, running: true, currentPolicy: true}
+			if reason := applicationRefusal(planned, observed, request); reason != row.refusal {
 				t.Fatalf("control application returned %q, want %q", reason, row.refusal)
 			}
 		})

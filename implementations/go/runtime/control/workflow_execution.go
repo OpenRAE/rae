@@ -338,7 +338,8 @@ func (driver *workflowDriver) step(ctx context.Context, root string, workflow wo
 	if err != nil {
 		return err
 	}
-	dispatch, err := driver.workflowDispatch(root, workflow, step, invocation.ID, location.branch, state.Attempts+1, budget.Milliseconds(), observations)
+	target := workflowDispatchLocation{invocation: invocation.ID, branch: location.branch}
+	dispatch, err := driver.workflowDispatch(root, workflow, step, target, state.Attempts+1, budget.Milliseconds(), observations)
 	if err != nil {
 		return err
 	}
@@ -541,16 +542,21 @@ func workflowOutcome(response binding.WorkflowStepResponseV1) string {
 	return outcome
 }
 
+type workflowDispatchLocation struct {
+	invocation string
+	branch     string
+}
+
 func (driver *workflowDriver) workflowDispatch(root string, workflow workflowEntry, step workflowStep,
-	invocation, branch string, attempt, millis int64, observations workflowObservations) (binding.WorkflowStepDispatchV1, error) {
+	location workflowDispatchLocation, attempt, millis int64, observations workflowObservations) (binding.WorkflowStepDispatchV1, error) {
 	var carrier binding.WorkflowStepDispatchV1
-	id, err := commitmentOf([]any{root, driver.sequence, branch, step.Name, attempt})
+	id, err := commitmentOf([]any{root, driver.sequence, location.branch, step.Name, attempt})
 	if err != nil {
 		return carrier, err
 	}
 	err = encodeTo(map[string]any{keySchemaVersion: "workflow-step-dispatch/v1", "dispatch_id": id,
-		"program_digest": driver.digest, "root_operation_id": root, keyInvocationID: invocation, keyWorkflowAddress: workflow.Address,
-		"branch_id": branch, "step_name": step.Name, "step_type": step.Kind, attemptKind: attempt,
+		"program_digest": driver.digest, "root_operation_id": root, keyInvocationID: location.invocation, keyWorkflowAddress: workflow.Address,
+		"branch_id": location.branch, "step_name": step.Name, "step_type": step.Kind, attemptKind: attempt,
 		"predecessor_revision": driver.state.Revision, "remaining_budget_ms": millis, "execution_mode": step.executionMode(),
 		"objective_address": step.Objective, "procedure_ref": step.Procedure, "scaffold_refs": append([]string{}, step.Scaffold...),
 		"allowed_action_families": append([]string{}, step.ActionFamilies...), "tool_affordance_refs": append([]string{}, step.Tools...),

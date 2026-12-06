@@ -127,7 +127,7 @@ func (p *runtimeOwner) projectSafeRequest(kind string, request map[string]any, b
 	return changed, nil
 }
 
-func (p *runtimeOwner) bindClaim(identity Identity, kind string, key string, commitment requestCommitment) (operationClaim, error) {
+func (p *runtimeOwner) bindClaim(identity Identity, kind, key string, commitment requestCommitment) (operationClaim, error) {
 	scope := provider.OperationAdmissionContext{
 		ActorID: identity.ActorRef(), AuthorizationScope: identityScopes(identity),
 		TargetScope: p.targetRef(), RunScope: p.scope, OperationKind: kind, RequestCommitment: commitment.valueFree,

@@ -33,7 +33,7 @@ type Adapter interface {
 	Call(ctx context.Context, request Request, callback func(context.Context) (any, error)) (any, error)
 	PendingCalls() int
 	Drain(ctx context.Context, timeout time.Duration) (bool, error)
-	ArmDeadline(key string, delay time.Duration, callback func(), onFailure func()) error
+	ArmDeadline(key string, delay time.Duration, callback, onFailure func()) error
 	Close() error
 }
 

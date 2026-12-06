@@ -220,7 +220,7 @@ func TestRuntimeTerminalDiagnosticsKeepTheStateAtThePortableLimit(t *testing.T) 
 		if len(retained) != 1024 {
 			t.Fatalf("state %s retained %d diagnostics", state, len(retained))
 		}
-		if hasStateDiagnostic := retained[len(retained)-1].Address == "/state"; hasStateDiagnostic != (state != stateSucceeded) {
+		if (retained[len(retained)-1].Address == "/state") != (state != stateSucceeded) {
 			t.Fatalf("state %s published the wrong final diagnostic: %v", state, retained[len(retained)-1])
 		}
 	}
@@ -954,7 +954,8 @@ func installInterruptedWorkflow(t *testing.T, store *startupStore) {
 	definition := workflowEntry{Address: "orchestration.workflow.fixture"}
 	step := workflowStep{Name: "readiness", Kind: "objective", Objective: "evaluation.objective.health"}
 	observations := workflowObservations{addresses: []string{}, digests: map[string]string{}}
-	dispatch, err := driver.workflowDispatch(interruptedID, definition, step, "workflow-run", "workflow-run", 1, 1000, observations)
+	location := workflowDispatchLocation{invocation: "workflow-run", branch: "workflow-run"}
+	dispatch, err := driver.workflowDispatch(interruptedID, definition, step, location, 1, 1000, observations)
 	if err != nil {
 		t.Fatal(err)
 	}

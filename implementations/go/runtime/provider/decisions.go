@@ -56,7 +56,9 @@ func (d runtimeDecision) Sequence() *SequenceDecision {
 	return &out
 }
 
-func (runtimeDecision) runtimeDecision() {}
+func (runtimeDecision) runtimeDecision() {
+	// This marker restricts direct implementations of RuntimeDecision to this package.
+}
 
 // RuntimeStoreDigest binds the non-secret identity of a single ledger.
 func RuntimeStoreDigest(identity LedgerIdentity) (string, error) {

@@ -22,7 +22,9 @@ const (
 
 type participantControlInstallation struct{ input ControlInstallation }
 
-func (*participantControlInstallation) participantControlBinding() {}
+func (*participantControlInstallation) participantControlBinding() {
+	// Seal installed participant-control bindings to this package.
+}
 
 type controlSelectionDocument struct {
 	Bindings []struct {

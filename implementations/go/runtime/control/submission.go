@@ -17,6 +17,11 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
+const (
+	backendEffectResultInvalidCode    = "backend-effect-result-invalid"
+	backendEffectResultInvalidMessage = "The runtime refused the backend result."
+)
+
 type applyEffect func(context.Context, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error)
 
 type effectRequest struct {
@@ -413,16 +418,16 @@ func (p *runtimeOwner) validateNativeEffect(ctx context.Context, request effectR
 func (p *runtimeOwner) admitEffectOutcome(ctx context.Context, baseline binding.RuntimeSnapshotV1, request effectRequest, proposal runtimecontract.ApplyResult) settlement {
 	if !request.isInventoryRefresh() {
 		if err := p.projectAccountResult(request.plan, baseline, &proposal); err != nil {
-			return effectRefusal(stateIndeterminate, "backend-effect-result-invalid", "The runtime refused the backend result.")
+			return effectRefusal(stateIndeterminate, backendEffectResultInvalidCode, backendEffectResultInvalidMessage)
 		}
 	}
 	admitted, err := p.admitRuntimeResult(baseline, proposal)
 	if err != nil || !request.resultMatches(baseline, admitted) || request.checkPreparedDelivery(baseline, admitted) != nil {
-		return effectRefusal(stateIndeterminate, "backend-effect-result-invalid", "The runtime refused the backend result.")
+		return effectRefusal(stateIndeterminate, backendEffectResultInvalidCode, backendEffectResultInvalidMessage)
 	}
 	findings, err := admitBackendFindings(request.plan, admitted.Diagnostics)
 	if err != nil {
-		return effectRefusal(stateIndeterminate, "backend-effect-result-invalid", "The runtime refused the backend result.")
+		return effectRefusal(stateIndeterminate, backendEffectResultInvalidCode, backendEffectResultInvalidMessage)
 	}
 	if err := p.checkProvisioningReadback(ctx, request, baseline, &admitted); err != nil {
 		return effectRefusal(stateIndeterminate, "backend-realization-invalid", "The runtime could not verify the realized values against the admitted plan.")

@@ -33,7 +33,9 @@ type executionPlan struct {
 	operations                 map[string][]planOperation
 }
 
-func (*executionPlan) plannerProduced() {}
+func (*executionPlan) plannerProduced() {
+	// This marker seals the execution plan to the planner.
+}
 
 // IsPlannerProduced reports whether the planner issued the execution plan.
 func IsPlannerProduced(plan ExecutionPlan) bool {

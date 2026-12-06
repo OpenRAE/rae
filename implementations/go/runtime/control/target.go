@@ -28,7 +28,9 @@ type runtimeTarget struct {
 	owner         atomic.Pointer[runtimeOwner]
 }
 
-func (*runtimeTarget) target() {}
+func (*runtimeTarget) target() {
+	// Seal runtime targets to this package.
+}
 
 func (t *runtimeTarget) Manifest() binding.BackendManifestV2 {
 	raw, err := json.Marshal(t.manifest)

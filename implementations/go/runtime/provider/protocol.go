@@ -188,7 +188,7 @@ type TerminalCommit struct {
 type Store interface {
 	Capabilities() Capabilities
 	Identity() LedgerIdentity
-	AdmitRuntime(ctx context.Context, target string, run string) error
+	AdmitRuntime(ctx context.Context, target, run string) error
 	LoadSnapshot(ctx context.Context) (binding.RuntimeSnapshotV1, error)
 	LoadSnapshotState(ctx context.Context) (SnapshotState, error)
 	SaveSnapshot(ctx context.Context, snapshot binding.RuntimeSnapshotV1, expectedRevision int64) (SnapshotState, error)
@@ -207,7 +207,7 @@ type AtomicStore interface {
 	Store
 	ClaimRecord(ctx context.Context, candidate OperationRecord, options ClaimOptions) (OperationRecord, error)
 	CommitTerminalOperation(ctx context.Context, commit TerminalCommit) (SnapshotState, error)
-	CommitInvocationTransition(ctx context.Context, expected OperationRecord, record OperationRecord, event AuditEvent) (SnapshotState, error)
+	CommitInvocationTransition(ctx context.Context, expected, record OperationRecord, event AuditEvent) (SnapshotState, error)
 	AdmitExecutionGeneration(ctx context.Context) (int64, error)
 	EffectAdmissionStopped(ctx context.Context) (bool, error)
 	StopEffectAdmission(ctx context.Context, event AuditEvent) error

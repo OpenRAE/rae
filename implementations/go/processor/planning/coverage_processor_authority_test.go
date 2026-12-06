@@ -28,7 +28,6 @@ nodes:
       environment: [{name: SETTING, value: example, value_classification: plain}]
 `)
 	target := manifest(t)
-	wantManifest := string(requireJSON(t, target))
 	delegated := make(map[planning.RequirementKey]bool)
 	for _, requirement := range compiled.Model().View().RealizationRequirements {
 		if requirement.Delegated || requirement.RecursivePending {
@@ -51,13 +50,14 @@ nodes:
 		{name: "unsupported closure", closure: "unknown", wantError: true},
 	} {
 		t.Run(row.name, func(t *testing.T) {
-			checkApparatusDecision(t, compiled, target, wantManifest, delegated, row.closure, row.resolve, row.wantError)
+			checkApparatusDecision(t, compiled, target, delegated, row.closure, row.resolve, row.wantError)
 		})
 	}
 }
 
-func checkApparatusDecision(t *testing.T, compiled processor.Compilation, target binding.BackendManifestV2, wantManifest string, delegated map[planning.RequirementKey]bool, closure planning.Closure, refusal error, wantError bool) {
+func checkApparatusDecision(t *testing.T, compiled processor.Compilation, target binding.BackendManifestV2, delegated map[planning.RequirementKey]bool, closure planning.Closure, refusal error, wantError bool) {
 	t.Helper()
+	wantManifest := string(requireJSON(t, target))
 	calls := make(map[planning.RequirementKey]planning.Closure)
 	resolve := testApparatusResolver(func(fragment admission.Fragment, received binding.BackendManifestV2) (planning.Closure, error) {
 		if string(requireJSON(t, received)) != wantManifest {

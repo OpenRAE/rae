@@ -27,11 +27,33 @@ type controlEpisode struct {
 	Cursor    int
 }
 
-func (p *runtimeOwner) recordControlApplication(ctx context.Context, identity Identity, participant string, intent admission.Fragment,
-	evidence *CrossingEvidence, key string, baseline provider.SnapshotState, spec controlSpecification) (binding.OperationReceiptV1, error) {
+type controlApplicationTransition struct {
+	policy         controlPolicy
+	edge           controlTransition
+	source, target controllerState
+	request        controlApplication
+}
+
+type controlApplicationPlan struct {
+	spec                  controlSpecification
+	transition            controlApplicationTransition
+	archived              map[string]admission.Fragment
+	currentPolicy, intent admission.Fragment
+}
+
+type controlApplicationCut struct {
+	live                   controlEpisode
+	cut                    LiveCut
+	head                   int
+	evidence               []string
+	running, currentPolicy bool
+}
+
+func (p *runtimeOwner) recordControlApplication(ctx context.Context, request controlRecordRequest, intent admission.Fragment,
+	spec controlSpecification) (binding.OperationReceiptV1, error) {
 	input, _ := intent.Document().(map[string]any)
 	episode, _ := input[keyEpisodeID].(string)
-	archived, err := p.archivedEpisodePolicies(ctx, participant)
+	archived, err := p.archivedEpisodePolicies(ctx, request.participant)
 	if err != nil || archived[episode] == nil {
 		return binding.OperationReceiptV1{}, provider.ErrConflict
 	}
@@ -47,10 +69,10 @@ func (p *runtimeOwner) recordControlApplication(ctx context.Context, identity Id
 	}
 	edge := policy.Transitions[edgeIndex]
 	source, target, found := controlEdgeStates(spec, edge)
-	if !found || !participantControllerAllowed(identity, participant, source.Controller) {
+	if !found || !participantControllerAllowed(request.identity, request.participant, source.Controller) {
 		return binding.OperationReceiptV1{}, fault.New(fault.Authorization, "runtime-participant-controller-forbidden", nil)
 	}
-	candidate, err := p.controlCandidate(identity, participant, input, evidence, key, baseline)
+	candidate, err := p.controlCandidate(request.identity, request.participant, input, request.evidence, request.key, request.baseline)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -64,33 +86,35 @@ func (p *runtimeOwner) recordControlApplication(ctx context.Context, identity Id
 	if encodeErr := encodeTo(input["application"], &application); encodeErr != nil {
 		return binding.OperationReceiptV1{}, encodeErr
 	}
-	working, reason, err := p.controlIngress(ctx, identity, baseline, candidate,
-		controlDeclaration(spec, source, edge, episode), input, evidence, application.Order)
+	working, reason, err := p.controlIngress(ctx, request, candidate,
+		controlDeclaration(spec, source, edge, episode), input, application.Order)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	if reason != "" {
-		return p.publishControlDecision(ctx, baseline, working, candidate, participant, reason, nil)
+		return p.publishControlDecision(ctx, request.baseline, working, candidate, request.participant, reason, nil)
 	}
-	return p.finishControlApplication(ctx, baseline, working, candidate, input, intent, spec, policy, source, target, edge, application, archived, fragment)
+	plan := controlApplicationPlan{
+		spec: spec, transition: controlApplicationTransition{policy: policy, edge: edge, source: source, target: target, request: application},
+		archived: archived, currentPolicy: fragment, intent: intent,
+	}
+	return p.finishControlApplication(ctx, request.baseline, working, candidate, input, plan)
 }
 
 func (p *runtimeOwner) finishControlApplication(ctx context.Context, baseline provider.SnapshotState, working binding.RuntimeSnapshotV1,
-	candidate provider.OperationRecord, input map[string]any, intent admission.Fragment, spec controlSpecification,
-	policy controlPolicy, source, target controllerState, edge controlTransition, application controlApplication,
-	archived map[string]admission.Fragment, fragment admission.Fragment) (binding.OperationReceiptV1, error) {
-	working, reason, err := p.applyControlApplication(ctx, working, spec, policy, source, target, edge, application, archived, fragment, intent)
+	candidate provider.OperationRecord, input map[string]any, plan controlApplicationPlan) (binding.OperationReceiptV1, error) {
+	working, reason, err := p.applyControlApplication(ctx, working, plan)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	var proof json.RawMessage
-	if edge.Kind == cancellationAction {
-		proof, err = p.sealCancellation(ctx, baseline, working, spec.Participant, input, reason == "")
+	if plan.transition.edge.Kind == cancellationAction {
+		proof, err = p.sealCancellation(ctx, baseline, working, plan.spec.Participant, input, reason == "")
 		if err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
 	}
-	return p.publishControlDecision(ctx, baseline, working, candidate, spec.Participant, reason, proof)
+	return p.publishControlDecision(ctx, baseline, working, candidate, plan.spec.Participant, reason, proof)
 }
 
 func controlEdgeStates(spec controlSpecification, edge controlTransition) (controllerState, controllerState, bool) {
@@ -102,13 +126,13 @@ func controlEdgeStates(spec controlSpecification, edge controlTransition) (contr
 	return spec.States[source], spec.States[target], true
 }
 
-func (p *runtimeOwner) applyControlApplication(ctx context.Context, snapshot binding.RuntimeSnapshotV1, spec controlSpecification, policy controlPolicy,
-	source, destination controllerState, edge controlTransition, application controlApplication, archived map[string]admission.Fragment,
-	currentPolicy, intent admission.Fragment) (binding.RuntimeSnapshotV1, string, error) {
-	input, _ := intent.Document().(map[string]any)
+func (p *runtimeOwner) applyControlApplication(ctx context.Context, snapshot binding.RuntimeSnapshotV1,
+	plan controlApplicationPlan) (binding.RuntimeSnapshotV1, string, error) {
+	spec, transition := plan.spec, plan.transition
+	input, _ := plan.intent.Document().(map[string]any)
 	episode, _ := input[keyEpisodeID].(string)
-	policyFragment := archived[episode]
-	cut, err := p.resolveLiveControlCut(ctx, snapshot, policyFragment, intent)
+	policyFragment := plan.archived[episode]
+	cut, err := p.resolveLiveControlCut(ctx, snapshot, policyFragment, plan.intent)
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}
@@ -121,11 +145,11 @@ func (p *runtimeOwner) applyControlApplication(ctx context.Context, snapshot bin
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}
-	live, err := foldControlEpisode(policy, episode, prior)
+	live, err := foldControlEpisode(transition.policy, episode, prior)
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}
-	stateRefs := preferredReferences(source.ScopeAddresses, source.ScopeRefs)
+	stateRefs := preferredReferences(transition.source.ScopeAddresses, transition.source.ScopeRefs)
 	if len(stateRefs) == 0 {
 		return binding.RuntimeSnapshotV1{}, "", provider.ErrConflict
 	}
@@ -137,10 +161,13 @@ func (p *runtimeOwner) applyControlApplication(ctx context.Context, snapshot bin
 	state := episodes[spec.Participant]
 	activeEpisode, _ := state.EpisodeId.Value()
 	activeStatus, _ := state.Status.Value()
-	expected, _ := input["expected_state_revision"].(json.Number)
-	begin, end, scriptReason := applicationWindow(policy, live, edge, source, destination, application)
-	reason := applicationRefusal(policy, live, source, destination, edge, application, cut, len(history), evidence,
-		activeEpisode == episode && activeStatus == stateRunning, sameCarrier(currentPolicy.Document(), policyFragment.Document()), input)
+	observed := controlApplicationCut{
+		live: live, cut: cut, head: len(history), evidence: evidence,
+		running:       activeEpisode == episode && activeStatus == stateRunning,
+		currentPolicy: sameCarrier(plan.currentPolicy.Document(), policyFragment.Document()),
+	}
+	begin, end, scriptReason := applicationWindow(transition.policy, live, transition.edge, transition.source, transition.target, transition.request)
+	reason := applicationRefusal(transition, observed, input)
 	if reason == "" {
 		reason = scriptReason
 	}
@@ -148,11 +175,14 @@ func (p *runtimeOwner) applyControlApplication(ctx context.Context, snapshot bin
 	if reason == "" && !targetFound && !p.externalControlTarget(ctx, spec.Participant, episode, len(history), input) {
 		reason = "invalid-target"
 	}
-	detail := applicationDetail(application, input, edge, live, source, len(history), begin, end, expected, reason)
-	newEvent := p.controlEvent(spec.Participant, episode, source.Controller, stateRefs[0], controlOccurrenceV2, decimal(application.Order), predecessor, input, detail)
+	detail := applicationDetail(transition, observed, input, begin, end, reason)
+	newEvent := p.controlEvent(controlEventLocation{
+		participant: spec.Participant, episode: episode, controller: transition.source.Controller, scope: stateRefs[0],
+		version: controlOccurrenceV2, order: decimal(transition.request.Order), predecessor: predecessor,
+	}, input, detail)
 	policyDocument, _ := policyFragment.Document().(map[string]any)
 	newEvent["policy"], newEvent["semantics"] = policyDocument["pin"], reusableControlSemantics
-	policies, err := controlPolicyDocuments(archived)
+	policies, err := controlPolicyDocuments(plan.archived)
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
 	}
@@ -222,19 +252,20 @@ func applicationWindow(policy controlPolicy, episode controlEpisode, edge contro
 	return begin, end, ""
 }
 
-func applicationRefusal(policy controlPolicy, live controlEpisode, source, target controllerState, edge controlTransition,
-	application controlApplication, cut LiveCut, head int, evidence []string, running, currentPolicy bool, request map[string]any) string {
+func applicationRefusal(transition controlApplicationTransition, observed controlApplicationCut, request map[string]any) string {
+	policy, application, live, cut := transition.policy, transition.request, observed.live, observed.cut
+	source, target := transition.source, transition.target
 	expected, _ := request["expected_state_revision"].(json.Number)
 	value, _ := expected.Int64()
 	completion, _ := request["completion_evidence_ref"].(string)
 	switch {
-	case !running:
+	case !observed.running:
 		return "episode-not-running"
-	case !currentPolicy || application.Policy != policy.Address || request["policy_revision"] != policy.Revision:
+	case !observed.currentPolicy || application.Policy != policy.Address || request["policy_revision"] != policy.Revision:
 		return "stale-policy"
-	case application.Head != int64(head):
+	case application.Head != int64(observed.head):
 		return "stale-history-head"
-	case application.State != live.State || edge.Source != live.State || value != live.Revision:
+	case application.State != live.State || transition.edge.Source != live.State || value != live.Revision:
 		return "stale-state"
 	case policy.Order != "total-effective-order":
 		return "unsupported-order-strategy"
@@ -247,7 +278,7 @@ func applicationRefusal(policy controlPolicy, live controlEpisode, source, targe
 	case !containsReferences(cut.AuthorizedScopeRefs, preferredReferences(source.ScopeAddresses, source.ScopeRefs)) ||
 		!containsReferences(cut.AuthorizedScopeRefs, preferredReferences(target.ScopeAddresses, target.ScopeRefs)):
 		return "scope-widened"
-	case !containsReferences(cut.EvidenceRefs, evidence) || completion != "" && !slices.Contains(cut.EvidenceRefs, completion):
+	case !containsReferences(cut.EvidenceRefs, observed.evidence) || completion != "" && !slices.Contains(cut.EvidenceRefs, completion):
 		return "missing-evidence"
 	case value >= 1_000_000:
 		return "coordinate-out-of-range"
@@ -256,8 +287,10 @@ func applicationRefusal(policy controlPolicy, live controlEpisode, source, targe
 	}
 }
 
-func applicationDetail(request controlApplication, input map[string]any, edge controlTransition, current controlEpisode,
-	source controllerState, count int, start, end int64, expected json.Number, reason string) map[string]any {
+func applicationDetail(transition controlApplicationTransition, observed controlApplicationCut, input map[string]any,
+	start, end int64, reason string) map[string]any {
+	request, edge, source, current, count := transition.request, transition.edge, transition.source, observed.live, observed.head
+	expected, _ := input["expected_state_revision"].(json.Number)
 	authority := preferredReferences(source.AuthorityAddresses, source.AuthorityRefs)
 	scopes := preferredReferences(source.ScopeAddresses, source.ScopeRefs)
 	if reason != "" {

@@ -10,11 +10,25 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 
-func (TrialConfigurationObservation) trialObservation() {}
-func (TrialExecutionObservation) trialObservation()     {}
-func (TrialCaptureObservation) trialObservation()       {}
-func (TrialCleanupObservation) trialObservation()       {}
-func (TrialRetryObservation) trialObservation()         {}
+func (TrialConfigurationObservation) trialObservation() {
+	// This marker keeps the configuration variant in the sealed TrialObservation interface.
+}
+
+func (TrialExecutionObservation) trialObservation() {
+	// This marker keeps the execution variant in the sealed TrialObservation interface.
+}
+
+func (TrialCaptureObservation) trialObservation() {
+	// This marker keeps the capture variant in the sealed TrialObservation interface.
+}
+
+func (TrialCleanupObservation) trialObservation() {
+	// This marker keeps the cleanup variant in the sealed TrialObservation interface.
+}
+
+func (TrialRetryObservation) trialObservation() {
+	// This marker keeps the retry variant in the sealed TrialObservation interface.
+}
 
 // AdmitTrialUnitRequest admits the exact plan entry and its processor outputs.
 func AdmitTrialUnitRequest(input TrialUnitRequest) (TrialUnitRequest, error) {
