@@ -49,3 +49,78 @@ func TestParticipantInjectLocalRules(t *testing.T) {
 		t.Error("snapshot cut mismatch was accepted")
 	}
 }
+
+func TestControlledDeliveryRequiresTheSameAcceptedApplication(t *testing.T) {
+	const evaluation = "participant-control-evaluation-v1"
+	owner := boundTestOwner(t)
+	structural := schemaOnlyTestOwner(t, owner)
+	root := fixtureObject(t, "fixtures/participant-runtime/"+evaluation+"/valid/teaching-inject.json")
+	cut := at(root, "request", "context")
+	resolve := controlResolution{owner: owner, id: evaluation}
+	coordinates := controlledDeliveryCoordinates(t, root)
+	target, err := resolve.fragment("ControlInjectEffectModel", coordinates)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		name, path, field, replacement string
+		accepted                       bool
+	}{
+		{name: "exact admitted application", accepted: true},
+		{name: "ordinary delivery cannot supply control proof", path: "application", field: "control"},
+		{name: "foreign delivery address", path: "application", field: "delivery_address", replacement: "delivery.other"},
+		{name: "foreign disclosed item", path: "disclosed_item", field: "artifact_id", replacement: "other-item"},
+		{name: "foreign visibility projection", field: "visibility_projection_ref", replacement: "other-disclosure"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			body := controlledDeliveryFixture(t, target)
+			join := body
+			if row.path != "" {
+				join = object(at(body, row.path))
+			}
+			if row.field == "control" {
+				join[row.field] = nil
+			} else if row.field != "" {
+				join[row.field] = row.replacement
+			}
+			const contract = "participant-inject-delivery-v1"
+			application, err := structural.Validate(contract, controlJSON(t, body), experimentProjectionLimits(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			delivery := stringAt(target, "delivery_ref", "ref")
+			resolve.snapshot.InjectOwners = map[string]ControlInjectOwner{delivery: {
+				Digest: stringAt(target, "delivery_ref", "digest"), Controlled: true,
+				Coordinates: coordinates, Application: application,
+			}}
+			if err := resolve.inject(target, cut); (err == nil) != row.accepted {
+				t.Fatalf("delivery admitted=%t, want %t: %v", err == nil, row.accepted, err)
+			}
+		})
+	}
+}
+
+func controlledDeliveryCoordinates(t *testing.T, root map[string]any) []byte {
+	t.Helper()
+	for _, result := range array(root["results"]) {
+		if stringAt(result, "payload", "kind") == "effect-request" {
+			return controlJSON(t, at(result, "payload", "target"))
+		}
+	}
+	t.Fatal("teaching fixture has no effect request")
+	return nil
+}
+
+func controlledDeliveryFixture(t *testing.T, target any) map[string]any {
+	t.Helper()
+	body := fixtureObject(t, "fixtures/control-plane/participant-inject-delivery-v1/valid/basic.json")
+	body["participant_address"], body["episode_id"] = at(target, "participant_address"), at(target, "episode_id")
+	application := object(body["application"])
+	application["participant_address"], application["episode_id"] = body["participant_address"], body["episode_id"]
+	application["delivery_address"], application["delivery_digest"] = at(target, "delivery_ref", "ref"), at(target, "delivery_ref", "digest")
+	application["control"] = map[string]any{"event_id": "accepted-control", "digest": at(target, "delivery_ref", "digest"),
+		"occurrence_revision": 1}
+	object(body["disclosed_item"])["artifact_id"] = at(target, "result_item_ref")
+	body["visibility_projection_ref"] = at(target, "disclosure_ref", "ref")
+	return body
+}

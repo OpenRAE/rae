@@ -13,6 +13,8 @@ type MaterializationSubmission struct {
 	SDL        []byte
 }
 
+func CheckSnapshotResults(data []byte) error
+
 func NewMaterializationSubmission(sdl []byte) (MaterializationSubmission, error)
 
 func BindParticipantAction(input ParticipantActionInput) (ParticipantActionRequest, error)

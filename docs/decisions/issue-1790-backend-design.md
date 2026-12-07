@@ -237,4 +237,7 @@ The verification record is [issue-1790-backend-verification.md](issue-1790-backe
 
 <!-- go-api implementations/go/backend/stub bc564c367098bb077e97fef38151af55bfeab0908ce12303410339b0f0d32074 -->
 
-<!-- go-api implementations/go/contract/runtime 117944ab93b8d162bf775707fec6f0d38fcd46e0db421cb5c0822dbb5ef3b1c8 -->
+`CheckSnapshotResults` checks workflow and evaluation results in a schema-checked snapshot.
+It uses the shared runtime-state rules before the runtime admits a backend result.
+
+<!-- go-api implementations/go/contract/runtime 978dad2412771014b750500e7e387569fa3b01fd369a9239f65fb8248272ece6 -->

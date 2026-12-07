@@ -160,3 +160,80 @@ func TestAuthoredProfileConstraintsKeepNativeTreeOrder(t *testing.T) {
 		t.Fatalf("native tree order=%v", path)
 	}
 }
+
+func TestPlanProfileAuthorityRequiresOneDefinitionAndConstraintPerBinding(t *testing.T) {
+	owner, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		name   string
+		mutate func(map[string]any)
+	}{
+		{"missing constraint", func(input map[string]any) { input["constraints"] = []any{} }},
+		{"duplicate constraint", func(input map[string]any) {
+			rows := array(input["constraints"])
+			input["constraints"] = []any{rows[0], rows[0]}
+		}},
+		{"foreign constraint path", func(input map[string]any) {
+			object(array(input["constraints"])[0])["binding_path"] = []string{"foreign"}
+		}},
+		{"foreign constraint profile", func(input map[string]any) {
+			object(at(array(input["constraints"])[0], "document"))["semantic_profile"] = "urn:fixture:foreign"
+		}},
+		{"missing definition", func(input map[string]any) { input["definitions"] = []any{} }},
+		{"duplicate definition", func(input map[string]any) {
+			rows := array(input["definitions"])
+			input["definitions"] = []any{rows[0], rows[0]}
+		}},
+		{"wrong authored source", func(input map[string]any) {
+			object(array(input["bindings"])[0])["value"] = map[string]any{"name": "green"}
+		}},
+		{"wrong owner phase", func(input map[string]any) {
+			object(at(array(input["bindings"])[0], "owner"))["lifecycle_phase"] = "execution"
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			_, context, input := profileAuthorityFixture(t)
+			row.mutate(input)
+			var authority binding.PlanRealizationProfilesV1
+			requireNoError(t, json.Unmarshal(requireJSON(t, input), &authority))
+			if accepted, _ := CheckPlanProfileAuthority(owner, authority, context); accepted {
+				t.Fatal("inconsistent planning authority was admitted")
+			}
+		})
+	}
+}
+
+func TestPlanProfileSelectionPreservesTheDeclaredBindingTree(t *testing.T) {
+	owner, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		name     string
+		binding  string
+		basis    string
+		address  string
+		accepted bool
+	}{
+		{"exact", "repository-binding", "backend-selected", "#/resources/provision.node.host", true},
+		{"foreign binding", "foreign", "backend-selected", "#/resources/provision.node.host", false},
+		{"incorrect provenance", "repository-binding", "author-supplied", "#/resources/provision.node.host", false},
+		{"different resource", "repository-binding", "backend-selected", "#/resources/provision.node.other", false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			authority, context, input := profileAuthorityFixture(t)
+			selected := object(array(input["bindings"])[0])
+			selected["binding_id"] = row.binding
+			object(selected["provenance"])["basis"] = row.basis
+			object(selected["owner"])["canonical_address"] = row.address
+			var selection binding.DomainProfileBindingV1
+			requireNoError(t, json.Unmarshal(requireJSON(t, selected), &selection))
+			accepted, err := CheckPlanProfileSelection(owner, authority, []binding.DomainProfileBindingV1{selection}, context)
+			if err != nil || accepted != row.accepted {
+				t.Fatalf("selection admitted=%t, want %t: %v", accepted, row.accepted, err)
+			}
+		})
+	}
+}

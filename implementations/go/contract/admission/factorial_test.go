@@ -68,3 +68,41 @@ func factorialRefusesConflicts(t *testing.T, e *Validator, v, normal any, limits
 		t.Error("expanded beyond condition bound")
 	}
 }
+
+func TestFactorialExclusionsRequireUniqueDeclaredCombinations(t *testing.T) {
+	e := boundTestOwner(t)
+	limits := ingress.Limits{MaxBytes: 8 * 1048576, MaxDepth: 64}
+	const fixture = "fixtures/experiment-core/experiment-authoring-input-v1/valid/factorial.json"
+	coldA := map[string]any{"agent": "cold", "path": "a"}
+	input := fixtureObject(t, fixture)
+	object(at(input, "factorial_design"))["excluded_combinations"] = []any{coldA}
+	prepared := factorialPreparedFixture(t, e, input, limits)
+	assignments := object(at(prepared, "run_plan", "allocation", "condition_assignments"))
+	if len(assignments) != 3 {
+		t.Fatalf("expected three retained conditions, got %d", len(assignments))
+	}
+	for _, assignment := range assignments {
+		if equal(at(assignment, "factor_levels"), coldA) {
+			t.Fatal("an excluded combination allocated runs")
+		}
+	}
+	for _, row := range []struct {
+		name         string
+		combinations []any
+	}{
+		{"missing factor", []any{map[string]any{"agent": "cold"}}},
+		{"unknown level", []any{map[string]any{"agent": "unlisted", "path": "a"}}},
+		{"unknown factor", []any{map[string]any{"unknown": "cold", "path": "a"}}},
+		{"duplicate combination", []any{coldA, coldA}},
+		{"no conditions remain", []any{coldA, map[string]any{"agent": "cold", "path": "b"},
+			map[string]any{"agent": "warm", "path": "a"}, map[string]any{"agent": "warm", "path": "b"}}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			input := fixtureObject(t, fixture)
+			object(at(input, "factorial_design"))["excluded_combinations"] = row.combinations
+			if err := e.CheckPortable(termExperimentAuthoringInputV1, controlJSON(t, input), limits); err == nil {
+				t.Fatal("invalid exclusion set was admitted")
+			}
+		})
+	}
+}
