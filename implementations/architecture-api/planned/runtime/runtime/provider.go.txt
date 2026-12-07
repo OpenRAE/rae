@@ -4,6 +4,8 @@ import (
 	"RUNTIME/runtime/execution"
 	"RUNTIME/runtime/profile"
 	"context"
+	"encoding/json"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 
@@ -13,9 +15,14 @@ type SnapshotState struct {
 	Revision int64
 }
 type AuditEvent struct {
-	Timestamp, Action, Identity, Target, OperationID, Reason string
-	Allowed                                                  bool
-	Details                                                  map[string]any
+	Timestamp   string         `json:"Timestamp"`
+	Action      string         `json:"Action"`
+	Identity    string         `json:"Identity"`
+	Target      string         `json:"Target"`
+	OperationID string         `json:"OperationID"`
+	Reason      string         `json:"Reason"`
+	Allowed     bool           `json:"Allowed"`
+	Details     map[string]any `json:"Details"`
 }
 type OperationRecord interface {
 	Receipt() binding.OperationReceiptV1
@@ -32,6 +39,66 @@ type OperationRecord interface {
 
 func DecodeOperationRecord(data []byte) (OperationRecord, error)
 func RecordsEqual(left, right OperationRecord) bool
+
+type ObservationMetadata struct {
+	SelectorKey  string `json:"SelectorKey"`
+	IntegrityRef string `json:"IntegrityRef"`
+}
+type ObservationResult struct {
+	Collected, Retained, Exported []ObservationMetadata
+	OperationalCount              int
+	Disclosures                   []admission.Fragment
+}
+type RetainedObservation struct {
+	Metadata ObservationMetadata `json:"Metadata"`
+	Values   []json.RawMessage   `json:"Values"`
+}
+type RetainedInjectEvidence struct {
+	Manifest     binding.AssociatedArtifactManifestV1 `json:"Manifest"`
+	Contents     map[string][]byte                    `json:"Contents"`
+	CaptureState string                               `json:"CaptureState"`
+}
+type InvocationState struct {
+	Request           binding.BackendOperationRequestV1    `json:"Request"`
+	Delivery          *execution.DeliveryBinding           `json:"Delivery"`
+	Native            bool                                 `json:"Native"`
+	Consumed          bool                                 `json:"Consumed"`
+	Reserved          bool                                 `json:"Reserved"`
+	ReleaseCommitment *string                              `json:"ReleaseCommitment"`
+	Responses         []binding.BackendOperationResponseV1 `json:"Responses"`
+	Controls          []binding.BackendOperationControlV1  `json:"Controls"`
+	Delivered         []string                             `json:"Delivered"`
+	Automatic         []string                             `json:"Automatic"`
+}
+type WorkflowState struct {
+	RootOperationID     string                          `json:"RootOperationID"`
+	Kind                string                          `json:"Kind"`
+	ProgramDigest       string                          `json:"ProgramDigest"`
+	Sequence            int64                           `json:"Sequence"`
+	PredecessorRevision *int64                          `json:"PredecessorRevision"`
+	Dispatch            *binding.WorkflowStepDispatchV1 `json:"Dispatch"`
+	Response            *binding.WorkflowStepResponseV1 `json:"Response"`
+	DispatchStarted     *bool                           `json:"DispatchStarted,omitempty"`
+	Continuation        json.RawMessage                 `json:"Continuation,omitempty"`
+}
+type OperationRecordData struct {
+	Receipt                                  binding.OperationReceiptV1
+	Status                                   binding.OperationStatusV1
+	IdempotencyKey, RequestFingerprint       string
+	DecisionHistoryHeads, ResultHistoryHeads map[string]*string
+	Invocation                               *InvocationState
+	Workflow                                 *WorkflowState
+	Observation                              *ObservationResult
+	RetainedObservations                     []RetainedObservation
+	Inject                                   *binding.InjectOccurrenceV1
+	InjectOutcome                            *binding.InjectOccurrenceOutcomeV1
+	InjectEvidence                           *RetainedInjectEvidence
+	TrialObservation                         json.RawMessage
+	ParticipantResult                        json.RawMessage
+}
+
+func NewOperationRecord(data OperationRecordData) (OperationRecord, error)
+func OperationData(record OperationRecord) OperationRecordData
 
 type OperationAdmissionContext struct {
 	ActorID                                                 string
@@ -100,36 +167,36 @@ type TerminalCommit struct {
 type Store interface {
 	Capabilities() Capabilities
 	Identity() LedgerIdentity
-	AdmitRuntime(context.Context, string, string) error
-	LoadSnapshot(context.Context) (binding.RuntimeSnapshotV1, error)
-	LoadSnapshotState(context.Context) (SnapshotState, error)
-	SaveSnapshot(context.Context, binding.RuntimeSnapshotV1, int64) (SnapshotState, error)
-	LoadRecords(context.Context) (map[string]OperationRecord, error)
-	SaveRecord(context.Context, OperationRecord) error
-	FindByIdempotency(context.Context, string, *OperationAdmissionContext) (OperationRecord, error)
-	AppendAudit(context.Context, AuditEvent) error
-	ReadAudit(context.Context) ([]AuditEvent, error)
-	CommitControlTransition(context.Context, Transition) (SnapshotState, error)
-	CommitParticipantTransition(context.Context, Transition) (SnapshotState, error)
+	AdmitRuntime(ctx context.Context, target string, run string) error
+	LoadSnapshot(ctx context.Context) (binding.RuntimeSnapshotV1, error)
+	LoadSnapshotState(ctx context.Context) (SnapshotState, error)
+	SaveSnapshot(ctx context.Context, snapshot binding.RuntimeSnapshotV1, expectedRevision int64) (SnapshotState, error)
+	LoadRecords(ctx context.Context) (map[string]OperationRecord, error)
+	SaveRecord(ctx context.Context, record OperationRecord) error
+	FindByIdempotency(ctx context.Context, key string, scope *OperationAdmissionContext) (OperationRecord, error)
+	AppendAudit(ctx context.Context, event AuditEvent) error
+	ReadAudit(ctx context.Context) ([]AuditEvent, error)
+	CommitControlTransition(ctx context.Context, transition Transition) (SnapshotState, error)
+	CommitParticipantTransition(ctx context.Context, transition Transition) (SnapshotState, error)
 	Close() error
 }
 type AtomicStore interface {
 	Store
-	ClaimRecord(context.Context, OperationRecord, ClaimOptions) (OperationRecord, error)
-	CommitTerminalOperation(context.Context, TerminalCommit) (SnapshotState, error)
-	CommitInvocationTransition(context.Context, OperationRecord, OperationRecord, AuditEvent) (SnapshotState, error)
-	AdmitExecutionGeneration(context.Context) (int64, error)
-	EffectAdmissionStopped(context.Context) (bool, error)
-	StopEffectAdmission(context.Context, AuditEvent) error
-	LoadRuntimeDecisions(context.Context) ([]RuntimeDecision, error)
-	ClaimRuntimeDecision(context.Context, RuntimeDecision) (bool, error)
+	ClaimRecord(ctx context.Context, candidate OperationRecord, options ClaimOptions) (OperationRecord, error)
+	CommitTerminalOperation(ctx context.Context, commit TerminalCommit) (SnapshotState, error)
+	CommitInvocationTransition(ctx context.Context, expected OperationRecord, record OperationRecord, event AuditEvent) (SnapshotState, error)
+	AdmitExecutionGeneration(ctx context.Context) (int64, error)
+	EffectAdmissionStopped(ctx context.Context) (bool, error)
+	StopEffectAdmission(ctx context.Context, event AuditEvent) error
+	LoadRuntimeDecisions(ctx context.Context) ([]RuntimeDecision, error)
+	ClaimRuntimeDecision(ctx context.Context, candidate RuntimeDecision) (bool, error)
 }
 type LedgerIdentity struct {
 	Kind        string
 	Coordinates []any
 }
 
-func RuntimeStoreDigest(LedgerIdentity) (string, error)
+func RuntimeStoreDigest(identity LedgerIdentity) (string, error)
 
 type SequenceDecision struct {
 	Reference          execution.RuntimeSequenceReference
@@ -144,8 +211,8 @@ type RuntimeDecision interface {
 	runtimeDecision()
 }
 
-func NewSequenceDecision(SequenceDecision) (RuntimeDecision, error)
-func DecodeRuntimeDecision([]byte) (RuntimeDecision, error)
+func NewSequenceDecision(input SequenceDecision) (RuntimeDecision, error)
+func DecodeRuntimeDecision(data []byte) (RuntimeDecision, error)
 func ValidateIdenticalDecision(existing, candidate RuntimeDecision) error
 
 func ValidateInvocationTransition(expected, record OperationRecord, audit AuditEvent) error
@@ -156,5 +223,5 @@ type OwnerLease interface {
 	Close() error
 }
 type LeaseProvider interface {
-	Acquire(context.Context, string) (OwnerLease, error)
+	Acquire(ctx context.Context, target string) (OwnerLease, error)
 }

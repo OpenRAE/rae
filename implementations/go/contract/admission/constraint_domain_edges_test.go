@@ -1,6 +1,11 @@
 package admission
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion"
+)
 
 func TestConstraintDomainsKeepBooleanAndNumericBoundaryMeaning(t *testing.T) {
 	owner := boundTestOwner(t)
@@ -48,5 +53,33 @@ func TestConstraintDefinitionReferencesResolveAndKeepTheirHopLimit(t *testing.T)
 	limits.MaxDocumentScalarBytes = new(0)
 	if limits.Validate() == nil {
 		t.Fatal("zero document scalar ceiling accepted")
+	}
+}
+
+func TestConstraintVersionEvaluationRequiresBoundedPinnedRelation(t *testing.T) {
+	owner := boundTestOwner(t)
+	relation, err := softwareversion.Installed("numeric-triplet")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct{ name, revision, actual, status string }{
+		{"inside the domain", relation.Revision, `"1.1.0"`, "conformant"},
+		{"exclusive upper boundary", relation.Revision, `"2.0.0"`, "nonconformant"},
+		{"wrong observed type", relation.Revision, `1`, "unresolved"},
+		{"unavailable relation", "future", `"1.1.0"`, "unsupported"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			rule := map[string]any{"kind": "domain", "domain": map[string]any{"kind": "version", "lower": "1.0.0", "upper": "2.0.0", "upper_closed": false,
+				"relation": map[string]any{"authority": relation.Authority, "contract_id": relation.ID, "revision": row.revision, "digest": relation.Digest}}}
+			raw, encodeErr := json.Marshal(rule)
+			if encodeErr != nil {
+				t.Fatal(encodeErr)
+			}
+			constraint := constraintTestDocument(t, owner, string(raw))
+			result, evaluateErr := EvaluateRealizationConstraint(constraint, constraintTestValue(t, owner, row.actual), DefaultConstraintLimits())
+			if evaluateErr != nil || requireType[map[string]any](t, result.Document())["status"] != row.status {
+				t.Fatalf("version constraint evaluation = %+v, %v, want %s", result, evaluateErr, row.status)
+			}
+		})
 	}
 }

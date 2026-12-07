@@ -15,8 +15,17 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
+	"github.com/OpenRAE/rae/implementations/go/sdl"
 	"time"
 )
+
+type Health struct {
+	Status  string   `json:"status"`
+	Reasons []string `json:"reasons"`
+}
+
+func Liveness() Health
+func Readiness(ctx context.Context, plane ControlPlane) Health
 
 type Identity interface {
 	ActorRef() string
@@ -24,7 +33,7 @@ type Identity interface {
 	TargetRef() string
 }
 type Authority interface {
-	Authorize(context.Context, Identity, string, string) error
+	Authorize(ctx context.Context, identity Identity, action string, target string) error
 }
 type Target interface {
 	Manifest() binding.BackendManifestV2
@@ -44,6 +53,78 @@ type Components struct {
 }
 
 func NewTarget(manifest binding.BackendManifestV2, components Components) (Target, error)
+
+type TargetOptions struct {
+	RecoveryObserver backend.RecoveryObserver
+	Observation      ObservationProvider
+}
+
+type MaterializationArchivePublisher interface {
+	PublishMaterialization(ctx context.Context, source []byte) (binding.MaterializationArchiveRecordV1, error)
+	ReadMaterialization(ctx context.Context, record binding.MaterializationArchiveRecordV1) ([]byte, error)
+}
+
+type AugmentationContentCompiler interface {
+	CompileAugmentationContent(ctx context.Context, source sdl.ProspectiveContent) (admission.MaterializationCompilation, error)
+}
+
+func NewTargetWithOptions(manifest binding.BackendManifestV2, components Components, options TargetOptions) (Target, error)
+
+type ObservationSelector struct {
+	Scope, Kind, Coverage                string
+	Excluded, Components, Names, Windows []string
+	MaxItems                             *int
+}
+type ObservationCapability struct {
+	ID, Capture, Channel                 string
+	Selector                             ObservationSelector
+	CoverageProfiles                     []string
+	Stages, Bases, Redactions, Integrity []string
+}
+type ObservationRequest struct {
+	Selector     ObservationSelector
+	CapabilityID string
+	Demand       admission.Fragment
+	Plan         validation.Value
+	Snapshot     binding.RuntimeSnapshotV1
+}
+type ObservationItem struct {
+	Values             []any
+	Basis, EvidenceRef string
+	IntegrityRef       string
+}
+type ObservationProvider interface {
+	Capabilities() []ObservationCapability
+	Collect(ctx context.Context, request ObservationRequest) ([]any, error)
+	Describe(ctx context.Context, request ObservationRequest) (*ObservationItem, error)
+	Protect(ctx context.Context, request ObservationRequest, item ObservationItem) (ObservationItem, error)
+	VerifyEvidence(ctx context.Context, request ObservationRequest, item ObservationItem) (bool, error)
+}
+type ObservationReader interface {
+	Observation(ctx context.Context, identity Identity, operationID string) (*provider.ObservationResult, error)
+}
+
+type TimeAction string
+
+const (
+	AdvanceTime TimeAction = "advance"
+	PauseTime   TimeAction = "pause"
+	ResumeTime  TimeAction = "resume"
+	JumpTime    TimeAction = "jump"
+	ResetTime   TimeAction = "reset"
+)
+
+type TimeRequest struct {
+	Action    TimeAction
+	Clock     string
+	Tick      int64
+	Microstep int64
+	Replay    bool
+}
+type TimeControl interface {
+	ApplyTime(ctx context.Context, identity Identity, request TimeRequest) (runtimecontract.ApplyResult, error)
+	ReadTime(ctx context.Context, identity Identity) (binding.TimeRuntimeStateV1, error)
+}
 
 type ParticipantContexts struct {
 	OutcomeModel     processor.RuntimeModel
@@ -106,9 +187,9 @@ type ViewEvidenceRequest struct {
 	AudienceBinding                                               ParticipantAudienceBinding
 }
 type CrossingResolver interface {
-	Resolve(context.Context, CrossingIntent, binding.RuntimeSnapshotV1) (CrossingResolution, error)
-	ValidationContext(context.Context, binding.RuntimeSnapshotV1, string) (CrossingValidation, error)
-	ResolveParticipantViewEvidence(context.Context, ViewEvidenceRequest) (CrossingEvidence, error)
+	Resolve(ctx context.Context, intent CrossingIntent, snapshot binding.RuntimeSnapshotV1) (CrossingResolution, error)
+	ValidationContext(ctx context.Context, snapshot binding.RuntimeSnapshotV1, participant string) (CrossingValidation, error)
+	ResolveParticipantViewEvidence(ctx context.Context, request ViewEvidenceRequest) (CrossingEvidence, error)
 }
 type CrossingCut struct {
 	Intent               CrossingIntent
@@ -134,7 +215,7 @@ type FlowSinkResolution struct {
 	Context  admission.FlowControlContext
 }
 type FlowSinkResolver interface {
-	ResolveFlowSinkDecision(context.Context, FlowSinkRequest) (FlowSinkResolution, error)
+	ResolveFlowSinkDecision(ctx context.Context, request FlowSinkRequest) (FlowSinkResolution, error)
 }
 type ControlResolution struct {
 	Request                  admission.Fragment
@@ -143,9 +224,9 @@ type ControlResolution struct {
 	IncumbentGateEvidence    admission.Fragment
 }
 type ControlResolver interface {
-	Resolve(context.Context, map[string]any) (*ControlResolution, error)
-	ValidationContext(context.Context, admission.Fragment) (admission.ControlResolutionContext, error)
-	EffectOperation(context.Context, admission.Fragment, admission.ControlResolutionContext) (*EffectOperation, error)
+	Resolve(ctx context.Context, request map[string]any) (*ControlResolution, error)
+	ValidationContext(ctx context.Context, request admission.Fragment) (admission.ControlResolutionContext, error)
+	EffectOperation(ctx context.Context, effect admission.Fragment, witness admission.ControlResolutionContext) (*EffectOperation, error)
 }
 type EffectKind string
 
@@ -176,7 +257,7 @@ type ParticipantCancellationStatus struct {
 }
 type ControlResolverV2 interface {
 	ControlResolver
-	Projection(context.Context, admission.Fragment, string, []admission.Fragment) (admission.Fragment, error)
+	Projection(ctx context.Context, request admission.Fragment, slotID string, predecessors []admission.Fragment) (admission.Fragment, error)
 }
 type ControlStageBinding struct {
 	UnavailableProjection            admission.Fragment
@@ -193,23 +274,25 @@ type ControlInstallation struct {
 }
 type ParticipantControlBinding interface{ participantControlBinding() }
 
-func NewParticipantControlBinding(ControlInstallation) (ParticipantControlBinding, error)
+func NewParticipantControlBinding(input ControlInstallation) (ParticipantControlBinding, error)
 
 type LiveCut struct {
-	RequestRef                                                  string
-	EffectiveOrder                                              int64
-	ActiveAuthorityBasisRefs, AuthorizedScopeRefs, EvidenceRefs []string
+	RequestRef               string   `json:"RequestRef"`
+	EffectiveOrder           int64    `json:"EffectiveOrder"`
+	ActiveAuthorityBasisRefs []string `json:"ActiveAuthorityBasisRefs"`
+	AuthorizedScopeRefs      []string `json:"AuthorizedScopeRefs"`
+	EvidenceRefs             []string `json:"EvidenceRefs"`
 }
 type CutResolver interface {
-	ResolveCut(context.Context, admission.Fragment, admission.Fragment, binding.RuntimeSnapshotV1) (LiveCut, error)
+	ResolveCut(ctx context.Context, policy admission.Fragment, intent admission.Fragment, snapshot binding.RuntimeSnapshotV1) (LiveCut, error)
 }
 type DeliveryCutResolver interface {
 	CutResolver
-	ResolveDeliveryCut(context.Context, admission.Fragment, binding.ParticipantInjectApplicationV1, binding.RuntimeSnapshotV1) (LiveCut, error)
+	ResolveDeliveryCut(ctx context.Context, policy admission.Fragment, application binding.ParticipantInjectApplicationV1, snapshot binding.RuntimeSnapshotV1) (LiveCut, error)
 }
 type MixedControlBinding interface{ mixedControlBinding() }
 
-func NewMixedControlBinding(processor.RuntimeModel, CutResolver, []admission.Fragment) (MixedControlBinding, error)
+func NewMixedControlBinding(model processor.RuntimeModel, resolver CutResolver, legacy []admission.Fragment) (MixedControlBinding, error)
 
 type InjectResolution struct {
 	Content  binding.ParticipantInjectDeliveryV1
@@ -217,11 +300,11 @@ type InjectResolution struct {
 	Cut      LiveCut
 }
 type InjectDeliveryResolver interface {
-	ResolveDelivery(context.Context, admission.Fragment, binding.ParticipantInjectApplicationV1, binding.InjectOccurrenceCorrelationV1, binding.RuntimeSnapshotV1) (InjectResolution, error)
+	ResolveDelivery(ctx context.Context, delivery admission.Fragment, application binding.ParticipantInjectApplicationV1, correlation binding.InjectOccurrenceCorrelationV1, snapshot binding.RuntimeSnapshotV1) (InjectResolution, error)
 }
 type InjectDeliveryBinding interface{ injectDeliveryBinding() }
 
-func NewInjectDeliveryBinding(processor.RuntimeModel, InjectDeliveryResolver) (InjectDeliveryBinding, error)
+func NewInjectDeliveryBinding(model processor.RuntimeModel, resolver InjectDeliveryResolver) (InjectDeliveryBinding, error)
 
 type InjectAdmission struct {
 	Plan       binding.OrchestrationPlanV1
@@ -233,9 +316,9 @@ type ResolvedInjectOutcome struct {
 	Contents map[string][]byte
 }
 type InjectExecutionResolver interface {
-	Admit(context.Context, binding.InjectTriggerRequestV1, provider.OperationAdmissionContext, string, int64, binding.RuntimeSnapshotV1) (InjectAdmission, error)
-	Revalidate(context.Context, binding.InjectOccurrenceV1, binding.RuntimeSnapshotV1) error
-	ResolveOutcome(context.Context, binding.InjectOccurrenceV1, binding.BackendOperationRequestV1, binding.BackendOperationResponseV1) (ResolvedInjectOutcome, error)
+	Admit(ctx context.Context, request binding.InjectTriggerRequestV1, scope provider.OperationAdmissionContext, operationID string, revision int64, snapshot binding.RuntimeSnapshotV1) (InjectAdmission, error)
+	Revalidate(ctx context.Context, occurrence binding.InjectOccurrenceV1, snapshot binding.RuntimeSnapshotV1) error
+	ResolveOutcome(ctx context.Context, occurrence binding.InjectOccurrenceV1, request binding.BackendOperationRequestV1, response binding.BackendOperationResponseV1) (ResolvedInjectOutcome, error)
 }
 type Supervision struct {
 	Admission, Execution, Observation, Commit, Drain time.Duration
@@ -279,7 +362,7 @@ const (
 )
 
 type RegisteredPlan interface {
-	Digest(PlanPhase) (string, error)
+	Digest(phase PlanPhase) (string, error)
 	registeredPlan()
 }
 type Command interface{ operationCommand() }
@@ -296,6 +379,8 @@ type ParticipantCommandInput struct {
 }
 
 func ParticipantCommand(input ParticipantCommandInput) (Command, error)
+func GovernedParticipantActionCommand(action runtimecontract.ParticipantActionRequest, evidence CrossingEvidence) (Command, error)
+func WorkflowCancellationCommand(workflowAddress string, input binding.WorkflowCancellationRequestV1) (Command, error)
 
 type Request struct {
 	Command        Command
@@ -339,7 +424,7 @@ type RunProgress struct {
 type RunContext interface {
 	ScopeRef() string
 	Control() ControlPlane
-	AdvancePlan(context.Context, Identity, planning.ExecutionPlan, string) (RunProgress, error)
+	AdvancePlan(ctx context.Context, identity Identity, plan planning.ExecutionPlan, executionID string) (RunProgress, error)
 	runContext()
 }
 type SequenceOptions struct {
@@ -355,7 +440,7 @@ type TrialUnitRequest struct {
 	EvaluationPlan                                         binding.EvaluationPlanV1
 }
 
-func AdmitTrialUnitRequest(TrialUnitRequest) (TrialUnitRequest, error)
+func AdmitTrialUnitRequest(input TrialUnitRequest) (TrialUnitRequest, error)
 func (request TrialUnitRequest) RunID() (string, error)
 func (request TrialUnitRequest) ParticipantConfigurations() ([]binding.ParticipantConfigurationResultV1, error)
 func (request TrialUnitRequest) ExecutionControls() (admission.Fragment, error)
@@ -370,8 +455,8 @@ type TrialUnitResult struct {
 }
 type TrialObservation interface{ trialObservation() }
 type TrialConfigurationObservation struct {
-	Configurations []binding.ParticipantConfigurationResultV1
-	Evidence       []binding.ExperimentEvidenceRecordV1
+	Configurations []binding.ParticipantConfigurationResultV1 `json:"Configurations"`
+	Evidence       []binding.ExperimentEvidenceRecordV1       `json:"Evidence"`
 }
 
 func (TrialConfigurationObservation) trialObservation()
@@ -385,17 +470,17 @@ type TrialExecutionObservation struct {
 func (TrialExecutionObservation) trialObservation()
 
 type TrialCaptureObservation struct {
-	Complete bool
-	Evidence []binding.ExperimentEvidenceRecordV1
+	Complete bool                                 `json:"Complete"`
+	Evidence []binding.ExperimentEvidenceRecordV1 `json:"Evidence"`
 }
 
 func (TrialCaptureObservation) trialObservation()
 
 type TrialCleanupObservation struct {
-	Receipt               binding.TrialCleanupReceiptV1
-	Evidence              []binding.ExperimentEvidenceRecordV1
-	IdempotentEffects     bool
-	VerifiedCompensations []string
+	Receipt               binding.TrialCleanupReceiptV1        `json:"Receipt"`
+	Evidence              []binding.ExperimentEvidenceRecordV1 `json:"Evidence"`
+	IdempotentEffects     bool                                 `json:"IdempotentEffects"`
+	VerifiedCompensations []string                             `json:"VerifiedCompensations"`
 }
 
 func (TrialCleanupObservation) trialObservation()
@@ -410,22 +495,22 @@ type TrialRetryObservation struct {
 func (TrialRetryObservation) trialObservation()
 
 type TrialRuntimeServices interface {
-	Admit(context.Context, TrialUnitRequest) error
-	Configure(context.Context, TrialUnitRequest, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialConfigurationObservation, error)
-	Observe(context.Context, TrialUnitRequest, binding.RuntimeSnapshotV1) (TrialExecutionObservation, error)
-	Capture(context.Context, TrialUnitRequest, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialCaptureObservation, error)
-	Cleanup(context.Context, TrialUnitRequest, string, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialCleanupObservation, error)
-	Stop(context.Context, TrialUnitRequest, string, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error)
-	Verify(context.Context, TrialUnitRequest, TrialObservation) error
+	Admit(ctx context.Context, request TrialUnitRequest) error
+	Configure(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialConfigurationObservation, error)
+	Observe(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (TrialExecutionObservation, error)
+	Capture(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialCaptureObservation, error)
+	Cleanup(ctx context.Context, request TrialUnitRequest, reason string, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialCleanupObservation, error)
+	Stop(ctx context.Context, request TrialUnitRequest, reason string, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error)
+	Verify(ctx context.Context, request TrialUnitRequest, observation TrialObservation) error
 }
 type RetryTrialRuntimeServices interface {
 	TrialRuntimeServices
-	PrepareRetry(context.Context, TrialUnitRequest, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialRetryObservation, error)
+	PrepareRetry(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialRetryObservation, error)
 }
 type TrialArchiveOwner interface {
-	BuildRun(context.Context, TrialUnitRequest, trial.Realization, []TrialUnitResult) (binding.ExperimentRunV1, error)
-	WriteRun(context.Context, binding.ExperimentRunV1) error
-	ReadRun(context.Context, string, string) (binding.ExperimentRunV1, error)
+	BuildRun(ctx context.Context, request TrialUnitRequest, realization trial.Realization, results []TrialUnitResult) (binding.ExperimentRunV1, error)
+	WriteRun(ctx context.Context, record binding.ExperimentRunV1) error
+	ReadRun(ctx context.Context, id string, version string) (binding.ExperimentRunV1, error)
 }
 type ExperimentReplacement struct {
 	CompilationRequest trial.Request
@@ -442,43 +527,43 @@ type ExperimentProgress struct {
 	PlanEntryID, ExecutionAttemptID *string
 }
 type ControlPlane interface {
-	RegisterPlannerProducedPlan(context.Context, planning.ExecutionPlan) (RegisteredPlan, error)
-	MixedControlPlanningAdmission(context.Context) (planning.MixedControlAdmission, error)
-	WorkerAuthority(context.Context, Identity) (execution.WorkerAuthority, error)
-	IsPlannerAuthorized(context.Context, RegisteredPlan, PlanPhase) (bool, error)
-	Submit(context.Context, Identity, Request) (binding.OperationReceiptV1, error)
-	SubmitInject(context.Context, Identity, binding.InjectTriggerRequestV1) (binding.OperationReceiptV1, error)
-	DeliverParticipantInject(context.Context, Identity, binding.ParticipantInjectApplicationV1) (binding.ParticipantInjectDeliveryReceiptV1, error)
-	InjectOccurrence(context.Context, Identity, string) (*binding.InjectOccurrenceV1, error)
-	InjectOutcome(context.Context, Identity, string) (*binding.InjectOccurrenceOutcomeV1, error)
-	InjectCorrelation(context.Context, Identity, string) (*binding.InjectOccurrenceCorrelationV1, error)
-	InjectResult(context.Context, Identity, string) (*binding.AssociatedArtifactManifestV1, error)
-	InjectArtifact(context.Context, Identity, string, string) ([]byte, bool, error)
-	InjectDelivery(context.Context, Identity, string) (*binding.ParticipantInjectDeliveryV1, error)
-	InjectCapture(context.Context, Identity, string) (*InjectCaptureResult, error)
-	DeliverParticipantDirectedView(context.Context, Identity, string, binding.ParticipantStatusViewV1, *CrossingEvidence, string) (binding.ParticipantStatusViewV1, error)
-	RecordParticipantControl(context.Context, Identity, string, admission.Fragment, *CrossingEvidence, string) (binding.OperationReceiptV1, error)
-	DispatchParticipantControlEffects(context.Context, Identity, string) ([]EffectRealization, error)
-	DispatchParticipantCancellation(context.Context, Identity, string) (ParticipantCancellationStatus, error)
-	ParticipantCancellationStatus(context.Context, Identity, string) (ParticipantCancellationStatus, error)
-	SuperviseOperation(context.Context, Identity, SupervisionRequest) (binding.BackendOperationControlV1, error)
-	SubmitOperationControl(context.Context, Identity, binding.BackendOperationControlV1) (binding.BackendOperationControlV1, error)
-	ControlResponse(context.Context, Identity, string, string) (*binding.BackendOperationResponseV1, error)
-	StopAdmission(context.Context, Identity) error
-	ResolveIndeterminateOperation(context.Context, Identity, ResolutionRequest) (binding.OperationReceiptV1, error)
-	OpenRun(context.Context, Identity, Options) (RunContext, error)
-	Run(context.Context, Identity, string) (RunContext, error)
-	RetireRun(context.Context, Identity, string) error
-	AdmitExperiment(context.Context, Identity, ExperimentRequest) (string, error)
-	AdvanceExperiment(context.Context, Identity, string) (ExperimentProgress, error)
-	CancelExperiment(context.Context, Identity, string) error
-	ExperimentResults(context.Context, Identity, string) ([]TrialUnitResult, error)
-	BindSequence(context.Context, Identity, SequenceOptions) (execution.RuntimeSequenceReference, error)
-	AdvanceSequence(context.Context, Identity, execution.RuntimeSequenceReference) (string, error)
-	Operation(context.Context, Identity, string) (binding.OperationStatusV1, error)
-	Snapshot(context.Context, Identity) (provider.SnapshotState, error)
-	TransitionParticipant(context.Context, Identity, ParticipantTransition) (binding.OperationReceiptV1, error)
-	Audit(context.Context, Identity) ([]provider.AuditEvent, error)
+	RegisterPlannerProducedPlan(ctx context.Context, plan planning.ExecutionPlan) (RegisteredPlan, error)
+	MixedControlPlanningAdmission(ctx context.Context) (planning.MixedControlAdmission, error)
+	WorkerAuthority(ctx context.Context, identity Identity) (execution.WorkerAuthority, error)
+	IsPlannerAuthorized(ctx context.Context, plan RegisteredPlan, phase PlanPhase) (bool, error)
+	Submit(ctx context.Context, identity Identity, request Request) (binding.OperationReceiptV1, error)
+	SubmitInject(ctx context.Context, identity Identity, request binding.InjectTriggerRequestV1) (binding.OperationReceiptV1, error)
+	DeliverParticipantInject(ctx context.Context, identity Identity, application binding.ParticipantInjectApplicationV1) (binding.ParticipantInjectDeliveryReceiptV1, error)
+	InjectOccurrence(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceV1, error)
+	InjectOutcome(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceOutcomeV1, error)
+	InjectCorrelation(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceCorrelationV1, error)
+	InjectResult(ctx context.Context, identity Identity, operationID string) (*binding.AssociatedArtifactManifestV1, error)
+	InjectArtifact(ctx context.Context, identity Identity, operationID string, artifactID string) ([]byte, bool, error)
+	InjectDelivery(ctx context.Context, identity Identity, operationID string) (*binding.ParticipantInjectDeliveryV1, error)
+	InjectCapture(ctx context.Context, identity Identity, operationID string) (*InjectCaptureResult, error)
+	DeliverParticipantDirectedView(ctx context.Context, identity Identity, participant string, view binding.ParticipantStatusViewV1, evidence *CrossingEvidence, key string) (binding.ParticipantStatusViewV1, error)
+	RecordParticipantControl(ctx context.Context, identity Identity, participant string, intent admission.Fragment, evidence *CrossingEvidence, key string) (binding.OperationReceiptV1, error)
+	DispatchParticipantControlEffects(ctx context.Context, identity Identity, participant string) ([]EffectRealization, error)
+	DispatchParticipantCancellation(ctx context.Context, identity Identity, operationID string) (ParticipantCancellationStatus, error)
+	ParticipantCancellationStatus(ctx context.Context, identity Identity, operationID string) (ParticipantCancellationStatus, error)
+	SuperviseOperation(ctx context.Context, identity Identity, request SupervisionRequest) (binding.BackendOperationControlV1, error)
+	SubmitOperationControl(ctx context.Context, identity Identity, control binding.BackendOperationControlV1) (binding.BackendOperationControlV1, error)
+	ControlResponse(ctx context.Context, identity Identity, operationID string, controlID string) (*binding.BackendOperationResponseV1, error)
+	StopAdmission(ctx context.Context, identity Identity) error
+	ResolveIndeterminateOperation(ctx context.Context, identity Identity, request ResolutionRequest) (binding.OperationReceiptV1, error)
+	OpenRun(ctx context.Context, identity Identity, options Options) (RunContext, error)
+	Run(ctx context.Context, identity Identity, scope string) (RunContext, error)
+	RetireRun(ctx context.Context, identity Identity, scope string) error
+	AdmitExperiment(ctx context.Context, identity Identity, request ExperimentRequest) (string, error)
+	AdvanceExperiment(ctx context.Context, identity Identity, id string) (ExperimentProgress, error)
+	CancelExperiment(ctx context.Context, identity Identity, id string) error
+	ExperimentResults(ctx context.Context, identity Identity, id string) ([]TrialUnitResult, error)
+	BindSequence(ctx context.Context, identity Identity, options SequenceOptions) (execution.RuntimeSequenceReference, error)
+	AdvanceSequence(ctx context.Context, identity Identity, reference execution.RuntimeSequenceReference) (string, error)
+	Operation(ctx context.Context, identity Identity, operationID string) (binding.OperationStatusV1, error)
+	Snapshot(ctx context.Context, identity Identity) (provider.SnapshotState, error)
+	TransitionParticipant(ctx context.Context, identity Identity, transition ParticipantTransition) (binding.OperationReceiptV1, error)
+	Audit(ctx context.Context, identity Identity) ([]provider.AuditEvent, error)
 	Close() error
 }
 

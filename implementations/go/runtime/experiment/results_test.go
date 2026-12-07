@@ -87,6 +87,58 @@ func TestRuntimeResultsRetainAttemptReceiptsSnapshotAndEvidenceRoles(t *testing.
 		t.Fatal("caller mutated retained snapshot")
 	}
 }
+
+func TestRuntimeResultReadbackRefusesDuplicateAndForeignReceipts(t *testing.T) {
+	host := resultFixture(t)
+	trial := Trial{RunID: "selected-run", ExecutionAttemptID: "selected-attempt",
+		Identity: Identity{ActorID: "actor", AuthorizationScope: []string{"run"}}}
+	source, err := host.Records(t.Context(), trial)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source.RunID = trial.RunID
+	selected, err := resultReceipts(source, trial.ExecutionAttemptID)
+	if err != nil || len(selected) != 1 || !same(selected[0], source.OperationReceipts[0]) {
+		t.Fatalf("result readback did not filter the other attempt: %v", err)
+	}
+	duplicate := source
+	duplicate.OperationReceipts = []binding.OperationReceiptV1{selected[0], selected[0]}
+	if receipts, readErr := resultReceipts(duplicate, trial.ExecutionAttemptID); readErr == nil || len(receipts) != 0 {
+		t.Fatal("result readback admitted duplicate receipts")
+	}
+	foreign := source
+	foreign.RunID = "other-run"
+	if receipts, readErr := resultReceipts(foreign, trial.ExecutionAttemptID); readErr == nil || len(receipts) != 0 {
+		t.Fatal("result readback admitted a receipt from another run")
+	}
+}
+
+func TestRuntimeResultEvidenceStaysWithinItsRunAndRecordLimit(t *testing.T) {
+	const run = "selected-run"
+	evidence := fixtureEvidence(t)
+	object(evidence["run_ref"])["ref_id"] = run
+	var record binding.ExperimentEvidenceRecordV1
+	if err := convert(evidence, &record); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateResultEvidence(run, []binding.ExperimentEvidenceRecordV1{record}); err != nil {
+		t.Fatalf("evidence for the same run was refused: %v", err)
+	}
+	for _, row := range []struct {
+		name, run string
+		evidence  []binding.ExperimentEvidenceRecordV1
+	}{
+		{"duplicate evidence", run, []binding.ExperimentEvidenceRecordV1{record, record}},
+		{"foreign evidence", "other-run", []binding.ExperimentEvidenceRecordV1{record}},
+		{"too many records", run, make([]binding.ExperimentEvidenceRecordV1, 4097)},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			if err := validateResultEvidence(row.run, row.evidence); err == nil {
+				t.Fatal("result accepted invalid evidence ownership or bounds")
+			}
+		})
+	}
+}
 func TestRuntimeEveryPublicOperationEnforcesActorAndScopes(t *testing.T) {
 	h := &testHost{}
 	c := runtimeCoordinator(t, newRuntime(t, h, &testJournal{}))
