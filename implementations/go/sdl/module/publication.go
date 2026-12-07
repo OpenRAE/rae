@@ -28,6 +28,8 @@ type PublicationAdmitter interface {
 
 // Publish writes a deterministic local OCI layout from admitted source bytes.
 // Private key bytes are caller supplied; this operation has no key-file access.
+// A nil privateKey means that the caller supplied no key. A non-nil key,
+// also an empty one, is a supplied key, and signing needs signerID with it.
 func (r *Registry) Publish(ctx context.Context, source fs.FS, root, outputDirectory, signerID string, privateKey []byte, admitter PublicationAdmitter) (Publication, error) {
 	if r == nil || admitter == nil {
 		return Publication{}, invalid()
@@ -87,7 +89,7 @@ func (r *Registry) Publish(ctx context.Context, source fs.FS, root, outputDirect
 }
 func buildSignatures(descriptor moduleDescriptor, contentDigest, root, signerID string, privateKey []byte) ([]signatureRecord, error) {
 	result := []signatureRecord{}
-	if (signerID != "") != (len(privateKey) > 0) || pythonTrim(signerID) != signerID {
+	if (signerID != "") != (privateKey != nil) || pythonTrim(signerID) != signerID {
 		return nil, invalid()
 	}
 	if signerID == "" {

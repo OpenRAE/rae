@@ -726,7 +726,8 @@ Profile admission recomputes pins before analysis.
 The [analysis design](issue-1789-processor-analysis-design.md) adds typed source, JSON, comparison, and authoring inputs to `processor/analysis.Request`.
 These inputs preserve authored domains and original source bytes when a compilation cannot supply them.
 `AnalyzeContext` and `ReplayContext` add cancellation and evidence replay while `Analyze` retains its signature.
-`OpenSolver` admits the exact native solver executable; it does not download or select an executable from `PATH`.
+`OpenSolver` admits the exact native solver executable at an explicit path; it does not download one.
+The command host finds that path from `RAES_Z3`, else from `PATH`.
 The clock owner adds `StartElapsed` for monotonic elapsed time without changing UTC wall-clock reads.
 
 The realization owner can also recover and evaluate published plan authority directly.

@@ -199,7 +199,20 @@
         "contract",
         "base"
       ],
-      "external": []
+      "external": [
+        {
+          "path": "github.com/modelcontextprotocol/go-sdk/mcp",
+          "reason": "The official MCP SDK: stdio framing, initialization, version negotiation, ping and cancellation for raes-mcp."
+        },
+        {
+          "path": "github.com/spf13/pflag",
+          "reason": "GNU long-option parsing for the retained raes commands: options between operands, --name=value, repeated options and the -- terminator."
+        },
+        {
+          "path": "github.com/google/go-cmp/cmp",
+          "reason": "Test comparisons of command output and tool registries; tests only."
+        }
+      ]
     },
     {
       "name": "command",
@@ -209,13 +222,19 @@
         "adapter",
         "base"
       ],
-      "external": []
+      "external": [
+        {
+          "path": "github.com/modelcontextprotocol/go-sdk/mcp",
+          "reason": "The MCP client of the raes-mcp stdio entry-point test; tests only."
+        }
+      ]
     },
     {
       "name": "parity",
       "dir": "implementations/go/internal/parity",
       "doc": "The checker of the Go implementation against the golden corpus that the Python implementation recorded (issue #1778). Migration-only through #1804. Retain historical golden evidence in OpenRAE/rae; consumers use immutable versioned vectors with provenance.",
       "uses": [
+        "adapter",
         "conformance",
         "app",
         "base",
@@ -604,10 +623,7 @@
         "implementations/go/base/fault",
         "implementations/go/base/ingress",
         "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
         "implementations/go/contract/validation",
-        "implementations/go/internal/app/authoring",
-        "implementations/go/internal/app/semantic",
         "implementations/go/internal/base/domain",
         "implementations/go/internal/base/graph",
         "implementations/go/internal/base/jsonpointer",
@@ -619,13 +635,9 @@
         "implementations/go/internal/base/urisafety",
         "implementations/go/internal/base/value",
         "implementations/go/internal/conformance",
-        "implementations/go/internal/sdl/authoring",
         "implementations/go/internal/sdl/source",
-        "implementations/go/processor",
-        "implementations/go/processor/analysis",
-        "implementations/go/processor/planning",
-        "implementations/go/sdl",
-        "implementations/go/sdl/module"
+        "implementations/go/internal/adapter/cli",
+        "implementations/go/internal/adapter/mcp"
       ],
       "design": "docs/decisions/issue-1859-go-architecture-contract-design.md",
       "api": {
@@ -14374,7 +14386,8 @@
         "implementations/go/internal/base/jsonpointer",
         "implementations/go/processor",
         "implementations/go/processor/comparison",
-        "implementations/go/sdl"
+        "implementations/go/sdl",
+        "implementations/go/internal/base/release"
       ],
       "design": "docs/decisions/issue-1789-processor-analysis-design.md",
       "api_files": {
@@ -14584,7 +14597,8 @@
         "implementations/go/internal/sdl/source",
         "implementations/go/processor",
         "implementations/go/processor/planning",
-        "implementations/go/sdl"
+        "implementations/go/sdl",
+        "implementations/go/internal/base/pyrepr"
       ],
       "design": "docs/decisions/issue-2079-portable-conformance-design.md",
       "api_files": {
@@ -14635,6 +14649,136 @@
           "implementations/architecture-api/internal-conformance-realization-linux-amd64-01.json"
         ]
       }
+    },
+    {
+      "dir": "implementations/go/cmd/raes-mcp",
+      "layer": "command",
+      "public": false,
+      "doc": "The raes-mcp executable.",
+      "imports": [
+        "implementations/go/internal/adapter/mcp",
+        "implementations/go/internal/base/logrecord",
+        "implementations/go/internal/base/release"
+      ],
+      "design": "docs/decisions/issue-2083-mcp-sdl-commands-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/command/authoring",
+      "layer": "adapter",
+      "public": true,
+      "doc": "The public authoring command records that the runtime raes command composes.",
+      "imports": [
+        "implementations/go/internal/adapter/cli",
+        "implementations/go/internal/base/release"
+      ],
+      "design": "docs/decisions/issue-2083-mcp-sdl-commands-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/command-authoring-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/adapter/cli",
+      "layer": "adapter",
+      "public": true,
+      "doc": "The authoring leaf commands of raes: argument binding, input reading, output and exit status.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/go/internal/app/modules",
+        "implementations/go/internal/app/processing",
+        "implementations/go/internal/app/semantic",
+        "implementations/go/internal/base/logrecord",
+        "implementations/go/base/canonjson",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/diagnostic"
+      ],
+      "design": "docs/decisions/issue-2083-mcp-sdl-commands-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-adapter-cli-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/adapter/mcp",
+      "layer": "adapter",
+      "public": true,
+      "doc": "The raes-mcp tool registry, argument binding, result shape and stdio session.",
+      "imports": [
+        "implementations/go/internal/app/authoring",
+        "implementations/go/internal/base/logrecord"
+      ],
+      "design": "docs/decisions/issue-2083-mcp-sdl-commands-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-adapter-mcp-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/app/modules",
+      "layer": "app",
+      "public": true,
+      "doc": "SDL formatting and the module resolve, verify and publish flows.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/go/internal/sdl/authoring",
+        "implementations/go/internal/sdl/source",
+        "implementations/go/sdl/module",
+        "implementations/go/base/canonjson"
+      ],
+      "design": "docs/decisions/issue-2083-mcp-sdl-commands-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-app-modules-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/app/processing",
+      "layer": "app",
+      "public": true,
+      "doc": "Backend-manifest input, the processor manifest, plan inspection, the reconciliation report, analysis and the processor conformance suite.",
+      "imports": [
+        "implementations/go/backend/stub",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/diagnostic",
+        "implementations/go/internal/conformance",
+        "implementations/go/processor",
+        "implementations/go/processor/analysis",
+        "implementations/go/processor/planning",
+        "implementations/go/sdl",
+        "implementations/go/internal/app/modules"
+      ],
+      "design": "docs/decisions/issue-2083-mcp-sdl-commands-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/internal-app-processing-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/base/release",
+      "layer": "base",
+      "public": true,
+      "doc": "The release version that Release Please updates.",
+      "imports": [],
+      "design": "docs/decisions/issue-2083-mcp-sdl-commands-design.md",
+      "api": {
+        "linux-amd64": [
+          "func github.com/OpenRAE/rae/implementations/go/internal/base/release.Version() string",
+          "package release"
+        ]
+      }
     }
   ],
   "configurations": [
@@ -14664,14 +14808,14 @@
     "docs/decisions/issue-1780-contract-validation-design.md": "414f99e9f513db58c4f625bbeb9b30e9621e7815307f09dab3629854057a986c",
     "docs/decisions/issue-1891-runtime-repository-boundary.md": "e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406",
     "docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md": "c5201fa70c4ec42ba652acd92b92bb98493c107f273ec3e319477ad58d9febb9",
-    "docs/decisions/issue-1825-public-go-api.md": "4b9c41818ad1ea21a638a301cc96e61b1796ee46a71e248d3b6609ecde584f00",
+    "docs/decisions/issue-1825-public-go-api.md": "ca30731043107fccb5a3ce92c2e781d42fad9cf38dce680934cde99279a4dfcd",
     "docs/decisions/issue-1892-public-go-packages-design.md": "edef70ce16e60d2d92ea261e00693b513c71d3ff7b47b81d4f85a386b1519547",
     "specs/sdl/document-model.md": "aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88",
     "specs/sdl/diagnostics.md": "899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef",
     "docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md": "b29df4c1c6dcb690d540532011f498a0a1afbe794877ec38e5b80d8cb66b5442",
     "docs/decisions/issue-1799-go-governance-design.md": "dfc4b1584878d9471df90fb91df7ba065141ac4bbea80f9c2940dc85624055bf",
     "docs/decisions/issue-1783-sdl-semantics-design.md": "1ff7e382c7099d8273b4b27fc2f8997a4a58d8f36909c63b7a34c313ba064be7",
-    "docs/decisions/issue-1785-sdl-operations-design.md": "c8c1de53beeafec5ed46e9f1c319d0ee23e5ffa9461dd857f58f90cf95499e48",
+    "docs/decisions/issue-1785-sdl-operations-design.md": "05231d4fe687e6f5c0d0824bc23a882739c5111d53efea70f5981cffdbce51c2",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d",
     "docs/decisions/issue-2008-sdl-semantic-fixtures-design.md": "93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6",
     "docs/decisions/issue-1787-processor-design.md": "b1aa30c2647b573c4bffaeaea012506c9339648aaedde6ed1792ded74f294f41",
@@ -14681,7 +14825,7 @@
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "bb3e4697a3e1bd3fdc82b0adae6477e02c196b9fb65c801c44c81570816ff3c9",
-    "docs/decisions/issue-1789-processor-analysis-design.md": "eedf732e24c25da32bba5e7315f67db94c7ca5bad9723bc367760e7d44319fd4"
+    "docs/decisions/issue-1789-processor-analysis-design.md": "44d95c644b56068d333d912be005c4ea006cd0674e266d55373e24c41bb51345"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",
@@ -15696,6 +15840,7 @@
         ],
         "uses": [],
         "issues": [
+          2083,
           1797
         ],
         "consumers": [

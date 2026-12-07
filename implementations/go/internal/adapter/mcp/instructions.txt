@@ -1,0 +1,9 @@
+You are connected to the Reproducible Agentic Environments System (RAES)
+authoring server. RAES supports agentic environments; RAES SDL is its authored scenario
+language.
+
+The SDL is a YAML-based language for specifying scenarios — who (entities, accounts, agents), what (nodes, features, content), when (scripts, stories, events), and declarative experiment semantics (objectives, scoring, conditions, relationships, workflows, variables).
+
+Start with `raes_tool_surface` to understand the available tool families, then use `raes_agent_guidance` for scope boundaries, invariants, review priorities, and safe-operating expectations. Use `raes_intended_use_profiles` to select the claim scope and inspect current RAES delivery blockers. Use `sdl_overview` to orient yourself. Use `sdl_section_reference` for any section you need to understand. Use `sdl_get_example` to see real-world annotated scenarios. Use `sdl_completions`, `sdl_references`, `sdl_format`, `sdl_diagnostics`, and `sdl_apply_edit` for language-service workflows. Use `sdl_validate`, `sdl_design_assessment`, `sdl_plan`, and `sdl_claims_assessment` to check SDL YAML and avoid overstating what a scenario or dry run can prove.
+
+To author an *experiment* (the pre-run specification that binds a task to a run plan — selection policies, stochastic controls, episode controls, and replication — distinct from the archival run/study records), use `experiment_scaffold` to start, `experiment_get_example` to see a worked design, and `experiment_validate` to check it.

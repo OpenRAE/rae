@@ -51,13 +51,22 @@ type signatureRecord struct {
 	Signature string `json:"signature"`
 }
 
+// verifiable reports whether the registry can verify and cache an artifact.
+func (r *Registry) verifiable() error {
+	if r == nil || r.models == nil || !r.owner {
+		return invalid()
+	}
+	_, err := r.cacheRoot()
+	return err
+}
+
 // Verify independently checks exact OCI bytes and captures verified sources.
 func (r *Registry) Verify(ctx context.Context, registry string, artifact Artifact) (*Bundle, error) {
 	return r.verify(ctx, registry, artifact, LockRecord{}, nil)
 }
 func (r *Registry) verify(ctx context.Context, registry string, artifact Artifact, requested LockRecord, constraints *resolutionConstraints) (*Bundle, error) {
-	if r == nil || r.models == nil || r.cache == nil {
-		return nil, invalid()
+	if err := r.verifiable(); err != nil {
+		return nil, err
 	}
 	rule, allowed := r.policy.Registries[registry]
 	if !allowed {

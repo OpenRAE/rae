@@ -79,7 +79,8 @@ Record their source and build route.
 The artifact lock cannot grant a new artifact class.
 It cannot grant a new install action either.
 Reuse `implementations/tooling/artifacts.lock.json`, `tools.bootstrap_profile`, and existing artifact policy validators where applicable.
-Do not use an ambient system Z3 or a Python wheel's private library.
+A Z3 found through `RAES_Z3` or `PATH` is used only when it is the pinned executable.
+Do not use a Python wheel's private library.
 Do not download at runtime or silently accept another engine version.
 
 Account for cgo in development containers, CI, supported release builds, and downstream consumers.

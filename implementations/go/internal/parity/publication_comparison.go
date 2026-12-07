@@ -12,7 +12,7 @@ import (
 // nonce of a new immutable version directory. Validate that coordinate before
 // projecting the nonce out of both observations. The runner never sees the oracle.
 func compareCaseResults(c Case, want, got json.RawMessage) (string, error) {
-	if c.Key() == "cli processor satisfiability" {
+	if c.Key() == keySatisfiability {
 		expected, err := solverIdentityComparison(want, false)
 		if err != nil {
 			return "", err
@@ -23,7 +23,7 @@ func compareCaseResults(c Case, want, got json.RawMessage) (string, error) {
 		}
 		return compareResults(expected, actual)
 	}
-	if c.Key() != "cli sdl publish" {
+	if c.Key() != keySDLPublish {
 		return compareResults(want, got)
 	}
 	expected, err := publicationComparison(c.Args, want)
@@ -49,9 +49,9 @@ func publicationComparison(args []string, raw json.RawMessage) (json.RawMessage,
 	if result["exit_code"] != json.Number("0") {
 		return raw, nil
 	}
-	command, ok := moduleArguments(args)
-	if !ok {
-		return nil, errors.New("publication has invalid command arguments")
+	output := optionValue(args, "--output-dir")
+	if output == "" {
+		output = "dist"
 	}
 	stdout, ok := result["stdout"].(map[string]any)
 	if !ok {
@@ -65,7 +65,7 @@ func publicationComparison(args []string, raw json.RawMessage) (json.RawMessage,
 	layout, _ := stdout["layout_dir"].(string)
 	id, _ := stdout["module_id"].(string)
 	version, _ := stdout["module_version"].(string)
-	prefix := path.Join(command.output, strings.ReplaceAll(id, "/", "_")+"-"+version+".oci", "versions")
+	prefix := path.Join(output, strings.ReplaceAll(id, "/", "_")+"-"+version+".oci", "versions")
 	coordinate := path.Base(layout)
 	stable, nonce, ok := strings.Cut(coordinate, "-")
 	if !fs.ValidPath(layout) || id == "" || version == "" || path.Dir(layout) != prefix || !ok || stable != hash[:20] || !hexDigest(nonce, 20) {

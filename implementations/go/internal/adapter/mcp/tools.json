@@ -1,0 +1,1014 @@
+[
+  {
+    "name": "sdl_overview",
+    "description": "Get a comprehensive overview of the RAES Scenario Description Language (SDL). Returns what the SDL is, its authoring sections, how parsing/validation works, the variable system, and a complete minimal example. Start here if you have never seen the SDL before.",
+    "inputSchema": {
+      "properties": {},
+      "title": "sdl_overviewArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_overviewOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_section_reference",
+    "description": "Get detailed documentation for a specific SDL section including its schema, fields, YAML examples, shorthands, and validation rules.  Valid section names: nodes, infrastructure, features, conditions, entities, orchestration (injects+events+scripts+stories), content, accounts, relationships, forwarding_agents, agents, action_contracts, observation_boundaries, outcome_interpretation_rules, behavior_specifications, evidence_requirements, objectives, workflows, variables. You can also pass the individual section name like 'conditions' or 'events'.",
+    "inputSchema": {
+      "properties": {
+        "section": {
+          "title": "Section",
+          "type": "string"
+        }
+      },
+      "required": [
+        "section"
+      ],
+      "title": "sdl_section_referenceArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_section_referenceOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_get_example",
+    "description": "Get a complete, real-world annotated SDL scenario example. Available examples: 'hospital' (hospital ransomware exercise, ~750 lines, broad language coverage), 'satcom' (satellite supply-chain exercise, ~750 lines), 'port' (port authority OT exercise, ~680 lines), 'minimal' (a small annotated pentest-lab example to learn the basics). Use 'hospital' for a comprehensive reference of all SDL features.",
+    "inputSchema": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "sdl_get_exampleArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_get_exampleOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_parser_reference",
+    "description": "Get documentation about SDL parser behavior: key normalization (case-insensitive fields), shorthand expansion rules, the variable system (${var} syntax), OCR duration grammar (e.g. '1h 30min'), and the parse/validate pipeline stages.",
+    "inputSchema": {
+      "properties": {},
+      "title": "sdl_parser_referenceArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_parser_referenceOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_validation_reference",
+    "description": "Get documentation about SDL semantic validation: the aggregated validation passes, cross-reference resolution rules, error reporting, advisories, and how ambiguous references are handled.",
+    "inputSchema": {
+      "properties": {},
+      "title": "sdl_validation_referenceArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_validation_referenceOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "raes_intended_use_profiles",
+    "description": "List RAES scientific-scenario intended-use profiles or inspect one profile's required concerns, current RAES delivery blockers, evidence, limitations, nonclaims, and recommended authoring tools. Call without profile_id to discover the catalog, then select a profile before authoring or making readiness claims. This assesses RAES delivery capability, not an individual scenario or run.",
+    "inputSchema": {
+      "properties": {
+        "profile_id": {
+          "default": "",
+          "title": "Profile Id",
+          "type": "string"
+        }
+      },
+      "title": "raes_intended_use_profilesArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "raes_intended_use_profilesOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_validate",
+    "description": "Parse and validate SDL YAML content.  Returns either a success confirmation (with advisories if any) or a structured list of every error found — parse errors, structural errors, and semantic validation errors.  All errors are collected before reporting so you see every issue at once.\n\nPass the full YAML scenario text as `sdl_content`.  Optionally set `structural_only=true` to skip semantic cross-reference checks (useful for work-in-progress fragments that aren't complete yet). Set `accept_migration_syntax=true` only when migrating legacy field spellings; canonical validation is strict.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "structural_only": {
+          "default": false,
+          "title": "Structural Only",
+          "type": "boolean"
+        },
+        "accept_migration_syntax": {
+          "default": false,
+          "title": "Accept Migration Syntax",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_validateArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_validateOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_validate_section",
+    "description": "Validate a single SDL section fragment by wrapping it in a minimal scenario context.  Useful when you are building a scenario piece by piece and want to check one section's syntax before assembling the whole document.\n\nPass the section name (e.g. 'nodes', 'features') and the YAML content for that section.  Optionally provide `context_yaml` — additional SDL YAML sections needed to satisfy cross-references (e.g. nodes referenced by infrastructure).  Structural validation is always performed; semantic validation runs only when `context_yaml` is provided.",
+    "inputSchema": {
+      "properties": {
+        "section": {
+          "title": "Section",
+          "type": "string"
+        },
+        "section_yaml": {
+          "title": "Section Yaml",
+          "type": "string"
+        },
+        "context_yaml": {
+          "default": "",
+          "title": "Context Yaml",
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "section_yaml"
+      ],
+      "title": "sdl_validate_sectionArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_validate_sectionOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_scaffold",
+    "description": "Generate a starter SDL scenario skeleton.  Choose a complexity level: 'minimal' (topology + features only), 'standard' (adds objectives, entities, accounts), or 'full' (all sections with placeholder structure).  Optionally provide a scenario name and description.  The output is valid SDL YAML you can edit.",
+    "inputSchema": {
+      "properties": {
+        "complexity": {
+          "default": "standard",
+          "title": "Complexity",
+          "type": "string"
+        },
+        "scenario_name": {
+          "default": "my-scenario",
+          "title": "Scenario Name",
+          "type": "string"
+        },
+        "description": {
+          "default": "A new SDL scenario",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "title": "sdl_scaffoldArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_scaffoldOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_instantiate",
+    "description": "Instantiate a parameterized SDL scenario by substituting concrete values for ${var} placeholders.  Pass the SDL YAML and a JSON-formatted dictionary of parameter values.  Returns the fully resolved scenario summary or detailed errors if instantiation fails.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "parameters_json": {
+          "default": "{}",
+          "title": "Parameters Json",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_instantiateArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_instantiateOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "experiment_validate",
+    "description": "Parse and validate an authored experiment specification (YAML for the experiment-authoring-input contract). Returns either a success confirmation with a short summary, or the structured validation errors found.\n\nAn experiment spec is the pre-run design: it references an experiment task and declares the run plan (selection policies, optional stochastic controls, episode controls such as turn order / step count / termination, red-variant selections, and either a condition allocation or a simple target run count). Pass the full YAML as `spec_content`.",
+    "inputSchema": {
+      "properties": {
+        "spec_content": {
+          "title": "Spec Content",
+          "type": "string"
+        }
+      },
+      "required": [
+        "spec_content"
+      ],
+      "title": "experiment_validateArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "experiment_validateOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "experiment_scaffold",
+    "description": "Generate a starter experiment-specification skeleton (valid YAML you can edit). Choose a complexity level: 'minimal' (a single-condition design using target_run_count), 'sweep' (a descriptive two-condition comparison), or 'variation' (typed fixed + exhaustive scenario-family selection policies). Optionally provide a spec id and task id.",
+    "inputSchema": {
+      "properties": {
+        "complexity": {
+          "default": "minimal",
+          "title": "Complexity",
+          "type": "string"
+        },
+        "spec_id": {
+          "default": "my-experiment-spec",
+          "title": "Spec Id",
+          "type": "string"
+        },
+        "task_ref_id": {
+          "default": "task-example-v1",
+          "title": "Task Ref Id",
+          "type": "string"
+        }
+      },
+      "title": "experiment_scaffoldArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "experiment_scaffoldOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "experiment_get_example",
+    "description": "Get a complete, annotated experiment-specification example. Available examples: 'sweep' (a two-condition red-tactic comparison), 'smoke' (a minimal deterministic design), and 'variation' (typed bounded scenario-family selection).",
+    "inputSchema": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "experiment_get_exampleArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "experiment_get_exampleOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_completions",
+    "description": "Return structured completion candidates for an SDL document. Use `cursor_path` as a JSON-pointer-like location such as '/' for top-level keys or '/nodes/web/features' for feature reference completions. Optional `prefix` filters candidates.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "cursor_path": {
+          "default": "",
+          "title": "Cursor Path",
+          "type": "string"
+        },
+        "prefix": {
+          "default": "",
+          "title": "Prefix",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_completionsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_completionsOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_references",
+    "description": "Locate SDL symbol definitions and occurrences. Pass a bare symbol like 'web' or a qualified symbol like 'features.web-app'.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content",
+        "symbol"
+      ],
+      "title": "sdl_referencesArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_referencesOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_format",
+    "description": "Migrate recognized legacy SDL field spellings and format the result as canonical sdl-yaml/v1. Returns source-ranged migration advisories and any diagnostics produced after formatting.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_formatArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_formatOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_diagnostics",
+    "description": "Return structured SDL parse, structural, and semantic diagnostics as JSON records with severity, code, stage, and message fields.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "semantic_validation": {
+          "default": true,
+          "title": "Semantic Validation",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_diagnosticsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_diagnosticsOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_apply_edit",
+    "description": "Apply a structured YAML edit addressed by JSON pointer, then return the updated content plus validation diagnostics. Supported operations are 'set', 'delete', and 'append'. `value_json` is used for set and append.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "operation": {
+          "title": "Operation",
+          "type": "string"
+        },
+        "pointer": {
+          "title": "Pointer",
+          "type": "string"
+        },
+        "value_json": {
+          "default": "null",
+          "title": "Value Json",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content",
+        "operation",
+        "pointer"
+      ],
+      "title": "sdl_apply_editArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_apply_editOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_summarize",
+    "description": "Parse an SDL YAML scenario and return a structured summary: scenario name/description, which sections are populated, element counts, variables defined, entities hierarchy, and high-level topology stats (compute count, switch count, network links).  Useful for getting a quick understanding of an existing scenario.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_summarizeArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_summarizeOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_list_elements",
+    "description": "List all named elements in a parsed SDL scenario, optionally filtered by section.  Returns element names grouped by section.  Pass `section` to filter (e.g. 'nodes', 'accounts').  Pass `section='all'` or omit it to list everything.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "section": {
+          "default": "all",
+          "title": "Section",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_list_elementsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_list_elementsOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_get_element",
+    "description": "Get detailed information about a specific named element in a scenario.  Use a bare name like 'web-server' or a qualified ref like 'nodes.web-server'.  Returns all fields, references to/from this element, and related context.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "element_name": {
+          "title": "Element Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content",
+        "element_name"
+      ],
+      "title": "sdl_get_elementArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_get_elementOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_check_references",
+    "description": "Analyze cross-references in a scenario.  For a given element name, shows what it references (outgoing) and what references it (incoming).  Helps understand dependency chains and connectivity.  If no element_name is given, returns a full reference graph summary.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "element_name": {
+          "default": "",
+          "title": "Element Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_check_referencesArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_check_referencesOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_diagram",
+    "description": "Generate an ASCII topology diagram of the scenario's network layout showing switches, compute nodes connected to each switch, and inter-node dependencies.  Useful for visualizing the scenario structure.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_diagramArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_diagramOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "raes_tool_surface",
+    "description": "Describe the RAES SDL MCP tool surface, recommended agent workflow, and safety boundaries. Start here when deciding which tool to call.",
+    "inputSchema": {
+      "properties": {},
+      "title": "raes_tool_surfaceArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "raes_tool_surfaceOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "raes_agent_guidance",
+    "description": "Return the AUT-811 machine-readable guidance profile for RAES agents and operators. Includes scope boundaries, invariants, review priorities, safe-operating expectations, source refs, and an optional audience filter: all, contributor, or operator.",
+    "inputSchema": {
+      "properties": {
+        "audience": {
+          "default": "all",
+          "title": "Audience",
+          "type": "string"
+        }
+      },
+      "title": "raes_agent_guidanceArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "raes_agent_guidanceOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_parse",
+    "description": "Parse SDL YAML and return a machine-readable JSON summary of the normalized scenario shape, populated sections, advisories, and optional semantic-validation status. This is useful before editing or deeper validation. Canonical syntax is required unless `accept_migration_syntax=true` is explicitly selected.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "semantic_validation": {
+          "default": false,
+          "title": "Semantic Validation",
+          "type": "boolean"
+        },
+        "accept_migration_syntax": {
+          "default": false,
+          "title": "Accept Migration Syntax",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_parseArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_parseOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_compile",
+    "description": "Parse, semantically validate, instantiate, and compile SDL YAML into the RAES runtime model. Returns JSON with domain counts, participant-contract counts, source migration advisories, and structured compiler diagnostics.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "parameters_json": {
+          "default": "{}",
+          "title": "Parameters Json",
+          "type": "string"
+        },
+        "accept_migration_syntax": {
+          "default": false,
+          "title": "Accept Migration Syntax",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_compileArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_compileOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_plan",
+    "description": "Dry-run a RAES execution plan by parsing, validating, instantiating, compiling, and planning the scenario against the reference stub backend manifest. Returns JSON with resource and operation counts, capability diagnostics, and manifest identity. This does not start a live range.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "parameters_json": {
+          "default": "{}",
+          "title": "Parameters Json",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_planArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_planOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "raes_reference_manifests",
+    "description": "Return JSON summaries of the reference RAES processor manifest and reference stub backend manifest used by the MCP dry-run planning tools.",
+    "inputSchema": {
+      "properties": {},
+      "title": "raes_reference_manifestsArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "raes_reference_manifestsOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_design_assessment",
+    "description": "Assess a scenario design across authoring, validation, instantiation, compilation, and reference planning. Returns JSON with stage status, design notes, diagnostics, and next-step guidance for researchers and range designers.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "parameters_json": {
+          "default": "{}",
+          "title": "Parameters Json",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_design_assessmentArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_design_assessmentOutput",
+      "type": "object"
+    }
+  },
+  {
+    "name": "sdl_claims_assessment",
+    "description": "Evaluate what claims a scenario can and cannot support. Returns JSON with supported claims, conditional claims, unsupported claims, and missing evidence/provenance needed for stronger research or range-design claims.",
+    "inputSchema": {
+      "properties": {
+        "sdl_content": {
+          "title": "Sdl Content",
+          "type": "string"
+        },
+        "parameters_json": {
+          "default": "{}",
+          "title": "Parameters Json",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sdl_content"
+      ],
+      "title": "sdl_claims_assessmentArguments",
+      "type": "object"
+    },
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "title": "sdl_claims_assessmentOutput",
+      "type": "object"
+    }
+  }
+]

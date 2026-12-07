@@ -22,7 +22,7 @@ func (f publicationSourceFixture) AdmitModuleSources(ctx context.Context, _ fs.F
 
 func TestPublicationRefusesInvalidInputsAtomically(t *testing.T) {
 	fixture := readModuleReference(t)
-	for _, name := range []string{"nil-admitter", "failed-admission", "root-escape", "missing-root", "missing-descriptor", "signer-only", "key-only", "invalid-key", "public-key-block", "empty-output", "member-budget", "total-budget", "tar-budget", "compressed-budget"} {
+	for _, name := range []string{"nil-admitter", "failed-admission", "root-escape", "missing-root", "missing-descriptor", "signer-only", "key-only", "empty-key-only", "signer-empty-key", "invalid-key", "public-key-block", "empty-output", "member-budget", "total-budget", "tar-budget", "compressed-budget"} {
 		t.Run(name, func(t *testing.T) { checkPublicationRefusal(t, fixture, name) })
 	}
 }
@@ -54,6 +54,11 @@ func checkPublicationRefusal(t *testing.T, fixture moduleReference, name string)
 		signer = "test"
 	case "key-only":
 		key = []byte("invalid")
+	case "empty-key-only":
+		key = []byte{}
+	case "signer-empty-key":
+		signer = "test"
+		key = []byte{}
 	case "invalid-key":
 		signer = "test"
 		key = []byte("invalid")

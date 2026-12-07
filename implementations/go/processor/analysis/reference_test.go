@@ -14,6 +14,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
+	"github.com/OpenRAE/rae/implementations/go/internal/base/release"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
 
@@ -213,7 +214,7 @@ func referenceReleaseMetadata(expected map[string]any) error {
 	if err = owner.CheckModelFragment("participant-opacity-model-check-evidence-v1", "#/$defs/ParticipantOpacityModelCheckConfigurationModel", raw, ingress.Limits{MaxBytes: 4096, MaxDepth: 16}); err != nil {
 		return err
 	}
-	config["package_version"] = analysisPackageVersion
+	config["package_version"] = release.Version()
 	expected["checker_configuration_digest"], err = hash(config)
 	return err
 }
