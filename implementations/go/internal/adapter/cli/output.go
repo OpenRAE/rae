@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -126,9 +127,9 @@ func counted(count int, noun string) string {
 
 // output writes the text output of a leaf. A failed write is an unexpected
 // failure, so the host never receives success after lost output.
-func (c call) output(leaf, text string) int {
+func (c call) output(ctx context.Context, leaf, text string) int {
 	if _, err := io.WriteString(c.streams.Out, text); err != nil {
-		return unexpected(c.ctx, []string{leaf}, err)
+		return unexpected(ctx, []string{leaf}, err)
 	}
 	return 0
 }

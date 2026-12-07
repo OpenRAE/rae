@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"io"
 
@@ -13,29 +14,34 @@ import (
 
 const formatJSON = "json"
 
+// optionFormat names the output format option in refusal messages.
+const optionFormat = "--format"
+
 func manifestSpec() spec {
 	return spec{path: []string{groupProcessor, "manifest"}, summary: "Print the reference processor manifest.",
-		define: func(*pflag.FlagSet) func(call) int { return call.manifest }}
+		define: func(*pflag.FlagSet) func(context.Context, call) int {
+			return func(ctx context.Context, c call) int { return c.manifest(ctx) }
+		}}
 }
 
-func (c call) manifest() int {
+func (c call) manifest(ctx context.Context) int {
 	manifest, err := processing.Manifest(c.host.Release)
 	if err == nil {
 		err = c.writeJSON(manifest)
 	}
 	if err != nil {
-		return unexpected(c.ctx, []string{groupProcessor, "manifest"}, err)
+		return unexpected(ctx, []string{groupProcessor, "manifest"}, err)
 	}
 	return 0
 }
 
 // target returns the planning target: the supplied manifest, or the
 // reference dry-run manifest. A refused manifest is a usage error.
-func (c call) target(manifestPath string) (binding.BackendManifestV2, int, bool) {
+func (c call) target(ctx context.Context, manifestPath string) (binding.BackendManifestV2, int, bool) {
 	if manifestPath == "" {
 		manifest, err := processing.DefaultManifest(c.host.Release)
 		if err != nil {
-			return manifest, unexpected(c.ctx, []string{groupProcessor}, err), false
+			return manifest, unexpected(ctx, []string{groupProcessor}, err), false
 		}
 		return manifest, 0, true
 	}
@@ -52,16 +58,16 @@ func (c call) target(manifestPath string) (binding.BackendManifestV2, int, bool)
 	case errors.As(err, &refused):
 		return manifest, c.usage("Invalid value: " + refused.Error()), false
 	case err != nil:
-		return manifest, unexpected(c.ctx, []string{groupProcessor}, err), false
+		return manifest, unexpected(ctx, []string{groupProcessor}, err), false
 	}
 	return manifest, 0, true
 }
 
 // writeReport writes a dry-run document. An invalid document is still
 // written in full, with status 1.
-func (c call) writeReport(report processing.Report, path []string) int {
+func (c call) writeReport(ctx context.Context, report processing.Report, path []string) int {
 	if err := c.writeJSON(report.Document); err != nil {
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	if !report.Valid {
 		return 1
@@ -76,14 +82,14 @@ func compileRefusal(err error) bool {
 
 func planSpec() spec {
 	return spec{path: []string{groupProcessor, "plan"}, summary: "Compile an SDL scenario and emit its execution plan as published-contract JSON.", operands: []string{operandSDL},
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			manifest := flags.String("manifest", "", "Backend-manifest-v2 JSON to plan against (defaults to the reference dry-run manifest).")
 			format := flags.String("format", "", "Output format for the compiled plan.")
-			return func(c call) int { return c.plan(*manifest, *format, flags.Changed("format")) }
+			return func(ctx context.Context, c call) int { return c.plan(ctx, *manifest, *format, flags.Changed("format")) }
 		}}
 }
 
-func (c call) plan(manifestPath, format string, formatGiven bool) int {
+func (c call) plan(ctx context.Context, manifestPath, format string, formatGiven bool) int {
 	path := []string{groupProcessor, "plan"}
 	name := c.operands[0]
 	if message := c.existing(operandSDL, name); message != "" {
@@ -92,39 +98,41 @@ func (c call) plan(manifestPath, format string, formatGiven bool) int {
 	if !formatGiven {
 		return c.usage("Missing option '--format'.")
 	}
-	if message := choice("--format", format, formatJSON); message != "" {
+	if message := choice(optionFormat, format, formatJSON); message != "" {
 		return c.usage(message)
 	}
-	manifest, status, ok := c.target(manifestPath)
+	manifest, status, ok := c.target(ctx, manifestPath)
 	if !ok {
 		return status
 	}
 	space, err := c.files(name)
 	if err != nil {
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	defer space.close()
-	report, err := processing.Plan(c.ctx, processing.PlanRequest{Files: space.files, Root: space.name, Cache: c.host.Cache, Manifest: manifest})
+	report, err := processing.Plan(ctx, processing.PlanRequest{Files: space.files, Root: space.name, Cache: c.host.Cache, Manifest: manifest})
 	switch {
 	case err != nil && compileRefusal(err):
 		c.errorf("error: could not compile %s: %s", name, compileDetail(err))
 		return 1
 	case err != nil:
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
-	return c.writeReport(report, path)
+	return c.writeReport(ctx, report, path)
 }
 
 func reconcileSpec() spec {
 	return spec{path: []string{groupProcessor, "reconcile"}, summary: "Show how the planner reconciles one scenario version against another.", operands: []string{"BASELINE", "CANDIDATE"},
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			manifest := flags.String("manifest", "", "Backend-manifest-v2 JSON to plan both versions against (defaults to the reference dry-run manifest).")
 			format := flags.String("format", "", "Output format for the reconciliation report.")
-			return func(c call) int { return c.reconcile(*manifest, *format, flags.Changed("format")) }
+			return func(ctx context.Context, c call) int {
+				return c.reconcile(ctx, *manifest, *format, flags.Changed("format"))
+			}
 		}}
 }
 
-func (c call) reconcile(manifestPath, format string, formatGiven bool) int {
+func (c call) reconcile(ctx context.Context, manifestPath, format string, formatGiven bool) int {
 	path := []string{groupProcessor, "reconcile"}
 	baseline, candidate := c.operands[0], c.operands[1]
 	for i, label := range []string{"BASELINE", "CANDIDATE"} {
@@ -135,24 +143,24 @@ func (c call) reconcile(manifestPath, format string, formatGiven bool) int {
 	if !formatGiven {
 		return c.usage("Missing option '--format'.")
 	}
-	if message := choice("--format", format, formatJSON); message != "" {
+	if message := choice(optionFormat, format, formatJSON); message != "" {
 		return c.usage(message)
 	}
-	manifest, status, ok := c.target(manifestPath)
+	manifest, status, ok := c.target(ctx, manifestPath)
 	if !ok {
 		return status
 	}
 	first, err := c.files(baseline)
 	if err != nil {
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	defer first.close()
 	second, err := c.files(candidate)
 	if err != nil {
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	defer second.close()
-	report, err := processing.Reconcile(c.ctx, processing.ReconcileRequest{
+	report, err := processing.Reconcile(ctx, processing.ReconcileRequest{
 		Baseline: processing.Source{Files: first.files, Root: first.name}, Candidate: processing.Source{Files: second.files, Root: second.name},
 		Cache: c.host.Cache, Manifest: manifest,
 	})
@@ -169,30 +177,30 @@ func (c call) reconcile(manifestPath, format string, formatGiven bool) int {
 		c.errorf("error: could not reconcile %s with %s: %s", baseline, candidate, compileDetail(err))
 		return 1
 	case err != nil:
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
-	return c.writeReport(report, path)
+	return c.writeReport(ctx, report, path)
 }
 
 func satisfiabilitySpec() spec {
 	return spec{path: []string{groupProcessor, "satisfiability"}, summary: "Emit replayable whole-scenario satisfiability evidence as JSON.", operands: []string{operandSDL},
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			profile := flags.String("profile", "", "Closed governed satisfiability-analysis profile.")
-			return func(c call) int { return c.analyze(processing.Satisfiability, *profile) }
+			return func(ctx context.Context, c call) int { return c.analyze(ctx, processing.Satisfiability, *profile) }
 		}}
 }
 
 func exploitPathSpec() spec {
 	return spec{path: []string{groupProcessor, "exploit-path"}, summary: "Emit replayable typed exploit-path analysis evidence as JSON.", operands: []string{"INPUT_JSON"},
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			profile := flags.String("profile", "", "Closed governed exploit-path analysis profile.")
-			return func(c call) int { return c.analyze(processing.ExploitPath, *profile) }
+			return func(ctx context.Context, c call) int { return c.analyze(ctx, processing.ExploitPath, *profile) }
 		}}
 }
 
 // analyze runs one analysis. Status 0 is a completed analysis, 2 a typed
 // unsupported result and 1 a refused input or an operational failure.
-func (c call) analyze(kind, profile string) int {
+func (c call) analyze(ctx context.Context, kind, profile string) int {
 	path := []string{groupProcessor, kind}
 	name := c.operands[0]
 	label := operandSDL
@@ -216,11 +224,11 @@ func (c call) analyze(kind, profile string) int {
 	}
 	space, err := c.files(name)
 	if err != nil {
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	defer space.close()
 	request.Files, request.Name = space.files, space.name
-	evidence, err := processing.Analyze(c.ctx, request)
+	evidence, err := processing.Analyze(ctx, request)
 	switch {
 	case err != nil && classified(err, fault.InvalidInput, fault.EvidenceIntegrity):
 		c.errorf("error: %s input was rejected (%s)", kind, failureName(err))
@@ -229,10 +237,10 @@ func (c call) analyze(kind, profile string) int {
 		c.errorf("error: %s analysis could not run (%s)", kind, failureName(err))
 		return 1
 	case err != nil:
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	if err = c.writeJSON(evidence.Document); err != nil {
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	if evidence.Unsupported {
 		return 2
@@ -242,36 +250,36 @@ func (c call) analyze(kind, profile string) int {
 
 func conformanceSpec() spec {
 	return spec{path: []string{"conformance", "processor"}, summary: "Check the reference processor with finite positive and negative SDL inputs.",
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			features := flags.StringArray("feature", nil, "Requested processor feature; repeat to select more. Defaults to compilation and planning.")
 			manifest := flags.String("manifest", "", "Local backend-manifest-v2 for planning; defaults to the reference dry-run manifest.")
 			format := flags.String("format", formatJSON, "Report format: json or text.")
-			return func(c call) int {
+			return func(ctx context.Context, c call) int {
 				var selected []string
 				if flags.Changed("feature") {
 					selected = *features
 				}
-				return c.conformance(selected, *manifest, *format)
+				return c.conformance(ctx, selected, *manifest, *format)
 			}
 		}}
 }
 
-func (c call) conformance(features []string, manifestPath, format string) int {
+func (c call) conformance(ctx context.Context, features []string, manifestPath, format string) int {
 	path := []string{"conformance", "processor"}
-	if message := choice("--format", format, formatJSON, "text"); message != "" {
+	if message := choice(optionFormat, format, formatJSON, "text"); message != "" {
 		return c.usage(message)
 	}
 	request := processing.ConformanceRequest{Release: c.host.Release, Features: features}
 	if manifestPath != "" {
-		manifest, status, ok := c.target(manifestPath)
+		manifest, status, ok := c.target(ctx, manifestPath)
 		if !ok {
 			return status
 		}
 		request.Manifest = &manifest
 	}
-	report, err := processing.CheckConformance(c.ctx, request)
+	report, err := processing.CheckConformance(ctx, request)
 	if err != nil {
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	if format == formatJSON {
 		err = c.writeJSONBytes(report.JSON)
@@ -279,7 +287,7 @@ func (c call) conformance(features []string, manifestPath, format string) int {
 		_, err = io.WriteString(c.streams.Out, report.Text+"\n")
 	}
 	if err != nil {
-		return unexpected(c.ctx, path, err)
+		return unexpected(ctx, path, err)
 	}
 	if !report.Passed {
 		return 1

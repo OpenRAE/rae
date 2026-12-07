@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"io"
 	"os"
 	"strings"
@@ -24,7 +25,7 @@ type semanticOptions struct {
 
 func (h Host) semantic(operation, summary string) Leaf {
 	return h.leaf(spec{path: []string{groupSemantic, operation}, summary: summary, operands: []string{"SOURCE"},
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			options := &semanticOptions{}
 			flags.StringVar(&options.contract, "contract", sdlContract, "Explicit versioned contract id.")
 			flags.StringVar(&options.output, "output", outputHuman, "Presentation: human or json.")
@@ -32,11 +33,11 @@ func (h Host) semantic(operation, summary string) Leaf {
 			if operation == "transform" {
 				flags.StringVar(&options.transform, "transform", "", "Closed transform profile.")
 			}
-			return func(c call) int { return c.semantic(operation, flags, *options) }
+			return func(ctx context.Context, c call) int { return c.semantic(ctx, operation, flags, *options) }
 		}})
 }
 
-func (c call) semantic(operation string, flags *pflag.FlagSet, options semanticOptions) int {
+func (c call) semantic(ctx context.Context, operation string, flags *pflag.FlagSet, options semanticOptions) int {
 	for _, message := range []string{
 		choice("--output", options.output, outputHuman, outputJSON),
 		choice("--migration-policy", options.policy, "accept", "reject"),
@@ -55,12 +56,12 @@ func (c call) semantic(operation string, flags *pflag.FlagSet, options semanticO
 	}
 	service, err := semantic.New()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSemantic, operation}, err)
+		return unexpected(ctx, []string{groupSemantic, operation}, err)
 	}
 	input, closeInput := c.semanticInput(c.operands[0])
 	defer closeInput()
-	result := service.Run(c.ctx, semantic.Command{Operation: operation, Contract: options.contract, MigrationPolicy: options.policy, Transform: options.transform, Input: input})
-	return c.renderSemantic(result, options.output == outputJSON)
+	result := service.Run(ctx, semantic.Command{Operation: operation, Contract: options.contract, MigrationPolicy: options.policy, Transform: options.transform, Input: input})
+	return c.renderSemantic(ctx, result, options.output == outputJSON)
 }
 
 // semanticInput returns the source; "-" selects standard input. The file
@@ -69,7 +70,7 @@ func (c call) semantic(operation string, flags *pflag.FlagSet, options semanticO
 // read, which the service reports as a bounded input failure.
 func (c call) semanticInput(source string) (io.Reader, func()) {
 	if source == "-" {
-		return c.streams.In, func() {}
+		return c.streams.In, noClose
 	}
 	input := &deferredFile{name: c.path(source)}
 	return input, input.close
@@ -98,10 +99,10 @@ func (d *deferredFile) close() {
 	}
 }
 
-func (c call) renderSemantic(result semantic.Result, asJSON bool) int {
+func (c call) renderSemantic(ctx context.Context, result semantic.Result, asJSON bool) int {
 	if asJSON {
 		if err := c.writeJSON(result); err != nil {
-			return unexpected(c.ctx, []string{groupSemantic, result.Operation}, err)
+			return unexpected(ctx, []string{groupSemantic, result.Operation}, err)
 		}
 		return result.Status.ExitCode()
 	}
@@ -112,7 +113,7 @@ func (c call) renderSemantic(result semantic.Result, asJSON bool) int {
 			text += "\n"
 		}
 	}
-	if status := c.output(groupSemantic, text); status != 0 {
+	if status := c.output(ctx, groupSemantic, text); status != 0 {
 		return status
 	}
 	for _, finding := range result.Diagnostics {

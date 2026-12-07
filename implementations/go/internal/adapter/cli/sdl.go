@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -38,14 +39,14 @@ func (c call) refuse(action, name string, err error) int {
 }
 
 // sdlFailure maps a module service failure to its status.
-func (c call) sdlFailure(action, name string, err error) int {
+func (c call) sdlFailure(ctx context.Context, action, name string, err error) int {
 	if usage, ok := errors.AsType[*modules.UsageError](err); ok {
 		return c.usage("Invalid value: " + usage.Error())
 	}
 	if _, known := fault.CategoryOf(err); known {
 		return c.refuse(action, name, err)
 	}
-	return unexpected(c.ctx, []string{groupSDL, action}, err)
+	return unexpected(ctx, []string{groupSDL, action}, err)
 }
 
 // moduleRequest opens the workspace of a root source. The caller runs the
@@ -53,21 +54,21 @@ func (c call) sdlFailure(action, name string, err error) int {
 func (c call) moduleRequest(name string) (modules.Request, func(), error) {
 	space, err := c.files(name)
 	if err != nil {
-		return modules.Request{}, func() {}, err
+		return modules.Request{}, noClose, err
 	}
 	return modules.Request{Files: space.files, Root: space.name, Cache: c.host.Cache}, space.close, nil
 }
 
 func formatSpec() spec {
 	return spec{path: []string{groupSDL, leafFormat}, summary: "Migrate recognized legacy syntax and emit canonical sdl-yaml/v1.", operands: []string{operandPath},
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			write := flags.Bool("write", false, "Replace the source file with canonical SDL YAML.")
 			check := flags.Bool("check", false, "Fail when the source is not already canonical.")
-			return func(c call) int { return c.format(*write, *check) }
+			return func(ctx context.Context, c call) int { return c.format(ctx, *write, *check) }
 		}}
 }
 
-func (c call) format(write, check bool) int {
+func (c call) format(ctx context.Context, write, check bool) int {
 	name := c.operands[0]
 	if message := c.existing(operandPath, name); message != "" {
 		return c.usage(message)
@@ -77,16 +78,16 @@ func (c call) format(write, check bool) int {
 	}
 	service, err := moduleService()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafFormat}, err)
+		return unexpected(ctx, []string{groupSDL, leafFormat}, err)
 	}
 	request, closeWorkspace, err := c.moduleRequest(name)
 	defer closeWorkspace()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafFormat}, err)
+		return unexpected(ctx, []string{groupSDL, leafFormat}, err)
 	}
-	result, err := service.Format(c.ctx, request)
+	result, err := service.Format(ctx, request)
 	if err != nil {
-		return c.formatRefusal(name, err)
+		return c.formatRefusal(ctx, name, err)
 	}
 	for _, advisory := range result.Advisories {
 		c.errorf("%s:%d:%d: %s [%s]", name, advisory.Line, advisory.Column, advisory.Severity, advisory.Code)
@@ -102,15 +103,15 @@ func (c call) format(write, check bool) int {
 		if err = os.WriteFile(c.path(name), result.Content, 0o644); err != nil { //nolint:gosec // The operator names the file; the reference writes it with default permissions.
 			return c.refuse(leafFormat, name, fault.New(fault.Operational, "write-failed", err))
 		}
-		return c.output(leafFormat, name+"\n")
+		return c.output(ctx, leafFormat, name+"\n")
 	default:
-		return c.output(leafFormat, string(result.Content))
+		return c.output(ctx, leafFormat, string(result.Content))
 	}
 }
 
 // formatRefusal keeps the reference split: a refused source is a usage error,
 // and a semantic, import fetch or layout failure is a refusal.
-func (c call) formatRefusal(name string, err error) int {
+func (c call) formatRefusal(ctx context.Context, name string, err error) int {
 	if usage, ok := errors.AsType[*modules.UsageError](err); ok {
 		return c.usage("Invalid value: " + usage.Error())
 	}
@@ -121,35 +122,35 @@ func (c call) formatRefusal(name string, err error) int {
 	case classified(err, fault.InvalidInput, fault.EvidenceIntegrity):
 		return c.usage("Invalid value: the SDL source was rejected (" + code + ")")
 	default:
-		return unexpected(c.ctx, []string{groupSDL, leafFormat}, err)
+		return unexpected(ctx, []string{groupSDL, leafFormat}, err)
 	}
 }
 
 func resolveSpec() spec {
 	return spec{path: []string{groupSDL, leafResolve}, summary: "Resolve SDL imports and write/update the lockfile.", operands: []string{operandPath},
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			lockfile := flags.String("lockfile", "", "Override lockfile path (default: alongside SDL as "+lockfileName+").")
-			return func(c call) int { return c.resolve(*lockfile) }
+			return func(ctx context.Context, c call) int { return c.resolve(ctx, *lockfile) }
 		}}
 }
 
-func (c call) resolve(lockfile string) int {
+func (c call) resolve(ctx context.Context, lockfile string) int {
 	name := c.operands[0]
 	if message := c.existing(operandPath, name); message != "" {
 		return c.usage(message)
 	}
 	service, err := moduleService()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafResolve}, err)
+		return unexpected(ctx, []string{groupSDL, leafResolve}, err)
 	}
 	request, closeWorkspace, err := c.moduleRequest(name)
 	defer closeWorkspace()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafResolve}, err)
+		return unexpected(ctx, []string{groupSDL, leafResolve}, err)
 	}
-	encoded, err := service.Resolve(c.ctx, request)
+	encoded, err := service.Resolve(ctx, request)
 	if err != nil {
-		return c.sdlFailure("resolve the imports of", name, err)
+		return c.sdlFailure(ctx, "resolve the imports of", name, err)
 	}
 	output := lockfile
 	if output == "" {
@@ -162,45 +163,47 @@ func (c call) resolve(lockfile string) int {
 	if err != nil {
 		return c.refuse("resolve the imports of", name, fault.New(fault.Operational, "write-failed", err))
 	}
-	return c.output(leafResolve, output+"\n")
+	return c.output(ctx, leafResolve, output+"\n")
 }
 
 func verifySpec() spec {
 	return spec{path: []string{groupSDL, leafVerify}, summary: "Verify lockfile, trust policy, and import expansion.", operands: []string{operandPath},
-		define: func(*pflag.FlagSet) func(call) int { return call.verify }}
+		define: func(*pflag.FlagSet) func(context.Context, call) int {
+			return func(ctx context.Context, c call) int { return c.verify(ctx) }
+		}}
 }
 
-func (c call) verify() int {
+func (c call) verify(ctx context.Context) int {
 	name := c.operands[0]
 	if message := c.existing(operandPath, name); message != "" {
 		return c.usage(message)
 	}
 	service, err := moduleService()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafVerify}, err)
+		return unexpected(ctx, []string{groupSDL, leafVerify}, err)
 	}
 	request, closeWorkspace, err := c.moduleRequest(name)
 	defer closeWorkspace()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafVerify}, err)
+		return unexpected(ctx, []string{groupSDL, leafVerify}, err)
 	}
-	if err = service.Verify(c.ctx, request); err != nil {
-		return c.sdlFailure("verify the imports of", name, err)
+	if err = service.Verify(ctx, request); err != nil {
+		return c.sdlFailure(ctx, "verify the imports of", name, err)
 	}
-	return c.output(leafVerify, "imports verified\n")
+	return c.output(ctx, leafVerify, "imports verified\n")
 }
 
 func publishSpec() spec {
 	return spec{path: []string{groupSDL, leafPublish}, summary: "Package an SDL module and report its usable immutable OCI layout.", operands: []string{operandPath},
-		define: func(flags *pflag.FlagSet) func(call) int {
+		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			output := flags.String("output-dir", "dist", "Directory for the versioned OCI layout slot; result layout_dir is the usable immutable layout.")
 			signer := flags.String("signer-id", "", "Signer identity label.")
 			key := flags.String("private-key", "", "Optional Ed25519 PEM private key used to sign the module bundle.")
-			return func(c call) int { return c.publish(*output, *signer, *key) }
+			return func(ctx context.Context, c call) int { return c.publish(ctx, *output, *signer, *key) }
 		}}
 }
 
-func (c call) publish(output, signer, keyPath string) int {
+func (c call) publish(ctx context.Context, output, signer, keyPath string) int {
 	name := c.operands[0]
 	if message := c.existing(operandPath, name); message != "" {
 		return c.usage(message)
@@ -217,22 +220,22 @@ func (c call) publish(output, signer, keyPath string) int {
 	}
 	service, err := moduleService()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafPublish}, err)
+		return unexpected(ctx, []string{groupSDL, leafPublish}, err)
 	}
 	request, closeWorkspace, err := c.moduleRequest(name)
 	defer closeWorkspace()
 	if err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafPublish}, err)
+		return unexpected(ctx, []string{groupSDL, leafPublish}, err)
 	}
-	publication, err := service.Publish(c.ctx, modules.PublishRequest{Request: request, Output: c.path(output), Signer: signer, Key: key})
+	publication, err := service.Publish(ctx, modules.PublishRequest{Request: request, Output: c.path(output), Signer: signer, Key: key})
 	if err != nil {
-		return c.sdlFailure(leafPublish, name, err)
+		return c.sdlFailure(ctx, leafPublish, name, err)
 	}
 	if !filepath.IsAbs(output) {
 		publication.LayoutDir = c.relative(publication.LayoutDir)
 	}
 	if err = c.writeJSON(publication); err != nil {
-		return unexpected(c.ctx, []string{groupSDL, leafPublish}, err)
+		return unexpected(ctx, []string{groupSDL, leafPublish}, err)
 	}
 	return 0
 }

@@ -125,8 +125,8 @@ func TestUnexpectedFailureExitsSeventy(t *testing.T) {
 	previous := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&records, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
-	leaf := Host{}.leaf(spec{path: []string{"sdl", "format"}, summary: "probe", define: func(*pflag.FlagSet) func(call) int {
-		return func(call) int { panic(sentinel) }
+	leaf := Host{}.leaf(spec{path: []string{"sdl", "format"}, summary: "probe", define: func(*pflag.FlagSet) func(context.Context, call) int {
+		return func(context.Context, call) int { panic(sentinel) }
 	}})
 	var out, errOut bytes.Buffer
 	if code := leaf.Run(context.Background(), nil, Streams{Out: &out, Err: &errOut}); code != UnexpectedStatus {

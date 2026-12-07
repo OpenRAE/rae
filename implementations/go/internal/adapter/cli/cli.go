@@ -42,6 +42,11 @@ const (
 // solverVariable names the environment variable that selects the Z3 executable.
 const solverVariable = "RAES_Z3"
 
+// noClose is the release function of an input that needs no release.
+func noClose() {
+	// Standard input and a refused workspace hold no resource to release.
+}
+
 // Streams are the standard streams of one command run.
 type Streams struct {
 	In       io.Reader
@@ -103,12 +108,11 @@ type spec struct {
 	path     []string
 	summary  string
 	operands []string
-	define   func(flags *pflag.FlagSet) func(call) int
+	define   func(flags *pflag.FlagSet) func(context.Context, call) int
 }
 
 // call is one bound invocation of a leaf.
 type call struct {
-	ctx      context.Context //nolint:containedctx // A call lives for one Run.
 	host     Host
 	streams  Streams
 	operands []string
@@ -124,7 +128,9 @@ func (h Host) leaf(s spec) Leaf {
 		}()
 		flags := pflag.NewFlagSet(strings.Join(s.path, " "), pflag.ContinueOnError)
 		flags.SetOutput(io.Discard)
-		flags.Usage = func() {}
+		flags.Usage = func() {
+			// The leaf writes its own usage text; pflag must write nothing.
+		}
 		help := flags.Bool("help", false, "Show this message and exit.")
 		action := s.define(flags)
 		if err := flags.Parse(args); err != nil {
@@ -141,7 +147,7 @@ func (h Host) leaf(s spec) Leaf {
 		if len(operands) > len(s.operands) {
 			return s.usage(streams, "Got unexpected extra argument ("+strings.Join(operands[len(s.operands):], " ")+")")
 		}
-		return action(call{ctx: ctx, host: h, streams: streams, operands: operands, usage: func(message string) int { return s.usage(streams, message) }})
+		return action(ctx, call{host: h, streams: streams, operands: operands, usage: func(message string) int { return s.usage(streams, message) }})
 	}}
 }
 
