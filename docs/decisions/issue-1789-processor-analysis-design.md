@@ -99,6 +99,7 @@ The artifact route keeps the MIT license.
 It checks the size and digest of the archive. It also checks the executable digest.
 `OpenSolver` takes an explicit absolute path.
 The command host resolves that path: `RAES_Z3` when it is set, else `exec.LookPath("z3")`.
+
 The identity check refuses each other executable, so a `PATH` match cannot change the engine.
 Runtime acquisition never selects the executable.
 The adapter checks the exact executable identity and reported engine version before solving.

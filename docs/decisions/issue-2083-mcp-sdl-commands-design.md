@@ -99,6 +99,7 @@ The services read the root and its local imports only through that contained fil
 A local import cannot leave the directory through `..` or a symlink, as the reference bounds imports to the root's directory.
 Reconcile opens one workspace for each version.
 Source, lockfile and trust-policy reads stop one byte after the source limit, so the owner refuses an oversized input.
+
 `sdl format` applies the limit to the text after newline normalization, as the reference does.
 Normalization can make a source at most half as long, so `sdl format` reads twice the limit plus one byte.
 A larger source stays over the limit after normalization, and the parser refuses it before a write.
@@ -110,6 +111,7 @@ The leaves resolve OCI imports through `sdl/module` with an explicit registry.
 The registry cache is in the user cache directory, `<user cache>/raes/module-cache`, as other Go tools keep theirs.
 The reference kept the cache next to the source file.
 The cache location is not machine-readable output.
+
 The registry creates and opens the cache only at the first OCI resolution.
 Local commands need no writable cache.
 Without a user cache directory, the registry has no cache, and only an OCI import fails with `module-cache-unavailable`.

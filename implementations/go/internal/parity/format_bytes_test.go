@@ -46,6 +46,7 @@ func TestFormatterBytes(t *testing.T) {
 }
 func checkFormatBytes(t *testing.T, c Case, want formatOracle) {
 	t.Helper()
+	c.Args = formatterOutputArgs(c.Args)
 	err := executeCase(t.Context(), c, func(_ string, code int, stdout []byte, _ map[string]any) error {
 		if (code == 0) != want.Accepted {
 			t.Fatalf("accepted=%v, want %v (status %d)", code == 0, want.Accepted, code)
@@ -60,6 +61,24 @@ func checkFormatBytes(t *testing.T, c Case, want formatOracle) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// formatterOutputArgs removes --check and --write before the option end. The
+// oracle records the formatter bytes of the source whatever the mode is; the
+// ordinary corpus checks the status and output of each mode.
+func formatterOutputArgs(args []string) []string {
+	result := make([]string, 0, len(args))
+	options := true
+	for _, arg := range args {
+		if arg == "--" {
+			options = false
+		}
+		if options && (arg == "--check" || arg == "--write") {
+			continue
+		}
+		result = append(result, arg)
+	}
+	return result
 }
 
 func loadFormatOracle(t *testing.T, path string) []formatOracle {
