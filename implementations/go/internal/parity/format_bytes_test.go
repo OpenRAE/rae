@@ -1,16 +1,11 @@
 package parity
 
 import (
-	"bytes"
 	"encoding/json"
 	"os"
 	"testing"
-	"testing/fstest"
 
 	"github.com/google/go-cmp/cmp"
-
-	"github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring"
-	"github.com/OpenRAE/rae/implementations/go/internal/sdl/source"
 )
 
 type formatOracle struct {
@@ -34,10 +29,6 @@ func TestFormatterBytes(t *testing.T) {
 	if len(rows) == 0 {
 		t.Fatal("empty formatter oracle")
 	}
-	parser, err := authoring.New(source.DefaultLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
 	seen := map[string]bool{}
 	for _, row := range rows {
 		if seen[row.Name] {
@@ -49,34 +40,45 @@ func TestFormatterBytes(t *testing.T) {
 			if !present {
 				t.Fatal("byte oracle has no corpus case")
 			}
-			checkFormatBytes(t, parser, c, row)
+			checkFormatBytes(t, c, row)
 		})
 	}
 }
-func checkFormatBytes(t *testing.T, parser *authoring.Parser, c Case, want formatOracle) {
+func checkFormatBytes(t *testing.T, c Case, want formatOracle) {
 	t.Helper()
-	files := fstest.MapFS{}
-	for name, content := range c.Files {
-		files[name] = &fstest.MapFile{Data: content}
-	}
-	command, valid := formatArguments(c.Args)
-	if !valid {
-		if want.Accepted {
-			t.Fatal("oracle accepted invalid command arguments")
+	c.Args = formatterOutputArgs(c.Args)
+	err := executeCase(t.Context(), c, func(_ string, code int, stdout []byte, _ map[string]any) error {
+		if (code == 0) != want.Accepted {
+			t.Fatalf("accepted=%v, want %v (status %d)", code == 0, want.Accepted, code)
 		}
-		return
-	}
-	name := command.name
-	original := bytes.ReplaceAll(bytes.ReplaceAll(c.Files[name], []byte("\r\n"), []byte("\n")), []byte("\r"), []byte("\n"))
-	result, err := parser.Format(authoring.Request{Source: original, Name: name, FS: files})
-	if (err == nil) != want.Accepted {
-		t.Fatalf("accepted=%v, want %v: %v", err == nil, want.Accepted, err)
-	}
-	if err == nil {
-		if diff := cmp.Diff(want.Content, string(result.Content)); diff != "" {
-			t.Errorf("formatter bytes (-want +got):\n%s", diff)
+		if code == 0 {
+			if diff := cmp.Diff(want.Content, string(stdout)); diff != "" {
+				t.Errorf("formatter bytes (-want +got):\n%s", diff)
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
+}
+
+// formatterOutputArgs removes --check and --write before the option end. The
+// oracle records the formatter bytes of the source whatever the mode is; the
+// ordinary corpus checks the status and output of each mode.
+func formatterOutputArgs(args []string) []string {
+	result := make([]string, 0, len(args))
+	options := true
+	for _, arg := range args {
+		if arg == "--" {
+			options = false
+		}
+		if options && (arg == "--check" || arg == "--write") {
+			continue
+		}
+		result = append(result, arg)
+	}
+	return result
 }
 
 func loadFormatOracle(t *testing.T, path string) []formatOracle {

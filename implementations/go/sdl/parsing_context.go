@@ -37,14 +37,16 @@ func ParseFileWithContext(ctx context.Context, source fs.FS, root string, option
 	if err != nil {
 		return nil, err
 	}
-	return parseRequest(ctx, authoring.Request{Source: raw, Name: root, FS: source}, options, true)
+	scenario, err := parseRequest(ctx, authoring.Request{Source: raw, Name: root, FS: source}, options, true)
+	return scenario, publicSourceError(err)
 }
 
 // ParseSourceWithContext retains explicit source and module authority under caller cancellation.
 //
 //nolint:ireturn // The declared SDL API returns a sealed native source handle.
 func ParseSourceWithContext(ctx context.Context, source SourceContext, options ParseOptions) (Scenario, error) {
-	return parseSourceContext(ctx, source, options)
+	scenario, err := parseSourceContext(ctx, source, options)
+	return scenario, publicSourceError(err)
 }
 
 func checkParsingContext(ctx context.Context) error {

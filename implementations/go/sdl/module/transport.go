@@ -28,6 +28,9 @@ func (r *Registry) resolve(ctx context.Context, source, version, pin string, loc
 	if !allowed {
 		return nil, invalid()
 	}
+	if _, err = r.cacheRoot(); err != nil {
+		return nil, err
+	}
 	requirement, pin, err := moduleRequest(version, pin)
 	if err != nil {
 		return nil, err

@@ -29,7 +29,7 @@
         },
         {
           "type": "generic",
-          "path": "implementations/go/processor/analysis/version.go"
+          "path": "implementations/go/internal/base/release/release.go"
         }
       ]
     }

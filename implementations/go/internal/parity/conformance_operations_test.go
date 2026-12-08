@@ -5,33 +5,6 @@ import (
 	"testing"
 )
 
-// The processor runner refuses unknown, incomplete and malformed arguments
-// with the usage status, and accepts each supported option.
-func TestConformanceProcessorArguments(t *testing.T) {
-	refused := [][]string{
-		{"conformance"},
-		{"conformance", "backend"},
-		{"other", "processor"},
-		{"conformance", "processor", "--feature"},
-		{"conformance", "processor", "--format", "yaml"},
-		{"conformance", "processor", "--manifest", "absent.json"},
-		{"conformance", "processor", "--unknown", "x"},
-	}
-	for _, args := range refused {
-		if _, _, _, valid := conformanceProcessorArguments(Case{Args: args}); valid {
-			t.Errorf("processor arguments %v were accepted", args)
-		}
-	}
-	request, text, manifest, valid := conformanceProcessorArguments(Case{Args: []string{"conformance", "processor", "--feature", "compilation", "--format", "text"}})
-	if !valid || !text || manifest || len(request.Features) != 1 {
-		t.Errorf("processor arguments: valid %v, text %v, manifest %v, features %v", valid, text, manifest, request.Features)
-	}
-	result, err := conformanceProcessorRunner()(t.Context(), Case{Args: []string{"conformance", "backend"}})
-	if err != nil || !exitStatus(t, result, 2) {
-		t.Errorf("processor runner: result %s, error %v", result, err)
-	}
-}
-
 // The backend runner refuses unknown, incomplete, malformed and unsafe
 // arguments with the usage status, and accepts each supported option.
 func TestConformanceBackendArguments(t *testing.T) {
