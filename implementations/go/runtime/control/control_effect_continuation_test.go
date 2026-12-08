@@ -27,7 +27,7 @@ func TestRuntimeControlContinuationUsesTheCommittedParentOutcome(t *testing.T) {
 	if len(history) != 2 || store.snapshot.Revision != before+1 {
 		t.Fatal("drain did not commit exactly one continuation")
 	}
-	checkContinuationReadback(t, owner, store, participant, source, history, resolver, actor)
+	checkContinuationReadback(t, owner, store, source, history, resolver, actor)
 }
 
 func TestRuntimeControlContinuationWaitsForProofOfParentApplication(t *testing.T) {
@@ -162,9 +162,10 @@ func installContinuationOrigin(t *testing.T, store *startupStore, origin provide
 	store.records[operation] = record
 }
 
-func checkContinuationReadback(t *testing.T, owner *runtimeOwner, store *startupStore, participant string, source controlEvaluation,
-	history []map[string]json.RawMessage, resolver *controlStageFixture, actor Identity) {
+func checkContinuationReadback(t *testing.T, owner *runtimeOwner, store *startupStore, source controlEvaluation,
+	history []map[string]json.RawMessage, resolver *controlStageFixture, actor policyTestIdentity) {
 	t.Helper()
+	participant := actor.participant
 	evaluations, _, err := owner.readVerifiedControlHistory(t.Context(), participant, history, store.records)
 	if err != nil || len(evaluations) != 2 || evaluations[1].Continuation == nil || evaluations[1].Continuation.SourceID != source.ID {
 		t.Fatalf("reopened continuation did not bind its source: %v", err)

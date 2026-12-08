@@ -24,7 +24,7 @@ type CrossingActionTransformer interface {
 
 // CrossingControlTransformer resolves the governed control intent.
 type CrossingControlTransformer interface {
-	TransformControl(ctx context.Context, intent CrossingIntent, subject admission.Fragment, incumbent admission.Fragment) (admission.Fragment, error)
+	TransformControl(ctx context.Context, intent CrossingIntent, subject, incumbent admission.Fragment) (admission.Fragment, error)
 }
 
 // CrossingView carries exactly one participant-directed wire form.

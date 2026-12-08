@@ -80,12 +80,18 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	}
 	resolver.opacity = []admission.Fragment{support}
 	resolver.visibility = policyDeny
-	checkOpacityAcrossReset(t, owner, store, identity, participant, episode, view, evidence, decision["gates"])
+	checkOpacityAcrossReset(t, owner, store, identity, view, evidence, decision["gates"])
 }
 
-func checkOpacityAcrossReset(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity, participant, episode string,
+func checkOpacityAcrossReset(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,
 	view binding.ParticipantStatusViewV1, evidence *CrossingEvidence, gates any) {
 	t.Helper()
+	participant, _ := view.ParticipantAddress.Value()
+	state, found := participantReadState(store.snapshot.Snapshot, participant)
+	if !found {
+		t.Fatal("participant episode is missing before reset")
+	}
+	episode := state.episodeID
 	before, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
 	command, err := ParticipantCommand(ParticipantCommandInput{Reset: &runtimecontract.EpisodeResetRequest{
 		ParticipantAddress: participant, EpisodeID: &episode, Reason: "bounded test reset",
@@ -98,9 +104,9 @@ func checkOpacityAcrossReset(t *testing.T, owner *runtimeOwner, store *startupSt
 		t.Fatal(err)
 	}
 	resetID, _ := receipt.OperationId.Value()
-	state, _ := store.records[resetID].Status().State.Value()
+	operationState, _ := store.records[resetID].Status().State.Value()
 	reset, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
-	if state != stateSucceeded || !sameWire(reset, before) {
+	if operationState != stateSucceeded || !sameWire(reset, before) {
 		t.Fatal("participant reset changed the retained opacity history")
 	}
 	if fieldErr := setField(&view.SourceSnapshotRef, snapshotRevisionPrefix+strconv.FormatInt(store.snapshot.Revision, 10)); fieldErr != nil {

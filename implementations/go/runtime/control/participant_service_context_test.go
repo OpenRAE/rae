@@ -32,3 +32,30 @@ func TestParticipantContextReplaysItsCurrentSourceAfterTheCrossingWrite(t *testi
 		t.Fatalf("the crossing write changed the meaning of its own context read: %d, %v", source, err)
 	}
 }
+
+func TestParticipantContextCannotNormalizeForeignSourceCoordinates(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	const participant = "participants.blue.rl"
+	paths := participantRevisionPaths{observation: true, sourceEvidence: true}
+	for _, test := range []struct {
+		name string
+		edit func(document, layer map[string]any)
+	}{
+		{"missing source layer", func(doc, _ map[string]any) { delete(doc, "source_layers") }},
+		{"foreign observation", func(doc, _ map[string]any) { doc["observation_point"] = "observation:other" }},
+		{"foreign source", func(_, layer map[string]any) { layer["ref"] = "source:other" }},
+		{"missing evidence list", func(doc, _ map[string]any) { delete(doc, keyEvidenceRefs) }},
+		{"foreign evidence", func(doc, _ map[string]any) { doc[keyEvidenceRefs] = []any{"evidence:other"} }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			document, err := transportObject(owner.contextProjection(participant, 13, ParticipantContextRequest{ViewRef: "context:read"}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			test.edit(document, controlWitnessFirst(t, document["source_layers"]))
+			if err := normalizeParticipantRevisionPaths(document, paths); err == nil {
+				t.Fatal("foreign context evidence acquired the current snapshot identity")
+			}
+		})
+	}
+}

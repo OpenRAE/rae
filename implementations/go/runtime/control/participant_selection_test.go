@@ -2,12 +2,16 @@ package control
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 type participantSelectionFixture struct {
@@ -88,6 +92,7 @@ func TestParticipantServiceAdmitsReferenceDecisionSelectionAtLiveCut(t *testing.
 		Selection: ParticipantDecisionSelection{SurfaceID: reference.Selection.SurfaceID, ParticipantViewDigest: reference.Selection.ViewDigest,
 			DeliveryRef: reference.Selection.DeliveryRef, ActionContractAddress: reference.Selection.ActionContract,
 			ArgumentShapeRef: reference.Selection.ArgumentShape, ProposalRef: reference.Selection.Proposal, DecisionEpoch: reference.Selection.DecisionEpoch}}
+	checkSelectionReadiness(t, owner, service, identity, request, resolver)
 	checkStaleSelectionRefusesBeforeResolver(t, service, identity, request, resolver)
 	checkSelectionCannotChangeSubmittedAction(t, service, identity, request, resolver)
 	receipt, err := service.AdmitSelection(t.Context(), identity, request)
@@ -98,6 +103,63 @@ func TestParticipantServiceAdmitsReferenceDecisionSelectionAtLiveCut(t *testing.
 	state, _ := store.records[id].Status().State.Value()
 	if state != stateSucceeded || resolver.calls != 2 {
 		t.Fatalf("selection state = %s with %d authority calls", state, resolver.calls)
+	}
+}
+
+func checkSelectionReadiness(t *testing.T, owner *runtimeOwner, service ParticipantService, identity policyTestIdentity,
+	request ParticipantSelectionRequest, resolver *referenceSelectionResolver) {
+	t.Helper()
+	withoutResolver, err := ParticipantServiceFor(owner, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertSelectionRefused(t, withoutResolver, identity, request, fault.Conflict)
+	owner.authority = &admissionBoundaryAuthority{}
+	assertSelectionRefused(t, service, identity, request, fault.Authorization)
+	owner.authority = startupAuthority{}
+	malformed := request
+	malformed.Action = nil
+	assertSelectionRefused(t, service, identity, malformed, fault.Conflict)
+	malformed = request
+	malformed.Surface = binding.ParticipantDecisionSurfaceV2{}
+	assertSelectionRefused(t, service, identity, malformed, fault.Conflict)
+	malformed = request
+	malformed.Selection.Arguments = map[string]json.RawMessage{"unsafe": json.RawMessage(`01`)}
+	assertSelectionRefused(t, service, identity, malformed, fault.Conflict)
+	checkSelectionBoundToRuntimeCut(t, owner, service, identity, request)
+	if resolver.calls != 0 {
+		t.Fatal("an invalid selection reached the resolver")
+	}
+}
+
+func checkSelectionBoundToRuntimeCut(t *testing.T, owner *runtimeOwner, service ParticipantService, identity policyTestIdentity,
+	request ParticipantSelectionRequest) {
+	t.Helper()
+	input, err := runtimecontract.ParticipantActionInputFor(request.Action)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := owner.checkLiveSelection(binding.RuntimeSnapshotV1{}, request, input); !errors.Is(err, provider.ErrStaleBaseSnapshot) {
+		t.Fatalf("selection without the referenced observation returned %v", err)
+	}
+	store := owner.store
+	outage := errors.New("selection snapshot unavailable")
+	owner.store = unavailableSnapshotStore{AtomicStore: store, err: outage}
+	if _, err := service.AdmitSelection(t.Context(), identity, request); !errors.Is(err, outage) {
+		t.Fatalf("selection without a snapshot returned %v", err)
+	}
+	owner.store = store
+	owner.crossing = &crossingFixture{}
+	assertSelectionRefused(t, service, identity, request, fault.Authorization)
+	owner.crossing = nil
+}
+
+func assertSelectionRefused(t *testing.T, service ParticipantService, identity Identity, request ParticipantSelectionRequest, expected fault.Category) {
+	t.Helper()
+	receipt, err := service.AdmitSelection(t.Context(), identity, request)
+	category, _ := fault.CategoryOf(err)
+	if category != expected || receipt.OperationId.Present() {
+		t.Fatalf("selection returned %v, want refusal in category %s", err, expected)
 	}
 }
 

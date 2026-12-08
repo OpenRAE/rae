@@ -55,7 +55,9 @@ Bind the capture to the Go commit, the observed entry points, the contract and p
 | Test | Local evidence |
 | --- | --- |
 | `runtime/control` transformed action, transformed status, and opacity tests | Fresh permit and deny decisions, status view replay, and refusal replay after restart. A participant reset keeps the opacity history. Different provider visibility answers give the same recorded gates and withhold the view. |
-| `runtime/control` participant selection tests | Live selection against the delivered v2 Python fixture. |
+| `runtime/control` participant selection tests | Live selection against the delivered v2 Python fixture. Refusals cover a missing resolver, a stale observation, malformed arguments, and an unavailable snapshot. |
+| `runtime/control.TestParticipantViewsRefuseInvalidScopeAtTheirPublicBoundary` and `TestParticipantContextCannotNormalizeForeignSourceCoordinates` | The runtime withholds views when scope or readback is incomplete. Context evidence cannot bind to a different source. |
+| `contract/admission.TestCrossingOpacityRequiresAnExactBoundedInventory` | The admitted runtime inventory matches the reference profile. Unsupported profiles, invalid inventories, and input beyond the record limit are refused. |
 | `processor.TestParticipantDecisionSurfaceV1UsesEffectiveExposure` and `TestParticipantDecisionSurfaceProjectionBindsReferenceCut` | V1 exposure with a valid authorization and a missing authorization. V2 projection for the reference cut and rejection of a different cut. |
 | `runtime/control` live v1 evaluation tests | One recorded refusal across a retry and a retained eligible evaluation before view release. |
 | `runtime/control.TestRuntimeParticipantControlStagesRespectReferenceDependencies` | Live v2 admits three stages in dependency order. A withheld middle stage prevents the dependent call. Admission rejects a stage result with missing evidence. |
@@ -64,6 +66,7 @@ Bind the capture to the Go commit, the observed entry points, the contract and p
 | `runtime/control.TestParticipantServiceCommitsChangedViewsWithStablePublicIDs` and `TestRuntimeParticipantControlRejectsOrphanedBudgetHistory` | Changed views retain their public ID. View replay preserves the admitted result. An orphaned evaluation cannot change restored or live control state. |
 | `runtime/control.TestRuntimeControlContinuationSchedulesAfterExactPredecessors` and `contract/admission.TestControlContinuationRequiresTheExactCommittedSource` | Predecessor and parent outcome rules, and validation of the immutable continuation source. |
 | `runtime/control.TestRuntimeControlContinuationBindsTheRealizedPredecessor` | A committed continuation uses the world operation's retained outcome. Replay checks its exact claim and reuses the result. |
+| `runtime/control.TestRuntimeControlContinuationRequiresReadableStorageAndExactSource` | Missing storage and invalid source evidence prevent the runtime from committing or dispatching a continuation. |
 | `runtime/control.TestRuntimeControlParentApplicationRequiresItsReleasedOutcome` and `TestRuntimeControlWorldDeliveryRecoversAfterWorldRelease` | A parent needs an accepted backend release before it can enable an applied-parent effect. A combined world and delivery effect resumes the pending delivery from the retained world release. |
 | `runtime/control.TestRuntimeControlLosesOptionalAdviceWithoutDisplacingMandatoryResults` | Optional failures fit the published v2 evaluation schema and preserve required results. |
 | `runtime/control.TestRuntimeCrossingRequiresAnExactAuthorizedSupportDowngrade` | An explicit policy can admit a declared weaker support level. Missing or mismatched authorization closes the crossing. The admitted decision carries the downgrade evidence. |

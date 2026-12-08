@@ -46,7 +46,10 @@ func TestRuntimeCrossingAppliesOnlyTheReadmittedControlIntent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkTransformedControlCommit(t, owner, store, actor, incumbent, evidence, key, policy)
+	checkTransformedControlCommit(t, owner, store, actor, incumbent, evidence, key)
+	if policy.transforms != 2 || policy.calls != 4 {
+		t.Fatalf("got %d transformations and %d policy calls, want 2 and 4", policy.transforms, policy.calls)
+	}
 }
 
 //nolint:ireturn // Only an admitted crossing subject can bind the governed carrier.
@@ -67,7 +70,7 @@ func transformedControlSubject(t *testing.T, owner *runtimeOwner, actor policyTe
 }
 
 func checkTransformedControlCommit(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity,
-	incumbent admission.Fragment, evidence *CrossingEvidence, key string, policy *transformedControlPolicy) {
+	incumbent admission.Fragment, evidence *CrossingEvidence, key string) {
 	t.Helper()
 	receipt, err := owner.RecordParticipantControl(t.Context(), actor, actor.participant, incumbent, evidence, key)
 	if err != nil {
@@ -86,7 +89,7 @@ func checkTransformedControlCommit(t *testing.T, owner *runtimeOwner, store *sta
 	}
 	revision := store.snapshot.Revision
 	replay, err := owner.RecordParticipantControl(t.Context(), actor, actor.participant, incumbent, evidence, key)
-	if err != nil || !sameWire(replay, receipt) || store.snapshot.Revision != revision || policy.transforms != 2 || policy.calls != 4 {
+	if err != nil || !sameWire(replay, receipt) || store.snapshot.Revision != revision {
 		t.Fatalf("replay recomputed the transformation: %v", err)
 	}
 }

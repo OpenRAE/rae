@@ -33,7 +33,10 @@ func TestRuntimeControlWorldDeliveryRecoversAfterWorldRelease(t *testing.T) {
 	worldID, _ := worldReceipt.OperationId.Value()
 	fillDirectedCrossingFixture(t, owner, store.snapshot, episode, spec, resolver)
 	checkControlWorldDeliveryStop(t, owner, store, effect, claim)
-	checkControlWorldDeliveryResume(t, owner, store, effect, claim, worldID, world, resolver)
+	checkControlWorldDeliveryResume(t, owner, store, effect, claim, worldID, resolver)
+	if world.admitted != 1 {
+		t.Fatalf("the world owner received %d releases, want 1", world.admitted)
+	}
 }
 
 func checkControlWorldDeliveryStop(t *testing.T, owner *runtimeOwner, store *startupStore, effect boundControlEffect, claim provider.OperationRecord) {
@@ -65,7 +68,7 @@ func claimWorldDeliveryEffect(t *testing.T, owner *runtimeOwner, store *startupS
 }
 
 func checkControlWorldDeliveryResume(t *testing.T, owner *runtimeOwner, store *startupStore, effect boundControlEffect,
-	claim provider.OperationRecord, worldID string, world *releaseResolverFixture, resolver *directedDeliveryFixture) {
+	claim provider.OperationRecord, worldID string, resolver *directedDeliveryFixture) {
 	t.Helper()
 	before := store.snapshot.Revision
 	resolved := resolver.calls
@@ -75,7 +78,7 @@ func checkControlWorldDeliveryResume(t *testing.T, owner *runtimeOwner, store *s
 	}
 	for range 2 {
 		disposition, replayID, err := owner.observeControlEffect(t.Context(), directedParticipant, effect, claim)
-		if err != nil || disposition != controlEffectApplied || id != replayID || world.admitted != 1 || resolver.calls != resolved+1 ||
+		if err != nil || disposition != controlEffectApplied || id != replayID || resolver.calls != resolved+1 ||
 			store.snapshot.Revision != before+1 {
 			t.Fatalf("replay did not use both retained owners: %q, %q, %v", disposition, replayID, err)
 		}

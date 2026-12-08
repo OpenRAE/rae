@@ -14,6 +14,7 @@ func TestParticipantSelectionRequiresItsActionInTheDeliveredForm(t *testing.T) {
 	}
 	view := controlChild(document, "participant_view")
 	entry := controlWitnessFirst(t, view["action_entries"])
+	view["action_entries"] = []any{map[string]any{"action_contract_address": "action:other"}, entry}
 	selection := ParticipantDecisionSelection{ActionContractAddress: fixture.Selection.ActionContract, ArgumentShapeRef: fixture.Selection.ArgumentShape}
 	for _, test := range []struct {
 		name, form, key string
