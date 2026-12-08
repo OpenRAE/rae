@@ -281,17 +281,17 @@ func (p *runtimeOwner) claimControlEffect(ctx context.Context, origin provider.O
 }
 
 func (p *runtimeOwner) controlEffectClaimOptions(ctx context.Context, operation *boundControlEffect, blocked bool) (provider.ClaimOptions, error) {
-	if blocked {
-		return provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, nil
-	}
 	if operation != nil && operation.cut != nil {
 		current, err := p.loadSnapshot(ctx)
 		if err != nil {
 			return provider.ClaimOptions{}, err
 		}
 		if current.Revision != operation.cut.Revision || !sameWire(current.Snapshot, operation.cut.Snapshot) {
-			return provider.ClaimOptions{NewClaimBlocked: provider.BlockStaleBaseSnapshot}, nil
+			return provider.ClaimOptions{}, provider.ErrStaleBaseSnapshot
 		}
+	}
+	if blocked {
+		return provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, nil
 	}
 	return provider.ClaimOptions{}, nil
 }

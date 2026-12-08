@@ -63,12 +63,23 @@ func (f advancingControlEffectResolver) EffectOperation(ctx context.Context, eff
 }
 
 func TestRuntimeControlEffectRefusesAProviderResponseFromAnEarlierCut(t *testing.T) {
+	t.Run("without a claim", func(t *testing.T) { checkStaleControlEffectResponse(t, false) })
+	t.Run("with an unsettled claim", func(t *testing.T) { checkStaleControlEffectResponse(t, true) })
+}
+
+func checkStaleControlEffectResponse(t *testing.T, preclaimed bool) {
+	t.Helper()
 	owner, store, plan := plannerRuntimeSource(t, releaseFixtureSource)
 	fixture, command := prepareReleaseFixture(t, owner, plan)
 	installReleaseFixture(t, owner, store, fixture)
 	const participant = "participants.student"
 	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
 	evaluation, effect := worldEffectFixture(t, owner, store, actor, command)
+	if preclaimed {
+		if _, fresh, err := owner.claimControlEffect(t.Context(), evaluation.origin, effect, nil); err != nil || !fresh {
+			t.Fatalf("retain the original effect claim: %v", err)
+		}
+	}
 	resolver := &controlWorldEffectResolver{request: command}
 	evaluation.resolver = advancingControlEffectResolver{resolver, store}
 	before, records := store.snapshot.Revision, len(store.records)
