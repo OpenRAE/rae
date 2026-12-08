@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"testing"
 )
@@ -54,54 +53,9 @@ func TestArtifactLocalAcquisition(t *testing.T) {
 	}
 }
 
-func TestArtifactCurlReference(t *testing.T) {
-	reference := readReference[struct {
-		Versions []struct {
-			Text      string
-			Supported bool
-		}
-		Arguments []string
-	}](t, "curl-reference")
-	for _, version := range reference.Versions {
-		want := version.Supported
-		if version.Text == "curl ٠٨.٠٤.٠٠" || version.Text == "curl 8.٤.0" {
-			want = false
-		}
-		if got := supportedCurlVersion(version.Text); got != want {
-			t.Errorf("version %q=%v want %v", version.Text, got, want)
-		}
-	}
-	args, err := artifactCurlArguments("https://example.invalid/source?x=1", "/private/raw", 123)
-	if err != nil || !slices.Equal(args, reference.Arguments) {
-		t.Fatalf("qualified argv=%q, %v want %q", args, err, reference.Arguments)
-	}
-	if !slices.Equal(artifactCurlEnvironment(), []string{"LC_ALL=C", "LANG=C", "PATH=/usr/bin:/bin"}) {
-		t.Fatal("transport environment changed")
-	}
-	for _, locator := range []string{"http://example.invalid", "file:///tmp/raw", "https://user:pass@example.invalid", "https:///missing-host"} {
-		if _, err := artifactCurlArguments(locator, "/private/raw", 123); err == nil {
-			t.Fatalf("admitted locator %q", locator)
-		}
-	}
-	for _, size := range []int64{0, -1, genericArtifactLimit + 1} {
-		if _, err := artifactCurlArguments("https://example.invalid", "/private/raw", size); err == nil {
-			t.Fatalf("admitted transfer size %d", size)
-		}
-	}
-}
-
 func TestArtifactCancellationCleanup(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	root := t.TempDir()
-	testWrite(t, root, "partial", []byte("partial object"))
-	output := filepath.Join(root, "partial")
-	if _, err := runArtifactCurl(ctx, "https://example.invalid", output, 100); !errors.Is(err, context.Canceled) {
-		t.Fatalf("cancellation lost: %v", err)
-	}
-	if _, err := os.Lstat(output); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("failed transfer retained partial output: %v", err)
-	}
 	if _, err := acquireLockedBytes(ctx, "source", "https://example.invalid", lockedRawObject{}, ""); !errors.Is(err, context.Canceled) {
 		t.Fatalf("acquisition cancellation lost: %v", err)
 	}
@@ -123,4 +77,13 @@ func TestArtifactTemporaryDirectory(t *testing.T) {
 	if _, err := artifactTemporaryDirectory(); err == nil {
 		t.Fatal("admitted protected temporary directory")
 	}
+}
+
+// artifactTemporaryDirectory exercises the adapter's temporary-root check as
+// the network path uses it.
+func artifactTemporaryDirectory() (string, error) {
+	if err := checkedTemporaryRoot(); err != nil {
+		return "", err
+	}
+	return os.MkdirTemp(os.TempDir(), "raes-artifact-acquisition-")
 }

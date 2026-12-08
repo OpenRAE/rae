@@ -783,7 +783,7 @@ def test_bootstrap_fetch_does_not_report_a_transfer_defect_as_invalid_input(
         "_load_host_selection",
         lambda _host_id: _installers_bootstrap_selection(raw, "https://example.test/payload.tar.gz"),
     )
-    monkeypatch.setattr(bootstrap_profile, "run_curl_qualification", defective)
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", defective)
     with pytest.raises(ValueError, match=_INSTALLERS_DEFECT_DETAIL):
         bootstrap_profile.fetch_bootstrap_payloads("host", tmp_path, ["payload"])
 
@@ -2351,11 +2351,10 @@ def test_bootstrap_probe_reports_a_banner_that_is_not_text_as_a_version_failure(
 
 
 def test_devcontainer_hooks_refuse_when_git_cannot_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools import devcontainer_setup
     from tools.devcontainer_setup import DevcontainerSetupError, install_git_hooks
 
-    empty = tmp_path / "empty-path"
-    empty.mkdir()
-    monkeypatch.setenv("PATH", str(empty))
+    monkeypatch.setattr(devcontainer_setup, "GIT_EXECUTABLE", str(tmp_path / "absent-git"))
     with pytest.raises(DevcontainerSetupError, match="the checkout's git directory could not be resolved"):
         install_git_hooks(tmp_path, tmp_path / "kit")
 
@@ -2374,13 +2373,19 @@ def test_devcontainer_hooks_refuse_when_git_exceeds_its_deadline(
 
 
 def test_devcontainer_cache_treats_an_unreadable_archive_as_unverified(tmp_path: Path) -> None:
-    from tools.devcontainer_setup import _verified_archive
+    from tools.devcontainer_setup import _stage_cached_archives
 
-    archive = tmp_path / "payload.tar.gz"
+    kit = tmp_path / "kit"
+    archive = kit / "archives" / "payload" / "payload.tar.gz"
+    archive.parent.mkdir(parents=True)
     archive.write_bytes(b"payload")
-    raw = {"size": len(b"payload"), "sha256": hashlib.sha256(b"payload").hexdigest()}
-    assert _verified_archive(archive, raw) is True
-    assert _verified_archive(_installers2_unreadable(archive), raw) is False
+    raw = {"path": "payload.tar.gz", "size": len(b"payload"), "sha256": hashlib.sha256(b"payload").hexdigest()}
+    artifacts = {"payload": {"platform": {"raw_manifest": [raw]}}}
+    staging = tmp_path / "staging"
+    assert _stage_cached_archives(kit, staging, artifacts, ["payload"]) == []
+    assert (staging / "archives" / "payload" / "payload.tar.gz").read_bytes() == b"payload"
+    _installers2_unreadable(archive)
+    assert _stage_cached_archives(kit, tmp_path / "staging-2", artifacts, ["payload"]) == ["payload"]
 
 
 # --- Lock selections: a manifest path without a UTF-8 form is an unsafe member path.
@@ -2650,7 +2655,7 @@ def test_bootstrap_fetch_refuses_a_transfer_output_the_host_cannot_remove(
     from tools import bootstrap_profile
 
     _installers2_fetch_selection(monkeypatch)
-    monkeypatch.setattr(bootstrap_profile, "run_curl_qualification", _installers2_host_failure)
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", _installers2_host_failure)
     with pytest.raises(OperationalError, match="raw payload could not be removed after its transfer$"):
         bootstrap_profile.fetch_bootstrap_payloads("host", tmp_path, ["payload"])
 
@@ -2659,7 +2664,7 @@ def test_bootstrap_fetch_refuses_a_payload_it_cannot_read_back(tmp_path: Path, m
     from tools import bootstrap_profile
 
     _installers2_fetch_selection(monkeypatch)
-    monkeypatch.setattr(bootstrap_profile, "run_curl_qualification", _installers2_transfer("passed", b"payload"))
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", _installers2_transfer("passed", b"payload"))
     monkeypatch.setattr(bootstrap_profile, "_sha256", _installers2_host_failure)
     with pytest.raises(OperationalError, match="^bootstrap payload raw payload failed exact verification$"):
         bootstrap_profile.fetch_bootstrap_payloads("host", tmp_path, ["payload"])
@@ -2672,8 +2677,16 @@ def test_bootstrap_fetch_refuses_a_failed_payload_it_cannot_remove(
     from tools import bootstrap_profile
 
     _installers2_fetch_selection(monkeypatch)
-    monkeypatch.setattr(bootstrap_profile, "run_curl_qualification", _installers2_transfer("failed", b"partial"))
-    monkeypatch.setattr(Path, "unlink", _installers2_failing_for("unlink", "payload.tar.gz"))
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", _installers2_transfer("failed", b"partial"))
+    original_unlink = Path.unlink
+
+    def failing_staged_unlink(self: Path, *args: object, **kwargs: object) -> None:
+        # The transfer writes a private staged file, never the final target.
+        if self.name.startswith(".fetch-"):
+            raise OSError(errno.EACCES, "simulated host failure")
+        original_unlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", failing_staged_unlink)
     with pytest.raises(OperationalError, match="failed exact verification and could not be removed$"):
         bootstrap_profile.fetch_bootstrap_payloads("host", tmp_path, ["payload"])
 
@@ -2717,7 +2730,7 @@ def test_bootstrap_python_install_refuses_an_archive_it_cannot_read(
     from tools import bootstrap_profile
 
     kit = _installers2_kit(tmp_path, monkeypatch, "cpython", _installers2_archive(_INSTALLERS2_PYTHON_ARCHIVE))
-    monkeypatch.setattr(bootstrap_profile, "_sha256", _installers2_host_failure)
+    monkeypatch.setattr(bootstrap_profile, "_stream_sha256", _installers2_host_failure)
     with pytest.raises(OperationalError, match="^bootstrap Python archive could not be read$"):
         bootstrap_profile.install_python_payload("host", kit, "cpython")
 
@@ -2965,7 +2978,7 @@ def test_devcontainer_kit_refuses_a_cached_archive_the_host_cannot_copy(
     cached = kit_root / "archives" / "cpython" / "cpython.tar.gz"
     cached.parent.mkdir(parents=True)
     cached.write_bytes(b"payload")
-    monkeypatch.setattr(devcontainer_setup.shutil, "copyfile", _installers2_host_failure)
+    monkeypatch.setattr(devcontainer_setup.shutil, "copyfileobj", _installers2_host_failure)
     with pytest.raises(
         devcontainer_setup.DevcontainerSetupError, match="^a cached bootstrap archive could not be copied into staging$"
     ):

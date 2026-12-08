@@ -319,8 +319,10 @@ def _workflow_bootstrap_invocations():
                 ):
                     command = re.sub(r"\$\{\{.*?\}\}", "fixture", match[1])
                     arguments = shlex.split(command)
-                    if ">" in arguments:
-                        arguments = arguments[: arguments.index(">")]
+                    # A redirection or a pipe ends the command's own arguments.
+                    for operator in (">", "|"):
+                        if operator in arguments:
+                            arguments = arguments[: arguments.index(operator)]
                     yield pytest.param(arguments, id=f"{path.name}:{job_name}:{arguments[0]}")
 
 

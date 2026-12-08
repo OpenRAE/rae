@@ -1377,7 +1377,7 @@ jobs:
           GOVERNANCE_REFERENCE_TOOLING_PYTHON: ${{ github.workspace }}/implementations/tooling/python/.venv/bin/python
         run: |
           go -C implementations/tooling/go test ./governance \
-            -run '^(TestReferenceParity|TestLiveReferenceParity)$' -count=1 -v
+            -run '^(TestReferenceParity|TestLiveReferenceParity|TestToolingPolicyLiveParity)$' -count=1 -v
 
   # Fail-closed aggregate over every required job. A skipped or cancelled producer
   # is distinguished from success, so a missing shard or a skipped reducer fails

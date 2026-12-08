@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import errno
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from raes_contracts.errors import InvalidInputError
+from raes_contracts.errors import InvalidInputError, OperationalError
 from tools.check_tooling_artifact_policy import (
     ARTIFACT_LOCK_PATH,
     PROFILES_PATH,
@@ -518,7 +519,7 @@ def test_setup_fetches_once_then_reuses_only_archives_that_still_verify(
     prepare_kit(CONTAINER_HOST_PROFILE_ID, kit)
     assert fake_bootstrap.fetched[-1] == ["uv"]
     assert (kit / "archives" / "uv" / "uv.tar.gz").read_bytes() == b"uv-archive"
-    assert sorted(path.name for path in kit.parent.iterdir()) == ["raes-bootstrap"]
+    assert sorted(path.name for path in kit.parent.iterdir()) == [".raes-bootstrap.lock", "raes-bootstrap"]
 
 
 def test_a_failed_setup_keeps_the_previous_kit_and_leaves_no_staging(
@@ -532,7 +533,157 @@ def test_a_failed_setup_keeps_the_previous_kit_and_leaves_no_staging(
     with pytest.raises(InvalidInputError, match="differs from the validated lock"):
         prepare_kit(CONTAINER_HOST_PROFILE_ID, kit)
     assert (kit / "bin" / "uv").is_file()
-    assert sorted(path.name for path in kit.parent.iterdir()) == ["raes-bootstrap"]
+    assert sorted(path.name for path in kit.parent.iterdir()) == [".raes-bootstrap.lock", "raes-bootstrap"]
+
+
+def test_a_failed_kit_swap_restores_the_previous_kit(
+    tmp_path: Path, fake_bootstrap: _FakeBootstrap, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The second rename of the swap can fail; the previous kit must come back (#2080)."""
+
+    from tools.devcontainer_setup import DevcontainerSetupError, prepare_kit
+
+    kit = tmp_path / "cache" / "raes-bootstrap"
+    prepare_kit(CONTAINER_HOST_PROFILE_ID, kit)
+    original_rename = Path.rename
+
+    def failing_staging_rename(self: Path, target: Path) -> Path:
+        if self.name.startswith(".raes-bootstrap-staging-"):
+            raise OSError(errno.EIO, "simulated host failure")
+        return original_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", failing_staging_rename)
+    with pytest.raises(DevcontainerSetupError, match="the bootstrap kit could not be replaced"):
+        prepare_kit(CONTAINER_HOST_PROFILE_ID, kit)
+    assert (kit / "bin" / "uv").is_file()
+    assert sorted(path.name for path in kit.parent.iterdir()) == [".raes-bootstrap.lock", "raes-bootstrap"]
+
+
+def test_setup_recovers_an_interrupted_swap_before_acquisition(tmp_path: Path, fake_bootstrap: _FakeBootstrap) -> None:
+    """A previous kit without a live kit is restored before the cache lookup, so nothing is fetched (#2080)."""
+
+    from tools.devcontainer_setup import prepare_kit
+
+    kit = tmp_path / "cache" / "raes-bootstrap"
+    prepare_kit(CONTAINER_HOST_PROFILE_ID, kit)
+    kit.rename(kit.with_name(".raes-bootstrap-previous"))
+    fake_bootstrap.fetched.clear()
+    assert prepare_kit(CONTAINER_HOST_PROFILE_ID, kit)["fetched"] == ""
+    assert fake_bootstrap.fetched == []
+    assert (kit / "bin" / "uv").is_file()
+
+
+def test_setup_refuses_a_kit_parent_that_another_principal_can_write(
+    tmp_path: Path, fake_bootstrap: _FakeBootstrap
+) -> None:
+    """The staging, previous and lock paths live beside the kit, so its parent must be private (#2080)."""
+
+    from tools.devcontainer_setup import prepare_kit
+
+    parent = tmp_path / "shared"
+    parent.mkdir()
+    parent.chmod(0o777)
+    with pytest.raises(InvalidInputError, match="^bootstrap kit directory must be private to the current user$"):
+        prepare_kit(CONTAINER_HOST_PROFILE_ID, parent / "raes-bootstrap")
+    assert fake_bootstrap.fetched == []
+
+
+def test_kit_operations_refuse_a_kit_that_another_principal_can_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tools import bootstrap_profile
+
+    kit = _uv_kit(tmp_path, monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
+    kit.chmod(0o777)
+    with pytest.raises(InvalidInputError, match="^bootstrap kit directory must be private to the current user$"):
+        bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
+    with pytest.raises(InvalidInputError, match="^bootstrap kit directory must be private to the current user$"):
+        bootstrap_profile.fetch_bootstrap_payloads(CONTAINER_HOST_PROFILE_ID, kit, ["uv"])
+
+
+def test_a_fifo_archive_is_unverified_without_waiting_for_a_writer(tmp_path: Path) -> None:
+    """A stale FIFO in the kit cache is refused without blocking (#2080)."""
+
+    import os
+    import threading
+
+    from tools import bootstrap_profile
+
+    fifo = tmp_path / "payload.tar.gz"
+    os.mkfifo(fifo)
+    result: list[object] = []
+    worker = threading.Thread(
+        target=lambda: result.append(bootstrap_profile.open_verified_archive(fifo, {"size": 1, "sha256": "0" * 64})),
+        daemon=True,
+    )
+    worker.start()
+    worker.join(timeout=5)
+    assert not worker.is_alive(), "opening a FIFO blocked"
+    assert result == [None]
+
+
+@pytest.mark.parametrize("name", ["", ".", "..", "go1/../x", "go1\\x", "go1\0"])
+def test_a_kit_path_name_must_be_one_portable_component(name: str) -> None:
+    """A lock version that is path syntax never becomes a kit destination (#2080)."""
+
+    from tools import bootstrap_profile
+
+    with pytest.raises(InvalidInputError, match="^bootstrap Go version is not a portable path component$"):
+        bootstrap_profile._portable_component(name, "Go")
+    assert bootstrap_profile._portable_component("go1.27.3", "Go") == "go1.27.3"
+
+
+def test_kit_extraction_reads_the_verified_stream(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A path replaced after the digest check cannot change what is extracted (#2080)."""
+
+    import io
+    import tarfile
+
+    from tools import bootstrap_profile
+
+    kit = _uv_kit(tmp_path, monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
+    archive = kit / "archives" / "uv" / "uv.tar.gz"
+    replacement = io.BytesIO()
+    with tarfile.open(fileobj=replacement, mode="w:gz") as bundle:
+        for name, content in (("uv-root/uv", b"replaced"), ("uv-root/uvx", b"replaced")):
+            member = tarfile.TarInfo(name)
+            member.size = len(content)
+            bundle.addfile(member, io.BytesIO(content))
+    original = bootstrap_profile.open_verified_archive
+
+    def verify_then_replace(path: Path, raw: dict[str, object]):
+        stream = original(path, raw)
+        path.unlink()
+        path.write_bytes(replacement.getvalue())
+        return stream
+
+    monkeypatch.setattr(bootstrap_profile, "open_verified_archive", verify_then_replace)
+    bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
+    assert archive.read_bytes() == replacement.getvalue()
+    assert (kit / "bin" / "uv").read_bytes() == b"uv"
+
+
+def test_a_kit_swap_restores_a_previous_kit_left_by_an_interrupted_swap(
+    tmp_path: Path, fake_bootstrap: _FakeBootstrap, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stop after the live kit moved aside leaves only the backup; it must survive (#2080)."""
+
+    from tools.devcontainer_setup import DevcontainerSetupError, prepare_kit
+
+    kit = tmp_path / "cache" / "raes-bootstrap"
+    prepare_kit(CONTAINER_HOST_PROFILE_ID, kit)
+    kit.rename(kit.with_name(".raes-bootstrap-previous"))
+    original_rename = Path.rename
+
+    def failing_staging_rename(self: Path, target: Path) -> Path:
+        if self.name.startswith(".raes-bootstrap-staging-"):
+            raise OSError(errno.EIO, "simulated host failure")
+        return original_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", failing_staging_rename)
+    with pytest.raises(DevcontainerSetupError, match="the bootstrap kit could not be replaced"):
+        prepare_kit(CONTAINER_HOST_PROFILE_ID, kit)
+    assert (kit / "bin" / "uv").is_file()
 
 
 def test_setup_syncs_both_locked_environments_with_the_verified_clients(
@@ -745,6 +896,32 @@ def test_an_unexpected_uv_archive_shape_is_refused(
     kit = _uv_kit(tmp_path, monkeypatch, members)
     with pytest.raises(InvalidInputError, match=reason):
         bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
+
+
+def test_uv_and_uvx_install_together(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failure on either client never leaves the other installed (#2080)."""
+
+    from tools import bootstrap_profile
+
+    kit = _uv_kit(tmp_path / "occupied", monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
+    (kit / "bin").mkdir()
+    (kit / "bin" / "uvx").write_bytes(b"")
+    with pytest.raises(InvalidInputError, match="destination uvx must be new"):
+        bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
+    assert not (kit / "bin" / "uv").exists()
+
+    kit = _uv_kit(tmp_path / "failing", monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
+    original_rename = Path.rename
+
+    def failing_uvx_rename(self: Path, target: Path) -> Path:
+        if Path(target).name == "uvx":
+            raise OSError(errno.EIO, "simulated host failure")
+        return original_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", failing_uvx_rename)
+    with pytest.raises(OperationalError, match="could not install its uvx client in the kit root"):
+        bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
+    assert list((kit / "bin").iterdir()) == []
 
 
 def test_a_uv_payload_outside_the_host_selection_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
