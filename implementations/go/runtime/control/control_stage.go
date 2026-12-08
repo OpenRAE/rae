@@ -132,7 +132,6 @@ func (p *runtimeOwner) evaluateControlStage(ctx context.Context, s *controlStage
 	}
 	if loss != nil {
 		loss["evidence"] = result["evidence"]
-		loss["evaluated_basis"], loss["rule_outcome"] = []any{}, nil
 	}
 	sealed, err := admission.AdmitFragment(p.validator, admission.ParticipantControlStageResult, result, snapshotLimits())
 	if err != nil {

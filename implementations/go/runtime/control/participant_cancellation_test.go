@@ -413,10 +413,16 @@ func checkActiveCancellationEffectSupervision(t *testing.T, owner *runtimeOwner,
 	if err != nil || disposition != stateIndeterminate || observed != cancellationID || calls != 1 || state != stateRunning || !owner.inFlight {
 		t.Fatalf("active operation did not receive one cancellation before settlement: %q, %q, %d calls, %v", disposition, observed, calls, err)
 	}
+	if admitted, applied := owner.controlParentState(t.Context(), participant, store.records[cancellationID]); !admitted || applied {
+		t.Fatal("an accepted cancellation enabled success-dependent effects before cessation")
+	}
 	settleObservedCancellationAt(t, owner, store, parent, before)
 	disposition, observed, err = owner.observeControlEffect(t.Context(), participant, effect, claim)
 	if err != nil || disposition != controlEffectApplied || observed != cancellationID || calls != 1 {
 		t.Fatalf("replay did not preserve the evidenced result of the same cancellation: %q, %q, %d calls, %v", disposition, observed, calls, err)
+	}
+	if admitted, applied := owner.controlParentState(t.Context(), participant, store.records[cancellationID]); !admitted || !applied {
+		t.Fatal("evidenced cessation did not allow success-dependent effects")
 	}
 	realization, err := owner.controlEffectRealization(pendingControlEffect{
 		request:  controlEffectRequest{ID: "cancel-effect"},

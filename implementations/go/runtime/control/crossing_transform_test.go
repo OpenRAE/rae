@@ -111,6 +111,7 @@ type transformedActionPolicy struct {
 	source, result admission.Fragment
 	action         runtimecontract.ParticipantActionRequest
 	refused        bool
+	declassify     bool
 	transforms     int
 }
 
@@ -125,6 +126,12 @@ func (f *transformedActionPolicy) Resolve(ctx context.Context, intent CrossingIn
 	f.source = intent.Subject
 	answer.RequiredOperation = new("redaction")
 	answer.Transformation = &CrossingTransformation{ResultSubject: f.result, RuleRef: "rule:governed-action", RuleRevision: "1", ResultMarkingRefs: []string{"marking:red"}}
+	if f.declassify {
+		answer.RequiredOperation = new(declassification)
+		answer.Transformation.DeclassificationBasisRef = &intent.AuthorityBasisRefs[0]
+		answer.Transformation.ResultMarkingRefs = []string{"marking:public"}
+		answer.Gates.Declassification = policyPermit
+	}
 	return answer, err
 }
 
@@ -159,15 +166,24 @@ func (b *transformedActionBackend) AdmitAction(ctx context.Context, request runt
 }
 
 func TestRuntimeCrossingReadmitsTransformedAction(t *testing.T) {
-	t.Run("fresh permit", func(t *testing.T) { checkActionTransformation(t, false) })
-	t.Run("fresh denial", func(t *testing.T) { checkActionTransformation(t, true) })
+	t.Run("fresh permit", func(t *testing.T) { checkActionTransformation(t, false, true, false) })
+	t.Run("fresh denial", func(t *testing.T) { checkActionTransformation(t, true, true, false) })
+	t.Run("unsupported transformation", func(t *testing.T) { checkActionTransformation(t, false, false, false) })
+	t.Run("declassification", func(t *testing.T) { checkActionTransformation(t, false, true, true) })
 }
 
-func checkActionTransformation(t *testing.T, refused bool) {
+func checkActionTransformation(t *testing.T, refused, supported, declassify bool) {
 	t.Helper()
 	owner, store := emptyOwner(t)
 	owner.participantModel = compiledParticipantFixture(t, "compiled-participant-reference-2.json", "participant_behavior_runtime_carries_act607_authority_scope_metadata")
-	owner.target.manifest = crossingManifest(t, "participant_ingress_admission", "participant_transformation")
+	features := []string{"participant_ingress_admission"}
+	if supported {
+		features = append(features, "participant_transformation")
+	}
+	if declassify {
+		features = append(features, "participant_declassification")
+	}
+	owner.target.manifest = crossingManifest(t, features...)
 	identity := governedTestIdentity{policyTestIdentity{startupIdentity("operator"), governedTestParticipant, "controller:red"}}
 	initializeParticipantProjectionEpisode(t, owner, identity, governedTestParticipant, "episode:governed")
 	component := &transformedActionBackend{ParticipantRuntime: owner.target.components.Participant, store: store}
@@ -197,7 +213,7 @@ func checkActionTransformation(t *testing.T, refused bool) {
 	basePolicy := crossingFixture{policy: transformationTestPolicy(t, owner)}
 	governedPolicy := governedTestPolicy{crossingFixture: basePolicy}
 	resolver := &transformedActionPolicy{governedTestPolicy: governedPolicy,
-		result: intent.Subject, action: governed, refused: refused}
+		result: intent.Subject, action: governed, refused: refused, declassify: declassify}
 	owner.crossing = resolver
 	command, err := GovernedParticipantActionCommand(incumbent, evidence)
 	if err != nil {
@@ -210,15 +226,18 @@ func checkActionTransformation(t *testing.T, refused bool) {
 	}
 	id, _ := receipt.OperationId.Value()
 	state, _ := store.records[id].Status().State.Value()
-	wantState, calls := stateSucceeded, 1
-	if refused {
+	wantState, calls, policyCalls := stateSucceeded, 1, 2
+	if refused || !supported {
 		wantState, calls = stateFailed, 0
 	}
-	if string(state) != wantState || component.calls != calls || resolver.transforms != calls || resolver.calls != 2 {
+	if !supported {
+		policyCalls = 1
+	}
+	if string(state) != wantState || component.calls != calls || resolver.transforms != calls || resolver.calls != policyCalls {
 		t.Fatalf("state = %q, backend = %d, transform = %d, policy = %d", state, component.calls, resolver.transforms, resolver.calls)
 	}
 	retained, err := owner.Submit(t.Context(), identity, request)
-	if err != nil || !sameWire(retained, receipt) || component.calls != calls || resolver.calls != 2 {
+	if err != nil || !sameWire(retained, receipt) || component.calls != calls || resolver.calls != policyCalls {
 		t.Fatalf("retry recomputed the transformation: %v", err)
 	}
 }

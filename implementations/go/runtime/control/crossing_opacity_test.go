@@ -1,6 +1,7 @@
 package control
 
 import (
+	"maps"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
@@ -58,5 +59,41 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	resolver.opacity = nil
 	if err := owner.validateRestoredCrossings(t.Context(), store.snapshot.Snapshot, store.records); err == nil {
 		t.Fatal("restart admitted a binding without trusted support")
+	}
+}
+
+func TestRuntimeCrossingOpacityRejectsAmbiguousAndDifferentBindings(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	var document map[string]any
+	readMaterializationFixture(t, "../../contract/admission/testdata/participant-opacity-runtime-reference.json", &document)
+	support, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, document, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	binding := controlChild(document, "binding")
+	exact, err := admission.AdmitFragment(owner.validator, admission.OpacityEnforcement, binding, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, selectErr := selectCrossingOpacity([]admission.Fragment{support, support}, nil); selectErr == nil {
+		t.Fatal("omitted opacity binding with ambiguous support")
+	}
+	candidates := []admission.Fragment{support, support}
+	if chosen, selectErr := selectCrossingOpacity(candidates, exact); selectErr != nil || !sameWire(chosen, exact.Document()) {
+		t.Fatalf("explicit exact opacity binding did not resolve: %v", selectErr)
+	}
+	other := maps.Clone(binding)
+	other["profile_id"] = "unrelated-profile-v1"
+	different, err := admission.AdmitFragment(owner.validator, admission.OpacityEnforcement, other, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mark := range []admission.Fragment{different, support} {
+		if _, err := selectCrossingOpacity([]admission.Fragment{support}, mark); err == nil {
+			t.Fatal("introduced an opacity binding without exact runtime support")
+		}
+	}
+	if _, err := selectCrossingOpacity([]admission.Fragment{exact}, exact); err == nil {
+		t.Fatal("a declared binding was treated as proof of support")
 	}
 }

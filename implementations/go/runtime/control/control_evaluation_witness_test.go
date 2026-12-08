@@ -117,6 +117,15 @@ func (p witnessControlProvider) Resolve(context.Context, admission.Fragment) ([]
 }
 
 func TestRuntimeParticipantControlCommitsAdmittedProviderResult(t *testing.T) {
+	checkLiveV1ProviderResult(t, false)
+}
+
+func TestRuntimeParticipantControlRetainsFailedMandatoryProviderResult(t *testing.T) {
+	checkLiveV1ProviderResult(t, true)
+}
+
+func checkLiveV1ProviderResult(t *testing.T, failed bool) {
+	t.Helper()
 	owner, store := emptyOwner(t)
 	const participant, episode, audience = "participants.blue.rl", "ep-blue-002", "audience:blue"
 	identity := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{{participant, audience}}}
@@ -124,6 +133,9 @@ func TestRuntimeParticipantControlCommitsAdmittedProviderResult(t *testing.T) {
 	owner.target.manifest = crossingManifest(t, "participant_egress_projection", "participant_transformation", "participant_directed_inject_delivery", "participant_modular_control")
 	owner.crossing = &crossingFixture{policy: transformationTestPolicy(t, owner)}
 	installLiveControlWitness(t, owner, participant, episode, audience)
+	if failed {
+		owner.participantControl.input.Providers["influence"] = refusingControlProvider{}
+	}
 	var view binding.ParticipantStatusViewV1
 	loadInjectFixture(t, "participant-status-view-v1/valid/running-episode.json", &view)
 	if err := setField(&view.SourceSnapshotRef, "runtime.snapshot.revision.13"); err != nil {
@@ -133,15 +145,20 @@ func TestRuntimeParticipantControlCommitsAdmittedProviderResult(t *testing.T) {
 		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
 		RequiredEvidenceRefs: []string{"requirement:crossing-review"}, ObjectMarkingRefs: []string{"marking:blue"},
 		LossAndLimitations: []string{"limitation:governed-projection"}}
-	if got, err := owner.DeliverParticipantDirectedView(t.Context(), identity, participant, view, evidence, "admitted-live-control"); err != nil || !sameCarrier(got, view) {
+	got, err := owner.DeliverParticipantDirectedView(t.Context(), identity, participant, view, evidence, "admitted-live-control")
+	if failed {
+		if err == nil || got.ViewId.Present() {
+			t.Fatalf("failed mandatory provider released a view: %v", err)
+		}
+	} else if err != nil || !sameCarrier(got, view) {
 		t.Fatalf("eligible evaluation did not release its view: %v", err)
 	}
 	histories, _ := store.snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
 	if len(histories[participant]) != 1 || string(histories[participant][0]["composition"]) == "" {
 		t.Fatal("runtime released the view without a retained evaluation")
 	}
-	if err := owner.verifyControlHistories(t.Context(), store.snapshot.Snapshot, store.records); err != nil {
-		t.Fatalf("committed evaluation failed restored history validation: %v", err)
+	if verifyErr := owner.verifyControlHistories(t.Context(), store.snapshot.Snapshot, store.records); verifyErr != nil {
+		t.Fatalf("committed evaluation failed restored history validation: %v", verifyErr)
 	}
 }
 

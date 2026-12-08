@@ -50,6 +50,7 @@ type governedTestBackend struct {
 
 	store *startupStore
 	calls int
+	fail  bool
 }
 
 func (b *governedTestBackend) AdmitAction(ctx context.Context, request runtimecontract.ParticipantActionRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
@@ -58,22 +59,36 @@ func (b *governedTestBackend) AdmitAction(ctx context.Context, request runtimeco
 	if len(history[governedTestParticipant]) != 2 || !sameCarrier(b.store.snapshot.Snapshot, snapshot) {
 		return runtimecontract.ApplyResult{}, provider.ErrConflict
 	}
+	if b.fail {
+		return runtimecontract.ApplyResult{Snapshot: snapshot, Success: false}, nil
+	}
 	return b.ParticipantRuntime.AdmitAction(ctx, request, snapshot)
 }
 
 func TestRuntimeGovernedActionStoresAuthorizationBeforeDispatch(t *testing.T) {
-	checkGovernedActionDecision(t, "", stateSucceeded, 1, 15)
+	checkGovernedActionDecision(t, "", stateSucceeded, 1, 15, nil)
 }
 
 func TestRuntimeGovernedActionRetainsRefusalWithoutDispatch(t *testing.T) {
 	for _, gate := range []string{policyDeny, policyUnknown} {
 		t.Run(gate, func(t *testing.T) {
-			checkGovernedActionDecision(t, gate, stateFailed, 0, 14)
+			checkGovernedActionDecision(t, gate, stateFailed, 0, 14, nil)
 		})
 	}
 }
 
-func checkGovernedActionDecision(t *testing.T, gate, wantState string, wantCalls int, wantRevision int64) {
+func TestRuntimeGovernedActionRetainsBackendRefusalAfterAuthorization(t *testing.T) {
+	checkGovernedActionDecision(t, "", stateFailed, 1, 14, func(_ *runtimeOwner, component *governedTestBackend) { component.fail = true })
+}
+
+func TestRuntimeGovernedActionRefusesWhenItsFinalSinkIsUnverified(t *testing.T) {
+	checkGovernedActionDecision(t, "", stateFailed, 0, 14, func(owner *runtimeOwner, _ *governedTestBackend) {
+		owner.requireFlow = true
+	})
+}
+
+func checkGovernedActionDecision(t *testing.T, gate, wantState string, wantCalls int, wantRevision int64,
+	configure func(*runtimeOwner, *governedTestBackend)) {
 	t.Helper()
 	owner, store := emptyOwner(t)
 	owner.participantModel = compiledParticipantFixture(t, "compiled-participant-reference-2.json", "participant_behavior_runtime_carries_act607_authority_scope_metadata")
@@ -84,6 +99,9 @@ func checkGovernedActionDecision(t *testing.T, gate, wantState string, wantCalls
 	}
 	component := &governedTestBackend{ParticipantRuntime: runtime, store: store}
 	owner.target.components.Participant = component
+	if configure != nil {
+		configure(owner, component)
+	}
 	baseIdentity := policyTestIdentity{startupIdentity("operator"), governedTestParticipant, "controller:red"}
 	identity := governedTestIdentity{baseIdentity}
 	episode, err := ParticipantCommand(ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{

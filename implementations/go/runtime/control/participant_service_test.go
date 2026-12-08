@@ -146,3 +146,80 @@ func TestParticipantServiceProjectsRecordedViews(t *testing.T) {
 		t.Fatalf("unauthorized read: %v", err)
 	}
 }
+
+type participantViewEvidenceFixture struct {
+	serviceCrossingSubjects
+
+	requests []ViewEvidenceRequest
+	refuse   bool
+}
+
+func (f *participantViewEvidenceFixture) ResolveParticipantViewEvidence(_ context.Context, request ViewEvidenceRequest) (CrossingEvidence, error) {
+	f.requests = append(f.requests, request)
+	audience := request.AudienceBinding.AudienceScopeRef
+	if f.refuse {
+		audience = "audience:unrelated"
+	}
+	return CrossingEvidence{AudienceScopeRef: audience, AuthorizationScope: "scope:blue",
+		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
+		RequiredEvidenceRefs: []string{"requirement:crossing-review"}, ObjectMarkingRefs: []string{"marking:blue"},
+		LossAndLimitations: []string{"limitation:governed-projection"}}, nil
+}
+
+func TestParticipantServiceObtainsEvidenceForTheExactAudience(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant, episode = "participants.blue.rl", "ep-blue-002"
+	binding := ParticipantAudienceBinding{participant, "audience:blue"}
+	identity := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{binding}}
+	initializeParticipantProjectionEpisode(t, owner, identity, participant, episode)
+	owner.target.manifest = crossingManifest(t, "participant_egress_projection", "participant_transformation")
+	resolver := &participantViewEvidenceFixture{}
+	resolver.policy, resolver.subjects = transformationTestPolicy(t, owner), map[string]admission.Fragment{}
+	owner.crossing = resolver
+	service, err := ParticipantServiceFor(owner, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	withMultiple := crossingIdentity{identity.startupIdentity, []ParticipantAudienceBinding{binding, {participant, "audience:reviewer"}}}
+	checkParticipantViewAudienceRefusals(t, service, participant, binding, identity, withMultiple)
+	if len(resolver.requests) != 0 {
+		t.Fatal("an audience mismatch reached the evidence resolver")
+	}
+	cut := store.snapshot
+	view, revision, err := service.ReadStatus(t.Context(), identity, participant, ParticipantViewScope{})
+	if err != nil || view == nil || revision != cut.Revision || len(resolver.requests) != 1 {
+		t.Fatalf("read with derived audience evidence: %v", err)
+	}
+	request := resolver.requests[0]
+	if request.ParticipantAddress != participant || request.EpisodeID != episode || request.AudienceBinding != binding ||
+		request.InteractionKind != "status-projection" || !sameWire(request.Snapshot, cut.Snapshot) {
+		t.Fatal("trusted resolver did not receive the exact participant read cut")
+	}
+	resolver.refuse = true
+	if view, _, err := service.ReadStatus(t.Context(), withMultiple, participant, ParticipantViewScope{Audience: &binding}); err == nil || view != nil ||
+		len(resolver.requests) != 2 || store.snapshot.Revision != cut.Revision+1 {
+		t.Fatalf("a resolver result for a different audience crossed the read boundary: %v", err)
+	}
+}
+
+func checkParticipantViewAudienceRefusals(t *testing.T, service ParticipantService, participant string, scope ParticipantAudienceBinding,
+	identity, ambiguous Identity) {
+	t.Helper()
+	for _, row := range []struct {
+		name     string
+		identity Identity
+		scope    ParticipantViewScope
+	}{
+		{"missing audience", startupIdentity("operator"), ParticipantViewScope{}},
+		{"ambiguous audience", ambiguous, ParticipantViewScope{}},
+		{"wrong participant", identity, ParticipantViewScope{Audience: &ParticipantAudienceBinding{"participants.other", scope.AudienceScopeRef}}},
+		{"evidence mismatch", identity, ParticipantViewScope{Audience: &scope, Evidence: &CrossingEvidence{AudienceScopeRef: "audience:reviewer"}}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			view, _, err := service.ReadStatus(t.Context(), row.identity, participant, row.scope)
+			if category, _ := fault.CategoryOf(err); view != nil || category != fault.Authorization {
+				t.Fatalf("read escaped the participant audience: %v", err)
+			}
+		})
+	}
+}

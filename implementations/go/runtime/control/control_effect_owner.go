@@ -133,7 +133,12 @@ func copyEffectCarrier[T any](input *T, out **T) error {
 	if err != nil || len(raw) > maxControlEvaluationBytes {
 		return invalidCommand()
 	}
-	return json.Unmarshal(raw, out)
+	var detached T
+	if err := json.Unmarshal(raw, &detached); err != nil {
+		return err
+	}
+	*out = &detached
+	return nil
 }
 
 func (p *runtimeOwner) controlEffectMatches(ctx context.Context, effect boundControlEffect, principal controlEffectIdentity) bool {

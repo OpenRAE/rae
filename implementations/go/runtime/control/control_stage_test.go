@@ -180,8 +180,13 @@ func stageWitnessIndex(value any, key string) map[string][]byte {
 }
 func controlReferenceStages(t *testing.T, owner *runtimeOwner) (controlStageCut, *controlStageFixture, CrossingCut) {
 	t.Helper()
+	return controlStageReference(t, owner, "dependency-chain")
+}
+
+func controlStageReference(t *testing.T, owner *runtimeOwner, name string) (controlStageCut, *controlStageFixture, CrossingCut) {
+	t.Helper()
 	var raw json.RawMessage
-	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/dependency-chain.json", &raw)
+	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v2/valid/"+name+".json", &raw)
 	reference, err := transportObject(raw)
 	if err != nil {
 		t.Fatal(err)

@@ -90,7 +90,22 @@ func TestRuntimeFinalSinkBindsTheTrustedDecisionAndHistory(t *testing.T) {
 		t.Fatal("an admitted sink decision failed to authorize its matching crossing")
 	}
 	checkFinalSinkScope(t, owner, store.snapshot, cut, golden.Sink.Kind)
+	checkGovernedFinalSinkSubject(t, golden.Relation, cut.Intent, golden.Sink.Kind, golden.HistoryResolution.Heads)
 	checkUniqueFinalSinkDecision(t, golden.Relation, cut.Intent, golden.Sink.Kind, golden.HistoryResolution.Heads)
+}
+
+func checkGovernedFinalSinkSubject(t *testing.T, relation binding.ParticipantFlowControlRelationV1, intent CrossingIntent, sink string, heads []string) {
+	t.Helper()
+	rows, _ := relation.SinkDecisions.Value()
+	decision, _ := rows[0].Api423DecisionRef.Value()
+	subject, _ := rows[0].Subject.Value()
+	subjectRef, _ := subject.SubjectRef.Value()
+	if !matchesGovernedSinkDecision(relation, intent, sink, decision, subjectRef, heads) {
+		t.Fatal("final sink refused the exact governed subject")
+	}
+	if matchesGovernedSinkDecision(relation, intent, sink, decision, "subject:before-transformation", heads) {
+		t.Fatal("final sink accepted evidence for a different subject")
+	}
 }
 
 func checkUniqueFinalSinkDecision(t *testing.T, relation binding.ParticipantFlowControlRelationV1, intent CrossingIntent, sink string, heads []string) {

@@ -386,7 +386,7 @@ func controlParentApplicationEstablished(record provider.OperationRecord) bool {
 	for _, response := range slices.Backward(data.Invocation.Responses) {
 		body, _ := response.Message.Value()
 		value, err := transportObject(body)
-		if err != nil || value[keyKind] != responseOutcome || value["state"] != stateSucceeded {
+		if err != nil || value[keyKind] != responseOutcome || value["proposed_state"] != stateSucceeded {
 			continue
 		}
 		effects := controlChild(value, "effects")

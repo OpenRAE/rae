@@ -264,7 +264,7 @@ func (p *runtimeOwner) observeControlEffect(ctx context.Context, participant str
 			return "", "", ctx.Err()
 		}
 	}
-	return p.controlOwnerOutcome(ctx, identity, operation, owner)
+	return p.controlOwnerOutcome(ctx, identity, operation, claim, owner)
 }
 
 func (p *runtimeOwner) observeSubmittedControlEffect(ctx context.Context, identity controlEffectIdentity, operation boundControlEffect,
@@ -277,17 +277,21 @@ func (p *runtimeOwner) observeSubmittedControlEffect(ctx context.Context, identi
 	if owner == nil {
 		return controlEffectSubmissionRefusal(submission), "", nil
 	}
-	return p.controlOwnerOutcome(ctx, identity, operation, owner)
+	return p.controlOwnerOutcome(ctx, identity, operation, claim, owner)
 }
 
 func (p *runtimeOwner) controlOwnerOutcome(ctx context.Context, identity controlEffectIdentity, operation boundControlEffect,
-	owner provider.OperationRecord) (string, string, error) {
+	claim, owner provider.OperationRecord) (string, string, error) {
 	ownerID, _ := owner.Receipt().OperationId.Value()
 	state, _ := owner.Status().State.Value()
 	if !operation.v2 || state == stateFailed {
 		return controlEffectDisposition(string(state)), ownerID, nil
 	}
-	return p.verifyControlV2Owner(ctx, identity, operation, owner), ownerID, nil
+	disposition := p.verifyControlV2Owner(ctx, identity, operation, owner)
+	if disposition == controlEffectApplied && operation.operation.Kind == InjectEffect && operation.operation.InjectApplication != nil {
+		return p.finishControlWorldDelivery(ctx, identity, claim, ownerID, *operation.operation.InjectApplication)
+	}
+	return disposition, ownerID, nil
 }
 
 func controlEffectSubmissionRefusal(submission error) string {
@@ -422,27 +426,7 @@ func (p *runtimeOwner) submitControlWorldInject(ctx context.Context, identity co
 	if accepted, _ := receipt.Accepted.Value(); !accepted {
 		return provider.ErrConflict
 	}
-	if op.InjectApplication == nil {
-		return nil
-	}
-	id, _ := receipt.OperationId.Value()
-	baseline, err := p.loadSnapshot(ctx)
-	if err != nil {
-		return err
-	}
-	for _, set := range []func() error{
-		func() error { return setField(&op.InjectApplication.WorldOperationId, id) },
-		func() error { return setField(&op.InjectApplication.ExpectedSnapshotRevision, baseline.Revision) },
-		func() error {
-			return setField(&op.InjectApplication.RequestKey, controlEffectOwnerPrefix+identity.parent+":delivery")
-		},
-	} {
-		if fieldErr := set(); fieldErr != nil {
-			return fieldErr
-		}
-	}
-	_, err = p.DeliverParticipantInject(ctx, identity, *op.InjectApplication)
-	return err
+	return nil
 }
 
 func (p *runtimeOwner) controlEffectRealization(effect pendingControlEffect, disposition, reference string) (EffectRealization, error) {
@@ -598,6 +582,10 @@ func (p *runtimeOwner) publishEffectResult(ctx context.Context, participant stri
 	if err != nil {
 		return err
 	}
+	maps.DeleteFunc(data.ResultHistoryHeads, func(history string, head *string) bool {
+		previous := before[history]
+		return head == nil || previous != nil && *previous == *head
+	})
 	record, err = provider.NewOperationRecord(data)
 	if err != nil {
 		return err

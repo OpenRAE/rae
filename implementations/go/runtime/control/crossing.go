@@ -171,7 +171,7 @@ func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution Crossin
 	if intent.Direction == ingressDirection {
 		features[0] = "participant_ingress_admission"
 	}
-	if intent.RequestedOperation == projectionOperation || intent.RequestedOperation == "masking" || intent.RequestedOperation == "redaction" || intent.RequestedOperation == "transformation" {
+	if crossingNeedsTransformSupport(intent.RequestedOperation) || resolution.RequiredOperation != nil && crossingNeedsTransformSupport(*resolution.RequiredOperation) {
 		features = append(features, "participant_transformation")
 	}
 	if requiresCrossingDeclassification(intent, resolution) {
@@ -195,6 +195,10 @@ func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution Crossin
 		}
 	}
 	return policyUnsupported
+}
+
+func crossingNeedsTransformSupport(operation string) bool {
+	return crossingTransformOperation(operation) && operation != declassification
 }
 
 func (p *runtimeOwner) crossingEvents(intent CrossingIntent, decision crossingPolicyCut, actor, predecessor string) ([2]binding.ParticipantCrossingOccurrenceV1, error) {
