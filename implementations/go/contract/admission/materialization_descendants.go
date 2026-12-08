@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"maps"
 
+	"github.com/OpenRAE/rae/implementations/go/base/ingress"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
@@ -13,6 +15,7 @@ type materializationInventory struct {
 	report, preceding, envelope any
 	originals                   map[string]any
 	entries                     map[string]any
+	provenance                  []any
 }
 
 func (e *Validator) materializationInventoryRules() map[string]definition {
@@ -28,25 +31,80 @@ func (e *Validator) materializationDescendants(i validation.Invocation) (err err
 	if !ok {
 		return contextRequired()
 	}
-	r := materializationInventory{context: context, execution: materializationExecution{owner: e, context: context, snapshot: context.MaterializationExecutionSnapshot()}}
-	if err = r.execution.load(); err != nil {
+	r, err := e.loadDescendantInventory(context)
+	if err != nil {
 		return err
 	}
-	if r.execution.domain != termProvisioning || !set(at(r.execution.manifest, "supported_contract_versions"))[termBackendRuntimeDescendantsV1] {
-		return invalid()
-	}
-	if err = r.execution.compile(r.execution.snapshot.Submission); err != nil {
-		return err
-	}
-	r.report = at(r.execution.current.full, "materialization_provenance", "inventory")
 	candidate, err := e.defaulted(termBackendRuntimeDescendantsV1, i.Instance)
 	if err != nil {
 		return err
 	}
-	if r.report == nil || !equal(candidate, r.report) {
+	if !equal(candidate, r.report) {
 		return invalid()
 	}
 	return r.admit()
+}
+
+func (e *Validator) loadDescendantInventory(context MaterializationInventoryContext) (*materializationInventory, error) {
+	if e == nil || context == nil {
+		return nil, contextRequired()
+	}
+	r := &materializationInventory{context: context, execution: materializationExecution{owner: e, context: context, snapshot: context.MaterializationExecutionSnapshot()}}
+	if err := r.execution.load(); err != nil {
+		return nil, err
+	}
+	if r.execution.domain != termProvisioning || !set(at(r.execution.manifest, "supported_contract_versions"))[termBackendRuntimeDescendantsV1] {
+		return nil, invalid()
+	}
+	if err := r.execution.compile(r.execution.snapshot.Submission); err != nil {
+		return nil, err
+	}
+	r.report = at(r.execution.current.full, "materialization_provenance", "inventory")
+	if r.report == nil {
+		return nil, invalid()
+	}
+	return r, nil
+}
+
+// AdmitRuntimeDescendantInventory projects typed inventory from the trusted execution cut.
+// It grants no publication authority and does not archive the reported source.
+func AdmitRuntimeDescendantInventory(v *Validator, context MaterializationInventoryContext) (binding.RuntimeSnapshotV1, binding.BackendRuntimeDescendantsV1, error) {
+	return v.admitRuntimeDescendantInventory(context)
+}
+
+func (e *Validator) admitRuntimeDescendantInventory(context MaterializationInventoryContext) (
+	snapshot binding.RuntimeSnapshotV1, report binding.BackendRuntimeDescendantsV1, err error,
+) {
+	defer func() {
+		if recover() != nil {
+			snapshot, report, err = binding.RuntimeSnapshotV1{}, binding.BackendRuntimeDescendantsV1{}, invalid()
+		}
+	}()
+	inventory, err := e.loadDescendantInventory(context)
+	if err != nil {
+		return snapshot, report, err
+	}
+	if err = inventory.admit(); err != nil {
+		return snapshot, report, err
+	}
+	projected := maps.Clone(object(inventory.execution.actual))
+	projected["realization_provenance"] = inventory.provenance
+	if err = inventory.decodeProjection(termRuntimeSnapshotV1, projected, &snapshot); err != nil {
+		return binding.RuntimeSnapshotV1{}, report, err
+	}
+	if err = inventory.decodeProjection(termBackendRuntimeDescendantsV1, inventory.report, &report); err != nil {
+		return binding.RuntimeSnapshotV1{}, binding.BackendRuntimeDescendantsV1{}, err
+	}
+	return snapshot, report, nil
+}
+
+func (r *materializationInventory) decodeProjection(contract string, projection, destination any) error {
+	limits := ingress.Limits{MaxBytes: 8 * 1048576, MaxDepth: 64}
+	raw, err := json.Marshal(projection)
+	if err != nil || r.execution.owner.CheckPortable(contract, raw, limits) != nil || json.Unmarshal(raw, destination) != nil {
+		return invalid()
+	}
+	return nil
 }
 func (r *materializationInventory) admit() error {
 	if err := r.boundReport(); err != nil {

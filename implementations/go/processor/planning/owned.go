@@ -34,8 +34,15 @@ type executionPlan struct {
 }
 
 func (*executionPlan) plannerProduced() {
-	// This unexported marker seals the handle to its native owner.
+	// This marker seals the execution plan to the planner.
 }
+
+// IsPlannerProduced reports whether the planner issued the execution plan.
+func IsPlannerProduced(plan ExecutionPlan) bool {
+	native, ok := plan.(*executionPlan)
+	return ok && native != nil
+}
+
 func (plan *executionPlan) Valid() bool {
 	for _, finding := range plan.diagnostics {
 		if finding.Severity == "error" || finding.Severity == "" {

@@ -17,32 +17,6 @@ const commandConformance = "conformance"
 // conformanceChecker shares one checker: construction compiles the published schemas.
 var conformanceChecker = sync.OnceValues(func() (*conformance.Checker, error) { return conformance.NewChecker(recordedReleaseVersion) }) //nolint:gochecknoglobals // Shared immutable conformance owner.
 
-// conformanceProcessorRunner runs the processor suite with the reference
-// processor. A text report has no machine-readable output; the corpus keeps
-// only its exit status.
-func conformanceProcessorRunner() Runner {
-	return func(ctx context.Context, c Case) (json.RawMessage, error) {
-		checker, err := conformanceChecker()
-		if err != nil {
-			return nil, err
-		}
-		request, text, manifest, valid := conformanceProcessorArguments(c)
-		if !valid {
-			return formatEnvelope(2, nil)
-		}
-		if !manifest {
-			if request.Backend, err = conformance.ReferenceBackend(recordedReleaseVersion); err != nil {
-				return nil, err
-			}
-		}
-		report, err := checker.CheckProcessor(ctx, conformance.ReferenceProcessor(recordedReleaseVersion), request)
-		if err != nil {
-			return nil, err
-		}
-		return conformanceEnvelope(checker, report, text)
-	}
-}
-
 // conformanceEnvelope writes the report and its exit status: 1 when the
 // report did not pass.
 func conformanceEnvelope(checker *conformance.Checker, report conformance.Report, text bool) (json.RawMessage, error) {
@@ -82,40 +56,6 @@ func withoutMessages(record map[string]any) {
 func anyList(value any) []any {
 	items, _ := value.([]any)
 	return items
-}
-
-// conformanceProcessorArguments reads the options. It reports the request,
-// whether the format is text, whether a manifest was supplied and whether
-// the arguments are valid.
-func conformanceProcessorArguments(c Case) (request conformance.ProcessorRequest, text, manifest, valid bool) {
-	if len(c.Args) < 2 || c.Args[0] != commandConformance || c.Args[1] != "processor" {
-		return request, false, false, false
-	}
-	args := c.Args[2:]
-	for index := 0; index < len(args); index += 2 {
-		if index+1 >= len(args) {
-			return request, false, false, false
-		}
-		name, value := args[index], args[index+1]
-		switch name {
-		case "--feature":
-			request.Features = append(request.Features, value)
-		case flagFormat:
-			if value != termJSON && value != termText {
-				return request, false, false, false
-			}
-			text = value == termText
-		case flagManifest:
-			backend, ok := processorTarget(c.Files[value])
-			if !ok {
-				return request, false, false, false
-			}
-			request.Backend, manifest = backend, true
-		default:
-			return request, false, false, false
-		}
-	}
-	return request, text, manifest, true
 }
 
 // conformanceBackendRunner runs the fixture suite over the recorded case

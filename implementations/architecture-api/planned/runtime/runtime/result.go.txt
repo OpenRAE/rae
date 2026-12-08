@@ -29,10 +29,15 @@ type Context struct {
 	Evidence                 EvidenceResolver
 }
 type EvidenceResolver interface {
-	ValidateEffects(context.Context, binding.BackendOperationRequestV1, binding.BackendOperationResponseV1) (bool, error)
-	ResolveResult(context.Context, binding.BackendOperationRequestV1, binding.BackendOperationResponseV1, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error)
+	ValidateEffects(ctx context.Context, request binding.BackendOperationRequestV1, response binding.BackendOperationResponseV1) (bool, error)
+	ResolveResult(ctx context.Context, request binding.BackendOperationRequestV1, response binding.BackendOperationResponseV1, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error)
+}
+type WorkflowStepEvidenceResolver interface {
+	ResolveWorkflowStep(ctx context.Context, request binding.BackendOperationRequestV1, response binding.BackendOperationResponseV1) (binding.WorkflowStepResponseV1, error)
 }
 
 func AdmitResult(context Context, result binding.BackendOperationResponseV1) (validation.Value, error)
 
 func AdmitApplyResult(context Context, result runtimecontract.ApplyResult) (runtimecontract.ApplyResult, error)
+
+func AdmitStepResult(ctx context.Context, validation Context, request binding.WorkflowStepDispatchV1, response binding.WorkflowStepResponseV1) (binding.WorkflowStepResponseV1, error)

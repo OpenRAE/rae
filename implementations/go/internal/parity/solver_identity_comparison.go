@@ -3,10 +3,12 @@ package parity
 import (
 	"encoding/json"
 	"errors"
+	"sync"
 
 	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 )
 
 // solverIdentityComparison implements issue #1789's narrow identity exception.
@@ -53,12 +55,14 @@ func solverIdentityComparison(raw json.RawMessage, goResult bool) (json.RawMessa
 	if goResult {
 		expectedProfile = "raes-z3-finite-domain/v2"
 	}
-	if config[profileField] != expectedProfile {
+	if config["profile"] != expectedProfile {
 		return nil, errors.New("unexpected solver profile")
 	}
-	for _, field := range []string{profileField, "package", "package_version"} {
+	for _, field := range []string{"profile", "package", "package_version"} {
 		delete(config, field)
 	}
 	delete(evidence, "solver_configuration_digest")
 	return json.Marshal(envelope)
 }
+
+var processorTargetOwner = sync.OnceValues(admission.New) //nolint:gochecknoglobals // Shared immutable packaged validator.

@@ -24,7 +24,11 @@ func (r *Registry) publishCache(ctx context.Context, inventory archiveInventory,
 		return "", invalid()
 	}
 	slotName := strings.TrimPrefix(manifestDigest, termSHA256Prefix)
-	locks, err := openDirectory(r.cache, ".locks", true)
+	cache, err := r.cacheRoot()
+	if err != nil {
+		return "", err
+	}
+	locks, err := openDirectory(cache, ".locks", true)
 	if err != nil {
 		return "", err
 	}
@@ -34,7 +38,7 @@ func (r *Registry) publishCache(ctx context.Context, inventory archiveInventory,
 		return "", err
 	}
 	defer func() { _ = lock.Close() }()
-	slot, err := openDirectory(r.cache, slotName, true)
+	slot, err := openDirectory(cache, slotName, true)
 	if err != nil {
 		return "", err
 	}
