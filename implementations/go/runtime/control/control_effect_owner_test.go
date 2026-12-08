@@ -43,7 +43,36 @@ func TestRuntimeControlWorldEffectRequiresExactOwnerRequest(t *testing.T) {
 	if _, err := owner.bindControlEffect(t.Context(), evaluation, participant, changed); !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("mapped a different scheduled event: %v", err)
 	}
+	checkControlWorldStageResult(t, owner, evaluation, effect.document, changed)
 	checkWorldEffectDispatch(t, owner, store, fixture, evaluation, effect, participant)
+}
+
+func checkControlWorldStageResult(t *testing.T, owner *runtimeOwner, evaluation controlEvaluation, exact, foreign map[string]any) {
+	t.Helper()
+	stage, resolver, _ := controlStageReference(t, owner, "later-phase-denial")
+	stage.origin, stage.request = evaluation.origin, evaluation.request
+	world, _ := evaluation.resolver.(*controlWorldEffectResolver)
+	world.projection = resolver.projection
+	stage.installed.ResolverV2 = world
+	const slot = "audit-slot"
+	for _, test := range []struct {
+		document map[string]any
+		reason   string
+	}{{exact, ""}, {foreign, policyUnsupported}} {
+		resolver.results[slot][keyPayload] = test.document
+		call, ready, err := owner.controlStageInvocation(t.Context(), &stage, slot)
+		if err != nil || !ready {
+			t.Fatalf("prepare world stage: %v", err)
+		}
+		result, reason := owner.resolveControlStage(t.Context(), &stage, call, slot, ready)
+		if reason != test.reason || (result != nil) != (test.reason == "") {
+			t.Fatalf("world stage resolution %q, want %q", reason, test.reason)
+		}
+	}
+	// The resolver's earlier direct bind and the stage each check the carrier.
+	if world.calls != 3 {
+		t.Fatalf("world stage did not check both carriers, calls %d", world.calls)
+	}
 }
 
 func worldEffectFixture(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity,
@@ -83,6 +112,8 @@ func worldEffectTarget(t *testing.T, command binding.InjectTriggerRequestV1, par
 func checkWorldEffectDispatch(t *testing.T, owner *runtimeOwner, store *startupStore, fixture *releaseResolverFixture,
 	evaluation controlEvaluation, effect pendingControlEffect, participant string) {
 	t.Helper()
+	resolver, _ := evaluation.resolver.(*controlWorldEffectResolver)
+	calls := resolver.calls
 	first, err := owner.dispatchPendingControlEffect(t.Context(), participant, evaluation, effect, nil)
 	if err != nil || first.Disposition != controlEffectApplied || first.ReceiptRef == "" {
 		t.Fatalf("bound world effect failed: %+v, %v", first, err)
@@ -93,8 +124,7 @@ func checkWorldEffectDispatch(t *testing.T, owner *runtimeOwner, store *startupS
 	}
 	revision := store.snapshot.Revision
 	replay, err := owner.dispatchPendingControlEffect(t.Context(), participant, evaluation, effect, nil)
-	resolver, _ := evaluation.resolver.(*controlWorldEffectResolver)
-	if err != nil || replay.ReceiptRef != first.ReceiptRef || fixture.admitted != 1 || resolver.calls != 2 || store.snapshot.Revision != revision {
+	if err != nil || replay.ReceiptRef != first.ReceiptRef || fixture.admitted != 1 || resolver.calls != calls+1 || store.snapshot.Revision != revision {
 		t.Fatalf("effect replay used the resolver or changed the retained outcome: %+v, %v", replay, err)
 	}
 }

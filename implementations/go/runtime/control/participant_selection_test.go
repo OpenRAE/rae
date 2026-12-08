@@ -31,6 +31,7 @@ type participantSelectionFixture struct {
 type referenceSelectionResolver struct {
 	selection admission.Fragment
 	calls     int
+	change    bool
 }
 
 //nolint:ireturn // The fixture uses the sealed participant action request.
@@ -42,6 +43,9 @@ func (r *referenceSelectionResolver) ResolveParticipantSelection(_ context.Conte
 		return nil, err
 	}
 	input.ValidatedSelection = r.selection
+	if r.change {
+		input.ActionInstanceID = "action:replaced-by-resolver"
+	}
 	return runtimecontract.BindParticipantAction(input)
 }
 
@@ -85,15 +89,33 @@ func TestParticipantServiceAdmitsReferenceDecisionSelectionAtLiveCut(t *testing.
 			DeliveryRef: reference.Selection.DeliveryRef, ActionContractAddress: reference.Selection.ActionContract,
 			ArgumentShapeRef: reference.Selection.ArgumentShape, ProposalRef: reference.Selection.Proposal, DecisionEpoch: reference.Selection.DecisionEpoch}}
 	checkStaleSelectionRefusesBeforeResolver(t, service, identity, request, resolver)
+	checkSelectionCannotChangeSubmittedAction(t, service, identity, request, resolver)
 	receipt, err := service.AdmitSelection(t.Context(), identity, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	id, _ := receipt.OperationId.Value()
 	state, _ := store.records[id].Status().State.Value()
-	if state != stateSucceeded || resolver.calls != 1 {
+	if state != stateSucceeded || resolver.calls != 2 {
 		t.Fatalf("selection state = %s with %d authority calls", state, resolver.calls)
 	}
+}
+
+func checkSelectionCannotChangeSubmittedAction(t *testing.T, service ParticipantService, identity Identity, request ParticipantSelectionRequest,
+	resolver *referenceSelectionResolver) {
+	t.Helper()
+	for _, identity := range []Identity{startupIdentity("operator"), identity} {
+		candidate := request
+		candidate.Evidence = &CrossingEvidence{AudienceScopeRef: "audience:foreign"}
+		if _, err := service.AdmitSelection(t.Context(), identity, candidate); err == nil || resolver.calls != 0 {
+			t.Fatalf("selection accepted evidence outside installed crossing authority: %v", err)
+		}
+	}
+	resolver.change = true
+	if _, err := service.AdmitSelection(t.Context(), identity, request); err == nil || resolver.calls != 1 {
+		t.Fatalf("selection resolver replaced the original action: %v", err)
+	}
+	resolver.change = false
 }
 
 func checkStaleSelectionRefusesBeforeResolver(t *testing.T, service ParticipantService, identity Identity, request ParticipantSelectionRequest,

@@ -85,6 +85,35 @@ func TestRuntimeControlProviderStateFollowsSharingScope(t *testing.T) {
 	}
 }
 
+func TestRuntimeControlProviderStateRefusesCorruptRetainedChanges(t *testing.T) {
+	owner, store := emptyOwner(t)
+	stage, _, _ := controlReferenceStages(t, owner)
+	context := controlChild(stage.document, keyContext)
+	state := controlIndexedRows(context["provider_states"], keyInstanceID)["influence"]
+	scope := controlChild(stage.bindings["influence"], "state_scope")
+	for _, test := range []struct {
+		name, field string
+		value       json.RawMessage
+	}{
+		{"malformed proposals", "state_proposals", json.RawMessage(`{"scope":"invalid"}`)},
+		{"malformed request", keyRequest, json.RawMessage(`[]`)},
+		{"unrecognized state scope", "state_proposals", marshalControlWitness([]any{providerStateTestProposal(map[string]any{"sharing": "arbitrary"}, state["state"], state["state"])})},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			snapshot := store.snapshot.Snapshot
+			retainProviderStateProposal(t, &snapshot, stage.document, "state-proposal", scope, state["state"], witnessReference("provider-state", "state-next", controlWitnessDigest))
+			histories, _ := snapshot.ParticipantControlEvaluationHistory.Value()
+			histories[providerStateTestParticipant][0][test.field] = test.value
+			if err := setField(&snapshot.ParticipantControlEvaluationHistory, histories); err != nil {
+				t.Fatal(err)
+			}
+			if err := checkRetainedControlStates(snapshot, stage.document); err == nil {
+				t.Fatal("an unreadable state change supplied a provider tip")
+			}
+		})
+	}
+}
+
 func providerStateTestProposal(scope map[string]any, before, after any) map[string]any {
 	return map[string]any{"scope": scope, "before": before, "after": after}
 }

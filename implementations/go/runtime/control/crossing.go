@@ -34,10 +34,10 @@ type participantProjection struct {
 }
 
 type crossingPolicyCut struct {
-	resolution  CrossingResolution
-	disposition string
-	posture     string
-	gates       map[string]string
+	resolution           CrossingResolution
+	disposition, posture string
+	gates                map[string]string
+	downgraded           []string
 }
 
 func admitCrossingConfiguration(validator *admission.Validator, manifest binding.BackendManifestV2, options Options) (bool, error) {
@@ -104,7 +104,7 @@ func copyCrossingIntent(intent CrossingIntent) CrossingIntent {
 
 func (p *runtimeOwner) crossingGates(intent CrossingIntent, resolution CrossingResolution) (crossingPolicyCut, error) {
 	gates := resolution.Gates
-	posture := p.crossingPosture(intent, resolution)
+	posture, downgraded := p.crossingPosture(intent, resolution)
 	values := map[string]string{
 		"caller_authorization": policyPermit, "target_authorization": policyPermit, "participant_authority": gates.ParticipantAuthority,
 		"action_admission": gates.ActionAdmission, "visibility": gates.Visibility, "marking_authorization": gates.MarkingAuthorization,
@@ -122,7 +122,7 @@ func (p *runtimeOwner) crossingGates(intent CrossingIntent, resolution CrossingR
 		values["transformation_validity"] = policyUnknown
 	}
 	disposition, err := crossingDisposition(values, resolution.RequiredOperation != nil)
-	return crossingPolicyCut{resolution, disposition, posture, values}, err
+	return crossingPolicyCut{resolution, disposition, posture, values, downgraded}, err
 }
 
 func requiredCrossingGates(intent CrossingIntent, resolution CrossingResolution) []string {
@@ -166,7 +166,7 @@ func crossingDisposition(values map[string]string, transforms bool) (string, err
 	return disposition, nil
 }
 
-func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution CrossingResolution) string {
+func crossingSupportFeatures(intent CrossingIntent, resolution CrossingResolution) []string {
 	features := []string{"participant_egress_projection"}
 	if intent.Direction == ingressDirection {
 		features[0] = "participant_ingress_admission"
@@ -183,18 +183,53 @@ func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution Crossin
 	if intent.InteractionKind == participantInjectDeliveryKind {
 		features = append(features, "participant_directed_inject_delivery")
 	}
+	return features
+}
+
+func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution CrossingResolution) (string, []string) {
 	levels := []string{"exact", "bounded", supportDisclosedWeak}
 	required := slices.Index(levels, resolution.RequiredSupportLevel)
 	if required < 0 {
-		return policyUnsupported
+		return policyUnsupported, nil
 	}
-	for _, candidate := range levels[:required+1] {
+	features := crossingSupportFeatures(intent, resolution)
+	if len(resolution.AllowedDowngrades) != 0 {
+		return p.crossingDowngradePosture(resolution, features, levels, required)
+	}
+	return p.strongestCrossingSupport(features, levels[:required+1]), nil
+}
+
+func (p *runtimeOwner) strongestCrossingSupport(features, levels []string) string {
+	for _, candidate := range levels {
 		gaps, err := admission.ParticipantFeatureSupportGaps(p.validator, p.target.manifest, features, candidate)
 		if err == nil && len(gaps) == 0 {
 			return candidate
 		}
 	}
 	return policyUnsupported
+}
+
+func (p *runtimeOwner) crossingDowngradePosture(resolution CrossingResolution, features, levels []string, required int) (string, []string) {
+	if len(resolution.AllowedDowngrades) > 256 || resolution.DowngradePolicyRef == nil || resolution.DowngradeProvenanceRef == nil ||
+		!validReference(*resolution.DowngradePolicyRef) || !validReference(*resolution.DowngradeProvenanceRef) {
+		return policyUnsupported, nil
+	}
+	var downgraded []string
+	weakest := 0
+	for _, feature := range features {
+		level := slices.Index(levels, p.strongestCrossingSupport([]string{feature}, levels))
+		if level < 0 {
+			return policyUnsupported, nil
+		}
+		if level > required {
+			if resolution.AllowedDowngrades[feature] != levels[level] {
+				return policyUnsupported, nil
+			}
+			downgraded = append(downgraded, feature)
+		}
+		weakest = max(weakest, level)
+	}
+	return levels[weakest], downgraded
 }
 
 func crossingNeedsTransformSupport(operation string) bool {
@@ -209,6 +244,7 @@ func (p *runtimeOwner) crossingEvents(intent CrossingIntent, decision crossingPo
 	decisionID := "crossing-decision." + operationID()
 	policy, _ := decision.resolution.Policy.Document().(map[string]any)
 	cutRef, _ := policy["decision_cut_ref"].(string)
+	intent = crossingSupportEvidence(intent, decision)
 	base := map[string]any{
 		"schema_name": "participant-crossing-occurrence", keySchemaVersion: crossingOccurrenceV1, keyEventType: "participant-crossing-occurrence",
 		"extension_policy": "closed", keyParticipantAddress: intent.ParticipantAddress, keyEpisodeID: intent.EpisodeID,
@@ -250,6 +286,27 @@ func (p *runtimeOwner) crossingEvents(intent CrossingIntent, decision crossingPo
 	base["logical_order_ref"] = cutRef + ":order:" + strconv.FormatInt(intent.EffectiveOrder+1, 10)
 	err := encodeTo(base, &output[1])
 	return output, err
+}
+
+func crossingSupportEvidence(intent CrossingIntent, decision crossingPolicyCut) CrossingIntent {
+	if len(decision.downgraded) == 0 {
+		return intent
+	}
+	intent = copyCrossingIntent(intent)
+	policyRef, provenanceRef := *decision.resolution.DowngradePolicyRef, *decision.resolution.DowngradeProvenanceRef
+	if !slices.Contains(intent.ProvenanceRefs, policyRef) {
+		intent.ProvenanceRefs = append(intent.ProvenanceRefs, policyRef)
+	}
+	if !slices.Contains(intent.EvidenceRefs, provenanceRef) {
+		intent.EvidenceRefs = append(intent.EvidenceRefs, provenanceRef)
+	}
+	for _, feature := range decision.downgraded {
+		limitation := "limitation:" + feature + ":admitted-downgrade"
+		if !slices.Contains(intent.LossAndLimitations, limitation) {
+			intent.LossAndLimitations = append(intent.LossAndLimitations, limitation)
+		}
+	}
+	return intent
 }
 
 func crossingDeliveryEvents(decision binding.ParticipantCrossingOccurrenceV1, transformed *binding.ParticipantCrossingOccurrenceV1, delivered bool) ([]binding.ParticipantCrossingOccurrenceV1, error) {

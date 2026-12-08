@@ -9,12 +9,21 @@ import (
 )
 
 func TestRuntimeControlContinuationBindsTheRealizedPredecessor(t *testing.T) {
+	checkControlContinuationBindsTheRealizedPredecessor(t, false)
+}
+
+func TestRuntimeControlContinuationKeepsParentWithheldUntilRequiredEffectsComplete(t *testing.T) {
+	checkControlContinuationBindsTheRealizedPredecessor(t, true)
+}
+
+func checkControlContinuationBindsTheRealizedPredecessor(t *testing.T, required bool) {
+	t.Helper()
 	owner, store, plan := plannerRuntimeSource(t, releaseFixtureSource)
 	fixture, command := prepareReleaseFixture(t, owner, plan)
 	installReleaseFixture(t, owner, store, fixture)
 	const participant = "participants.student"
 	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
-	evaluation := installPredecessorEvaluation(t, owner, store, actor, command)
+	evaluation := installPredecessorEvaluation(t, owner, store, actor, command, required)
 	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant)
 	if err != nil || len(outcomes) != 2 || outcomes[0].Disposition != controlEffectApplied || outcomes[1].Disposition != policyUnsupported {
 		t.Fatalf("drain did not schedule the dependent effect after the exact world result: %+v, %v", outcomes, err)
@@ -25,6 +34,12 @@ func TestRuntimeControlContinuationBindsTheRealizedPredecessor(t *testing.T) {
 	if err != nil || len(reopened) != 2 || reopened[1].Continuation == nil || reopened[1].Continuation.SourceID != evaluation.id ||
 		len(reopened[1].Effects.Outcomes) != 1 {
 		t.Fatalf("continuation lost its committed predecessor proof: %v", err)
+	}
+	if required {
+		plan, err := transportObject(reopened[1].row["effect_plan"])
+		if err != nil || plan["parent_disposition"] != policyWithhold {
+			t.Fatalf("an incomplete required effect released its parent: %v", err)
+		}
 	}
 	checkLivePredecessorProof(t, owner, store, reopened[0], reopened[1].Effects.Outcomes)
 	checkPredecessorProofReadback(t, owner, store, actor, history, outcomes, fixture)
@@ -84,11 +99,18 @@ func checkLaterPredecessorProof(t *testing.T, owner *runtimeOwner, store *startu
 }
 
 func installPredecessorEvaluation(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity,
-	command binding.InjectTriggerRequestV1) controlV2Record {
+	command binding.InjectTriggerRequestV1, required bool) controlV2Record {
 	t.Helper()
 	document, cut := continuationSourceFixture(t, owner, store, actor, false)
 	requestDoc := controlChild(document, keyRequest)
 	effects := addDependentControlEffect(t, document, worldEffectTarget(t, command, actor.participant))
+	if required {
+		results := controlIndexedRows(document["results"], keySlotID)
+		controlChild(results["rule"], keyPayload)[keyDisposition] = policyPermit
+		for _, effect := range effects {
+			effect[keyPhase], effect["allowed_parent_dispositions"] = controlRequiredPredecessor, []any{}
+		}
+	}
 	request, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlRequest, requestDoc, snapshotLimits())
 	if err != nil {
 		t.Fatal(err)

@@ -82,6 +82,15 @@ func compiledParticipantFixture(t *testing.T, file, name string) processor.Runti
 }
 
 func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
+	checkRuntimeParticipantControlKeepsEpisodePolicy(t, false)
+}
+
+func TestRuntimeParticipantControlHandoffRetainsItsCrossingDecision(t *testing.T) {
+	checkRuntimeParticipantControlKeepsEpisodePolicy(t, true)
+}
+
+func checkRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T, governed bool) {
+	t.Helper()
 	model := readCompiledControlFixture(t)
 	owner, store := emptyOwner(t)
 	configured, err := NewMixedControlBinding(model, controlCutFixture{}, nil)
@@ -128,7 +137,8 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 	}
 	checkControlApplicationPreconditions(t, owner, store, identity, intent)
 	checkPolicyBackedEffectHandoff(t, owner, identity, specification, episode, intent)
-	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
+	evidence := handoffCrossingEvidence(t, owner, governed)
+	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, evidence, "handoff")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,12 +147,39 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 	if state != "succeeded" || store.snapshot.Revision != 14 {
 		t.Fatalf("handoff produced %q at revision %d", state, store.snapshot.Revision)
 	}
-	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
+	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, evidence, "handoff")
 	if err != nil || !sameCarrier(retained, receipt) || store.snapshot.Revision != 14 {
 		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
 	}
 	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, specification)
+	if governed {
+		checkHandoffCrossingReceipt(t, store, participant, id)
+		owner.crossing = nil
+	}
 	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+}
+
+func checkHandoffCrossingReceipt(t *testing.T, store *startupStore, participant, operation string) {
+	t.Helper()
+	histories, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	if len(histories[participant]) != 2 || store.records[operation].ResultHistoryHeads()[crossingHistory+":"+participant] == nil {
+		t.Fatal("handoff did not bind the exact crossing decision to its receipt")
+	}
+}
+
+func handoffCrossingEvidence(t *testing.T, owner *runtimeOwner, governed bool) *CrossingEvidence {
+	t.Helper()
+	if !governed {
+		return nil
+	}
+	owner.target.manifest = crossingManifest(t, "participant_ingress_admission", "participant_intervention")
+	policy := &governedTestPolicy{}
+	policy.policy = transformationTestPolicy(t, owner)
+	owner.crossing = policy
+	return &CrossingEvidence{AudienceScopeRef: "audience:controller", AuthorizationScope: "scope:controller",
+		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
+		RequiredEvidenceRefs: []string{"requirement:crossing-review"}, ObjectMarkingRefs: []string{"marking:controller"},
+		LossAndLimitations: []string{"limitation:bounded-handoff"}}
 }
 
 func checkPolicyBackedEffectHandoff(t *testing.T, owner *runtimeOwner, actor policyTestIdentity, specification, episode string, intent admission.Fragment) {

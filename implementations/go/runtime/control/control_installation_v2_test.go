@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 )
 
 func TestRuntimeControlInstallationRequiresPinnedProvidersAndStageInputs(t *testing.T) {
@@ -12,6 +13,11 @@ func TestRuntimeControlInstallationRequiresPinnedProvidersAndStageInputs(t *test
 	stage, _, _ := controlReferenceStages(t, owner)
 	configured := stage.installed
 	configured.ContractDigests = map[string]string{controlSelectionV2: controlSelectionV2Digest, controlEvaluationV2: controlEvaluationV2Digest}
+	badProjection, err := admission.AdmitFragment(owner.validator, admission.ControlArtifactReference,
+		witnessReference("evidence", "unrelated-artifact", controlWitnessDigest), snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
 	installed, err := NewParticipantControlBinding(configured)
 	if err != nil {
 		t.Fatal(err)
@@ -27,6 +33,16 @@ func TestRuntimeControlInstallationRequiresPinnedProvidersAndStageInputs(t *test
 			rule := c.Stages["rule"]
 			rule.StatePredecessorSlotID = new("assessment")
 			c.Stages["rule"] = rule
+		}},
+		{"undeclared tentative predecessor", func(c *ControlInstallation) {
+			rule := c.Stages["rule"]
+			rule.StatePredecessorSlotID = new("fact")
+			c.Stages["rule"] = rule
+		}},
+		{"fallback is a different artifact type", func(c *ControlInstallation) {
+			fact := c.Stages["fact"]
+			fact.UnavailableProjection = badProjection
+			c.Stages["fact"] = fact
 		}},
 		{"unknown commit policy", func(c *ControlInstallation) {
 			fact := c.Stages["fact"]

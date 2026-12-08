@@ -47,6 +47,39 @@ func TestRuntimeControlV2RetainsOnlyTheCurrentCrossingEvaluation(t *testing.T) {
 	checkLiveStageRefusals(t, owner, store, resolver, cut, sink)
 }
 
+func TestRuntimeControlV2RefusesAVerifiedRequestAtADifferentCrossingCut(t *testing.T) {
+	owner, store := emptyOwner(t)
+	stage, fixture, original := controlReferenceStages(t, owner)
+	resolver := installLiveStageResolver(t, owner, &stage, fixture, original)
+	original.NextSnapshot, original.Disposition = store.snapshot.Snapshot, new(policyPermit)
+	sink := controlText(controlChild(stage.document, keyContext), "sink_ref")
+	for _, variant := range []struct {
+		name string
+		edit func(*CrossingCut)
+	}{
+		{"foreign audience", func(c *CrossingCut) { c.Intent.AudienceScopeRef = "audience:unrelated" }},
+		{"updated history head", func(c *CrossingCut) {
+			c.ExpectedHistoryHeads = map[string]*string{crossingHistory + ":" + c.Intent.ParticipantAddress: new("crossing-new")}
+		}},
+		{"different crossing decision", func(c *CrossingCut) {
+			decision := *c.Decision
+			if err := setField(&decision.EventId, "crossing:changed"); err != nil {
+				t.Fatal(err)
+			}
+			c.Decision = &decision
+		}},
+	} {
+		t.Run(variant.name, func(t *testing.T) {
+			cut := original
+			variant.edit(&cut)
+			result, reason, err := owner.evaluateCrossingControl(t.Context(), store.snapshot, cut, sink)
+			if err != nil || reason != "control-context-invalid" || len(resolver.calls) != 0 || !sameWire(result.NextSnapshot, cut.NextSnapshot) {
+				t.Fatalf("verified request escaped its exact cut: %s, %v", reason, err)
+			}
+		})
+	}
+}
+
 func installLiveStageResolver(t *testing.T, owner *runtimeOwner, stage *controlStageCut, fixture *controlStageFixture,
 	cut CrossingCut) *liveControlStageResolver {
 	t.Helper()
@@ -83,6 +116,10 @@ func installLiveStageResolver(t *testing.T, owner *runtimeOwner, stage *controlS
 func checkLiveStageRefusals(t *testing.T, owner *runtimeOwner, store *startupStore, resolver *liveControlStageResolver, cut CrossingCut, sink string) {
 	t.Helper()
 	resolution := resolver.resolution
+	missingSupport := *resolution
+	missingSupport.Support = nil
+	duplicateSupport := *resolution
+	duplicateSupport.Support = append(slices.Clone(resolution.Support), resolution.Support[0])
 	for _, test := range []struct {
 		name, reason string
 		depth        int64
@@ -92,6 +129,8 @@ func checkLiveStageRefusals(t *testing.T, owner *runtimeOwner, store *startupSto
 		{"equal causal depth", "control-context-invalid", 0, resolution, false},
 		{"missing control resolution", "control-context-invalid", -1, nil, false},
 		{"failed control resolution", "control-unresolved", -1, resolution, true},
+		{"missing support evidence", "control-context-invalid", -1, &missingSupport, false},
+		{"duplicate support evidence", "control-context-invalid", -1, &duplicateSupport, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			resolver.resolution, resolver.unavailable = test.resolution, test.unavailable

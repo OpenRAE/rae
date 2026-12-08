@@ -3,8 +3,10 @@ package control
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
@@ -26,6 +28,46 @@ func TestRuntimeControlContinuationUsesTheCommittedParentOutcome(t *testing.T) {
 		t.Fatal("drain did not commit exactly one continuation")
 	}
 	checkContinuationReadback(t, owner, store, participant, source, history, resolver, actor)
+}
+
+func TestRuntimeControlContinuationWaitsForProofOfParentApplication(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant = "participants.student"
+	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
+	_, source := installContinuationSource(t, owner, store, actor, true)
+	origin := store.records[source.Commit.Receipt.Reference]
+	before := store.snapshot.Revision
+	for _, state := range []string{stateRunning, stateFailed, stateIndeterminate} {
+		t.Run(state, func(t *testing.T) {
+			data := provider.OperationData(origin)
+			if err := setField(&data.Status.State, state); err != nil {
+				t.Fatal(err)
+			}
+			if err := setField(&data.Status.Diagnostics, terminalDiagnostics(settlement{state: state})); err != nil {
+				t.Fatal(err)
+			}
+			store.records[source.Commit.Receipt.Reference] = sealParentEffectRecord(t, data)
+			outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant)
+			if err != nil || len(outcomes) != 0 || store.snapshot.Revision != before {
+				t.Fatalf("unapplied parent scheduled a success-dependent effect: %v", err)
+			}
+		})
+	}
+}
+
+func TestRuntimeControlContinuationCannotDispatchFromAnUncommittedCut(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant = "participants.student"
+	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
+	_, _ = installContinuationSource(t, owner, store, actor, true)
+	before := store.snapshot
+	refused := &refusingProjectionStore{startupStore: store}
+	owner.store = refused
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant)
+	category, _ := fault.CategoryOf(err)
+	if category != fault.EvidenceIntegrity || len(outcomes) != 0 || !sameWire(store.snapshot, before) || refused.attempts != 1 || !owner.poisoned.Load() {
+		t.Fatalf("an uncommitted continuation dispatched an effect or advanced its cut: %v", err)
+	}
 }
 
 func installContinuationSource(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity, dependent bool) (*controlStageFixture, controlEvaluation) {
@@ -131,8 +173,23 @@ func checkContinuationReadback(t *testing.T, owner *runtimeOwner, store *startup
 	if outcomes, replayErr := owner.DispatchParticipantControlEffects(t.Context(), actor, participant); replayErr != nil || len(outcomes) != 1 || store.snapshot.Revision != rev {
 		t.Fatalf("replay committed a second continuation: %+v, %v", outcomes, replayErr)
 	}
+	checkContinuationParentProof(t, owner, store, participant, history)
 	delete(resolver.witness.snapshot.ResolvedResults, "rule")
 	if _, _, err := owner.readVerifiedControlHistory(t.Context(), participant, history, store.records); err == nil || errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("reopen accepted history without its rule evidence: %v", err)
+	}
+}
+
+func checkContinuationParentProof(t *testing.T, owner *runtimeOwner, store *startupStore, participant string, history []map[string]json.RawMessage) {
+	t.Helper()
+	plan, err := transportObject(history[1]["effect_plan"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	controlChild(plan, "parent_application_receipt")[keyReference] = "foreign-application"
+	changed := maps.Clone(history[1])
+	changed["effect_plan"] = marshalControlWitness(plan)
+	if _, _, err := owner.readVerifiedControlHistory(t.Context(), participant, []map[string]json.RawMessage{history[0], changed}, store.records); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("continued with a different parent receipt: %v", err)
 	}
 }

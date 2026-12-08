@@ -80,11 +80,27 @@ func checkControlWorldDeliveryResume(t *testing.T, owner *runtimeOwner, store *s
 			t.Fatalf("replay did not use both retained owners: %q, %q, %v", disposition, replayID, err)
 		}
 	}
-	application := effect.operation.InjectApplication
+	application := *effect.operation.InjectApplication
 	if err := setField(&application.DeliveryAddress, "unrelated-delivery"); err != nil {
 		t.Fatal(err)
 	}
-	if disposition, _, err := owner.observeControlEffect(t.Context(), directedParticipant, effect, claim); err == nil || disposition == controlEffectApplied {
+	changed := effect
+	changed.operation.InjectApplication = &application
+	if disposition, _, err := owner.observeControlEffect(t.Context(), directedParticipant, changed, claim); err == nil || disposition == controlEffectApplied {
 		t.Fatalf("a changed application reused another delivery: %q, %v", disposition, err)
+	}
+	checkControlWorldDeliveryRequiresContent(t, owner, store, effect, claim, id)
+}
+
+func checkControlWorldDeliveryRequiresContent(t *testing.T, owner *runtimeOwner, store *startupStore, effect boundControlEffect,
+	claim provider.OperationRecord, id string) {
+	t.Helper()
+	data := provider.OperationData(store.records[id])
+	data.ParticipantResult = nil
+	store.records[id] = sealParentEffectRecord(t, data)
+	revision := store.snapshot.Revision
+	disposition, observed, err := owner.observeControlEffect(t.Context(), directedParticipant, effect, claim)
+	if err != nil || disposition != stateIndeterminate || observed != id || store.snapshot.Revision != revision {
+		t.Fatalf("world effect treated delivery without content as applied: %q, %v", disposition, err)
 	}
 }

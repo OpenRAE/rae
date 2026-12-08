@@ -349,6 +349,11 @@ func TestRuntimeParticipantControlEffectSupervisesActiveCancellation(t *testing.
 	intent := pendingControlEffect{document: map[string]any{"target": effect.target}, key: controlWitnessDigest}
 	owner.inFlight = true
 	defer func() { owner.inFlight = false }()
+	effect.target["expected_revision"] = "2"
+	if _, _, staleErr := owner.claimControlEffect(t.Context(), origin, intent, &effect); !errors.Is(staleErr, provider.ErrConflict) {
+		t.Fatalf("cancellation effect acquired an in-flight claim for the wrong invocation revision: %v", staleErr)
+	}
+	effect.target["expected_revision"] = "1"
 	store.stopped = true
 	if _, _, stoppedErr := owner.claimControlEffect(t.Context(), origin, intent, &effect); !errors.Is(stoppedErr, provider.ErrAdmissionStopped) {
 		t.Fatalf("active cancellation bypassed the durable admission stop: %v", stoppedErr)

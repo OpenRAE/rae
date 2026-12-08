@@ -36,6 +36,31 @@ func TestParticipantDecisionAnchorRequiresTheActiveObservation(t *testing.T) {
 	}
 }
 
+func TestParticipantDecisionReadinessEndsWhenBehaviorHistoryStarts(t *testing.T) {
+	surface, ready, _ := projectedDecisionFixture(t)
+	anchor := rawJSON(decisionChild(decisionChild(surface, "assurance"), "derivation_anchor"))
+	if order, err := ParticipantDecisionAnchorOrder(ready, decisionFixtureParticipant, anchor, 0); err != nil || order != -1 {
+		t.Fatalf("valid readiness cut was refused at order %d: %v", order, err)
+	}
+	active, raw := observationAnchorHistory(t)
+	history := map[string][]json.RawMessage{decisionFixtureParticipant: raw[:1]}
+	if err := json.Unmarshal(rawJSON(history), &active.ParticipantBehaviorHistory); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParticipantDecisionAnchorOrder(active, decisionFixtureParticipant, anchor, 0); err == nil {
+		t.Fatal("an episode with an action attempt reused its readiness cut")
+	}
+	for len(history[decisionFixtureParticipant]) <= decisionMaxHistory {
+		history[decisionFixtureParticipant] = append(history[decisionFixtureParticipant], raw[0])
+	}
+	if err := json.Unmarshal(rawJSON(history), &active.ParticipantBehaviorHistory); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParticipantDecisionAnchorOrder(active, decisionFixtureParticipant, anchor, 0); err == nil {
+		t.Fatal("an oversized participant history supplied an anchor")
+	}
+}
+
 func observationAnchorHistory(t *testing.T) (binding.RuntimeSnapshotV1, []json.RawMessage) {
 	t.Helper()
 	raw, err := os.ReadFile("../contract/admission/testdata/participant-decision-runtime-reference.json")
