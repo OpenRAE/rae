@@ -30,6 +30,25 @@ def test_validator_decision_checksum_exception_is_narrow() -> None:
         assert not any(re.search(pattern, path) for pattern in exception["paths"])
 
 
+def test_architecture_checksum_fragment_matches_only_the_public_digest() -> None:
+    repo = Path(__file__).resolve().parents[3]
+    model = json.loads((repo / "implementations/architecture.json").read_text(encoding="utf-8"))
+    packages = model["consumer_api"]["packages"]
+    admission = next(package for package in packages if package["path"] == "contract/admission")
+    digest_prefix = admission["existing_api_sha256"][:50]
+    fragment = f'existing_api_sha256": "{digest_prefix}'
+    config = tomllib.loads((repo / ".gitleaks.toml").read_text(encoding="utf-8"))
+    matches = [item for item in config["allowlists"] if any(re.search(pattern, fragment) for pattern in item["regexes"])]
+    assert len(matches) == 1
+    exception = matches[0]
+    assert exception["targetRules"] == ["generic-api-key"]
+    assert exception["condition"] == "AND"
+    assert exception["regexTarget"] == "match"
+    for outside in (fragment + "Z", fragment[:-1] + "X", f'api_key": "{digest_prefix}'):
+        assert not any(re.search(pattern, outside) for pattern in exception["regexes"])
+    assert not any(re.search(pattern, "other.json") for pattern in exception["paths"])
+
+
 @pytest.mark.integration
 def test_architecture_checksum_exception_preserves_secret_detection(tmp_path: Path) -> None:
     repo = Path(__file__).resolve().parents[3]

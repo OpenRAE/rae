@@ -222,6 +222,12 @@ type OwnerLease interface {
 	Closed() bool
 	Close() error
 }
+type OwnerBinding interface {
+	MatchesOwner(lease OwnerLease) bool
+}
 type LeaseProvider interface {
 	Acquire(ctx context.Context, target string) (OwnerLease, error)
 }
+
+func ValidateOperationTransition(expected, record OperationRecord) error
+func HistoryHead(snapshot binding.RuntimeSnapshotV1, field, stream string) (*string, error)

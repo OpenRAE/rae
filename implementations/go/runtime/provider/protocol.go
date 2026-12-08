@@ -244,6 +244,11 @@ type OwnerLease interface {
 	Close() error
 }
 
+// OwnerBinding lets P1 verify that its lease belongs to its store before recovery.
+type OwnerBinding interface {
+	MatchesOwner(lease OwnerLease) bool
+}
+
 // LeaseProvider acquires the exclusive ownership of a target's store.
 type LeaseProvider interface {
 	Acquire(ctx context.Context, target string) (OwnerLease, error)

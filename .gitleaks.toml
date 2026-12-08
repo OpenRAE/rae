@@ -82,6 +82,9 @@ condition = "AND"
 regexTarget = "match"
 regexes = [
   '''existing_api_sha256":\s*"[0-9a-f]{64}"''',
+  # A scan chunk can end inside the public contract/admission checksum.
+  # Match only the observed fragment of that already exempt value.
+  '''^existing_api_sha256":\s*"a3d4f90281327e18d4f173e4f0237d037b95d710e6b1fcb0ba$''',
   '''issue-1825-public-go-api\.md":\s*"[0-9a-f]{64}"''',
   '''issue-1788-validator-key-decision\.md":\s*"[0-9a-f]{64}"''',
 ]

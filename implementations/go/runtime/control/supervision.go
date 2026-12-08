@@ -301,9 +301,16 @@ func (p *runtimeOwner) persistSupervision(ctx context.Context, baseline provider
 
 func invocationAudit(p *runtimeOwner, record provider.OperationRecord, action, actor string) provider.AuditEvent {
 	id, _ := record.Receipt().OperationId.Value()
+	var details map[string]any
+	switch action {
+	case "record_participant_crossing", "record_participant_control", "authorize_participant_action":
+		// These action families admit only their named decision fields.
+	default:
+		details = map[string]any{"count": 1}
+	}
 	return provider.AuditEvent{
 		Timestamp: referenceTimestamp(clock.Read(p.clock)), Action: action,
-		Identity: actor, Target: p.targetRef(), OperationID: id, Allowed: true, Details: map[string]any{"count": 1},
+		Identity: actor, Target: p.targetRef(), OperationID: id, Allowed: true, Details: details,
 	}
 }
 
