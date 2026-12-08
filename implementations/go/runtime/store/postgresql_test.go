@@ -2,8 +2,13 @@ package store
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"errors"
+	"math/big"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,6 +81,37 @@ func TestPostgreSQLDoesNotTakeCredentialsFromTheAmbientPassfile(t *testing.T) {
 	if err != nil || driver.Password != "" {
 		t.Fatalf("an ambient passfile affected connection admission: %v", err)
 	}
+}
+
+func TestPostgreSQLLocalVerifyCARejectsMissingAndUntrustedCertificates(t *testing.T) {
+	_, driver, err := postgresqlOptions(PostgreSQLConfig{Host: "127.0.0.1", Database: "fixture", User: "fixture", TLSMode: "verify-ca"}, "")
+	expectStoreError(t, err, nil)
+	if driver.TLSConfig == nil || driver.TLSConfig.VerifyConnection == nil {
+		t.Fatal("verify-ca did not install a certificate verification callback")
+	}
+	verify := driver.TLSConfig.VerifyConnection
+	expectStoreError(t, verify(tls.ConnectionState{}), errInvalidPostgres)
+	certificate := untrustedPostgreSQLCertificate(t)
+	state := tls.ConnectionState{PeerCertificates: []*x509.Certificate{certificate, certificate}}
+	expectStoreError(t, verify(state), errInvalidPostgres)
+}
+
+func untrustedPostgreSQLCertificate(t *testing.T) *x509.Certificate {
+	t.Helper()
+	public, private, err := ed25519.GenerateKey(rand.Reader)
+	expectStoreError(t, err, nil)
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "Untrusted PostgreSQL test fixture"},
+		NotBefore:             time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC),
+		NotAfter:              time.Date(2100, time.January, 1, 0, 0, 0, 0, time.UTC),
+		BasicConstraintsValid: true, IsCA: true,
+		KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, public, private)
+	expectStoreError(t, err, nil)
+	certificate, err := x509.ParseCertificate(der)
+	expectStoreError(t, err, nil)
+	return certificate
 }
 
 func TestPostgreSQLContract(t *testing.T) {

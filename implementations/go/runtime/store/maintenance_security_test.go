@@ -322,6 +322,30 @@ func TestSQLiteRestoreRetainsPreviousCut(t *testing.T) {
 	checkRestoredCut(t, recovered, 2)
 }
 
+func TestSQLiteRestoreRefusesReplacementWhenThePriorLedgerCannotBeRetained(t *testing.T) {
+	dir := openTestCopyDirectory(t)
+	source, destination := filepath.Join(dir.path, "source"), filepath.Join(dir.path, "destination")
+	image := filepath.Join(dir.path, "backup.sqlite3")
+	seedCut(t, source, 1)
+	seedCut(t, destination, 2)
+	maintenance(t, 0, "backup", source, image)
+	sqliteMutation(t, destination, "UPDATE "+ledgerTable+" SET digest='damaged' WHERE family='metadata'")
+	path := filepath.Join("destination", databaseName)
+	previous, err := dir.root.Lstat(path)
+	expectStoreError(t, err, nil)
+	maintenance(t, 1, restoreVerb, image, destination, "--replace")
+	actual, err := dir.root.Lstat(path)
+	if err != nil || !os.SameFile(previous, actual) {
+		t.Fatalf("restore replaced a ledger that it could not retain: %v", err)
+	}
+	registry := sqliteFixture(t, destination)
+	expectStoreError(t, registry.AdmitRuntime(t.Context(), ledgerTestTarget, ledgerTestRun), errCorruptStore)
+	retained, err := filepath.Glob(filepath.Join(destination, "pre-restore-*.sqlite3"))
+	if err != nil || len(retained) != 0 {
+		t.Fatalf("restore retained a damaged copy: %v", err)
+	}
+}
+
 func seedCut(t *testing.T, dir string, count int64) {
 	t.Helper()
 	ctx := t.Context()
