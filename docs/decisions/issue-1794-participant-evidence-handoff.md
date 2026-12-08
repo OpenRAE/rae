@@ -54,7 +54,7 @@ Bind the capture to the Go commit, the observed entry points, the contract and p
 
 | Test | Local evidence |
 | --- | --- |
-| `runtime/control` transformed action, transformed status, and opacity tests | Fresh permit and deny decisions, status view replay, and refusal replay after restart. |
+| `runtime/control` transformed action, transformed status, and opacity tests | Fresh permit and deny decisions, status view replay, and refusal replay after restart. A participant reset keeps the opacity history. Different provider visibility answers give the same recorded gates and withhold the view. |
 | `runtime/control` participant selection tests | Live selection against the delivered v2 Python fixture. |
 | `processor.TestParticipantDecisionSurfaceV1UsesEffectiveExposure` and `TestParticipantDecisionSurfaceProjectionBindsReferenceCut` | V1 exposure with a valid authorization and a missing authorization. V2 projection for the reference cut and rejection of a different cut. |
 | `runtime/control` live v1 evaluation tests | One recorded refusal across a retry and a retained eligible evaluation before view release. |

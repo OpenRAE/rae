@@ -48,7 +48,7 @@ func TestRuntimeControlProviderStateRetainsOneTip(t *testing.T) {
 			next := controlV2Record{document: map[string]any{"state_proposals": proposals}}
 			err := checkControlStateExtension(base, stage.document, next)
 			if errors.Is(err, provider.ErrConflict) != test.conflict || !test.conflict && err != nil {
-				t.Fatalf("commit state update, want conflict %t, got %v", test.conflict, err)
+				t.Fatalf("commit state update got %v, want conflict %t", err, test.conflict)
 			}
 		})
 	}
@@ -80,7 +80,7 @@ func TestRuntimeControlProviderStateFollowsSharingScope(t *testing.T) {
 			witnessReference("provider-state", "state-shared", controlWitnessDigest))
 		err := checkRetainedControlStates(snapshot, peer)
 		if errors.Is(err, provider.ErrConflict) != test.conflict || !test.conflict && err != nil {
-			t.Errorf("%s state read by %s in %s, want conflict %t, got %v", test.sharing, test.participant, test.episode, test.conflict, err)
+			t.Errorf("%s state read by %s in %s got %v, want conflict %t", test.sharing, test.participant, test.episode, err, test.conflict)
 		}
 	}
 }

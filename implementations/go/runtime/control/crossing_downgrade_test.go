@@ -89,7 +89,7 @@ func checkCrossingDowngrade(t *testing.T, level string, provenance *string, perm
 		LossAndLimitations: []string{"limitation:bounded-view"}}
 	result, err := owner.DeliverParticipantDirectedView(t.Context(), actor, participant, view, evidence, "support-downgrade")
 	if permit != (err == nil) || result.ViewId.Present() != permit || store.snapshot.Revision != 14 {
-		t.Fatalf("crossing with bounded support, want permitted %t, got %v", permit, err)
+		t.Fatalf("crossing with bounded support got %v, want permitted %t", err, permit)
 	}
 	checkRecordedCrossingDowngrade(t, store, participant, permit)
 }

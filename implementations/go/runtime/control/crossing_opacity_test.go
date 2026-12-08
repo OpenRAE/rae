@@ -1,13 +1,30 @@
 package control
 
 import (
+	"context"
 	"maps"
+	"strconv"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 )
+
+type opacityPolicyFixture struct {
+	crossingFixture
+
+	visibility string
+}
+
+func (f *opacityPolicyFixture) Resolve(ctx context.Context, intent CrossingIntent, snapshot binding.RuntimeSnapshotV1) (CrossingResolution, error) {
+	resolution, err := f.crossingFixture.Resolve(ctx, intent, snapshot)
+	if f.visibility != "" {
+		resolution.Gates.Visibility = f.visibility
+	}
+	return resolution, err
+}
 
 func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	owner, store := emptyOwner(t)
@@ -21,7 +38,8 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resolver := &crossingFixture{policy: transformationTestPolicy(t, owner), opacity: []admission.Fragment{support}}
+	resolver := &opacityPolicyFixture{}
+	resolver.policy, resolver.opacity = transformationTestPolicy(t, owner), []admission.Fragment{support}
 	owner.crossing = resolver
 	var view binding.ParticipantStatusViewV1
 	loadInjectFixture(t, "participant-status-view-v1/valid/running-episode.json", &view)
@@ -59,6 +77,48 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	resolver.opacity = nil
 	if err := owner.validateRestoredCrossings(t.Context(), store.snapshot.Snapshot, store.records); err == nil {
 		t.Fatal("restart admitted a binding without trusted support")
+	}
+	resolver.opacity = []admission.Fragment{support}
+	resolver.visibility = policyDeny
+	checkOpacityAcrossReset(t, owner, store, identity, participant, episode, view, evidence, decision["gates"])
+}
+
+func checkOpacityAcrossReset(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity, participant, episode string,
+	view binding.ParticipantStatusViewV1, evidence *CrossingEvidence, gates any) {
+	t.Helper()
+	before, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	command, err := ParticipantCommand(ParticipantCommandInput{Reset: &runtimecontract.EpisodeResetRequest{
+		ParticipantAddress: participant, EpisodeID: &episode, Reason: "bounded test reset",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt, err := owner.Submit(t.Context(), actor, Request{Command: command, IdempotencyKey: "opacity-reset"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resetID, _ := receipt.OperationId.Value()
+	state, _ := store.records[resetID].Status().State.Value()
+	reset, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	if state != stateSucceeded || !sameWire(reset, before) {
+		t.Fatal("participant reset changed the retained opacity history")
+	}
+	if fieldErr := setField(&view.SourceSnapshotRef, snapshotRevisionPrefix+strconv.FormatInt(store.snapshot.Revision, 10)); fieldErr != nil {
+		t.Fatal(fieldErr)
+	}
+	result, err := owner.DeliverParticipantDirectedView(t.Context(), actor, participant, view, evidence, "opaque-after-reset")
+	category, _ := fault.CategoryOf(err)
+	after, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	prior, retained := before[participant], after[participant]
+	if category != fault.Authorization || result.ViewId.Present() || len(retained) != len(prior)+3 || !sameWire(prior, retained[:len(prior)]) {
+		t.Fatalf("post-reset crossing did not extend the retained opacity history: %v", err)
+	}
+	decided, decisionErr := transportObject(retained[len(prior)+1])
+	delivered, deliveryErr := transportObject(retained[len(prior)+2])
+	detail := controlChild(delivered, "occurrence")
+	if decisionErr != nil || deliveryErr != nil || !sameWire(controlChild(decided, "occurrence")["gates"], gates) ||
+		detail["stage"] != "delivery-attempted" || detail[keyDisposition] != controlEffectWithheld {
+		t.Fatal("different provider gates changed the observable opacity refusal")
 	}
 }
 
