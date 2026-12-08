@@ -80,7 +80,8 @@ The Go tools are stricter than the reference in these places, and never weaker:
 - Kit directories are not group-writable, whatever the process umask is.
 - An old GNU sparse tar member is always refused.
 - Kit extraction resolves links before it checks confinement, so a link to the stage root cannot reach outside it.
-- The single-file, kit and Temporal tar readers read the gzip stream to its end within a bound, so a bad gzip footer or an oversized trailer is refused.
+- The single-file, kit and Temporal tar readers read the gzip stream to its end within a bound.
+  They refuse a bad gzip footer or an oversized trailer.
 
 ## Security and failure boundaries
 
@@ -88,13 +89,13 @@ The Go tools are stricter than the reference in these places, and never weaker:
 | --- | --- | --- |
 | Substituted artifact bytes | The lock holds each SHA-256 and size; installation never accepts a new digest; raw, installed, tree and identity checks stay separate | Tamper tests for each carrier |
 | Mutable or secret-bearing locators | Mutable selectors, user information, interpolation and secret query keys are findings or refusals; messages never contain the locator | Locator tests with no echo |
-| Archive traversal and expansion | Portable relative paths only; no `.` or `..`; member, byte, depth and trailer limits; links only when confined; kit and Temporal archives use the tree member and byte ceiling | Archive limit and traversal tests; kit and Temporal limit tests |
-| Hostile cache or private root | No-follow opens, descriptor identity checks, owner and mode checks, locks, private staging, durable publication and quarantine; a failed sync is an error, also on reuse | Root, lock, race, tamper and sync-failure tests |
-| Shared or rebound kit namespace | Fetch and the kit installers require a private kit, and container setup requires a private kit parent, with the installation-root check; an archive is verified and read through one no-follow descriptor | Shared-kit and post-check replacement tests |
+| Archive traversal and expansion | Portable relative paths only; no `.` or `..`; member, byte, depth and trailer limits; links only when confined. Kit and Temporal archives use the tree member and byte ceiling | Archive limit and traversal tests; kit and Temporal limit tests |
+| Hostile cache or private root | No-follow opens, descriptor identity checks, owner and mode checks, locks, private staging, durable publication and quarantine. A failed sync is an error, also on reuse | Root, lock, race, tamper and sync-failure tests |
+| Shared or rebound kit namespace | Fetch and the kit installers require a private kit. Container setup requires a private kit parent. Both use the installation-root check. An archive is verified and read through one no-follow descriptor | Shared-kit and post-check replacement tests |
 | Network transfer | Fixed `/usr/bin/curl` arguments, HTTPS only, closed stdin, minimal environment, size and time limits; no custom HTTP code | Argument, budget and exit-code tests; real-curl tests in CI |
 | Partial download | Transfer to a private temporary file, then verify, then link into a new path | Crash-residue test |
-| Kit replacement | A lock that the Go and Python setups share covers the whole rebuild; a previous kit without a live kit is restored before the cache lookup; the previous kit stays until the new kit is renamed; a failed rename restores it | Failure-injection and interrupted-swap tests |
-| Path syntax in a lock version | The lock schema limits a version to one portable path component; the kit installers check each destination name; a legacy carrier path must stay in the checkout's tooling cache and outside the installation root | Schema parity, component and legacy-path tests |
+| Kit replacement | A lock that the Go and Python setups share covers the whole rebuild. A previous kit without a live kit is restored before the cache lookup. The previous kit stays until the new kit is renamed. A failed rename restores it | Failure-injection and interrupted-swap tests |
+| Path syntax in a lock version | The lock schema limits a version to one portable path component. The kit installers check each destination name. A legacy carrier path must stay in the checkout's tooling cache and outside the installation root | Schema parity, component and legacy-path tests |
 | Special files as archive inputs | Archive inputs open without blocking, and only a regular descriptor of the reviewed size is read | FIFO tests without a writer |
 | Partial uv install | Both uv clients and both destinations are checked before either moves; a failed move removes the client that moved | Occupied-destination and failed-move tests |
 | Child process abuse | `prlimit` resource limits, a private regular output file, process-group reaping and a fixed environment | Decoder failure tests |
@@ -182,7 +183,7 @@ sequenceDiagram
 | --- | --- |
 | `fetch-inputs` writes curl output to the final path | Transfer to a private temporary file, verify, then link into the new path |
 | `fetch-inputs` uses the qualification wrapper, which reports a size refusal as passed | Use the plain transfer outcome |
-| The kit swap can lose the previous kit after a failed rename, an interrupted swap or a concurrent setup | Restore the previous kit on failure, restore a previous kit without a live kit before the cache lookup, and hold the kit lock that the Go setup shares for the whole rebuild |
+| The kit swap can lose the previous kit after a failed rename, an interrupted swap or a concurrent setup | Restore the previous kit on failure. Restore a previous kit without a live kit before the cache lookup. Hold the kit lock that the Go setup shares for the whole rebuild |
 | A failed uvx install leaves uv in the kit | Check both clients first and remove a moved client on failure |
 | Kit operations trust a kit that another principal can change, and reopen an archive by path after its check | Require a private kit, or a private kit parent for container setup, and read the verified descriptor |
 | A lock version with path syntax becomes a kit or legacy path | Limit the version in the lock schema, check each kit destination name, and keep a legacy carrier in the tooling cache |

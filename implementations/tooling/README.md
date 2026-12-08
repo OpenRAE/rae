@@ -83,7 +83,9 @@ Frozen resolution does not imply bit-reproducible native builds.
 Host profiles list bootstrap payloads and native capability prerequisites.
 Inspect them with `python -m tools.bootstrap_profile setup-plan <host-profile>`
 or `inspect-profile <host-profile>`. Setup-plan reports prerequisites. It does
-not run privileged package commands. Install native prerequisites through
+not run privileged package commands.
+
+Install native prerequisites through
 trusted signed sources. Generic transfers require curl 8.4.0 or newer. You can
 carry the proof archive from a suitable acquisition host to its isolated Ubuntu
 22.04 proof host.
@@ -111,7 +113,9 @@ cannot establish content integrity. The proof sandbox is unchanged.
 The release container lane directly pulls the locked digest. It checks the
 daemon's platform/content identity. Unique concurrent-run names and teardown
 remain. Mirror/pre-seeded distribution and mandatory OCI export/import do not
-remain. The connected AWS smokes preserve verified VM/bootstrap bytes and SSH
+remain.
+
+The connected AWS smokes preserve verified VM/bootstrap bytes and SSH
 identity. They do not stage a complete Python wheelhouse. They do not require
 native snapshots.
 
