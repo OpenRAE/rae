@@ -95,7 +95,7 @@ func (p *runtimeOwner) RecordParticipantControl(ctx context.Context, identity Id
 		return binding.OperationReceiptV1{}, err
 	}
 	request := controlRecordRequest{identity: identity, participant: participant, evidence: evidence, key: key, baseline: baseline}
-	if input["application"] != nil {
+	if input[keyControlApplication] != nil {
 		return p.recordControlApplication(ctx, request, intent, spec)
 	}
 	return p.recordLegacyControl(ctx, request, input, spec, transition, state)
@@ -107,10 +107,10 @@ func (p *runtimeOwner) selectControlTransition(identity Identity, participant st
 		return controlSpecification{}, controlTransition{}, controllerState{}, err
 	}
 	hasPolicy := len(found.Policy) != 0 && string(found.Policy) != "null"
-	if input["application"] != nil && hasPolicy {
+	if input[keyControlApplication] != nil && hasPolicy {
 		return found, controlTransition{}, controllerState{}, nil
 	}
-	if input["application"] != nil || hasPolicy {
+	if input[keyControlApplication] != nil || hasPolicy {
 		return controlSpecification{}, controlTransition{}, controllerState{}, provider.ErrConflict
 	}
 	for _, transition := range found.Transitions {
@@ -200,12 +200,12 @@ func (p *runtimeOwner) recordLegacyControl(ctx context.Context, request controlR
 	}
 	episode, _ := input[keyEpisodeID].(string)
 	decl := controlDeclaration(spec, controller, transition, episode)
-	working, reason, err := p.controlIngress(ctx, request, candidate, decl, input, transition.Order)
+	working, governed, reason, err := p.controlIngress(ctx, request, candidate, decl, input, transition.Order)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	if reason == "" {
-		working, reason, err = p.applyLegacyControl(ctx, working, spec, transition, controller, decl, input)
+		working, reason, err = p.applyLegacyControl(ctx, working, spec, transition, controller, decl, governed)
 		if err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
@@ -233,22 +233,57 @@ func preferredReferences(preferred, fallback []string) []string {
 func decimal(input int64) json.Number { return json.Number(strconv.FormatInt(input, 10)) }
 
 func (p *runtimeOwner) controlIngress(ctx context.Context, request controlRecordRequest, candidate provider.OperationRecord,
-	decl admission.ControlDeclaration, input map[string]any, order int64) (binding.RuntimeSnapshotV1, string, error) {
+	decl admission.ControlDeclaration, input map[string]any, order int64) (binding.RuntimeSnapshotV1, map[string]any, string, error) {
 	baseline, evidence := request.baseline, request.evidence
 	if !componentPresent(p.crossing) && evidence == nil {
-		return baseline.Snapshot, "", nil
+		return baseline.Snapshot, input, "", nil
 	}
 	if !componentPresent(p.crossing) || evidence == nil {
-		return binding.RuntimeSnapshotV1{}, "", provider.ErrConflict
+		return binding.RuntimeSnapshotV1{}, nil, "", provider.ErrConflict
 	}
+	intent, err := p.controlCrossingIntent(request, decl, input, order)
+	if err != nil {
+		return binding.RuntimeSnapshotV1{}, nil, "", err
+	}
+	policy, err := p.resolveCrossing(ctx, baseline, intent)
+	if err != nil {
+		return binding.RuntimeSnapshotV1{}, nil, "", err
+	}
+	stages, err := p.crossingStages(ctx, baseline, intent, policy, request.identity.ActorRef())
+	if err != nil {
+		return binding.RuntimeSnapshotV1{}, nil, "", err
+	}
+	next, err := p.appendCrossing(ctx, baseline.Snapshot, decl.ParticipantAddress, stages.rows...)
+	if err != nil {
+		return binding.RuntimeSnapshotV1{}, nil, "", err
+	}
+	cut := CrossingCut{Intent: intent, Identity: request.identity, NextSnapshot: next, Record: candidate,
+		ExpectedHistoryHeads: candidate.DecisionHistoryHeads(), Decision: &stages.decision, Disposition: &stages.disposition, GovernedSubject: stages.subject}
+	if stages.disposition != policyPermit {
+		return next, nil, "crossing-refused", nil
+	}
+	if stages.transformed != nil {
+		input, err = p.transformCrossingControl(ctx, cut, input)
+		if err != nil {
+			return binding.RuntimeSnapshotV1{}, nil, "", err
+		}
+	}
+	if !p.crossingFlowPermits(ctx, baseline, cut, participantCrossingKind) {
+		return next, nil, "flow-sink-refused", nil
+	}
+	cut, reason, err := p.evaluateCrossingControl(ctx, baseline, cut, participantCrossingKind)
+	return cut.NextSnapshot, input, reason, err
+}
+
+func (p *runtimeOwner) controlCrossingIntent(request controlRecordRequest, decl admission.ControlDeclaration, input map[string]any, order int64) (CrossingIntent, error) {
 	digest, err := commitmentOf(input)
 	if err != nil {
-		return binding.RuntimeSnapshotV1{}, "", err
+		return CrossingIntent{}, err
 	}
 	correlation, _ := input["client_correlation_id"].(string)
 	ref := "participant-control-intent:" + decl.ParticipantAddress + ":" + correlation
 	contract := "participant-control-intent-v1"
-	if input["application"] != nil {
+	if input[keyControlApplication] != nil {
 		contract = "participant-control-intent-v2"
 	}
 	subject, err := admission.AdmitFragment(p.validator, admission.CrossingSubject, map[string]any{
@@ -256,42 +291,22 @@ func (p *runtimeOwner) controlIngress(ctx context.Context, request controlRecord
 		keyParticipantAddress: decl.ParticipantAddress, keyEpisodeID: decl.EpisodeID,
 	}, snapshotLimits())
 	if err != nil {
-		return binding.RuntimeSnapshotV1{}, "", err
+		return CrossingIntent{}, err
 	}
-	intent, err := projectionIntent(baseline.Snapshot, decl.ParticipantAddress, decl.EpisodeID, ref, subject, *evidence)
+	intent, err := projectionIntent(request.baseline.Snapshot, decl.ParticipantAddress, decl.EpisodeID, ref, subject, *request.evidence)
 	if err != nil {
-		return binding.RuntimeSnapshotV1{}, "", err
+		return CrossingIntent{}, err
 	}
-	intent.Direction, intent.RequestedOperation, intent.InteractionKind = ingressDirection, "admission", decl.Kind
+	intent.Direction, intent.RequestedOperation, intent.InteractionKind = ingressDirection, admissionOperation, decl.Kind
 	intent.ControllerRef, intent.AuthorityBasisRefs = decl.ControllerRef, slices.Clone(decl.AuthorityBasisRefs)
 	if decl.Kind == proposalKind {
 		intent.InteractionKind = "action-proposal"
 		intent.ActionOrProjectionRef, _ = input["action_contract_ref"].(string)
 	}
-	if input["application"] != nil {
+	if input[keyControlApplication] != nil {
 		intent.EffectiveOrder = order
 	}
-	policy, err := p.resolveCrossing(ctx, baseline, intent)
-	if err != nil {
-		return binding.RuntimeSnapshotV1{}, "", err
-	}
-	stages, err := p.crossingEvents(intent, policy, request.identity.ActorRef())
-	if err != nil {
-		return binding.RuntimeSnapshotV1{}, "", err
-	}
-	next, err := p.appendCrossing(ctx, baseline.Snapshot, decl.ParticipantAddress, stages[:]...)
-	if err != nil {
-		return binding.RuntimeSnapshotV1{}, "", err
-	}
-	cut := CrossingCut{Intent: intent, Identity: request.identity, NextSnapshot: next, Record: candidate,
-		ExpectedHistoryHeads: candidate.DecisionHistoryHeads(), Decision: &stages[1], Disposition: &policy.disposition, GovernedSubject: subject}
-	if policy.disposition != policyPermit {
-		return next, "crossing-refused", nil
-	}
-	if !p.crossingFlowPermits(ctx, baseline, cut, participantCrossingKind) {
-		return next, "flow-sink-refused", nil
-	}
-	return next, "", nil
+	return intent, nil
 }
 
 func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline provider.SnapshotState, next binding.RuntimeSnapshotV1,
@@ -356,7 +371,7 @@ func (p *runtimeOwner) applyLegacyControl(ctx context.Context, snapshot binding.
 		cut = "unresolved-target"
 	}
 	detail := maps.Clone(input)
-	for _, key := range []string{"application", "client_correlation_id", keyEpisodeID, keyProvenanceRefs, keyEvidenceRefs, keyObjectMarkingRefs} {
+	for _, key := range []string{keyControlApplication, "client_correlation_id", keyEpisodeID, keyProvenanceRefs, keyEvidenceRefs, keyObjectMarkingRefs} {
 		delete(detail, key)
 	}
 	setLegacyControlDetails(detail, decl, transition, cut, len(history))
@@ -511,7 +526,7 @@ func (p *runtimeOwner) externalControlTarget(ctx context.Context, participant, e
 			target.ParticipantAddress == participant && target.EpisodeID == episode
 	}
 	found, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(context.Context) (bool, error) {
-		if request["application"] == nil {
+		if request[keyControlApplication] == nil {
 			targets := p.controlContext.ControlTargets()
 			return len(targets) <= 4096 && slices.ContainsFunc(targets, matches), nil
 		}

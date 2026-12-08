@@ -15,17 +15,7 @@ func (p *runtimeOwner) participantAction(request runtimecontract.ParticipantActi
 	if err != nil || componentPresent(p.target.components.NativeActions) || input.RequiresTerminalOutcome || input.ActionResult != nil {
 		return "", nil, nil, invalidCommand()
 	}
-	arguments := map[string]any{keyParticipantAddress: input.ParticipantAddress, "action_contract_address": input.ActionContractAddress,
-		"observation_boundary_address": input.ObservationBoundaryAddress, "action_instance_id": input.ActionInstanceID,
-		"implementation_manifest": input.ImplementationManifest, "implementation_selection": participantFragmentDocument(input.ImplementationSelection),
-		keyEvidenceRefs: input.EvidenceRefs, "visible_refs": input.VisibleRefs, "disclosed_refs": input.DisclosedRefs,
-		"observation_boundary_evidence_refs": input.ObservationBoundaryEvidenceRefs, "temporal_contexts": participantFragments(input.TemporalContexts),
-		"validated_selection": participantFragmentDocument(input.ValidatedSelection), "state_transition_kind": input.StateTransitionKind,
-		"post_state_digest": input.PostStateDigest, "target_addresses": input.TargetAddresses,
-		"execution_scope_ref": input.ExecutionScopeRef, "execution_generation": input.ExecutionGeneration,
-		"resource_measurement_requirements": participantFragments(input.ResourceMeasurementRequirements), "temporal_evidence": participantFragments(input.TemporalEvidence),
-	}
-	return keyAction, arguments, func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+	return keyAction, participantActionArguments(input), func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 		episodes, _ := snapshot.ParticipantEpisodeResults.Value()
 		state := episodes[input.ParticipantAddress]
 		if status, _ := state.Status.Value(); status != stateRunning {
@@ -47,6 +37,19 @@ func (p *runtimeOwner) participantAction(request runtimecontract.ParticipantActi
 		}
 		return out, nil
 	}, nil
+}
+
+func participantActionArguments(input runtimecontract.ParticipantActionInput) map[string]any {
+	return map[string]any{keyParticipantAddress: input.ParticipantAddress, "action_contract_address": input.ActionContractAddress,
+		"observation_boundary_address": input.ObservationBoundaryAddress, "action_instance_id": input.ActionInstanceID,
+		"implementation_manifest": input.ImplementationManifest, "implementation_selection": participantFragmentDocument(input.ImplementationSelection),
+		keyEvidenceRefs: input.EvidenceRefs, "visible_refs": input.VisibleRefs, "disclosed_refs": input.DisclosedRefs,
+		"observation_boundary_evidence_refs": input.ObservationBoundaryEvidenceRefs, "temporal_contexts": participantFragments(input.TemporalContexts),
+		"validated_selection": participantFragmentDocument(input.ValidatedSelection), "state_transition_kind": input.StateTransitionKind,
+		"post_state_digest": input.PostStateDigest, "target_addresses": input.TargetAddresses,
+		"execution_scope_ref": input.ExecutionScopeRef, "execution_generation": input.ExecutionGeneration,
+		"resource_measurement_requirements": participantFragments(input.ResourceMeasurementRequirements), "temporal_evidence": participantFragments(input.TemporalEvidence),
+	}
 }
 
 func participantFragmentDocument(fragment admission.Fragment) any {

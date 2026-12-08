@@ -22,6 +22,15 @@ func TestControlModelRulesCheckPublishedEvaluations(t *testing.T) {
 			if err := e.checkModels(test.id, controlJSON(t, root), ingress.Limits{MaxBytes: 8 * 1048576, MaxDepth: 64}); err != nil {
 				t.Fatal(err)
 			}
+			limits := ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64}
+			derived, err := DeriveControlComposition(controlJSON(t, root), limits)
+			if err != nil {
+				t.Fatal(err)
+			}
+			composition, err := ingress.Parse(derived, limits, ingress.Object)
+			if err != nil || !equal(composition, root["composition"]) {
+				t.Fatalf("derived composition differs from the reference: %s (%v)", derived, err)
+			}
 			controlModelRefusesAbsentResult(t, e, test.id, root)
 		})
 	}

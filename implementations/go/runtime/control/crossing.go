@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
 	"github.com/OpenRAE/rae/implementations/go/base/clock"
@@ -22,11 +23,14 @@ const (
 	crossingContract   = "participant-crossing-occurrence-v1"
 	crossingHistory    = "participant_crossing_history"
 	maxCrossingHistory = 16384
+	declassification   = "declassification"
+	admissionOperation = "admission"
 )
 
 type participantProjection struct {
-	Contract string          `json:"contract_id"`
-	Payload  json.RawMessage `json:"payload"`
+	Contract      string          `json:"contract_id"`
+	Payload       json.RawMessage `json:"payload"`
+	revisionPaths participantRevisionPaths
 }
 
 type crossingPolicyCut struct {
@@ -68,9 +72,6 @@ func admitCrossingConfiguration(validator *admission.Validator, manifest binding
 }
 
 func (p *runtimeOwner) resolveCrossing(ctx context.Context, baseline provider.SnapshotState, intent CrossingIntent) (crossingPolicyCut, error) {
-	if p.participantControl != nil {
-		return crossingPolicyCut{}, fault.New(fault.Conflict, "runtime-participant-control-evaluation-unavailable", nil)
-	}
 	if !componentPresent(p.crossing) {
 		return crossingPolicyCut{}, fault.New(fault.Conflict, "runtime-crossing-resolver-required", nil)
 	}
@@ -83,6 +84,10 @@ func (p *runtimeOwner) resolveCrossing(ctx context.Context, baseline provider.Sn
 	})
 	if err != nil || admission.CheckFragment(resolution.Policy, admission.CrossingPolicy) != nil || !validReference(resolution.ReasonCode) {
 		return crossingPolicyCut{}, fault.New(fault.Conflict, "runtime-crossing-policy-unavailable", nil)
+	}
+	resolution, err = p.bindCrossingOpacity(ctx, baseline.Snapshot, intent.ParticipantAddress, resolution)
+	if err != nil {
+		return crossingPolicyCut{}, err
 	}
 	return p.crossingGates(intent, resolution)
 }
@@ -103,25 +108,44 @@ func (p *runtimeOwner) crossingGates(intent CrossingIntent, resolution CrossingR
 	values := map[string]string{
 		"caller_authorization": policyPermit, "target_authorization": policyPermit, "participant_authority": gates.ParticipantAuthority,
 		"action_admission": gates.ActionAdmission, "visibility": gates.Visibility, "marking_authorization": gates.MarkingAuthorization,
-		"declassification": gates.Declassification, "transformation_validity": gates.TransformationValidity, "backend_support": policyPermit,
+		declassification: gates.Declassification, "transformation_validity": gates.TransformationValidity, "backend_support": policyPermit,
 	}
 	if posture == policyUnsupported {
 		values["backend_support"] = policyUnsupported
 	}
-	checks := []string{"participant_authority", "marking_authorization", "transformation_validity"}
+	for _, gate := range requiredCrossingGates(intent, resolution) {
+		if values[gate] == "not-applicable" {
+			values[gate] = policyUnknown
+		}
+	}
+	if resolution.RequiredOperation != nil && !validCrossingTransformation(intent, resolution) {
+		values["transformation_validity"] = policyUnknown
+	}
+	disposition, err := crossingDisposition(values, resolution.RequiredOperation != nil)
+	return crossingPolicyCut{resolution, disposition, posture, values}, err
+}
+
+func requiredCrossingGates(intent CrossingIntent, resolution CrossingResolution) []string {
+	checks := []string{"participant_authority", "marking_authorization"}
 	if intent.Direction == "egress" {
 		checks = append(checks, "visibility")
 	} else {
 		checks = append(checks, "action_admission")
 	}
-	for _, gate := range checks {
-		if values[gate] == "not-applicable" {
-			values[gate] = policyUnknown
-		}
+	if crossingTransformOperation(intent.RequestedOperation) || resolution.RequiredOperation != nil {
+		checks = append(checks, "transformation_validity")
 	}
-	if resolution.RequiredOperation != nil || resolution.Transformation != nil || resolution.OpacityEnforcement != nil {
-		values["transformation_validity"] = policyUnknown
+	if requiresCrossingDeclassification(intent, resolution) {
+		checks = append(checks, declassification)
 	}
+	return checks
+}
+
+func requiresCrossingDeclassification(intent CrossingIntent, resolution CrossingResolution) bool {
+	return intent.RequestedOperation == declassification || resolution.RequiredOperation != nil && *resolution.RequiredOperation == declassification
+}
+
+func crossingDisposition(values map[string]string, transforms bool) (string, error) {
 	disposition := policyPermit
 	for _, value := range values {
 		switch value {
@@ -133,10 +157,13 @@ func (p *runtimeOwner) crossingGates(intent CrossingIntent, resolution CrossingR
 			}
 		case policyPermit, "not-applicable":
 		default:
-			return crossingPolicyCut{}, invalidCommand()
+			return "", invalidCommand()
 		}
 	}
-	return crossingPolicyCut{resolution, disposition, posture, values}, nil
+	if disposition == policyPermit && transforms {
+		disposition = crossingTransform
+	}
+	return disposition, nil
 }
 
 func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution CrossingResolution) string {
@@ -146,6 +173,9 @@ func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution Crossin
 	}
 	if intent.RequestedOperation == projectionOperation || intent.RequestedOperation == "masking" || intent.RequestedOperation == "redaction" || intent.RequestedOperation == "transformation" {
 		features = append(features, "participant_transformation")
+	}
+	if requiresCrossingDeclassification(intent, resolution) {
+		features = append(features, "participant_declassification")
 	}
 	if intent.InteractionKind == "intervention" || intent.InteractionKind == "handoff" {
 		features = append(features, "participant_intervention")
@@ -167,7 +197,7 @@ func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution Crossin
 	return policyUnsupported
 }
 
-func (p *runtimeOwner) crossingEvents(intent CrossingIntent, decision crossingPolicyCut, actor string) ([2]binding.ParticipantCrossingOccurrenceV1, error) {
+func (p *runtimeOwner) crossingEvents(intent CrossingIntent, decision crossingPolicyCut, actor, predecessor string) ([2]binding.ParticipantCrossingOccurrenceV1, error) {
 	var output [2]binding.ParticipantCrossingOccurrenceV1
 	now := referenceTimestamp(clock.Read(p.clock))
 	requestID := "crossing-request." + operationID()
@@ -193,6 +223,9 @@ func (p *runtimeOwner) crossingEvents(intent CrossingIntent, decision crossingPo
 	request["stage"], request["request_id"], request["effective_order"] = "requested", requestID, intent.EffectiveOrder
 	request["requested_operation"], request["action_or_projection_ref"] = intent.RequestedOperation, intent.ActionOrProjectionRef
 	base["event_id"], base["predecessor_event_refs"], base["occurrence"] = requestEvent, []string{}, request
+	if predecessor != "" {
+		base["predecessor_event_refs"] = []string{predecessor}
+	}
 	base["logical_order_ref"] = "runtime.crossing-order:" + strconv.FormatInt(intent.EffectiveOrder, 10)
 	if err := encodeTo(base, &output[0]); err != nil {
 		return output, err
@@ -200,18 +233,35 @@ func (p *runtimeOwner) crossingEvents(intent CrossingIntent, decision crossingPo
 	common["stage"], common["request_ref"], common["effective_order"] = "decided", requestID, intent.EffectiveOrder+1
 	common["decision_id"], common["decision_revision"], common["gates"] = decisionID, 1, decision.gates
 	common[keyDisposition], common["reason_code"] = decision.disposition, decision.resolution.ReasonCode
+	if decision.posture == policyUnsupported {
+		common["reason_code"] = "backend-feature-unsupported"
+	}
+	if decision.disposition == crossingTransform {
+		common["required_operation"] = *decision.resolution.RequiredOperation
+	}
+	if decision.resolution.OpacityEnforcement != nil {
+		common["opacity_enforcement"] = decision.resolution.OpacityEnforcement.Document()
+	}
 	base["event_id"], base["predecessor_event_refs"], base["occurrence"] = "crossing-occurrence.decided."+operationID(), []string{requestEvent}, common
 	base["logical_order_ref"] = cutRef + ":order:" + strconv.FormatInt(intent.EffectiveOrder+1, 10)
 	err := encodeTo(base, &output[1])
 	return output, err
 }
 
-func crossingDeliveryEvents(decision binding.ParticipantCrossingOccurrenceV1, delivered bool) ([]binding.ParticipantCrossingOccurrenceV1, error) {
+func crossingDeliveryEvents(decision binding.ParticipantCrossingOccurrenceV1, transformed *binding.ParticipantCrossingOccurrenceV1, delivered bool) ([]binding.ParticipantCrossingOccurrenceV1, error) {
 	envelope, err := transportObject(decision)
 	if err != nil {
 		return nil, err
 	}
 	previous, _ := envelope["occurrence"].(map[string]any)
+	decisionID := previous["decision_id"]
+	if transformed != nil {
+		envelope, err = transportObject(*transformed)
+		if err != nil {
+			return nil, err
+		}
+		previous, _ = envelope["occurrence"].(map[string]any)
+	}
 	policy, _ := previous["policy"].(map[string]any)
 	subject, _ := previous[keySubject].(map[string]any)
 	number, _ := previous["effective_order"].(json.Number)
@@ -224,7 +274,7 @@ func crossingDeliveryEvents(decision binding.ParticipantCrossingOccurrenceV1, de
 		keyDirection: previous[keyDirection], keyInteractionKind: previous[keyInteractionKind], keyAudienceScopeRef: previous[keyAudienceScopeRef],
 		keySubject: subject, keyControllerRef: previous[keyControllerRef], keyAuthorityBasisRefs: previous[keyAuthorityBasisRefs],
 		"policy": policy, keyOrderModel: previous[keyOrderModel], "backend_posture": previous["backend_posture"],
-		keyLossAndLimitations: previous[keyLossAndLimitations], "decision_ref": previous["decision_id"], "owning_occurrence_ref": subject[keySubjectRef],
+		keyLossAndLimitations: previous[keyLossAndLimitations], "decision_ref": decisionID, "owning_occurrence_ref": subject[keySubjectRef],
 	}
 	build := func(stage string, position int64, fields map[string]any) (binding.ParticipantCrossingOccurrenceV1, error) {
 		occurrence := maps.Clone(detail)
@@ -242,7 +292,11 @@ func crossingDeliveryEvents(decision binding.ParticipantCrossingOccurrenceV1, de
 	if delivered {
 		disposition = "attempted"
 	}
-	attempt, err := build("delivery-attempted", order+1, map[string]any{"attempt_id": attemptID, keyDisposition: disposition})
+	attemptFields := map[string]any{"attempt_id": attemptID, keyDisposition: disposition}
+	if transformed != nil {
+		attemptFields["transformation_ref"] = previous["transformation_id"]
+	}
+	attempt, err := build("delivery-attempted", order+1, attemptFields)
 	if err != nil {
 		return nil, err
 	}
@@ -258,15 +312,16 @@ func crossingDeliveryEvents(decision binding.ParticipantCrossingOccurrenceV1, de
 }
 
 type crossingHistoryContext struct {
-	history, subjects, policies [][]byte
-	evidence, authority         []string
+	history, subjects, policies, opacity [][]byte
+	evidence, authority                  []string
 }
 
-func (c crossingHistoryContext) CrossingOccurrences() [][]byte   { return c.history }
-func (c crossingHistoryContext) CrossingSubjects() [][]byte      { return c.subjects }
-func (c crossingHistoryContext) CrossingPolicies() [][]byte      { return c.policies }
-func (c crossingHistoryContext) CrossingEvidenceRefs() []string  { return c.evidence }
-func (c crossingHistoryContext) CrossingAuthorityRefs() []string { return c.authority }
+func (c crossingHistoryContext) CrossingOccurrences() [][]byte     { return c.history }
+func (c crossingHistoryContext) CrossingSubjects() [][]byte        { return c.subjects }
+func (c crossingHistoryContext) CrossingPolicies() [][]byte        { return c.policies }
+func (c crossingHistoryContext) CrossingEvidenceRefs() []string    { return c.evidence }
+func (c crossingHistoryContext) CrossingAuthorityRefs() []string   { return c.authority }
+func (c crossingHistoryContext) CrossingOpacitySupports() [][]byte { return c.opacity }
 
 func (p *runtimeOwner) appendCrossing(ctx context.Context, baseline binding.RuntimeSnapshotV1, address string,
 	events ...binding.ParticipantCrossingOccurrenceV1) (binding.RuntimeSnapshotV1, error) {
@@ -301,18 +356,12 @@ func (p *runtimeOwner) appendCrossing(ctx context.Context, baseline binding.Runt
 }
 
 func (p *runtimeOwner) validateCrossingHistory(ctx context.Context, snapshot binding.RuntimeSnapshotV1, address string, history []json.RawMessage, appending bool) error {
-	detached, err := isolatedSnapshot(snapshot)
-	if err != nil {
-		return err
-	}
-	trusted, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(ctx context.Context) (CrossingValidation, error) {
-		return p.crossing.ValidationContext(ctx, detached, address)
-	})
+	trusted, err := p.crossingValidation(ctx, snapshot, address)
 	if err != nil || len(history) == 0 {
 		return err
 	}
-	if appending && len(trusted.OpacityEnforcementSupports) != 0 {
-		return fault.New(fault.Conflict, "runtime-crossing-opacity-unavailable", nil)
+	if appending && len(trusted.OpacityEnforcementSupports) != 0 && !newCrossingBindsOpacity(snapshot, address, history) {
+		return opacityUnavailable()
 	}
 	authority := crossingHistoryContext{evidence: trusted.KnownEvidenceRefs, authority: trusted.KnownAuthorityBasisRefs}
 	for _, row := range history {
@@ -323,6 +372,10 @@ func (p *runtimeOwner) validateCrossingHistory(ctx context.Context, snapshot bin
 		return err
 	}
 	authority.policies, err = crossingFragments(trusted.Policies, admission.CrossingPolicy)
+	if err != nil {
+		return err
+	}
+	authority.opacity, err = crossingFragments(trusted.OpacityEnforcementSupports, admission.OpacitySupport)
 	if err != nil {
 		return err
 	}
@@ -361,8 +414,24 @@ func crossingFragments(fragments []admission.Fragment, profile admission.Fragmen
 
 //nolint:ireturn // Only the admission package mints the sealed fragment.
 func crossingSubject(owner *runtimeOwner, contract, viewID, address, episode string, document map[string]any) (admission.Fragment, error) {
+	return crossingSubjectWithRevisions(owner, contract, viewID, address, episode, document, participantRevisionPaths{})
+}
+
+//nolint:ireturn // Only the admission package mints the sealed fragment.
+func crossingSubjectWithRevisions(owner *runtimeOwner, contract, viewID, address, episode string, document map[string]any,
+	paths participantRevisionPaths) (admission.Fragment, error) {
 	body := maps.Clone(document)
+	if paths.observation || paths.sourceEvidence {
+		var err error
+		body, err = transportObject(document)
+		if err != nil {
+			return nil, err
+		}
+	}
 	delete(body, "generated_at")
+	if err := normalizeParticipantRevisionPaths(body, paths); err != nil {
+		return nil, err
+	}
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
@@ -371,8 +440,13 @@ func crossingSubject(owner *runtimeOwner, contract, viewID, address, episode str
 	if err != nil {
 		return nil, err
 	}
+	contentDigest := digest.SHA256(canonical)
+	subjectRef := viewID
+	if paths.contentAddressed {
+		subjectRef = "runtime.participant-view.subject." + strings.TrimPrefix(contentDigest, digest.Prefix)
+	}
 	return admission.AdmitFragment(owner.validator, admission.CrossingSubject, map[string]any{
-		keySubjectKind: contract[:len(contract)-3], keyContractID: contract, keySubjectRef: viewID,
-		keySubjectDigest: digest.SHA256(canonical), keyParticipantAddress: address, keyEpisodeID: episode,
+		keySubjectKind: contract[:len(contract)-3], keyContractID: contract, keySubjectRef: subjectRef,
+		keySubjectDigest: contentDigest, keyParticipantAddress: address, keyEpisodeID: episode,
 	}, snapshotLimits())
 }

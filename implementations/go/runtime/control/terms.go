@@ -1,6 +1,7 @@
 package control
 
 const (
+	auditControlRealization       = "record_participant_control_realization"
 	auditorScope                  = "role:auditor"
 	backendScope                  = "role:backend"
 	compositionPhaseKind          = "composition-phase"
@@ -12,6 +13,8 @@ const (
 	keyBaseSnapshot               = "base_snapshot"
 	keyControllerRef              = "controller_ref"
 	keyEpisodeID                  = "episode_id"
+	keyEffectID                   = "effect_id"
+	keyEvaluationID               = "evaluation_id"
 	keyEventType                  = "event_type"
 	keyEvidenceRefs               = "evidence_refs"
 	keyInvocationID               = "invocation_id"
@@ -30,6 +33,7 @@ const (
 	provisioningDomain            = "provisioning"
 	stateAccepted                 = "accepted"
 	stateCancelled                = "cancelled"
+	stateComplete                 = "complete"
 	stateFailed                   = "failed"
 	stateIndeterminate            = "indeterminate"
 	statePaused                   = "paused"
@@ -71,11 +75,14 @@ const (
 	keyKind                 = "kind"
 	keyNativeEvidence       = "Evidence"
 	keyObjectMarkingRefs    = "object_marking_refs"
+	keyPayload              = "payload"
 	keyPhase                = "phase"
+	keyPolicyRevision       = "policy_revision"
 	keyProvenanceRefs       = "provenance_refs"
 	keyReason               = "reason"
 	keyRequiredEvidenceRefs = "required_evidence_refs"
 	keyStateRef             = "state_ref"
+	keyStatus               = "status"
 	keySubject              = "subject"
 	keySubjectDigest        = "subject_digest"
 	keyValidUntilOrder      = "valid_until_order"
@@ -116,4 +123,33 @@ const (
 	keyRequest            = "request"
 	keySubjectKind        = "subject_kind"
 	keySubjectRef         = "subject_ref"
+)
+
+const (
+	controlEvaluationV1Wire    = "participant-control-evaluation/v1"
+	controlEvaluationV2Wire    = "participant-control-evaluation/v2"
+	controlEligible            = "eligible"
+	controlEffectKind          = "effect-request"
+	controlRequiredPredecessor = "required-predecessor"
+	policyWithhold             = "withhold"
+	controlCommitted           = "committed"
+	controlMissing             = "missing"
+	controlResolved            = "resolved"
+	keyContext                 = "context"
+	keyReceipt                 = "receipt"
+	keyReference               = "ref"
+	keyInstanceID              = "instance_id"
+	keyBindingDigest           = "binding_digest"
+	keyResultID                = "result_id"
+	cancellationPrevented      = "prevented"
+	injectScheduleKind         = "schedule"
+)
+
+const (
+	keySupport               = "support"
+	keySlotID                = "slot_id"
+	keyContextDigest         = "context_digest"
+	controlReferenceRevision = "rev1"
+	controlWeakened          = "weakened"
+	keyDeclarationRef        = "declaration_ref"
 )

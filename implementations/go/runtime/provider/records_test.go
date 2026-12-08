@@ -123,12 +123,14 @@ func TestOperationRecordEnforcesClosedLifecycleTransitions(t *testing.T) {
 func TestParticipantActionAuthorizationAdvancesOnlyItsCrossingHistory(t *testing.T) {
 	const crossing = "participant_crossing_history:participant.behavior.agent"
 	const episode = "participant_episode_history:participant.behavior.agent"
+	const evaluation = "participant_control_evaluation_history:participant.behavior.agent"
+	const foreign = "participant_control_evaluation_history:participant.behavior.other"
 	input := recordInput(t)
 	participant := strings.NewReplacer(`"operation_kind":"provisioning"`, `"operation_kind":"participant-action"`,
 		`"domain":"provisioning"`, `"domain":"participant"`)
 	decode(t, participant.Replace(receipt), &input.Receipt)
 	decode(t, participant.Replace(status), &input.Status)
-	input.DecisionHistoryHeads = map[string]*string{crossing: new("old-crossing"), episode: new("episode-open")}
+	input.DecisionHistoryHeads = map[string]*string{crossing: new("old-crossing"), episode: new("episode-open"), evaluation: nil, foreign: nil}
 	claim := makeRecord(t, input)
 	input.ResultHistoryHeads = claim.DecisionHistoryHeads()
 	input.ResultHistoryHeads[crossing] = new("authorized-crossing")
@@ -138,6 +140,11 @@ func TestParticipantActionAuthorizationAdvancesOnlyItsCrossingHistory(t *testing
 	event := provider.AuditEvent{Timestamp: stamp, Action: "authorize_participant_action", Identity: "operator",
 		Target: "target:stub", OperationID: id, Reason: "authorized", Allowed: true}
 	if err := provider.ValidateInvocationTransition(claim, authorized, event); err != nil {
+		t.Fatal(err)
+	}
+	withEvaluation := provider.OperationData(authorized)
+	withEvaluation.ResultHistoryHeads[evaluation] = new("evaluation-admitted")
+	if err := provider.ValidateInvocationTransition(claim, makeRecord(t, withEvaluation), event); err != nil {
 		t.Fatal(err)
 	}
 	if err := provider.ValidateInvocationTransition(authorized, authorized, event); !errors.Is(err, provider.ErrConflict) {
@@ -163,6 +170,9 @@ func TestParticipantActionAuthorizationAdvancesOnlyItsCrossingHistory(t *testing
 		}},
 		{"unrelated head", func(data *provider.OperationRecordData, _ *provider.AuditEvent) {
 			data.ResultHistoryHeads[episode] = new("other-episode")
+		}},
+		{"foreign evaluation", func(data *provider.OperationRecordData, _ *provider.AuditEvent) {
+			data.ResultHistoryHeads[foreign] = new("evaluation-admitted")
 		}},
 		{"rewritten decision head", func(data *provider.OperationRecordData, _ *provider.AuditEvent) {
 			data.DecisionHistoryHeads[crossing] = new("different-predecessor")

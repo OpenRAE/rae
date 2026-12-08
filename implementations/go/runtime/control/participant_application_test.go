@@ -127,6 +127,7 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkControlApplicationPreconditions(t, owner, store, identity, intent)
+	checkPolicyBackedEffectHandoff(t, owner, identity, specification, episode, intent)
 	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
 	if err != nil {
 		t.Fatal(err)
@@ -142,6 +143,24 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 	}
 	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, specification)
 	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+}
+
+func checkPolicyBackedEffectHandoff(t *testing.T, owner *runtimeOwner, actor policyTestIdentity, specification, episode string, intent admission.Fragment) {
+	t.Helper()
+	principal := controlEffectIdentity{actor: actor.ActorRef(), target: actor.TargetRef(), scopes: identityScopes(actor)}
+	effect := boundControlEffect{v2: true, operation: EffectOperation{Kind: HandoffEffect, Intent: intent},
+		scope: map[string]any{keyParticipantAddress: actor.participant, keyEpisodeID: episode},
+		target: map[string]any{keyParticipantAddress: actor.participant, keyEpisodeID: episode, "expected_state_revision": json.Number("0"),
+			"transition":            map[string]any{keyReference: specification + ".permitted-transition.take"},
+			"completion_obligation": map[string]any{keyReference: "entities.blue-team"},
+			"prior_controller_ref":  actor.controller, "resulting_controller_ref": "participant.behavior.supervisor-agent"}}
+	if !owner.controlInterventionMatches(t.Context(), effect, principal) {
+		t.Fatal("effect binder refused the compiled policy handoff")
+	}
+	effect.target["resulting_controller_ref"] = actor.controller
+	if owner.controlInterventionMatches(t.Context(), effect, principal) {
+		t.Fatal("effect binder accepted the wrong resulting controller")
+	}
 }
 
 type unavailableControlCut struct{}

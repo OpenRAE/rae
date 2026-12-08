@@ -151,7 +151,7 @@ func (p *runtimeOwner) deliverFreshInject(ctx context.Context, identity Identity
 			return binding.ParticipantInjectDeliveryReceiptV1{}, controlErr
 		}
 	}
-	retained, receipt, err := p.deliverCrossingProjection(ctx, identity, baseline, intent, candidate, participantProjection{injectDeliveryContract, raw}, &spec)
+	retained, receipt, err := p.deliverCrossingProjection(ctx, identity, baseline, intent, candidate, participantProjection{Contract: injectDeliveryContract, Payload: raw}, &spec)
 	return p.injectDeliveryReceipt(retained, receipt, err)
 }
 

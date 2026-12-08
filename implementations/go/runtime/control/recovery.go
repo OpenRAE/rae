@@ -34,7 +34,7 @@ func (p *runtimeOwner) recover(ctx context.Context, snapshot provider.SnapshotSt
 	resumableRoot := recoverableWorkflowRoot(snapshot, records)
 	for _, record := range pending {
 		data := provider.OperationData(record)
-		if data.Workflow != nil && resumableRoot != "" && data.Workflow.RootOperationID == resumableRoot {
+		if controlEffectDispatchClaim(record) || data.Workflow != nil && resumableRoot != "" && data.Workflow.RootOperationID == resumableRoot {
 			continue
 		}
 		outcome := p.classifyRecovery(ctx, snapshot.Snapshot, record, data)
@@ -45,6 +45,14 @@ func (p *runtimeOwner) recover(ctx context.Context, snapshot provider.SnapshotSt
 		snapshot = next
 	}
 	return nil
+}
+
+// A dispatch claim delegates all side effects to its child operation. The
+// effect drain recovers it from the child's ledger or submits the missing child.
+func controlEffectDispatchClaim(record provider.OperationRecord) bool {
+	scope := record.AdmissionContext()
+	return scope.OperationKind == participantControlKind && scope.ParentOperationID != nil &&
+		strings.HasPrefix(record.ClaimIdentity().IdempotencyKey, controlEffectPrefix)
 }
 
 func (p *runtimeOwner) pendingRecovery(records map[string]provider.OperationRecord) ([]provider.OperationRecord, error) {
@@ -101,7 +109,7 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 		}
 		return recoveryOutcome(stateCancelled, "recovery-effect-absent", "Recovery observation established that the interrupted effect was absent.")
 	}
-	if data.Invocation != nil || data.Workflow != nil || mixedStageRecoveryRequired(scope.OperationKind, data.DecisionHistoryHeads) {
+	if requiresIncumbentRecovery(record, data) {
 		return unknown
 	}
 	if !componentPresent(p.target.recovery) || !slices.Contains(p.target.recoveryKinds, scope.OperationKind) {
@@ -142,6 +150,11 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 	default:
 		return unknown
 	}
+}
+
+func requiresIncumbentRecovery(record provider.OperationRecord, data provider.OperationRecordData) bool {
+	return data.Invocation != nil || data.Workflow != nil ||
+		mixedStageRecoveryRequired(record.AdmissionContext().OperationKind, data.DecisionHistoryHeads)
 }
 
 func mixedStageRecoveryRequired(kind string, heads map[string]*string) bool {

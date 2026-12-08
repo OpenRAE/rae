@@ -1,0 +1,3 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/contract/admission.DeriveControlComposition(evaluation []byte, limits github.com/OpenRAE/rae/implementations/go/base/ingress.Limits) ([]byte, error)"
+]

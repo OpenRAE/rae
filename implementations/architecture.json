@@ -5418,7 +5418,9 @@
           "implementations/architecture-api/contract-admission-linux-amd64-01.json",
           "implementations/architecture-api/contract-admission-linux-amd64-02.json",
           "implementations/architecture-api/contract-admission-linux-amd64-03.json",
-          "implementations/architecture-api/contract-admission-linux-amd64-04.json"
+          "implementations/architecture-api/contract-admission-linux-amd64-04.json",
+          "implementations/architecture-api/contract-admission-linux-amd64-05.json",
+          "implementations/architecture-api/contract-admission-linux-amd64-06.json"
         ]
       }
     },
@@ -6139,7 +6141,9 @@
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/processor-linux-amd64-01.json",
-          "implementations/architecture-api/processor-linux-amd64-02.json"
+          "implementations/architecture-api/processor-linux-amd64-02.json",
+          "implementations/architecture-api/processor-linux-amd64-03.json",
+          "implementations/architecture-api/processor-linux-amd64-04.json"
         ]
       }
     },
@@ -14788,7 +14792,7 @@
         "implementations/go/runtime/result",
         "implementations/go/sdl"
       ],
-      "design": "docs/decisions/issue-1791-runtime-control-design.md",
+      "design": "docs/decisions/issue-1794-participant-semantics-design.md",
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/runtime-control-linux-amd64-01.json",
@@ -14797,7 +14801,8 @@
           "implementations/architecture-api/runtime-control-linux-amd64-04.json",
           "implementations/architecture-api/runtime-control-linux-amd64-05.json",
           "implementations/architecture-api/runtime-control-linux-amd64-06.json",
-          "implementations/architecture-api/runtime-control-linux-amd64-07.json"
+          "implementations/architecture-api/runtime-control-linux-amd64-07.json",
+          "implementations/architecture-api/runtime-control-linux-amd64-08.json"
         ]
       }
     }
@@ -14839,14 +14844,15 @@
     "docs/decisions/issue-1785-sdl-operations-design.md": "c8c1de53beeafec5ed46e9f1c319d0ee23e5ffa9461dd857f58f90cf95499e48",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d",
     "docs/decisions/issue-2008-sdl-semantic-fixtures-design.md": "93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6",
-    "docs/decisions/issue-1787-processor-design.md": "bc0b7b7d1e8951fb93c2ced49b8ac581626889e302adc9795be48b70795be0c4",
+    "docs/decisions/issue-1787-processor-design.md": "989df418499b0e12e30052a58360e35d188e227c575a7967664c0c72836f5378",
     "docs/decisions/issue-1787-processor-semantics-preflight.md": "0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c",
     "docs/decisions/issue-1781-concept-profile-design.md": "b7913998e3ef92a4c18f8f6fd43acd808dd8853845353d172590ce79b8dfd068",
-    "docs/decisions/issue-1788-experiments-design.md": "789e7738c2d0247affb4896f05139130db7eb0d336230b358576f0048244037e",
+    "docs/decisions/issue-1788-experiments-design.md": "267d31f4ef4adbfc098bdd055ef34af24a28985018c3817435f5f9386b197f71",
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0",
-    "docs/decisions/issue-1789-processor-analysis-design.md": "eedf732e24c25da32bba5e7315f67db94c7ca5bad9723bc367760e7d44319fd4"
+    "docs/decisions/issue-1789-processor-analysis-design.md": "eedf732e24c25da32bba5e7315f67db94c7ca5bad9723bc367760e7d44319fd4",
+    "docs/decisions/issue-1794-participant-semantics-design.md": "3d8ce8cad8b82fbc5b898e2c877546c4246ead93070f8846233d7a25787d73ec"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",
@@ -15173,7 +15179,10 @@
           "Validator",
           "Validator.CheckPortable",
           "Validator.Validate",
-          "ValueFreeAccountPlacement"
+          "ValueFreeAccountPlacement",
+          "DeriveControlComposition",
+          "ParticipantControlEffectRequest",
+          "ParticipantControlEffectRequestV2"
         ],
         "uses": [
           "rae:base/ingress",
@@ -15187,7 +15196,8 @@
           1788,
           1892,
           1963,
-          1790
+          1790,
+          1794
         ],
         "consumers": [
           "environment-packs",
@@ -15196,9 +15206,9 @@
           "runtime"
         ],
         "existing": "implementations/go/contract/admission",
-        "existing_api_sha256": "a3d4f90281327e18d4f173e4f0237d037b95d710e6b1fcb0bac28ab190dcb23d",
+        "existing_api_sha256": "2fa54a353bccf3ab85d8db48d64499c900550046101e79b083bf746da8972cdf",
         "declarations": "implementations/architecture-api/planned/rae/contract/admission.go.txt",
-        "declarations_sha256": "da468e001d0b031bedf426cee28433f283d51ae57159fce7f577504bdd92a6ed"
+        "declarations_sha256": "3a2e3852821be65d54d29bfaeadbcc42c8c2c2e3c7dae5ab7293c73831029d15"
       },
       {
         "owner": "rae",
@@ -15527,7 +15537,15 @@
           "GeneratedArtifactConsumers",
           "CaptureInputs",
           "CompileCaptureDemands",
-          "PreparedResourceContext"
+          "PreparedResourceContext",
+          "DecisionExposureScope",
+          "DecisionExposurePolicy",
+          "DecisionExposureQuery",
+          "DecisionExposureAuthorization",
+          "DecisionExposureResolver",
+          "ProjectParticipantDecisionSurfaceV1",
+          "ProjectParticipantDecisionSurfaceV2",
+          "ParticipantDecisionAnchorOrder"
         ],
         "uses": [
           "rae:contract/binding",
@@ -15537,7 +15555,8 @@
           "rae:processor/realization"
         ],
         "issues": [
-          1787
+          1787,
+          1794
         ],
         "consumers": [
           "environment-packs",
@@ -15545,7 +15564,7 @@
           "runtime"
         ],
         "declarations": "implementations/architecture-api/planned/rae/processor.go.txt",
-        "declarations_sha256": "ca0248f6756794c552d8c90d72b34f29a2f2b318a2b4544c32afebd8ca99dfaf"
+        "declarations_sha256": "46d4199f8a1f7c6de75d21ec4604e23cbefa89b0ef98d2649caafafc42cc63f8"
       },
       {
         "owner": "rae",
@@ -15978,7 +15997,18 @@
           "ObservationReader",
           "TimeAction",
           "TimeRequest",
-          "TimeControl"
+          "TimeControl",
+          "CrossingView",
+          "ParticipantViewScope",
+          "ParticipantContextRequest",
+          "ParticipantDecisionSelection",
+          "ParticipantSelectionRequest",
+          "CrossingActionTransformer",
+          "CrossingControlTransformer",
+          "CrossingViewTransformer",
+          "ParticipantDecisionResolver",
+          "ParticipantService",
+          "ParticipantServiceFor"
         ],
         "uses": [
           "rae:backend",
@@ -15998,14 +16028,15 @@
           "runtime:runtime/result"
         ],
         "issues": [
-          1791
+          1791,
+          1794
         ],
         "consumers": [
           "coldlight",
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/control.go.txt",
-        "declarations_sha256": "e8148eebbb2c03338afd734cdb3c0ed05d5df88df6163eb48c68da987df316ce"
+        "declarations_sha256": "c5bd8e46ad3d72de884ec1d59c8b6550901b5f00fa50e9cdc0225a4300007226"
       },
       {
         "owner": "runtime",

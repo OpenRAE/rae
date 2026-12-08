@@ -3,6 +3,7 @@ package admission
 const (
 	termLimitExceeded              = "limit-exceeded"
 	normalizationMetadataWorkLimit = "Normalization metadata exceeded bounded work limits."
+	fieldDisposition               = "disposition"
 	codeContractCatalogInvalid     = "contract-catalog-invalid"
 	manifestV2Suffix               = "-manifest/v2"
 	parentAdmittedMarker           = "@parent-admitted"

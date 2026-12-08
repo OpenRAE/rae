@@ -206,7 +206,7 @@ func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, exi
 		prior := OperationData(existing)
 		if prior.Invocation != nil && prior.Invocation.Reserved &&
 			!cancelsWorkflowStep(scope, existing, prior.Invocation, workflowCancellation) &&
-			!cancelsUnconsumedInvocation(scope, existing, prior.Invocation, cancellation) {
+			!cancelsReservedInvocation(scope, existing, prior.Invocation, cancellation) {
 			return ErrConflict
 		}
 		if activeWorkflowBlocksClaim(prior.Workflow, scope) {
@@ -244,9 +244,9 @@ func claimCancellationLink(scope OperationAdmissionContext, data OperationRecord
 	return &projection.Payload
 }
 
-func cancelsUnconsumedInvocation(scope OperationAdmissionContext, existing OperationRecord,
+func cancelsReservedInvocation(scope OperationAdmissionContext, existing OperationRecord,
 	invocation *InvocationState, link *participantCancellationLink) bool {
-	if link == nil || invocation.Consumed {
+	if link == nil {
 		return false
 	}
 	parent := existing.AdmissionContext()

@@ -336,12 +336,9 @@ func (p *runtimeOwner) commitParticipantWrite(ctx context.Context, baseline prov
 	if err != nil {
 		return nil, err
 	}
-	options := provider.ClaimOptions{}
-	switch {
-	case stopped || p.inFlight || !p.directory.permits(p):
-		options.NewClaimBlocked = provider.BlockCurrentState
-	case !sameWire(baseline, current) || baseline.Revision == math.MaxInt64:
-		options.NewClaimBlocked = provider.BlockStaleBaseSnapshot
+	options, err := p.participantClaimOptions(ctx, transition.Record, baseline, current, stopped)
+	if err != nil {
+		return nil, err
 	}
 	claim, err := participantWriteClaim(transition.Record)
 	if err != nil {
@@ -364,6 +361,26 @@ func (p *runtimeOwner) commitParticipantWrite(ctx context.Context, baseline prov
 		return nil, err
 	}
 	return transition.Record, nil
+}
+
+func (p *runtimeOwner) participantClaimOptions(ctx context.Context, record provider.OperationRecord, baseline, current provider.SnapshotState,
+	stopped bool) (provider.ClaimOptions, error) {
+	if stopped || !p.directory.permits(p) {
+		return provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, nil
+	}
+	if p.inFlight {
+		cancellation, err := p.activeParticipantCancellation(ctx, record)
+		if err != nil {
+			return provider.ClaimOptions{}, err
+		}
+		if !cancellation {
+			return provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, nil
+		}
+	}
+	if !sameWire(baseline, current) || baseline.Revision == math.MaxInt64 {
+		return provider.ClaimOptions{NewClaimBlocked: provider.BlockStaleBaseSnapshot}, nil
+	}
+	return provider.ClaimOptions{}, nil
 }
 
 //nolint:ireturn // Store records use the provider-owned sealed interface.

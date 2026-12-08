@@ -62,6 +62,8 @@ const (
 	StochasticControl                      FragmentProfile = "stochastic-control"
 	ParticipantControlRequest              FragmentProfile = "participant-control-request"
 	ParticipantControlResult               FragmentProfile = "participant-control-result"
+	ParticipantControlEffectRequest        FragmentProfile = "participant-control-effect-request"
+	ParticipantControlEffectRequestV2      FragmentProfile = "participant-control-effect-request-v2"
 	ParticipantControlInvocation           FragmentProfile = "participant-control-invocation"
 	ParticipantControlStageResult          FragmentProfile = "participant-control-stage-result"
 	ParticipantControlSupport              FragmentProfile = "participant-control-support"
@@ -289,6 +291,8 @@ func fragmentChecks() map[FragmentProfile]fragmentCheck {
 		StochasticControl:                      publishedModel(def("experiment-apparatus-context-v1", "ExperimentStochasticControlModel")),
 		ParticipantControlRequest:              publishedModel(def(controlV1, "ParticipantControlRequestModel"), def(controlV2, "ParticipantControlRequestV2Model")),
 		ParticipantControlResult:               publishedModel(def(controlV1, "ControlMechanismResultModel")),
+		ParticipantControlEffectRequest:        publishedModel(def(controlV1, "ControlEffectRequestModel")),
+		ParticipantControlEffectRequestV2:      publishedModel(def(controlV2, "ControlEffectRequestV2Model")),
 		ParticipantControlInvocation:           publishedModel(def(controlV2, "ControlInvocationV2Model")),
 		ParticipantControlStageResult:          publishedModel(def(controlV2, "ControlMechanismResultV2Model")),
 		ParticipantControlSupport:              publishedModel(def(controlV1, "ControlEffectiveSupportModel"), def(controlV2, "ControlSupportAssessmentV2Model")),

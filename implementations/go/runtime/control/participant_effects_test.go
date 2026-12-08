@@ -106,6 +106,12 @@ func TestRuntimeParticipantEffectReadbackRequiresOriginAndLiveVerification(t *te
 	if out, err := owner.DispatchParticipantControlEffects(t.Context(), startupIdentity("other"), participant); err == nil || len(out) != 0 || resolver.calls != 1 {
 		t.Fatalf("foreign actor reached protected effect verification: %v, %v", out, err)
 	}
+	for _, audit := range store.events {
+		if audit.Action == dispatchControlEffects && audit.Identity == "other" && !audit.Allowed && audit.Details[keyParticipantAddress] == participant {
+			return
+		}
+	}
+	t.Fatal("participant scope refusal was not recorded under the drain caller")
 }
 
 func checkEvaluationOriginRejectsAlias(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity,

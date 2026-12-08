@@ -369,6 +369,9 @@ func (p *runtimeOwner) recoverLedger(ctx context.Context) error {
 			return historyErr
 		}
 	}
+	if historyErr := p.verifyControlHistories(ctx, snapshot.Snapshot, records); historyErr != nil {
+		return historyErr
+	}
 	if bindErr := p.bindRunGuarantees(ctx); bindErr != nil {
 		return bindErr
 	}

@@ -6,6 +6,7 @@ import (
 	"RUNTIME/runtime/provider"
 	"RUNTIME/runtime/result"
 	"context"
+	"encoding/json"
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/clock"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
@@ -191,6 +192,54 @@ type CrossingResolver interface {
 	ValidationContext(ctx context.Context, snapshot binding.RuntimeSnapshotV1, participant string) (CrossingValidation, error)
 	ResolveParticipantViewEvidence(ctx context.Context, request ViewEvidenceRequest) (CrossingEvidence, error)
 }
+type CrossingActionTransformer interface {
+	TransformAction(ctx context.Context, intent CrossingIntent, subject admission.Fragment, incumbent runtimecontract.ParticipantActionRequest) (runtimecontract.ParticipantActionRequest, error)
+}
+type CrossingControlTransformer interface {
+	TransformControl(ctx context.Context, intent CrossingIntent, subject admission.Fragment, incumbent admission.Fragment) (admission.Fragment, error)
+}
+type CrossingView struct {
+	Status  *binding.ParticipantStatusViewV1
+	Context *binding.ParticipantContextViewV1
+	History *binding.ParticipantHistoryViewV1
+	Inject  *binding.ParticipantInjectDeliveryV1
+}
+type CrossingViewTransformer interface {
+	TransformView(ctx context.Context, intent CrossingIntent, subject admission.Fragment, incumbent CrossingView) (CrossingView, error)
+}
+type ParticipantViewScope struct {
+	Audience       *ParticipantAudienceBinding
+	Evidence       *CrossingEvidence
+	IdempotencyKey string
+}
+type ParticipantContextRequest struct {
+	ViewRef, EpisodeID, DerivationBasisRef, PayloadRef string
+	DerivedFromRefs                                   []string
+}
+type ParticipantDecisionSelection struct {
+	SurfaceID, ParticipantViewDigest, DeliveryRef, ActionContractAddress, ArgumentShapeRef, ProposalRef string
+	DecisionEpoch                                                                                     int64
+	Arguments                                                                                         map[string]json.RawMessage
+}
+type ParticipantSelectionRequest struct {
+	Surface        binding.ParticipantDecisionSurfaceV2
+	Selection      ParticipantDecisionSelection
+	Action         runtimecontract.ParticipantActionRequest
+	Evidence       *CrossingEvidence
+	IdempotencyKey string
+}
+type ParticipantDecisionResolver interface {
+	ResolveParticipantSelection(ctx context.Context, surface binding.ParticipantDecisionSurfaceV2, selection ParticipantDecisionSelection, action runtimecontract.ParticipantActionRequest) (runtimecontract.ParticipantActionRequest, error)
+}
+type ParticipantService interface {
+	ReadStatus(ctx context.Context, identity Identity, participant string, scope ParticipantViewScope) (*binding.ParticipantStatusViewV1, int64, error)
+	ReadHistory(ctx context.Context, identity Identity, participant, episode string, scope ParticipantViewScope) (*binding.ParticipantHistoryViewV1, int64, error)
+	ReadContext(ctx context.Context, identity Identity, participant string, request ParticipantContextRequest, scope ParticipantViewScope) (*binding.ParticipantContextViewV1, int64, error)
+	AdmitSelection(ctx context.Context, identity Identity, request ParticipantSelectionRequest) (binding.OperationReceiptV1, error)
+}
+
+func ParticipantServiceFor(plane ControlPlane, resolver ParticipantDecisionResolver) (ParticipantService, error)
+
 type CrossingCut struct {
 	Intent               CrossingIntent
 	Identity             Identity

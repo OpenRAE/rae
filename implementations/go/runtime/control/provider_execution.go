@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/base/clock"
@@ -24,7 +25,9 @@ func (p *runtimeOwner) submitProviderEffect(ctx context.Context, identity Identi
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	claim.scope.ParentOperationID = effect.parentOperationID
+	if effect.parentOperationID != nil {
+		claim.scope.ParentOperationID = effect.parentOperationID
+	}
 	if bindErr := bindProviderOperationPlan(&effect); bindErr != nil {
 		return binding.OperationReceiptV1{}, bindErr
 	}
@@ -432,7 +435,12 @@ func (p *runtimeOwner) settleProvider(ctx context.Context, attempt providerAttem
 		}
 	}
 	baseline := attempt.baseline
-	if original.AdmissionContext().ParentOperationID != nil {
+	if participantCancellationSupervised(current) {
+		baseline, outcome, err = p.settleAtParticipantCancellationCut(ctx, baseline, outcome)
+		if err != nil {
+			return err
+		}
+	} else if original.AdmissionContext().ParentOperationID != nil {
 		baseline, err = p.loadSnapshot(ctx)
 		if err != nil {
 			return err
@@ -440,4 +448,41 @@ func (p *runtimeOwner) settleProvider(ctx context.Context, attempt providerAttem
 	}
 	_, err = p.commit(ctx, baseline, current, outcome)
 	return err
+}
+
+func participantCancellationSupervised(record provider.OperationRecord) bool {
+	if record.AdmissionContext().OperationKind != participantActionKind {
+		return false
+	}
+	invocation := provider.OperationData(record).Invocation
+	return invocation != nil && slices.ContainsFunc(invocation.Controls, func(control binding.BackendOperationControlV1) bool {
+		action, _ := control.Action.Value()
+		return action == string(Cancel)
+	})
+}
+
+func (p *runtimeOwner) settleAtParticipantCancellationCut(ctx context.Context, before provider.SnapshotState,
+	outcome settlement) (provider.SnapshotState, settlement, error) {
+	current, err := p.loadSnapshot(ctx)
+	if err != nil || current.Revision == before.Revision {
+		return current, outcome, err
+	}
+	unchanged := current.Snapshot
+	copyParticipantControlHistories(&unchanged, before.Snapshot)
+	if !sameWire(unchanged, before.Snapshot) {
+		return current, effectRefusal(stateIndeterminate, "participant-cancellation-cut-changed",
+			"The state changed outside participant control while the action was active."), nil
+	}
+	if outcome.applied != nil {
+		applied := *outcome.applied
+		copyParticipantControlHistories(&applied.Snapshot, current.Snapshot)
+		outcome.applied = &applied
+	}
+	return current, outcome, nil
+}
+
+func copyParticipantControlHistories(destination *binding.RuntimeSnapshotV1, source binding.RuntimeSnapshotV1) {
+	destination.ParticipantControlHistory = source.ParticipantControlHistory
+	destination.ParticipantCrossingHistory = source.ParticipantCrossingHistory
+	destination.ParticipantControlEvaluationHistory = source.ParticipantControlEvaluationHistory
 }

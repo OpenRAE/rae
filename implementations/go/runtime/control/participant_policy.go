@@ -73,7 +73,7 @@ func (p *runtimeOwner) compiledControlPolicy(spec controlSpecification, episode 
 	}
 	doc := map[string]any{"semantics": reusableControlSemantics, keyParticipantAddress: spec.Participant,
 		keyEpisodeID: episode, "pin": map[string]any{"behavior_specification_ref": spec.Address,
-			"policy_ref": policy.Address, "policy_revision": policy.Revision, "form": policy.Form},
+			"policy_ref": policy.Address, keyPolicyRevision: policy.Revision, "form": policy.Form},
 		"order_strategy": policy.Order, "initial_state_ref": policy.InitialState,
 		"behavior_scope_refs": preferredReferences(spec.ScopeAddresses, spec.ScopeRefs),
 		"states":              states, "transitions": transitions, "script_steps": steps}
@@ -168,7 +168,7 @@ func (p *runtimeOwner) episodeControlProof(ctx context.Context, baseline, candid
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(participantProjection{episodeControlAdmission, payload})
+	return json.Marshal(participantProjection{Contract: episodeControlAdmission, Payload: payload})
 }
 
 func (p *runtimeOwner) reusableControlSpecification(participant string) (controlSpecification, bool, error) {

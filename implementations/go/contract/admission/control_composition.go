@@ -8,28 +8,38 @@ import (
 )
 
 func controlEvaluationV1(v any) error {
-	request := at(v, "request")
-	if err := controlRequest(request, false); err != nil {
-		return err
-	}
-	blockers, err := controlEffectBlockers(request, array(at(v, "results")), array(at(v, "realizations")))
+	derived, err := deriveControlCompositionV1(v)
 	if err != nil {
 		return err
 	}
+	return require(equal(at(v, "composition"), derived))
+}
+
+func deriveControlCompositionV1(v any) (map[string]any, error) {
+	request := at(v, "request")
+	if err := controlRequest(request, false); err != nil {
+		return nil, err
+	}
+	blockers, err := controlEffectBlockers(request, array(at(v, "results")), array(at(v, "realizations")))
+	if err != nil {
+		return nil, err
+	}
 	if err := controlResultBlockers(request, array(at(v, "results")), blockers); err != nil {
-		return err
+		return nil, err
 	}
 	if err := controlSupportBlockers(request, array(at(v, "support")), blockers); err != nil {
-		return err
+		return nil, err
 	}
 	gate := stringAt(v, "composition", "incumbent_gate_disposition")
 	if gate != termPermit {
 		blockers["incumbent-gates"] = true
 	}
-	if !equal(stringsOf(at(v, "composition", "contributing_result_ids")), controlContributors(array(at(v, "results")))) || !sortedUnique(stringsOf(at(v, "composition", "blockers"))) || !equalSet(blockers, set(at(v, "composition", "blockers"))) {
-		return invalid()
-	}
-	return require(stringAt(v, "composition", "disposition") == controlCompositionDisposition(v, blockers, gate))
+	return map[string]any{
+		"rule_revision":  "sem-235/rev1",
+		fieldDisposition: controlCompositionDisposition(v, blockers, gate), "blockers": sortedBoolKeys(blockers),
+		"contributing_result_ids":    controlContributors(array(at(v, "results"))),
+		"incumbent_gate_disposition": gate, "incumbent_gate_evidence": at(v, "composition", "incumbent_gate_evidence"),
+	}, nil
 }
 
 func controlRows(rows any, identity string) map[string]any {
@@ -119,7 +129,7 @@ func controlIFCResult(result, binding, context any) error {
 }
 
 func controlResultSatisfied(v any) bool {
-	return stringAt(v, "status") == termResolved && (stringAt(v, "payload", termKind) != termDecision || stringAt(v, "payload", "disposition") == termPermit)
+	return stringAt(v, "status") == termResolved && (stringAt(v, "payload", termKind) != termDecision || stringAt(v, "payload", fieldDisposition) == termPermit)
 }
 
 func controlSupportBlockers(request any, support []any, blockers map[string]bool) error {
@@ -200,7 +210,7 @@ func controlSlotCauses(selection any, results []any, id string, causes map[strin
 		if stringAt(result, "status") != termResolved {
 			causes[controlUnsatisfiedStatus(stringAt(result, "status"))] = true
 		} else if stringAt(result, "payload", termKind) == termDecision {
-			disposition := stringAt(result, "payload", "disposition")
+			disposition := stringAt(result, "payload", fieldDisposition)
 			if disposition != termPermit {
 				if disposition != termDeny && disposition != termWithhold {
 					disposition = outcomeFailed

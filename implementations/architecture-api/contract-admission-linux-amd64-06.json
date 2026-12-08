@@ -1,0 +1,4 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/contract/admission.ParticipantControlEffectRequest github.com/OpenRAE/rae/implementations/go/contract/admission.FragmentProfile = \"participant-control-effect-request\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/admission.ParticipantControlEffectRequestV2 github.com/OpenRAE/rae/implementations/go/contract/admission.FragmentProfile = \"participant-control-effect-request-v2\""
+]

@@ -2,7 +2,9 @@ package admission
 
 func (r *controlResolution) validateV2(v any) error {
 	if at(v, "continuation") != nil {
-		return invalid()
+		if err := r.validateContinuationSource(v); err != nil {
+			return err
+		}
 	}
 	crossing, _, err := r.optionalReference(r.snapshot.AdmittedCrossing)
 	if err != nil {
@@ -116,7 +118,7 @@ func (r *controlResolution) priorEffect(record, effect, outcome any) error {
 		return err
 	}
 	before, current := at(origin, "request", "context"), at(record, "request", "context")
-	if !equal(controlRows(at(origin, "effect_plan", termEffects), "effect_id")[stringAt(effect, "effect_id")], effect) || !matchingFields(before, current, "run", "trigger_root", "subject", "participant_address", "episode_id") || numericGreater(at(before, "order"), at(current, "order")) || !numericGreater(at(current, "effects_consumed"), at(before, "effects_consumed")) {
+	if !equal(controlRows(at(origin, "effect_plan", termEffects), "effect_id")[stringAt(effect, "effect_id")], effect) || !controlPriorEffectCut(record, origin, before, current) {
 		return invalid()
 	}
 	id := stringAt(effect, "effect_id")
@@ -128,6 +130,15 @@ func (r *controlResolution) priorEffect(record, effect, outcome any) error {
 		return invalid()
 	}
 	return r.effectAuthority(effect, before)
+}
+
+func controlPriorEffectCut(record, origin, before, current any) bool {
+	if continuation := at(record, "continuation"); continuation != nil && equal(before, current) {
+		return equal(at(continuation, "source_evaluation_id"), at(origin, "evaluation_id")) ||
+			equal(at(continuation, "source_evaluation_id"), at(origin, "continuation", "source_evaluation_id"))
+	}
+	return matchingFields(before, current, "run", "trigger_root", "subject", "participant_address", "episode_id") &&
+		!numericGreater(at(before, "order"), at(current, "order")) && numericGreater(at(current, "effects_consumed"), at(before, "effects_consumed"))
 }
 
 func controlOwnerResultCoverage(request any, results, obligations map[string]any) error {
