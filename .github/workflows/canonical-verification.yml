@@ -622,18 +622,6 @@ jobs:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
       GOWORK: "off"
-    services:
-      ledger:
-        # Only the runtime group starts the disposable database fixture.
-        image: ${{ matrix.group == 'runtime' && 'docker.io/library/postgres@sha256:66aafa11cf15800a3c94763f7e11d1e7b2e37e5e84bc4ce027cb6e1e4bfaf4df' || '' }}
-        env:
-          POSTGRES_DB: rae_ledger
-          POSTGRES_USER: rae_ledger
-          POSTGRES_PASSWORD: integration-only
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U rae_ledger -d rae_ledger"
-          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -683,6 +671,24 @@ jobs:
           RAES_TEST_PG_HOST: ${{ matrix.group == 'runtime' && '127.0.0.1' || '' }}
         run: |
           set -euo pipefail
+          if [ -n "${RAES_TEST_PG_HOST}" ]; then
+            ledger_container="$(docker run --detach --rm --publish 127.0.0.1:5432:5432 \
+              --env POSTGRES_DB=rae_ledger --env POSTGRES_USER=rae_ledger --env POSTGRES_PASSWORD=integration-only \
+              docker.io/library/postgres@sha256:66aafa11cf15800a3c94763f7e11d1e7b2e37e5e84bc4ce027cb6e1e4bfaf4df)"
+            trap 'docker rm --force "${ledger_container}" >/dev/null' EXIT
+            ledger_ready=false
+            for ((attempt=0; attempt<30; attempt++)); do
+              if docker exec "${ledger_container}" pg_isready -h 127.0.0.1 -U rae_ledger -d rae_ledger >/dev/null 2>&1; then
+                ledger_ready=true
+                break
+              fi
+              sleep 1
+            done
+            if [ "${ledger_ready}" != true ]; then
+              echo "The PostgreSQL test fixture did not become ready" >&2
+              exit 1
+            fi
+          fi
           coverage_dir="${RUNNER_TEMP}/go-coverage"
           mkdir -p "${coverage_dir}/data"
           read -r -a test_packages <<< "${PACKAGE_PATTERNS}"
