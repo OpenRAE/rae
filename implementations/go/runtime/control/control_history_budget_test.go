@@ -37,8 +37,11 @@ func TestRuntimeControlEvaluationHistoryStopsAtItsRecordLimit(t *testing.T) {
 	}
 	resolver := &controlStageFixture{}
 	owner.participantControl = &participantControlInstallation{input: ControlInstallation{ResolverV2: resolver}}
-	if results, err := owner.DispatchParticipantControlEffects(t.Context(), actor, participant); !errors.Is(err, provider.ErrConflict) || len(results) != 0 {
-		t.Fatalf("effect dispatch processed an over-limit history: %v, %v", results, err)
+	owner.store = unavailableEffectsLedger{AtomicStore: store, outage: errors.New("over-limit drain called LoadRecords")}
+	results, dispatchErr := owner.DispatchParticipantControlEffects(t.Context(), actor, participant)
+	owner.store = store
+	if !errors.Is(dispatchErr, provider.ErrConflict) || len(results) != 0 {
+		t.Fatalf("effect dispatch processed an over-limit history: %v, %v", results, dispatchErr)
 	}
 	if err := owner.verifyControlHistories(t.Context(), *snapshot, store.records); !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("startup reopened an over-limit history: %v", err)

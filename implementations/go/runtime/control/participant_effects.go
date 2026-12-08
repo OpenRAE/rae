@@ -91,13 +91,13 @@ func (p *runtimeOwner) DispatchParticipantControlEffects(ctx context.Context, id
 	if err != nil {
 		return nil, err
 	}
-	records, err := storeCall(ctx, p, p.store.LoadRecords)
-	if err != nil {
-		return nil, err
-	}
 	histories, _ := baseline.Snapshot.ParticipantControlEvaluationHistory.Value()
 	if len(histories[participant]) > 4096 {
 		return nil, provider.ErrConflict
+	}
+	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	if err != nil {
+		return nil, err
 	}
 	return p.retainedControlEffects(ctx, participant, histories[participant], records)
 }
