@@ -156,22 +156,6 @@ jobs:
         with:
           version: "0.13.4"
           enable-cache: false
-      - name: Install the locked Go toolchain
-        run: |
-          kit="${RUNNER_TEMP}/runtime-supervision-go"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
-      - name: Exercise the Go PostgreSQL provider contract
-        env:
-          GOTOOLCHAIN: local
-          GOFLAGS: -mod=readonly
-          GOWORK: "off"
-          RAES_TEST_PG_HOST: "127.0.0.1"
-        run: go -C implementations/go test -race ./runtime/store -run '^TestPostgreSQL(Contract|Ownership)$' -count=1
       - name: Fetch and verify the locked Temporal test server
         run: |
           mkdir -p implementations/tooling/.cache/runtime-integration-inputs

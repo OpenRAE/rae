@@ -170,7 +170,9 @@ It supplies SQLite without CGO and exposes consistent backup through the SQLite 
 The PostgreSQL driver is pgx v5.13.0 under the MIT License.
 Its standard library adapter supplies cancellable commands on a pinned connection.
 The Go module lock records the versions and digests for both drivers.
-The existing runtime-supervision job runs the PostgreSQL contract against its pinned service.
+
+The Go runtime test group runs the PostgreSQL contract in its race and coverage jobs.
+It uses the same pinned PostgreSQL image as the runtime-supervision job.
 
 | Reference | Version and section | Design use |
 | --- | --- | --- |

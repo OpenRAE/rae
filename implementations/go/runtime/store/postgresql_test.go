@@ -98,11 +98,94 @@ func TestPostgreSQLOwnership(t *testing.T) {
 	}
 }
 
+func TestPostgreSQLRefusesUninitializedAndForeignSchemas(t *testing.T) {
+	ctx := t.Context()
+	config := postgresConfig(t)
+	registry, err := NewPostgreSQL(config, fixturePassword)
+	expectStoreError(t, err, nil)
+	lease, err := registry.Acquire(ctx, ledgerTestTarget)
+	expectStoreError(t, err, nil)
+	expectStoreError(t, registry.AdmitRuntime(ctx, ledgerTestTarget, ledgerTestRun), errUnsupportedFormat)
+	expectStoreError(t, lease.Close(), nil)
+	expectStoreError(t, registry.Close(), nil)
+
+	conn, table := postgresCatalogFixture(t, config)
+	if _, err := conn.connection.ExecContext(ctx, newLedgerTable(table, "BYTEA")); err != nil {
+		t.Fatal(err)
+	}
+	expectStoreError(t, InitializePostgreSQL(ctx, config, fixturePassword), errCorruptStore)
+	if _, err := conn.connection.ExecContext(ctx, "DROP TABLE "+table); err != nil {
+		t.Fatal(err)
+	}
+	legacyTable := `"` + config.Namespace + `"."raes_ledger_metadata"`
+	if _, err := conn.connection.ExecContext(ctx, "CREATE TABLE "+legacyTable+" (id INTEGER)"); err != nil {
+		t.Fatal(err)
+	}
+	expectStoreError(t, InitializePostgreSQL(ctx, config, fixturePassword), errUnsupportedFormat)
+}
+
+func postgresCatalogFixture(t *testing.T, config PostgreSQLConfig) (*sqlStore, string) {
+	t.Helper()
+	_, backend, err := newPostgreSQL(config, fixturePassword)
+	expectStoreError(t, err, nil)
+	conn, err := backend.open(t.Context())
+	expectStoreError(t, err, nil)
+	t.Cleanup(func() {
+		removePostgresFixture(t, config)
+		expectStoreError(t, conn.close(), nil)
+	})
+	if _, err := conn.connection.ExecContext(t.Context(), `CREATE SCHEMA "`+config.Namespace+`"`); err != nil {
+		t.Fatal(err)
+	}
+	return conn, backend.table
+}
+
+func TestPostgreSQLRefusesWritesAfterTheSessionReleasesOwnership(t *testing.T) {
+	ctx := t.Context()
+	config := postgresConfig(t)
+	expectStoreError(t, InitializePostgreSQL(ctx, config, fixturePassword), nil)
+	// An initialized and unowned store can be initialized again without changing its catalog.
+	expectStoreError(t, InitializePostgreSQL(ctx, config, fixturePassword), nil)
+	t.Cleanup(func() { removePostgresFixture(t, config) })
+	store, err := NewPostgreSQL(config, fixturePassword)
+	expectStoreError(t, err, nil)
+	registry, ok := store.(*durableLedger)
+	if !ok {
+		t.Fatal("PostgreSQL constructor did not expose a durable ledger")
+	}
+	lease, err := registry.Acquire(ctx, ledgerTestTarget)
+	expectStoreError(t, err, nil)
+	t.Cleanup(func() { expectStoreError(t, errors.Join(registry.Close(), lease.Close()), nil) })
+	expectStoreError(t, registry.AdmitRuntime(ctx, ledgerTestTarget, ledgerTestRun), nil)
+	engine, ok := registry.engine.(*sqlStore)
+	if !ok {
+		t.Fatal("PostgreSQL admission did not expose a SQL transaction session")
+	}
+	if _, err := engine.connection.ExecContext(ctx, "SELECT pg_catalog.pg_advisory_unlock_all()"); err != nil {
+		t.Fatal(err)
+	}
+	expectStoreError(t, lease.AssertOwner(), errOwnerLost)
+	expectStoreError(t, registry.AppendAudit(ctx, ledgerTestAudit()), errOwnerLost)
+}
+
+func TestPostgreSQLOpenPreservesCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	config := PostgreSQLConfig{Host: "127.0.0.1", Database: "fixture", User: "fixture", TLSMode: "disable"}
+	_, backend, err := newPostgreSQL(config, fixturePassword)
+	expectStoreError(t, err, nil)
+	_, err = backend.acquire(ctx)
+	expectStoreError(t, err, context.Canceled)
+	expectStoreError(t, InitializePostgreSQL(ctx, config, fixturePassword), context.Canceled)
+	config.Host = ""
+	expectStoreError(t, InitializePostgreSQL(ctx, config, fixturePassword), errInvalidPostgres)
+}
+
 func postgresConfig(t *testing.T) PostgreSQLConfig {
 	t.Helper()
 	host := os.Getenv("RAES_TEST_PG_HOST")
 	if host == "" {
-		t.Skip("requires the runtime-supervision PostgreSQL fixture")
+		t.Skip("requires the CI PostgreSQL fixture")
 	}
 	return PostgreSQLConfig{Host: host, Database: "rae_ledger", User: "rae_ledger", Namespace: "go_contract_" + strings.ToLower(rand.Text()), TLSMode: "disable"}
 }

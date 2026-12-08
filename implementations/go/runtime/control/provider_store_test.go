@@ -206,6 +206,75 @@ func productionStoreSupervision() Supervision {
 	return budget
 }
 
+type replayInvocationStore struct{ provider.AtomicStore }
+
+func (s replayInvocationStore) CommitInvocationTransition(ctx context.Context, before, after provider.OperationRecord,
+	audit provider.AuditEvent) (provider.SnapshotState, error) {
+	committed, err := s.AtomicStore.CommitInvocationTransition(ctx, before, after, audit)
+	if err != nil {
+		return provider.SnapshotState{}, err
+	}
+	replayed, err := s.AtomicStore.CommitInvocationTransition(ctx, before, after, audit)
+	if err != nil || !sameWire(replayed, committed) {
+		return provider.SnapshotState{}, provider.ErrConflict
+	}
+	return replayed, nil
+}
+
+func TestRuntimeWorkflowReplaysProductionDispatchGrants(t *testing.T) {
+	fixture, _, plan := plannerRuntimeSource(t, workflowTestSource)
+	target, err := NewTarget(fixture.target.manifest, fixture.target.components)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ledger := replayInvocationStore{store.NewMemory()}
+	owner, err := newRuntimeOwner(t.Context(), target, Options{
+		Store: ledger, Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := owner.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	command := workflowFixtureCommand(t, owner, plan)
+	actor := startupIdentity("operator")
+	receipt, err := owner.Submit(t.Context(), actor, Request{Command: command, IdempotencyKey: "workflow-durable-cut"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	status, err := owner.Operation(t.Context(), actor, id)
+	state, _ := status.State.Value()
+	if err != nil || state != stateSucceeded {
+		t.Fatalf("workflow settled in %q: %v", state, err)
+	}
+	checkProductionDispatchGrants(t, ledger)
+}
+
+func checkProductionDispatchGrants(t *testing.T, ledger provider.AtomicStore) {
+	t.Helper()
+	audit, err := ledger.ReadAudit(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	grants := make(map[string]bool)
+	for _, event := range audit {
+		if event.Action != workflowDispatchAudit {
+			continue
+		}
+		if !event.Allowed || grants[event.OperationID] {
+			t.Fatal("workflow did not keep one audit event for each dispatch grant")
+		}
+		grants[event.OperationID] = true
+	}
+	if len(grants) != 2 {
+		t.Fatalf("recorded %d dispatch grants, want two", len(grants))
+	}
+}
+
 func commitProductionSnapshot(t *testing.T, owner *runtimeOwner, before provider.SnapshotState, next binding.RuntimeSnapshotV1,
 	changed []string) provider.SnapshotState {
 	t.Helper()
