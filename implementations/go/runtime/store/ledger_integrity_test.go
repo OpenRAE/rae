@@ -211,7 +211,7 @@ func TestMemoryLedgerRefusesCanceledAndUnownedWrites(t *testing.T) {
 	key := cellKey{decisionFamily, "uncommitted"}
 	err := engine.transact(ctx, func(rows cells) error {
 		cancel()
-		return rows.put(key, sealTestRow(t, `{}`))
+		return rows.put(ctx, key, sealTestRow(t, `{}`))
 	})
 	expectStoreError(t, err, context.Canceled)
 	if _, exists := engine.data[key]; exists {
@@ -228,7 +228,8 @@ func TestMemoryLedgerRefusesCanceledAndUnownedWrites(t *testing.T) {
 
 func storeTestCatalog(t *testing.T, engine *memory, meta catalog) {
 	t.Helper()
-	err := engine.transact(t.Context(), func(rows cells) error { return writeCatalog(rows, meta) })
+	ctx := t.Context()
+	err := engine.transact(ctx, func(rows cells) error { return writeCatalog(ctx, rows, meta) })
 	expectStoreError(t, err, nil)
 }
 
@@ -367,7 +368,8 @@ func damageSnapshotHistory(t *testing.T, engine *memory, defect, stream string) 
 		var header storedSnapshot
 		expectStoreError(t, decodeValue(engine.data[headerKey], &header), nil)
 		header.Document[orchestrationHistory] = json.RawMessage(`{}`)
-		err := engine.transact(t.Context(), func(rows cells) error { return putValue(rows, headerKey, header) })
+		ctx := t.Context()
+		err := engine.transact(ctx, func(rows cells) error { return putValue(ctx, rows, headerKey, header) })
 		expectStoreError(t, err, nil)
 	}
 }
@@ -392,11 +394,11 @@ type refusingWriteCells struct {
 	family string
 }
 
-func (rows refusingWriteCells) put(key cellKey, row cell) error {
+func (rows refusingWriteCells) put(ctx context.Context, key cellKey, row cell) error {
 	if key.family == rows.family {
 		return errFixtureWrite
 	}
-	return rows.cells.put(key, row)
+	return rows.cells.put(ctx, key, row)
 }
 
 func TestStoreTerminalTransactionRollsBackAfterEachWriteFailure(t *testing.T) {
@@ -574,18 +576,18 @@ type refusingReadCells struct {
 	family string
 }
 
-func (rows refusingReadCells) get(key cellKey) (cell, bool, error) {
+func (rows refusingReadCells) get(ctx context.Context, key cellKey) (cell, bool, error) {
 	if key.family == rows.family {
 		return cell{}, false, errFixtureRead
 	}
-	return rows.cells.get(key)
+	return rows.cells.get(ctx, key)
 }
 
-func (rows refusingReadCells) scan(family string, visit func(string, cell) error) error {
+func (rows refusingReadCells) scan(ctx context.Context, family string, visit func(string, cell) error) error {
 	if family == rows.family {
 		return errFixtureRead
 	}
-	return rows.cells.scan(family, visit)
+	return rows.cells.scan(ctx, family, visit)
 }
 
 func TestStorePreservesStateWhenTransactionReadsFail(t *testing.T) {
@@ -684,7 +686,7 @@ func TestStoreRejectsMalformedSnapshotAndUnprojectedRetainedCredentials(t *testi
 	header.Document["entries"] = json.RawMessage(`{"provision.account.fixture":{"address":"provision.account.fixture","domain":"provisioning",` +
 		`"resource_type":"account-placement","payload":{"spec":{"credential_bindings":[{"credential_id":"login",` +
 		`"purpose":"primary-authentication","auth_method":"password","material":{"classification":"secret_fixture","value":"test material"}}]}}}}`)
-	expectStoreError(t, engine.transact(ctx, func(rows cells) error { return putValue(rows, key, header) }), nil)
+	expectStoreError(t, engine.transact(ctx, func(rows cells) error { return putValue(ctx, rows, key, header) }), nil)
 	_, err = store.LoadSnapshotState(ctx)
 	expectStoreError(t, err, errCorruptStore)
 }

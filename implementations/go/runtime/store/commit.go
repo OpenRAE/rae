@@ -77,7 +77,7 @@ func (s *ledger) commitCut(ctx context.Context, cut stateCut) (provider.Snapshot
 	var out provider.SnapshotState
 	err := s.withState(ctx, func(rows cells, meta catalog) error {
 		var err error
-		out, err = commitCut(rows, meta, cut)
+		out, err = commitCut(ctx, rows, meta, cut)
 		return err
 	})
 	if err != nil {
@@ -86,15 +86,15 @@ func (s *ledger) commitCut(ctx context.Context, cut stateCut) (provider.Snapshot
 	return out, nil
 }
 
-func commitCut(rows cells, meta catalog, cut stateCut) (provider.SnapshotState, error) {
+func commitCut(ctx context.Context, rows cells, meta catalog, cut stateCut) (provider.SnapshotState, error) {
 	if !inScope(meta, cut.record.AdmissionContext()) {
 		return provider.SnapshotState{}, errScopeConflict
 	}
-	previous, err := recordByID(rows, meta, operationID(cut.record))
+	previous, err := recordByID(ctx, rows, meta, operationID(cut.record))
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
-	retained, err := snapshotHeader(rows, meta)
+	retained, err := snapshotHeader(ctx, rows, meta)
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
@@ -103,19 +103,19 @@ func commitCut(rows cells, meta catalog, cut stateCut) (provider.SnapshotState, 
 		return provider.SnapshotState{}, err
 	}
 	if provider.RecordsEqual(previous, cut.record) {
-		return retryCut(rows, meta, retained, proposed, cut)
+		return retryCut(ctx, rows, meta, retained, proposed, cut)
 	}
 	if cut.revision != meta.Revision {
 		return provider.SnapshotState{}, provider.ErrConflict
 	}
-	if err := validateCut(rows, retained.Streams, previous, cut); err != nil {
+	if err := validateCut(ctx, rows, retained.Streams, previous, cut); err != nil {
 		return provider.SnapshotState{}, err
 	}
-	return publishCut(rows, meta, retained, proposed, cut)
+	return publishCut(ctx, rows, meta, retained, proposed, cut)
 }
 
-func validateCut(rows cells, index historyIndex, previous provider.OperationRecord, cut stateCut) error {
-	if err := matchHeads(rows, index, cut.heads); err != nil {
+func validateCut(ctx context.Context, rows cells, index historyIndex, previous provider.OperationRecord, cut stateCut) error {
+	if err := matchHeads(ctx, rows, index, cut.heads); err != nil {
 		return err
 	}
 	if cut.event.Action == "authorize_participant_action" {
@@ -124,7 +124,7 @@ func validateCut(rows cells, index historyIndex, previous provider.OperationReco
 	return provider.ValidateOperationTransition(previous, cut.record)
 }
 
-func retryCut(rows cells, meta catalog, retained storedSnapshot, proposed snapshotChange, cut stateCut) (provider.SnapshotState, error) {
+func retryCut(ctx context.Context, rows cells, meta catalog, retained storedSnapshot, proposed snapshotChange, cut stateCut) (provider.SnapshotState, error) {
 	revision := cut.revision
 	if cut.mode == provider.SnapshotBearing {
 		if revision < 0 || revision == math.MaxInt64 {
@@ -135,7 +135,7 @@ func retryCut(rows cells, meta catalog, retained storedSnapshot, proposed snapsh
 	if revision != meta.Revision || !matchesSnapshotProjection(retained, proposed) {
 		return provider.SnapshotState{}, provider.ErrConflict
 	}
-	exact, err := exactAudit(rows, meta, cut.event, true)
+	exact, err := exactAudit(ctx, rows, meta, cut.event, true)
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
@@ -145,27 +145,27 @@ func retryCut(rows cells, meta catalog, retained storedSnapshot, proposed snapsh
 	return provider.SnapshotState{Snapshot: proposed.detached, Revision: meta.Revision}, nil
 }
 
-func publishCut(rows cells, meta catalog, retained storedSnapshot, proposed snapshotChange, cut stateCut) (provider.SnapshotState, error) {
+func publishCut(ctx context.Context, rows cells, meta catalog, retained storedSnapshot, proposed snapshotChange, cut stateCut) (provider.SnapshotState, error) {
 	state := provider.SnapshotState{Snapshot: proposed.detached, Revision: meta.Revision}
 	if cut.mode == provider.SnapshotBearing {
 		var err error
-		state, err = writeSnapshotChange(rows, &meta, retained, proposed)
+		state, err = writeSnapshotChange(ctx, rows, &meta, retained, proposed)
 		if err != nil {
 			return provider.SnapshotState{}, err
 		}
 	} else if !matchesSnapshotProjection(retained, proposed) {
 		return provider.SnapshotState{}, provider.ErrConflict
 	}
-	if err := persistRecord(rows, meta, cut.record); err != nil {
+	if err := persistRecord(ctx, rows, meta, cut.record); err != nil {
 		return provider.SnapshotState{}, err
 	}
-	if err := appendAudit(rows, &meta, cut.event); err != nil {
+	if err := appendAudit(ctx, rows, &meta, cut.event); err != nil {
 		return provider.SnapshotState{}, err
 	}
-	return state, writeCatalog(rows, meta)
+	return state, writeCatalog(ctx, rows, meta)
 }
 
-func matchHeads(rows cells, index historyIndex, heads map[string]*string) error {
+func matchHeads(ctx context.Context, rows cells, index historyIndex, heads map[string]*string) error {
 	if len(heads) > 16384 {
 		return provider.ErrConflict
 	}
@@ -174,7 +174,7 @@ func matchHeads(rows cells, index historyIndex, heads map[string]*string) error 
 		if !valid {
 			return provider.ErrConflict
 		}
-		head, err := retainedHistoryHead(rows, index, field, stream)
+		head, err := retainedHistoryHead(ctx, rows, index, field, stream)
 		if err != nil {
 			return err
 		}
@@ -185,14 +185,14 @@ func matchHeads(rows cells, index historyIndex, heads map[string]*string) error 
 	return nil
 }
 
-func retainedHistoryHead(rows cells, index historyIndex, field, stream string) (*string, error) {
+func retainedHistoryHead(ctx context.Context, rows cells, index historyIndex, field, stream string) (*string, error) {
 	var snapshot binding.RuntimeSnapshotV1
 	measure := index[field][stream]
 	if measure.Length < 0 {
 		return nil, errCorruptStore
 	}
 	if measure.Length > 0 {
-		entry, found, err := rows.get(historyKey(field, stream, measure.Length-1))
+		entry, found, err := rows.get(ctx, historyKey(field, stream, measure.Length-1))
 		if err != nil {
 			return nil, err
 		}
@@ -221,7 +221,7 @@ func (s *ledger) CommitInvocationTransition(ctx context.Context, expected, recor
 	var state provider.SnapshotState
 	err := s.withState(ctx, func(rows cells, meta catalog) error {
 		var err error
-		state, err = commitInvocation(rows, meta, expected, record, event)
+		state, err = commitInvocation(ctx, rows, meta, expected, record, event)
 		return err
 	})
 	if err != nil {
@@ -230,35 +230,35 @@ func (s *ledger) CommitInvocationTransition(ctx context.Context, expected, recor
 	return state, nil
 }
 
-func commitInvocation(rows cells, meta catalog, expected, record provider.OperationRecord, event provider.AuditEvent) (provider.SnapshotState, error) {
+func commitInvocation(ctx context.Context, rows cells, meta catalog, expected, record provider.OperationRecord, event provider.AuditEvent) (provider.SnapshotState, error) {
 	if !inScope(meta, record.AdmissionContext()) {
 		return provider.SnapshotState{}, errScopeConflict
 	}
-	previous, err := recordByID(rows, meta, operationID(record))
+	previous, err := recordByID(ctx, rows, meta, operationID(record))
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
 	if provider.RecordsEqual(previous, record) {
-		match, auditErr := exactAudit(rows, meta, event, false)
+		match, auditErr := exactAudit(ctx, rows, meta, event, false)
 		if auditErr != nil {
 			return provider.SnapshotState{}, auditErr
 		}
 		if match {
-			return loadSnapshot(rows, meta)
+			return loadSnapshot(ctx, rows, meta)
 		}
 	}
 	if !provider.RecordsEqual(previous, expected) {
 		return provider.SnapshotState{}, provider.ErrConflict
 	}
-	state, err := loadSnapshot(rows, meta)
+	state, err := loadSnapshot(ctx, rows, meta)
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
-	if err := persistRecord(rows, meta, record); err != nil {
+	if err := persistRecord(ctx, rows, meta, record); err != nil {
 		return provider.SnapshotState{}, err
 	}
-	if err := appendAudit(rows, &meta, event); err != nil {
+	if err := appendAudit(ctx, rows, &meta, event); err != nil {
 		return provider.SnapshotState{}, err
 	}
-	return state, writeCatalog(rows, meta)
+	return state, writeCatalog(ctx, rows, meta)
 }

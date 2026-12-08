@@ -63,10 +63,10 @@ type cell struct {
 }
 
 type cells interface {
-	get(key cellKey) (cell, bool, error)
-	put(key cellKey, value cell) error
-	scan(family string, visit func(string, cell) error) error
-	deleteRange(family, first, end string) (int64, error)
+	get(ctx context.Context, key cellKey) (cell, bool, error)
+	put(ctx context.Context, key cellKey, value cell) error
+	scan(ctx context.Context, family string, visit func(string, cell) error) error
+	deleteRange(ctx context.Context, family, first, end string) (int64, error)
 }
 
 type storage interface {
@@ -159,7 +159,7 @@ func (s *ledger) admit(ctx context.Context, target, run string, bind bool) error
 		return err
 	}
 	if err := s.engine.transact(ctx, func(rows cells) error {
-		return bindCatalog(rows, target, run, bind, s.open != nil)
+		return bindCatalog(ctx, rows, target, run, bind, s.open != nil)
 	}); err != nil {
 		return s.releaseFailedAdmission(err)
 	}
@@ -190,8 +190,8 @@ func (s *ledger) openEngine(ctx context.Context) error {
 	return err
 }
 
-func bindCatalog(rows cells, target, run string, bind, durable bool) error {
-	meta, found, err := readCatalog(rows)
+func bindCatalog(ctx context.Context, rows cells, target, run string, bind, durable bool) error {
+	meta, found, err := readCatalog(ctx, rows)
 	if err != nil {
 		return err
 	}
@@ -199,16 +199,16 @@ func bindCatalog(rows cells, target, run string, bind, durable bool) error {
 		return errCorruptStore
 	}
 	if meta.Target == target && meta.Run == run {
-		return validateLedger(rows, meta)
+		return validateLedger(ctx, rows, meta)
 	}
 	if meta.Target != "" || !bind {
 		return errScopeConflict
 	}
-	if err := validateLedger(rows, meta); err != nil {
+	if err := validateLedger(ctx, rows, meta); err != nil {
 		return err
 	}
 	meta.Version, meta.Target, meta.Run = formatVersion, target, run
-	return writeCatalog(rows, meta)
+	return writeCatalog(ctx, rows, meta)
 }
 
 func validTarget(target string) bool {
@@ -231,7 +231,7 @@ func (s *ledger) withState(ctx context.Context, use func(cells, catalog) error) 
 		}
 	}
 	return s.engine.transact(ctx, func(rows cells) error {
-		meta, found, err := readCatalog(rows)
+		meta, found, err := readCatalog(ctx, rows)
 		if err != nil {
 			return err
 		}
@@ -276,24 +276,24 @@ func check(entry cell) error {
 	return nil
 }
 
-func putValue(rows cells, key cellKey, value any) error {
+func putValue(ctx context.Context, rows cells, key cellKey, value any) error {
 	raw, err := json.Marshal(value)
 	if err != nil {
 		return fault.New(fault.InvalidInput, "runtime-store-payload-invalid", nil)
 	}
-	return putEncoded(rows, key, raw)
+	return putEncoded(ctx, rows, key, raw)
 }
 
-func putEncoded(rows cells, key cellKey, raw []byte) error {
+func putEncoded(ctx context.Context, rows cells, key cellKey, raw []byte) error {
 	entry, err := encode(raw)
 	if err != nil {
 		return err
 	}
-	return rows.put(key, entry)
+	return rows.put(ctx, key, entry)
 }
 
-func readValue(rows cells, key cellKey, value any) (bool, error) {
-	entry, found, err := rows.get(key)
+func readValue(ctx context.Context, rows cells, key cellKey, value any) (bool, error) {
+	entry, found, err := rows.get(ctx, key)
 	if err != nil || !found {
 		return false, err
 	}
@@ -316,8 +316,8 @@ func decodeValue(entry cell, value any) error {
 	return nil
 }
 
-func readCatalog(rows cells) (catalog, bool, error) {
-	entry, found, err := rows.get(cellKey{metaFamily, metaID})
+func readCatalog(ctx context.Context, rows cells) (catalog, bool, error) {
+	entry, found, err := rows.get(ctx, cellKey{metaFamily, metaID})
 	if err != nil || !found {
 		return catalog{}, found, err
 	}
@@ -339,8 +339,8 @@ func readCatalog(rows cells) (catalog, bool, error) {
 	return meta, true, nil
 }
 
-func writeCatalog(rows cells, meta catalog) error {
-	return putValue(rows, cellKey{metaFamily, metaID}, meta)
+func writeCatalog(ctx context.Context, rows cells, meta catalog) error {
+	return putValue(ctx, rows, cellKey{metaFamily, metaID}, meta)
 }
 
 type memory struct{ data map[cellKey]cell }
@@ -364,15 +364,18 @@ func (m *memory) transact(ctx context.Context, apply func(cells) error) error {
 	return nil
 }
 func (*memory) close() error { return nil }
-func (m *memoryTransaction) get(key cellKey) (cell, bool, error) {
+func (m *memoryTransaction) get(_ context.Context, key cellKey) (cell, bool, error) {
 	if value, ok := m.changes[key]; ok {
 		return value, value.data != nil, nil
 	}
 	value, ok := m.base[key]
 	return value, ok, nil
 }
-func (m *memoryTransaction) put(key cellKey, value cell) error { m.changes[key] = value; return nil }
-func (m *memoryTransaction) scan(family string, visit func(string, cell) error) error {
+func (m *memoryTransaction) put(_ context.Context, key cellKey, value cell) error {
+	m.changes[key] = value
+	return nil
+}
+func (m *memoryTransaction) scan(ctx context.Context, family string, visit func(string, cell) error) error {
 	keys := make(map[string]bool)
 	for key := range m.base {
 		if key.family == family {
@@ -385,7 +388,7 @@ func (m *memoryTransaction) scan(family string, visit func(string, cell) error) 
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(keys)) {
-		value, found, _ := m.get(cellKey{family, key})
+		value, found, _ := m.get(ctx, cellKey{family, key})
 		if !found {
 			continue
 		}
@@ -396,9 +399,9 @@ func (m *memoryTransaction) scan(family string, visit func(string, cell) error) 
 	return nil
 }
 
-func (m *memoryTransaction) deleteRange(family, first, end string) (int64, error) {
+func (m *memoryTransaction) deleteRange(ctx context.Context, family, first, end string) (int64, error) {
 	var deleted int64
-	err := m.scan(family, func(id string, _ cell) error {
+	err := m.scan(ctx, family, func(id string, _ cell) error {
 		if id >= first && id < end {
 			// Sealed cells always have data. An empty cell records a deletion.
 			m.changes[cellKey{family, id}] = cell{}

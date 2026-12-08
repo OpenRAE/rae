@@ -38,7 +38,7 @@ func postgresqlOptions(input PostgreSQLConfig, password string) (PostgreSQLConfi
 	}
 	// The driver requires a parsed configuration. A closed constant prevents
 	// ambient passfiles and TLS paths from becoming credential sources.
-	driver, err := pgx.ParseConfig("host=localhost port=5432 dbname=ledger user=ledger password=unused " +
+	driver, err := pgx.ParseConfig("host=localhost port=5432 dbname=ledger user=ledger passfile=/dev/null " +
 		"connect_timeout=2 sslmode=disable sslcertmode=disable sslnegotiation=postgres " +
 		"target_session_attrs=any min_protocol_version=3.0 max_protocol_version=3.0 channel_binding=prefer require_auth=''")
 	if err != nil {

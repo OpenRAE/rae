@@ -30,6 +30,7 @@ func TestStoreSQLFailuresRetainTheirFaultCategory(t *testing.T) {
 }
 
 func TestSQLiteTransactionRefusesMissingLedgerTable(t *testing.T) {
+	ctx := t.Context()
 	dir := t.TempDir()
 	registry := sqliteFixture(t, dir)
 	expectStoreError(t, registry.AdmitRuntime(t.Context(), ledgerTestTarget, ledgerTestRun), nil)
@@ -41,17 +42,18 @@ func TestSQLiteTransactionRefusesMissingLedgerTable(t *testing.T) {
 	if !ok {
 		t.Fatal("SQLite fixture did not expose a SQL transaction session")
 	}
-	engine.table = "missing_ledger"
+	queries := engine.queries
+	engine.queries = newLedgerQueries("missing_ledger")
 	key := cellKey{metaFamily, metaID}
 	for _, use := range []func(cells) error{
-		func(rows cells) error { _, _, err := rows.get(key); return err },
-		func(rows cells) error { return rows.put(key, sealTestRow(t, `{}`)) },
-		func(rows cells) error { return rows.scan(metaFamily, func(string, cell) error { return nil }) },
-		func(rows cells) error { _, err := rows.deleteRange(metaFamily, "a", "z"); return err },
+		func(rows cells) error { _, _, err := rows.get(ctx, key); return err },
+		func(rows cells) error { return rows.put(ctx, key, sealTestRow(t, `{}`)) },
+		func(rows cells) error { return rows.scan(ctx, metaFamily, func(string, cell) error { return nil }) },
+		func(rows cells) error { _, err := rows.deleteRange(ctx, metaFamily, "a", "z"); return err },
 	} {
-		expectStoreError(t, engine.transact(t.Context(), use), errUnavailableStore)
+		expectStoreError(t, engine.transact(ctx, use), errUnavailableStore)
 	}
-	engine.table = ledgerTable
+	engine.queries = queries
 	engine.beforeCommit = func(context.Context) error { return errOwnerLost }
 	expectStoreError(t, store.AppendAudit(t.Context(), ledgerTestAudit()), errOwnerLost)
 	engine.beforeCommit = nil
@@ -59,6 +61,28 @@ func TestSQLiteTransactionRefusesMissingLedgerTable(t *testing.T) {
 	if err != nil || len(rows) != 0 {
 		t.Fatalf("failed ownership check left an audit row: %v", err)
 	}
+}
+
+func TestSQLiteStatementsHonorTheirCallerContext(t *testing.T) {
+	ctx := t.Context()
+	path := t.TempDir()
+	seedCut(t, path, 1)
+	engine, err := openSQLite(ctx, filepath.Join(path, databaseName), "rw")
+	expectStoreError(t, err, nil)
+	t.Cleanup(func() { expectStoreError(t, engine.close(), nil) })
+	err = engine.transact(ctx, func(rows cells) error {
+		statementCtx, cancel := context.WithCancel(ctx)
+		cancel()
+		key := cellKey{metaFamily, metaID}
+		_, _, readErr := rows.get(statementCtx, key)
+		expectStoreError(t, readErr, context.Canceled)
+		_, found, readErr := rows.get(ctx, key)
+		if !found || readErr != nil {
+			t.Fatalf("canceling a statement affected the transaction: %v", readErr)
+		}
+		return nil
+	})
+	expectStoreError(t, err, nil)
 }
 
 func TestSQLiteMaintenanceRejectsInvalidArguments(t *testing.T) {

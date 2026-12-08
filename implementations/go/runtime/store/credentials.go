@@ -78,7 +78,7 @@ func projectAccountEntry(raw json.RawMessage) (json.RawMessage, error) {
 	return replaceProtectedPayload(entry, payload, projected.Document())
 }
 
-func replaceProtectedPayload(entry map[string]any, old map[string]any, next any) (json.RawMessage, error) {
+func replaceProtectedPayload(entry, old map[string]any, next any) (json.RawMessage, error) {
 	original, err := json.Marshal(old)
 	if err != nil {
 		return nil, errBadSnapshot

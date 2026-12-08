@@ -16,9 +16,11 @@ import (
 const defaultPGNamespace = "public"
 
 type postgresql struct {
-	driver           *pgx.ConnConfig
-	namespace, table string
-	lock             int64
+	driver                    *pgx.ConnConfig
+	namespace                 string
+	queries                   ledgerQueries
+	createSchema, createTable string
+	lock                      int64
 }
 
 // NewPostgreSQL prepares a store in an explicitly initialized PostgreSQL namespace.
@@ -48,8 +50,11 @@ func newPostgreSQL(config PostgreSQLConfig, password string) (PostgreSQLConfig, 
 	}
 	hash := sha256.Sum256([]byte("raes-go-store:owner/v1\x00" + namespace))
 	lock := int64(binary.BigEndian.Uint64(hash[:8]) & (1<<63 - 1))
+	table := pgx.Identifier{namespace, ledgerTable}.Sanitize()
 	return resolved, &postgresql{
-		driver: driver, namespace: namespace, table: pgx.Identifier{namespace, ledgerTable}.Sanitize(), lock: lock,
+		driver: driver, namespace: namespace, lock: lock, queries: newLedgerQueries(table),
+		createSchema: "CREATE SCHEMA IF NOT EXISTS " + pgx.Identifier{namespace}.Sanitize(),
+		createTable:  newLedgerTable(table, "BYTEA"),
 	}, nil
 }
 
@@ -61,7 +66,7 @@ func (p *postgresql) open(ctx context.Context) (*sqlStore, error) {
 		_ = db.Close()
 		return nil, sqlFailure(ctx, err)
 	}
-	return &sqlStore{connection: conn, table: p.table, closeConnection: func() error {
+	return &sqlStore{connection: conn, queries: p.queries, closeConnection: func() error {
 		closeErr := conn.Close()
 		if errors.Is(closeErr, sql.ErrConnDone) {
 			closeErr = nil
@@ -93,7 +98,7 @@ func (p *postgresql) acquire(ctx context.Context) (*leaseResources, error) {
 			if err := p.validate(ctx, store.connection); err != nil {
 				return nil, err
 			}
-			return &sqlStore{connection: store.connection, table: store.table}, nil
+			return &sqlStore{connection: store.connection, queries: store.queries}, nil
 		},
 		close: store.close,
 	}, nil
@@ -160,16 +165,16 @@ func (p *postgresql) initialize(ctx context.Context, tx *sql.Tx, rows cells) err
 		return err
 	}
 	if created {
-		return writeCatalog(rows, catalog{Version: formatVersion})
+		return writeCatalog(ctx, rows, catalog{Version: formatVersion})
 	}
-	meta, found, err := readCatalog(rows)
+	meta, found, err := readCatalog(ctx, rows)
 	if err != nil {
 		return err
 	}
 	if !found {
 		return errCorruptStore
 	}
-	return validateLedger(rows, meta)
+	return validateLedger(ctx, rows, meta)
 }
 
 func (p *postgresql) prepareSchema(ctx context.Context, tx *sql.Tx) (bool, error) {
@@ -189,11 +194,11 @@ func (p *postgresql) prepareSchema(ctx context.Context, tx *sql.Tx) (bool, error
 		return false, errUnsupportedFormat
 	}
 	if p.namespace != defaultPGNamespace {
-		if _, err := tx.ExecContext(ctx, "CREATE SCHEMA IF NOT EXISTS "+pgx.Identifier{p.namespace}.Sanitize()); err != nil {
+		if _, err := tx.ExecContext(ctx, p.createSchema); err != nil {
 			return false, sqlFailure(ctx, err)
 		}
 	}
-	if _, err := tx.ExecContext(ctx, newLedgerTable(p.table, "BYTEA")); err != nil {
+	if _, err := tx.ExecContext(ctx, p.createTable); err != nil {
 		return false, sqlFailure(ctx, err)
 	}
 	return true, p.validate(ctx, tx)

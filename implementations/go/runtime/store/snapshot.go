@@ -49,7 +49,7 @@ func (s *ledger) LoadSnapshotState(ctx context.Context) (provider.SnapshotState,
 	var out provider.SnapshotState
 	err := s.withState(ctx, func(rows cells, meta catalog) error {
 		var err error
-		out, err = loadSnapshot(rows, meta)
+		out, err = loadSnapshot(ctx, rows, meta)
 		return err
 	})
 	return out, err
@@ -62,11 +62,11 @@ func (s *ledger) SaveSnapshot(ctx context.Context, snapshot binding.RuntimeSnaps
 			return provider.ErrConflict
 		}
 		var err error
-		out, err = writeSnapshot(rows, &meta, snapshot)
+		out, err = writeSnapshot(ctx, rows, &meta, snapshot)
 		if err != nil {
 			return err
 		}
-		return writeCatalog(rows, meta)
+		return writeCatalog(ctx, rows, meta)
 	})
 	if err != nil {
 		return provider.SnapshotState{}, err
@@ -147,12 +147,12 @@ func historyKey(field, stream string, index int) cellKey {
 	return cellKey{historyFamily, digest.SHA256([]byte(field+"\x00"+stream)) + fmt.Sprintf(":%020d", index)}
 }
 
-func loadSnapshot(rows cells, meta catalog) (provider.SnapshotState, error) {
-	saved, err := snapshotHeader(rows, meta)
+func loadSnapshot(ctx context.Context, rows cells, meta catalog) (provider.SnapshotState, error) {
+	saved, err := snapshotHeader(ctx, rows, meta)
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
-	if historyErr := restoreHistory(rows, saved); historyErr != nil {
+	if historyErr := restoreHistory(ctx, rows, saved); historyErr != nil {
 		return provider.SnapshotState{}, historyErr
 	}
 	data, err := json.Marshal(saved.Document)
@@ -177,9 +177,9 @@ func decodeSnapshot(data []byte, revision int64) (provider.SnapshotState, error)
 	return provider.SnapshotState{Snapshot: out, Revision: revision}, nil
 }
 
-func snapshotHeader(rows cells, meta catalog) (storedSnapshot, error) {
+func snapshotHeader(ctx context.Context, rows cells, meta catalog) (storedSnapshot, error) {
 	var saved storedSnapshot
-	found, err := readValue(rows, cellKey{snapshotFamily, snapshotID}, &saved)
+	found, err := readValue(ctx, rows, cellKey{snapshotFamily, snapshotID}, &saved)
 	if err != nil {
 		return storedSnapshot{}, err
 	}
@@ -194,8 +194,8 @@ func snapshotHeader(rows cells, meta catalog) (storedSnapshot, error) {
 	return saved, nil
 }
 
-func restoreHistory(rows cells, saved storedSnapshot) error {
-	retained, err := collectHistoryRows(rows)
+func restoreHistory(ctx context.Context, rows cells, saved storedSnapshot) error {
+	retained, err := collectHistoryRows(ctx, rows)
 	if err != nil {
 		return err
 	}
@@ -225,10 +225,10 @@ func restoreHistory(rows cells, saved storedSnapshot) error {
 	return nil
 }
 
-func collectHistoryRows(rows cells) (map[string]json.RawMessage, error) {
+func collectHistoryRows(ctx context.Context, rows cells) (map[string]json.RawMessage, error) {
 	out := make(map[string]json.RawMessage)
 	remaining := 8 << 20
-	err := rows.scan(historyFamily, func(id string, entry cell) error {
+	err := rows.scan(ctx, historyFamily, func(id string, entry cell) error {
 		if len(entry.data) > remaining || check(entry) != nil {
 			return errCorruptStore
 		}
@@ -274,7 +274,7 @@ func collectStream(field, stream string, measure historyMeasure, retained map[st
 	return result, nil
 }
 
-func writeSnapshot(rows cells, meta *catalog, snapshot binding.RuntimeSnapshotV1) (provider.SnapshotState, error) {
+func writeSnapshot(ctx context.Context, rows cells, meta *catalog, snapshot binding.RuntimeSnapshotV1) (provider.SnapshotState, error) {
 	if meta.Revision == math.MaxInt64 {
 		return provider.SnapshotState{}, provider.ErrConflict
 	}
@@ -282,14 +282,14 @@ func writeSnapshot(rows cells, meta *catalog, snapshot binding.RuntimeSnapshotV1
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
-	before, err := snapshotHeader(rows, *meta)
+	before, err := snapshotHeader(ctx, rows, *meta)
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
-	return writeSnapshotChange(rows, meta, before, change)
+	return writeSnapshotChange(ctx, rows, meta, before, change)
 }
 
-func writeSnapshotChange(rows cells, meta *catalog, before storedSnapshot, change snapshotChange) (provider.SnapshotState, error) {
+func writeSnapshotChange(ctx context.Context, rows cells, meta *catalog, before storedSnapshot, change snapshotChange) (provider.SnapshotState, error) {
 	if meta.Revision == math.MaxInt64 {
 		return provider.SnapshotState{}, provider.ErrConflict
 	}
@@ -300,14 +300,14 @@ func writeSnapshotChange(rows cells, meta *catalog, before storedSnapshot, chang
 	if len(retired) != 0 && !workflowsRemoved(before.Document, change.document, retired) {
 		return provider.SnapshotState{}, provider.ErrConflict
 	}
-	if err := deleteRetiredWorkflowStreams(rows, retired); err != nil {
+	if err := deleteRetiredWorkflowStreams(ctx, rows, retired); err != nil {
 		return provider.SnapshotState{}, err
 	}
-	measures, err := writeHistory(rows, before.Streams, change.history)
+	measures, err := writeHistory(ctx, rows, before.Streams, change.history)
 	if err != nil {
 		return provider.SnapshotState{}, err
 	}
-	if err := putValue(rows, cellKey{snapshotFamily, snapshotID}, storedSnapshot{Document: change.document, Streams: measures}); err != nil {
+	if err := putValue(ctx, rows, cellKey{snapshotFamily, snapshotID}, storedSnapshot{Document: change.document, Streams: measures}); err != nil {
 		return provider.SnapshotState{}, err
 	}
 	meta.Revision++
@@ -398,11 +398,11 @@ func workflowsRemoved(before, next snapshotDocument, retired map[string]historyM
 	return true
 }
 
-func deleteRetiredWorkflowStreams(rows cells, retired map[string]historyMeasure) error {
+func deleteRetiredWorkflowStreams(ctx context.Context, rows cells, retired map[string]historyMeasure) error {
 	for name, measure := range retired {
 		first := historyKey(orchestrationHistory, name, 0).id
 		end := historyKey(orchestrationHistory, name, measure.Length).id
-		count, err := rows.deleteRange(historyFamily, first, end)
+		count, err := rows.deleteRange(ctx, historyFamily, first, end)
 		if err != nil {
 			return err
 		}
@@ -423,19 +423,19 @@ func historyDigest(entries []json.RawMessage) string {
 	return digest.SHA256(joined.Bytes())
 }
 
-func writeHistory(rows cells, before historyIndex, next historyProjection) (historyIndex, error) {
+func writeHistory(ctx context.Context, rows cells, before historyIndex, next historyProjection) (historyIndex, error) {
 	result := make(historyIndex, len(next))
 	for field, streams := range next {
 		measures := make(map[string]historyMeasure, len(streams))
 		for name, entries := range streams {
 			for index := before[field][name].Length; index < len(entries); index++ {
 				key := historyKey(field, name, index)
-				if _, found, err := rows.get(key); err != nil {
+				if _, found, err := rows.get(ctx, key); err != nil {
 					return nil, err
 				} else if found {
 					return nil, errCorruptStore
 				}
-				if err := putEncoded(rows, key, entries[index]); err != nil {
+				if err := putEncoded(ctx, rows, key, entries[index]); err != nil {
 					return nil, err
 				}
 			}

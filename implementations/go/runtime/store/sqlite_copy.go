@@ -165,26 +165,30 @@ func validateCopy(ctx context.Context, image *sqlStore, request maintenanceArgs,
 		return err
 	}
 	if err := image.transact(ctx, func(rows cells) error {
-		meta, found, err := readCatalog(rows)
+		meta, found, err := readCatalog(ctx, rows)
 		if err != nil {
 			return err
 		}
 		if !found || meta.Target != request.target || meta.Run != request.run {
 			return errScopeConflict
 		}
-		if err := validateLedger(rows, meta); err != nil {
+		if err := validateLedger(ctx, rows, meta); err != nil {
 			return err
 		}
 		if !stop {
 			return nil
 		}
 		meta.Stopped = true
-		return writeCatalog(rows, meta)
+		return writeCatalog(ctx, rows, meta)
 	}); err != nil {
 		return err
 	}
+	statement := "PRAGMA journal_mode=DELETE"
+	if mode == walJournalMode {
+		statement = setWALJournal
+	}
 	var journalMode string
-	if err := image.connection.QueryRowContext(ctx, "PRAGMA journal_mode="+mode).Scan(&journalMode); err != nil {
+	if err := image.connection.QueryRowContext(ctx, statement).Scan(&journalMode); err != nil {
 		return sqlFailure(ctx, err)
 	}
 	if journalMode != mode {

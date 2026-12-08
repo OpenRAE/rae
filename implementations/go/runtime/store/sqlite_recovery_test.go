@@ -100,10 +100,10 @@ func TestSQLiteCrashWriter(t *testing.T) {
 		if decodeErr := state.Snapshot.Metadata.UnmarshalJSON([]byte(`{"cut":2}`)); decodeErr != nil {
 			return decodeErr
 		}
-		if _, saveErr := writeSnapshot(rows, &meta, state.Snapshot); saveErr != nil {
+		if _, saveErr := writeSnapshot(ctx, rows, &meta, state.Snapshot); saveErr != nil {
 			return saveErr
 		}
-		if catalogErr := writeCatalog(rows, meta); catalogErr != nil {
+		if catalogErr := writeCatalog(ctx, rows, meta); catalogErr != nil {
 			return catalogErr
 		}
 		if _, signalErr := fmt.Fprintln(os.Stdout, "committed"); signalErr != nil {

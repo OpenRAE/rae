@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 )
@@ -13,23 +14,23 @@ type historyAccessRecorder struct {
 	pointReads, scans int
 }
 
-func (r *historyAccessRecorder) get(key cellKey) (cell, bool, error) {
+func (r *historyAccessRecorder) get(ctx context.Context, key cellKey) (cell, bool, error) {
 	if key.family == historyFamily {
 		r.pointReads++
 	}
-	return r.cells.get(key)
+	return r.cells.get(ctx, key)
 }
 
-func (r *historyAccessRecorder) scan(family string, visit func(string, cell) error) error {
+func (r *historyAccessRecorder) scan(ctx context.Context, family string, visit func(string, cell) error) error {
 	if family == historyFamily {
 		r.scans++
 	}
-	return r.cells.scan(family, visit)
+	return r.cells.scan(ctx, family, visit)
 }
 
 func TestRuntimeSnapshotBatchesRetainedHistoryReads(t *testing.T) {
 	rows, retained, entries := historyFixture(t)
-	if err := restoreHistory(rows, retained); err != nil {
+	if err := restoreHistory(t.Context(), rows, retained); err != nil {
 		t.Fatal(err)
 	}
 	if rows.scans != 1 || rows.pointReads != 0 {
@@ -42,7 +43,7 @@ func TestRuntimeSnapshotAppendReadsOnlyNewCoordinates(t *testing.T) {
 	entries = append(entries, json.RawMessage(`{"event_id":"new"}`))
 	change := snapshotChange{document: snapshotDocument{}, history: historyProjection{exampleHistory: {"participant.red": entries}}}
 	meta := catalog{Version: formatVersion, Revision: 5}
-	if _, err := writeSnapshotChange(rows, &meta, retained, change); err != nil {
+	if _, err := writeSnapshotChange(t.Context(), rows, &meta, retained, change); err != nil {
 		t.Fatal(err)
 	}
 	if rows.scans != 0 || rows.pointReads != 1 {

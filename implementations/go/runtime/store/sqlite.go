@@ -18,6 +18,8 @@ import (
 const (
 	defaultStoreTimeout = 2 * time.Second
 	sqliteApplicationID = 1380013395
+	walJournalMode      = "wal"
+	setWALJournal       = "PRAGMA journal_mode=WAL"
 )
 
 // NewSQLite prepares the private directory-based SQLite store.
@@ -87,7 +89,7 @@ func (l *localOwner) validateConnection(ctx context.Context, conn *sqlStore) err
 	if err := conn.connection.QueryRowContext(ctx, "PRAGMA journal_mode").Scan(&mode); err != nil {
 		return sqlFailure(ctx, err)
 	}
-	if mode != "wal" {
+	if mode != walJournalMode {
 		return errCorruptStore
 	}
 	return nil
@@ -117,7 +119,7 @@ func openSQLite(ctx context.Context, path, mode string) (*sqlStore, error) {
 		_ = db.Close()
 		return nil, sqlFailure(ctx, err)
 	}
-	return &sqlStore{connection: conn, table: ledgerTable, closeConnection: func() error {
+	return &sqlStore{connection: conn, queries: newLedgerQueries(ledgerTable), closeConnection: func() error {
 		if err := errors.Join(conn.Close(), db.Close()); err != nil && !errors.Is(err, sql.ErrConnDone) {
 			return errUnavailableStore
 		}
@@ -196,10 +198,10 @@ func (l *localOwner) initialize(ctx context.Context) error {
 
 func initializeSQLite(ctx context.Context, conn *sqlStore) error {
 	var mode string
-	if err := conn.connection.QueryRowContext(ctx, "PRAGMA journal_mode=WAL").Scan(&mode); err != nil {
+	if err := conn.connection.QueryRowContext(ctx, setWALJournal).Scan(&mode); err != nil {
 		return sqlFailure(ctx, err)
 	}
-	if mode != "wal" {
+	if mode != walJournalMode {
 		return errUnavailableStore
 	}
 	return conn.withTransaction(ctx, func(rows *sqlCells) error {
@@ -209,7 +211,7 @@ func initializeSQLite(ctx context.Context, conn *sqlStore) error {
 				return sqlFailure(ctx, err)
 			}
 		}
-		return writeCatalog(rows, catalog{Version: formatVersion})
+		return writeCatalog(ctx, rows, catalog{Version: formatVersion})
 	})
 }
 

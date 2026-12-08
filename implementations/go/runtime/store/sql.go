@@ -15,15 +15,29 @@ const ledgerTable = "raes_go_runtime_ledger"
 
 type sqlStore struct {
 	connection      *sql.Conn
-	table           string
+	queries         ledgerQueries
 	closeConnection func() error
 	beforeCommit    func(context.Context) error
 }
 
 type sqlCells struct {
-	tx    *sql.Tx
-	ctx   context.Context //nolint:containedctx // A SQL transaction uses this context only during its synchronous callback.
-	table string
+	tx      *sql.Tx
+	queries ledgerQueries
+}
+
+type ledgerQueries struct {
+	readCell, writeCell, scanCells, removeRange string
+}
+
+func newLedgerQueries(table string) ledgerQueries {
+	// The engine supplies either the fixed SQLite table or a quoted PostgreSQL identifier.
+	return ledgerQueries{
+		readCell: "SELECT payload, digest FROM " + table + " WHERE family = $1 AND coordinate = $2",
+		writeCell: "INSERT INTO " + table + " (family, coordinate, payload, digest) VALUES ($1, $2, $3, $4) " +
+			"ON CONFLICT (family, coordinate) DO UPDATE SET payload = excluded.payload, digest = excluded.digest",
+		scanCells:   "SELECT coordinate, payload, digest FROM " + table + " WHERE family = $1 ORDER BY coordinate",
+		removeRange: "DELETE FROM " + table + " WHERE family = $1 AND coordinate >= $2 AND coordinate < $3",
+	}
 }
 
 func (s *sqlStore) transact(ctx context.Context, apply func(cells) error) error {
@@ -36,7 +50,7 @@ func (s *sqlStore) withTransaction(ctx context.Context, apply func(*sqlCells) er
 		return sqlFailure(ctx, err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := apply(&sqlCells{tx: tx, ctx: ctx, table: s.table}); err != nil {
+	if err := apply(&sqlCells{tx: tx, queries: s.queries}); err != nil {
 		return err
 	}
 	if s.beforeCommit != nil {
@@ -57,63 +71,55 @@ func (s *sqlStore) close() error {
 	return s.closeConnection()
 }
 
-func (s *sqlCells) get(key cellKey) (cell, bool, error) {
+func (s *sqlCells) get(ctx context.Context, key cellKey) (cell, bool, error) {
 	var out cell
-	statement := "SELECT payload, digest FROM " + s.table + " WHERE family = $1 AND coordinate = $2"
-	err := s.tx.QueryRowContext(s.ctx, statement, key.family, key.id).Scan(&out.data, &out.hash)
+	err := s.tx.QueryRowContext(ctx, s.queries.readCell, key.family, key.id).Scan(&out.data, &out.hash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return cell{}, false, nil
 	}
 	if err != nil {
-		return cell{}, false, sqlFailure(s.ctx, err)
+		return cell{}, false, sqlFailure(ctx, err)
 	}
 	return out, true, nil
 }
 
-func (s *sqlCells) put(key cellKey, value cell) error {
-	//nolint:gosec // The table is a fixed name or a quoted, admitted PostgreSQL identifier.
-	statement := "INSERT INTO " + s.table + " (family, coordinate, payload, digest) VALUES ($1, $2, $3, $4) " +
-		"ON CONFLICT (family, coordinate) DO UPDATE SET payload = excluded.payload, digest = excluded.digest"
-	if _, err := s.tx.ExecContext(s.ctx, statement, key.family, key.id, value.data, value.hash); err != nil {
-		return sqlFailure(s.ctx, err)
+func (s *sqlCells) put(ctx context.Context, key cellKey, value cell) error {
+	if _, err := s.tx.ExecContext(ctx, s.queries.writeCell, key.family, key.id, value.data, value.hash); err != nil {
+		return sqlFailure(ctx, err)
 	}
 	return nil
 }
 
-func (s *sqlCells) scan(family string, visit func(string, cell) error) error {
-	//nolint:gosec // The table is a fixed name or a quoted, admitted PostgreSQL identifier.
-	statement := "SELECT coordinate, payload, digest FROM " + s.table + " WHERE family = $1 ORDER BY coordinate"
-	rows, err := s.tx.QueryContext(s.ctx, statement, family)
+func (s *sqlCells) scan(ctx context.Context, family string, visit func(string, cell) error) error {
+	rows, err := s.tx.QueryContext(ctx, s.queries.scanCells, family)
 	if err != nil {
-		return sqlFailure(s.ctx, err)
+		return sqlFailure(ctx, err)
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var id string
 		var value cell
 		if err := rows.Scan(&id, &value.data, &value.hash); err != nil {
-			return sqlFailure(s.ctx, err)
+			return sqlFailure(ctx, err)
 		}
 		if err := visit(id, value); err != nil {
 			return err
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return sqlFailure(s.ctx, err)
+		return sqlFailure(ctx, err)
 	}
 	return nil
 }
 
-func (s *sqlCells) deleteRange(family, first, end string) (int64, error) {
-	//nolint:gosec // The table is a fixed name or a quoted, admitted PostgreSQL identifier.
-	statement := "DELETE FROM " + s.table + " WHERE family = $1 AND coordinate >= $2 AND coordinate < $3"
-	result, err := s.tx.ExecContext(s.ctx, statement, family, first, end)
+func (s *sqlCells) deleteRange(ctx context.Context, family, first, end string) (int64, error) {
+	result, err := s.tx.ExecContext(ctx, s.queries.removeRange, family, first, end)
 	if err != nil {
-		return 0, sqlFailure(s.ctx, err)
+		return 0, sqlFailure(ctx, err)
 	}
 	count, err := result.RowsAffected()
 	if err != nil {
-		return 0, sqlFailure(s.ctx, err)
+		return 0, sqlFailure(ctx, err)
 	}
 	return count, nil
 }
@@ -149,17 +155,21 @@ func sqlFailure(ctx context.Context, err error) error {
 	return errUnavailableStore
 }
 
-func validateLedger(rows cells, meta catalog) error {
-	if _, err := loadSnapshot(rows, meta); err != nil {
+func validateLedger(ctx context.Context, rows cells, meta catalog) error {
+	if _, err := loadSnapshot(ctx, rows, meta); err != nil {
 		return err
 	}
-	if _, err := listRecords(rows, meta); err != nil {
+	if _, err := listRecords(ctx, rows, meta); err != nil {
 		return err
 	}
-	if err := scanAudit(rows, meta, func(provider.AuditEvent) {}); err != nil {
+	if err := scanAudit(ctx, rows, meta, func(provider.AuditEvent) {
+		// Admission validates each retained event without delivering it.
+	}); err != nil {
 		return err
 	}
-	return scanDecisions(rows, func(provider.RuntimeDecision) {})
+	return scanDecisions(ctx, rows, func(provider.RuntimeDecision) {
+		// Admission validates each decision without delivering it.
+	})
 }
 
 type durableLedger struct {

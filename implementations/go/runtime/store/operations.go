@@ -41,8 +41,8 @@ func decodedRecord(entry cell, id string, meta catalog) (provider.OperationRecor
 }
 
 //nolint:ireturn // The record may be absent.
-func recordByID(rows cells, meta catalog, id string) (provider.OperationRecord, error) {
-	entry, found, err := rows.get(cellKey{recordFamily, id})
+func recordByID(ctx context.Context, rows cells, meta catalog, id string) (provider.OperationRecord, error) {
+	entry, found, err := rows.get(ctx, cellKey{recordFamily, id})
 	if err != nil || !found {
 		return nil, err
 	}
@@ -50,16 +50,16 @@ func recordByID(rows cells, meta catalog, id string) (provider.OperationRecord, 
 }
 
 //nolint:ireturn // The record may be absent.
-func findClaim(rows cells, meta catalog, identity provider.ClaimIdentity) (provider.OperationRecord, error) {
+func findClaim(ctx context.Context, rows cells, meta catalog, identity provider.ClaimIdentity) (provider.OperationRecord, error) {
 	if identity.IdempotencyKey == "" {
 		return nil, nil //nolint:nilnil // An absent retry key cannot identify an existing claim.
 	}
 	var pointer claimPointer
-	found, err := readValue(rows, claimKey(identity), &pointer)
+	found, err := readValue(ctx, rows, claimKey(identity), &pointer)
 	if err != nil || !found {
 		return nil, err
 	}
-	record, err := recordByID(rows, meta, pointer.Operation)
+	record, err := recordByID(ctx, rows, meta, pointer.Operation)
 	if err != nil {
 		return nil, err
 	}
@@ -69,27 +69,27 @@ func findClaim(rows cells, meta catalog, identity provider.ClaimIdentity) (provi
 	return record, nil
 }
 
-func persistRecord(rows cells, meta catalog, record provider.OperationRecord) error {
+func persistRecord(ctx context.Context, rows cells, meta catalog, record provider.OperationRecord) error {
 	if record == nil || !inScope(meta, record.AdmissionContext()) {
 		return errScopeConflict
 	}
 	id := operationID(record)
-	if err := putClaim(rows, meta, record.ClaimIdentity(), id); err != nil {
+	if err := putClaim(ctx, rows, meta, record.ClaimIdentity(), id); err != nil {
 		return err
 	}
-	return putEncoded(rows, cellKey{recordFamily, id}, record.JSON())
+	return putEncoded(ctx, rows, cellKey{recordFamily, id}, record.JSON())
 }
 
-func putClaim(rows cells, meta catalog, claim provider.ClaimIdentity, id string) error {
+func putClaim(ctx context.Context, rows cells, meta catalog, claim provider.ClaimIdentity, id string) error {
 	if claim.IdempotencyKey == "" {
 		return nil
 	}
-	current, err := findClaim(rows, meta, claim)
+	current, err := findClaim(ctx, rows, meta, claim)
 	if err != nil {
 		return err
 	}
 	if current == nil {
-		return putValue(rows, claimKey(claim), claimPointer{Operation: id})
+		return putValue(ctx, rows, claimKey(claim), claimPointer{Operation: id})
 	}
 	if operationID(current) != id {
 		return provider.ErrIdempotencyConflict
@@ -97,10 +97,10 @@ func putClaim(rows cells, meta catalog, claim provider.ClaimIdentity, id string)
 	return nil
 }
 
-func listRecords(rows cells, meta catalog) (map[string]provider.OperationRecord, error) {
+func listRecords(ctx context.Context, rows cells, meta catalog) (map[string]provider.OperationRecord, error) {
 	out := make(map[string]provider.OperationRecord)
 	claims := make(map[string]string)
-	err := rows.scan(recordFamily, func(id string, entry cell) error {
+	err := rows.scan(ctx, recordFamily, func(id string, entry cell) error {
 		record, err := decodedRecord(entry, id, meta)
 		if err != nil {
 			return err
@@ -109,7 +109,7 @@ func listRecords(rows cells, meta catalog) (map[string]provider.OperationRecord,
 		identity := record.ClaimIdentity()
 		if identity.IdempotencyKey != "" {
 			key := claimKey(identity).id
-			if old := claims[key]; old != "" {
+			if claims[key] != "" {
 				return errCorruptStore
 			}
 			claims[key] = id
@@ -119,7 +119,7 @@ func listRecords(rows cells, meta catalog) (map[string]provider.OperationRecord,
 	if err != nil {
 		return nil, err
 	}
-	err = rows.scan(claimFamily, func(id string, entry cell) error {
+	err = rows.scan(ctx, claimFamily, func(id string, entry cell) error {
 		var pointer claimPointer
 		if decodeErr := decodeValue(entry, &pointer); decodeErr != nil || pointer.Operation == "" || pointer.Operation != claims[id] {
 			return errCorruptStore
@@ -140,7 +140,7 @@ func (s *ledger) LoadRecords(ctx context.Context) (map[string]provider.Operation
 	var out map[string]provider.OperationRecord
 	err := s.withState(ctx, func(rows cells, meta catalog) error {
 		var err error
-		out, err = listRecords(rows, meta)
+		out, err = listRecords(ctx, rows, meta)
 		return err
 	})
 	return out, err
@@ -154,12 +154,12 @@ func (s *ledger) SaveRecord(ctx context.Context, record provider.OperationRecord
 		if !inScope(meta, record.AdmissionContext()) {
 			return errScopeConflict
 		}
-		old, err := recordByID(rows, meta, operationID(record))
+		old, err := recordByID(ctx, rows, meta, operationID(record))
 		if err != nil {
 			return err
 		}
 		if old == nil {
-			return admitNewRecord(rows, meta, record, provider.ClaimOptions{})
+			return admitNewRecord(ctx, rows, meta, record, provider.ClaimOptions{})
 		}
 		if err := provider.ValidateOperationTransition(old, record); err != nil {
 			return err
@@ -167,7 +167,7 @@ func (s *ledger) SaveRecord(ctx context.Context, record provider.OperationRecord
 		if provider.RecordsEqual(old, record) {
 			return nil
 		}
-		return persistRecord(rows, meta, record)
+		return persistRecord(ctx, rows, meta, record)
 	})
 }
 
@@ -186,7 +186,7 @@ func (s *ledger) FindByIdempotency(ctx context.Context, key string, scope *provi
 			return errScopeConflict
 		}
 		var lookupErr error
-		out, lookupErr = findClaim(rows, meta, identity)
+		out, lookupErr = findClaim(ctx, rows, meta, identity)
 		return lookupErr
 	})
 	return out, err
@@ -199,7 +199,7 @@ func (s *ledger) ClaimRecord(ctx context.Context, candidate provider.OperationRe
 	}
 	var out provider.OperationRecord
 	err := s.withState(ctx, func(rows cells, meta catalog) error {
-		record, err := claimRecord(rows, meta, candidate, options)
+		record, err := claimRecord(ctx, rows, meta, candidate, options)
 		out = record
 		return err
 	})
@@ -210,11 +210,11 @@ func (s *ledger) ClaimRecord(ctx context.Context, candidate provider.OperationRe
 }
 
 //nolint:ireturn // The store returns the provider-owned sealed record.
-func claimRecord(rows cells, meta catalog, candidate provider.OperationRecord, options provider.ClaimOptions) (provider.OperationRecord, error) {
+func claimRecord(ctx context.Context, rows cells, meta catalog, candidate provider.OperationRecord, options provider.ClaimOptions) (provider.OperationRecord, error) {
 	if !inScope(meta, candidate.AdmissionContext()) {
 		return nil, errScopeConflict
 	}
-	incumbent, err := findClaim(rows, meta, candidate.ClaimIdentity())
+	incumbent, err := findClaim(ctx, rows, meta, candidate.ClaimIdentity())
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +224,7 @@ func claimRecord(rows cells, meta catalog, candidate provider.OperationRecord, o
 		}
 		return incumbent, nil
 	}
-	old, err := recordByID(rows, meta, operationID(candidate))
+	old, err := recordByID(ctx, rows, meta, operationID(candidate))
 	if err != nil {
 		return nil, err
 	}
@@ -234,14 +234,14 @@ func claimRecord(rows cells, meta catalog, candidate provider.OperationRecord, o
 		}
 		return nil, provider.ErrConflict
 	}
-	if err := admitNewRecord(rows, meta, candidate, options); err != nil {
+	if err := admitNewRecord(ctx, rows, meta, candidate, options); err != nil {
 		return nil, err
 	}
 	return candidate, nil
 }
 
-func admitNewRecord(rows cells, meta catalog, candidate provider.OperationRecord, options provider.ClaimOptions) error {
-	existing, err := listRecords(rows, meta)
+func admitNewRecord(ctx context.Context, rows cells, meta catalog, candidate provider.OperationRecord, options provider.ClaimOptions) error {
+	existing, err := listRecords(ctx, rows, meta)
 	if err != nil {
 		return err
 	}
@@ -253,13 +253,13 @@ func admitNewRecord(rows cells, meta catalog, candidate provider.OperationRecord
 	if err := provider.ValidateNewClaim(candidate, state, options); err != nil {
 		return err
 	}
-	return persistRecord(rows, meta, candidate)
+	return persistRecord(ctx, rows, meta, candidate)
 }
 
 func (s *ledger) LoadRuntimeDecisions(ctx context.Context) ([]provider.RuntimeDecision, error) {
 	var out []provider.RuntimeDecision
 	err := s.withState(ctx, func(rows cells, _ catalog) error {
-		return scanDecisions(rows, func(d provider.RuntimeDecision) { out = append(out, d) })
+		return scanDecisions(ctx, rows, func(d provider.RuntimeDecision) { out = append(out, d) })
 	})
 	return out, err
 }
@@ -276,8 +276,8 @@ func decodeDecision(entry cell, id string) (provider.RuntimeDecision, error) {
 	return decision, nil
 }
 
-func scanDecisions(rows cells, visit func(provider.RuntimeDecision)) error {
-	return rows.scan(decisionFamily, func(id string, entry cell) error {
+func scanDecisions(ctx context.Context, rows cells, visit func(provider.RuntimeDecision)) error {
+	return rows.scan(ctx, decisionFamily, func(id string, entry cell) error {
 		decision, err := decodeDecision(entry, id)
 		if err != nil {
 			return err
@@ -294,7 +294,7 @@ func (s *ledger) ClaimRuntimeDecision(ctx context.Context, candidate provider.Ru
 	inserted := false
 	err := s.withState(ctx, func(rows cells, _ catalog) error {
 		key := cellKey{decisionFamily, candidate.ID()}
-		entry, found, err := rows.get(key)
+		entry, found, err := rows.get(ctx, key)
 		if err != nil {
 			return err
 		}
@@ -306,7 +306,7 @@ func (s *ledger) ClaimRuntimeDecision(ctx context.Context, candidate provider.Ru
 			return provider.ValidateIdenticalDecision(existing, candidate)
 		}
 		inserted = true
-		return putEncoded(rows, key, candidate.JSON())
+		return putEncoded(ctx, rows, key, candidate.JSON())
 	})
 	return inserted && err == nil, err
 }
@@ -319,7 +319,7 @@ func (s *ledger) AdmitExecutionGeneration(ctx context.Context) (int64, error) {
 		}
 		meta.Generation++
 		generation = meta.Generation
-		return writeCatalog(rows, meta)
+		return writeCatalog(ctx, rows, meta)
 	})
 	if err != nil {
 		return 0, err
@@ -338,10 +338,10 @@ func (s *ledger) StopEffectAdmission(ctx context.Context, event provider.AuditEv
 		if meta.Stopped {
 			return nil
 		}
-		if err := appendAudit(rows, &meta, event); err != nil {
+		if err := appendAudit(ctx, rows, &meta, event); err != nil {
 			return err
 		}
 		meta.Stopped = true
-		return writeCatalog(rows, meta)
+		return writeCatalog(ctx, rows, meta)
 	})
 }

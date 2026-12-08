@@ -39,16 +39,16 @@ var (
 
 func (s *ledger) AppendAudit(ctx context.Context, event provider.AuditEvent) error {
 	return s.withState(ctx, func(rows cells, meta catalog) error {
-		if err := appendAudit(rows, &meta, event); err != nil {
+		if err := appendAudit(ctx, rows, &meta, event); err != nil {
 			return err
 		}
-		return writeCatalog(rows, meta)
+		return writeCatalog(ctx, rows, meta)
 	})
 }
 func (s *ledger) ReadAudit(ctx context.Context) ([]provider.AuditEvent, error) {
 	out := make([]provider.AuditEvent, 0)
 	err := s.withState(ctx, func(rows cells, meta catalog) error {
-		return scanAudit(rows, meta, func(event provider.AuditEvent) { out = append(out, event) })
+		return scanAudit(ctx, rows, meta, func(event provider.AuditEvent) { out = append(out, event) })
 	})
 	if err != nil {
 		return nil, err
@@ -58,7 +58,7 @@ func (s *ledger) ReadAudit(ctx context.Context) ([]provider.AuditEvent, error) {
 
 func auditKey(sequence int64) cellKey { return cellKey{auditFamily, fmt.Sprintf("%020d", sequence)} }
 
-func appendAudit(rows cells, meta *catalog, event provider.AuditEvent) error {
+func appendAudit(ctx context.Context, rows cells, meta *catalog, event provider.AuditEvent) error {
 	if meta.AuditSequence == math.MaxInt64 {
 		return provider.ErrConflict
 	}
@@ -70,21 +70,21 @@ func appendAudit(rows cells, meta *catalog, event provider.AuditEvent) error {
 		return err
 	}
 	key := auditKey(meta.AuditSequence + 1)
-	if _, found, err := rows.get(key); err != nil {
+	if _, found, err := rows.get(ctx, key); err != nil {
 		return err
 	} else if found {
 		return errCorruptStore
 	}
-	if err := putEncoded(rows, key, data); err != nil {
+	if err := putEncoded(ctx, rows, key, data); err != nil {
 		return err
 	}
 	meta.AuditSequence++
 	return nil
 }
 
-func scanAudit(rows cells, meta catalog, visit func(provider.AuditEvent)) error {
+func scanAudit(ctx context.Context, rows cells, meta catalog, visit func(provider.AuditEvent)) error {
 	var sequence int64
-	err := rows.scan(auditFamily, func(id string, entry cell) error {
+	err := rows.scan(ctx, auditFamily, func(id string, entry cell) error {
 		sequence++
 		if sequence <= 0 || id != auditKey(sequence).id || sequence > meta.AuditSequence {
 			return errCorruptStore
@@ -245,13 +245,13 @@ func validAuditCodes(value any) bool {
 	}
 }
 
-func exactAudit(rows cells, meta catalog, want provider.AuditEvent, unique bool) (bool, error) {
+func exactAudit(ctx context.Context, rows cells, meta catalog, want provider.AuditEvent, unique bool) (bool, error) {
 	input, err := auditBytes(want)
 	if err != nil {
 		return false, err
 	}
 	var matches, exact int
-	err = scanAudit(rows, meta, func(event provider.AuditEvent) {
+	err = scanAudit(ctx, rows, meta, func(event provider.AuditEvent) {
 		if event.Action != want.Action || event.OperationID != want.OperationID {
 			return
 		}

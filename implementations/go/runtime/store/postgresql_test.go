@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -61,6 +62,19 @@ func TestPostgreSQLConfigAdmission(t *testing.T) {
 	t.Setenv("PGSERVICE", "untrusted")
 	if _, err := NewPostgreSQL(valid, "explicit"); !errors.Is(err, errInvalidPostgres) {
 		t.Fatalf("service override = %v, want invalid input", err)
+	}
+}
+
+func TestPostgreSQLDoesNotTakeCredentialsFromTheAmbientPassfile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "passfile")
+	if err := os.WriteFile(path, []byte("localhost:5432:ledger:ledger:fixture-value\n"), privateFile); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PGPASSWORD", "")
+	t.Setenv("PGPASSFILE", path)
+	_, driver, err := postgresqlOptions(PostgreSQLConfig{Host: "localhost", Database: "ledger", User: "ledger"}, "")
+	if err != nil || driver.Password != "" {
+		t.Fatalf("an ambient passfile affected connection admission: %v", err)
 	}
 }
 
@@ -137,7 +151,7 @@ func postgresCatalogFixture(t *testing.T, config PostgreSQLConfig) (*sqlStore, s
 	if _, err := conn.connection.ExecContext(t.Context(), `CREATE SCHEMA "`+config.Namespace+`"`); err != nil {
 		t.Fatal(err)
 	}
-	return conn, backend.table
+	return conn, `"` + config.Namespace + `"."` + ledgerTable + `"`
 }
 
 func TestPostgreSQLRefusesWritesAfterTheSessionReleasesOwnership(t *testing.T) {

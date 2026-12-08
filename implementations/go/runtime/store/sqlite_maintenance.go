@@ -189,7 +189,7 @@ func copyRestoreSource(ctx context.Context, request maintenanceArgs, destination
 	if _, err := samePrivateFile(root, name, source); err != nil {
 		return err
 	}
-	if err := prepareCopy(ctx, conn, destination, stage, "wal", request, true); err != nil {
+	if err := prepareCopy(ctx, conn, destination, stage, walJournalMode, request, true); err != nil {
 		return err
 	}
 	if _, err := samePrivateFile(root, name, source); err != nil {
@@ -215,7 +215,7 @@ func retainPrevious(ctx context.Context, request maintenanceArgs, destination co
 		return "", err
 	}
 	defer destination.removeStage(stage)
-	if copyErr := prepareCopy(ctx, conn, destination, stage, "wal", request, false); copyErr != nil {
+	if copyErr := prepareCopy(ctx, conn, destination, stage, walJournalMode, request, false); copyErr != nil {
 		return "", copyErr
 	}
 	name = stage[1:]

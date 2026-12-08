@@ -78,6 +78,9 @@ If the session ends, its transactions cannot commit and its advisory lock is rel
 Admission pins the scope before recovery while the lease already excludes other owners.
 The control plane advances the execution generation once before it enables delivery.
 Statements use schema-qualified names and bound parameters.
+
+The provider builds its PostgreSQL statements from the admitted namespace before it opens a session.
+It quotes each identifier and passes the caller context to each statement.
 The namespace, connection settings, and time limits come from the host.
 The password goes to the driver and stays out of store identity and errors.
 
