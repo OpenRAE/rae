@@ -74,9 +74,18 @@ func TestRuntimeFinalSinkBindsTheTrustedDecisionAndHistory(t *testing.T) {
 	witness := flowSinkWitness(t, owner, golden)
 	owner.requireFlow = true
 	owner.flow = retainedFlowSinkFixture{FlowSinkResolution{Relation: golden.Relation, Context: witness}}
+	subjectDocument, err := transportObject(golden.Subjects[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, err := admission.AdmitFragment(owner.validator, admission.CrossingSubject, subjectDocument, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
 	intent := CrossingIntent{ParticipantAddress: golden.HistoryResolution.ParticipantAddress, EpisodeID: golden.HistoryResolution.EpisodeID,
-		AudienceScopeRef: golden.Sink.Audience}
-	cut := CrossingCut{Intent: intent, Decision: &decision, Disposition: new(policyPermit), NextSnapshot: store.snapshot.Snapshot, ExpectedHistoryHeads: heads}
+		AudienceScopeRef: golden.Sink.Audience, Subject: subject}
+	cut := CrossingCut{Intent: intent, Decision: &decision, Disposition: new(policyPermit), NextSnapshot: store.snapshot.Snapshot,
+		ExpectedHistoryHeads: heads, GovernedSubject: subject}
 	if !owner.crossingFlowPermits(t.Context(), store.snapshot, cut, golden.Sink.Kind) {
 		t.Fatal("an admitted sink decision failed to authorize its matching crossing")
 	}
@@ -117,6 +126,9 @@ func checkFinalSinkScope(t *testing.T, owner *runtimeOwner, baseline provider.Sn
 		{"another participant", sink, func(c *CrossingCut) { c.Intent.ParticipantAddress = "participants.other" }},
 		{"another episode", sink, func(c *CrossingCut) { c.Intent.EpisodeID = "another-episode" }},
 		{"another audience", sink, func(c *CrossingCut) { c.Intent.AudienceScopeRef = "audience:other" }},
+		{"missing original subject", sink, func(c *CrossingCut) { c.Intent.Subject = nil }},
+		{"missing governed subject", sink, func(c *CrossingCut) { c.GovernedSubject = nil }},
+		{"missing disposition", sink, func(c *CrossingCut) { c.Disposition = nil }},
 		{"another history head", sink, func(c *CrossingCut) {
 			c.ExpectedHistoryHeads = map[string]*string{"participant_crossing_history:participants.red.operator": new("crossing-occurrence.replaced")}
 		}},

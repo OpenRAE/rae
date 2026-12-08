@@ -333,7 +333,9 @@ func (p *runtimeOwner) crossingFlowPermits(ctx context.Context, baseline provide
 		return false
 	}
 	keys := crossingHeadRefs(cut.ExpectedHistoryHeads)
-	if cut.Decision == nil {
+	if cut.Decision == nil || cut.Disposition == nil ||
+		admission.CheckFragment(cut.Intent.Subject, admission.CrossingSubject) != nil ||
+		admission.CheckFragment(cut.GovernedSubject, admission.CrossingSubject) != nil {
 		return false
 	}
 	snapshot, err := isolatedSnapshot(baseline.Snapshot)
