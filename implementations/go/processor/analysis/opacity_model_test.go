@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/OpenRAE/rae/implementations/go/internal/base/release"
 )
 
 func TestOpacityModelCheckReferenceAndReleaseIdentity(t *testing.T) {
@@ -29,7 +31,7 @@ func TestOpacityModelCheckReferenceAndReleaseIdentity(t *testing.T) {
 	if err = json.Unmarshal(raw, &releases); err != nil {
 		t.Fatal(err)
 	}
-	if analysisPackageVersion != releases["."] {
+	if release.Version() != releases["."] {
 		t.Fatal("checker package version differs from the release manifest")
 	}
 	if err = referenceReleaseMetadata(want); err != nil {
@@ -98,7 +100,7 @@ func TestReferenceReleaseMetadataRemainsDigestBound(t *testing.T) {
 	if err = referenceReleaseMetadata(expected); err != nil {
 		t.Fatal(err)
 	}
-	if config["package_version"] != analysisPackageVersion {
+	if config["package_version"] != release.Version() {
 		t.Fatal("stale release metadata retained")
 	}
 	identity, err = hash(config)

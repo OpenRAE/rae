@@ -660,7 +660,7 @@ def test_release_managed_version_source_is_the_file_release_please_rewrites():
     extra_files = config["packages"]["."]["extra-files"]
     assert extra_files == [
         {"type": "generic", "path": RELEASE_MANAGED_VERSION_SOURCE},
-        {"type": "generic", "path": "implementations/go/processor/analysis/version.go"},
+        {"type": "generic", "path": "implementations/go/internal/base/release/release.go"},
     ]
 
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/concept"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
+	"github.com/OpenRAE/rae/implementations/go/internal/base/release"
 )
 
 // analysisConcepts retains only immutable packaged authority.
@@ -97,7 +98,7 @@ func admitModelAssumptions(input, profile map[string]any, points []opacityPoint)
 
 func modelOpacityConfiguration() map[string]any {
 	return map[string]any{
-		fieldProfile: "raes-participant-opacity-explicit-state/v1", "tool_id": "raes-processor-participant-opacity-model-check", "tool_version": initialVersion, "package": "raes", "package_version": analysisPackageVersion, fieldAlgorithm: "complete-finite-transition-fixed-point/v1", "traversal": "breadth-first-canonical/v1", "opacity_kernel": "participant-opacity-information-cell-kernel/v1", "information_cell_key": "initial-observation-memory-release-coalition-strategy-order/v1", "counterexample_selection": "lowest-state-ordinal-canonical-shortest-path/v1", "max_states": 4096, "max_transitions": 65536,
+		fieldProfile: "raes-participant-opacity-explicit-state/v1", "tool_id": "raes-processor-participant-opacity-model-check", "tool_version": initialVersion, "package": "raes", "package_version": release.Version(), fieldAlgorithm: "complete-finite-transition-fixed-point/v1", "traversal": "breadth-first-canonical/v1", "opacity_kernel": "participant-opacity-information-cell-kernel/v1", "information_cell_key": "initial-observation-memory-release-coalition-strategy-order/v1", "counterexample_selection": "lowest-state-ordinal-canonical-shortest-path/v1", "max_states": 4096, "max_transitions": 65536,
 	}
 }
 func opacityModelUnsupported(input map[string]any) []diagnostic.Diagnostic {

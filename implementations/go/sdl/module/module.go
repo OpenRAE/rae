@@ -4,6 +4,7 @@ package module
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"maps"
 	"os"
@@ -105,12 +106,19 @@ type Publication struct {
 
 // Registry binds transport and persistence to explicitly supplied authority.
 type Registry struct {
-	policy    Policy
-	trust     TrustPolicy
-	cache     *os.Root
+	policy Policy
+	trust  TrustPolicy
+	// owner marks a registry from NewRegistry, which applies its own
+	// pre-fetch policy.
+	owner bool
+	// directory is the absolute cache directory, or "" for no cache.
 	directory string
-	limits    resourceLimits
-	models    *admission.Validator
+	// mu guards cache, which opens at the first OCI resolution.
+	mu     sync.Mutex
+	cache  *os.Root
+	closed bool
+	limits resourceLimits
+	models *admission.Validator
 }
 
 // Bundle owns copied sources and integrity facts from successful verification.
@@ -143,22 +151,63 @@ func (b *Bundle) Record() LockRecord { return b.record }
 // policy, request, filesystem or trust callback enters this shared value.
 var moduleModels = sync.OnceValues(admission.New) //nolint:gochecknoglobals // The stock validator is immutable and safe to share.
 
-// NewRegistry opens only the explicitly supplied cache and copies pre-fetch policy.
+// NewRegistry copies pre-fetch policy and records the explicitly supplied
+// cache directory. The registry creates and opens the cache only at the
+// first OCI resolution, so local operations need no writable cache. An
+// existing cache path must be a directory and not a symbolic link. An
+// empty cacheDirectory gives a registry without a cache: an OCI resolution
+// then fails with an operational module-cache-unavailable error.
 func NewRegistry(cacheDirectory string, policy Policy, trust TrustPolicy) (*Registry, error) {
-	if cacheDirectory == "" {
-		return nil, invalid()
+	directory := ""
+	if cacheDirectory != "" {
+		existing, err := os.Lstat(cacheDirectory)
+		switch {
+		case err == nil && (!existing.IsDir() || existing.Mode()&os.ModeSymlink != 0):
+			return nil, invalid()
+		case err != nil && !errors.Is(err, fs.ErrNotExist):
+			return nil, invalid()
+		}
+		if directory, err = filepath.Abs(cacheDirectory); err != nil {
+			return nil, operational(err)
+		}
 	}
-	if err := os.MkdirAll(cacheDirectory, 0o700); err != nil {
+	models, err := moduleModels()
+	if err != nil {
+		return nil, err
+	}
+	policyCopy := policy
+	policyCopy.Registries = maps.Clone(policy.Registries)
+	for name, rule := range policyCopy.Registries {
+		rule.TrustedSigners = maps.Clone(rule.TrustedSigners)
+		policyCopy.Registries[name] = rule
+	}
+	return &Registry{policy: policyCopy, trust: trust, owner: true, directory: directory, limits: defaultResourceLimits(), models: models}, nil
+}
+
+// cacheRoot returns the rooted cache. The first call creates the cache
+// directory and checks that the opened root is the directory it created.
+func (r *Registry) cacheRoot() (*os.Root, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	switch {
+	case r.closed:
+		return nil, invalid()
+	case r.cache != nil:
+		return r.cache, nil
+	case r.directory == "":
+		return nil, fault.New(fault.Operational, "module-cache-unavailable", nil)
+	}
+	if err := os.MkdirAll(r.directory, 0o700); err != nil {
 		return nil, operational(err)
 	}
-	before, err := os.Lstat(cacheDirectory)
+	before, err := os.Lstat(r.directory)
 	if err != nil {
 		return nil, operational(err)
 	}
 	if !before.IsDir() || before.Mode()&os.ModeSymlink != 0 {
 		return nil, invalid()
 	}
-	cache, err := os.OpenRoot(cacheDirectory)
+	cache, err := os.OpenRoot(r.directory)
 	if err != nil {
 		return nil, operational(err)
 	}
@@ -167,31 +216,24 @@ func NewRegistry(cacheDirectory string, policy Policy, trust TrustPolicy) (*Regi
 		_ = cache.Close()
 		return nil, invalid()
 	}
-	models, err := moduleModels()
-	if err != nil {
-		_ = cache.Close()
-		return nil, err
-	}
-	directory, err := filepath.Abs(cacheDirectory)
-	if err != nil {
-		_ = cache.Close()
-		return nil, operational(err)
-	}
-	policyCopy := policy
-	policyCopy.Registries = maps.Clone(policy.Registries)
-	for name, rule := range policyCopy.Registries {
-		rule.TrustedSigners = maps.Clone(rule.TrustedSigners)
-		policyCopy.Registries[name] = rule
-	}
-	return &Registry{policy: policyCopy, trust: trust, cache: cache, directory: directory, limits: defaultResourceLimits(), models: models}, nil
+	r.cache = cache
+	return cache, nil
 }
 
-// Close releases the registry's rooted cache descriptor.
+// Close releases the registry's rooted cache descriptor, if it is open.
 func (r *Registry) Close() error {
-	if r == nil || r.cache == nil {
+	if r == nil {
 		return nil
 	}
-	return r.cache.Close()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.closed = true
+	if r.cache == nil {
+		return nil
+	}
+	cache := r.cache
+	r.cache = nil
+	return cache.Close()
 }
 
 // AdmitModule applies pre-fetch policy followed by the optional narrowing callback.
