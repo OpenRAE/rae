@@ -1120,7 +1120,7 @@ def test_bootstrap_payload_fetch_uses_the_primary_locator_and_large_object_budge
         return {"outcome": "passed", "reason_code": "curl-transfer-qualified"}
 
     monkeypatch.setattr(bootstrap_profile, "load_tooling_host_profile_selection", lambda _host_id: selection)
-    monkeypatch.setattr(bootstrap_profile, "run_curl_qualification", fake_transfer)
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", fake_transfer)
     kit_root = tmp_path / "kit"
     kit_root.mkdir()
 

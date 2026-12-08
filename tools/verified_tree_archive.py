@@ -103,6 +103,8 @@ CEILING_LIMITS = TreeLimits(
 def _path_is_unsafe(value: str, path: PurePosixPath) -> bool:
     violations = (
         not value,
+        # "." has no path component, so it never names an admitted member (#2080).
+        not path.parts,
         value != path.as_posix(),
         path.is_absolute(),
         "\\" in value,

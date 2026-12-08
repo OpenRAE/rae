@@ -329,6 +329,10 @@
         {
           "path": "golang.org/x/text/unicode/rangetable",
           "reason": "Maintained Unicode assignment tables to keep Python16 character classes and worker integers distinct from the newer Go toolchain."
+        },
+        {
+          "path": "golang.org/x/sys/unix",
+          "reason": "Directory-relative no-follow opens, mkdirat and native file locks on Linux and macOS for private verified installations."
         }
       ]
     }
@@ -5698,152 +5702,13 @@
         "implementations/go/base/fault",
         "implementations/go/base/ingress",
         "implementations/go/contract/admission",
-        "implementations/go/contract/validation"
+        "implementations/go/contract/validation",
+        "implementations/tooling/go/acquire"
       ],
       "design": "docs/decisions/issue-1799-go-governance-design.md",
-      "api": {
+      "api_files": {
         "linux-amd64": [
-          "const github.com/OpenRAE/rae/implementations/tooling/go/governance.ClosingAudit github.com/OpenRAE/rae/implementations/tooling/go/governance.Mode = \"closing-audit\"",
-          "const github.com/OpenRAE/rae/implementations/tooling/go/governance.Evaluate github.com/OpenRAE/rae/implementations/tooling/go/governance.Mode = \"\"",
-          "const github.com/OpenRAE/rae/implementations/tooling/go/governance.Inventory github.com/OpenRAE/rae/implementations/tooling/go/governance.Mode = \"report\"",
-          "func github.com/OpenRAE/rae/implementations/tooling/go/governance.Check(ctx context.Context, request github.com/OpenRAE/rae/implementations/tooling/go/governance.Request) (github.com/OpenRAE/rae/implementations/tooling/go/governance.Report, error)",
-          "func github.com/OpenRAE/rae/implementations/tooling/go/governance.CheckDocumentationURL(value string) error",
-          "method *time.Duration func (time.Duration).Abs() time.Duration selected=func() time.Duration",
-          "method *time.Duration func (time.Duration).Hours() float64 selected=func() float64",
-          "method *time.Duration func (time.Duration).Microseconds() int64 selected=func() int64",
-          "method *time.Duration func (time.Duration).Milliseconds() int64 selected=func() int64",
-          "method *time.Duration func (time.Duration).Minutes() float64 selected=func() float64",
-          "method *time.Duration func (time.Duration).Nanoseconds() int64 selected=func() int64",
-          "method *time.Duration func (time.Duration).Round(m time.Duration) time.Duration selected=func(m time.Duration) time.Duration",
-          "method *time.Duration func (time.Duration).Seconds() float64 selected=func() float64",
-          "method *time.Duration func (time.Duration).String() string selected=func() string",
-          "method *time.Duration func (time.Duration).Truncate(m time.Duration) time.Duration selected=func(m time.Duration) time.Duration",
-          "method *time.Location func (*time.Location).String() string selected=func() string",
-          "method *time.Month func (time.Month).String() string selected=func() string",
-          "method *time.Time func (*time.Time).GobDecode(data []byte) error selected=func(data []byte) error",
-          "method *time.Time func (*time.Time).UnmarshalBinary(data []byte) error selected=func(data []byte) error",
-          "method *time.Time func (*time.Time).UnmarshalJSON(data []byte) error selected=func(data []byte) error",
-          "method *time.Time func (*time.Time).UnmarshalText(data []byte) error selected=func(data []byte) error",
-          "method *time.Time func (time.Time).Add(d time.Duration) time.Time selected=func(d time.Duration) time.Time",
-          "method *time.Time func (time.Time).AddDate(years int, months int, days int) time.Time selected=func(years int, months int, days int) time.Time",
-          "method *time.Time func (time.Time).After(u time.Time) bool selected=func(u time.Time) bool",
-          "method *time.Time func (time.Time).AppendBinary(b []byte) ([]byte, error) selected=func(b []byte) ([]byte, error)",
-          "method *time.Time func (time.Time).AppendFormat(b []byte, layout string) []byte selected=func(b []byte, layout string) []byte",
-          "method *time.Time func (time.Time).AppendText(b []byte) ([]byte, error) selected=func(b []byte) ([]byte, error)",
-          "method *time.Time func (time.Time).Before(u time.Time) bool selected=func(u time.Time) bool",
-          "method *time.Time func (time.Time).Clock() (hour int, min int, sec int) selected=func() (hour int, min int, sec int)",
-          "method *time.Time func (time.Time).Compare(u time.Time) int selected=func(u time.Time) int",
-          "method *time.Time func (time.Time).Date() (year int, month time.Month, day int) selected=func() (year int, month time.Month, day int)",
-          "method *time.Time func (time.Time).Day() int selected=func() int",
-          "method *time.Time func (time.Time).Equal(u time.Time) bool selected=func(u time.Time) bool",
-          "method *time.Time func (time.Time).Format(layout string) string selected=func(layout string) string",
-          "method *time.Time func (time.Time).GoString() string selected=func() string",
-          "method *time.Time func (time.Time).GobEncode() ([]byte, error) selected=func() ([]byte, error)",
-          "method *time.Time func (time.Time).Hour() int selected=func() int",
-          "method *time.Time func (time.Time).ISOWeek() (year int, week int) selected=func() (year int, week int)",
-          "method *time.Time func (time.Time).In(loc *time.Location) time.Time selected=func(loc *time.Location) time.Time",
-          "method *time.Time func (time.Time).IsDST() bool selected=func() bool",
-          "method *time.Time func (time.Time).IsZero() bool selected=func() bool",
-          "method *time.Time func (time.Time).Local() time.Time selected=func() time.Time",
-          "method *time.Time func (time.Time).Location() *time.Location selected=func() *time.Location",
-          "method *time.Time func (time.Time).MarshalBinary() ([]byte, error) selected=func() ([]byte, error)",
-          "method *time.Time func (time.Time).MarshalJSON() ([]byte, error) selected=func() ([]byte, error)",
-          "method *time.Time func (time.Time).MarshalText() ([]byte, error) selected=func() ([]byte, error)",
-          "method *time.Time func (time.Time).Minute() int selected=func() int",
-          "method *time.Time func (time.Time).Month() time.Month selected=func() time.Month",
-          "method *time.Time func (time.Time).Nanosecond() int selected=func() int",
-          "method *time.Time func (time.Time).Round(d time.Duration) time.Time selected=func(d time.Duration) time.Time",
-          "method *time.Time func (time.Time).Second() int selected=func() int",
-          "method *time.Time func (time.Time).String() string selected=func() string",
-          "method *time.Time func (time.Time).Sub(u time.Time) time.Duration selected=func(u time.Time) time.Duration",
-          "method *time.Time func (time.Time).Truncate(d time.Duration) time.Time selected=func(d time.Duration) time.Time",
-          "method *time.Time func (time.Time).UTC() time.Time selected=func() time.Time",
-          "method *time.Time func (time.Time).Unix() int64 selected=func() int64",
-          "method *time.Time func (time.Time).UnixMicro() int64 selected=func() int64",
-          "method *time.Time func (time.Time).UnixMilli() int64 selected=func() int64",
-          "method *time.Time func (time.Time).UnixNano() int64 selected=func() int64",
-          "method *time.Time func (time.Time).Weekday() time.Weekday selected=func() time.Weekday",
-          "method *time.Time func (time.Time).Year() int selected=func() int",
-          "method *time.Time func (time.Time).YearDay() int selected=func() int",
-          "method *time.Time func (time.Time).Zone() (name string, offset int) selected=func() (name string, offset int)",
-          "method *time.Time func (time.Time).ZoneBounds() (start time.Time, end time.Time) selected=func() (start time.Time, end time.Time)",
-          "method *time.Weekday func (time.Weekday).String() string selected=func() string",
-          "method context.Context func (context.Context).Deadline() (deadline time.Time, ok bool) selected=func() (deadline time.Time, ok bool)",
-          "method context.Context func (context.Context).Done() <-chan struct{} selected=func() <-chan struct{}",
-          "method context.Context func (context.Context).Err() error selected=func() error",
-          "method context.Context func (context.Context).Value(key any) any selected=func(key any) any",
-          "method error func (error).Error() string selected=func() string",
-          "method time.Duration func (time.Duration).Abs() time.Duration selected=func() time.Duration",
-          "method time.Duration func (time.Duration).Hours() float64 selected=func() float64",
-          "method time.Duration func (time.Duration).Microseconds() int64 selected=func() int64",
-          "method time.Duration func (time.Duration).Milliseconds() int64 selected=func() int64",
-          "method time.Duration func (time.Duration).Minutes() float64 selected=func() float64",
-          "method time.Duration func (time.Duration).Nanoseconds() int64 selected=func() int64",
-          "method time.Duration func (time.Duration).Round(m time.Duration) time.Duration selected=func(m time.Duration) time.Duration",
-          "method time.Duration func (time.Duration).Seconds() float64 selected=func() float64",
-          "method time.Duration func (time.Duration).String() string selected=func() string",
-          "method time.Duration func (time.Duration).Truncate(m time.Duration) time.Duration selected=func(m time.Duration) time.Duration",
-          "method time.Month func (time.Month).String() string selected=func() string",
-          "method time.Time func (time.Time).Add(d time.Duration) time.Time selected=func(d time.Duration) time.Time",
-          "method time.Time func (time.Time).AddDate(years int, months int, days int) time.Time selected=func(years int, months int, days int) time.Time",
-          "method time.Time func (time.Time).After(u time.Time) bool selected=func(u time.Time) bool",
-          "method time.Time func (time.Time).AppendBinary(b []byte) ([]byte, error) selected=func(b []byte) ([]byte, error)",
-          "method time.Time func (time.Time).AppendFormat(b []byte, layout string) []byte selected=func(b []byte, layout string) []byte",
-          "method time.Time func (time.Time).AppendText(b []byte) ([]byte, error) selected=func(b []byte) ([]byte, error)",
-          "method time.Time func (time.Time).Before(u time.Time) bool selected=func(u time.Time) bool",
-          "method time.Time func (time.Time).Clock() (hour int, min int, sec int) selected=func() (hour int, min int, sec int)",
-          "method time.Time func (time.Time).Compare(u time.Time) int selected=func(u time.Time) int",
-          "method time.Time func (time.Time).Date() (year int, month time.Month, day int) selected=func() (year int, month time.Month, day int)",
-          "method time.Time func (time.Time).Day() int selected=func() int",
-          "method time.Time func (time.Time).Equal(u time.Time) bool selected=func(u time.Time) bool",
-          "method time.Time func (time.Time).Format(layout string) string selected=func(layout string) string",
-          "method time.Time func (time.Time).GoString() string selected=func() string",
-          "method time.Time func (time.Time).GobEncode() ([]byte, error) selected=func() ([]byte, error)",
-          "method time.Time func (time.Time).Hour() int selected=func() int",
-          "method time.Time func (time.Time).ISOWeek() (year int, week int) selected=func() (year int, week int)",
-          "method time.Time func (time.Time).In(loc *time.Location) time.Time selected=func(loc *time.Location) time.Time",
-          "method time.Time func (time.Time).IsDST() bool selected=func() bool",
-          "method time.Time func (time.Time).IsZero() bool selected=func() bool",
-          "method time.Time func (time.Time).Local() time.Time selected=func() time.Time",
-          "method time.Time func (time.Time).Location() *time.Location selected=func() *time.Location",
-          "method time.Time func (time.Time).MarshalBinary() ([]byte, error) selected=func() ([]byte, error)",
-          "method time.Time func (time.Time).MarshalJSON() ([]byte, error) selected=func() ([]byte, error)",
-          "method time.Time func (time.Time).MarshalText() ([]byte, error) selected=func() ([]byte, error)",
-          "method time.Time func (time.Time).Minute() int selected=func() int",
-          "method time.Time func (time.Time).Month() time.Month selected=func() time.Month",
-          "method time.Time func (time.Time).Nanosecond() int selected=func() int",
-          "method time.Time func (time.Time).Round(d time.Duration) time.Time selected=func(d time.Duration) time.Time",
-          "method time.Time func (time.Time).Second() int selected=func() int",
-          "method time.Time func (time.Time).String() string selected=func() string",
-          "method time.Time func (time.Time).Sub(u time.Time) time.Duration selected=func(u time.Time) time.Duration",
-          "method time.Time func (time.Time).Truncate(d time.Duration) time.Time selected=func(d time.Duration) time.Time",
-          "method time.Time func (time.Time).UTC() time.Time selected=func() time.Time",
-          "method time.Time func (time.Time).Unix() int64 selected=func() int64",
-          "method time.Time func (time.Time).UnixMicro() int64 selected=func() int64",
-          "method time.Time func (time.Time).UnixMilli() int64 selected=func() int64",
-          "method time.Time func (time.Time).UnixNano() int64 selected=func() int64",
-          "method time.Time func (time.Time).Weekday() time.Weekday selected=func() time.Weekday",
-          "method time.Time func (time.Time).Year() int selected=func() int",
-          "method time.Time func (time.Time).YearDay() int selected=func() int",
-          "method time.Time func (time.Time).Zone() (name string, offset int) selected=func() (name string, offset int)",
-          "method time.Time func (time.Time).ZoneBounds() (start time.Time, end time.Time) selected=func() (start time.Time, end time.Time)",
-          "method time.Weekday func (time.Weekday).String() string selected=func() string",
-          "package governance",
-          "type any = interface{}",
-          "type context.Context constraints[] interface{Deadline() (deadline time.Time, ok bool); Done() <-chan struct{}; Err() error; Value(key any) any} comparable=true",
-          "type error constraints[] interface{Error() string} comparable=true",
-          "type github.com/OpenRAE/rae/implementations/go/base/clock.Clock constraints[] func() time.Time comparable=false",
-          "type github.com/OpenRAE/rae/implementations/tooling/go/governance.DocumentRead constraints[] struct{Page string \"\" embedded=false; File string \"\" embedded=false} unexported-fields=false comparable=true",
-          "type github.com/OpenRAE/rae/implementations/tooling/go/governance.Documentation constraints[] struct{SourceRoot string \"\" embedded=false; Reads []github.com/OpenRAE/rae/implementations/tooling/go/governance.DocumentRead \"\" embedded=false; ImportedModules []string \"\" embedded=false; ModuleRoots []string \"\" embedded=false} unexported-fields=false comparable=false",
-          "type github.com/OpenRAE/rae/implementations/tooling/go/governance.Finding constraints[] struct{RuleID string \"json:\\\"rule_id\\\"\" embedded=false; Message string \"json:\\\"message\\\"\" embedded=false; Path *string \"json:\\\"path\\\"\" embedded=false; Status string \"json:\\\"status,omitempty\\\"\" embedded=false} unexported-fields=false comparable=true",
-          "type github.com/OpenRAE/rae/implementations/tooling/go/governance.Mode constraints[] string comparable=true",
-          "type github.com/OpenRAE/rae/implementations/tooling/go/governance.Report constraints[] struct{Findings []github.com/OpenRAE/rae/implementations/tooling/go/governance.Finding \"\" embedded=false; Status string \"\" embedded=false; Text string \"\" embedded=false; ExitCode int \"\" embedded=false} unexported-fields=false comparable=false",
-          "type github.com/OpenRAE/rae/implementations/tooling/go/governance.Request constraints[] struct{Tool string \"\" embedded=false; Root string \"\" embedded=false; Paths []string \"\" embedded=false; BaseRevision string \"\" embedded=false; BaseRevisionSet bool \"\" embedded=false; Branch *string \"\" embedded=false; RequirementUID string \"\" embedded=false; Today string \"\" embedded=false; Clock github.com/OpenRAE/rae/implementations/go/base/clock.Clock \"\" embedded=false; Mode github.com/OpenRAE/rae/implementations/tooling/go/governance.Mode \"\" embedded=false; CheckSet string \"\" embedded=false; OutputRoot string \"\" embedded=false; Documentation *github.com/OpenRAE/rae/implementations/tooling/go/governance.Documentation \"\" embedded=false; Body string \"\" embedded=false; Title string \"\" embedded=false; CommitMessages string \"\" embedded=false; CommitMessagesFile string \"\" embedded=false; Repository string \"\" embedded=false; EventPath string \"\" embedded=false; IssuesFile string \"\" embedded=false; SummaryFile string \"\" embedded=false; RequireGovernance bool \"\" embedded=false; Staged bool \"\" embedded=false; VerifyRemote bool \"\" embedded=false; LocalInput string \"\" embedded=false; ActivityStreamsLocalInput string \"\" embedded=false; FIPALocalInput string \"\" embedded=false} unexported-fields=false comparable=false",
-          "type time.Duration constraints[] int64 comparable=true",
-          "type time.Location constraints[] struct{} unexported-fields=true comparable=false",
-          "type time.Month constraints[] int comparable=true",
-          "type time.Time constraints[] struct{} unexported-fields=true comparable=true",
-          "type time.Weekday constraints[] int comparable=true"
+          "implementations/architecture-api/tooling-governance-linux-amd64-01.json"
         ]
       }
     },
@@ -5853,10 +5718,117 @@
       "public": false,
       "doc": "Native command composition for the repository governance checks.",
       "imports": [
+        "implementations/go/base/canonjson",
         "implementations/go/base/fault",
         "implementations/tooling/go/governance"
       ],
       "design": "docs/decisions/issue-1799-go-governance-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/acquire",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Maintained curl client and explicit local inputs for locked development artifacts.",
+      "imports": [
+        "implementations/go/base/fault"
+      ],
+      "design": "docs/decisions/issue-2080-development-artifact-admission-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/tooling-acquire-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/archive",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Bounded admission of untrusted single-file and tree archives.",
+      "imports": [
+        "implementations/go/base/canonjson",
+        "implementations/go/base/fault"
+      ],
+      "design": "docs/decisions/issue-2080-development-artifact-admission-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/tooling-archive-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/install",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Private verified installations of locked tools and complete trees.",
+      "imports": [
+        "implementations/go/base/canonjson",
+        "implementations/tooling/go/archive",
+        "implementations/tooling/go/governance"
+      ],
+      "design": "docs/decisions/issue-2080-development-artifact-admission-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/tooling-install-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/devtool",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Reviewed developer command-line tools and their outcomes.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/tooling/go/acquire",
+        "implementations/tooling/go/archive",
+        "implementations/tooling/go/governance",
+        "implementations/tooling/go/install"
+      ],
+      "design": "docs/decisions/issue-2080-development-artifact-admission-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/tooling-devtool-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/bootstrap",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Host profile, bootstrap kit and development container operations.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/tooling/go/acquire",
+        "implementations/tooling/go/archive",
+        "implementations/tooling/go/devtool",
+        "implementations/tooling/go/governance",
+        "implementations/tooling/go/install"
+      ],
+      "design": "docs/decisions/issue-2080-development-artifact-admission-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/tooling-bootstrap-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/cmd/devartifact",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Native command composition for development-artifact operations.",
+      "imports": [
+        "implementations/go/base/canonjson",
+        "implementations/go/base/fault",
+        "implementations/tooling/go/bootstrap",
+        "implementations/tooling/go/devtool",
+        "implementations/tooling/go/governance"
+      ],
+      "design": "docs/decisions/issue-2080-development-artifact-admission-design.md",
       "api": {
         "linux-amd64": [
           "package main"
@@ -14983,7 +14955,7 @@
     "specs/sdl/document-model.md": "aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88",
     "specs/sdl/diagnostics.md": "899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef",
     "docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md": "b29df4c1c6dcb690d540532011f498a0a1afbe794877ec38e5b80d8cb66b5442",
-    "docs/decisions/issue-1799-go-governance-design.md": "dfc4b1584878d9471df90fb91df7ba065141ac4bbea80f9c2940dc85624055bf",
+    "docs/decisions/issue-1799-go-governance-design.md": "20bec270f1e518a2d7cdb057c5dc4e7cda27161b34e34e1b78c97bb1ab4ec902",
     "docs/decisions/issue-1783-sdl-semantics-design.md": "1ff7e382c7099d8273b4b27fc2f8997a4a58d8f36909c63b7a34c313ba064be7",
     "docs/decisions/issue-1785-sdl-operations-design.md": "f97be70beb7f0e7b3f0ce153c6f76d81057496c504842944ba19c3ab81084819",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d",

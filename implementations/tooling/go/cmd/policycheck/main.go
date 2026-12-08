@@ -23,10 +23,14 @@ const prBodyTool = "pr-body"
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	request, asJSON, err := parseRequest(args, stderr)
+	request, options, err := parseRequest(args, stderr)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "policycheck:", err)
 		return 2
+	}
+	asJSON := options.asJSON
+	if request.Tool == toolingTool {
+		return runTooling(request, options, stdout, stderr)
 	}
 	report, err := governance.Check(context.Background(), request)
 	if err != nil {
@@ -46,17 +50,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return report.ExitCode
 }
 
-func parseRequest(args []string, stderr io.Writer) (governance.Request, bool, error) {
+func parseRequest(args []string, stderr io.Writer) (governance.Request, cliOptions, error) {
 	flags := flag.NewFlagSet("policycheck", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	request := governance.Request{}
+	options := cliOptions{}
 	requestFlags(flags, &request)
+	selectionFlags(flags, &options.selection)
 	branch := flags.String("branch", "", "exact workflow branch for detached checkouts")
 	reportOnly := flags.Bool("report", false, "render a non-gating inventory")
 	audit := flags.Bool("report-open-closing-issues", false, "render the read-only closing issue audit")
-	asJSON := flags.Bool("json", false, "emit reference findings as JSON")
+	flags.BoolVar(&options.asJSON, "json", false, "emit reference findings as JSON")
 	if err := flags.Parse(args); err != nil {
-		return request, false, err
+		return request, options, err
 	}
 	explicit := map[string]bool{}
 	flags.Visit(func(option *flag.Flag) { explicit[option.Name] = true })
@@ -79,8 +85,11 @@ func parseRequest(args []string, stderr io.Writer) (governance.Request, bool, er
 	if *audit {
 		request.Mode = governance.ClosingAudit
 	}
+	if request.Tool != toolingTool && options.selection.any() {
+		return request, options, errors.New("selection flags require --tool " + toolingTool)
+	}
 	err := prepareRequest(&request, explicit)
-	return request, *asJSON, err
+	return request, options, err
 }
 
 func requestFlags(flags *flag.FlagSet, request *governance.Request) {

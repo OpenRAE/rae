@@ -82,6 +82,7 @@ def _portable_path(value: str) -> PurePosixPath:
     path = PurePosixPath(value)
     if (
         not value
+        or not path.parts
         or value != path.as_posix()
         or path.is_absolute()
         or "\\" in value
@@ -383,6 +384,21 @@ def _assert_trusted_anchor_chain(repo_root: Path) -> Path:
         current = current.parent
     _assert_private_directory(anchor)
     return anchor
+
+
+_LEGACY_INTEGRITY_FAILURE = "tool-installation: legacy-integrity-failure"
+
+
+def assert_private_directory_chain(path: Path) -> None:
+    """Refuse unless the directory and its ancestors resist another OS principal.
+
+    The check is the one the installation root uses (#2080).
+    """
+
+    try:
+        _assert_trusted_anchor_chain(path)
+    except OSError as exc:
+        raise ToolInstallationError("tool-installation: unsafe-private-root") from exc
 
 
 def _directory_open_flags() -> int:
@@ -772,7 +788,7 @@ def _legacy_carrier(
     if not _tree_present(legacy_path):
         return None
     if len(selection.installed_manifest) != 1:
-        raise ToolInstallationError("tool-installation: legacy-integrity-failure")
+        raise ToolInstallationError(_LEGACY_INTEGRITY_FAILURE)
     container = quarantine_root / f"legacy-{uuid.uuid4().hex}"
     container.mkdir(mode=0o700)
     moved = container / legacy_path.name
@@ -783,7 +799,7 @@ def _legacy_carrier(
         payload = _read_verified_file(moved, selection.installed_manifest[0], mode="legacy")
     except (OSError, ToolInstallationError):
         _make_quarantine_non_executable(container)
-        raise ToolInstallationError("tool-installation: legacy-integrity-failure") from None
+        raise ToolInstallationError(_LEGACY_INTEGRITY_FAILURE) from None
     _make_quarantine_non_executable(container)
     _fsync_directory(container)
     return {selection.installed_manifest[0].path: payload}
@@ -800,6 +816,15 @@ def _validated_existing_or_quarantine(
     except (OSError, ToolInstallationError):
         _quarantine(target, quarantine_root, prefix="cache")
         raise ToolInstallationError("tool-installation: cache-integrity-failure") from None
+
+
+def _legacy_contained(repo_root: Path, legacy_path: Path, install_root: Path) -> bool:
+    """Return whether a legacy carrier stays in the tooling cache and outside the installation root (#2080)."""
+
+    base = Path(os.path.normpath(repo_root.absolute() / ".cache" / "raes-sdl" / "tooling"))
+    legacy = Path(os.path.normpath(legacy_path.absolute()))
+    installations = Path(os.path.normpath(install_root.absolute()))
+    return legacy != base and legacy.is_relative_to(base) and not legacy.is_relative_to(installations)
 
 
 def _ensure_verified_installation(  # NOSONAR -- lock/recovery branches are explicit security states.
@@ -867,6 +892,8 @@ def ensure_verified_installation(
 
     try:
         install_root = installation_root or default_installation_root(repo_root)
+        if legacy_path is not None and not _legacy_contained(repo_root, legacy_path, install_root):
+            raise ToolInstallationError(_LEGACY_INTEGRITY_FAILURE)
         with _private_root_guard(repo_root, install_root):
             return _ensure_verified_installation(
                 repo_root,
