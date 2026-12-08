@@ -843,3 +843,46 @@ def test_bootstrap_qualification_retains_local_evidence_without_overclaiming() -
     assert "offline-kit" not in workflow
     for case_id in ("T05", "T06", "T07", "T16"):
         assert f"record-case {case_id}" not in workflow
+
+
+def test_dot_is_not_a_portable_member_path() -> None:
+    """``PurePosixPath(".")`` has no component; it must not pass as a member (#2080)."""
+
+    from tools.verified_tree_archive import tree_path
+
+    with pytest.raises(installation.ToolInstallationError, match="unsafe-archive-member"):
+        installation._portable_path(".")
+    with pytest.raises(installation.ToolInstallationError, match="unsafe-archive-member"):
+        tree_path(".")
+
+
+@pytest.mark.parametrize(
+    "legacy_name",
+    [
+        "outside",
+        ".cache/raes-sdl/tooling/conftest/1/../../../../../src/conftest",
+        ".cache/raes-sdl/tooling",
+        ".cache/raes-sdl/tooling/installations/conftest",
+    ],
+)
+def test_a_legacy_carrier_must_stay_in_the_tooling_cache(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, legacy_name: str
+) -> None:
+    """A version-derived legacy path never moves a file outside the tooling cache (#2080)."""
+
+    payload = b"reviewed tool"
+    repo_root = tmp_path / "repo"
+    repo_root.mkdir()
+    outside = tmp_path / "outside"
+    outside.write_bytes(b"keep")
+    legacy = outside if legacy_name == "outside" else repo_root / legacy_name
+    with pytest.raises(installation.ToolInstallationError, match="legacy-integrity-failure"):
+        _direct_install(
+            monkeypatch,
+            repo_root,
+            _selection(payload),
+            payload,
+            legacy_path=legacy,
+            acquire=lambda: pytest.fail("a refused legacy path triggered acquisition"),
+        )
+    assert outside.read_bytes() == b"keep"

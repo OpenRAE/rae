@@ -103,7 +103,9 @@ def selected_artifact_documents(
         selected[artifact_id] = artifact
         pending.update(string_set(artifact["platforms"][0].get("dependencies")) - selected.keys())
     documents = {
-        ARTIFACT_LOCK_PATH: {**lock, "artifacts": list(selected.values())},
+        # Sorted, so the projected documents and the host policy digest do not
+        # depend on the hash order of the pending identifiers.
+        ARTIFACT_LOCK_PATH: {**lock, "artifacts": [selected[artifact_id] for artifact_id in sorted(selected)]},
         PROFILES_PATH: {"profiles": _selected_profiles(repo_root, profiles, selected)},
         ADMISSION_POLICY_PATH: admission,
     }

@@ -2,22 +2,22 @@ package governance
 
 import (
 	"context"
-	"crypto/sha256"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/tooling/go/acquire"
 )
-
-const genericArtifactLimit = 256 * 1024 * 1024
 
 type artifactAcquisitionError string
 
 func (e artifactAcquisitionError) Error() string          { return string(e) }
 func (artifactAcquisitionError) Category() fault.Category { return fault.Operational }
 
+// acquireLockedBytes adapts the shared acquisition client. It keeps this
+// checker's stricter path rules: every parent of an explicit input resolves
+// through the checked walker, and the temporary root cannot be a protected
+// directory.
 func acquireLockedBytes(ctx context.Context, id, locator string, expected lockedRawObject, localInput string) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -26,65 +26,45 @@ func acquireLockedBytes(ctx context.Context, id, locator string, expected locked
 	if err != nil || size < 1 || size > genericArtifactLimit {
 		return nil, artifactAcquisitionError(id + " locked raw size is outside the generic artifact budget")
 	}
+	request := acquire.Request{ArtifactID: id, URL: locator, SHA256: expected.digest, Size: size}
 	if localInput != "" {
-		bytes, readErr := readArtifactInput(localInput, size)
-		if readErr != nil || !artifactMatches(bytes, expected, size) {
+		resolved, inputErr := checkedInputPath(localInput)
+		if inputErr != nil {
 			return nil, artifactAcquisitionError(id + " local input failed locked identity validation")
 		}
-		return bytes, nil
+		request.LocalInput = resolved
+	} else if rootErr := checkedTemporaryRoot(); rootErr != nil {
+		return nil, rootErr
 	}
-	temporary, err := artifactTemporaryDirectory()
-	if err != nil {
-		return nil, err
+	data, err := acquire.Bytes(ctx, request)
+	if category, known := fault.CategoryOf(err); known && category == fault.Operational {
+		return nil, artifactAcquisitionError(err.Error())
 	}
-	defer func() { _ = os.RemoveAll(temporary) }()
-	output := filepath.Join(temporary, "raw-object")
-	outcome, err := runArtifactCurl(ctx, locator, output, size)
-	if err != nil {
-		return nil, err
-	}
-	if outcome != "" {
-		return nil, artifactAcquisitionError(id + " acquisition failed: " + outcome)
-	}
-	bytes, err := readArtifactInput(output, size)
-	if err != nil {
-		return nil, artifactAcquisitionError(id + " acquired output is unsafe")
-	}
-	if !artifactMatches(bytes, expected, size) {
-		return nil, artifactAcquisitionError(id + " acquired bytes differ from the reviewed lock")
-	}
-	return bytes, nil
+	return data, err
 }
 
-func readArtifactInput(name string, limit int64) ([]byte, error) {
+const genericArtifactLimit = 256 * 1024 * 1024
+
+func checkedInputPath(name string) (string, error) {
 	r, resolved, err := explicitFilePath(name, "artifact input")
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	defer func() { _ = r.root.Close() }()
-	before, err := r.root.Lstat(resolved)
-	if err != nil {
-		return nil, err
-	}
-	if !before.Mode().IsRegular() || before.Size() > limit {
-		return nil, errArtifactSelection
-	}
-	return readSelectedFile(r, resolved, before, limit)
+	return filepath.Join(r.absolute, filepath.FromSlash(resolved)), nil
 }
-func artifactMatches(data []byte, expected lockedRawObject, size int64) bool {
-	return int64(len(data)) == size && fmt.Sprintf("%x", sha256.Sum256(data)) == expected.digest
-}
-func artifactTemporaryDirectory() (string, error) {
+
+func checkedTemporaryRoot() error {
 	base, err := absoluteReferencePath(os.TempDir())
 	if err != nil {
-		return "", err
+		return err
 	}
-	base, err = repositoryDirectory(base)
+	resolved, err := repositoryDirectory(base)
 	if err != nil {
-		return "", err
+		return err
 	}
-	if strings.ContainsRune(base, 0) {
-		return "", errUnsafePath
+	if secretPath(resolved) {
+		return errUnsafePath
 	}
-	return os.MkdirTemp(base, "raes-artifact-acquisition-")
+	return nil
 }

@@ -82,6 +82,7 @@ def _portable_path(value: str) -> PurePosixPath:
     path = PurePosixPath(value)
     if (
         not value
+        or not path.parts
         or value != path.as_posix()
         or path.is_absolute()
         or "\\" in value
@@ -383,6 +384,15 @@ def _assert_trusted_anchor_chain(repo_root: Path) -> Path:
         current = current.parent
     _assert_private_directory(anchor)
     return anchor
+
+
+def assert_private_directory_chain(path: Path) -> None:
+    """Refuse unless the directory and its ancestors resist another OS principal, as the installation root does (#2080)."""
+
+    try:
+        _assert_trusted_anchor_chain(path)
+    except OSError as exc:
+        raise ToolInstallationError("tool-installation: unsafe-private-root") from exc
 
 
 def _directory_open_flags() -> int:
@@ -802,6 +812,15 @@ def _validated_existing_or_quarantine(
         raise ToolInstallationError("tool-installation: cache-integrity-failure") from None
 
 
+def _legacy_contained(repo_root: Path, legacy_path: Path, install_root: Path) -> bool:
+    """Return whether a legacy carrier stays in the tooling cache and outside the installation root (#2080)."""
+
+    base = Path(os.path.normpath(repo_root.absolute() / ".cache" / "raes-sdl" / "tooling"))
+    legacy = Path(os.path.normpath(legacy_path.absolute()))
+    installations = Path(os.path.normpath(install_root.absolute()))
+    return legacy != base and legacy.is_relative_to(base) and not legacy.is_relative_to(installations)
+
+
 def _ensure_verified_installation(  # NOSONAR -- lock/recovery branches are explicit security states.
     repo_root: Path,
     selection: ArtifactSelection,
@@ -867,6 +886,8 @@ def ensure_verified_installation(
 
     try:
         install_root = installation_root or default_installation_root(repo_root)
+        if legacy_path is not None and not _legacy_contained(repo_root, legacy_path, install_root):
+            raise ToolInstallationError("tool-installation: legacy-integrity-failure")
         with _private_root_guard(repo_root, install_root):
             return _ensure_verified_installation(
                 repo_root,

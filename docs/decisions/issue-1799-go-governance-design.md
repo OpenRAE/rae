@@ -410,6 +410,14 @@ This restores Go 1.27 call analysis; artifact hashes and sizes remain enforced f
 - [Conftest's engine version](https://github.com/open-policy-agent/conftest/blob/v0.68.0/go.mod)
 - [OPA integration](https://www.openpolicyagent.org/docs/integration)
 
-<!-- go-api implementations/tooling/go/governance 0e817c435ceef160bbdb309e4aad3695eb95fe2f521db42ae1357aeffbb87534 -->
+## Issue 2080 development-artifact policy
+
+Issue #2080 adds the tooling-artifact policy check and the exact artifact and host selection to this package.
+The [#2080 design](issue-2080-development-artifact-admission-design.md) owns those interfaces and their compatibility rules.
+The vocabulary path uses the general selector.
+A schema pattern outside the supported profile stays a configuration error through that selector and through `LockedVersions`.
+The curl adapter and the local-input reader move to the `acquire` package.
+
+<!-- go-api implementations/tooling/go/governance ec1a72a50218617f71957d87f623fd9db2f25e6d2004f03e2beca2b7a9754d19 -->
 
 <!-- go-api implementations/tooling/go/cmd/policycheck dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->

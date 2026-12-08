@@ -21,8 +21,9 @@ import sysconfig
 import tarfile
 import tempfile
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path, PurePosixPath
+from typing import BinaryIO
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
@@ -41,6 +42,7 @@ from tools.tooling_policy_gate import (  # noqa: E402
 from tools.tooling_policy_gate import (  # noqa: E402
     load_tooling_host_profile_selection_with_current_interpreter as load_tooling_host_profile_selection,
 )
+from tools.verified_tool_installation import ToolInstallationError, assert_private_directory_chain  # noqa: E402
 
 PROBE_TIMEOUT_SECONDS = 15
 MAX_PROBE_OUTPUT_BYTES = 8192
@@ -54,6 +56,7 @@ _GENERIC_TOOL_HOST_PROFILES = {
     "macos-arm64": "public-macos-arm64",
 }
 curl_qualification_argv = maintained_client_acquisition.curl_transfer_argv
+run_curl_transfer = maintained_client_acquisition.run_curl_transfer
 curl_version_is_supported = maintained_client_acquisition.curl_version_is_supported
 
 
@@ -454,10 +457,14 @@ def qualify_generic_tools(
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with path.open("rb") as stream:  # NOSONAR -- callers bind this bounded regular file to a repo or kit root.
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
+        return _stream_sha256(stream)
+
+
+def _stream_sha256(stream: BinaryIO) -> str:
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(chunk)
     return digest.hexdigest()
 
 
@@ -481,13 +488,44 @@ def _payload_verified(transfer: dict[str, str], target: Path, expected: dict[str
         return False
 
 
-def _archive_matches(archive: Path, raw: dict[str, object], label: str) -> bool:
-    if not archive.is_file() or archive.is_symlink():
-        return False
+_PRIVATE_KIT_REFUSAL = "bootstrap kit directory must be private to the current user"
+
+
+def require_private_kit(directory: Path) -> None:
+    """Refuse a kit directory that another OS principal can change (#2080)."""
+
     try:
-        return archive.stat().st_size == raw["size"] and _sha256(archive) == raw["sha256"]
-    except OSError as exc:
-        raise OperationalError(f"bootstrap {label} archive could not be read") from exc
+        assert_private_directory_chain(directory)
+    except ToolInstallationError as exc:
+        raise InvalidInputError(_PRIVATE_KIT_REFUSAL) from exc
+
+
+def open_verified_archive(archive: Path, raw: dict[str, object]) -> BinaryIO | None:
+    """Open a regular archive without following a link and verify it from that descriptor (#2080).
+
+    The open stream is rewound for the caller, so the verified bytes are the bytes it reads.
+    A missing, linked, resized, or different archive is unverified; a read failure raises OSError.
+    """
+
+    try:
+        # A nonblocking open refuses a stale FIFO without waiting for a writer.
+        descriptor = os.open(archive, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        return None
+    stream = os.fdopen(descriptor, "rb")
+    try:
+        state = os.fstat(stream.fileno())
+        if not stat.S_ISREG(state.st_mode) or state.st_size != raw["size"]:
+            stream.close()
+            return None
+        if _stream_sha256(stream) != raw["sha256"]:
+            stream.close()
+            return None
+        stream.seek(0)
+    except BaseException:
+        stream.close()
+        raise
+    return stream
 
 
 @contextmanager
@@ -518,6 +556,7 @@ def fetch_bootstrap_payloads(  # NOSONAR -- explicit validation branches keep ac
 
     if not kit_root.is_dir() or kit_root.is_symlink():
         raise InvalidInputError("bootstrap root must be a regular directory")
+    require_private_kit(kit_root)
     host, artifacts, _ = _load_host_selection(host_profile_id)
     requested = sorted(set(artifact_ids))
     if not requested or not set(requested) <= set(host["bootstrap_payload_ids"]):
@@ -555,28 +594,7 @@ def fetch_bootstrap_payloads(  # NOSONAR -- explicit validation branches keep ac
             )
         except ValueError as exc:
             raise InvalidInputError(f"bootstrap {artifact_id} lock selection is outside the transfer contract") from exc
-        try:
-            transfer = run_curl_qualification(
-                _SYSTEM_CURL,
-                source_url,
-                target,
-                ca_cert=None,
-                max_bytes=expected["size"],
-                budget=budget,
-            )
-        except OSError as exc:
-            # The client run handles its own failures; only removing a refused output can still fail.
-            raise OperationalError(
-                f"bootstrap {artifact_id} raw payload could not be removed after its transfer"
-            ) from exc
-        if not _payload_verified(transfer, target, expected):
-            try:
-                target.unlink(missing_ok=True)
-            except OSError as exc:
-                raise OperationalError(
-                    f"bootstrap {artifact_id} raw payload failed exact verification and could not be removed"
-                ) from exc
-            raise OperationalError(f"bootstrap {artifact_id} raw payload failed exact verification")
+        _fetch_verified_payload(artifact_id, source_url, target, expected, budget)
         results.append(
             {
                 "artifact_id": artifact_id,
@@ -588,10 +606,76 @@ def fetch_bootstrap_payloads(  # NOSONAR -- explicit validation branches keep ac
     return results
 
 
+def _fetch_verified_payload(
+    artifact_id: str,
+    source_url: str,
+    target: Path,
+    expected: dict[str, object],
+    budget: maintained_client_acquisition.TransferBudget,
+) -> None:
+    """Transfer into a private temporary file, verify it, then link it to the new target.
+
+    A crash or a refused transfer never leaves a partial object at the final path.
+    The plain transfer outcome is used: a size-limit refusal is a failed fetch, not
+    the qualification pass that the curl qualification records for it.
+    """
+
+    try:
+        descriptor, staged_name = tempfile.mkstemp(prefix=".fetch-", dir=target.parent)
+    except OSError as exc:
+        raise OperationalError(f"bootstrap {artifact_id} cache directory could not be created") from exc
+    os.close(descriptor)
+    staged = Path(staged_name)
+    try:
+        transfer = run_curl_transfer(
+            _SYSTEM_CURL,
+            source_url,
+            staged,
+            ca_cert=None,
+            max_bytes=expected["size"],
+            budget=budget,
+        )
+    except BaseException as exc:
+        # An interrupted transfer leaves no staged residue behind.
+        with suppress(OSError):
+            staged.unlink(missing_ok=True)
+        if not isinstance(exc, OSError):
+            raise
+        # The client run handles its own failures; only removing a refused output can still fail.
+        raise OperationalError(f"bootstrap {artifact_id} raw payload could not be removed after its transfer") from exc
+    if not _payload_verified(transfer, staged, expected):
+        _remove_staged_payload(staged, artifact_id)
+        raise OperationalError(f"bootstrap {artifact_id} raw payload failed exact verification")
+    try:
+        os.link(staged, target)
+    except FileExistsError as exc:
+        _remove_staged_payload(staged, artifact_id)
+        raise InvalidInputError(f"bootstrap {artifact_id} raw target already exists") from exc
+    except OSError as exc:
+        _remove_staged_payload(staged, artifact_id)
+        raise OperationalError(f"bootstrap {artifact_id} raw payload failed exact verification") from exc
+    try:
+        staged.unlink()
+    except OSError as exc:
+        raise OperationalError(f"bootstrap {artifact_id} raw payload could not be removed after its transfer") from exc
+
+
+def _remove_staged_payload(staged: Path, artifact_id: str) -> None:
+    try:
+        staged.unlink(missing_ok=True)
+    except OSError as exc:
+        raise OperationalError(
+            f"bootstrap {artifact_id} raw payload failed exact verification and could not be removed"
+        ) from exc
+
+
 def _locked_raw_archive(
     host_profile_id: str, kit_root: Path, artifact_id: str, label: str
-) -> tuple[dict[str, object], Path]:
-    """Return the host-selected artifact and its imported archive after an exact lock check."""
+) -> tuple[dict[str, object], BinaryIO]:
+    """Return the host-selected artifact and its open imported archive after an exact lock check.
+
+    The kit must be private, and the caller reads and closes the verified stream (#2080).
+    """
 
     _host, artifacts, _policy_sha256 = _load_host_selection(host_profile_id)
     artifact = artifacts.get(artifact_id)
@@ -601,14 +685,18 @@ def _locked_raw_archive(
     if not isinstance(raw_manifest, list) or len(raw_manifest) != 1:
         raise InvalidInputError(f"bootstrap {label} payload must have exactly one raw archive")
     raw = raw_manifest[0]
-    archive = kit_root / "archives" / artifact_id / raw["path"]
-    if not _archive_matches(archive, raw, label):
+    require_private_kit(kit_root)
+    try:
+        archive = open_verified_archive(kit_root / "archives" / artifact_id / raw["path"], raw)
+    except OSError as exc:
+        raise OperationalError(f"bootstrap {label} archive could not be read") from exc
+    if archive is None:
         raise InvalidInputError(f"bootstrap {label} archive differs from the validated lock")
     return artifact, archive
 
 
 def _install_rooted_archive(  # NOSONAR -- archive validation is intentionally explicit and auditable.
-    archive: Path, kit_root: Path, root: str, destination: Path, label: str
+    archive: BinaryIO, kit_root: Path, root: str, destination: Path, label: str
 ) -> None:
     """Extract an archive whose members all sit under one root directory into a new destination."""
 
@@ -620,7 +708,7 @@ def _install_rooted_archive(  # NOSONAR -- archive validation is intentionally e
         raise OperationalError(f"bootstrap {label} destination could not be created") from exc
     with _private_stage(f".{root}-extract-", kit_root, "kit extraction") as temporary_root:
         try:
-            with tarfile.open(archive, mode="r:gz") as bundle:
+            with tarfile.open(fileobj=archive, mode="r:gz") as bundle:
                 members = bundle.getmembers()
                 if not members or any(PurePosixPath(member.name).parts[:1] != (root,) for member in members):
                     raise InvalidInputError(f"bootstrap {label} archive has an unexpected root")
@@ -636,12 +724,21 @@ def _install_rooted_archive(  # NOSONAR -- archive validation is intentionally e
             raise OperationalError(f"bootstrap {label} payload could not be moved into the kit root") from exc
 
 
+def _portable_component(name: str, label: str) -> str:
+    """Return a kit path name only when it is one portable path component (#2080)."""
+
+    if name in {"", ".", ".."} or any(character in name for character in "/\\\0"):
+        raise InvalidInputError(f"bootstrap {label} version is not a portable path component")
+    return name
+
+
 def install_python_payload(host_profile_id: str, kit_root: Path, python_artifact_id: str) -> dict[str, str]:
     """Verify and extract one locked relocatable CPython payload."""
 
     artifact, archive = _locked_raw_archive(host_profile_id, kit_root, python_artifact_id, "Python")
-    destination = kit_root / "python" / f"cpython-{artifact['version']}"
-    _install_rooted_archive(archive, kit_root, "python", destination, "Python")
+    with archive:
+        destination = kit_root / "python" / _portable_component(f"cpython-{artifact['version']}", "Python")
+        _install_rooted_archive(archive, kit_root, "python", destination, "Python")
     return {
         "artifact_id": python_artifact_id,
         "path": destination.relative_to(kit_root).as_posix(),
@@ -652,8 +749,9 @@ def install_go_payload(host_profile_id: str, kit_root: Path, go_artifact_id: str
     """Verify and extract the locked Go toolchain; the result path is its GOROOT."""
 
     artifact, archive = _locked_raw_archive(host_profile_id, kit_root, go_artifact_id, "Go")
-    destination = kit_root / "go" / f"go{artifact['version']}"
-    _install_rooted_archive(archive, kit_root, "go", destination, "Go")
+    with archive:
+        destination = kit_root / "go" / _portable_component(f"go{artifact['version']}", "Go")
+        _install_rooted_archive(archive, kit_root, "go", destination, "Go")
     return {
         "artifact_id": go_artifact_id,
         "path": destination.relative_to(kit_root).as_posix(),
@@ -671,6 +769,13 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
     """
 
     _artifact, archive = _locked_raw_archive(host_profile_id, kit_root, uv_artifact_id, "uv")
+    with archive:
+        return _install_uv_clients(archive, kit_root, uv_artifact_id)
+
+
+def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) -> dict[str, str]:  # NOSONAR
+    """Install uv and uvx from the verified archive stream."""
+
     destination = kit_root / "bin"
     try:
         destination.mkdir(parents=True, exist_ok=True)
@@ -679,7 +784,7 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
     installed: list[str] = []
     with _private_stage(".uv-extract-", kit_root, "kit extraction") as temporary_root:
         try:
-            with tarfile.open(archive, mode="r:gz") as bundle:
+            with tarfile.open(fileobj=archive, mode="r:gz") as bundle:
                 members = bundle.getmembers()
                 roots = {PurePosixPath(member.name).parts[:1] for member in members}
                 # A member named "." or "" has no root component, so it cannot name the client directory.
@@ -694,6 +799,7 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
         except (OSError, tarfile.TarError) as exc:
             raise InvalidInputError("bootstrap uv archive could not be extracted safely") from exc
         extracted = temporary_root / next(iter(roots))[0]
+        # Both clients are checked before either moves, so a failure never leaves one client behind (#2080).
         for name in ("uv", "uvx"):
             source = extracted / name
             target = destination / name
@@ -701,10 +807,17 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
                 raise InvalidInputError(f"bootstrap uv archive omits its {name} client")
             if target.exists() or target.is_symlink():
                 raise InvalidInputError(f"bootstrap uv destination {name} must be new")
+        placed: list[Path] = []
+        for name in ("uv", "uvx"):
+            target = destination / name
             try:
-                source.rename(target)
+                (extracted / name).rename(target)
+                placed.append(target)
                 target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
             except OSError as exc:
+                for moved in placed:
+                    with suppress(OSError):
+                        moved.unlink()
                 raise OperationalError(
                     f"bootstrap uv payload could not install its {name} client in the kit root"
                 ) from exc

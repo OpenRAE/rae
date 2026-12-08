@@ -16,13 +16,14 @@ the previous kit, so a tampered or interrupted cache cannot leak into use.
 from __future__ import annotations
 
 import argparse
-import hashlib
+import fcntl
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -102,20 +103,6 @@ def _payload_ids(artifacts: Sequence[Mapping[str, Any]]) -> tuple[str, str, str]
     return by_implementation["CPython"][0], by_implementation["uv"][0], by_implementation["go"][0]
 
 
-def _verified_archive(path: Path, raw: Mapping[str, Any]) -> bool:
-    digest = hashlib.sha256()
-    try:
-        if not path.is_file() or path.is_symlink() or path.stat().st_size != raw["size"]:
-            return False
-        with path.open("rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(chunk)
-    except OSError:
-        # The cache volume is never trusted; an archive that cannot be read is fetched again.
-        return False
-    return digest.hexdigest() == raw["sha256"]
-
-
 def prepare_kit(host_profile_id: str, kit_root: Path) -> dict[str, str]:
     """Rebuild the verified uv, CPython, and Go clients, reusing only archives that still verify."""
 
@@ -131,45 +118,30 @@ def prepare_kit(host_profile_id: str, kit_root: Path) -> dict[str, str]:
         kit_root.parent.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         raise DevcontainerSetupError("the bootstrap kit directory could not be created") from exc
-    try:
-        staging = Path(tempfile.mkdtemp(prefix=".raes-bootstrap-staging-", dir=kit_root.parent))
-    except OSError as exc:
-        raise DevcontainerSetupError("the bootstrap kit staging directory could not be created") from exc
-    try:
-        missing: list[str] = []
-        for artifact_id in (python_id, uv_id, go_id):
-            raw = artifacts[artifact_id]["platform"]["raw_manifest"][0]
-            relative = Path("archives") / artifact_id / raw["path"]
-            if _verified_archive(kit_root / relative, raw):
-                try:
-                    (staging / relative).parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(kit_root / relative, staging / relative)
-                except OSError as exc:
-                    raise DevcontainerSetupError("a cached bootstrap archive could not be copied into staging") from exc
-            else:
-                missing.append(artifact_id)
-        if missing:
-            bootstrap_profile.fetch_bootstrap_payloads(host_profile_id, staging, missing)
-        bootstrap_profile.install_uv_payload(host_profile_id, staging, uv_id)
-        python = bootstrap_profile.install_python_payload(host_profile_id, staging, python_id)
-        go = bootstrap_profile.install_go_payload(host_profile_id, staging, go_id)
+    bootstrap_profile.require_private_kit(kit_root.parent)
+    # The whole rebuild holds the kit lock; an interrupted swap is recovered before the cache lookup (#2080).
+    with _kit_lock(kit_root):
+        _recover_kit(kit_root)
         try:
-            (staging / "python" / CURRENT_LINK_NAME).symlink_to(Path(python["path"]).name, target_is_directory=True)
-            (staging / "go" / CURRENT_LINK_NAME).symlink_to(Path(go["path"]).name, target_is_directory=True)
+            staging = Path(tempfile.mkdtemp(prefix=".raes-bootstrap-staging-", dir=kit_root.parent))
         except OSError as exc:
-            raise DevcontainerSetupError("the bootstrap kit toolchain links could not be created") from exc
-        previous = kit_root.with_name(f".{kit_root.name}-previous")
-        shutil.rmtree(previous, ignore_errors=True)
+            raise DevcontainerSetupError("the bootstrap kit staging directory could not be created") from exc
         try:
-            if kit_root.exists() or kit_root.is_symlink():
-                kit_root.rename(previous)
-            staging.rename(kit_root)
-        except OSError as exc:
-            raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
-        shutil.rmtree(previous, ignore_errors=True)
-    except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)
-        raise
+            missing = _stage_cached_archives(kit_root, staging, artifacts, (python_id, uv_id, go_id))
+            if missing:
+                bootstrap_profile.fetch_bootstrap_payloads(host_profile_id, staging, missing)
+            bootstrap_profile.install_uv_payload(host_profile_id, staging, uv_id)
+            python = bootstrap_profile.install_python_payload(host_profile_id, staging, python_id)
+            go = bootstrap_profile.install_go_payload(host_profile_id, staging, go_id)
+            try:
+                (staging / "python" / CURRENT_LINK_NAME).symlink_to(Path(python["path"]).name, target_is_directory=True)
+                (staging / "go" / CURRENT_LINK_NAME).symlink_to(Path(go["path"]).name, target_is_directory=True)
+            except OSError as exc:
+                raise DevcontainerSetupError("the bootstrap kit toolchain links could not be created") from exc
+            _replace_kit(staging, kit_root)
+        except BaseException:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
     return {
         "host_profile_id": host_profile_id,
         "python": python_id,
@@ -177,6 +149,100 @@ def prepare_kit(host_profile_id: str, kit_root: Path) -> dict[str, str]:
         "go": go_id,
         "fetched": ",".join(missing),
     }
+
+
+def _stage_cached_archives(
+    kit_root: Path, staging: Path, artifacts: Mapping[str, Any], artifact_ids: Sequence[str]
+) -> list[str]:
+    """Copy each cached archive that still verifies into staging from its verified stream; return the rest."""
+
+    from tools import bootstrap_profile
+
+    missing: list[str] = []
+    for artifact_id in artifact_ids:
+        raw = artifacts[artifact_id]["platform"]["raw_manifest"][0]
+        relative = Path("archives") / artifact_id / raw["path"]
+        try:
+            # The cache volume is never trusted; an archive that cannot be read is fetched again.
+            source = bootstrap_profile.open_verified_archive(kit_root / relative, raw)
+        except OSError:
+            source = None
+        if source is None:
+            missing.append(artifact_id)
+            continue
+        with source:
+            try:
+                (staging / relative).parent.mkdir(parents=True, exist_ok=True)
+                flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
+                with os.fdopen(os.open(staging / relative, flags, 0o600), "wb") as target:
+                    shutil.copyfileobj(source, target)
+            except OSError as exc:
+                raise DevcontainerSetupError("a cached bootstrap archive could not be copied into staging") from exc
+    return missing
+
+
+def _previous_kit(kit_root: Path) -> Path:
+    return kit_root.with_name(f".{kit_root.name}-previous")
+
+
+def _recover_kit(kit_root: Path) -> None:
+    """Restore a previous kit that an interrupted replacement left without a live kit, then drop any other."""
+
+    previous = _previous_kit(kit_root)
+    try:
+        if not _present(kit_root) and _present(previous):
+            previous.rename(kit_root)
+    except OSError as exc:
+        raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+    shutil.rmtree(previous, ignore_errors=True)
+
+
+def _replace_kit(staging: Path, kit_root: Path) -> None:
+    """Swap the new kit into place; the caller holds the kit lock that the Go setup shares (#2080).
+
+    A previous kit that an interrupted replacement left without a live kit is
+    restored first; a failed swap restores the previous kit.
+    """
+
+    previous = _previous_kit(kit_root)
+    _recover_kit(kit_root)
+    had_kit = _present(kit_root)
+    try:
+        if had_kit:
+            kit_root.rename(previous)
+    except OSError as exc:
+        raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+    try:
+        staging.rename(kit_root)
+    except OSError as exc:
+        if had_kit:
+            with suppress(OSError):
+                previous.rename(kit_root)
+        raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+    shutil.rmtree(previous, ignore_errors=True)
+
+
+def _present(path: Path) -> bool:
+    return path.exists() or path.is_symlink()
+
+
+@contextmanager
+def _kit_lock(kit_root: Path) -> Iterator[None]:
+    """Hold the exclusive replacement lock of one kit."""
+
+    lock_path = kit_root.with_name(f".{kit_root.name}.lock")
+    try:
+        descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    except OSError as exc:
+        raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX)
+        except OSError as exc:
+            raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+        yield
+    finally:
+        os.close(descriptor)
 
 
 def _run(argv: Sequence[str], repo_root: Path, environment: Mapping[str, str]) -> None:
