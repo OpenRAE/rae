@@ -179,11 +179,19 @@ func (p *runtimeOwner) dispatchPendingControlEffect(ctx context.Context, partici
 	if outcome, found, err := p.retainedControlEffectOutcome(ctx, evaluation.origin, intent); found || err != nil {
 		return outcome, err
 	}
+	baseline, err := p.loadSnapshot(ctx)
+	if err != nil {
+		return EffectRealization{}, err
+	}
 	operation, err := p.bindControlEffect(ctx, evaluation, participant, intent.document)
 	if err != nil {
 		return p.controlEffectRealization(intent, policyUnsupported, "unsupported."+intent.request.ID)
 	}
+	operation.cut = &baseline
 	claim, _, err := p.claimControlEffect(ctx, evaluation.origin, intent, &operation)
+	if errors.Is(err, provider.ErrStaleBaseSnapshot) {
+		return p.controlEffectRealization(intent, policyUnsupported, "unsupported."+intent.request.ID)
+	}
 	if errors.Is(err, provider.ErrIdempotencyConflict) {
 		return p.controlEffectRealization(intent, stateFailed, "claim-conflict."+intent.request.ID)
 	}
@@ -256,9 +264,9 @@ func (p *runtimeOwner) claimControlEffect(ctx context.Context, origin provider.O
 	if err != nil {
 		return nil, false, err
 	}
-	options := provider.ClaimOptions{}
-	if stopped || (p.inFlight && !cancellation) || !p.directory.permits(p) {
-		options.NewClaimBlocked = provider.BlockCurrentState
+	options, err := p.controlEffectClaimOptions(ctx, operation, stopped || p.inFlight && !cancellation || !p.directory.permits(p))
+	if err != nil {
+		return nil, false, err
 	}
 	retained, err := storeCall(ctx, p, func(ctx context.Context) (provider.OperationRecord, error) {
 		return p.store.ClaimRecord(ctx, candidate, options)
@@ -270,6 +278,22 @@ func (p *runtimeOwner) claimControlEffect(ctx context.Context, origin provider.O
 		return nil, false, err
 	}
 	return retained, provider.RecordsEqual(retained, candidate), nil
+}
+
+func (p *runtimeOwner) controlEffectClaimOptions(ctx context.Context, operation *boundControlEffect, blocked bool) (provider.ClaimOptions, error) {
+	if blocked {
+		return provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}, nil
+	}
+	if operation != nil && operation.cut != nil {
+		current, err := p.loadSnapshot(ctx)
+		if err != nil {
+			return provider.ClaimOptions{}, err
+		}
+		if current.Revision != operation.cut.Revision || !sameWire(current.Snapshot, operation.cut.Snapshot) {
+			return provider.ClaimOptions{NewClaimBlocked: provider.BlockStaleBaseSnapshot}, nil
+		}
+	}
+	return provider.ClaimOptions{}, nil
 }
 
 func controlEffectClaimInput(origin provider.OperationRecord, intent pendingControlEffect) (operationClaim, error) {

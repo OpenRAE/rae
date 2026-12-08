@@ -145,6 +145,9 @@ func checkGovernedActionDecision(t *testing.T, gate, wantState string, wantCalls
 		t.Fatalf("action = %q after %d calls at revision %d", state, component.calls, store.snapshot.Revision)
 	}
 	checkGovernedCrossingHistory(t, store, id, gate)
+	if owner.requireFlow && store.events[len(store.events)-1].Details["flow_final_disposition"] != policyUnresolved {
+		t.Fatal("the governed action lost the final-sink audit result")
+	}
 	retained, err := owner.Submit(t.Context(), identity, request)
 	if err != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != wantCalls || store.snapshot.Revision != wantRevision {
 		t.Fatalf("action replay used a new decision or backend call: %v", err)

@@ -38,7 +38,7 @@ func TestRuntimeCancellationReadbackRequiresRetainedControlOccurrence(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := owner.publishControlDecision(t.Context(), baseline, next, candidate, participant, "", proof)
+	receipt, err := owner.publishControlDecision(t.Context(), baseline, CrossingCut{NextSnapshot: next}, candidate, participant, "", proof)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +322,7 @@ func retainAttemptCancellationAtKey(t *testing.T, owner *runtimeOwner, actor Ide
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := owner.publishControlDecision(t.Context(), baseline, next, candidate, link.Participant, "", proof)
+	receipt, err := owner.publishControlDecision(t.Context(), baseline, CrossingCut{NextSnapshot: next}, candidate, link.Participant, "", proof)
 	if err != nil {
 		t.Fatal(err)
 	}

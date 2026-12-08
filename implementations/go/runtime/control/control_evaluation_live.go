@@ -66,7 +66,7 @@ func (p *runtimeOwner) evaluateCrossingControl(ctx context.Context, baseline pro
 			return CrossingCut{}, "", appendErr
 		}
 	}
-	cut.Audit.Details = controlAuditDetails(evaluation)
+	cut.Audit.Details = mergeControlAuditDetails(cut.Audit.Details, evaluation)
 	if evaluation.disposition == controlEligible {
 		return cut, "", nil
 	}
@@ -74,13 +74,15 @@ func (p *runtimeOwner) evaluateCrossingControl(ctx context.Context, baseline pro
 }
 
 func refusedLiveControl(cut CrossingCut, reason string) (CrossingCut, string, error) {
-	cut.Audit.Details = controlAuditDetails(liveControlEvaluation{disposition: "unresolved"})
+	cut.Audit.Details = mergeControlAuditDetails(cut.Audit.Details, liveControlEvaluation{disposition: policyUnresolved})
 	return cut, reason, nil
 }
 
-func controlAuditDetails(evaluation liveControlEvaluation) map[string]any {
-	return map[string]any{"control_evaluation_id": evaluation.id, "control_selection_id": evaluation.selection,
+func mergeControlAuditDetails(details map[string]any, evaluation liveControlEvaluation) map[string]any {
+	result := map[string]any{"control_evaluation_id": evaluation.id, "control_selection_id": evaluation.selection,
 		"control_disposition": evaluation.disposition}
+	maps.Copy(result, details)
+	return result
 }
 
 func (p *runtimeOwner) resolveLiveControl(ctx context.Context, baseline binding.RuntimeSnapshotV1, cut CrossingCut, sink string,

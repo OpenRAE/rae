@@ -47,6 +47,44 @@ func TestRuntimeControlWorldEffectRequiresExactOwnerRequest(t *testing.T) {
 	checkWorldEffectDispatch(t, owner, store, fixture, evaluation, effect, participant)
 }
 
+type advancingControlEffectResolver struct {
+	*controlWorldEffectResolver
+
+	store *startupStore
+}
+
+func (f advancingControlEffectResolver) EffectOperation(ctx context.Context, effect admission.Fragment, witness admission.ControlResolutionContext) (*EffectOperation, error) {
+	operation, err := f.controlWorldEffectResolver.EffectOperation(ctx, effect, witness)
+	if err != nil {
+		return nil, err
+	}
+	f.store.snapshot.Revision++
+	return operation, nil
+}
+
+func TestRuntimeControlEffectRefusesAProviderResponseFromAnEarlierCut(t *testing.T) {
+	owner, store, plan := plannerRuntimeSource(t, releaseFixtureSource)
+	fixture, command := prepareReleaseFixture(t, owner, plan)
+	installReleaseFixture(t, owner, store, fixture)
+	const participant = "participants.student"
+	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
+	evaluation, effect := worldEffectFixture(t, owner, store, actor, command)
+	resolver := &controlWorldEffectResolver{request: command}
+	evaluation.resolver = advancingControlEffectResolver{resolver, store}
+	before, records := store.snapshot.Revision, len(store.records)
+	outcome, err := owner.dispatchPendingControlEffect(t.Context(), participant, evaluation, effect, nil)
+	if err != nil || outcome.Disposition != policyUnsupported || resolver.calls != 1 ||
+		store.snapshot.Revision != before+1 || len(store.records) != records || fixture.admitted != 0 {
+		t.Fatalf("stale response ended as %q with revision %d, %d claims and %d dispatches: %v",
+			outcome.Disposition, store.snapshot.Revision, len(store.records)-records, fixture.admitted, err)
+	}
+	evaluation.resolver = resolver
+	outcome, err = owner.dispatchPendingControlEffect(t.Context(), participant, evaluation, effect, nil)
+	if err != nil || outcome.Disposition != controlEffectApplied || resolver.calls != 2 || fixture.admitted != 1 {
+		t.Fatalf("a fresh response could not dispatch the effect once: %q, %v", outcome.Disposition, err)
+	}
+}
+
 func checkControlWorldStageResult(t *testing.T, owner *runtimeOwner, evaluation controlEvaluation, exact, foreign map[string]any) {
 	t.Helper()
 	stage, resolver, _ := controlStageReference(t, owner, "later-phase-denial")

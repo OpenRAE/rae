@@ -59,6 +59,7 @@ type boundControlEffect struct {
 	operation EffectOperation
 	scope     map[string]any
 	target    map[string]any
+	cut       *provider.SnapshotState
 	v2        bool
 }
 
@@ -95,7 +96,7 @@ func (p *runtimeOwner) bindControlEffect(ctx context.Context, evaluation control
 	if err != nil {
 		return boundControlEffect{}, err
 	}
-	bound := boundControlEffect{operation, scope, target, v2}
+	bound := boundControlEffect{operation: operation, scope: scope, target: target, v2: v2}
 	if !p.controlEffectMatches(ctx, bound, controlEffectPrincipal(origin, participant, "")) {
 		return boundControlEffect{}, provider.ErrConflict
 	}

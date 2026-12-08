@@ -119,7 +119,9 @@ func (p *runtimeOwner) applyGovernedParticipantAction(ctx context.Context, ident
 }
 
 func (p *runtimeOwner) finishActionCrossingAdmission(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut) (CrossingCut, bool, error) {
-	if !p.crossingFlowPermits(ctx, baseline, cut, "action-argument") {
+	flow := p.resolveCrossingFlow(ctx, baseline, cut, "action-argument")
+	cut.Audit.Details = flow.details()
+	if !flow.permitted {
 		denial, err := p.finalizeProjectionCut(cut, stateFailed, participantProjection{})
 		return denial, false, err
 	}

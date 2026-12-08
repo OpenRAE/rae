@@ -86,8 +86,14 @@ func TestRuntimeFinalSinkBindsTheTrustedDecisionAndHistory(t *testing.T) {
 		AudienceScopeRef: golden.Sink.Audience, Subject: subject}
 	cut := CrossingCut{Intent: intent, Decision: &decision, Disposition: new(policyPermit), NextSnapshot: store.snapshot.Snapshot,
 		ExpectedHistoryHeads: heads, GovernedSubject: subject}
-	if !owner.crossingFlowPermits(t.Context(), store.snapshot, cut, golden.Sink.Kind) {
-		t.Fatal("an admitted sink decision failed to authorize its matching crossing")
+	evaluated, state, err := owner.evaluateProjectionControl(t.Context(), store.snapshot, cut)
+	decisionID, _ := sinks[0].DecisionId.Value()
+	docID, _ := golden.Relation.DocumentId.Value()
+	revision, _ := golden.Relation.DocumentRevision.Value()
+	want := map[string]any{"flow_sink_decision_id": decisionID, "flow_relation_document_id": docID,
+		"flow_relation_document_revision": revision, "flow_final_disposition": policyPermit}
+	if err != nil || state != stateSucceeded || !sameWire(evaluated.Audit.Details, want) {
+		t.Fatalf("the matching sink did not authorize the crossing and retain its audit references: %v", err)
 	}
 	checkFinalSinkScope(t, owner, store.snapshot, cut, golden.Sink.Kind)
 	checkGovernedFinalSinkSubject(t, golden.Relation, cut.Intent, golden.Sink.Kind, golden.HistoryResolution.Heads)
@@ -100,10 +106,10 @@ func checkGovernedFinalSinkSubject(t *testing.T, relation binding.ParticipantFlo
 	decision, _ := rows[0].Api423DecisionRef.Value()
 	subject, _ := rows[0].Subject.Value()
 	subjectRef, _ := subject.SubjectRef.Value()
-	if !matchesGovernedSinkDecision(relation, intent, sink, decision, subjectRef, heads) {
+	if !boundCrossingFlowDecision(relation, intent, sink, decision, subjectRef, heads).permitted {
 		t.Fatal("final sink refused the exact governed subject")
 	}
-	if matchesGovernedSinkDecision(relation, intent, sink, decision, "subject:before-transformation", heads) {
+	if boundCrossingFlowDecision(relation, intent, sink, decision, "subject:before-transformation", heads).permitted {
 		t.Fatal("final sink accepted evidence for a different subject")
 	}
 }
@@ -119,13 +125,13 @@ func checkUniqueFinalSinkDecision(t *testing.T, relation binding.ParticipantFlow
 	if err := setField(&relation.SinkDecisions, append(rows, other)); err != nil {
 		t.Fatal(err)
 	}
-	if !matchesFinalSinkDecision(relation, intent, sink, decision, heads) {
+	if !boundCrossingFlowDecision(relation, intent, sink, decision, "", heads).permitted {
 		t.Fatal("an unrelated decision obscured the matching sink")
 	}
 	if err := setField(&relation.SinkDecisions, append(rows, rows[0])); err != nil {
 		t.Fatal(err)
 	}
-	if matchesFinalSinkDecision(relation, intent, sink, decision, heads) {
+	if boundCrossingFlowDecision(relation, intent, sink, decision, "", heads).permitted {
 		t.Fatal("more than one matching sink decision authorized the crossing")
 	}
 }
@@ -152,7 +158,7 @@ func checkFinalSinkScope(t *testing.T, owner *runtimeOwner, baseline provider.Sn
 		t.Run(row.name, func(t *testing.T) {
 			cut := original
 			row.edit(&cut)
-			if owner.crossingFlowPermits(t.Context(), baseline, cut, row.sink) {
+			if owner.resolveCrossingFlow(t.Context(), baseline, cut, row.sink).permitted {
 				t.Fatal("retained sink decision authorized a different crossing scope")
 			}
 		})

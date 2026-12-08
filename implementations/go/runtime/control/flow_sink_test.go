@@ -43,6 +43,59 @@ func TestRuntimeProjectionRequiresFinalSinkBeforeReleasingContent(t *testing.T) 
 	})
 }
 
+func TestRuntimeProjectionClaimRaceKeepsTheIncumbentRefusal(t *testing.T) {
+	owner, store := emptyOwner(t)
+	owner.target.manifest = crossingManifest(t, "participant_egress_projection", "participant_transformation", "participant_directed_inject_delivery")
+	owner.flow, owner.requireFlow = &refusingFlowSink{}, true
+	baseline := store.snapshot
+	actor := startupIdentity("operator")
+	var content binding.ParticipantInjectDeliveryV1
+	loadInjectFixture(t, "participant-inject-delivery-v1/valid/basic.json", &content)
+	projection := prepareCrossingDeliveryFixture(t, owner, baseline, &content)
+	claim, err := owner.projectionClaim(actor, projection.intent, "sink-claim-race")
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := owner.projectionCandidate(claim, baseline, projection.intent.ParticipantAddress)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, refused, err := owner.deliverCrossingProjection(t.Context(), actor, baseline, projection.intent, candidate, projection.projection, nil)
+	if category, _ := fault.CategoryOf(err); category != fault.Authorization || raw != nil {
+		t.Fatalf("expected the incumbent sink refusal: %v", err)
+	}
+
+	incumbent, _ := refused.OperationId.Value()
+	before, auditCount := store.snapshot, len(store.events)
+	owner.requireFlow = false
+	raceStore := &projectionClaimRaceStore{startupStore: store}
+	owner.store = raceStore
+	raw, returned, err := owner.deliverCrossingProjection(t.Context(), actor, baseline, projection.intent, candidate, projection.projection, nil)
+	category, _ := fault.CategoryOf(err)
+	returnedID, _ := returned.OperationId.Value()
+	if category != fault.Authorization || raw != nil || returnedID != incumbent || raceStore.claims != 1 ||
+		!sameWire(store.snapshot, before) || len(store.events) != auditCount {
+		t.Fatalf("a prepared permit displaced the incumbent crossing refusal: %v", err)
+	}
+}
+
+type projectionClaimRaceStore struct {
+	*startupStore
+
+	claims int
+}
+
+//nolint:ireturn // The store interface returns a sealed operation record.
+func (*projectionClaimRaceStore) FindByIdempotency(context.Context, string, *provider.OperationAdmissionContext) (provider.OperationRecord, error) {
+	return nil, nil //nolint:nilnil // Simulate the read before the competing claim commits.
+}
+
+//nolint:ireturn // Only an exact retained provider record carries the claim authority.
+func (store *projectionClaimRaceStore) ClaimRecord(ctx context.Context, candidate provider.OperationRecord, options provider.ClaimOptions) (provider.OperationRecord, error) {
+	store.claims++
+	return store.startupStore.ClaimRecord(ctx, candidate, options)
+}
+
 type refusingProjectionStore struct {
 	*startupStore
 
@@ -126,6 +179,10 @@ func assertFlowRefusalWasRetained(t *testing.T, store *startupStore, intent Cros
 	}
 	if _, changed := record.DecisionHistoryHeads()["changed-by-sink"]; changed || len(store.events) != 1 || store.events[0].Reason != "flow-sink-refused" {
 		t.Fatal("sink edit modified the retained refusal")
+	}
+	details := store.events[0].Details
+	if details["flow_final_disposition"] != policyUnresolved || details["flow_sink_decision_id"] != "" || details["flow_relation_document_id"] != "" {
+		t.Fatal("an unresolved sink refusal retained a decision reference")
 	}
 	histories, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
 	events := histories[intent.ParticipantAddress]

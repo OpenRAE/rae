@@ -70,13 +70,13 @@ func (p *runtimeOwner) recordControlApplication(ctx context.Context, request con
 		return previous.Receipt(), nil
 	}
 	transition := plan.transition
-	working, governed, reason, err := p.controlIngress(ctx, request, candidate,
+	cut, governed, reason, err := p.controlIngress(ctx, request, candidate,
 		controlDeclaration(spec, transition.source, transition.edge, episode), input, transition.request.Order)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	if reason != "" {
-		return p.publishControlDecision(ctx, request.baseline, working, candidate, request.participant, reason, nil)
+		return p.publishControlDecision(ctx, request.baseline, cut, candidate, request.participant, reason, nil)
 	}
 	if !sameWire(input, governed) {
 		plan.intent, err = admission.AdmitFragment(p.validator, admission.ParticipantControlIntent, governed, snapshotLimits())
@@ -84,7 +84,7 @@ func (p *runtimeOwner) recordControlApplication(ctx context.Context, request con
 			return binding.OperationReceiptV1{}, err
 		}
 	}
-	return p.finishControlApplication(ctx, request.baseline, working, candidate, governed, plan)
+	return p.finishControlApplication(ctx, request.baseline, cut, candidate, governed, plan)
 }
 
 func (p *runtimeOwner) loadControlApplicationPlan(ctx context.Context, request controlRecordRequest, spec controlSpecification,
@@ -120,9 +120,9 @@ func (p *runtimeOwner) loadControlApplicationPlan(ctx context.Context, request c
 	}, nil
 }
 
-func (p *runtimeOwner) finishControlApplication(ctx context.Context, baseline provider.SnapshotState, working binding.RuntimeSnapshotV1,
+func (p *runtimeOwner) finishControlApplication(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut,
 	candidate provider.OperationRecord, input map[string]any, plan controlApplicationPlan) (binding.OperationReceiptV1, error) {
-	working, reason, err := p.applyControlApplication(ctx, working, plan)
+	working, reason, err := p.applyControlApplication(ctx, cut.NextSnapshot, plan)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -133,7 +133,8 @@ func (p *runtimeOwner) finishControlApplication(ctx context.Context, baseline pr
 			return binding.OperationReceiptV1{}, err
 		}
 	}
-	return p.publishControlDecision(ctx, baseline, working, candidate, plan.spec.Participant, reason, proof)
+	cut.NextSnapshot = working
+	return p.publishControlDecision(ctx, baseline, cut, candidate, plan.spec.Participant, reason, proof)
 }
 
 func controlEdgeStates(spec controlSpecification, edge controlTransition) (controllerState, controllerState, bool) {

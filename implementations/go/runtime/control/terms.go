@@ -91,6 +91,7 @@ const (
 	participantDomain       = "participant"
 	policyDeny              = "deny"
 	policyPermit            = "permit"
+	policyUnresolved        = "unresolved"
 	policyUnknown           = "unknown"
 	policyUnsupported       = "unsupported"
 	projectionOperation     = "projection"

@@ -161,6 +161,9 @@ func checkProposalIngress(t *testing.T, gate string, requireFlow bool, wantReaso
 		string(state) != wantState || len(store.events) != 1 || store.events[0].Reason != wantReason || store.snapshot.Revision != 13 {
 		t.Fatalf("ingress at revision %d retained state %s with %d control events", store.snapshot.Revision, state, len(control[actor.participant]))
 	}
+	if requireFlow && store.events[0].Details["flow_final_disposition"] != policyUnresolved {
+		t.Fatal("participant control lost the final-sink audit result")
+	}
 }
 
 func checkLegacyProposalApproval(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity) {

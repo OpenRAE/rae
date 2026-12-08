@@ -200,17 +200,17 @@ func (p *runtimeOwner) recordLegacyControl(ctx context.Context, request controlR
 	}
 	episode, _ := input[keyEpisodeID].(string)
 	decl := controlDeclaration(spec, controller, transition, episode)
-	working, governed, reason, err := p.controlIngress(ctx, request, candidate, decl, input, transition.Order)
+	cut, governed, reason, err := p.controlIngress(ctx, request, candidate, decl, input, transition.Order)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	if reason == "" {
-		working, reason, err = p.applyLegacyControl(ctx, working, spec, transition, controller, decl, governed)
+		cut.NextSnapshot, reason, err = p.applyLegacyControl(ctx, cut.NextSnapshot, spec, transition, controller, decl, governed)
 		if err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
 	}
-	return p.publishControlDecision(ctx, request.baseline, working, candidate, request.participant, reason, nil)
+	return p.publishControlDecision(ctx, request.baseline, cut, candidate, request.participant, reason, nil)
 }
 
 func controlDeclaration(spec controlSpecification, state controllerState, transition controlTransition, episode string) admission.ControlDeclaration {
@@ -233,46 +233,48 @@ func preferredReferences(preferred, fallback []string) []string {
 func decimal(input int64) json.Number { return json.Number(strconv.FormatInt(input, 10)) }
 
 func (p *runtimeOwner) controlIngress(ctx context.Context, request controlRecordRequest, candidate provider.OperationRecord,
-	decl admission.ControlDeclaration, input map[string]any, order int64) (binding.RuntimeSnapshotV1, map[string]any, string, error) {
+	decl admission.ControlDeclaration, input map[string]any, order int64) (CrossingCut, map[string]any, string, error) {
 	baseline, evidence := request.baseline, request.evidence
 	if !componentPresent(p.crossing) && evidence == nil {
-		return baseline.Snapshot, input, "", nil
+		return CrossingCut{NextSnapshot: baseline.Snapshot}, input, "", nil
 	}
 	if !componentPresent(p.crossing) || evidence == nil {
-		return binding.RuntimeSnapshotV1{}, nil, "", provider.ErrConflict
+		return CrossingCut{}, nil, "", provider.ErrConflict
 	}
 	intent, err := p.controlCrossingIntent(request, decl, input, order)
 	if err != nil {
-		return binding.RuntimeSnapshotV1{}, nil, "", err
+		return CrossingCut{}, nil, "", err
 	}
 	policy, err := p.resolveCrossing(ctx, baseline, intent)
 	if err != nil {
-		return binding.RuntimeSnapshotV1{}, nil, "", err
+		return CrossingCut{}, nil, "", err
 	}
 	stages, err := p.crossingStages(ctx, baseline, intent, policy, request.identity.ActorRef())
 	if err != nil {
-		return binding.RuntimeSnapshotV1{}, nil, "", err
+		return CrossingCut{}, nil, "", err
 	}
 	next, err := p.appendCrossing(ctx, baseline.Snapshot, decl.ParticipantAddress, stages.rows...)
 	if err != nil {
-		return binding.RuntimeSnapshotV1{}, nil, "", err
+		return CrossingCut{}, nil, "", err
 	}
 	cut := CrossingCut{Intent: intent, Identity: request.identity, NextSnapshot: next, Record: candidate,
 		ExpectedHistoryHeads: candidate.DecisionHistoryHeads(), Decision: &stages.decision, Disposition: &stages.disposition, GovernedSubject: stages.subject}
 	if stages.disposition != policyPermit {
-		return next, nil, "crossing-refused", nil
+		return cut, nil, "crossing-refused", nil
 	}
 	if stages.transformed != nil {
 		input, err = p.transformCrossingControl(ctx, cut, input)
 		if err != nil {
-			return binding.RuntimeSnapshotV1{}, nil, "", err
+			return CrossingCut{}, nil, "", err
 		}
 	}
-	if !p.crossingFlowPermits(ctx, baseline, cut, participantCrossingKind) {
-		return next, nil, "flow-sink-refused", nil
+	flow := p.resolveCrossingFlow(ctx, baseline, cut, participantCrossingKind)
+	cut.Audit.Details = flow.details()
+	if !flow.permitted {
+		return cut, nil, "flow-sink-refused", nil
 	}
 	cut, reason, err := p.evaluateCrossingControl(ctx, baseline, cut, participantCrossingKind)
-	return cut.NextSnapshot, input, reason, err
+	return cut, input, reason, err
 }
 
 func (p *runtimeOwner) controlCrossingIntent(request controlRecordRequest, decl admission.ControlDeclaration, input map[string]any, order int64) (CrossingIntent, error) {
@@ -309,7 +311,7 @@ func (p *runtimeOwner) controlCrossingIntent(request controlRecordRequest, decl 
 	return intent, nil
 }
 
-func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline provider.SnapshotState, next binding.RuntimeSnapshotV1,
+func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut,
 	candidate provider.OperationRecord, participant, reason string, proof json.RawMessage) (binding.OperationReceiptV1, error) {
 	data := provider.OperationData(candidate)
 	data.ParticipantResult = proof
@@ -329,7 +331,7 @@ func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline prov
 		return binding.OperationReceiptV1{}, err
 	}
 	var err error
-	data.ResultHistoryHeads, err = participantHistoryHeads(next, participant)
+	data.ResultHistoryHeads, err = participantHistoryHeads(cut.NextSnapshot, participant)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -338,11 +340,12 @@ func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline prov
 		return binding.OperationReceiptV1{}, err
 	}
 	audit := invocationAudit(p, record, "record_participant_control", record.AdmissionContext().ActorID)
+	maps.Copy(audit.Details, cut.Audit.Details)
 	audit.Timestamp, _ = data.Status.UpdatedAt.Value()
 	audit.Allowed, audit.Reason = reason == "", reason
 	key := controlHistory + ":" + participant
 	transition := provider.Transition{ParticipantAddress: participant, ExpectedHead: data.DecisionHistoryHeads[key],
-		ExpectedHistoryHeads: data.DecisionHistoryHeads, ExpectedRevision: baseline.Revision, Snapshot: next, Record: record, Audit: audit}
+		ExpectedHistoryHeads: data.DecisionHistoryHeads, ExpectedRevision: baseline.Revision, Snapshot: cut.NextSnapshot, Record: record, Audit: audit}
 	retained, err := p.commitParticipantWrite(ctx, baseline, transition)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
