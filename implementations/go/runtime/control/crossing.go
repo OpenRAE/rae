@@ -193,7 +193,13 @@ func (p *runtimeOwner) crossingPosture(intent CrossingIntent, resolution Crossin
 		return policyUnsupported, nil
 	}
 	features := crossingSupportFeatures(intent, resolution)
-	if len(resolution.AllowedDowngrades) != 0 {
+	if len(resolution.AllowedDowngrades) > 256 {
+		return policyUnsupported, nil
+	}
+	if slices.ContainsFunc(features, func(feature string) bool {
+		_, authorized := resolution.AllowedDowngrades[feature]
+		return authorized
+	}) {
 		return p.crossingDowngradePosture(resolution, features, levels, required)
 	}
 	return p.strongestCrossingSupport(features, levels[:required+1]), nil
@@ -210,7 +216,7 @@ func (p *runtimeOwner) strongestCrossingSupport(features, levels []string) strin
 }
 
 func (p *runtimeOwner) crossingDowngradePosture(resolution CrossingResolution, features, levels []string, required int) (string, []string) {
-	if len(resolution.AllowedDowngrades) > 256 || resolution.DowngradePolicyRef == nil || resolution.DowngradeProvenanceRef == nil ||
+	if resolution.DowngradePolicyRef == nil || resolution.DowngradeProvenanceRef == nil ||
 		!validReference(*resolution.DowngradePolicyRef) || !validReference(*resolution.DowngradeProvenanceRef) {
 		return policyUnsupported, nil
 	}

@@ -1,6 +1,7 @@
 package control
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"slices"
@@ -125,9 +126,13 @@ func (p *runtimeOwner) retainedControlEffects(ctx context.Context, participant s
 	verified := make(map[string]EffectRealization)
 	var ordered []string
 	for _, evaluation := range evaluations {
-		if err := p.collectControlOutcomes(evaluation, verified, &ordered); err != nil {
-			return nil, err
+		if outcomeErr := p.collectControlOutcomes(evaluation, verified, &ordered); outcomeErr != nil {
+			return nil, outcomeErr
 		}
+	}
+	positions, err := controlDrainPositions(evaluations, verified)
+	if err != nil {
+		return nil, err
 	}
 	if err := p.dispatchRetainedControls(ctx, participant, evaluations, verified, &ordered); err != nil {
 		return nil, err
@@ -135,11 +140,34 @@ func (p *runtimeOwner) retainedControlEffects(ctx context.Context, participant s
 	if err := p.continueRetainedControlEffects(ctx, participant, evaluations, verified, &ordered); err != nil {
 		return nil, err
 	}
+	return orderedControlDrainOutcomes(positions, verified, ordered), nil
+}
+
+func orderedControlDrainOutcomes(positions map[string]controlDrainPosition, verified map[string]EffectRealization, ordered []string) []EffectRealization {
+	slices.SortStableFunc(ordered, func(left, right string) int {
+		leftPosition, hasLeft := positions[left]
+		rightPosition, hasRight := positions[right]
+		switch {
+		case leftPosition.cancellation != rightPosition.cancellation:
+			if leftPosition.cancellation {
+				return -1
+			}
+			return 1
+		case hasLeft && hasRight:
+			return cmp.Compare(leftPosition.position, rightPosition.position)
+		case hasLeft:
+			return -1
+		case hasRight:
+			return 1
+		default:
+			return 0
+		}
+	})
 	outcomes := make([]EffectRealization, 0, len(ordered))
 	for _, key := range ordered {
 		outcomes = append(outcomes, verified[key])
 	}
-	return outcomes, nil
+	return outcomes
 }
 
 func (p *runtimeOwner) readVerifiedControlHistory(ctx context.Context, participant string, history []map[string]json.RawMessage,

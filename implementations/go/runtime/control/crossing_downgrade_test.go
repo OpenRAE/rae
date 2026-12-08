@@ -50,6 +50,24 @@ func TestRuntimeCrossingRequiresAnExactAuthorizedSupportDowngrade(t *testing.T) 
 	}
 }
 
+func TestRuntimeCrossingSupportIgnoresDowngradesForUnusedFeatures(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	owner.target.manifest = crossingManifest(t, projectionSupport)
+	resolution := CrossingResolution{
+		RequiredSupportLevel: "exact",
+		AllowedDowngrades:    map[string]string{"participant_declassification": "bounded"},
+	}
+	posture, downgraded := owner.crossingPosture(CrossingIntent{Direction: "egress"}, resolution)
+	if posture != "exact" || len(downgraded) != 0 {
+		t.Fatal("an unused exception changed the declared crossing support")
+	}
+	owner.target.manifest = boundedProjectionManifest(t)
+	posture, downgraded = owner.crossingPosture(CrossingIntent{Direction: "egress"}, resolution)
+	if posture != policyUnsupported || len(downgraded) != 0 {
+		t.Fatal("an unused exception authorized weaker crossing support")
+	}
+}
+
 func checkCrossingDowngrade(t *testing.T, level string, provenance *string, permit bool) {
 	t.Helper()
 	owner, store := emptyOwner(t)

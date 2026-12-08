@@ -33,6 +33,39 @@ func TestRuntimeControlCausalBudgetFollowsTheRootAcrossParticipants(t *testing.T
 	checkControlCausalRefusals(t, store, peer, next)
 }
 
+func TestRuntimeControlIncompleteEvaluationsConsumeOnlyTheirAttempt(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant = "participants.student"
+	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
+	_, evaluation := installContinuationSource(t, owner, store, actor, false)
+	histories, _ := store.snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	request, err := transportObject(evaluation.Request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := controlChild(request, keyContext)
+	for _, status := range []string{"prepared", "rejected"} {
+		t.Run(status, func(t *testing.T) {
+			incomplete := evaluation
+			incomplete.Commit.Status = status
+			row := maps.Clone(histories[participant][0])
+			row["commit"] = marshalControlWitness(map[string]any{"status": status, "receipt": nil, "dispatchable_effect_ids": []string{}})
+			snapshot := store.snapshot.Snapshot
+			if err := setField(&snapshot.ParticipantControlEvaluationHistory, map[string][]map[string]json.RawMessage{participant: {row}}); err != nil {
+				t.Fatal(err)
+			}
+			if len(controlEvaluationRequests(incomplete)) != 0 || liveControlAttemptAvailable(snapshot, participant, current, true) {
+				t.Fatal("an incomplete evaluation dispatched an effect or allowed its attempt to be reused")
+			}
+			next := maps.Clone(current)
+			next["attempt"] = json.Number("2")
+			if !liveControlAttemptAvailable(snapshot, participant, next, true) {
+				t.Fatal("an incomplete evaluation spent the root's effect budget")
+			}
+		})
+	}
+}
+
 func checkControlCausalCut(t *testing.T, next map[string]any) {
 	t.Helper()
 	claims := controlIndexedRows(next["prior_effect_claims"], keyEffectID)

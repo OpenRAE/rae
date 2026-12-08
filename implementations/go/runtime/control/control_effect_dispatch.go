@@ -25,6 +25,51 @@ type pendingControlEffect struct {
 	key      string
 }
 
+type controlDrainPosition struct {
+	cancellation bool
+	position     int
+}
+
+func controlDrainPositions(evaluations []controlEvaluation, settled map[string]EffectRealization) (map[string]controlDrainPosition, error) {
+	positions := map[string]controlDrainPosition{}
+	for _, version := range []string{controlEvaluationV2Wire, controlEvaluationV1Wire} {
+		for _, evaluation := range evaluations {
+			if evaluation.Version != version {
+				continue
+			}
+			if err := addControlDrainPositions(positions, settled, evaluation); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return positions, nil
+}
+
+func addControlDrainPositions(positions map[string]controlDrainPosition, settled map[string]EffectRealization, evaluation controlEvaluation) error {
+	ordered, err := orderedControlEffects(controlDrainRequests(evaluation))
+	if err != nil {
+		return err
+	}
+	for _, effect := range ordered {
+		if _, present := positions[effect.key]; !present {
+			_, alreadySettled := settled[effect.key]
+			cancel := evaluation.Version == controlEvaluationV2Wire && !alreadySettled && controlCancellationEffect(effect.document)
+			positions[effect.key] = controlDrainPosition{cancel, len(positions)}
+		}
+	}
+	return nil
+}
+
+func controlDrainRequests(evaluation controlEvaluation) []json.RawMessage {
+	if evaluation.Version == controlEvaluationV1Wire {
+		return controlEvaluationRequests(evaluation)
+	}
+	if evaluation.Commit.Status == controlCommitted && evaluation.Continuation == nil {
+		return evaluation.Effects.Requests
+	}
+	return nil
+}
+
 func (p *runtimeOwner) dispatchRetainedControls(ctx context.Context, participant string, evaluations []controlEvaluation,
 	completed map[string]EffectRealization, order *[]string) error {
 	for _, evaluation := range evaluations {
@@ -53,12 +98,16 @@ func controlPriorityEffects(requests []json.RawMessage) []json.RawMessage {
 	var priority []json.RawMessage
 	for _, raw := range requests {
 		effect, err := transportObject(raw)
-		target := controlChild(effect, "target")
-		if err == nil && target[keyKind] == string(InterruptEffect) && target["operation"] == string(Cancel) {
+		if err == nil && controlCancellationEffect(effect) {
 			priority = append(priority, raw)
 		}
 	}
 	return priority
+}
+
+func controlCancellationEffect(effect map[string]any) bool {
+	target := controlChild(effect, "target")
+	return target[keyKind] == string(InterruptEffect) && target["operation"] == string(Cancel)
 }
 
 func (p *runtimeOwner) dispatchControlRequests(ctx context.Context, participant string, evaluation controlEvaluation,

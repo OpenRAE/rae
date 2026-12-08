@@ -44,6 +44,60 @@ func TestRuntimeControlDispatchPrioritizesAdmittedCancellation(t *testing.T) {
 	}
 }
 
+func TestRuntimeControlDrainKeepsRetainedAndPendingOutcomesInRequestOrder(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant = "participants.student"
+	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
+	_, first := installContinuationSource(t, owner, store, actor, false)
+	firstEffect, err := transportObject(first.Effects.Requests[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondEffect := clonePredecessorFixtureRow(t, firstEffect)
+	secondEffect[keyEffectID] = "effect-later"
+	controlChild(secondEffect, "key")["slot"] = "later-audit"
+	second := first
+	second.Effects.Requests = []json.RawMessage{marshalControlWitness(secondEffect)}
+	cancellation := prioritizedCancellationEvaluation(t, first, firstEffect)
+	evaluations := []controlEvaluation{first, second, cancellation}
+	firstKey := controlDrainTestKey(t, first)
+	secondKey := controlDrainTestKey(t, second)
+	cancelKey := controlDrainTestKey(t, cancellation)
+	settled := map[string]EffectRealization{secondKey: {EffectID: "effect-later", Disposition: controlEffectApplied}}
+	checkControlDrainOrder(t, evaluations, settled, firstKey, secondKey, cancelKey)
+}
+
+func checkControlDrainOrder(t *testing.T, evaluations []controlEvaluation, settled map[string]EffectRealization, first, later, cancel string) {
+	t.Helper()
+	positions, err := controlDrainPositions(evaluations, settled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settled[first] = EffectRealization{EffectID: "effect-1", Disposition: policyUnsupported}
+	settled[cancel] = EffectRealization{EffectID: "effect-cancel", Disposition: controlEffectApplied}
+	got := orderedControlDrainOutcomes(positions, settled, []string{later, cancel, first})
+	if len(got) != 3 || got[0].EffectID != "effect-cancel" || got[1].EffectID != "effect-1" || got[2].EffectID != "effect-later" {
+		t.Fatal("an already settled effect displaced the earlier unresolved request")
+	}
+	positions, err = controlDrainPositions(evaluations, settled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = orderedControlDrainOutcomes(positions, settled, []string{later, cancel, first})
+	if len(got) != 3 || got[0].EffectID != "effect-1" || got[1].EffectID != "effect-later" || got[2].EffectID != "effect-cancel" {
+		t.Fatal("a settled cancellation displaced the declared request order")
+	}
+}
+
+func controlDrainTestKey(t *testing.T, evaluation controlEvaluation) string {
+	t.Helper()
+	ordered, err := orderedControlEffects(evaluation.Effects.Requests)
+	if err != nil || len(ordered) != 1 {
+		t.Fatalf("expected one effect: %v", err)
+	}
+	return ordered[0].key
+}
+
 func prioritizedCancellationEvaluation(t *testing.T, origin controlEvaluation, template map[string]any) controlEvaluation {
 	t.Helper()
 	effect := clonePredecessorFixtureRow(t, template)
