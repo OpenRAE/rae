@@ -40,10 +40,13 @@ func goToolingFindings(t *testing.T, root string) []Finding {
 }
 
 // TestToolingPolicyCases drives each rule through a repository state. The
-// same states run against the Python reference in the hosted parity job.
+// same states run against the Python reference in the hosted parity job. Each
+// case owns its temporary repository, so the cases run in parallel.
 func TestToolingPolicyCases(t *testing.T) {
+	t.Parallel()
 	for _, tc := range toolingCases() {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			findings := goToolingFindings(t, toolingRepository(t, tc))
 			rules := []string{}
 			for _, item := range findings {
@@ -75,6 +78,7 @@ func TestToolingPolicyLiveParity(t *testing.T) {
 	}
 	for _, tc := range toolingCases() {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			root := toolingRepository(t, tc)
 			want := pythonToolingFindings(t, interpreter, script, root)
 			got := goToolingFindings(t, root)
