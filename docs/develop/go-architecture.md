@@ -131,7 +131,7 @@ flowchart LR
     Admission -->|validated scenario values| Plan
     Plan -->|admitted execution plan| Runtime
     Policy -->|actor-bound operation| Runtime
-    Runtime -->|atomic state and receipts| Store[(Authoritative provider store - planned)]
+    Runtime -->|atomic state and receipts| Store[(Authoritative runtime store)]
     Runtime -->|admitted effects| Backend[Injected backend - planned]
     Secrets -->|host-owned handles| Backend
     Backend -->|observed result| Runtime
@@ -203,6 +203,8 @@ The [shared-primitives completion design](../decisions/issue-1779-shared-primiti
 
 ## Maintenance
 
+The [Go store design](../decisions/issue-1792-runtime-store-design.md) describes the provider implementations and their protection boundaries.
+
 Each port slice changes the model before code.
 Do not copy shared helpers.
 Use the owner listed above.
@@ -239,7 +241,7 @@ Product CI decodes and scans this retained store before running its Go tests.
 | `app` | implemented packages | conformance, runtime, backend, processor, sdl, contract, base |
 | `adapter` | implemented packages | app, runtime, contract, base |
 | `command` | implemented packages | adapter, base |
-| `parity` | implemented packages | adapter, conformance, app, base, contract, sdl, processor |
+| `parity` | implemented packages | adapter, conformance, app, base, contract, sdl, processor, runtime |
 | `tooling` | implemented packages | base, contract |
 
 ```mermaid
@@ -293,6 +295,7 @@ flowchart BT
     L10 --> L1
     L10 --> L2
     L10 --> L3
+    L10 --> L5
     L11["tooling"]
     L11 --> L0
     L11 --> L1
@@ -307,7 +310,7 @@ flowchart BT
 | `implementations/go/internal/base/jsonpointer` | base | true | false |  |
 | `implementations/go/internal/base/randstream` | base | true | false | implementations/go/base/fault |
 | `implementations/go/internal/base/urisafety` | base | true | false | implementations/go/base/fault |
-| `implementations/go/internal/parity` | parity | false | false | implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/validation, implementations/go/internal/base/domain, implementations/go/internal/base/graph, implementations/go/internal/base/jsonpointer, implementations/go/internal/base/logrecord, implementations/go/internal/base/randstream, implementations/go/internal/base/secretref, implementations/go/internal/base/softwareversion, implementations/go/internal/base/timestamp, implementations/go/internal/base/urisafety, implementations/go/internal/base/value, implementations/go/internal/conformance, implementations/go/internal/sdl/source, implementations/go/internal/adapter/cli, implementations/go/internal/adapter/mcp |
+| `implementations/go/internal/parity` | parity | false | false | implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/validation, implementations/go/internal/base/domain, implementations/go/internal/base/graph, implementations/go/internal/base/jsonpointer, implementations/go/internal/base/logrecord, implementations/go/internal/base/randstream, implementations/go/internal/base/secretref, implementations/go/internal/base/softwareversion, implementations/go/internal/base/timestamp, implementations/go/internal/base/urisafety, implementations/go/internal/base/value, implementations/go/internal/conformance, implementations/go/internal/sdl/source, implementations/go/internal/adapter/cli, implementations/go/internal/adapter/mcp, implementations/go/runtime/store |
 | `implementations/tooling/go/arch` | tooling | false | true |  |
 | `implementations/tooling/go/cmd/archcheck` | tooling | false | false | implementations/tooling/go/arch |
 | `implementations/tooling/go/cmd/raesvet` | tooling | false | false | implementations/tooling/go/lint/getprefix, implementations/tooling/go/lint/gotwant, implementations/tooling/go/lint/wrapverb |
@@ -381,6 +384,8 @@ flowchart BT
 | `implementations/go/runtime/provider` | runtime | true | true | implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/runtime/profile |
 | `implementations/go/runtime/result` | runtime | true | true | implementations/go/base/address, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/runtime, implementations/go/contract/validation, implementations/go/processor |
 | `implementations/go/runtime/control` | runtime | true | true | implementations/go/backend, implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/runtime, implementations/go/contract/validation, implementations/go/processor, implementations/go/processor/planning, implementations/go/processor/realization, implementations/go/processor/trial, implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/runtime/profile, implementations/go/runtime/provider, implementations/go/runtime/result, implementations/go/sdl |
+| `implementations/go/runtime/store` | runtime | true | true | implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/runtime/profile, implementations/go/runtime/provider |
+| `implementations/go/runtime/provider/providertest` | runtime | true | true | implementations/go/contract/binding, implementations/go/runtime/profile, implementations/go/runtime/provider |
 
 | Consumer repository owner | Module |
 | --- | --- |
@@ -414,7 +419,7 @@ flowchart BT
 | `github.com/OpenRAE/rae/implementations/go/conformance` | rae | ValidateFixture, ValidateProcessor, ValidateModularReport, ModularControlEvidence, ModularOwnerObservation | rae:contract/diagnostic, rae:processor | lilrae, runtime | #1796 |
 | `github.com/OpenRAE/rae/implementations/go/command/authoring` | rae | Commands, Command, Streams |  | runtime | #2083, #1797 |
 | `RUNTIME/runtime/control` | runtime | New, Health, Liveness, Readiness, ControlPlane, ControlPlane.Submit, ControlPlane.Operation, ControlPlane.Snapshot, ControlPlane.TransitionParticipant, ControlPlane.Audit, Target, NewTarget, Options, Request, Identity, Authority, Components, ParticipantContexts, Supervision, PlanPhase, RegisteredPlan, Command, ParticipantCommandInput, ParticipantTransition, DefaultSupervision, PlanCommand, ParticipantCommand, ControlResolution, ControlResolver, ControlResolverV2, ControlStageBinding, ControlInstallation, ParticipantControlBinding, LiveCut, CutResolver, DeliveryCutResolver, MixedControlBinding, InjectResolution, InjectDeliveryResolver, InjectDeliveryBinding, InjectAdmission, ResolvedInjectOutcome, InjectExecutionResolver, NewParticipantControlBinding, NewMixedControlBinding, NewInjectDeliveryBinding, CrossingIntent, CrossingGates, CrossingTransformation, CrossingResolution, CrossingValidation, CrossingEvidence, ParticipantAudienceBinding, ViewEvidenceRequest, CrossingResolver, CrossingCut, FlowSinkRequest, FlowSinkResolution, FlowSinkResolver, SupervisionAction, SupervisionRequest, ResolutionDisposition, ResolutionRequest, EffectKind, EffectOperation, EffectRealization, InjectCaptureResult, RunProgress, RunContext, SequenceOptions, TrialUnitRequest, TrialUnitResult, TrialObservation, TrialConfigurationObservation, TrialExecutionObservation, TrialCaptureObservation, TrialCleanupObservation, TrialRetryObservation, TrialRuntimeServices, RetryTrialRuntimeServices, TrialArchiveOwner, ExperimentReplacement, ExperimentRequest, ExperimentProgress, AdmitTrialUnitRequest, TrialUnitRequest.RunID, TrialUnitRequest.ParticipantConfigurations, TrialUnitRequest.ExecutionControls, TrialUnitRequest.CleanupPlan, ParticipantCancellationStatus, TargetOptions, MaterializationArchivePublisher, AugmentationContentCompiler, NewTargetWithOptions, ObservationSelector, ObservationCapability, ObservationRequest, ObservationItem, ObservationProvider, ObservationReader, TimeAction, TimeRequest, TimeControl, CrossingView, ParticipantViewScope, ParticipantContextRequest, ParticipantDecisionSelection, ParticipantSelectionRequest, CrossingActionTransformer, CrossingControlTransformer, CrossingViewTransformer, ParticipantDecisionResolver, ParticipantService, ParticipantServiceFor | rae:backend, rae:base/clock, rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, rae:processor, rae:processor/planning, rae:processor/realization, rae:processor/trial, rae:sdl, runtime:runtime/execution, runtime:runtime/profile, runtime:runtime/provider, runtime:runtime/result | coldlight, lilrae | #1791, #1794 |
-| `RUNTIME/runtime/provider` | runtime | Store, AtomicStore, LeaseProvider, OwnerLease, Capabilities, SnapshotState, AuditEvent, OperationRecord, OperationAdmissionContext, ClaimIdentity, ClaimState, Transition, NewClaimBlock, ClaimOptions, TerminalCommitMode, TerminalCommit, DecodeOperationRecord, RecordsEqual, IdempotencyClaimIdentity, ValidateIdempotencyReplay, ValidateNewClaim, ValidateInvocationTransition, LedgerIdentity, SequenceDecision, RuntimeDecision, RuntimeStoreDigest, NewSequenceDecision, DecodeRuntimeDecision, ValidateIdenticalDecision, ObservationMetadata, ObservationResult, InvocationState, WorkflowState, OperationRecordData, NewOperationRecord, OperationData, RetainedObservation | rae:contract/admission, rae:contract/binding, runtime:runtime/execution, runtime:runtime/profile | coldlight, lilrae | #1791, #1792 |
+| `RUNTIME/runtime/provider` | runtime | Store, AtomicStore, LeaseProvider, OwnerLease, Capabilities, SnapshotState, AuditEvent, OperationRecord, OperationAdmissionContext, ClaimIdentity, ClaimState, Transition, NewClaimBlock, ClaimOptions, TerminalCommitMode, TerminalCommit, DecodeOperationRecord, RecordsEqual, IdempotencyClaimIdentity, ValidateIdempotencyReplay, ValidateNewClaim, ValidateInvocationTransition, LedgerIdentity, SequenceDecision, RuntimeDecision, RuntimeStoreDigest, NewSequenceDecision, DecodeRuntimeDecision, ValidateIdenticalDecision, ObservationMetadata, ObservationResult, InvocationState, WorkflowState, OperationRecordData, NewOperationRecord, OperationData, RetainedObservation, ValidateOperationTransition, HistoryHead, OwnerBinding, OwnerBinding.MatchesOwner | rae:contract/admission, rae:contract/binding, runtime:runtime/execution, runtime:runtime/profile | coldlight, lilrae | #1791, #1792 |
 | `RUNTIME/runtime/execution` | runtime | Adapter, Request, LocalAdapter, Lane, EngineReference, DeliveryBinding, RuntimeSequenceReference, Dispatcher, InvocationGrant, ControlDeliveryGrant, WorkerAuthority, NewLocal | rae:contract/binding | coldlight, lilrae | #1793 |
 | `RUNTIME/runtime/temporal` | runtime | New, Adapter, Configuration, Worker, ClientOptions, Client, WorkerOptions, DefaultConfiguration, Dial, NewWorker, Configuration.Validate, RuntimeWorkerOptions, NewRuntimeWorker | rae:backend, runtime:runtime/execution | coldlight | #1793 |
 | `RUNTIME/runtime/result` | runtime | AdmitResult, Context, EvidenceResolver, WorkflowStepEvidenceResolver, AdmitApplyResult, AdmitStepResult | rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, rae:processor | lilrae, coldlight | #1791, #1794, #1795 |
@@ -422,13 +427,15 @@ flowchart BT
 | `github.com/OpenRAE/rae/implementations/go/contract/runtime` | rae | ApplyResult, BindParticipantAction, CheckSnapshotResults, EpisodeInitializeRequest, EpisodeResetRequest, EpisodeRestartRequest, EpisodeTerminateRequest, InvocationToolIdentity, MaterializationSubmission, NativeActionExecution, NativeActionInvoker, NativeActionOutcome, NewMaterializationSubmission, ObservedOperatingSystemIdentity, ParticipantActionApplyResult, ParticipantActionInput, ParticipantActionInputFor, ParticipantActionRequest, PrepareForRequest, ProvisionOperation, RealizationObservationDisclosure, RealizationPreparation, RecoveryObservationRequest, RecoveryObservationResult, ToolActionDecision, ToolActionReceipt, ToolActionRequest | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic | lilrae, runtime | #1790, #1791 |
 | `github.com/OpenRAE/rae/implementations/go/processor/comparison` | rae | Artifact, Options, FromScenario, FromDocument, FromModule, Coordinate, BuildImpactScope, Analyze | rae:contract/admission, rae:contract/profile, rae:contract/validation, rae:sdl | environment-packs, lilrae, runtime | #1787 |
 | `RUNTIME/runtime/experiment` | runtime | Identity, Trial, Observation, Host, Decision, Journal, OwnerCaller, Options, Progress, Coordinator, RunMetadata, RecordSource, Accounting, RecordBundle, EvidenceInputs, EvidenceReader, Archive, RecordOptions, DecodeDecision, New, Phase | rae:base/clock, rae:contract/admission, rae:contract/binding, rae:processor/trial | lilrae, coldlight | #1788, #1791 |
+| `RUNTIME/runtime/store` | runtime | DurableStore, PostgreSQLConfig, NewMemory, NewSQLite, NewPostgreSQL, InitializePostgreSQL, RunMaintenance, DurableStore.MatchesOwner | runtime:runtime/provider | coldlight, lilrae | #1792 |
+| `RUNTIME/runtime/provider/providertest` | runtime | TestStore | runtime:runtime/provider | coldlight, lilrae | #1792 |
 
 | Executable | Publisher | Entry point | Public composition dependencies |
 | --- | --- | --- | --- |
 | `raes` | runtime | `RUNTIME/cmd/raes` | rae:command/authoring, runtime:runtime/control |
 | `raes-mcp` | rae | `github.com/OpenRAE/rae/implementations/go/cmd/raes-mcp` | rae:sdl/language, rae:processor, rae:contract/admission |
 
-<!-- go-consumer 4e104b2c867a17889d2804aaed71b8a0a9b1807601e1b1267c0017d81bbd7222 -->
+<!-- go-consumer 446439ca6a60ff5c2bbde2750b20c6d6ec60c1f7a36cddaa019e9a089fa196a3 -->
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -473,12 +480,12 @@ flowchart BT
 <!-- go-component sdl 92f3634da8a9230232555c7a66d49e30fb4902cc644e6b51cdbfe5c08847b51b -->
 <!-- go-component processor cfd17f659fb85a4a9c087fccb074a60e43a0a690b28e509cc386996e2451c3a8 -->
 <!-- go-component backend 29cacf66133b6516bf16e3ad8e7968b3383783b0873e519078d2f26301a68f2b -->
-<!-- go-component runtime faf94f68dd140376ae36e3fd84b73b4a5588e825657ef33dddb078857dee62be -->
+<!-- go-component runtime 976451eef77e62b2bfede3da48396d68f49e584c5371fe19bacfd1e95932b092 -->
 <!-- go-component conformance 8a2d066d2cee8339ad4e049f53cc5d02b49b1dcc74da8b98afbb956ff7a9d123 -->
 <!-- go-component app 1a727373e1e4422d5524f8b355545b8a0d52895cac90312830bf6ee5758e5bc2 -->
 <!-- go-component adapter cafcb18b29209b33f05003c13a62d9fcc14fe4bd0428fab51e186984407502d2 -->
 <!-- go-component command aea14895211eebf89383c399e6df4dd4024fd6e2432195e509dfc44ae933c10e -->
-<!-- go-component parity 1592c026267676d5d6b10eccf0e0d9fb5befb9fca16707fec6d0e2b6d0b1ffcd -->
+<!-- go-component parity 89170c069a0fad31701886dc9a7b572f90fa8c094a49afd59aebd84f9ee5826c -->
 <!-- go-component tooling fee04644816ef59ef2ee31f6b55aaf45ba6284d0d5ddd237e2f7c7b813df1031 -->
 
 <!-- /go-view -->

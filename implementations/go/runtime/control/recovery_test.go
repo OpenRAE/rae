@@ -44,6 +44,11 @@ func (s *startupStore) Capabilities() provider.Capabilities {
 	return capabilities
 }
 
+func (*startupStore) MatchesOwner(lease provider.OwnerLease) bool {
+	_, ok := lease.(*ownerLease)
+	return ok
+}
+
 func (s *startupStore) AdmitRuntime(_ context.Context, target, run string) error {
 	s.admitCalls++
 	if s.target != target || s.run != run {

@@ -319,7 +319,7 @@ func TestRuntimeCloseRetainsUncertainEffectsForTheirOriginalLedger(t *testing.T)
 		t.Fatalf("a different run reopened the unresolved target: %v", openErr)
 	}
 	options.RunScope = owner.scope
-	verifyFailedTargetReopen(t, owner, options)
+	verifyFailedTargetReopen(t, owner, store, options)
 	reopened, err := newRuntimeOwner(t.Context(), owner.target, options)
 	if err != nil {
 		t.Fatal(err)
@@ -333,7 +333,7 @@ func TestRuntimeCloseRetainsUncertainEffectsForTheirOriginalLedger(t *testing.T)
 }
 
 type refusingShutdownLedger struct {
-	provider.AtomicStore
+	*startupStore
 
 	calls int
 }
@@ -343,9 +343,9 @@ func (store *refusingShutdownLedger) AdmitRuntime(context.Context, string, strin
 	return errors.New("retained ledger unavailable")
 }
 
-func verifyFailedTargetReopen(t *testing.T, owner *runtimeOwner, options Options) {
+func verifyFailedTargetReopen(t *testing.T, owner *runtimeOwner, store *startupStore, options Options) {
 	t.Helper()
-	refusing := &refusingShutdownLedger{AtomicStore: options.Store}
+	refusing := &refusingShutdownLedger{startupStore: store}
 	options.Store = refusing
 	if next, err := newRuntimeOwner(t.Context(), owner.target, options); err == nil || next != nil ||
 		refusing.calls != 1 || owner.target.owner.Load() != owner {

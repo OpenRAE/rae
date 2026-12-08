@@ -340,7 +340,7 @@ func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline prov
 		return binding.OperationReceiptV1{}, err
 	}
 	audit := invocationAudit(p, record, "record_participant_control", record.AdmissionContext().ActorID)
-	maps.Copy(audit.Details, cut.Audit.Details)
+	audit.Details = maps.Clone(cut.Audit.Details)
 	audit.Timestamp, _ = data.Status.UpdatedAt.Value()
 	audit.Allowed, audit.Reason = reason == "", reason
 	key := controlHistory + ":" + participant

@@ -1,0 +1,8 @@
+package providertest
+
+import (
+	"RUNTIME/runtime/provider"
+	"testing"
+)
+
+func TestStore(t *testing.T, open func(t *testing.T) provider.AtomicStore)

@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"math"
 
-	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
-	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
@@ -207,37 +205,14 @@ func copyEpisodeID(id *string) *string {
 }
 
 func participantHistoryHeads(snapshot binding.RuntimeSnapshotV1, address string) (map[string]*string, error) {
-	document, err := transportObject(snapshot)
-	if err != nil {
-		return nil, err
-	}
 	heads := make(map[string]*string, 5)
 	for _, name := range []string{episodeHistory, behaviorHistory, "participant_control_history",
 		"participant_control_evaluation_history", "participant_crossing_history"} {
-		streams, _ := document[name].(map[string]any)
-		stream, _ := streams[address].([]any)
-		key := name + ":" + address
-		heads[key] = nil
-		if len(stream) == 0 {
-			continue
+		head, err := provider.HistoryHead(snapshot, name, address)
+		if err != nil {
+			return nil, err
 		}
-		last, _ := stream[len(stream)-1].(map[string]any)
-		id, _ := last["event_id"].(string)
-		if id == "" {
-			id, _ = last["evaluation_id"].(string)
-		}
-		if id == "" {
-			raw, err := json.Marshal(last)
-			if err != nil {
-				return nil, err
-			}
-			canonical, err := canonjson.Sorted(raw, true)
-			if err != nil {
-				return nil, err
-			}
-			id = digest.SHA256(canonical)
-		}
-		heads[key] = &id
+		heads[name+":"+address] = head
 	}
 	return heads, nil
 }

@@ -301,7 +301,7 @@ func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, proj
 		return CrossingCut{}, err
 	}
 	cut.Audit = invocationAudit(p, cut.Record, "record_participant_crossing", cut.Identity.ActorRef())
-	maps.Copy(cut.Audit.Details, controlDetails)
+	cut.Audit.Details = maps.Clone(controlDetails)
 	cut.Audit.Timestamp, _ = data.Status.UpdatedAt.Value()
 	cut.Audit.Allowed = state == stateSucceeded
 	cut.Audit.Reason = projectionAuditReason(*cut.Disposition, state, controlReason)

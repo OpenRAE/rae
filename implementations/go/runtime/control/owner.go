@@ -310,8 +310,13 @@ func checkProfile(options Options) error {
 	if err := profile.RequireCapabilities(declaration, capabilities); err != nil {
 		return err
 	}
-	if id == profile.P1 && (!componentPresent(options.Lease) || options.Lease.Closed()) {
-		return fault.New(fault.Conflict, "runtime-owner-lease-required", nil)
+	if id == profile.P1 {
+		if !componentPresent(options.Lease) || options.Lease.Closed() {
+			return fault.New(fault.Conflict, "runtime-owner-lease-required", nil)
+		}
+		if bound, ok := options.Store.(provider.OwnerBinding); !ok || !bound.MatchesOwner(options.Lease) {
+			return fault.New(fault.Conflict, "runtime-owner-lease-mismatch", nil)
+		}
 	}
 	return nil
 }

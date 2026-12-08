@@ -145,7 +145,7 @@ func (p *runtimeOwner) finishActionCrossingAdmission(ctx context.Context, baseli
 	}
 	controlDetails := cut.Audit.Details
 	cut.Audit = invocationAudit(p, cut.Record, "authorize_participant_action", cut.Identity.ActorRef())
-	maps.Copy(cut.Audit.Details, controlDetails)
+	cut.Audit.Details = maps.Clone(controlDetails)
 	cut.Audit.Timestamp, _ = data.Status.UpdatedAt.Value()
 	cut.Audit.Allowed, cut.Audit.Reason = true, "authorized"
 	return cut, true, nil

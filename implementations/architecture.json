@@ -154,7 +154,24 @@
         "contract",
         "base"
       ],
-      "external": []
+      "external": [
+        {
+          "path": "github.com/jackc/pgx/v5/stdlib",
+          "reason": "PostgreSQL transactions on the exclusive owner session via database/sql."
+        },
+        {
+          "path": "github.com/jackc/pgx/v5",
+          "reason": "Typed PostgreSQL connection configuration with bounded TLS and cancellation."
+        },
+        {
+          "path": "golang.org/x/sys/unix",
+          "reason": "Linux atomic no-replace publication of a complete backup from a private directory."
+        },
+        {
+          "path": "modernc.org/sqlite",
+          "reason": "Pure Go SQLite driver with WAL, cancellation, and consistent database backup."
+        }
+      ]
     },
     {
       "name": "conformance",
@@ -240,7 +257,8 @@
         "base",
         "contract",
         "sdl",
-        "processor"
+        "processor",
+        "runtime"
       ],
       "external": [
         {
@@ -641,7 +659,8 @@
         "implementations/go/internal/conformance",
         "implementations/go/internal/sdl/source",
         "implementations/go/internal/adapter/cli",
-        "implementations/go/internal/adapter/mcp"
+        "implementations/go/internal/adapter/mcp",
+        "implementations/go/runtime/store"
       ],
       "design": "docs/decisions/issue-1859-go-architecture-contract-design.md",
       "api": {
@@ -14851,7 +14870,8 @@
         "linux-amd64": [
           "implementations/architecture-api/runtime-provider-linux-amd64-01.json",
           "implementations/architecture-api/runtime-provider-linux-amd64-02.json",
-          "implementations/architecture-api/runtime-provider-linux-amd64-03.json"
+          "implementations/architecture-api/runtime-provider-linux-amd64-03.json",
+          "implementations/architecture-api/runtime-provider-linux-amd64-1792.json"
         ]
       }
     },
@@ -14919,6 +14939,54 @@
           "implementations/architecture-api/runtime-control-linux-amd64-06.json",
           "implementations/architecture-api/runtime-control-linux-amd64-07.json",
           "implementations/architecture-api/runtime-control-linux-amd64-08.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/store",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Memory, SQLite and PostgreSQL ledgers and offline SQLite maintenance.",
+      "imports": [
+        "implementations/go/base/digest",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/runtime/profile",
+        "implementations/go/runtime/provider"
+      ],
+      "design": "docs/decisions/issue-1792-runtime-store-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-01.json",
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-02.json",
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-03.json",
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-04.json",
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-05.json",
+          "implementations/architecture-api/runtime-store-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/provider/providertest",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Shared behavioral contract for atomic runtime stores.",
+      "imports": [
+        "implementations/go/contract/binding",
+        "implementations/go/runtime/profile",
+        "implementations/go/runtime/provider"
+      ],
+      "design": "docs/decisions/issue-1792-runtime-store-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-01.json",
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-02.json",
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-03.json",
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-04.json",
+          "implementations/architecture-api/runtime-store-shared-linux-amd64-05.json",
+          "implementations/architecture-api/runtime-provider-providertest-linux-amd64-01.json"
         ]
       }
     }
@@ -16196,7 +16264,11 @@
           "OperationRecordData",
           "NewOperationRecord",
           "OperationData",
-          "RetainedObservation"
+          "RetainedObservation",
+          "ValidateOperationTransition",
+          "HistoryHead",
+          "OwnerBinding",
+          "OwnerBinding.MatchesOwner"
         ],
         "uses": [
           "rae:contract/admission",
@@ -16213,7 +16285,7 @@
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/provider.go.txt",
-        "declarations_sha256": "6df2c120229047ee8c1de2435882c74f754eb8f5da18da589326d78043bf7ff2"
+        "declarations_sha256": "14e97daa78fd9b269a01408ea2bd9d6756ec2729e67e905fd14322b84d4782d8"
       },
       {
         "owner": "runtime",
@@ -16468,6 +16540,53 @@
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/experiment.go.txt",
         "declarations_sha256": "c2dc1e742535e2997318ee92660e8236e43e1186d6ff2fda52eebafe2c66b4a8"
+      },
+      {
+        "owner": "runtime",
+        "path": "runtime/store",
+        "layer": "runtime",
+        "symbols": [
+          "DurableStore",
+          "PostgreSQLConfig",
+          "NewMemory",
+          "NewSQLite",
+          "NewPostgreSQL",
+          "InitializePostgreSQL",
+          "RunMaintenance",
+          "DurableStore.MatchesOwner"
+        ],
+        "uses": [
+          "runtime:runtime/provider"
+        ],
+        "issues": [
+          1792
+        ],
+        "consumers": [
+          "coldlight",
+          "lilrae"
+        ],
+        "declarations": "implementations/architecture-api/planned/runtime/runtime/store.go.txt",
+        "declarations_sha256": "1bf85934e2dcb634f995113dbbc13d6b048040fc1f06894d6ad03b5ddf0aa71f"
+      },
+      {
+        "owner": "runtime",
+        "path": "runtime/provider/providertest",
+        "layer": "runtime",
+        "symbols": [
+          "TestStore"
+        ],
+        "uses": [
+          "runtime:runtime/provider"
+        ],
+        "issues": [
+          1792
+        ],
+        "consumers": [
+          "coldlight",
+          "lilrae"
+        ],
+        "declarations": "implementations/architecture-api/planned/runtime/runtime/provider/providertest.go.txt",
+        "declarations_sha256": "efc58500d1f2044a0b5dddcfc705c43674001021d5390ea3cc14a7ad22a43fc7"
       }
     ],
     "commands": [

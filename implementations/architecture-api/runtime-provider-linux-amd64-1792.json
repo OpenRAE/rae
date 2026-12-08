@@ -1,0 +1,6 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/runtime/provider.HistoryHead(snapshot github.com/OpenRAE/rae/implementations/go/contract/binding.RuntimeSnapshotV1, field string, stream string) (*string, error)",
+  "func github.com/OpenRAE/rae/implementations/go/runtime/provider.ValidateOperationTransition(expected github.com/OpenRAE/rae/implementations/go/runtime/provider.OperationRecord, record github.com/OpenRAE/rae/implementations/go/runtime/provider.OperationRecord) error",
+  "method github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerBinding func (github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerBinding).MatchesOwner(lease github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease) bool selected=func(lease github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease) bool",
+  "type github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerBinding constraints[] interface{MatchesOwner(lease github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease) bool} comparable=true"
+]
