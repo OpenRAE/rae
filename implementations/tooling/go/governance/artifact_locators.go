@@ -35,24 +35,3 @@ func secretArtifactLocator(locator string) bool {
 	}
 	return false
 }
-
-func hasExecutableArtifactField(value any) bool {
-	pending := []any{value}
-	for len(pending) > 0 {
-		value := pending[len(pending)-1]
-		pending = pending[:len(pending)-1]
-		switch value := value.(type) {
-		case *mapping:
-			for _, key := range value.keys {
-				name, _ := key.(string)
-				if slices.Contains([]string{"argv", "command", "commands", "exec", "hook", "hooks", "install_command", "post_install", "pre_install", "script", "shell"}, strings.ToLower(name)) {
-					return true
-				}
-				pending = append(pending, value.get(key))
-			}
-		case []any:
-			pending = append(pending, value...)
-		}
-	}
-	return false
-}

@@ -12,9 +12,20 @@ import (
 )
 
 func schemaErrorLocation(err error, value any) string {
+	paths := schemaErrorLocations(err)
+	slices.SortStableFunc(paths, func(a, b []string) int { return compareSchemaLocations(value, a, b) })
+	if len(paths) == 0 || len(paths[0]) == 0 {
+		return rootLocation
+	}
+	return strings.Join(paths[0], "/")
+}
+
+// schemaErrorLocations returns the instance location of each error that the
+// reference validator reports separately.
+func schemaErrorLocations(err error) [][]string {
 	root, ok := errors.AsType[*jsonschema.ValidationError](err)
 	if !ok {
-		return rootLocation
+		return [][]string{{}}
 	}
 	paths := [][]string{}
 	pending := []*jsonschema.ValidationError{root}
@@ -32,11 +43,7 @@ func schemaErrorLocation(err error, value any) string {
 			paths = append(paths, node.InstanceLocation)
 		}
 	}
-	slices.SortStableFunc(paths, func(a, b []string) int { return compareSchemaLocations(value, a, b) })
-	if len(paths) == 0 || len(paths[0]) == 0 {
-		return rootLocation
-	}
-	return strings.Join(paths[0], "/")
+	return paths
 }
 
 func compareSchemaLocations(node any, a, b []string) int {

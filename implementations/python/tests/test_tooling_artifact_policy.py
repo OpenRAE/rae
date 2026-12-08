@@ -1717,3 +1717,26 @@ def test_two_platforms_of_one_image_cannot_select_the_same_manifest(tmp_path: Pa
     _write_json(root, ARTIFACT_LOCK_PATH, lock)
 
     assert "tooling-oci-manifest-duplicate" in _failures(root)
+
+
+@pytest.mark.integration
+def test_host_policy_digest_does_not_depend_on_string_hash_order() -> None:
+    """The projected selection is sorted, so every process reports one digest (#2080)."""
+
+    digests = set()
+    for seed in ("1", "2", "3"):
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "tools/check_tooling_artifact_policy.py",
+                "--select-host-profile",
+                "public-ubuntu-24.04-x86_64",
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            check=True,
+            env={**os.environ, "PYTHONHASHSEED": seed},
+            text=True,
+        )
+        digests.add(json.loads(completed.stdout)["policy_sha256"])
+    assert len(digests) == 1

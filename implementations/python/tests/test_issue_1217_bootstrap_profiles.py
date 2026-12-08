@@ -772,7 +772,7 @@ def test_bootstrap_payload_fetch_uses_the_validated_exact_raw_object(
         output.write_bytes(payload)
         return {"outcome": "passed", "reason_code": "curl-transfer-qualified"}
 
-    monkeypatch.setattr(bootstrap_profile, "run_curl_qualification", fake_transfer)
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", fake_transfer)
     with pytest.raises(InvalidInputError, match="locator is not approved"):
         bootstrap_profile.fetch_bootstrap_payloads("host-a", kit_root, ("uv",), locator_ref="unapproved")
     assert not (kit_root / "archives").exists()
@@ -808,7 +808,7 @@ def test_bootstrap_payload_fetch_uses_the_validated_exact_raw_object(
         output.write_bytes(b"tampered")
         return {"outcome": "passed", "reason_code": "curl-transfer-qualified"}
 
-    monkeypatch.setattr(bootstrap_profile, "run_curl_qualification", fake_tampered_transfer)
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", fake_tampered_transfer)
     tampered_target = tampered_root / "archives/uv/uv.tar.gz"
     with pytest.raises(OperationalError, match="failed exact verification"):
         bootstrap_profile.fetch_bootstrap_payloads("host-a", tampered_root, ("uv",), locator_ref=locator_ref)
@@ -991,3 +991,60 @@ def test_real_curl_fails_closed_on_disconnect_and_total_deadline(
         assert result == expected
     finally:
         server.shutdown()
+
+
+def test_bootstrap_payload_fetch_never_leaves_a_partial_object_at_its_final_path(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A transfer that stops part way leaves no partial payload where a retry would refuse it (#2080)."""
+
+    kit_root = tmp_path / "kit"
+    kit_root.mkdir()
+    payload = b"locked-payload"
+    selection = {
+        "host_profile": {"host_profile_id": "host-a", "bootstrap_payload_ids": ["uv"]},
+        "artifacts": [
+            {
+                "artifact_id": "uv",
+                "version": "1.0.0",
+                "source": {"locator_refs": ["primary"]},
+                "platform": {
+                    "source_urls": ["https://example.invalid/uv.tar.gz"],
+                    "raw_manifest": [
+                        {"path": "uv.tar.gz", "sha256": hashlib.sha256(payload).hexdigest(), "size": len(payload)}
+                    ],
+                },
+            }
+        ],
+        "policy_sha256": "a" * 64,
+    }
+    monkeypatch.setattr(bootstrap_profile, "load_tooling_host_profile_selection", lambda _host_id: selection)
+    target = kit_root / "archives/uv/uv.tar.gz"
+
+    def interrupted(_executable: Path, _url: str, output: Path, **_kwargs: object) -> dict[str, str]:
+        output.write_bytes(payload[:4])
+        assert output != target
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        bootstrap_profile.fetch_bootstrap_payloads("host-a", kit_root, ("uv",))
+    assert not target.exists()
+
+    def size_refused(_executable: Path, _url: str, output: Path, **_kwargs: object) -> dict[str, str]:
+        output.unlink(missing_ok=True)
+        return {"outcome": "failed", "reason_code": "curl-size-limit-enforced"}
+
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", size_refused)
+    with pytest.raises(OperationalError, match="failed exact verification"):
+        bootstrap_profile.fetch_bootstrap_payloads("host-a", kit_root, ("uv",))
+
+    def complete(_executable: Path, _url: str, output: Path, **_kwargs: object) -> dict[str, str]:
+        output.write_bytes(payload)
+        return {"outcome": "passed", "reason_code": "curl-transfer-qualified"}
+
+    monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", complete)
+    result = bootstrap_profile.fetch_bootstrap_payloads("host-a", kit_root, ("uv",))
+    assert result[0]["path"] == "archives/uv/uv.tar.gz"
+    assert target.read_bytes() == payload
+    assert sorted(path.name for path in target.parent.iterdir() if path.name.startswith(".fetch-")) == []

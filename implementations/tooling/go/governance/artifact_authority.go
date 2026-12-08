@@ -1,11 +1,8 @@
 package governance
 
 import (
-	"errors"
 	"slices"
 	"strings"
-
-	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 )
@@ -22,76 +19,6 @@ func (artifactPolicyError) Category() fault.Category { return fault.Operational 
 
 const errArtifactSelection = artifactPolicyError("development artifact policy failed before acquisition: selection rejected")
 
-func toolingAuthority(r *repository, name string) (*mapping, error) {
-	if !regularRepoFile(r, name) {
-		return nil, errArtifactSelection
-	}
-	value, err := boundedJSONObject(r, name, toolingAuthorityLimit)
-	if err != nil {
-		return nil, errArtifactSelection
-	}
-	return value, nil
-}
-
-func toolingRecord(r *repository, value *mapping, authority, definition string) error {
-	schemaName := map[string]string{
-		artifactLockPath: "artifact-lock.schema.json", artifactProfilesPath: "profiles.schema.json", artifactAdmissionPath: "admission-policy.schema.json",
-	}[authority]
-	if schemaName == "" {
-		return errArtifactSelection
-	}
-	schema, err := toolingAuthority(r, "implementations/tooling/schemas/"+schemaName)
-	if err != nil {
-		return err
-	}
-	if definition != "" {
-		wrapper := newMapping()
-		wrapper.set("$defs", schema.get("$defs"))
-		wrapper.set("$ref", "#/$defs/"+definition)
-		schema = wrapper
-	}
-	if nonlocalToolingReference(schema) {
-		return errArtifactSelection
-	}
-	var profileError error
-	compiler := schemaCompiler(true, &profileError)
-	compiler.UseRegexpEngine(func(source string) (jsonschema.Regexp, error) {
-		pattern, patternErr := compileToolingPattern(source)
-		if errors.Is(patternErr, errSchemaPattern) {
-			profileError = patternErr
-		}
-		return pattern, patternErr
-	})
-	meta, err := compiler.Compile(defaultMetaschema)
-	if err != nil {
-		return errArtifactSelection
-	}
-	err = meta.Validate(schemaTransport(schema))
-	if profileError != nil {
-		return profileError
-	}
-	if err != nil {
-		return errArtifactSelection
-	}
-	transport, ok := schemaTransport(schema).(map[string]any)
-	if !ok {
-		return errArtifactSelection
-	}
-	transport["$schema"] = defaultMetaschema
-	const location = "urn:raes:private:tooling-record"
-	if compiler.AddResource(location, transport) != nil {
-		return errArtifactSelection
-	}
-	compiled, err := compiler.Compile(location)
-	if profileError != nil {
-		return profileError
-	}
-	if err != nil || compiled.Validate(schemaTransport(value)) != nil {
-		return errArtifactSelection
-	}
-	return nil
-}
-
 func nonlocalToolingReference(value any) bool {
 	pending := []any{value}
 	for len(pending) > 0 {
@@ -101,7 +28,7 @@ func nonlocalToolingReference(value any) bool {
 		case *mapping:
 			for _, key := range value.keys {
 				child := value.get(key)
-				if key == "$ref" && !localToolingReference(child) {
+				if ref, text := child.(string); key == "$ref" && (!text || !strings.HasPrefix(ref, "#")) {
 					return true
 				}
 				pending = append(pending, child)
@@ -150,9 +77,4 @@ func mappingItems(value any) []*mapping {
 		}
 	}
 	return result
-}
-
-func localToolingReference(value any) bool {
-	ref, ok := value.(string)
-	return ok && strings.HasPrefix(ref, "#")
 }

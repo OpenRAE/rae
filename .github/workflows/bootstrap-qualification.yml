@@ -76,8 +76,9 @@ jobs:
         run: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s python-compatibility
       - name: Exercise verified tool acquisition and reuse
         run: |
+          set -o pipefail
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile generic-tools
+            -m tools.bootstrap_profile generic-tools | tee "${RUNNER_TEMP}/generic-tools-python.json"
       - name: Exercise the locked Go toolchain and Go tool module
         env:
           HOST_PROFILE_ID: ${{ matrix.profile }}
@@ -94,6 +95,44 @@ jobs:
           go -C implementations/tooling/go mod verify
           go -C implementations/tooling/go tool golangci-lint version
           go -C implementations/tooling/go tool gremlins --version
+      - name: Qualify the Go development-artifact tools against the Python reference
+        env:
+          HOST_PROFILE_ID: ${{ matrix.profile }}
+          GOTOOLCHAIN: local
+          GOFLAGS: -mod=readonly
+          GOWORK: "off"
+        run: |
+          set -euo pipefail
+          reference_kit="${RUNNER_TEMP}/go-kit"
+          export PATH="${reference_kit}/$(jq -r .path "${reference_kit}/go.json")/bin:${PATH}"
+          candidate="${RUNNER_TEMP}/go-candidate"
+          go -C implementations/tooling/go build -trimpath -o "${candidate}/" ./cmd/devartifact ./cmd/policycheck
+          "${candidate}/policycheck" --tool tooling-artifact-policy --repo-root .
+          python_host="$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            tools/check_tooling_artifact_policy.py --select-host-profile "${HOST_PROFILE_ID}")"
+          go_host="$("${candidate}/policycheck" --tool tooling-artifact-policy --repo-root . \
+            --select-host-profile "${HOST_PROFILE_ID}")"
+          test "${python_host}" = "${go_host}"
+          # The Go tools install into their own private state, cold and then warm.
+          state="${RUNNER_TEMP}/go-state"
+          mkdir -m 700 "${state}"
+          for authority in artifacts.lock.json admission-policy.json selector-bindings.json \
+            profiles/development-profiles.json schemas/artifact-lock.schema.json \
+            schemas/admission-policy.schema.json schemas/profiles.schema.json schemas/selector-bindings.schema.json; do
+            mkdir -p "$(dirname "${state}/implementations/tooling/${authority}")"
+            install -m 600 "implementations/tooling/${authority}" "${state}/implementations/tooling/${authority}"
+          done
+          for attempt in cold warm; do
+            "${candidate}/devartifact" -repo-root "${state}" bootstrap generic-tools > "${RUNNER_TEMP}/generic-tools-go-${attempt}.json"
+            cmp "${RUNNER_TEMP}/generic-tools-python.json" "${RUNNER_TEMP}/generic-tools-go-${attempt}.json"
+          done
+          candidate_kit="${RUNNER_TEMP}/go-candidate-kit"
+          mkdir "${candidate_kit}"
+          "${candidate}/devartifact" bootstrap fetch-inputs "${HOST_PROFILE_ID}" "${candidate_kit}" --artifact-id go
+          "${candidate}/devartifact" bootstrap install-go "${HOST_PROFILE_ID}" "${candidate_kit}" \
+            --go-artifact-id go > "${candidate_kit}/go.json"
+          cmp "${reference_kit}/go.json" "${candidate_kit}/go.json"
+          "${candidate_kit}/$(jq -r .path "${candidate_kit}/go.json")/bin/go" version
       - name: Exercise maintained curl behavior
         run: |
           uv run --project implementations/tooling/python --frozen --no-default-groups --group acquisition-tests python \

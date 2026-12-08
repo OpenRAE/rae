@@ -73,7 +73,7 @@ func TestToolingPatternConfiguration(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		err = toolingRecord(r, newMapping(), artifactLockPath, "")
+		err = validateToolingRecord(r, newMapping(), artifactLockPath, "")
 		_ = r.root.Close()
 		if !errors.Is(err, errSchemaPattern) {
 			t.Fatalf("tooling pattern %q lost configuration error: %v", pattern, err)
