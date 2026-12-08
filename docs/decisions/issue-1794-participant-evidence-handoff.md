@@ -54,6 +54,7 @@ Bind the capture to the Go commit, the observed entry points, the contract and p
 
 | Test | Local evidence |
 | --- | --- |
+| `runtime/control.TestRuntimeParticipantEpisodeReferenceTrace` | A loopback test server runs all eight recorded requests through the Go runtime. The test compares receipts, participant views, the context refusal, and the final snapshot with the Python capture. It also checks HTTP status codes and recorded headers. |
 | `runtime/control` transformed action, transformed status, and opacity tests | Fresh permit and deny decisions, status view replay, and refusal replay after restart. A participant reset keeps the opacity history. Different provider visibility answers give the same recorded gates and withhold the view. |
 | `runtime/control` participant selection tests | Live selection against the delivered v2 Python fixture. Refusals cover a missing resolver, a stale observation, malformed arguments, and an unavailable snapshot. |
 | `runtime/control.TestParticipantViewsRefuseInvalidScopeAtTheirPublicBoundary` and `TestParticipantContextCannotNormalizeForeignSourceCoordinates` | The runtime withholds views when scope or readback is incomplete. Context evidence cannot bind to a different source. |
@@ -80,6 +81,7 @@ Bind the capture to the Go commit, the observed entry points, the contract and p
 | `processor.TestParticipantDecisionExposureAuthenticatesHistoricalDelivery` and `TestParticipantDecisionAnchorRequiresTheActiveObservation` | Historical delivery uses the policy effective at delivery. An active decision with behavior history needs the exact current observation and its predecessors. |
 | `contract/admission.TestControlModelRulesCheckPublishedEvaluations` | Derived composition for seven published v1 and v2 fixtures. |
 
-The observer still needs full v2 crossing and effect traces, a complete replay of the issue's defect cases, and the transport cases from #1797.
+The observer still needs full v2 crossing and effect traces and a complete replay of the issue's defect cases.
+The production HTTP adapter from #1797 needs its own verification.
 Indexed history work limits still need Go checks.
 Use these tests as rerun targets for the new Go capture.
