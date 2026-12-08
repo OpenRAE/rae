@@ -1,9 +1,5 @@
 package parity
 
-import (
-	"encoding/json"
-)
-
 // machinePayload mirrors the recorder's projection: it drops free diagnostic
 // wording below diagnostics, source_diagnostics and advisories, and keeps
 // authored payload values.
@@ -31,17 +27,4 @@ func machinePayload(value any, diagnostic bool) any {
 	default:
 		return value
 	}
-}
-
-// machineJSON encodes a native value, decodes it generically and projects it.
-func machineJSON(value any) (any, error) {
-	raw, err := json.Marshal(value)
-	if err != nil {
-		return nil, err
-	}
-	var decoded any
-	if err = json.Unmarshal(raw, &decoded); err != nil {
-		return nil, err
-	}
-	return machinePayload(decoded, false), nil
 }

@@ -274,7 +274,7 @@ func (r *Registry) localRecord(ctx context.Context, files fs.FS, root string, de
 	record := LockRecord{ModuleID: descriptor.ID, ModuleVersion: descriptor.Version, ResolvedSource: strings.ReplaceAll(relative, "\\", "/"), ContentDigest: content, ExportHash: strings.TrimPrefix(digest.SHA256(exports), termSHA256Prefix)}
 	record.Source, record.Namespace, record.RequestedVersion = reference, text(decl["namespace"]), version
 	facts := VerificationFacts{Record: record, LocalSource: true, ContentVerified: true, ExportsVerified: true}
-	if r.cache != nil {
+	if r.owner {
 		err = r.AdmitModule(ctx, facts)
 	} else if r.trust != nil {
 		err = r.trust.AdmitModule(ctx, facts)

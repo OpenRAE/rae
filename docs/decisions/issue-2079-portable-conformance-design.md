@@ -253,9 +253,9 @@ A separate Go test group in CI runs `internal/conformance`.
 
 <!-- go-api implementations/go/internal/contract/runtimestate 9542f0edcd83ee90e163d17877f1c65583d50d8143d76fc06e189bdf8f774c0e -->
 
-<!-- go-api implementations/go/internal/conformance e015df6ceb8c56656c7a6443b57262863aa99521a2003e1819c6ab9aa9c04538 -->
+<!-- go-api implementations/go/internal/conformance 813f6ddb079ced099cc9e02098c2688452855b9c89e1807fa9fc4286a26ef216 -->
 
-<!-- go-api implementations/go/internal/conformance/evidence aef2ea3d3213b326761401e416121ae4593d9f98d58f723cea7bc2000b80bddd -->
+<!-- go-api implementations/go/internal/conformance/evidence 1870536f303384619a96ba42a9a0e61878adc11c3bc39d88f8010449c48a60b1 -->
 
 <!-- go-api implementations/go/internal/conformance/realization d9412ebd9866a156cac3b1f8962ae3708b0c5d1556240079e0bb3362c73d88d7 -->
 

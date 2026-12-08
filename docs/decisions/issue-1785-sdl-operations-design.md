@@ -23,7 +23,11 @@ That grant includes policy, transport, and cache access.
 The `Admitter` callback runs after the native checks.
 The `TrustPolicy` alias preserves the planned API name.
 It can only narrow policy.
+
 `NewRegistry` receives the cache directory and both policies.
+It refuses an existing cache path that is not a directory or that is a symlink.
+The registry creates and opens the cache only at the first OCI resolution, so local operations need no writable cache (#2083).
+An empty cache directory gives a registry without a cache; an OCI resolution then fails with `module-cache-unavailable`.
 
 The second policy is optional.
 `Registry.Verify` checks supplied OCI bytes; `Registry.Resolve` acquires only allowlisted modules.
@@ -191,7 +195,9 @@ Composition uses the captured bytes after it releases the lock.
 It does not reopen cache paths.
 Publication writes the established local OCI layout.
 It does not push to a remote service.
+
 Callers supply signing key bytes in memory.
+A nil key means no key. A non-nil key, also an empty one, is a supplied key that needs a signer (#2083).
 The keys never enter commands, logs, or diagnostics.
 
 ## Transformations and migration
