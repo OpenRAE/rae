@@ -254,6 +254,9 @@ func installKitPayloads(ctx context.Context, root, host, staging, kit string, id
 	return replaceKit(staging, kit)
 }
 
+// errKitNotReplaced is the fixed failure of every kit replacement step.
+const errKitNotReplaced = failure("the bootstrap kit could not be replaced")
+
 // replaceKit swaps the staged kit into place. The caller holds the kit lock.
 // It restores a previous kit that an interrupted replacement left without a
 // live kit, moves the live kit aside, renames staging into place and restores
@@ -266,14 +269,14 @@ func replaceKit(staging, kit string) error {
 	hadKit := exists(kit)
 	if hadKit {
 		if err := os.Rename(kit, previous); err != nil {
-			return failure("the bootstrap kit could not be replaced")
+			return errKitNotReplaced
 		}
 	}
 	if err := renameKit(staging, kit); err != nil {
 		if hadKit {
 			_ = os.Rename(previous, kit)
 		}
-		return failure("the bootstrap kit could not be replaced")
+		return errKitNotReplaced
 	}
 	_ = os.RemoveAll(previous)
 	return nil
@@ -284,7 +287,7 @@ func replaceKit(staging, kit string) error {
 func recoverKit(kit, previous string) error {
 	if !exists(kit) && exists(previous) {
 		if err := os.Rename(previous, kit); err != nil {
-			return failure("the bootstrap kit could not be replaced")
+			return errKitNotReplaced
 		}
 	}
 	_ = os.RemoveAll(previous)
@@ -301,11 +304,11 @@ func withKitLock(kit string, run func() error) error {
 	name := filepath.Join(filepath.Dir(kit), "."+filepath.Base(kit)+".lock")
 	file, err := os.OpenFile(name, os.O_RDWR|os.O_CREATE|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0o600) // #nosec G304 -- fixed lock path beside the caller's kit.
 	if err != nil {
-		return failure("the bootstrap kit could not be replaced")
+		return errKitNotReplaced
 	}
 	defer func() { _ = file.Close() }()
 	if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX); err != nil {
-		return failure("the bootstrap kit could not be replaced")
+		return errKitNotReplaced
 	}
 	defer func() { _ = syscall.Flock(int(file.Fd()), syscall.LOCK_UN) }()
 	return run()
@@ -391,7 +394,7 @@ func syncProjects(ctx context.Context, root, kit string) error {
 func installHooks(ctx context.Context, root, kit string) (string, error) {
 	run, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	command := exec.CommandContext(run, "git", "rev-parse", "--path-format=absolute", "--git-common-dir") // #nosec G204 -- fixed argv.
+	command := exec.CommandContext(run, gitExecutable, "rev-parse", "--path-format=absolute", "--git-common-dir") // #nosec G204 -- fixed argv.
 	command.Dir = root
 	output, err := command.Output()
 	if _, exited := errors.AsType[*exec.ExitError](err); err != nil && (!exited || run.Err() != nil) {

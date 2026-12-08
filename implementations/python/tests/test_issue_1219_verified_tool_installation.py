@@ -876,11 +876,12 @@ def test_a_legacy_carrier_must_stay_in_the_tooling_cache(
     outside = tmp_path / "outside"
     outside.write_bytes(b"keep")
     legacy = outside if legacy_name == "outside" else repo_root / legacy_name
+    selection = _selection(payload)
     with pytest.raises(installation.ToolInstallationError, match="legacy-integrity-failure"):
         _direct_install(
             monkeypatch,
             repo_root,
-            _selection(payload),
+            selection,
             payload,
             legacy_path=legacy,
             acquire=lambda: pytest.fail("a refused legacy path triggered acquisition"),

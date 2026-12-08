@@ -80,17 +80,17 @@ func fetchOne(ctx context.Context, request FetchRequest, artifact governance.Sel
 		if errors.Is(err, errUnsafeCache) {
 			return Payload{}, failure("unsafe " + id + " cache directory")
 		}
-		return Payload{}, failure("bootstrap " + id + " cache directory could not be created")
+		return Payload{}, failure(bootstrapPrefix + id + " cache directory could not be created")
 	}
 	if _, err := os.Lstat(target); err == nil {
-		return Payload{}, refusal("bootstrap " + id + " raw target already exists")
+		return Payload{}, refusal(bootstrapPrefix + id + " raw target already exists")
 	}
 	budget := acquire.Generic
 	if artifact.Class() == "native-tool" {
 		budget = acquire.Large
 	}
 	if err := acquire.CheckTransfer(locator, raw.Size, budget); err != nil {
-		return Payload{}, refusal("bootstrap " + id + " lock selection is outside the transfer contract")
+		return Payload{}, refusal(bootstrapPrefix + id + " lock selection is outside the transfer contract")
 	}
 	transfer := acquire.Request{ArtifactID: id, URL: locator, SHA256: raw.SHA256, Size: raw.Size, Budget: budget}
 	if err := stageAndLink(ctx, transfer, target); err != nil {
@@ -119,7 +119,7 @@ func stageAndLink(ctx context.Context, request acquire.Request, target string) e
 	id := request.ArtifactID
 	staged, err := os.CreateTemp(filepath.Dir(target), ".fetch-")
 	if err != nil {
-		return failure("bootstrap " + id + " cache directory could not be created")
+		return failure(bootstrapPrefix + id + " cache directory could not be created")
 	}
 	_ = staged.Close()
 	defer func() { _ = os.Remove(staged.Name()) }()
@@ -128,15 +128,15 @@ func stageAndLink(ctx context.Context, request acquire.Request, target string) e
 			return ctx.Err()
 		}
 		if category, known := fault.CategoryOf(err); known && category == fault.Operational {
-			return failure("bootstrap " + id + " raw payload failed exact verification")
+			return failure(bootstrapPrefix + id + " raw payload failed exact verification")
 		}
-		return failure("bootstrap " + id + " raw payload could not be removed after its transfer")
+		return failure(bootstrapPrefix + id + " raw payload could not be removed after its transfer")
 	}
 	if err := os.Link(staged.Name(), target); err != nil {
 		if errors.Is(err, os.ErrExist) {
-			return refusal("bootstrap " + id + " raw target already exists")
+			return refusal(bootstrapPrefix + id + " raw target already exists")
 		}
-		return failure("bootstrap " + id + " raw payload failed exact verification")
+		return failure(bootstrapPrefix + id + " raw payload failed exact verification")
 	}
 	return nil
 }

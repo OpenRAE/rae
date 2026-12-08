@@ -37,12 +37,12 @@ const (
 
 // Host seams. Tests replace them to model other hosts and crash points.
 var (
-	renameNeedsWritableSource = runtime.GOOS == "darwin" //nolint:gochecknoglobals // Host seam; tests model the APFS rename rule.
-	darwinHost                = runtime.GOOS == "darwin" //nolint:gochecknoglobals // Host seam; tests model the macOS directory sync.
-	syncExecutable            = "/bin/sync"              //nolint:gochecknoglobals // Test seam for the fixed system executable; production never reassigns it.
-	checkpoint                = func(string, string) {}  //nolint:gochecknoglobals // Test seam for crash points; production keeps the no-op.
-	getentExecutable          = "/usr/bin/getent"        //nolint:gochecknoglobals // Test seam for the fixed system account database client.
-	lockPoll                  = 50 * time.Millisecond    //nolint:gochecknoglobals // Test seam for the fixed lock poll interval.
+	renameNeedsWritableSource = runtime.GOOS == "darwin"                                      //nolint:gochecknoglobals // Host seam; tests model the APFS rename rule.
+	darwinHost                = runtime.GOOS == "darwin"                                      //nolint:gochecknoglobals // Host seam; tests model the macOS directory sync.
+	syncExecutable            = "/bin/sync"                                                   //nolint:gochecknoglobals // Test seam for the fixed system executable; production never reassigns it.
+	checkpoint                = func(string, string) { /* Production has no crash point. */ } //nolint:gochecknoglobals // Test seam for crash points; production keeps the no-op.
+	getentExecutable          = "/usr/bin/getent"                                             //nolint:gochecknoglobals // Test seam for the fixed system account database client.
+	lockPoll                  = 50 * time.Millisecond                                         //nolint:gochecknoglobals // Test seam for the fixed lock poll interval.
 )
 
 const (
@@ -108,15 +108,7 @@ func groupPrincipals(ctx context.Context, group string) (map[string]bool, bool) 
 	members := map[string]bool{}
 	found := false
 	if err := scanAccounts(ctx, []string{"group", group}, func(fields []string) {
-		if len(fields) < 4 || fields[2] != group {
-			return
-		}
-		found = true
-		for name := range strings.SplitSeq(fields[3], ",") {
-			if name != "" {
-				members[name] = true
-			}
-		}
+		found = addGroupMembers(members, fields, group) || found
 	}); err != nil || !found {
 		return nil, false
 	}
@@ -128,6 +120,20 @@ func groupPrincipals(ctx context.Context, group string) (map[string]bool, bool) 
 		return nil, false
 	}
 	return members, true
+}
+
+// addGroupMembers adds the explicit members of one group entry when it names
+// the group, and reports whether it did.
+func addGroupMembers(members map[string]bool, fields []string, group string) bool {
+	if len(fields) < 4 || fields[2] != group {
+		return false
+	}
+	for name := range strings.SplitSeq(fields[3], ",") {
+		if name != "" {
+			members[name] = true
+		}
+	}
+	return true
 }
 
 // limitedOutput keeps at most accountOutputLimit bytes of child output.

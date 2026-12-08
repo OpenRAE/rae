@@ -2351,11 +2351,10 @@ def test_bootstrap_probe_reports_a_banner_that_is_not_text_as_a_version_failure(
 
 
 def test_devcontainer_hooks_refuse_when_git_cannot_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools import devcontainer_setup
     from tools.devcontainer_setup import DevcontainerSetupError, install_git_hooks
 
-    empty = tmp_path / "empty-path"
-    empty.mkdir()
-    monkeypatch.setenv("PATH", str(empty))
+    monkeypatch.setattr(devcontainer_setup, "GIT_EXECUTABLE", str(tmp_path / "absent-git"))
     with pytest.raises(DevcontainerSetupError, match="the checkout's git directory could not be resolved"):
         install_git_hooks(tmp_path, tmp_path / "kit")
 

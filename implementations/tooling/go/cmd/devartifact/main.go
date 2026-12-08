@@ -35,6 +35,8 @@ type command struct {
 
 // Kit installation operations.
 const (
+	cmdImage        = "devcontainer-image"
+	cmdOSV          = "osv-scan"
 	opInstallPython = "install-python"
 	opInstallGo     = "install-go"
 	opInstallUV     = "install-uv"
@@ -42,11 +44,11 @@ const (
 
 var commands = map[string]command{ //nolint:gochecknoglobals // Fixed command table.
 	"bootstrap":            {"bootstrap-profile", runBootstrap},
-	"devcontainer-image":   {"devcontainer-image", runImage},
+	cmdImage:               {cmdImage, runImage},
 	"devcontainer-setup":   {"devcontainer-setup", runSetup},
 	"runtime-execution-ci": {"runtime-execution-ci", runTemporal},
 	"tool":                 {"devartifact", runTool},
-	"osv-scan":             {"osv-scan", runOSV},
+	cmdOSV:                 {cmdOSV, runOSV},
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
@@ -216,7 +218,7 @@ func installKit(ctx context.Context, root, operation string, args []string, stdo
 
 func runImage(_ context.Context, root string, args []string, stdout io.Writer) (int, error) {
 	var host string
-	if _, err := parse("devcontainer-image", args, 0, func(f *flag.FlagSet) { f.StringVar(&host, "host-profile-id", "", "") }); err != nil || host == "" {
+	if _, err := parse(cmdImage, args, 0, func(f *flag.FlagSet) { f.StringVar(&host, "host-profile-id", "", "") }); err != nil || host == "" {
 		return 0, usageError("--host-profile-id is required")
 	}
 	plan, err := bootstrap.DevcontainerImage(root, host)
@@ -272,7 +274,7 @@ func (osvFailureError) Category() fault.Category { return fault.Operational }
 
 func runOSV(ctx context.Context, root string, args []string, _ io.Writer) (int, error) {
 	var lockfile, report string
-	if _, err := parse("osv-scan", args, 0, func(f *flag.FlagSet) {
+	if _, err := parse(cmdOSV, args, 0, func(f *flag.FlagSet) {
 		f.StringVar(&lockfile, "lockfile", "", "")
 		f.StringVar(&report, "report", "", "")
 	}); err != nil || lockfile == "" || report == "" {

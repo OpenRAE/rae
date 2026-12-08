@@ -37,6 +37,8 @@ from raes_contracts.errors import InvalidInputError, OperationalError  # noqa: E
 from raes_contracts.operational_logging import run_application  # noqa: E402
 
 CURRENT_LINK_NAME = "current"
+GIT_EXECUTABLE = "/usr/bin/git"
+_KIT_NOT_REPLACED = "the bootstrap kit could not be replaced"
 _TOOLING_PROJECT = "implementations/tooling/python"
 _PROJECTS = (
     ("implementations/python", ("--all-extras", "--frozen")),
@@ -193,7 +195,7 @@ def _recover_kit(kit_root: Path) -> None:
         if not _present(kit_root) and _present(previous):
             previous.rename(kit_root)
     except OSError as exc:
-        raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+        raise DevcontainerSetupError(_KIT_NOT_REPLACED) from exc
     shutil.rmtree(previous, ignore_errors=True)
 
 
@@ -211,14 +213,14 @@ def _replace_kit(staging: Path, kit_root: Path) -> None:
         if had_kit:
             kit_root.rename(previous)
     except OSError as exc:
-        raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+        raise DevcontainerSetupError(_KIT_NOT_REPLACED) from exc
     try:
         staging.rename(kit_root)
     except OSError as exc:
         if had_kit:
             with suppress(OSError):
                 previous.rename(kit_root)
-        raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+        raise DevcontainerSetupError(_KIT_NOT_REPLACED) from exc
     shutil.rmtree(previous, ignore_errors=True)
 
 
@@ -234,12 +236,12 @@ def _kit_lock(kit_root: Path) -> Iterator[None]:
     try:
         descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     except OSError as exc:
-        raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+        raise DevcontainerSetupError(_KIT_NOT_REPLACED) from exc
     try:
         try:
             fcntl.flock(descriptor, fcntl.LOCK_EX)
         except OSError as exc:
-            raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
+            raise DevcontainerSetupError(_KIT_NOT_REPLACED) from exc
         yield
     finally:
         os.close(descriptor)
@@ -331,7 +333,7 @@ def install_git_hooks(repo_root: Path, kit_root: Path) -> str:
 
     try:
         git_dir = subprocess.run(  # noqa: S603 - fixed argv
-            ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            [GIT_EXECUTABLE, "rev-parse", "--path-format=absolute", "--git-common-dir"],
             cwd=repo_root,
             capture_output=True,
             text=True,

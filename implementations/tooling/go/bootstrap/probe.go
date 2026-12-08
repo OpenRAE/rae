@@ -56,6 +56,9 @@ type Proof struct {
 	ProofSupport string `json:"proof_support"`
 }
 
+// gitExecutable is the reviewed native git client of every host profile.
+const gitExecutable = "/usr/bin/git"
+
 // SetupPlan returns the reviewed native prerequisites of a host profile.
 func SetupPlan(root, hostProfileID string) (Plan, error) {
 	selection, _, err := hostSelection(root, hostProfileID)
@@ -96,7 +99,7 @@ type nativeProbe struct {
 
 // hostPaths returns the audited capability map for a platform. Tests replace it.
 var hostPaths = func(linux bool) []nativeProbe { //nolint:gochecknoglobals // Test seam for the audited capability map; production never reassigns it.
-	probes := []nativeProbe{{capability: "git", executable: "/usr/bin/git"}, {capability: curlCapability, executable: "/usr/bin/curl", minimum: [3]int{8, 4, 0}}}
+	probes := []nativeProbe{{capability: "git", executable: gitExecutable}, {capability: curlCapability, executable: "/usr/bin/curl", minimum: [3]int{8, 4, 0}}}
 	if linux {
 		probes = append(probes, nativeProbe{capability: "sha256", executable: "/usr/bin/sha256sum"}, nativeProbe{capability: "gh-cli", executable: "/usr/bin/gh"},
 			nativeProbe{capability: "dpkg-deb", executable: "/usr/bin/dpkg-deb"}, nativeProbe{capability: "prlimit", executable: "/usr/bin/prlimit"},

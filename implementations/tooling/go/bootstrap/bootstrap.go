@@ -22,6 +22,9 @@ const (
 )
 
 // refusal is an expected input refusal with a reference message.
+// bootstrapPrefix starts every payload-specific bootstrap message.
+const bootstrapPrefix = "bootstrap "
+
 type refusal string
 
 func (e refusal) Error() string          { return string(e) }

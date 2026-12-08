@@ -9,6 +9,7 @@ import (
 )
 
 const (
+	keyRunsOn          = "runs-on"
 	canonicalWorkflow  = ".github/workflows/canonical-verification.yml"
 	ggshieldWorkflow   = ".github/workflows/secret-scan.yml"
 	ggshieldCredential = "${{ secrets.GITGUARDIAN_API_KEY }}" // #nosec G101 -- A GitHub Actions expression that names a secret; it holds no credential.
@@ -381,8 +382,8 @@ func queueLabelBoundary(name, jobName string, job *mapping, triggers any) bool {
 	}
 	steps := toolingList(job.get("steps"))
 	if !publicationEqual(job.get("permissions"), mappingOf("pull-requests", "write")) ||
-		!textKeysWithin(job, "name", "runs-on", "timeout-minutes", "permissions", "steps") ||
-		job.get("runs-on") != "ubuntu-latest" || len(steps) == 0 || len(secretExpressions(job)) > 0 {
+		!textKeysWithin(job, "name", keyRunsOn, "timeout-minutes", "permissions", "steps") ||
+		job.get(keyRunsOn) != "ubuntu-latest" || len(steps) == 0 || len(secretExpressions(job)) > 0 {
 		return false
 	}
 	for _, step := range steps {
@@ -410,8 +411,8 @@ func codeQLBoundary(name, jobName string, job *mapping, events []string) bool {
 		}
 	}
 	steps := toolingList(job.get("steps"))
-	if job.get("runs-on") != "ubuntu-24.04" || !publicationEqual(job.get("permissions"), mappingOf("contents", "read", "security-events", "write")) ||
-		!textKeysWithin(job, "name", "runs-on", "if", "permissions", "strategy", "steps", "timeout-minutes") || len(steps) != len(codeQLSteps) {
+	if job.get(keyRunsOn) != "ubuntu-24.04" || !publicationEqual(job.get("permissions"), mappingOf("contents", "read", "security-events", "write")) ||
+		!textKeysWithin(job, "name", keyRunsOn, "if", "permissions", "strategy", "steps", "timeout-minutes") || len(steps) != len(codeQLSteps) {
 		return false
 	}
 	for i, value := range steps {

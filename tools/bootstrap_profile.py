@@ -514,18 +514,26 @@ def open_verified_archive(archive: Path, raw: dict[str, object]) -> BinaryIO | N
         return None
     stream = os.fdopen(descriptor, "rb")
     try:
-        state = os.fstat(stream.fileno())
-        if not stat.S_ISREG(state.st_mode) or state.st_size != raw["size"]:
-            stream.close()
-            return None
-        if _stream_sha256(stream) != raw["sha256"]:
-            stream.close()
-            return None
-        stream.seek(0)
+        verified = _stream_matches(stream, raw)
     except BaseException:
         stream.close()
         raise
+    if not verified:
+        stream.close()
+        return None
     return stream
+
+
+def _stream_matches(stream: BinaryIO, raw: dict[str, object]) -> bool:
+    """Check a regular stream's size and digest, and rewind it when it matches."""
+
+    state = os.fstat(stream.fileno())
+    if not stat.S_ISREG(state.st_mode) or state.st_size != raw["size"]:
+        return False
+    if _stream_sha256(stream) != raw["sha256"]:
+        return False
+    stream.seek(0)
+    return True
 
 
 @contextmanager
@@ -773,6 +781,14 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
         return _install_uv_clients(archive, kit_root, uv_artifact_id)
 
 
+def _remove_moved_clients(placed: Sequence[Path]) -> None:
+    """Remove the uv clients that this call moved into the kit (#2080)."""
+
+    for moved in placed:
+        with suppress(OSError):
+            moved.unlink()
+
+
 def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) -> dict[str, str]:  # NOSONAR
     """Install uv and uvx from the verified archive stream."""
 
@@ -815,9 +831,7 @@ def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) 
                 placed.append(target)
                 target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
             except OSError as exc:
-                for moved in placed:
-                    with suppress(OSError):
-                        moved.unlink()
+                _remove_moved_clients(placed)
                 raise OperationalError(
                     f"bootstrap uv payload could not install its {name} client in the kit root"
                 ) from exc

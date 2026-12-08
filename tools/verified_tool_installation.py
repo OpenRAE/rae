@@ -386,8 +386,14 @@ def _assert_trusted_anchor_chain(repo_root: Path) -> Path:
     return anchor
 
 
+_LEGACY_INTEGRITY_FAILURE = "tool-installation: legacy-integrity-failure"
+
+
 def assert_private_directory_chain(path: Path) -> None:
-    """Refuse unless the directory and its ancestors resist another OS principal, as the installation root does (#2080)."""
+    """Refuse unless the directory and its ancestors resist another OS principal.
+
+    The check is the one the installation root uses (#2080).
+    """
 
     try:
         _assert_trusted_anchor_chain(path)
@@ -782,7 +788,7 @@ def _legacy_carrier(
     if not _tree_present(legacy_path):
         return None
     if len(selection.installed_manifest) != 1:
-        raise ToolInstallationError("tool-installation: legacy-integrity-failure")
+        raise ToolInstallationError(_LEGACY_INTEGRITY_FAILURE)
     container = quarantine_root / f"legacy-{uuid.uuid4().hex}"
     container.mkdir(mode=0o700)
     moved = container / legacy_path.name
@@ -793,7 +799,7 @@ def _legacy_carrier(
         payload = _read_verified_file(moved, selection.installed_manifest[0], mode="legacy")
     except (OSError, ToolInstallationError):
         _make_quarantine_non_executable(container)
-        raise ToolInstallationError("tool-installation: legacy-integrity-failure") from None
+        raise ToolInstallationError(_LEGACY_INTEGRITY_FAILURE) from None
     _make_quarantine_non_executable(container)
     _fsync_directory(container)
     return {selection.installed_manifest[0].path: payload}
@@ -887,7 +893,7 @@ def ensure_verified_installation(
     try:
         install_root = installation_root or default_installation_root(repo_root)
         if legacy_path is not None and not _legacy_contained(repo_root, legacy_path, install_root):
-            raise ToolInstallationError("tool-installation: legacy-integrity-failure")
+            raise ToolInstallationError(_LEGACY_INTEGRITY_FAILURE)
         with _private_root_guard(repo_root, install_root):
             return _ensure_verified_installation(
                 repo_root,

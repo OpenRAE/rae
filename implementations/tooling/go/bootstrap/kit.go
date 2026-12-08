@@ -28,30 +28,37 @@ type KitPath struct {
 
 // InstallGo installs the locked Go toolchain. The path is its GOROOT.
 func InstallGo(ctx context.Context, root, hostProfileID, kit, artifactID string) (KitPath, error) {
-	return installRooted(ctx, root, hostProfileID, kit, artifactID, "Go", "go", "go/go")
+	return installRooted(ctx, root, hostProfileID, kit, artifactID, rootedPayload{label: "Go", rootName: "go", prefix: "go/go"})
 }
 
 // InstallPython installs one locked relocatable CPython.
 func InstallPython(ctx context.Context, root, hostProfileID, kit, artifactID string) (KitPath, error) {
-	return installRooted(ctx, root, hostProfileID, kit, artifactID, "Python", "python", "python/cpython-")
+	return installRooted(ctx, root, hostProfileID, kit, artifactID, rootedPayload{label: "Python", rootName: "python", prefix: "python/cpython-"})
 }
 
-func installRooted(ctx context.Context, root, hostProfileID, kit, artifactID, label, rootName, prefix string) (KitPath, error) {
+// rootedPayload names one single-root kit payload: its message label, its
+// archive root and its destination prefix.
+type rootedPayload struct {
+	label, rootName, prefix string
+}
+
+func installRooted(ctx context.Context, root, hostProfileID, kit, artifactID string, payload rootedPayload) (KitPath, error) {
+	label, rootName, prefix := payload.label, payload.rootName, payload.prefix
 	version, archive, err := lockedArchive(ctx, root, hostProfileID, kit, artifactID, label)
 	if err != nil {
 		return KitPath{}, err
 	}
 	defer func() { _ = archive.Close() }()
 	if !portableComponent(path.Base(prefix) + version) {
-		return KitPath{}, refusal("bootstrap " + label + " version is not a portable path component")
+		return KitPath{}, refusal(bootstrapPrefix + label + " version is not a portable path component")
 	}
 	relative := prefix + version
 	destination := filepath.Join(kit, filepath.FromSlash(relative))
 	if _, statErr := os.Lstat(destination); statErr == nil {
-		return KitPath{}, refusal("bootstrap " + label + " destination must be new")
+		return KitPath{}, refusal(bootstrapPrefix + label + " destination must be new")
 	}
 	if mkdirErr := os.MkdirAll(filepath.Dir(destination), 0o750); mkdirErr != nil {
-		return KitPath{}, failure("bootstrap " + label + " destination could not be created")
+		return KitPath{}, failure(bootstrapPrefix + label + " destination could not be created")
 	}
 	err = withStage(kit, "."+rootName+"-extract-", func(stage string) error {
 		return placeRootedPayload(archive, stage, destination, label, rootName)
@@ -84,16 +91,16 @@ func singleRoot(rootName string) func([]*tar.Header) bool {
 func placeRootedPayload(archive *os.File, stage, destination, label, rootName string) error {
 	if err := extractArchive(archive, stage, singleRoot(rootName)); err != nil {
 		if errors.Is(err, errUnexpectedShape) {
-			return refusal("bootstrap " + label + " archive has an unexpected root")
+			return refusal(bootstrapPrefix + label + " archive has an unexpected root")
 		}
-		return refusal("bootstrap " + label + " archive could not be extracted safely")
+		return refusal(bootstrapPrefix + label + " archive could not be extracted safely")
 	}
 	extracted := filepath.Join(stage, rootName)
 	if !regularDirectory(extracted) {
-		return refusal("bootstrap " + label + " archive omits its payload root")
+		return refusal(bootstrapPrefix + label + " archive omits its payload root")
 	}
 	if err := os.Rename(extracted, destination); err != nil {
-		return failure("bootstrap " + label + " payload could not be moved into the kit root")
+		return failure(bootstrapPrefix + label + " payload could not be moved into the kit root")
 	}
 	return nil
 }
@@ -201,21 +208,21 @@ func lockedArchive(ctx context.Context, root, hostProfileID, kit, artifactID, la
 	}
 	artifact, ok := artifacts[artifactID]
 	if !ok {
-		return "", nil, refusal("bootstrap " + label + " payload is not selected by the host profile")
+		return "", nil, refusal(bootstrapPrefix + label + " payload is not selected by the host profile")
 	}
 	raws := artifact.Raw()
 	if len(raws) != 1 {
-		return "", nil, refusal("bootstrap " + label + " payload must have exactly one raw archive")
+		return "", nil, refusal(bootstrapPrefix + label + " payload must have exactly one raw archive")
 	}
 	if requirePrivateKit(ctx, kit) != nil {
 		return "", nil, errPrivateKit
 	}
 	file, verified, err := openVerified(filepath.Join(kit, "archives", artifactID, filepath.FromSlash(raws[0].Path)), raws[0])
 	if err != nil {
-		return "", nil, failure("bootstrap " + label + " archive could not be read")
+		return "", nil, failure(bootstrapPrefix + label + " archive could not be read")
 	}
 	if !verified {
-		return "", nil, refusal("bootstrap " + label + " archive differs from the validated lock")
+		return "", nil, refusal(bootstrapPrefix + label + " archive differs from the validated lock")
 	}
 	return artifact.Version(), file, nil
 }
@@ -300,6 +307,11 @@ func extractArchive(file *os.File, stage string, admit func([]*tar.Header) bool)
 	if err != nil {
 		return err
 	}
+	root, err := os.OpenRoot(stage)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
 	reader := tar.NewReader(decompressed)
 	for {
 		header, err := reader.Next()
@@ -309,7 +321,7 @@ func extractArchive(file *os.File, stage string, admit func([]*tar.Header) bool)
 		if err != nil && !errors.Is(err, tar.ErrInsecurePath) {
 			return err
 		}
-		if err := extractMember(stage, header, reader); err != nil {
+		if err := extractMember(root, stage, header, reader); err != nil {
 			return err
 		}
 	}
@@ -408,16 +420,26 @@ func resolveComponents(current string, parts []string, depth int) string {
 	return current
 }
 
-// confinedPath returns the resolved destination of a member path when it
-// stays inside the stage. The member path is resolved before any lexical
+// confinedPath returns the stage-relative destination of a member path when
+// it stays inside the stage. The member path is resolved before any lexical
 // cleaning, so a link to the stage root cannot carry ".." outside it.
 func confinedPath(stage, name string) (string, bool) {
 	root := realpath(stage)
 	target := resolveComponents(root, strings.Split(name, "/"), 0)
-	return target, target == root || strings.HasPrefix(target, root+string(filepath.Separator))
+	if target != root && !strings.HasPrefix(target, root+string(filepath.Separator)) {
+		return "", false
+	}
+	relative, err := filepath.Rel(root, target)
+	if err != nil || !filepath.IsLocal(relative) && relative != "." {
+		return "", false
+	}
+	return relative, true
 }
 
-func extractMember(stage string, header *tar.Header, content io.Reader) error {
+// extractMember writes one admitted member through root, which confines
+// every filesystem operation to the stage. The lexical check keeps the
+// reference refusals; root also refuses any escape through a link.
+func extractMember(root *os.Root, stage string, header *tar.Header, content io.Reader) error {
 	if strings.HasPrefix(header.Name, "/") {
 		return errors.New("absolute member name")
 	}
@@ -427,9 +449,9 @@ func extractMember(stage string, header *tar.Header, content io.Reader) error {
 	}
 	switch header.Typeflag {
 	case tar.TypeDir:
-		return os.MkdirAll(target, 0o750)
+		return root.MkdirAll(target, 0o750)
 	case tar.TypeReg:
-		return extractFile(target, os.FileMode(header.Mode&0o7777), content)
+		return extractFile(root, target, os.FileMode(header.Mode&0o7777), content)
 	case tar.TypeSymlink:
 		if strings.HasPrefix(header.Linkname, "/") {
 			return errors.New("absolute link")
@@ -437,16 +459,16 @@ func extractMember(stage string, header *tar.Header, content io.Reader) error {
 		if _, ok := confinedPath(stage, path.Dir(header.Name)+"/"+header.Linkname); !ok {
 			return errors.New("link outside the destination")
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
+		if err := root.MkdirAll(filepath.Dir(target), 0o750); err != nil {
 			return err
 		}
-		return os.Symlink(header.Linkname, target)
+		return root.Symlink(header.Linkname, target)
 	case tar.TypeLink:
 		source, ok := confinedPath(stage, header.Linkname)
 		if !ok || strings.HasPrefix(header.Linkname, "/") {
 			return errors.New("link outside the destination")
 		}
-		return os.Link(source, target)
+		return root.Link(source, target)
 	default:
 		return errors.New("special member")
 	}
@@ -455,16 +477,16 @@ func extractMember(stage string, header *tar.Header, content io.Reader) error {
 // extractFile writes one regular member without setuid, setgid, sticky or
 // group or other write bits. A file that its owner cannot execute is not
 // executable by anyone.
-func extractFile(target string, mode os.FileMode, content io.Reader) error {
+func extractFile(root *os.Root, target string, mode os.FileMode, content io.Reader) error {
 	mode &= 0o755
 	if mode&0o100 == 0 {
 		mode &^= 0o011
 	}
 	mode |= 0o600
-	if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
+	if err := root.MkdirAll(filepath.Dir(target), 0o750); err != nil {
 		return err
 	}
-	output, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode) // #nosec G304 -- confinedPath keeps the member inside the private stage.
+	output, err := root.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
 	if err != nil {
 		return err
 	}
@@ -476,5 +498,5 @@ func extractFile(target string, mode os.FileMode, content io.Reader) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	return os.Chmod(target, mode)
+	return root.Chmod(target, mode)
 }
