@@ -12,6 +12,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
 )
 
 const governedTestParticipant = "participant.behavior.red-agent"
@@ -48,14 +49,15 @@ func (f *governedTestPolicy) ValidationContext(ctx context.Context, state bindin
 type governedTestBackend struct {
 	backend.ParticipantRuntime
 
-	store *startupStore
+	store provider.AtomicStore
 	calls int
 }
 
 func (b *governedTestBackend) AdmitAction(ctx context.Context, request runtimecontract.ParticipantActionRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 	b.calls++
 	history, _ := snapshot.ParticipantCrossingHistory.Value()
-	if len(history[governedTestParticipant]) != 2 || !sameCarrier(b.store.snapshot.Snapshot, snapshot) {
+	persisted, err := b.store.LoadSnapshotState(ctx)
+	if err != nil || len(history[governedTestParticipant]) != 2 || !sameCarrier(persisted.Snapshot, snapshot) {
 		return runtimecontract.ApplyResult{}, provider.ErrConflict
 	}
 	return b.ParticipantRuntime.AdmitAction(ctx, request, snapshot)
@@ -76,6 +78,31 @@ func TestRuntimeGovernedActionRetainsRefusalWithoutDispatch(t *testing.T) {
 func checkGovernedActionDecision(t *testing.T, gate, wantState string, wantCalls int, wantRevision int64) {
 	t.Helper()
 	owner, store := emptyOwner(t)
+	checkGovernedStore(t, owner, store, gate, wantState, wantCalls, wantRevision)
+}
+
+func TestRuntimeGovernedAuthorizationUsesProductionStore(t *testing.T) {
+	ledger := runtimestore.NewMemory()
+	plane, err := New(&runtimeTarget{name: "stub"}, Options{
+		Store: ledger, Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := plane.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	owner, ok := plane.(*runtimeOwner)
+	if !ok {
+		t.Fatal("wrong control plane implementation")
+	}
+	checkGovernedStore(t, owner, ledger, "", stateSucceeded, 1, 3)
+}
+
+func checkGovernedStore(t *testing.T, owner *runtimeOwner, store provider.AtomicStore, gate, wantState string, wantCalls int, wantRevision int64) {
+	t.Helper()
 	owner.participantModel = compiledParticipantFixture(t, "compiled-participant-reference-2.json", "participant_behavior_runtime_carries_act607_authority_scope_metadata")
 	owner.target.manifest = crossingManifest(t, "participant_ingress_admission")
 	runtime, err := stub.NewParticipantRuntimeWithConfiguration(stub.Configuration{Clock: testStartupClock})
@@ -122,33 +149,43 @@ func checkGovernedActionDecision(t *testing.T, gate, wantState string, wantCalls
 		t.Fatal(err)
 	}
 	id, _ := receipt.OperationId.Value()
-	state, _ := store.records[id].Status().State.Value()
-	if string(state) != wantState || component.calls != wantCalls || store.snapshot.Revision != wantRevision {
-		t.Fatalf("action = %q after %d calls at revision %d", state, component.calls, store.snapshot.Revision)
+	records, err := store.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
 	}
-	checkGovernedCrossingHistory(t, store, id, gate)
+	record := records[id]
+	cut, err := store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, _ := record.Status().State.Value()
+	if string(state) != wantState || component.calls != wantCalls || cut.Revision != wantRevision {
+		t.Fatalf("action = %q after %d calls at revision %d", state, component.calls, cut.Revision)
+	}
+	checkGovernedCrossingHistory(t, cut.Snapshot, record, gate)
 	retained, err := owner.Submit(t.Context(), identity, request)
-	if err != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != wantCalls || store.snapshot.Revision != wantRevision {
+	current, snapshotErr := store.LoadSnapshotState(t.Context())
+	if err != nil || snapshotErr != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != wantCalls || current.Revision != wantRevision {
 		t.Fatalf("action replay used a new decision or backend call: %v", err)
 	}
 }
 
-func checkGovernedCrossingHistory(t *testing.T, store *startupStore, operation, gate string) {
+func checkGovernedCrossingHistory(t *testing.T, snapshot binding.RuntimeSnapshotV1, record provider.OperationRecord, gate string) {
 	t.Helper()
-	histories, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	histories, _ := snapshot.ParticipantCrossingHistory.Value()
 	stream := histories[governedTestParticipant]
 	if len(stream) != 2 {
 		t.Fatalf("expected the crossing request and decision, got %d records", len(stream))
 	}
 	const key = crossingHistory + ":" + governedTestParticipant
 	decisionID, _ := stream[1].EventId.Value()
-	if result := store.records[operation].ResultHistoryHeads()[key]; result == nil || *result != decisionID {
+	if result := record.ResultHistoryHeads()[key]; result == nil || *result != decisionID {
 		t.Fatal("terminal operation does not retain the crossing decision head")
 	}
 	if gate == "" {
 		return
 	}
-	behaviors, _ := store.snapshot.Snapshot.ParticipantBehaviorHistory.Value()
+	behaviors, _ := snapshot.ParticipantBehaviorHistory.Value()
 	if len(behaviors[governedTestParticipant]) != 0 {
 		t.Fatal("refused crossing added participant behavior history")
 	}

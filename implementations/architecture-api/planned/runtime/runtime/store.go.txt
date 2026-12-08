@@ -1,0 +1,26 @@
+package store
+
+import (
+	"RUNTIME/runtime/provider"
+	"context"
+	"io"
+	"time"
+)
+
+type DurableStore interface {
+	provider.AtomicStore
+	provider.LeaseProvider
+	MatchesOwner(lease provider.OwnerLease) bool
+}
+
+type PostgreSQLConfig struct {
+	Host, Database, User, Namespace, TLSMode      string
+	Port                                          uint16
+	ConnectTimeout, StatementTimeout, LockTimeout time.Duration
+}
+
+func NewMemory() provider.AtomicStore
+func NewSQLite(directory string) (DurableStore, error)
+func NewPostgreSQL(config PostgreSQLConfig, password string) (DurableStore, error)
+func InitializePostgreSQL(ctx context.Context, config PostgreSQLConfig, password string) error
+func RunMaintenance(ctx context.Context, args []string, output, diagnostics io.Writer) int

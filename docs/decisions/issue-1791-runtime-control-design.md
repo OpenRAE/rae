@@ -28,6 +28,7 @@ Operation-only commits retain the revision.
 The profile catalog retains ADR-104's guarantees and nonclaims.
 P0 uses an ephemeral store.
 P1 requires a durable store and a live owner lease before startup recovery.
+The store uses `OwnerBinding` to confirm that the lease belongs to the store.
 P2 adds host authentication, bounded admission, one service worker, and revision-carrying reads.
 
 The HTTP adapter owns P2 transport admission.
@@ -450,7 +451,7 @@ These names replace the planned getter names before the Go API ships.
 
 <!-- go-api implementations/go/runtime/execution 8189520937f719c7ef0e1a94953467895ece400d0fb4163aeb8f7a9b04ffb610 -->
 
-<!-- go-api implementations/go/runtime/provider 88b8346013e269a690da72e09cb2405baa7b7b6d1457d3878ceadab282bce065 -->
+<!-- go-api implementations/go/runtime/provider 3ded6ac2cb71a40b87bce19ba2674432e92a4f2204b64d5a87f4ea074f16fd7c -->
 
 <!-- go-api implementations/go/runtime/result 64e252a13d8954c0c87f826df409c106e8575c515bae6e1e9e5f5b47910ee8f8 -->
 

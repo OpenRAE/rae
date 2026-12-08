@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -145,7 +146,7 @@ func ValidateNewClaim(candidate OperationRecord, state ClaimState, options Claim
 	if state.EffectAdmissionStopped {
 		return ErrAdmissionStopped
 	}
-	return validateRetainedClaims(candidate, state.Records)
+	return validateRetainedClaims(candidate, state.Records, state.Snapshot.Revision)
 }
 
 func claimBlockError(block NewClaimBlock) error {
@@ -163,13 +164,19 @@ func claimBlockError(block NewClaimBlock) error {
 	}
 }
 
-func validateRetainedClaims(candidate OperationRecord, records []OperationRecord) error {
+func validateRetainedClaims(candidate OperationRecord, records []OperationRecord, revision int64) error {
 	candidateID, _ := candidate.Receipt().OperationId.Value()
 	scope := candidate.AdmissionContext()
 	data := OperationData(candidate)
 	cancellation := claimCancellationLink(scope, data)
 	workflowCancellation := scope.OperationKind == workflowCancellationKind && data.Invocation == nil
 	inject := data.Inject
+	if inject != nil {
+		retainedRevision, _ := inject.StoreRevision.Value()
+		if retainedRevision != strconv.FormatInt(revision, 10) {
+			return ErrStaleBaseSnapshot
+		}
+	}
 	var occurrences [][]byte
 	for _, existing := range records {
 		if err := checkRetainedClaim(candidateID, scope, existing, records, cancellation, workflowCancellation); err != nil {

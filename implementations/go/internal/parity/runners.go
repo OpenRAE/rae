@@ -18,6 +18,9 @@ import (
 // its runner. Each Go port adds the commands that it implements.
 func runners() map[string]Runner {
 	registered := map[string]Runner{
+		"cli runtime store backup":    storeRunner,
+		"cli runtime store check":     storeRunner,
+		"cli runtime store restore":   storeRunner,
 		keySatisfiability:             commandRunner(),
 		"cli processor exploit-path":  commandRunner(),
 		"cli processor manifest":      commandRunner(),
