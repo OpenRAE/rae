@@ -31,7 +31,7 @@ func TestRuntimeControlReopensV2BudgetWithV1Binding(t *testing.T) {
 	installation, resolver, counter := legacyBindingSwitch(t, fixtureOwner, peer, episode, audience, history.witness)
 	policy := &bindingSwitchPolicy{}
 	policy.policy = transformationTestPolicy(t, fixtureOwner)
-	reopened, ledger := openLegacyControlLedger(t, directory, policy, installation)
+	reopened, ledger := openParticipantControlLedger(t, directory, policy, installation)
 	if effects, drainErr := reopened.DispatchParticipantControlEffects(t.Context(), actor, original); drainErr != nil || len(effects) != 0 || resolver.effectCalls != 0 {
 		t.Fatalf("the legacy binding dispatched historical v2 work: %v, %v", effects, drainErr)
 	}
@@ -84,7 +84,7 @@ func checkInterveningBindingSwitch(t *testing.T, fixture *runtimeOwner, director
 	const participant, episode, audience = "participants.green.rl", "ep-green-003", "audience:blue"
 	installation, resolver, counter := legacyBindingSwitch(t, fixture, participant, episode, audience, prior.history)
 	resolver.retainedV1 = prior.witness
-	reopened, ledger := openLegacyControlLedger(t, directory, policy, installation)
+	reopened, ledger := openParticipantControlLedger(t, directory, policy, installation)
 	identity := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{{participant, audience}}}
 	initializeParticipantProjectionEpisode(t, reopened, identity, participant, episode)
 
@@ -234,7 +234,7 @@ func (p *bindingSwitchPolicy) ValidationContext(ctx context.Context, snapshot bi
 }
 
 //nolint:ireturn // The test uses the same durable store interface as the runtime.
-func openLegacyControlLedger(t *testing.T, directory string, policy *bindingSwitchPolicy, installation ParticipantControlBinding) (*runtimeOwner, provider.AtomicStore) {
+func openParticipantControlLedger(t *testing.T, directory string, policy CrossingResolver, installation ParticipantControlBinding) (*runtimeOwner, provider.AtomicStore) {
 	t.Helper()
 	ledger, err := runtimestore.NewSQLite(directory)
 	if err != nil {
@@ -244,14 +244,14 @@ func openLegacyControlLedger(t *testing.T, directory string, policy *bindingSwit
 	if err != nil {
 		t.Fatal(errors.Join(err, ledger.Close()))
 	}
-	target := &runtimeTarget{name: "stub", manifest: crossingManifest(t, "participant_egress_projection", "participant_transformation",
+	target := &runtimeTarget{name: "stub", manifest: crossingManifest(t, "participant_ingress_admission", "participant_egress_projection", "participant_transformation",
 		"participant_directed_inject_delivery", "participant_modular_control")}
 	owner, err := newRuntimeOwner(t.Context(), target, Options{
 		Profile: profile.P1, Store: ledger, Lease: lease, Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
 		CrossingPolicy: policy, EnforceFinalSinkFlowControl: new(false), ParticipantControl: installation,
 	})
 	if err != nil {
-		t.Fatalf("reopen the v2 ledger with a v1 participant-control binding: %v", errors.Join(err, lease.Close(), ledger.Close()))
+		t.Fatalf("open the SQLite ledger with its participant-control binding: %v", errors.Join(err, lease.Close(), ledger.Close()))
 	}
 	t.Cleanup(func() {
 		if err := owner.Close(); err != nil {

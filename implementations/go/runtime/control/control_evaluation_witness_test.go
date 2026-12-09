@@ -36,6 +36,7 @@ type witnessControlResolver struct {
 	request         map[string]any
 	support         map[string]any
 	gate            map[string]any
+	gateDisposition string
 	providerResult  map[string]any
 	witness         liveControlWitness
 	beforeAdmission func(map[string]any)
@@ -64,7 +65,7 @@ func (r *witnessControlResolver) Resolve(_ context.Context, input map[string]any
 		return nil, err
 	}
 	gate, err := admission.AdmitFragment(r.validator, admission.ControlArtifactReference, r.gate, snapshotLimits())
-	return &ControlResolution{Request: request, Support: []admission.Fragment{support}, IncumbentGateDisposition: policyPermit, IncumbentGateEvidence: gate}, err
+	return &ControlResolution{Request: request, Support: []admission.Fragment{support}, IncumbentGateDisposition: r.gateDisposition, IncumbentGateEvidence: gate}, err
 }
 
 func (r *witnessControlResolver) setWitnessCoordinates(cut CrossingCut, input, decision, occurrence, resolved map[string]any) error {
@@ -106,7 +107,7 @@ func (r *witnessControlResolver) ValidationContext(_ context.Context, request ad
 	selection, _ := r.request["selection"].(map[string]any)
 	bindings, _ := selection["bindings"].([]any)
 	r.witness.snapshot = admission.ControlResolutionSnapshot{
-		AdmittedRequest: marshalControlWitness(request.Document()), IncumbentGateDisposition: policyPermit,
+		AdmittedRequest: marshalControlWitness(request.Document()), IncumbentGateDisposition: r.gateDisposition,
 		IncumbentGateEvidence: marshalControlWitness(r.gate), InstalledBindings: map[string][]byte{"influence": marshalControlWitness(bindings[0])},
 		EffectiveSupport: map[string][]byte{"influence": marshalControlWitness(r.support)},
 		ResolvedResults:  map[string][]byte{"result-fact": marshalControlWitness(r.providerResult)},
@@ -210,7 +211,8 @@ func newLiveV1ControlWitness(t *testing.T, owner *runtimeOwner, configure func(r
 	}
 	composition := controlWitnessObject(t, evaluation["composition"])
 	return &witnessControlResolver{validator: owner.validator, request: request, providerResult: result,
-		support: controlWitnessFirst(t, evaluation["support"]), gate: controlWitnessObject(t, composition["incumbent_gate_evidence"])}
+		support: controlWitnessFirst(t, evaluation["support"]), gate: controlWitnessObject(t, composition["incumbent_gate_evidence"]),
+		gateDisposition: policyPermit}
 }
 
 func bindLiveV1ControlWitness(t *testing.T, owner *runtimeOwner, resolver ControlResolver, selection map[string]any, provider backend.ParticipantControlProvider) {

@@ -13,6 +13,51 @@ import (
 
 const v1PrivateCallbackDetail = "synthetic private v1 callback detail"
 
+func TestRuntimeControlV1FactOnlySelectionPreservesIncumbentGate(t *testing.T) {
+	t.Run("permit", func(t *testing.T) {
+		owner := governedProductionTestOwner(t)
+		identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+		installV1IngressFactOnly(t, owner, policyPermit)
+		receipt, err := owner.Submit(t.Context(), identity, request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		checkGovernedCut(t, component, receipt, "", stateSucceeded, 1, 3)
+		checkV1FactOnlyComposition(t, owner, controlEligible)
+	})
+	t.Run("deny", func(t *testing.T) {
+		owner := governedProductionTestOwner(t)
+		identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+		installV1IngressFactOnly(t, owner, policyDeny)
+		checkV1IngressRefusal(t, owner, identity, request, component, "control-deny")
+		checkV1FactOnlyComposition(t, owner, policyDeny)
+	})
+}
+
+func installV1IngressFactOnly(t *testing.T, owner *runtimeOwner, incumbent string) *witnessControlResolver {
+	t.Helper()
+	resolver := v1IngressWitness(t, owner)
+	resolver.gateDisposition = incumbent
+	selection := controlChild(resolver.request, "selection")
+	selection["slots"] = []any{controlWitnessFirst(t, selection["slots"])}
+	bindLiveV1ControlWitness(t, owner, resolver, selection, witnessControlProvider{resolver})
+	return resolver
+}
+
+func checkV1FactOnlyComposition(t *testing.T, owner *runtimeOwner, want string) {
+	t.Helper()
+	histories := providerEvaluationHistory(t, owner)[governedTestParticipant]
+	if len(histories) != 1 {
+		t.Fatalf("retained v1 evaluations = %d, want 1", len(histories))
+	}
+	evaluation, err := transportObject(histories[0])
+	results := controlIndexedRows(evaluation["results"], keySlotID)
+	composition := controlChild(evaluation, "composition")
+	if err != nil || len(results) != 1 || results["fact"][keyStatus] != controlResolved || composition[keyDisposition] != want {
+		t.Fatalf("resolved fact did not retain the incumbent composition %q: %v", want, err)
+	}
+}
+
 func TestRuntimeControlV1RefusesMalformedMissingAndDuplicateResults(t *testing.T) {
 	for _, row := range []struct {
 		name       string
