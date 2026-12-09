@@ -3,15 +3,17 @@ package main
 
 import (
 	"context"
+	"io"
 	"os"
 	"os/signal"
 
 	"github.com/OpenRAE/rae/implementations/tooling/go/internal/verification"
 )
 
-func main() {
+func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	status := verification.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
-	stop()
-	os.Exit(status)
+	defer stop()
+	return verification.Run(ctx, args, stdin, stdout, stderr)
 }
