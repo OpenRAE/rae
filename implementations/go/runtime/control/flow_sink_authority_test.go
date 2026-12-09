@@ -29,29 +29,29 @@ func (fixture retainedFlowSinkFixture) ResolveFlowSinkDecision(context.Context, 
 }
 
 type flowSinkEvidenceFixture struct {
-	Relation                binding.ParticipantFlowControlRelationV1
-	Profile                 json.RawMessage
-	Plane                   json.RawMessage
-	Manifest                json.RawMessage
-	ImplementationSelection json.RawMessage
-	Selection               admission.FlowActionSelection
-	Sources                 map[string]json.RawMessage
-	Cuts                    map[string]json.RawMessage
-	Crossings               []json.RawMessage
-	Subjects                []json.RawMessage
-	Policies                []json.RawMessage
-	Controls                []json.RawMessage
-	Declarations            []admission.ControlDeclaration
-	Authorities             []admission.FlowReleaseAuthority
-	Sink                    admission.FlowSink
-	Evidence                []string
-	Authority               []string
-	ActionResolution        admission.FlowActionResolution
-	CapabilityResolution    admission.FlowCapabilityResolution
-	HistoryResolution       admission.FlowHistoryResolution
-	ActionEvidence          []string
-	ActionBoundaryEvidence  []string
-	ObservationBoundary     string
+	Relation                binding.ParticipantFlowControlRelationV1 `json:"Relation"`
+	Profile                 json.RawMessage                          `json:"Profile"`
+	Plane                   json.RawMessage                          `json:"Plane"`
+	Manifest                json.RawMessage                          `json:"Manifest"`
+	ImplementationSelection json.RawMessage                          `json:"ImplementationSelection"`
+	Selection               admission.FlowActionSelection            `json:"Selection"`
+	Sources                 map[string]json.RawMessage               `json:"Sources"`
+	Cuts                    map[string]json.RawMessage               `json:"Cuts"`
+	Crossings               []json.RawMessage                        `json:"Crossings"`
+	Subjects                []json.RawMessage                        `json:"Subjects"`
+	Policies                []json.RawMessage                        `json:"Policies"`
+	Controls                []json.RawMessage                        `json:"Controls"`
+	Declarations            []admission.ControlDeclaration           `json:"Declarations"`
+	Authorities             []admission.FlowReleaseAuthority         `json:"Authorities"`
+	Sink                    admission.FlowSink                       `json:"Sink"`
+	Evidence                []string                                 `json:"Evidence"`
+	Authority               []string                                 `json:"Authority"`
+	ActionResolution        admission.FlowActionResolution           `json:"ActionResolution"`
+	CapabilityResolution    admission.FlowCapabilityResolution       `json:"CapabilityResolution"`
+	HistoryResolution       admission.FlowHistoryResolution          `json:"HistoryResolution"`
+	ActionEvidence          []string                                 `json:"ActionEvidence"`
+	ActionBoundaryEvidence  []string                                 `json:"ActionBoundaryEvidence"`
+	ObservationBoundary     string                                   `json:"ObservationBoundary"`
 }
 
 func TestRuntimeFinalSinkBindsTheTrustedDecisionAndHistory(t *testing.T) {
@@ -167,13 +167,21 @@ func checkFinalSinkScope(t *testing.T, owner *runtimeOwner, baseline provider.Sn
 
 func flowSinkWitness(t *testing.T, owner *runtimeOwner, golden flowSinkEvidenceFixture) flowSinkAuthorityFixture {
 	t.Helper()
-	manifest, err := owner.validator.Validate("participant-implementation-manifest-v1", golden.Manifest, snapshotLimits(), nil)
+	witness, err := newFlowSinkWitness(owner, golden)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return witness
+}
+
+func newFlowSinkWitness(owner *runtimeOwner, golden flowSinkEvidenceFixture) (flowSinkAuthorityFixture, error) {
+	manifest, err := owner.validator.Validate("participant-implementation-manifest-v1", golden.Manifest, snapshotLimits(), nil)
+	if err != nil {
+		return flowSinkAuthorityFixture{}, err
+	}
 	plane, err := owner.validator.Validate("runtime-fact-binding-plane-v1", golden.Plane, snapshotLimits(), nil)
 	if err != nil {
-		t.Fatal(err)
+		return flowSinkAuthorityFixture{}, err
 	}
 	selection, action := golden.Selection, golden.ActionResolution
 	request := admission.FlowActionRequest{ParticipantAddress: action.ParticipantAddress, ActionContractAddress: action.ActionContractAddress,
@@ -195,7 +203,7 @@ func flowSinkWitness(t *testing.T, owner *runtimeOwner, golden flowSinkEvidenceF
 			evidence: golden.Evidence, authority: golden.Authority},
 		records:      materializationFixtureBytes(golden.Controls),
 		declarations: golden.Declarations,
-		cut:          snapshot}
+		cut:          snapshot}, nil
 }
 
 func flowSinkDocuments(rows map[string]json.RawMessage) map[string][]byte {
