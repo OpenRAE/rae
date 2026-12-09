@@ -1624,6 +1624,52 @@
     },
     "GuestWallClockRequestModel": {
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mapping": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "mapping"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_domain": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "source_domain"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_domain": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "source_domain"
+            ]
+          },
+          "then": {
+            "properties": {
+              "mapping": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "mapping"
+            ]
+          }
+        }
+      ],
       "description": "The declarations a provisioner needs to establish a guest clock.",
       "properties": {
         "clock": {
@@ -2487,9 +2533,94 @@
             },
             "properties": {
               "payload": {
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "spec": {
+                          "properties": {
+                            "node": {
+                              "required": [
+                                "guest_wall_clock"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "node"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "spec"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "guest_wall_clock"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "required": [
+                        "guest_wall_clock"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "spec": {
+                          "properties": {
+                            "node": {
+                              "required": [
+                                "guest_wall_clock"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "node"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "spec"
+                      ]
+                    }
+                  }
+                ],
                 "properties": {
                   "guest_wall_clock": {
                     "$ref": "#/$defs/GuestWallClockRequestModel"
+                  },
+                  "spec": {
+                    "properties": {
+                      "node": {
+                        "properties": {
+                          "guest_wall_clock": {
+                            "properties": {
+                              "clock_ref": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "mapping_ref": {
+                                "minLength": 1,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "clock_ref"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }

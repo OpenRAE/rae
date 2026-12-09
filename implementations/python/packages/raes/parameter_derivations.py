@@ -15,7 +15,7 @@ from ._capability_binding_normalization import normalize_capability_binding
 from ._phase_base import JSON_POINTER_RE as _JSON_POINTER_RE
 from ._phase_base import FrozenPhaseModel, JSONScalar
 from ._phase_base import json_value_equal as _json_value_equal
-from .variables import Variable, VariableType, _matches_variable_type
+from .variables import Variable, VariableType, _matches_variable_type, parameter_identity
 
 
 class ParameterLiteralSegment(FrozenPhaseModel):
@@ -135,7 +135,7 @@ def capture_parameter_derivation(
         segments.append(
             ParameterReferenceSegment(
                 kind="parameter",
-                parameter=(name,),
+                parameter=parameter_identity(name),
                 variable_type=variable.type,
                 allowed_values=tuple(variable.allowed_values),
             )

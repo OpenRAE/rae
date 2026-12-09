@@ -96,6 +96,7 @@ class _ProvisioningOperation(Protocol):
 def validate_guest_wall_clock_operations(operations: Sequence[_ProvisioningOperation]) -> None:
     """Require live operations to preserve consistent, authored clock requests."""
     clocks: dict[str, GuestWallClockRequestModel] = {}
+    declarations: dict[str, ContractModel] = {}
     for operation in operations:
         if operation.action == "delete":
             continue
@@ -108,6 +109,17 @@ def validate_guest_wall_clock_operations(operations: Sequence[_ProvisioningOpera
         _require_authored_refs(fields.get("authored"), binding)
         if clocks.setdefault(binding.clock.address, binding) != binding:
             raise ValueError("provisioning node operations disagree about the same guest wall clock")
+        for declaration in (
+            binding.clock,
+            binding.domain,
+            binding.mapping,
+            binding.source_domain,
+            binding.progression_policy,
+        ):
+            if declaration is not None and declarations.setdefault(declaration.address, declaration) != declaration:
+                raise ValueError(
+                    f"provisioning node operations disagree about time declaration '{declaration.address}'"
+                )
 
 
 def _require_authored_refs(authored: object, binding: GuestWallClockRequestModel) -> None:

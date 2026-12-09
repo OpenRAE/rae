@@ -14,7 +14,7 @@ from typing import Any, ClassVar
 
 from pydantic import ConfigDict, Field, ValidationError
 from raes_contracts.canonical import canonical_json_bytes
-from raes_contracts.identifiers import PRIVATE_NAMESPACE_SEGMENT, QualifiedName
+from raes_contracts.identifiers import QualifiedName
 from raes_contracts.variable_references import VARIABLE_TOKEN_RE, extract_variable_name
 
 from ._capability_constraints import capture_bound_parameter_provenance
@@ -41,7 +41,7 @@ from .realization_designation import (
 )
 from .scenario import ExpandedScenario, InstantiatedScenario, Scenario, ScenarioContent
 from .validator import SemanticValidator
-from .variables import Variable, VariableType
+from .variables import Variable, VariableType, parameter_identity
 from .variation import ParameterVariationPoint, VariationPoint
 
 JSONScalar = str | int | float | bool | None
@@ -217,18 +217,13 @@ def _validate_time_mapping_offsets(
         raise SDLInstantiationError(errors)
 
 
-def _parameter_identity(name: str) -> tuple[str, ...]:
-    """Use module namespace parts without the private symbol marker."""
-    return tuple(part for part in QualifiedName.parse(name).parts if part != PRIVATE_NAMESPACE_SEGMENT)
-
-
 def _portable_explicitness_record(record: ExplicitnessRecord) -> ExplicitnessProvenanceRecord:
     return ExplicitnessProvenanceRecord(
         model_path=record.path,
         classification=record.classification,
         provenance=record.provenance,
         reason=record.reason,
-        parameters=tuple(_parameter_identity(name) for name in record.variables),
+        parameters=tuple(parameter_identity(name) for name in record.variables),
     )
 
 
@@ -413,7 +408,7 @@ def _bind_scenario_content(
         content=content,
         bindings=tuple(
             ParameterBinding(
-                parameter=_parameter_identity(name),
+                parameter=parameter_identity(name),
                 origin=binding_origins[name],
                 value=value,
             )

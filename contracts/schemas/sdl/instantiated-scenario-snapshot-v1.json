@@ -8953,6 +8953,67 @@
         {
           "if": {
             "properties": {
+              "type": {
+                "const": "switch"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "architecture": {
+                "type": "null"
+              },
+              "asset_value": {
+                "type": "null"
+              },
+              "conditions": {
+                "maxProperties": 0
+              },
+              "endpoint_persona": {
+                "type": "null"
+              },
+              "features": {
+                "maxProperties": 0
+              },
+              "guest_wall_clock": {
+                "type": "null"
+              },
+              "injects": {
+                "maxProperties": 0
+              },
+              "os": {
+                "type": "null"
+              },
+              "os_distribution": {
+                "type": "null"
+              },
+              "os_version": {
+                "maxLength": 0
+              },
+              "resources": {
+                "type": "null"
+              },
+              "roles": {
+                "maxProperties": 0
+              },
+              "runtime": {
+                "type": "null"
+              },
+              "services": {
+                "maxItems": 0
+              },
+              "source": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "os_version": {
                 "minLength": 1,
                 "type": "string"

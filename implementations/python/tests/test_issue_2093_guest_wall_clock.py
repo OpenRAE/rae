@@ -33,6 +33,7 @@ from raes_processor.compiler.time_model import time_model_contract_model
 from raes_processor.planner import plan
 from raes_processor.planner.realization_preparation import prepared_realization_violation
 from raes_processor.reconciliation_demonstration import planned_state_snapshot
+from raes_runtime.control_plane import RuntimeControlPlane
 from raes_runtime.control_plane_api_models import _provisioning_plan
 from raes_runtime.manager import RuntimeManager
 
@@ -245,6 +246,19 @@ def test_switch_cannot_bind_guest_wall_clock():
         parse_sdl(source)
 
 
+def test_authoring_schema_requires_compute_only_fields_to_be_empty_on_switches():
+    schema = REPO_ROOT / "contracts" / "schemas" / "sdl" / "sdl-authoring-input-v1.json"
+    validator = Draft202012Validator(json.loads(schema.read_text(encoding="utf-8")))
+    node = {"type": "switch", "features": {}, "services": [], "resources": None, "guest_wall_clock": None}
+    scenario = {"name": "switch-example", "nodes": {"network": node}}
+    validator.validate(scenario)
+    for field, value in (("guest_wall_clock", {"clock_ref": "guest"}), ("resources", {"ram": "1 GiB", "cpu": 1})):
+        original = node[field]
+        node[field] = value
+        assert not validator.is_valid(scenario)
+        node[field] = original
+
+
 @pytest.mark.parametrize(("variable_type", "offset"), [("boolean", True), ("string", "-120"), ("number", -120.0)])
 def test_offset_requires_integer_after_substitution(variable_type, offset):
     source = _YAML.replace("type: integer, default: -120", f"type: {variable_type}, required: true")
@@ -309,9 +323,11 @@ variation_points:
   boot-offset:
     kind: parameter
     target: {kind: variable, variable: guest_offset}
-    domain: {kind: enum, values: [-120, 45]}
+    domain: {kind: enum, values: [1, 2]}
 """
-    (tmp_path / "module.yaml").write_text(_YAML + module, encoding="utf-8")
+    source = _YAML.replace("default: -120", "default: 1, allowed_values: [1, 2]")
+    source = source.replace("{count: 1}", '{count: "${guest_offset}"}')
+    (tmp_path / "module.yaml").write_text(source + module, encoding="utf-8")
     root = tmp_path / "root.yaml"
     root.write_text(
         "name: root\nimports:\n  - path: module.yaml\n    namespace: shared\n    version: 1.0.0\n", encoding="utf-8"
@@ -321,22 +337,21 @@ variation_points:
     mapping = family.time_domain_mappings["shared.real-to-guest"]
     assert mapping.offset_ticks == "${" + point.target.variable + "}"
 
-    concrete = select_scenario_family(
-        family, {"shared.boot-offset": LiteralBindingValueModel(kind="literal", value=45)}
-    )
+    concrete = select_scenario_family(family, {"shared.boot-offset": LiteralBindingValueModel(kind="literal", value=2)})
     restored = InstantiatedScenario.model_validate_json(concrete.model_dump_json())
     (imported,) = restored.instantiation_provenance.imports
     (offset_binding,) = imported.bindings
     assert imported.namespace == ("shared",)
     assert offset_binding.parameter == ("guest_offset",)
-    assert offset_binding.value == 45
+    assert offset_binding.value == 2
+    assert restored.infrastructure["shared.workstation"].count == 2
     compiled = compile_scenario_runtime_model(restored)
     execution = plan(compiled, _manifest(True))
     assert execution.is_valid, execution.diagnostics
     request = execution.provisioning.operations[0].payload["guest_wall_clock"]
     assert request["clock"]["address"] == "time.clock.shared.guest"
     assert request["mapping"]["address"] == "time.mapping.shared.real-to-guest"
-    assert request["mapping"]["offset_ticks"] == 45
+    assert request["mapping"]["offset_ticks"] == 2
 
 
 def test_unmapped_binding_uses_its_declared_clock_authority():
@@ -388,7 +403,15 @@ def _unbound_plan_and_request():
 
 
 @pytest.mark.parametrize(
-    "defect", ["wrong-endpoint", "wrong-authority", "identity-offset", "inconsistent-anchor", "nonportable-offset"]
+    "defect",
+    [
+        "wrong-endpoint",
+        "wrong-authority",
+        "identity-offset",
+        "inconsistent-anchor",
+        "inconsistent-mapping",
+        "nonportable-offset",
+    ],
 )
 def test_relay_admission_validates_boot_authority_and_entire_plan(defect):
     provisioning, request = _unbound_plan_and_request()
@@ -410,7 +433,13 @@ def test_relay_admission_validates_boot_authority_and_entire_plan(defect):
     else:
         other = deepcopy(operation)
         other["address"] = "provision.node.peer"
-        other["payload"]["guest_wall_clock"]["mapping"]["offset_ticks"] = 45
+        other_request = other["payload"]["guest_wall_clock"]
+        other_request["mapping"]["offset_ticks"] = 45
+        if defect == "inconsistent-mapping":
+            other["payload"]["spec"]["node"]["guest_wall_clock"]["clock_ref"] = "peer"
+            other_request["clock"]["address"] = "time.clock.peer"
+            other_request["progression_policy"]["address"] = "time.policy.peer"
+            other_request["progression_policy"]["clock_address"] = "time.clock.peer"
         published["operations"].append(other)
 
     with pytest.raises(ValidationError):
@@ -425,6 +454,15 @@ def test_published_plan_schema_closes_the_reserved_payload_member(plan_schema):
     payload["guest_wall_clock"] = request
     plan_schema.validate(published)
 
+    for container, field in (
+        (payload["spec"]["node"], "guest_wall_clock"),
+        (payload, "guest_wall_clock"),
+        (request, "mapping"),
+        (request, "source_domain"),
+    ):
+        value = container.pop(field)
+        assert not plan_schema.is_valid(published)
+        container[field] = value
     request["mapping"]["offset_ticks"] = "${guest_offset}"
     assert not plan_schema.is_valid(published)
 
@@ -448,7 +486,8 @@ def test_delete_preserves_a_historical_payload_in_both_contracts(plan_schema):
 
 @pytest.mark.parametrize("authored", [False, True], ids=["resolved", "authored"])
 @pytest.mark.parametrize("explicit_null", [False, True], ids=["binding", "null"])
-def test_successful_apply_cannot_add_a_binding_to_an_unbound_node(authored, explicit_null):
+@pytest.mark.parametrize("succeeds", [True, False], ids=["success", "failure"])
+def test_apply_cannot_add_a_binding_to_an_unbound_node(authored, explicit_null, succeeds):
     _, request = _unbound_plan_and_request()
 
     class BindingAddingProvisioner(StubProvisioner):
@@ -463,7 +502,7 @@ def test_successful_apply_cannot_add_a_binding_to_an_unbound_node(authored, expl
             else:
                 payload["guest_wall_clock"] = None if explicit_null else request
             entries[_ADDRESS] = replace(entry, payload=payload)
-            return replace(result, snapshot=result.snapshot.with_entries(entries))
+            return replace(result, success=succeeds, snapshot=result.snapshot.with_entries(entries))
 
     target = create_stub_target()
     target = replace(
@@ -476,3 +515,19 @@ def test_successful_apply_cannot_add_a_binding_to_an_unbound_node(authored, expl
     result = manager.apply(execution)
     assert not result.success
     assert any(item.code == "runtime.backend-contract-invalid" for item in result.diagnostics)
+
+
+def test_control_plane_requires_guest_clock_support_before_provisioning():
+    class UnavailableProvisioner(StubProvisioner):
+        def apply(self, plan, snapshot):
+            pytest.fail("Unsupported guest wall clock plan must be rejected before apply")
+
+    compiled = compile_scenario_runtime_model(parse_sdl(_LITERAL))
+    supported_plan = plan(compiled, _manifest(True))
+    assert supported_plan.is_valid, supported_plan.diagnostics
+    target = replace(create_stub_target(with_realization_envelope=False), provisioner=UnavailableProvisioner())
+    control_plane = RuntimeControlPlane(target)
+    control_plane.register_planner_produced_plan(supported_plan)
+    receipt = control_plane.submit_provisioning(supported_plan.provisioning)
+    assert not receipt.accepted
+    assert any(item.code == "provisioner.guest-wall-clock-unsupported" for item in receipt.diagnostics)

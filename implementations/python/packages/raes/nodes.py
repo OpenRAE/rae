@@ -308,6 +308,14 @@ COMPUTE_ONLY_NODE_FIELDS: tuple[str, ...] = (
     "runtime",
     "guest_wall_clock",
 )
+_EMPTY_SWITCH_FIELD_SCHEMAS = {
+    "os_version": {"maxLength": 0},
+    "features": {"maxProperties": 0},
+    "conditions": {"maxProperties": 0},
+    "injects": {"maxProperties": 0},
+    "roles": {"maxProperties": 0},
+    "services": {"maxItems": 0},
+}
 
 
 class GuestWallClockBinding(SDLModel):
@@ -356,11 +364,20 @@ class Node(LegacyClassificationGuard):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        """Publish the same OS dependency chain enforced by semantic validation."""
+        """Publish OS dependencies and the switch variant's field restrictions."""
 
         json_schema = handler.resolve_ref_schema(handler(core_schema))
         json_schema.setdefault("allOf", []).extend(
             [
+                {
+                    "if": {"properties": {"type": {"const": "switch"}}, "required": ["type"]},
+                    "then": {
+                        "properties": {
+                            field: _EMPTY_SWITCH_FIELD_SCHEMAS.get(field, {"type": "null"})
+                            for field in COMPUTE_ONLY_NODE_FIELDS
+                        }
+                    },
+                },
                 {
                     "if": {
                         "required": ["os_version"],

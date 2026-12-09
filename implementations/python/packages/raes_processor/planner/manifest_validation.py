@@ -63,15 +63,10 @@ def _validate_node_kind_support(model: RuntimeModel, provisioner: ProvisionerCap
                     message=f"Provisioner does not support node kind '{node.node_kind}'.",
                 )
             )
-        if node.guest_wall_clock is not None and not provisioner.supports_guest_wall_clock:
-            diagnostics.append(
-                Diagnostic(
-                    code="provisioner.guest-wall-clock-unsupported",
-                    domain="provisioning",
-                    address=node.address,
-                    message="Guest wall clock binding requires provisioner capability supports_guest_wall_clock.",
-                )
-            )
+        if node.guest_wall_clock is not None:
+            diagnostic = provisioner.guest_wall_clock_diagnostic(node.address)
+            if diagnostic is not None:
+                diagnostics.append(diagnostic)
         diagnostics.extend(
             _validate_node_os_family(
                 model,

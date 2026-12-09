@@ -154,12 +154,23 @@ def _operation_accounting_violation(
     after = result.snapshot.entries.get(operation.address)
     if result.success and not _completed_transition(operation.action, before, after):
         return _invalid(operation.address, "Backend did not complete the authorized resource transition.")
-    if result.success and after is not None and operation.resource_type == "node":
-        expected = guest_wall_clock_fields(operation.payload)
-        actual = guest_wall_clock_fields(after.payload)
-        if (expected or actual) and not snapshot_values_equal(expected, actual):
-            return _invalid(operation.address, "Backend changed the admitted guest wall clock binding.")
+    if (
+        after is not None
+        and operation.resource_type == "node"
+        and not _guest_wall_clock_matches(operation, after, before if not result.success else None)
+    ):
+        return _invalid(operation.address, "Backend changed the admitted guest wall clock binding.")
     return _change_accounting_violation(operation, result, changed=not _same_resource(before, after))
+
+
+def _guest_wall_clock_matches(
+    operation: PlanOperation, after: SnapshotEntry, before_failure: SnapshotEntry | None
+) -> bool:
+    expected = guest_wall_clock_fields(operation.payload)
+    actual = guest_wall_clock_fields(after.payload)
+    if (not expected and not actual) or snapshot_values_equal(expected, actual):
+        return True
+    return before_failure is not None and snapshot_values_equal(guest_wall_clock_fields(before_failure.payload), actual)
 
 
 def _plan_accounting_diagnostics(

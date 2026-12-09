@@ -196,6 +196,7 @@ Check the authored references against the resolved clock and mapping addresses w
 
 Across non-delete operations, require the same complete request for each clock address.
 This includes the source domain and its tick period.
+Each shared time declaration address keeps the same definition across those requests.
 Check this invariant when admitting the whole plan so provisioning order cannot select an anchor.
 A delete can retain historical payload for cleanup without granting clock authority.
 
@@ -209,7 +210,8 @@ Recompiling a changed materialized time declaration must still match the admitte
 The prepared-node validator reconstructs only a partial scenario.
 It uses typed node shape and does not resolve authored time references through that partial scenario.
 
-On successful apply, require the returned node snapshot to preserve both fields from its admitted operation.
+Require a retained node snapshot to preserve both fields from its admitted operation.
+If an apply stops partway, a retained node can also keep both fields from its previous snapshot.
 Use the existing result gate in `raes_runtime.backend_apply_results` and its operation context.
 Reuse `snapshot_values_equal` for exact comparison of the two portable fields.
 Return the existing backend contract error for a missing, changed, or added binding.
@@ -228,6 +230,7 @@ Only explicit `true` admits a bound node.
 Absence and `false` each produce a provisioning error at the compiled node address.
 Use `provisioner.guest-wall-clock-unsupported` and name the required capability in the message.
 The planner checks for the binding before it builds operations.
+A direct provisioning submission checks the same capability against the installed target manifest.
 A node without a binding needs no such declaration.
 
 Planning can still build operations for inspection when it reports this error.

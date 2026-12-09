@@ -94,13 +94,45 @@ def attach_plan_identity_constraints(contract_id: str, json_schema: dict[str, An
 def _attach_guest_wall_clock_request(definitions: dict[str, Any], operation: dict[str, Any]) -> None:
     request = GuestWallClockRequestModel.model_json_schema()
     definitions.update(request.pop(_DEFS_KEY))
+    request["allOf"] = [
+        {
+            "if": {"required": [field], "properties": {field: {"type": "object"}}},
+            "then": {"required": [companion], "properties": {companion: {"type": "object"}}},
+        }
+        for field, companion in (("mapping", "source_domain"), ("source_domain", "mapping"))
+    ]
     definitions["GuestWallClockRequestModel"] = request
+    authored = {
+        "required": ["spec"],
+        "properties": {
+            "spec": {
+                "type": "object",
+                "required": ["node"],
+                "properties": {"node": {"type": "object", "required": ["guest_wall_clock"]}},
+            }
+        },
+    }
+    resolved = {"required": ["guest_wall_clock"]}
+    authored_member = {
+        "type": "object",
+        "required": ["clock_ref"],
+        "properties": {
+            "clock_ref": {"type": "string", "minLength": 1},
+            "mapping_ref": {"type": ["string", "null"], "minLength": 1},
+        },
+    }
     operation.setdefault("allOf", []).append(
         {
             "if": {"properties": {"action": {"not": {"const": "delete"}}}},
             "then": {
                 "properties": {
-                    "payload": {"properties": {"guest_wall_clock": {"$ref": "#/$defs/GuestWallClockRequestModel"}}}
+                    "payload": {
+                        "properties": {
+                            "guest_wall_clock": {"$ref": "#/$defs/GuestWallClockRequestModel"},
+                            "spec": {"properties": {"node": {"properties": {"guest_wall_clock": authored_member}}}},
+                        },
+                        "allOf": [{"if": authored, "then": resolved}, {"if": resolved, "then": authored}],
+                    }
                 },
                 "if": {"properties": {"resource_type": {"not": {"const": "node"}}}},
                 "then": {"properties": {"payload": {"not": {"required": ["guest_wall_clock"]}}}},

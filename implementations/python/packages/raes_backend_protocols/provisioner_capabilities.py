@@ -6,6 +6,7 @@ from raes_contracts.controlled_vocabularies import (
     validate_controlled_vocabulary_scope_values,
     validate_controlled_vocabulary_value,
 )
+from raes_contracts.diagnostics import Diagnostic
 from raes_contracts.domain_profiles import DomainProfileCoordinateModel
 from raes_contracts.operating_systems import OS_VERSION_RE, validate_operating_system_pair
 from raes_contracts.vocabulary import (
@@ -242,6 +243,17 @@ class ProvisionerCapabilities:
             and entry.distribution == distribution
             and (version is None or version in entry.versions)
             for entry in self.operating_systems
+        )
+
+    def guest_wall_clock_diagnostic(self, address: str) -> Diagnostic | None:
+        """Check required guest wall clock support for an already bound node."""
+        if self.supports_guest_wall_clock:
+            return None
+        return Diagnostic(
+            code="provisioner.guest-wall-clock-unsupported",
+            domain="provisioning",
+            address=address,
+            message="Guest wall clock binding requires provisioner capability supports_guest_wall_clock.",
         )
 
 
