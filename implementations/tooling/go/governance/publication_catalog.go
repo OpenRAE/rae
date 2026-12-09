@@ -15,7 +15,11 @@ const publicationTombstones = "contracts/schema-publication/tombstones"
 // publicationCatalog normalizes the two existing storage layouts. It does not
 // validate publication policy; consumers receive the candidate catalog as data.
 func publicationCatalog(r *repository) (*mapping, error) {
-	text, err := r.text(publicationManifest)
+	return readPublicationCatalog(r, r.text)
+}
+
+func readPublicationCatalog(r *repository, read func(string) (string, error)) (*mapping, error) {
+	text, err := read(publicationManifest)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, policyInputError("schema publication manifest is missing: " + publicationManifest)
@@ -36,11 +40,11 @@ func publicationCatalog(r *repository) (*mapping, error) {
 	if raw.size() != 3 || !raw.has("schema_version") || !raw.has("entries_directory") || !raw.has("tombstones_directory") {
 		return nil, policyInputError("schema publication manifest has invalid fields")
 	}
-	entries, entryErr := publicationRecords(r, raw.get("entries_directory"), publicationEntries, false)
+	entries, entryErr := publicationRecords(r, raw.get("entries_directory"), publicationEntries, false, read)
 	if entryErr != nil && !publicationContentError(entryErr) {
 		return nil, entryErr
 	}
-	tombstones, tombstoneErr := publicationRecords(r, raw.get("tombstones_directory"), publicationTombstones, true)
+	tombstones, tombstoneErr := publicationRecords(r, raw.get("tombstones_directory"), publicationTombstones, true, read)
 	if tombstoneErr != nil && !publicationContentError(tombstoneErr) {
 		return nil, tombstoneErr
 	}
@@ -54,7 +58,7 @@ func publicationCatalog(r *repository) (*mapping, error) {
 	return result, nil
 }
 
-func publicationRecords(r *repository, value any, directory string, tombstones bool) ([]any, error) {
+func publicationRecords(r *repository, value any, directory string, tombstones bool, read func(string) (string, error)) ([]any, error) {
 	if value != directory {
 		return nil, policyInputError("schema publication record directory is invalid: " + directory)
 	}
@@ -68,7 +72,7 @@ func publicationRecords(r *repository, value any, directory string, tombstones b
 		if !strings.HasSuffix(entry.Name(), ".json") {
 			continue
 		}
-		record, readErr := publicationRecord(r, path.Join(resolved, entry.Name()), tombstones)
+		record, readErr := publicationRecord(path.Join(resolved, entry.Name()), tombstones, read)
 		if readErr != nil {
 			if !publicationContentError(readErr) {
 				return nil, readErr
@@ -107,8 +111,8 @@ func publicationContentError(err error) bool {
 	return ok
 }
 
-func publicationRecord(r *repository, name string, tombstone bool) (*mapping, error) {
-	text, err := r.text(name)
+func publicationRecord(name string, tombstone bool, read func(string) (string, error)) (*mapping, error) {
+	text, err := read(name)
 	if err != nil {
 		return nil, err
 	}

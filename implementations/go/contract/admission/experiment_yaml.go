@@ -55,7 +55,7 @@ func ParseExperiment(data []byte, task *validation.Value) (validation.Value, err
 	}
 	raw, err = owner.experimentProjection(termExperimentAuthoringInputV1, raw)
 	if err != nil {
-		return validation.Value{}, experimentError(codeExperimentContract)
+		return validation.Value{}, fault.New(fault.InvalidInput, codeExperimentContract, err)
 	}
 	var canonical any
 	if decodeExact(raw, &canonical) != nil {
@@ -66,7 +66,7 @@ func ParseExperiment(data []byte, task *validation.Value) (validation.Value, err
 	}
 	admitted, err := owner.low.Validate(termExperimentAuthoringInputV1, raw, ingress.Limits{MaxBytes: 32 << 20, MaxDepth: 64}, nil)
 	if err != nil {
-		return validation.Value{}, experimentError(codeExperimentContract)
+		return validation.Value{}, fault.New(fault.InvalidInput, codeExperimentContract, err)
 	}
 	return admitted, nil
 }

@@ -237,9 +237,16 @@
       "doc": "The main packages of the raes and raes-mcp binaries. Post-#1804 publishers: runtime alone publishes combined raes, importing public rae authoring command implementations; OpenRAE/rae alone publishes raes-mcp with no runtime dependency.",
       "uses": [
         "adapter",
-        "base"
+        "base",
+        "contract",
+        "sdl",
+        "processor"
       ],
       "external": [
+        {
+          "path": "github.com/google/go-cmp/cmp",
+          "reason": "Compare observations with retained reference records in tests only."
+        },
         {
           "path": "github.com/modelcontextprotocol/go-sdk/mcp",
           "reason": "The MCP client of the raes-mcp stdio entry-point test; tests only."
@@ -280,6 +287,10 @@
         "contract"
       ],
       "external": [
+        {
+          "path": "golang.org/x/text/language",
+          "reason": "Select locale-independent Unicode casing for the reference publication renderer."
+        },
         {
           "path": "github.com/google/go-cmp/cmp",
           "reason": "Comparison of full structures in tests, as the Google Go style decisions recommend."
@@ -15032,6 +15043,45 @@
           "implementations/architecture-api/runtime-provider-providertest-linux-amd64-01.json"
         ]
       }
+    },
+    {
+      "dir": "implementations/tooling/go/cmd/researchcheck",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Native command for the research and evaluation instruments from issue 1800.",
+      "imports": [
+        "implementations/tooling/go/governance"
+      ],
+      "design": "docs/decisions/issue-1800-research-instruments-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/cmd/researchobserve",
+      "layer": "command",
+      "public": false,
+      "doc": "Development command for native research observations from the candidate product.",
+      "imports": [
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/concept",
+        "implementations/go/contract/profile",
+        "implementations/go/contract/validation",
+        "implementations/go/internal/contract/sdlrules",
+        "implementations/go/internal/sdl/authoring",
+        "implementations/go/internal/sdl/source",
+        "implementations/go/processor",
+        "implementations/go/sdl"
+      ],
+      "design": "docs/decisions/issue-1800-research-instruments-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
     }
   ],
   "configurations": [
@@ -15067,7 +15117,7 @@
     "specs/sdl/document-model.md": "aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88",
     "specs/sdl/diagnostics.md": "899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef",
     "docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md": "b29df4c1c6dcb690d540532011f498a0a1afbe794877ec38e5b80d8cb66b5442",
-    "docs/decisions/issue-1799-go-governance-design.md": "20bec270f1e518a2d7cdb057c5dc4e7cda27161b34e34e1b78c97bb1ab4ec902",
+    "docs/decisions/issue-1799-go-governance-design.md": "e0bf999cbc118a3d6ceb5e6e61f51db3741a5108ace7f5019c5976bcc8a0d94c",
     "docs/decisions/issue-1783-sdl-semantics-design.md": "1ff7e382c7099d8273b4b27fc2f8997a4a58d8f36909c63b7a34c313ba064be7",
     "docs/decisions/issue-1785-sdl-operations-design.md": "f97be70beb7f0e7b3f0ce153c6f76d81057496c504842944ba19c3ab81084819",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d",
@@ -15075,11 +15125,12 @@
     "docs/decisions/issue-1787-processor-design.md": "bc0b7b7d1e8951fb93c2ced49b8ac581626889e302adc9795be48b70795be0c4",
     "docs/decisions/issue-1787-processor-semantics-preflight.md": "0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c",
     "docs/decisions/issue-1781-concept-profile-design.md": "b7913998e3ef92a4c18f8f6fd43acd808dd8853845353d172590ce79b8dfd068",
-    "docs/decisions/issue-1788-experiments-design.md": "789e7738c2d0247affb4896f05139130db7eb0d336230b358576f0048244037e",
+    "docs/decisions/issue-1788-experiments-design.md": "3a5be6b70e8d829c635df7611b349f3a0acd02dffe372ef54473f10d6a0b3726",
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0",
-    "docs/decisions/issue-1789-processor-analysis-design.md": "de48960ad964b4be49aa0635fbe294b4a658723149786d7b4cc0f6265c65cc49"
+    "docs/decisions/issue-1789-processor-analysis-design.md": "de48960ad964b4be49aa0635fbe294b4a658723149786d7b4cc0f6265c65cc49",
+    "docs/decisions/issue-1800-research-instruments-design.md": "bbec8cc55f7c2bd7853d88fc9e5a059b14a44ef15dd9cb4ff8d92ec4c6fd19e3"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",

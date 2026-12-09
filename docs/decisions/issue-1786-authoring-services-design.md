@@ -277,7 +277,7 @@ The architecture model holds the reviewed API snapshots.
 
 <!-- go-api implementations/go/internal/app/resources 9ea7c7e7b7df04513e1959c0e6b3f3318dffd7b67266b31e62ffc23d709c9bf4 -->
 
-<!-- go-api implementations/go/internal/sdl/language abf5ce9bfa376462db0b757b293b879786898ecccb2136f465f14af25abea245 -->
+<!-- go-api implementations/go/internal/sdl/language 7ade4fd41c60c008d9cfc587829792a0a1f5190e41c241ce9f7569b0d34f662d -->
 
 <!-- go-api implementations/go/sdl/language c54e5983f784d4926907c9357e574b33687691a45ef3ce052a98f27769070a6f -->
 
