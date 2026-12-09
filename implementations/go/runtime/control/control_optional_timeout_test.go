@@ -76,6 +76,7 @@ func TestRuntimeOptionalControlTimeoutPreservesCommittedParent(t *testing.T) {
 
 type liveAdviceOptions struct {
 	monitorCollides, monitorDeclaredFirst bool
+	retainMonitorResult                   bool
 }
 
 type liveAdviceFixture struct {
@@ -89,6 +90,7 @@ type liveAdviceFixture struct {
 	resolvedRows map[string][]byte
 	witness      liveControlWitness
 	collision    bool
+	retainResult bool
 }
 
 func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdviceOptions) *liveAdviceFixture {
@@ -121,7 +123,7 @@ func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdv
 	monitor := fixture.results["monitor"]
 	monitor[keyStatus], monitor[keyPayload] = controlResolved, fixture.results["assessment"][keyPayload]
 	resolver := &liveAdviceFixture{controlStageFixture: fixture, request: stage.document, support: stage.support,
-		resolvedRows: make(map[string][]byte), collision: options.monitorCollides}
+		resolvedRows: make(map[string][]byte), collision: options.monitorCollides, retainResult: options.retainMonitorResult}
 	if options.monitorCollides {
 		monitor[keyResultID] = fixture.results["fact"][keyResultID]
 		monitor["next_provider_state"] = witnessReference("provider-state", "state-tentative", controlWitnessDigest)
@@ -243,6 +245,9 @@ func (f *liveAdviceFixture) ResolveStage(ctx context.Context, invocation admissi
 }
 
 func (f *liveAdviceFixture) monitorWitness(call, returned map[string]any) (map[string]any, error) {
+	if f.retainResult {
+		return returned, nil
+	}
 	if !f.collision {
 		binding := controlIndexedRows(controlChild(f.request, "selection")["bindings"], keyInstanceID)[controlText(call, keyInstanceID)]
 		return controlAbsentStage(call, "monitor", binding, stateFailed)
