@@ -240,6 +240,13 @@ type ParticipantService interface {
 
 func ParticipantServiceFor(plane ControlPlane, resolver ParticipantDecisionResolver) (ParticipantService, error)
 
+type ParticipantControlSubmission struct {
+	Intent         admission.Fragment
+	IdempotencyKey string
+}
+
+func RecordParticipantControls(ctx context.Context, plane ControlPlane, identity Identity, participant string, applications []ParticipantControlSubmission) ([]binding.OperationReceiptV1, error)
+
 type CrossingCut struct {
 	Intent               CrossingIntent
 	Identity             Identity

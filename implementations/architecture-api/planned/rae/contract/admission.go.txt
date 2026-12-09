@@ -93,6 +93,7 @@ func DefaultConstraintLimits() ConstraintLimits
 func (limits ConstraintLimits) Validate() error
 func EvaluateRealizationConstraint(constraint, actual Fragment, limits ConstraintLimits) (Fragment, error)
 func CheckFragment(input Fragment, profile FragmentProfile) error
+const MaxParticipantControlOccurrences = 1_000_000
 
 type RealizationClosure struct{ Posture, Universe, Profile string }
 type RealizationScope struct {

@@ -15040,12 +15040,12 @@
     "docs/decisions/issue-1787-processor-design.md": "989df418499b0e12e30052a58360e35d188e227c575a7967664c0c72836f5378",
     "docs/decisions/issue-1787-processor-semantics-preflight.md": "0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c",
     "docs/decisions/issue-1781-concept-profile-design.md": "b7913998e3ef92a4c18f8f6fd43acd808dd8853845353d172590ce79b8dfd068",
-    "docs/decisions/issue-1788-experiments-design.md": "267d31f4ef4adbfc098bdd055ef34af24a28985018c3817435f5f9386b197f71",
+    "docs/decisions/issue-1788-experiments-design.md": "6de01f003ba5b7937ec8a29fa96ac3cf6467944ae25b798ddc5ebe066abb9e1e",
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0",
     "docs/decisions/issue-1789-processor-analysis-design.md": "de48960ad964b4be49aa0635fbe294b4a658723149786d7b4cc0f6265c65cc49",
-    "docs/decisions/issue-1794-participant-semantics-design.md": "9dcf3f70f38aa15926209e0205381b16a789e98fd76016db95d6819a868d1466"
+    "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",
@@ -15270,6 +15270,7 @@
           "CheckEvidenceRequirementRelations",
           "CheckFragment",
           "CheckFragmentBudget",
+          "MaxParticipantControlOccurrences",
           "CheckPlanProfileAuthority",
           "CheckPlanProfileSelection",
           "CheckPortableNodeInventory",
@@ -15399,9 +15400,9 @@
           "runtime"
         ],
         "existing": "implementations/go/contract/admission",
-        "existing_api_sha256": "2fa54a353bccf3ab85d8db48d64499c900550046101e79b083bf746da8972cdf",
+        "existing_api_sha256": "55d05f5471cf78dea2da98f26c1bbd0d578968c444653526bf5ba05de6297707",
         "declarations": "implementations/architecture-api/planned/rae/contract/admission.go.txt",
-        "declarations_sha256": "3a2e3852821be65d54d29bfaeadbcc42c8c2c2e3c7dae5ab7293c73831029d15"
+        "declarations_sha256": "9c71fe4dd92c3227563c0c435aac3ef45021ccd8b7ff4d674a00ca78d97f80e1"
       },
       {
         "owner": "rae",
@@ -16202,7 +16203,9 @@
           "CrossingViewTransformer",
           "ParticipantDecisionResolver",
           "ParticipantService",
-          "ParticipantServiceFor"
+          "ParticipantServiceFor",
+          "ParticipantControlSubmission",
+          "RecordParticipantControls"
         ],
         "uses": [
           "rae:backend",
@@ -16230,7 +16233,7 @@
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/control.go.txt",
-        "declarations_sha256": "c5bd8e46ad3d72de884ec1d59c8b6550901b5f00fa50e9cdc0225a4300007226"
+        "declarations_sha256": "10cceb2d0cac52ddd03e26d4ad6e1b60777babf512a36621092c9f3f367a4fcf"
       },
       {
         "owner": "runtime",

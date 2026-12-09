@@ -44,6 +44,21 @@ Governed selection requires the crossing audience to match the delivered surface
 The service gives #1797 the domain interfaces for the HTTP adapter.
 The current `ControlPlane` and `CrossingResolver` signatures remain valid.
 
+`RecordParticipantControls` admits a group of one to 256 explicit applications.
+Each `ParticipantControlSubmission` carries a sealed intent and retry key.
+The runtime checks episode scope and rejects duplicate effective orders before it writes a record.
+It serializes control submissions during the group and evaluates each item in ascending effective order.
+The order preserves the item's original expected revision and history head.
+
+Each item uses the current committed cut and the same atomic write and audit path as a single submission.
+An error ends the group and returns the receipts committed before that error.
+Snapshot comparisons and the existing stop and authority checks continue to apply between items.
+
+`admission.MaxParticipantControlOccurrences` defines the semantic occurrence count limit at one million.
+The occurrence reader and application check share that limit.
+Snapshot node, value, and byte budgets still constrain the retained document.
+SQLite verifies the retained shape and refuses invalid rows without writing a replacement.
+
 `processor.ProjectParticipantDecisionSurfaceV1` and `ProjectParticipantDecisionSurfaceV2` project an authored form at a snapshot cut.
 They derive visibility, tool affordances, and action shape from the compiled model.
 `ParticipantDecisionAnchorOrder` shares the v2 anchor check with selection admission.
@@ -186,4 +201,4 @@ See [ADR-083](adrs/adr-083-participant-tool-decision-surface-and-exposure-semant
 - [Go 1.27.3 encoding/json](https://pkg.go.dev/encoding/json@go1.27.3), `RawMessage` and `Decoder.UseNumber`. Preserve exact numbers and typed wire evidence at admission.
 - [NIST SP 800-160 Volume 1 Revision 1](https://doi.org/10.6028/NIST.SP.800-160v1r1), Appendix E. Apply least privilege, mediated access, and fail-safe behavior to the actor, provider, and store boundaries.
 
-<!-- go-api implementations/go/runtime/control 5f9f41b6b1c05efc06b29c097422167eaaf0c5470f2c47571367aa5e4517e963 -->
+<!-- go-api implementations/go/runtime/control 714e1bd4c45f6e950e57f3cd6432013f6f475a5bec31fd215b19375fba6d2b9a -->
