@@ -152,6 +152,8 @@ func TestLatencyAcceptsISOForms(t *testing.T) {
 		{"basic without offsets", "20260101", "20260101T000001", "20260101T000004", 1, 3},
 		{"minute precision", "2026-01-01T10:00", "2026-01-01T10:01", "2026-01-01T10:02", 60, 60},
 		{"week date", "2026-W01-1T10:00:00Z", "2026W011T100002Z", "2025-12-29T10:00:05Z", 2, 3},
+		{"lowercase separator", "2026-01-01t10:00:00Z", "20260101t100002Z", "2026-01-01t10:00:05Z", 2, 3},
+		{"single Unicode separator", "2026-W01-1t10:00:00Z", "2025-12-29W10:00:02Z", "2025-12-29\u00b710:00:05Z", 2, 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			const template = `[{"run":{"created_at":%q,"run_started_at":%q},"jobs":[{"name":"verify","conclusion":"failure","completed_at":%q}]}]`

@@ -18,6 +18,7 @@ import (
 
 var errInvalidJSON = errors.New("cohort payload on stdin is not valid JSON")
 var isoWeekDate = regexp.MustCompile(`^([0-9]{4})(-?)W([0-9]{2})(-?[1-7])?`)
+var isoDateTimeSeparator = regexp.MustCompile(`(?s)^([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{8}).`)
 
 type timingStatistics struct {
 	Count  int      `json:"count"`
@@ -236,10 +237,8 @@ type timestamp struct {
 }
 
 func parseTimestamp(raw json.RawMessage) *timestamp {
-	text := strings.Replace(stringValue(raw), " ", "T", 1)
-	if strings.Contains(text, "W") {
-		text = calendarWeekDate(text)
-	}
+	// Python accepts a single Unicode character between the date and time.
+	text := isoDateTimeSeparator.ReplaceAllString(calendarWeekDate(stringValue(raw)), "${1}T")
 	if t, err := time.Parse(time.RFC3339Nano, text); err == nil {
 		return &timestamp{time: t.Truncate(time.Microsecond), aware: true}
 	}
@@ -261,7 +260,7 @@ func parseTimestamp(raw json.RawMessage) *timestamp {
 func calendarWeekDate(text string) string {
 	fields := isoWeekDate.FindStringSubmatch(text)
 	if len(fields) == 0 {
-		return ""
+		return text
 	}
 	year, _ := strconv.Atoi(fields[1])
 	week, _ := strconv.Atoi(fields[3])
