@@ -359,6 +359,47 @@ func TestShardAssignmentMatchesReferenceAcrossCounts(t *testing.T) {
 	}
 }
 
+func TestShardPlanWritesOnlyCompleteEvidence(t *testing.T) {
+	fixture := shardFixture()
+	fixture.NodeIDs = append(fixture.NodeIDs, "")
+	raw, err := json.Marshal(manifest{shardScope: fixture, Index: new(0)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	if code := Run(t.Context(), []string{laneShardPlan}, bytes.NewReader(raw), &stdout, &stderr); code != 1 {
+		t.Errorf("invalid evidence returned exit %d, want 1", code)
+	}
+	if stdout.Len() != 0 || stderr.Len() == 0 {
+		t.Errorf("invalid evidence produced stdout %q and stderr %q", &stdout, &stderr)
+	}
+}
+
+func TestShardPlanPreservesEachRunScope(t *testing.T) {
+	for _, source := range []string{"first source", "second source"} {
+		t.Run(source, func(t *testing.T) {
+			t.Parallel()
+			fixture := shardFixture()
+			fixture.SourceSHA = &source
+			raw, err := json.Marshal(manifest{shardScope: fixture, Index: new(0)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var stdout, stderr bytes.Buffer
+			if code := Run(t.Context(), []string{laneShardPlan}, bytes.NewReader(raw), &stdout, &stderr); code != 0 {
+				t.Fatalf("shard plan returned %d: %s", code, &stderr)
+			}
+			var got manifest
+			if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.SourceSHA == nil || *got.SourceSHA != source || !slices.Equal(got.NodeIDs, fixture.NodeIDs[1:]) {
+				t.Errorf("manifest %s, want source %q and nodes %v", &stdout, source, fixture.NodeIDs[1:])
+			}
+		})
+	}
+}
+
 func shardFixture() shardScope {
 	return shardScope{
 		SourceSHA: new("abcd"), SuiteExpression: new("not fuzz and not integration"), Count: 3,

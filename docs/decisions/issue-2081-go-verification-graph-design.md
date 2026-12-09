@@ -346,7 +346,8 @@ The row for each reference case names its native evidence or its retained owner.
 | `test_ci_latency_report.py` | Rerun delay, absent rerun start, invalid attempt values, p95 interpolation, empty and nonempty summaries, and explicit check selectors | `TestLatencyAttemptEvidence`, `TestLatencyReferenceCohort`, and `TestLatencyCommandOutputsReferenceShape`. Each timed rerun uses its own start. |
 | `test_ci_latency_report.py`, `test_issue_1678_sweep_t.py` | Cohort and job shape, unreadable JSON, undecodable UTF-8, depth and integer limits, mixed offset types, and independent offset types across runs | `TestLatencyRefusesInvalidInput` checks refusal with empty stdout. `TestLatencyAllowsDifferentOffsetModesAcrossRuns`, `TestLatencyAcceptsISOForms`, and `TestLatencyIgnoresInvalidTimestamps` check timezone and timestamp behavior. |
 | `test_pytest_shard.py` | Stable partition, input order, complete union, changed count, parametrized IDs, count and index bounds, and empty IDs | `TestShardAssignmentMatchesReferenceAcrossCounts`, `TestShardManifestParity`, and `TestShardManifestRefusals`. The tests compare the same SHA-256 remainder and retained identities. |
-| `test_pytest_shard.py`, `test_issue_1678_sweep_t.py` | Required fields and JSON validation. Missing, duplicate, overlapping or misowned shards, incomplete union, and changes to source, count or algorithm | `TestShardManifestRefusals` checks native stdin and manifest validation. `TestReferenceJSONFieldMatchingIsCaseSensitive` checks exact field names. The pytest disk-writer and plugin tests still cover atomic writes, controller behavior, and xdist workers. |
+| `test_pytest_shard.py`, `test_issue_1678_sweep_t.py` | Required fields and JSON validation. Missing, duplicate, overlapping or misowned shards, incomplete union, and changes to source, count or algorithm | `TestShardManifestRefusals` checks native stdin and manifest validation. `TestReferenceJSONFieldMatchingIsCaseSensitive` checks exact field names. |
+| `test_pytest_shard.py` | Atomic manifest writing, independent collection, controller behavior and xdist workers | `TestShardPlanWritesOnlyCompleteEvidence` checks that a failed command emits no partial manifest. `TestShardPlanPreservesEachRunScope` checks independent runs. Python retains atomic file writes and its worker hooks. |
 | `test_nox_support_test_lanes.py`, `test_issue_1678_sweep_t.py` | Reduction requires a complete inventory, missing or undecodable reports, tool failure, and low coverage | `TestCoverageFloor`, `TestCIGraphFailsWhenModeledModuleIsAbsent`, and `TestStandaloneCILanesRequireCompleteModuleInventory`. The existing reducer tests execute both artifact layouts and reject incomplete data. |
 | `test_issue_1858_go_inventory.py`, `test_release_workflows.py` | Every declared module reaches required jobs, missing consumers, unsafe paths, malformed workflows, weakened matrices, independent architecture check, and scan evidence | The existing tests still enforce each named caller. `TestCIGraphUsesCompleteModuleLanes`, `TestStandaloneCIRefusesModuleFileOutsideCheckout`, and `TestGoCodeQLSourceBoundary` add checks for the new native entry points. |
 
@@ -427,6 +428,9 @@ A later successful stage cannot change the failing aggregate verdict.
 The supported latency input is the GitHub Actions run and jobs export.
 The native CLI accepts the same repeated `--required-check` option.
 Its summary is compatible with consumers of the output from `tools/ci_latency_report.py`.
+The common JSON decoder and formatter preserve Python's job-name conversion.
+`TestLatencyMatchesReferenceJobNames` exercises the required-check selector with non-string job names.
+
 The CLI stage envelope is new. Policy findings inside it keep the existing Go governance shape.
 
 At cutover, a script can keep the same existing cohort file and run
@@ -489,6 +493,13 @@ Regenerate the architecture view and use the API commitments for this model in t
 The implementation retains the same entry point.
 The full typed API snapshot includes reachable standard library types.
 The reviewed model SHA-256 is `0927874839027a8b4c772c5298ab013f90c8386b705a2e0fecb6e68ced965005`.
+
+### Hosted acceptance evidence
+
+After publication, verify the required CI jobs, Go CodeQL artifact, and SonarCloud on the exact candidate.
+Dispatch the mutation diagnostic on that commit with the verified integration ancestor as `mutation-base`.
+Verify that each module with changed production Go source passes the locked mutation thresholds.
+Use these results before pre-merge readiness.
 
 ## References
 

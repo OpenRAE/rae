@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
 var errInvalidJSON = errors.New("cohort payload on stdin is not valid JSON")
@@ -362,7 +364,10 @@ func (s *latencySamples) addJobs(started *timestamp, jobs []*workflowJob, requir
 		if !measured {
 			continue
 		}
-		name := stringValue(job.Name)
+		name, err := latencyJobName(job.Name)
+		if err != nil {
+			return err
+		}
 		conclusion := stringValue(job.Conclusion)
 		isRequired := slices.Contains(required, name)
 		execution = extreme(execution, &seconds, true)
@@ -377,6 +382,17 @@ func (s *latencySamples) addJobs(started *timestamp, jobs []*workflowJob, requir
 	s.failure = appendMetric(s.failure, firstFailure)
 	s.required = appendMetric(s.required, finalRequired)
 	return nil
+}
+
+func latencyJobName(raw json.RawMessage) (string, error) {
+	if len(raw) == 0 {
+		return "", nil
+	}
+	name, err := governance.PythonJSONValueString(raw)
+	if err != nil {
+		return "", errors.New("cohort job name could not be decoded")
+	}
+	return name, nil
 }
 
 func extreme(previous, next *float64, largest bool) *float64 {
