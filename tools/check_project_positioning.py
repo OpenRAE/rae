@@ -36,6 +36,7 @@ RULE_FRAMING = "project-positioning-framing"
 RULE_DOMAINS = "project-positioning-domains"
 RULE_CLAIM_BOUNDARY = "project-positioning-claim-boundary"
 RULE_METADATA = "project-positioning-metadata"
+NATIVE_DOCS_CONFIG = "docs/site/hugo.toml"
 
 PRIMARY_ENTRYPOINTS = (
     "README.md",
@@ -187,10 +188,11 @@ def _validate_structured_metadata(repo_root: Path, failures: list[PolicyFailure]
 
     conf_path, project_name, html_title = _documentation_identity(repo_root, failures)
     if project_name != "Reproducible Agentic Environments System" or html_title != "RAES Documentation":
+        renderer = "Hugo" if conf_path == NATIVE_DOCS_CONFIG else "Sphinx"
         failures.append(
             PolicyFailure(
                 RULE_METADATA,
-                "site metadata must identify the RAES system and documentation surface",
+                f"{renderer} metadata must identify the RAES system and documentation surface",
                 conf_path,
             )
         )
@@ -213,7 +215,7 @@ def _validate_structured_metadata(repo_root: Path, failures: list[PolicyFailure]
 
 
 def _documentation_identity(repo_root: Path, failures: list[PolicyFailure]) -> tuple[str, object, object]:
-    path = "docs/site/hugo.toml"
+    path = NATIVE_DOCS_CONFIG
     if (repo_root / path).exists():
         source = _read_required(repo_root, path, failures)
         try:

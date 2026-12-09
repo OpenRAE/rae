@@ -112,7 +112,11 @@ func positioningMetadata(ctx context.Context, r *repository, findings *[]Finding
 	}
 	configPath, project, title := positioningDocsIdentity(ctx, r, findings)
 	if project != "Reproducible Agentic Environments System" || title != "RAES Documentation" {
-		*findings = append(*findings, finding(positioningMetadataRule, "site metadata must identify the RAES system and documentation surface", configPath))
+		renderer := "Sphinx"
+		if configPath == nativeDocsConfig {
+			renderer = "Hugo"
+		}
+		*findings = append(*findings, finding(positioningMetadataRule, renderer+" metadata must identify the RAES system and documentation surface", configPath))
 	}
 	const catalogPath = "examples/library/catalog.yaml"
 	source := positioningText(r, catalogPath, findings)
