@@ -53,6 +53,13 @@ func TestTemporalConfiguration(t *testing.T) {
 			}
 		})
 	}
+	t.Run("foreign namespace", func(t *testing.T) {
+		config := DefaultConfiguration()
+		client := &temporalClient{sdk: &recordingClient{}, namespace: "another-namespace"}
+		if _, err := New(client, config); err == nil {
+			t.Fatal("admitted a client in a different namespace")
+		}
+	})
 	if _, err := Dial(t.Context(), ClientOptions{Endpoint: "example.invalid:7233"}); err == nil {
 		t.Fatal("admitted plaintext outside the loopback fixture")
 	}
