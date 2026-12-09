@@ -225,6 +225,7 @@ func replayRollover(ctx context.Context, t *testing.T, engine sdkclient.Client, 
 	readTerminalState(ctx, t, first, "succeeded")
 	initial := engine.GetWorkflow(ctx, first.GetID(), initialRunID)
 	history := workflowHistory(ctx, t, engine, initial)
+	checkSequenceAttempts(t, history)
 	replayExecution(t, replayer, initial, history)
 	events := history.GetEvents()
 	continuation := events[len(events)-1].GetWorkflowExecutionContinuedAsNewEventAttributes()
@@ -238,6 +239,24 @@ func replayRollover(ctx context.Context, t *testing.T, engine sdkclient.Client, 
 	}
 	checkQuery(ctx, t, engine, latest, sequenceQuery, raw)
 	replayExecution(t, replayer, latest, workflowHistory(ctx, t, engine, latest))
+}
+
+func checkSequenceAttempts(t *testing.T, history *historypb.History) {
+	t.Helper()
+	deliveries := 0
+	for _, event := range history.GetEvents() {
+		scheduled := event.GetActivityTaskScheduledEventAttributes()
+		if scheduled == nil {
+			continue
+		}
+		if name, attempts := scheduled.GetActivityType().GetName(), scheduled.GetRetryPolicy().GetMaximumAttempts(); name != advanceName || attempts != 1 {
+			t.Fatalf("sequence activity %q has %d attempts, want %q with one attempt", name, attempts, advanceName)
+		}
+		deliveries++
+	}
+	if deliveries != sequenceWindow {
+		t.Fatalf("scheduled %d sequence activities before rollover, want %d", deliveries, sequenceWindow)
+	}
 }
 
 func replayOperationFailure(ctx context.Context, t *testing.T, engine *temporalClient, replayer sdkworker.WorkflowReplayer, vectors pythonVectors) {
