@@ -6,6 +6,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
@@ -130,6 +131,63 @@ func TestRuntimeGovernedFinalSinkPermitStopsBeforeEffectWhenAuthorizationWriteFa
 	if err != nil || !sameWire(events, audit) {
 		t.Fatalf("failed authorization retained a crossing audit event: %v", err)
 	}
+}
+
+func TestRuntimeGovernedFinalSinkReplayConflictsAfterLaterPermittedAction(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	identity, original, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+	owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+	sink := &controlIngressFlowResolver{owner: owner, template: controlIngressFlowTemplate(t)}
+	owner.flow, owner.requireFlow = sink, true
+	ctx := t.Context()
+	first, err := owner.Submit(ctx, identity, original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, backend, first, "", stateSucceeded, 1, 3)
+	later := laterPermittedGovernedRequest(t, original)
+	backend.wantCrossingEvents = 4
+	second, err := owner.Submit(ctx, identity, later)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondID, _ := second.OperationId.Value()
+	status, err := owner.Operation(ctx, identity, secondID)
+	state, _ := status.State.Value()
+	before, storeErr := owner.store.LoadSnapshotState(ctx)
+	if err != nil || storeErr != nil || state != stateSucceeded || before.Revision != 5 || backend.calls != 2 || sink.calls != 2 {
+		t.Fatalf("the intervening permitted action failed to advance the live cut: %v", errors.Join(err, storeErr))
+	}
+	retry, err := owner.Submit(ctx, identity, original)
+	if !errors.Is(err, provider.ErrIdempotencyConflict) || retry.OperationId.Present() || sink.calls != 2 || policy.calls != 2 || backend.calls != 2 {
+		t.Fatalf("the old request replayed or dispatched again after the new permitted action: %v", err)
+	}
+	after, err := owner.store.LoadSnapshotState(ctx)
+	if err != nil || !sameWire(after, before) {
+		t.Fatalf("the conflicting retry changed the persisted cut: %v", err)
+	}
+}
+
+func laterPermittedGovernedRequest(t *testing.T, original Request) Request {
+	t.Helper()
+	governed, ok := original.Command.(governedParticipantActionCommand)
+	if !ok {
+		t.Fatal("expected the governed action fixture")
+	}
+	input, err := runtimecontract.ParticipantActionInputFor(governed.action)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input.ActionInstanceID = "action-later"
+	action, err := runtimecontract.BindParticipantAction(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	command, err := GovernedParticipantActionCommand(action, governed.evidence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Request{Command: command, IdempotencyKey: "later-permitted-action"}
 }
 
 func checkProposedActionAuthorization(t *testing.T, proposed provider.Transition) {

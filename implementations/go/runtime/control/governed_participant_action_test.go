@@ -52,9 +52,10 @@ func (f *governedTestPolicy) ValidationContext(ctx context.Context, state bindin
 type governedTestBackend struct {
 	backend.ParticipantRuntime
 
-	store provider.AtomicStore
-	calls int
-	fail  bool
+	store              provider.AtomicStore
+	calls              int
+	fail               bool
+	wantCrossingEvents int
 }
 
 func (b *governedTestBackend) AdmitAction(ctx context.Context, request runtimecontract.ParticipantActionRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
@@ -65,7 +66,11 @@ func (b *governedTestBackend) AdmitAction(ctx context.Context, request runtimeco
 	}
 	history, _ := snapshot.ParticipantCrossingHistory.Value()
 	persisted, err := b.store.LoadSnapshotState(ctx)
-	if err != nil || len(history[input.ParticipantAddress]) != 2 || !sameCarrier(persisted.Snapshot, snapshot) {
+	wantEvents := b.wantCrossingEvents
+	if wantEvents == 0 {
+		wantEvents = 2
+	}
+	if err != nil || len(history[input.ParticipantAddress]) != wantEvents || !sameCarrier(persisted.Snapshot, snapshot) {
 		return runtimecontract.ApplyResult{}, provider.ErrConflict
 	}
 	if b.fail {
