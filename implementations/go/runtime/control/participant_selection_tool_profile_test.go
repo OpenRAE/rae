@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -47,6 +48,35 @@ func TestRuntimeParticipantSelectionRefusesVisibleUndeclaredAction(t *testing.T)
 	}
 	if !sameWire(fixture.store.snapshot, before) || len(fixture.store.records) != records || len(fixture.store.events) != audit {
 		t.Fatal("the undeclared action changed persisted evidence")
+	}
+}
+
+func TestRuntimeParticipantSelectionRefusesAnotherScopedParticipantsViewDigest(t *testing.T) {
+	fixture, identity, backend := prepareToolProfileSelection(t, true, true)
+	surface, err := transportObject(fixture.request.Surface)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := controlChild(surface, "participant_view")
+	view[keyParticipantAddress] = "participant.behavior.blue-agent"
+	view["affordance_refs"] = []any{foreignProfileTool}
+	entry := controlWitnessFirst(t, view["action_entries"])
+	entry["affordance_refs"] = []any{foreignProfileTool}
+	foreignDigest, err := commitmentOf(view)
+	if err != nil || foreignDigest == fixture.request.Selection.ParticipantViewDigest {
+		t.Fatalf("other participant's view digest = %q: %v", foreignDigest, err)
+	}
+	request := fixture.request
+	request.Selection.ParticipantViewDigest = foreignDigest
+	before, records, audit := fixture.store.snapshot, len(fixture.store.records), len(fixture.store.events)
+	receipt, err := fixture.service.AdmitSelection(t.Context(), identity, request)
+	refusal, classified := errors.AsType[*fault.Error](err)
+	if !classified || refusal.Category() != fault.Conflict || refusal.Code() != "runtime-participant-decision-selection-invalid" ||
+		receipt.OperationId.Present() || fixture.resolver.calls != 0 || backend.calls != 0 {
+		t.Fatalf("selection with a foreign view digest reached authority resolution or dispatch: %v", err)
+	}
+	if !sameWire(fixture.store.snapshot, before) || len(fixture.store.records) != records || len(fixture.store.events) != audit {
+		t.Fatal("selection with a foreign view digest changed persisted evidence")
 	}
 }
 

@@ -3,6 +3,8 @@ package processor_test
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -224,6 +226,99 @@ func TestParticipantToolProfileUsesBoundActionArgumentDomain(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestParticipantToolProfileKeepsTemporalConstraintsOnTheAction(t *testing.T) {
+	model := toolSupportModel(t, toolSupportVectors(t).Sources["toolkit"])
+	const action = "participant.action-contract.scan-passive"
+	if got := toolProfileBoundAction(t, model, "scanner-white"); got != action {
+		t.Fatalf("scanner-white bound %s", got)
+	}
+	var compiled struct {
+		TemporalIDs []string `json:"temporal_contract_ids"`
+	}
+	if err := json.Unmarshal(toolProfileResource(t, model, action), &compiled); err != nil ||
+		!slices.Equal(compiled.TemporalIDs, []string{"passive-cadence"}) {
+		t.Fatalf("passive action temporal contracts = %v: %v", compiled.TemporalIDs, err)
+	}
+	var tool, spec map[string]json.RawMessage
+	const toolAddress = "participant.behavior-specification.toolkit.tool-affordance.scanner-white"
+	if err := json.Unmarshal(toolProfileResource(t, model, toolAddress), &tool); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(tool["spec"], &spec); err != nil {
+		t.Fatal(err)
+	}
+	checkToolProfileHasNoTemporalFields(t, tool)
+	checkToolProfileHasNoTemporalFields(t, spec)
+}
+
+func checkToolProfileHasNoTemporalFields(t *testing.T, fields map[string]json.RawMessage) {
+	t.Helper()
+	for field := range fields {
+		if strings.Contains(field, "temporal") {
+			t.Fatalf("tool binding copied temporal field %s from its action", field)
+		}
+	}
+}
+
+func TestParticipantToolProfileChangesSnapshotDigestWithoutChangingVersion(t *testing.T) {
+	source := toolSupportVectors(t).Sources["toolkit"]
+	text, err := fs.ReadFile(os.DirFS("../../.."), source.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const passive = "participant_role_refs: [white]\n        action_contract_refs: [scan-passive]"
+	const active = "participant_role_refs: [white]\n        action_contract_refs: [scan-active]"
+	original := string(text)
+	changed := strings.Replace(original, passive, active, 1)
+	before := toolProfileVersionAndSnapshotDigest(t, original, "scan-passive")
+	after := toolProfileVersionAndSnapshotDigest(t, changed, "scan-active")
+	if before == after {
+		t.Fatal("changing the scoped tool action left the canonical snapshot digest unchanged")
+	}
+}
+
+func toolProfileVersionAndSnapshotDigest(t *testing.T, raw, expectedAction string) string {
+	t.Helper()
+	scenario, err := sdl.Parse([]byte(raw), sdl.DefaultParseOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	instance, err := sdl.Instantiate(scenario, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, err := sdl.CanonicalDigest(instance)
+	if err != nil || digest == "" {
+		t.Fatalf("canonical snapshot digest = %q: %v", digest, err)
+	}
+	compiled, err := processor.CompileInstantiated(instance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := compiled.Model()
+	if got := toolProfileBoundAction(t, model, "scanner-white"); got != "participant.action-contract."+expectedAction {
+		t.Fatalf("scanner-white bound %s", got)
+	}
+	var profile struct {
+		Version string `json:"semantic_version"`
+	}
+	if decodeErr := json.Unmarshal(toolProfileResource(t, model, "participant.behavior-specification.toolkit"), &profile); decodeErr != nil || profile.Version != "1.0.0" {
+		t.Fatalf("profile version = %q: %v", profile.Version, decodeErr)
+	}
+	return digest
+}
+
+func toolProfileResource(t *testing.T, model processor.RuntimeModel, address string) json.RawMessage {
+	t.Helper()
+	for _, resource := range model.View().ParticipantResources {
+		if resource.Address == address {
+			return resource.Payload.JSON()
+		}
+	}
+	t.Fatalf("compiled model lacks %s", address)
+	return nil
 }
 
 func toolProfileBoundAction(t *testing.T, model processor.RuntimeModel, name string) string {
