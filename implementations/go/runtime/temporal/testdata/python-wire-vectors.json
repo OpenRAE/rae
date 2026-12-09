@@ -1,0 +1,226 @@
+{
+  "admission": {
+    "binding": {
+      "attempt_id": "attempt-1",
+      "backend_id": "backend-1",
+      "baseline_revision": "revision-1",
+      "context": {
+        "actor_id": "author-1",
+        "authorization_scope": [
+          "role:operator"
+        ],
+        "operation_kind": "provisioning",
+        "parent_operation_id": null,
+        "request_commitment": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "run_scope": "run-1",
+        "target_scope": "target-1"
+      },
+      "deployment_id": "deployment-1",
+      "effect_scope": {
+        "addresses": [],
+        "independence": null,
+        "kind": "target-run"
+      },
+      "execution_generation": 1,
+      "invocation_id": "invocation-1",
+      "operation_id": "operation-1",
+      "owner_generation": 1,
+      "worker_id": "worker-1"
+    },
+    "message": {
+      "capability_digest": "sha256:066b3fa652e3c59d655a6c8f443164e8b5f5e79c08cbb911d18a363f0a912b9e",
+      "disposition": "willing",
+      "kind": "admission",
+      "reason": null
+    },
+    "request_digest": "sha256:3182586fa3572b311637fe36d00e2bfb0ba5e1ba680dcd05aed5784bd8c79d5b",
+    "schema_version": "backend-operation-response/v1",
+    "sequence": 1
+  },
+  "capabilities": {
+    "backend_id": "backend-1",
+    "guarantees": [
+      "cessation-evidence",
+      "cancellation",
+      "effect-observation",
+      "partial-effects"
+    ],
+    "revision": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "schema_version": "backend-operation-capabilities/v1",
+    "supported_operation_kinds": [
+      "provisioning"
+    ]
+  },
+  "control": {
+    "action": "cancel",
+    "actor_id": "supervisor-1",
+    "authorization_scope": [
+      "role:operator"
+    ],
+    "binding": {
+      "attempt_id": "attempt-1",
+      "backend_id": "backend-1",
+      "baseline_revision": "revision-1",
+      "context": {
+        "actor_id": "author-1",
+        "authorization_scope": [
+          "role:operator"
+        ],
+        "operation_kind": "provisioning",
+        "parent_operation_id": null,
+        "request_commitment": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "run_scope": "run-1",
+        "target_scope": "target-1"
+      },
+      "deployment_id": "deployment-1",
+      "effect_scope": {
+        "addresses": [],
+        "independence": null,
+        "kind": "target-run"
+      },
+      "execution_generation": 1,
+      "invocation_id": "invocation-1",
+      "operation_id": "operation-1",
+      "owner_generation": 1,
+      "worker_id": "worker-1"
+    },
+    "budget": {
+      "limit_ms": 1000,
+      "origin_id": "budget-1",
+      "remaining_ms": 900,
+      "started_at": "2026-09-24T00:00:00Z"
+    },
+    "control_id": "control-1",
+    "request_digest": "sha256:3182586fa3572b311637fe36d00e2bfb0ba5e1ba680dcd05aed5784bd8c79d5b",
+    "schema_version": "backend-operation-control/v1"
+  },
+  "request": {
+    "binding": {
+      "attempt_id": "attempt-1",
+      "backend_id": "backend-1",
+      "baseline_revision": "revision-1",
+      "context": {
+        "actor_id": "author-1",
+        "authorization_scope": [
+          "role:operator"
+        ],
+        "operation_kind": "provisioning",
+        "request_commitment": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "run_scope": "run-1",
+        "target_scope": "target-1"
+      },
+      "deployment_id": "deployment-1",
+      "effect_scope": {
+        "kind": "target-run"
+      },
+      "execution_generation": 1,
+      "invocation_id": "invocation-1",
+      "operation_id": "operation-1",
+      "owner_generation": 1,
+      "worker_id": "worker-1"
+    },
+    "budget": {
+      "limit_ms": 1000,
+      "origin_id": "budget-1",
+      "remaining_ms": 900,
+      "started_at": "2026-09-24T00:00:00Z"
+    },
+    "command": {
+      "artifact_id": "artifact-1",
+      "contract_id": "provisioning-plan-v1",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "required_guarantees": [
+      "cessation-evidence"
+    ],
+    "requirement_refs": [
+      {
+        "artifact_id": "artifact-1",
+        "contract_id": "artifact-requirement-v1",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "schema_version": "backend-operation-request/v1"
+  },
+  "starts": [
+    {
+      "attempts": 1,
+      "id": "raes-operation-5f7116a7bce0c7d57122bb919c7eb4eeba3279acca741e13c27c255a6fcd214e",
+      "payload": {
+        "control_budget_ms": 2000,
+        "control_queue": "raes.control",
+        "deployment_id": "deployment-1",
+        "effect_queue": "raes.effects",
+        "execution_budget_ms": 900,
+        "execution_generation": 1,
+        "invocation_id": "invocation-1",
+        "operation_id": "operation-1",
+        "owner_generation": 1,
+        "request_digest": "sha256:3182586fa3572b311637fe36d00e2bfb0ba5e1ba680dcd05aed5784bd8c79d5b",
+        "schema_version": "raes-engine-operation/v1",
+        "worker_id": "worker-1"
+      },
+      "queue": "raes.operations",
+      "workflow": "raes.operation"
+    },
+    {
+      "attempts": 1,
+      "id": "raes-control-405189f0943ea72d0dc3403925e754c9bad2fce33c3170dcab10b46f0fb1eccc",
+      "payload": {
+        "control_id": "control-1",
+        "reference": {
+          "control_budget_ms": 2000,
+          "control_queue": "raes.control",
+          "deployment_id": "deployment-1",
+          "effect_queue": "raes.effects",
+          "execution_budget_ms": 900,
+          "execution_generation": 1,
+          "invocation_id": "invocation-1",
+          "operation_id": "operation-1",
+          "owner_generation": 1,
+          "request_digest": "sha256:3182586fa3572b311637fe36d00e2bfb0ba5e1ba680dcd05aed5784bd8c79d5b",
+          "schema_version": "raes-engine-operation/v1",
+          "worker_id": "worker-1"
+        }
+      },
+      "queue": "raes.operations",
+      "workflow": "raes.supervision"
+    },
+    {
+      "attempts": 1,
+      "id": "raes-run-7b97df0fe8f87756f0b779db0366826a3cecd02b7a3fd81dcb82dc1468d57b43",
+      "payload": {
+        "activity_budget_ms": 60000,
+        "engine_id": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "execution_id": "sequence-1",
+        "kind": "run",
+        "poll_interval_ms": 1000,
+        "request_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "schema_version": "raes-runtime-sequence/v1",
+        "scope_id": "scope-1",
+        "state_queue": "runtime-state",
+        "worker_id": "state-worker"
+      },
+      "queue": "raes.operations",
+      "workflow": "raes.run"
+    },
+    {
+      "attempts": 1,
+      "id": "raes-experiment-3a815a10bfe8638302a8d50156c62ee7ce1192ae54515af949ebd7e950aa222c",
+      "payload": {
+        "activity_budget_ms": 60000,
+        "engine_id": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "execution_id": "sequence-1",
+        "kind": "experiment",
+        "poll_interval_ms": 1000,
+        "request_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "schema_version": "raes-runtime-sequence/v1",
+        "scope_id": "scope-1",
+        "state_queue": "runtime-state",
+        "worker_id": "state-worker"
+      },
+      "queue": "raes.operations",
+      "workflow": "raes.experiment"
+    }
+  ]
+}

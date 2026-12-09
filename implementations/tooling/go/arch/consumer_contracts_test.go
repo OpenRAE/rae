@@ -96,12 +96,14 @@ import (
  planning "github.com/OpenRAE/rae/implementations/go/processor/planning"
  trial "github.com/OpenRAE/rae/implementations/go/processor/trial"
 )
-func use(ctx context.Context,cp c.ControlPlane,actor,worker c.Identity,store p.AtomicStore,dispatcher e.Dispatcher,client temporal.Client,planned planning.Result,experiment c.ExperimentRequest,options c.Options) {
+func use(ctx context.Context,cp c.ControlPlane,actor,worker c.Identity,store p.AtomicStore,client temporal.Client,config temporal.Configuration,planned planning.Result,experiment c.ExperimentRequest,options c.Options) {
+ dispatcher, _ := temporal.New(client,config)
+ options.Distributed = dispatcher
  run, _ := cp.OpenRun(ctx,actor,options)
  reference, _ := cp.BindSequence(ctx,actor,c.SequenceOptions{Kind:"run",ScopeID:run.ScopeRef(),ExecutionID:"exec",WorkerID:"worker",StateQueue:"state",Plan:planned.Plan,ActivityBudget:time.Minute,PollInterval:time.Second})
  _, _ = dispatcher.SubmitRuntime(ctx,reference)
  authority, _ := cp.WorkerAuthority(ctx,worker)
- _, _ = temporal.NewRuntimeWorker(client,temporal.RuntimeWorkerOptions{StateQueue:reference.StateQueue,WorkerIdentity:reference.WorkerID,Authority:authority,Capacity:1})
+ _, _ = temporal.NewRuntimeWorker(client,config,temporal.RuntimeWorkerOptions{StateQueue:reference.StateQueue,WorkerIdentity:reference.WorkerID,Authority:authority,Capacity:1})
  _, _ = authority.AdvanceRuntime(ctx,reference)
  var _ func(context.Context,c.Identity,e.RuntimeSequenceReference)(string,error) = cp.AdvanceSequence
  realized, _ := trial.RealizeEntry(experiment.Inputs,"entry",trial.RealizationOptions{})

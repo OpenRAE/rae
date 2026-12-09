@@ -1,0 +1,172 @@
+package temporal
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
+
+	"go.temporal.io/api/serviceerror"
+	"go.temporal.io/sdk/client"
+	"go.temporal.io/sdk/converter"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+)
+
+type wireVector struct {
+	Workflow string          `json:"workflow"`
+	ID       string          `json:"id"`
+	Queue    string          `json:"queue"`
+	Attempts int32           `json:"attempts"`
+	Payload  json.RawMessage `json:"payload"`
+}
+
+type pythonVectors struct {
+	Capabilities binding.BackendOperationCapabilitiesV1 `json:"capabilities"`
+	Admission    binding.BackendOperationResponseV1     `json:"admission"`
+	Request      binding.BackendOperationRequestV1      `json:"request"`
+	Control      binding.BackendOperationControlV1      `json:"control"`
+	Starts       []wireVector                           `json:"starts"`
+}
+
+func readPythonVectors(t *testing.T) pythonVectors {
+	t.Helper()
+	// Recorded with the checked-out Python adapter, using the synthetic request
+	// and control in test_issue_1360_backend_operations.py.
+	data, err := os.ReadFile("testdata/python-wire-vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors pythonVectors
+	if err = json.Unmarshal(data, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	return vectors
+}
+
+type recordingClient struct {
+	client.Client
+
+	starts   []wireVector
+	failure  error
+	retained json.RawMessage
+}
+
+//nolint:ireturn // This fixture implements the SDK client interface.
+func (c *recordingClient) ExecuteWorkflow(_ context.Context, options client.StartWorkflowOptions, name any, args ...any) (client.WorkflowRun, error) {
+	payload, err := json.Marshal(args[0])
+	if err != nil {
+		return nil, err
+	}
+	workflow, ok := name.(string)
+	if !ok {
+		return nil, errors.New("workflow name is not a string")
+	}
+	c.starts = append(c.starts, wireVector{Workflow: workflow, ID: options.ID, Queue: options.TaskQueue, Attempts: options.RetryPolicy.MaximumAttempts, Payload: payload})
+	return nil, c.failure
+}
+
+//nolint:ireturn // This fixture implements the SDK client interface.
+func (c *recordingClient) QueryWorkflow(_ context.Context, _, _ string, _ string, _ ...any) (converter.EncodedValue, error) {
+	return recordedValue(c.retained), nil
+}
+
+type recordedValue []byte
+
+func (value recordedValue) HasValue() bool       { return len(value) > 0 }
+func (value recordedValue) Get(target any) error { return json.Unmarshal(value, target) }
+
+func TestPythonWireVectors(t *testing.T) {
+	vectors := readPythonVectors(t)
+	engine := &recordingClient{}
+	cfg := DefaultConfiguration()
+	cfg.WorkerIdentity = "worker-1"
+	adapter, err := New(&temporalClient{sdk: engine, namespace: cfg.Namespace}, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = adapter.Submit(t.Context(), vectors.Request); err != nil {
+		t.Fatal(err)
+	}
+	if err = adapter.DeliverControl(t.Context(), vectors.Request, vectors.Control); err != nil {
+		t.Fatal(err)
+	}
+	assertWireStarts(t, adapter, engine, vectors.Starts)
+	assertWireReplay(t, adapter, engine, vectors)
+}
+
+func TestRuntimeStateQueueIsolation(t *testing.T) {
+	cfg := DefaultConfiguration()
+	cfg.WorkflowQueue, cfg.EffectQueue, cfg.ControlQueue = "custom-workflows", "custom-effects", "custom-controls"
+	engine := &recordingClient{}
+	connection := &temporalClient{sdk: engine, namespace: cfg.Namespace}
+	adapter, err := New(connection, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reference, err := decodeSequenceReference(readPythonVectors(t).Starts[2].Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, queue := range []string{cfg.WorkflowQueue, cfg.EffectQueue, cfg.ControlQueue} {
+		t.Run(queue, func(t *testing.T) {
+			reference.StateQueue = queue
+			if _, err := adapter.SubmitRuntime(t.Context(), reference); err == nil || len(engine.starts) != 0 {
+				t.Fatal("sequence submitted to a reserved queue")
+			}
+			options := RuntimeWorkerOptions{StateQueue: queue, WorkerIdentity: reference.WorkerID, Authority: &activityAuthorityFixture{}}
+			if _, err := NewRuntimeWorker(connection, cfg, options); err == nil {
+				t.Fatal("state worker accepted a reserved queue")
+			}
+		})
+	}
+}
+
+func assertWireStarts(t *testing.T, adapter Adapter, engine *recordingClient, vectors []wireVector) {
+	t.Helper()
+	for _, vector := range vectors[2:] {
+		wire, err := decodeSequenceReference(vector.Payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = adapter.SubmitRuntime(t.Context(), wire); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(engine.starts) != len(vectors) {
+		t.Fatalf("got %d starts", len(engine.starts))
+	}
+	for index, got := range engine.starts {
+		want := vectors[index]
+		if got.Workflow != want.Workflow || got.Queue != want.Queue || got.ID != want.ID || got.Attempts != want.Attempts || !equalJSON(got.Payload, want.Payload) {
+			t.Fatalf("start %d differs from reference:\n%+v\n%+v\n%s\n%s", index, got, want, got.Payload, want.Payload)
+		}
+	}
+}
+
+func assertWireReplay(t *testing.T, adapter Adapter, engine *recordingClient, vectors pythonVectors) {
+	t.Helper()
+	engine.failure = errors.New("synthetic lost reply")
+	if _, err := adapter.Submit(t.Context(), vectors.Request); err == nil {
+		t.Fatal("start claimed success without a reply")
+	}
+	engine.failure = serviceerror.NewWorkflowExecutionAlreadyStarted("duplicate", "", "")
+	engine.retained = vectors.Starts[0].Payload
+	if id, err := adapter.Submit(t.Context(), vectors.Request); err != nil || id != vectors.Starts[0].ID {
+		t.Fatalf("replay = %q, %v", id, err)
+	}
+	engine.retained = json.RawMessage(`{"foreign":true}`)
+	if _, err := adapter.Submit(t.Context(), vectors.Request); err == nil {
+		t.Fatal("malformed query admitted a replay")
+	}
+}
+
+func equalJSON(left, right []byte) bool {
+	a, leftErr := canonjson.JCS(left)
+	b, rightErr := canonjson.JCS(right)
+	return leftErr == nil && rightErr == nil && bytes.Equal(a, b)
+}

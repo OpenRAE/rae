@@ -616,7 +616,7 @@ jobs:
           - {module: product, group: parity, path: implementations/go, packages: './internal/parity/...'}
           - {module: product, group: processor, path: implementations/go, packages: './processor ./processor/analysis/... ./processor/comparison/... ./processor/planning/... ./processor/realization/... ./sdl/...'}
           - {module: product, group: trial, path: implementations/go, packages: './processor/trial/...'}
-          - {module: product, group: runtime, path: implementations/go, packages: './runtime/...'}
+          - {module: product, group: runtime, path: implementations/go, packages: './runtime/... ./internal/runtime/...'}
           - {module: tooling, group: tooling, path: implementations/tooling/go, packages: './...'}
     env:
       GOTOOLCHAIN: local
