@@ -51,6 +51,9 @@ func TestTemporalSequenceDelivery(t *testing.T) {
 	t.Run("experiment", func(t *testing.T) {
 		assertExperimentSequence(t, connection, historyClient, dispatcher, config)
 	})
+	t.Run("experiment replacement", func(t *testing.T) {
+		assertExperimentWorkerReplacement(t, connection, historyClient, dispatcher, config)
+	})
 }
 
 func assertRunSequence(t *testing.T, connection temporal.Client, historyClient sdkclient.Client, dispatcher temporal.Adapter, config temporal.Configuration) {
@@ -132,7 +135,8 @@ func assertSequenceDelivered(t *testing.T, connection temporal.Client, engine sd
 	first := make(chan struct{})
 	probe := &replacementProbe{WorkerAuthority: authority, first: first}
 	startAuthority := authority
-	if options.Kind == "run" {
+	replace := want != "cancelled"
+	if replace {
 		startAuthority = probe
 	}
 	stop := startTemporalStateWorker(t, connection, config, ref, startAuthority)
@@ -140,7 +144,8 @@ func assertSequenceDelivered(t *testing.T, connection temporal.Client, engine sd
 	if err != nil {
 		t.Fatal(err)
 	}
-	if options.Kind == "run" {
+	runID := temporalSequenceRunID(t, engine, id)
+	if replace {
 		select {
 		case <-first:
 		case <-time.After(15 * time.Second):
@@ -152,14 +157,30 @@ func assertSequenceDelivered(t *testing.T, connection temporal.Client, engine sd
 	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
 	defer cancel()
 	var state string
-	if err = engine.GetWorkflow(ctx, id, "").Get(ctx, &state); err != nil || state != want {
+	if err = engine.GetWorkflow(ctx, id, runID).Get(ctx, &state); err != nil || state != want {
 		t.Fatalf("sequence ended with %q, %v, want %q", state, err, want)
 	}
-	if replayed, err := dispatcher.SubmitRuntime(t.Context(), ref); err != nil || replayed != id {
-		t.Fatalf("sequence replay: %q, %v", replayed, err)
+	if replayed, replayErr := dispatcher.SubmitRuntime(t.Context(), ref); replayErr != nil || replayed != id {
+		t.Fatalf("sequence replay: %q, %v", replayed, replayErr)
+	}
+	if after := temporalSequenceRunID(t, engine, id); after != runID {
+		t.Fatalf("sequence replay replaced Temporal execution %q with %q", runID, after)
 	}
 	stop()
 	return ref
+}
+
+func temporalSequenceRunID(t *testing.T, engine sdkclient.Client, id string) string {
+	t.Helper()
+	description, err := engine.DescribeWorkflow(t.Context(), id, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	runID := description.RawResponse.GetWorkflowExecutionInfo().GetExecution().GetRunId()
+	if runID == "" {
+		t.Fatal("Temporal did not return an execution run ID")
+	}
+	return runID
 }
 
 func startTemporalStateWorker(t *testing.T, connection temporal.Client, config temporal.Configuration, ref execution.RuntimeSequenceReference, authority execution.WorkerAuthority) func() {

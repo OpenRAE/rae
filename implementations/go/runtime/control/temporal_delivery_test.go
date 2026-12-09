@@ -115,38 +115,59 @@ func temporalFixtureAddress(t *testing.T) string {
 	return address
 }
 
-//nolint:ireturn // Only an admitted store and its owner lease leave this fixture.
+//nolint:ireturn // The fixture returns the durable store and its target owner lease.
 func temporalFixtureLedger(t *testing.T, target string) (store.DurableStore, provider.OwnerLease) {
 	t.Helper()
-	var ledger store.DurableStore
-	var err error
-	host := os.Getenv("RAES_TEST_PG_HOST")
-	if host == "" {
-		if os.Getenv("RAES_GO_TEMPORAL_INTEGRATION") == "1" {
-			t.Fatal("the disposable PostgreSQL fixture is required")
-		}
-		ledger, err = store.NewSQLite(t.TempDir())
-	} else {
-		config := store.PostgreSQLConfig{Host: host, Database: "rae_ledger", User: "rae_ledger", Namespace: "go_temporal_" + strings.ToLower(rand.Text()), TLSMode: "disable"}
-		const password = "integration-only" // Disposable fixture credential from the runtime-supervision job.
-		if err = store.InitializePostgreSQL(t.Context(), config, password); err != nil {
-			t.Fatal(err)
-		}
-		ledger, err = store.NewPostgreSQL(config, password)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
+	ledger := temporalFixtureStore(t)()
+	return ledger, acquireTemporalFixtureLease(t, ledger, target)
+}
+
+//nolint:ireturn // Reopening a fixture uses the same durable owner contract.
+func acquireTemporalFixtureLease(t *testing.T, ledger store.DurableStore, target string) provider.OwnerLease {
+	t.Helper()
 	lease, err := ledger.Acquire(t.Context(), target)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := errors.Join(ledger.Close(), lease.Close()); err != nil {
+		if err := lease.Close(); err != nil {
 			t.Error(err)
 		}
 	})
-	return ledger, lease
+	return lease
+}
+
+func temporalFixtureStore(t *testing.T) func() store.DurableStore {
+	t.Helper()
+	var open func() (store.DurableStore, error)
+	host := os.Getenv("RAES_TEST_PG_HOST")
+	if host == "" {
+		if os.Getenv("RAES_GO_TEMPORAL_INTEGRATION") == "1" {
+			t.Fatal("the disposable PostgreSQL fixture is required")
+		}
+		directory := t.TempDir()
+		open = func() (store.DurableStore, error) { return store.NewSQLite(directory) }
+	} else {
+		config := store.PostgreSQLConfig{Host: host, Database: "rae_ledger", User: "rae_ledger", Namespace: "go_temporal_" + strings.ToLower(rand.Text()), TLSMode: "disable"}
+		const password = "integration-only" // Disposable fixture credential from the runtime-supervision job.
+		if err := store.InitializePostgreSQL(t.Context(), config, password); err != nil {
+			t.Fatal(err)
+		}
+		open = func() (store.DurableStore, error) { return store.NewPostgreSQL(config, password) }
+	}
+	return func() store.DurableStore {
+		t.Helper()
+		ledger, err := open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := ledger.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+		return ledger
+	}
 }
 
 func temporalSupervision() Supervision {

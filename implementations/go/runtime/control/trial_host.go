@@ -94,7 +94,7 @@ func (h *trialHost) mountedRun(ctx context.Context, input experiment.Trial) (*ru
 			return nil, fault.New(fault.Conflict, "runtime-trial-store-needs-lease", nil)
 		}
 		options.Lease, err = storeCall(ctx, root, func(ctx context.Context) (provider.OwnerLease, error) {
-			return leases.Acquire(ctx, scope)
+			return leases.Acquire(ctx, root.targetRef())
 		})
 		if err != nil || !componentPresent(options.Lease) {
 			return nil, fault.New(fault.Conflict, "runtime-trial-store-needs-lease", nil)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
@@ -156,6 +157,57 @@ func TestRuntimeSequenceWireLimits(t *testing.T) {
 				t.Fatalf("decoded sequence has budget %d and poll interval %d: %v", decoded.ActivityBudget, decoded.PollInterval, err)
 			}
 		})
+	}
+}
+
+func TestOperationReferenceWireLimits(t *testing.T) {
+	fixture := readPythonVectors(t).Starts[0].Payload
+	const maxInteger = int64(9007199254740991)
+	for _, field := range []string{"operation_id", "invocation_id", "deployment_id", "worker_id"} {
+		t.Run(field, func(t *testing.T) {
+			assertOperationFieldLimit(t, fixture, field, strings.Repeat("é", 256), true)
+			assertOperationFieldLimit(t, fixture, field, strings.Repeat("é", 257), false)
+			assertOperationFieldLimit(t, fixture, field, "", false)
+		})
+	}
+	for _, field := range []string{"owner_generation", "execution_generation", "execution_budget_ms", "control_budget_ms"} {
+		t.Run(field, func(t *testing.T) {
+			minimum := int64(0)
+			if strings.HasSuffix(field, "_ms") {
+				minimum = 1
+			}
+			assertOperationFieldLimit(t, fixture, field, minimum, true)
+			assertOperationFieldLimit(t, fixture, field, minimum-1, false)
+			assertOperationFieldLimit(t, fixture, field, maxInteger, true)
+			assertOperationFieldLimit(t, fixture, field, maxInteger+1, false)
+		})
+	}
+}
+
+func assertOperationFieldLimit(t *testing.T, fixture json.RawMessage, field string, value any, valid bool) {
+	t.Helper()
+	var payload map[string]json.RawMessage
+	if err := json.Unmarshal(fixture, &payload); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload[field] = encoded
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := decodeOperation(raw)
+	if (err == nil) != valid {
+		t.Fatalf("%s with %q decoded with error %v, want valid = %t", field, encoded, err, valid)
+	}
+	if valid {
+		retained, err := json.Marshal(decoded)
+		if err != nil || !equalJSON(retained, raw) {
+			t.Fatalf("decoded operation reference changed %s: %v", field, err)
+		}
 	}
 }
 

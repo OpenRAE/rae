@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	sdktemporal "go.temporal.io/sdk/temporal"
+
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
@@ -94,9 +96,10 @@ func fixtureStatus(state string) (binding.OperationStatusV1, error) {
 type activityProviderFixture struct {
 	backend.OperationProvider
 
-	vectors pythonVectors
-	starts  int
-	cancels int
+	vectors     pythonVectors
+	starts      int
+	cancels     int
+	cancelError error
 }
 
 func (fixture *activityProviderFixture) OperationCapabilities(context.Context) (binding.BackendOperationCapabilitiesV1, error) {
@@ -189,6 +192,35 @@ func TestCancellationGrantBindingDefaults(t *testing.T) {
 	}
 }
 
+func TestCancellationProviderFailureIsRedacted(t *testing.T) {
+	fixture := readPythonVectors(t)
+	cfg := DefaultConfiguration()
+	cfg.WorkerIdentity = "worker-1"
+	authority := &activityAuthorityFixture{request: fixture.Request, control: fixture.Control}
+	privateError := sdktemporal.NewApplicationErrorWithCause("private provider message", "private provider type",
+		errors.New("private provider cause"), "private provider details")
+	component := &activityProviderFixture{vectors: fixture, cancelError: privateError}
+	activities, err := newOperationActivities(cfg, WorkerOptions{Provider: component, EffectAuthority: authority, ControlAuthority: authority}, 1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := errors.Join(activities.calls.Close(), activities.jobs.Close()); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	state, err := activities.supervise(t.Context(), fixture.Starts[1].Payload, fixture.Starts[1].ID)
+	if state != "" || err == nil || component.cancels != 1 {
+		t.Fatalf("cancellation delivered %d times, state %q, error %v", component.cancels, state, err)
+	}
+	serialized := sdktemporal.GetDefaultFailureConverter().ErrorToFailure(err)
+	info := serialized.GetApplicationFailureInfo()
+	if serialized.GetMessage() != "Temporal activity outcome could not be established" || serialized.GetCause() != nil ||
+		info.GetType() != "delivery-failed" || !info.GetNonRetryable() || info.GetDetails() != nil {
+		t.Fatal("Temporal cancellation failure retained provider information")
+	}
+}
+
 func TestControlGrantExpiresBeforeBackendEntry(t *testing.T) {
 	executor, err := execution.NewLocal(1, 1, 1)
 	if err != nil {
@@ -224,6 +256,9 @@ func (fixture *activityAuthorityFixture) ClaimControl(context.Context, execution
 func (fixture *activityProviderFixture) CancelOperation(_ context.Context, control binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error) {
 	fixture.cancels++
 	var response binding.BackendOperationResponseV1
+	if fixture.cancelError != nil {
+		return response, fixture.cancelError
+	}
 	bound, _ := control.Binding.Value()
 	id, _ := control.ControlId.Value()
 	requestDigest, _ := control.RequestDigest.Value()
