@@ -181,17 +181,26 @@ func (f *liveAdviceFixture) expectUnsupportedRule(request admission.Fragment, id
 	if id != "rule" {
 		return nil
 	}
-	if len(predecessors) != 1 {
-		return invalidCommand()
-	}
-	predecessor, _ := predecessors[0].Document().(map[string]any)
-	predecessorDigest, err := commitmentOf(predecessor)
-	if err != nil {
-		return err
+	return f.recordExpectedAbsentStage(request, id, predecessors, controlWeakened)
+}
+
+func (f *liveAdviceFixture) recordExpectedAbsentStage(request admission.Fragment, id string, predecessors []admission.Fragment, status string) error {
+	inputs := make([]any, 0, len(predecessors))
+	for _, fragment := range predecessors {
+		predecessor, _ := fragment.Document().(map[string]any)
+		hash, err := commitmentOf(predecessor)
+		if err != nil {
+			return err
+		}
+		inputs = append(inputs, map[string]any{keySlotID: predecessor[keySlotID], keyKind: controlChild(predecessor, keyPayload)[keyKind],
+			keyResultID: predecessor[keyResultID], "result_digest": hash})
 	}
 	doc, _ := request.Document().(map[string]any)
 	cut := controlChild(doc, keyContext)
-	binding := controlIndexedRows(controlChild(doc, "selection")["bindings"], keyInstanceID)["influence"]
+	selection := controlChild(doc, "selection")
+	slot := controlIndexedRows(selection["slots"], keySlotID)[id]
+	instance := controlText(slot, keyInstanceID)
+	binding := controlIndexedRows(selection["bindings"], keyInstanceID)[instance]
 	bindingDigest, err := commitmentOf(binding)
 	if err != nil {
 		return err
@@ -200,13 +209,13 @@ func (f *liveAdviceFixture) expectUnsupportedRule(request admission.Fragment, id
 	if err != nil {
 		return err
 	}
-	state := controlIndexedRows(cut["provider_states"], keyInstanceID)["influence"]
-	call := map[string]any{keyInvocationID: "stage:" + callID, keyInstanceID: "influence", "requested_slot_ids": []any{id},
+	state := controlIndexedRows(cut["provider_states"], keyInstanceID)[instance]
+	call := map[string]any{keyInvocationID: "stage:" + callID, keyInstanceID: instance, "requested_slot_ids": []any{id},
 		keyBindingDigest: bindingDigest, keyContextDigest: controlChild(doc, "applicability")[keyContextDigest],
 		"state_input": map[string]any{"scope": binding["state_scope"], "state": state["state"], "source": controlCommitted,
 			"predecessor_invocation_id": nil}, "projection": f.projection.Document(),
-		"predecessor_inputs": []any{map[string]any{keySlotID: "assessment", keyKind: "advisory", keyResultID: predecessor[keyResultID], "result_digest": predecessorDigest}}}
-	result, err := controlAbsentStage(call, id, binding, controlWeakened)
+		"predecessor_inputs": inputs}
+	result, err := controlAbsentStage(call, id, binding, status)
 	if err != nil {
 		return err
 	}

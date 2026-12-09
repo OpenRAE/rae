@@ -3,7 +3,38 @@ package control
 import (
 	"slices"
 	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 )
+
+func TestRuntimeOptionalProjectionFailurePreservesParentDispatch(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+	owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+	resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{retainMonitorResult: true})
+	resolver.beforeProjection = func(request admission.Fragment, id string, predecessors []admission.Fragment) error {
+		if id != "monitor" {
+			return nil
+		}
+		if err := resolver.recordExpectedAbsentStage(request, id, predecessors, stateFailed); err != nil {
+			return err
+		}
+		return invalidCommand()
+	}
+	close(resolver.release)
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, backend, receipt, "", stateSucceeded, 1, 3)
+	evaluation := committedGovernedEvaluation(t, owner, controlEligible)
+	monitor := controlIndexedRows(evaluation["results"], keySlotID)["monitor"]
+	loss := controlIndexedRows(evaluation["lost_advice"], keySlotID)["monitor"]
+	if !slices.Equal(resolver.calls, []string{"fact", "assessment", "rule"}) || monitor[keyStatus] != stateFailed ||
+		monitor[keyPayload] != nil || monitor["next_provider_state"] != nil || loss[keyReason] != controlMissing {
+		t.Fatalf("optional projection failure changed the parent or reached the optional provider: calls %v", resolver.calls)
+	}
+}
 
 func TestRuntimeControlLosesOptionalAdviceWithoutDisplacingMandatoryResults(t *testing.T) {
 	owner, _ := emptyOwner(t)
