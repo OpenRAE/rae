@@ -1,7 +1,11 @@
 package control
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"maps"
+	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
@@ -32,11 +36,29 @@ func (p *runtimeOwner) participantAction(request runtimecontract.ParticipantActi
 		if err != nil || !out.Success {
 			return out, err
 		}
+		if !preservesParticipantControlEvaluations(snapshot.ParticipantControlEvaluationHistory, out.Snapshot.ParticipantControlEvaluationHistory) {
+			return runtimecontract.ApplyResult{Snapshot: snapshot, Diagnostics: []diagnostic.Diagnostic{{
+				Code: "runtime.backend-contract-invalid", Domain: participantDomain, Address: input.ParticipantAddress,
+				Severity: severityError, Message: "The participant action result changed runtime-owned control evaluation history.",
+			}}}, nil
+		}
 		if !recordedActionAttempt(snapshot, out.Snapshot, input) {
 			return runtimecontract.ApplyResult{}, fault.New(fault.EvidenceIntegrity, "runtime-participant-action-result-invalid", nil)
 		}
 		return out, nil
 	}, nil
+}
+
+func preservesParticipantControlEvaluations(before, after binding.Field[map[string][]map[string]json.RawMessage]) bool {
+	prior, priorPresent := before.Value()
+	proposed, proposedPresent := after.Value()
+	return priorPresent == proposedPresent && maps.EqualFunc(prior, proposed, func(left, right []map[string]json.RawMessage) bool {
+		return slices.EqualFunc(left, right, func(left, right map[string]json.RawMessage) bool {
+			return maps.EqualFunc(left, right, func(left, right json.RawMessage) bool {
+				return bytes.Equal(left, right)
+			})
+		})
+	})
 }
 
 func participantActionArguments(input runtimecontract.ParticipantActionInput) map[string]any {
