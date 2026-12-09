@@ -20,11 +20,8 @@ func (e *Validator) factorialRules() map[string]definition {
 	return map[string]definition{"experiment-factorial-generation-valid": {check: func(i validation.Invocation) error { _, err := e.factorialExpand(i.Instance); return err }}}
 }
 
-func (e *Validator) prepare(id string, data []byte, limits ingress.Limits) ([]byte, error) {
-	if id != termExperimentAuthoringInputV1 {
-		return data, nil
-	}
-	if err := e.low.CheckSchema(id, data, limits); err != nil {
+func (e *Validator) prepareFactorial(data []byte, limits ingress.Limits) ([]byte, error) {
+	if err := e.low.CheckSchema(termExperimentAuthoringInputV1, data, limits); err != nil {
 		return nil, err
 	}
 	value, err := ingress.Parse(data, limits, ingress.Object)
