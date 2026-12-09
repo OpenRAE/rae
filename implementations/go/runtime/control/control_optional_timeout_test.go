@@ -103,6 +103,7 @@ type liveAdviceFixture struct {
 	checkSupport              func(context.Context) (bool, error)
 	monitorBeforeReturn       func(context.Context) error
 	beforeProjection          func(admission.Fragment, string, []admission.Fragment) error
+	beforeRequestAdmission    func(map[string]any)
 }
 
 func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdviceOptions) *liveAdviceFixture {
@@ -192,6 +193,9 @@ func (f *liveAdviceFixture) Resolve(_ context.Context, runtimeRequest map[string
 		headRefs = append(headRefs, witnessReference("history", head, controlWitnessDigest))
 	}
 	context["expected_history_heads"] = headRefs
+	if f.beforeRequestAdmission != nil {
+		f.beforeRequestAdmission(f.request)
+	}
 	hash, err = commitmentOf(context)
 	if err != nil {
 		return nil, err

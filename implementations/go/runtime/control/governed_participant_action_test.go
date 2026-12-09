@@ -21,8 +21,8 @@ const governedTestParticipant = "participant.behavior.red-agent"
 
 type governedTestIdentity struct{ policyTestIdentity }
 
-func (governedTestIdentity) ParticipantAudienceSubjects() []ParticipantAudienceBinding {
-	return []ParticipantAudienceBinding{{governedTestParticipant, "audience:red"}}
+func (i governedTestIdentity) ParticipantAudienceSubjects() []ParticipantAudienceBinding {
+	return []ParticipantAudienceBinding{{i.participant, "audience:red"}}
 }
 
 type governedTestPolicy struct {
@@ -58,9 +58,13 @@ type governedTestBackend struct {
 
 func (b *governedTestBackend) AdmitAction(ctx context.Context, request runtimecontract.ParticipantActionRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 	b.calls++
+	input, err := runtimecontract.ParticipantActionInputFor(request)
+	if err != nil {
+		return runtimecontract.ApplyResult{}, err
+	}
 	history, _ := snapshot.ParticipantCrossingHistory.Value()
 	persisted, err := b.store.LoadSnapshotState(ctx)
-	if err != nil || len(history[governedTestParticipant]) != 2 || !sameCarrier(persisted.Snapshot, snapshot) {
+	if err != nil || len(history[input.ParticipantAddress]) != 2 || !sameCarrier(persisted.Snapshot, snapshot) {
 		return runtimecontract.ApplyResult{}, provider.ErrConflict
 	}
 	if b.fail {

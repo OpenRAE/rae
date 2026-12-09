@@ -6,11 +6,155 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 const providerStateTestParticipant = "participants.student"
+
+const providerStatePeer = "participant.behavior.blue-agent"
+
+func TestRuntimeControlProviderStateSharingAcrossPublicIngress(t *testing.T) {
+	for _, test := range []struct {
+		sharing, peerState string
+		backendCalls       int
+	}{
+		{"run", stateFailed, 1},
+		{"participant", stateSucceeded, 2},
+	} {
+		t.Run(test.sharing, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			first, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+			owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+			peer, peerRequest := prepareProviderStatePeer(t, owner, first, request)
+			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{
+				retainMonitorResult: true,
+				stateProposals:      map[string]string{"fact": "state-tentative"},
+				configureStages: func(stage *controlStageCut, _ *controlStageFixture) {
+					configureProviderSharing(stage, test.sharing)
+				},
+			})
+			close(resolver.release)
+			checkGovernedStateAdmission(t, owner, first, request, stateSucceeded)
+			firstHistory := providerEvaluationHistory(t, owner)[governedTestParticipant]
+			checkProposedProviderState(t, firstHistory)
+			retained := marshalControlWitness(firstHistory)
+			calls := len(resolver.calls)
+			resolver.release = nil
+			resolver.beforeRequestAdmission = func(request map[string]any) {
+				cut := controlChild(request, keyContext)
+				cut[keyParticipantAddress], cut["trigger_root"] = providerStatePeer, peerRequest.IdempotencyKey
+			}
+			checkGovernedStateAdmission(t, owner, peer, peerRequest, test.peerState)
+			checkProviderSharingOutcome(t, owner, resolver, retained, calls, backend.calls, test.backendCalls)
+		})
+	}
+}
+
+func configureProviderSharing(stage *controlStageCut, sharing string) {
+	for _, binding := range stage.bindings {
+		controlChild(binding, "state_scope")["sharing"] = sharing
+		rows := controlList(binding["applicability"])
+		first, _ := rows[0].(map[string]any)
+		peer := maps.Clone(first)
+		peer[keyParticipantAddress] = providerStatePeer
+		binding["applicability"] = append(rows, peer)
+	}
+}
+
+func prepareProviderStatePeer(t *testing.T, owner *runtimeOwner, identity governedTestIdentity, request Request) (governedTestIdentity, Request) {
+	t.Helper()
+	owner.participantModel = compiledParticipantFixture(t, "compiled-participant-reference-2.json", "participant_behavior_runtime_carries_act607_authority_scope_metadata", func(source map[string]any) {
+		agents := controlChild(source, "agents")
+		agents["blue-agent"] = agents["red-agent"]
+		spec := controlChild(controlChild(source, "behavior_specifications"), "red-scan-behavior")
+		spec["participant_refs"] = []any{"red-agent", "blue-agent"}
+	})
+	identity.participant = providerStatePeer
+	initialize, err := ParticipantCommand(ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{
+		ParticipantAddress: providerStatePeer, EpisodeID: new("episode:governed"),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, submitErr := owner.Submit(t.Context(), identity, Request{Command: initialize}); submitErr != nil {
+		t.Fatal(submitErr)
+	}
+	action, ok := request.Command.(governedParticipantActionCommand)
+	if !ok {
+		t.Fatal("expected the governed action fixture")
+	}
+	input, err := runtimecontract.ParticipantActionInputFor(action.action)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selection, _ := input.ImplementationSelection.Document().(map[string]any)
+	selection[keyParticipantAddress] = providerStatePeer
+	input.ImplementationSelection, err = admission.AdmitFragment(owner.validator, admission.ParticipantImplementationSelection, selection, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	input.ParticipantAddress = providerStatePeer
+	bound, err := runtimecontract.BindParticipantAction(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Command, err = GovernedParticipantActionCommand(bound, action.evidence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.IdempotencyKey = "shared-state-peer"
+	return identity, request
+}
+
+func checkGovernedStateAdmission(t *testing.T, owner *runtimeOwner, actor governedTestIdentity, request Request, expected string) {
+	t.Helper()
+	receipt, err := owner.Submit(t.Context(), actor, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	status, err := owner.Operation(t.Context(), actor, id)
+	state, _ := status.State.Value()
+	if err != nil || string(state) != expected {
+		t.Fatalf("%s admission state = %q, want %q: %v", actor.participant, state, expected, err)
+	}
+}
+
+func checkProviderSharingOutcome(t *testing.T, owner *runtimeOwner, resolver *liveAdviceFixture, retained json.RawMessage, firstCalls, calls, expected int) {
+	t.Helper()
+	history := providerEvaluationHistory(t, owner)
+	current := json.RawMessage(marshalControlWitness(history[governedTestParticipant]))
+	if calls != expected || len(history[providerStatePeer]) != expected-1 || !sameWire(retained, current) ||
+		len(resolver.calls) != firstCalls*expected {
+		t.Fatalf("sharing changed the retained first evaluation or produced the wrong counts: %d dispatches, %d peer records, %d provider calls",
+			calls, len(history[providerStatePeer]), len(resolver.calls))
+	}
+	if expected == 2 {
+		checkProposedProviderState(t, history[providerStatePeer])
+	}
+	resolved, err := transportObject(json.RawMessage(resolver.witness.snapshot.AdmittedRequest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cut := controlChild(resolved, keyContext)
+	pinned := controlIndexedRows(cut["provider_states"], keyInstanceID)["influence"]
+	if cut[keyParticipantAddress] != providerStatePeer || controlChild(pinned, "state")["ref"] != "state-1" {
+		t.Fatal("the second participant did not present the original provider-state reference")
+	}
+}
+
+func providerEvaluationHistory(t *testing.T, owner *runtimeOwner) map[string][]map[string]json.RawMessage {
+	t.Helper()
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	return history
+}
 
 func TestRuntimeControlProviderStateRetainsOneTip(t *testing.T) {
 	owner, store := emptyOwner(t)

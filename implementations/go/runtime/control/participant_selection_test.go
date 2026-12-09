@@ -143,6 +143,12 @@ func TestRuntimeParticipantSelectionPreservesActionAcrossImplementationKinds(t *
 func observeImplementationKind(t *testing.T, kind string) json.RawMessage {
 	t.Helper()
 	fixture := prepareReferenceSelection(t, kind)
+	prior, _ := fixture.store.snapshot.Snapshot.ParticipantBehaviorHistory.Value()
+	priorHistory := prior[governedTestParticipant]
+	input, err := runtimecontract.ParticipantActionInputFor(fixture.request.Action)
+	if err != nil {
+		t.Fatal(err)
+	}
 	receipt, err := fixture.service.AdmitSelection(t.Context(), fixture.identity, fixture.request)
 	if err != nil {
 		t.Fatalf("%s could not admit the recorded selection: %v", kind, err)
@@ -151,8 +157,18 @@ func observeImplementationKind(t *testing.T, kind string) json.RawMessage {
 	state, _ := fixture.store.records[id].Status().State.Value()
 	histories, _ := fixture.store.snapshot.Snapshot.ParticipantBehaviorHistory.Value()
 	history := histories[governedTestParticipant]
-	if state != stateSucceeded || fixture.resolver.calls != 1 || len(history) == 0 {
-		t.Fatalf("%s selected no action at the delivered cut: state %s", kind, state)
+	want := []string{"action_attempted", "state_transition_recorded", "observation_emitted"}
+	if state != stateSucceeded || fixture.resolver.calls != 1 || len(history) != len(priorHistory)+len(want) ||
+		len(priorHistory) != 0 && !sameWire(history[:len(priorHistory)], priorHistory) {
+		t.Fatalf("%s did not retain exactly one new action at the delivered cut: state %s, %d events", kind, state, len(history))
+	}
+	for i, event := range history[len(priorHistory):] {
+		kind, _ := event.EventType.Value()
+		instance, _ := event.ActionInstanceId.Value()
+		contract, _ := event.ActionContractAddress.Value()
+		if string(kind) != want[i] || instance != input.ActionInstanceID || !sameCarrier(contract, input.ActionContractAddress) {
+			t.Fatalf("new action event %d does not bind to %s: %s %s %s", i, input.ActionInstanceID, kind, instance, contract)
+		}
 	}
 	return marshalControlWitness(history)
 }

@@ -50,7 +50,31 @@ func readCompiledControlFixture(t *testing.T) processor.RuntimeModel {
 }
 
 //nolint:ireturn // The fixture supplies the compiler-owned sealed model.
-func compiledParticipantFixture(t *testing.T, file, name string) processor.RuntimeModel {
+func compiledParticipantFixture(t *testing.T, file, name string, editSource ...func(map[string]any)) processor.RuntimeModel {
+	t.Helper()
+	raw := compiledParticipantFixtureSource(t, file, name)
+	if len(editSource) != 0 {
+		source, err := transportObject(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, edit := range editSource {
+			edit(source)
+		}
+		raw = marshalControlWitness(source)
+	}
+	scenario, err := sdl.Parse(raw, sdl.DefaultParseOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiled, err := processor.Compile(scenario, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return compiled.Model()
+}
+
+func compiledParticipantFixtureSource(t *testing.T, file, name string) json.RawMessage {
 	t.Helper()
 	raw, err := os.ReadFile("../../processor/testdata/" + file) // #nosec G304 -- Tests select fixed fixtures.
 	if err != nil {
@@ -64,18 +88,9 @@ func compiledParticipantFixture(t *testing.T, file, name string) processor.Runti
 		t.Fatal(err)
 	}
 	for _, row := range cases {
-		if row.Name != name {
-			continue
+		if row.Name == name {
+			return row.Source
 		}
-		scenario, err := sdl.Parse(row.Source, sdl.DefaultParseOptions())
-		if err != nil {
-			t.Fatal(err)
-		}
-		compiled, err := processor.Compile(scenario, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return compiled.Model()
 	}
 	t.Fatal("compiled control fixture unavailable")
 	return nil

@@ -83,14 +83,7 @@ func TestRuntimeControlEmptySubsetRequiresCompleteCoverage(t *testing.T) {
 func checkEmptySubsetRetention(t *testing.T, owner *runtimeOwner, coverage, disposition string) {
 	t.Helper()
 	if disposition == "" {
-		snapshot, err := owner.store.LoadSnapshotState(t.Context())
-		if err != nil {
-			t.Fatal(err)
-		}
-		history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
-		if len(history[governedTestParticipant]) != 0 {
-			t.Fatal("an absent coverage proof left a committed evaluation")
-		}
+		requireNoRetainedGovernedEvaluation(t, owner)
 		return
 	}
 	evaluation := committedGovernedEvaluation(t, owner, disposition)
@@ -99,6 +92,55 @@ func checkEmptySubsetRetention(t *testing.T, owner *runtimeOwner, coverage, disp
 	if len(controlList(evaluation["invocations"])) != 0 || len(retained) != 2 ||
 		retained["teaching-here"][keyStatus] != coverage || retained["teaching-there"][keyStatus] != coverage {
 		t.Fatal("the retained evaluation did not use the exact empty subset")
+	}
+}
+
+func TestRuntimeControlRefusesMalformedOrStaleCoverageBeforeProviders(t *testing.T) {
+	for _, test := range []struct {
+		name          string
+		validFragment bool
+		edit          func(map[string]any)
+	}{
+		{"duplicate obligation coverage", false, func(request map[string]any) {
+			coverage := controlList(controlChild(request, "applicability")["coverage"])
+			coverage[1] = coverage[0]
+		}},
+		{"coverage at an old history head", true, func(request map[string]any) {
+			controlChild(request, keyContext)["expected_history_heads"] = []any{witnessReference("history", "stale-head", controlWitnessDigest)}
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+			owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{retainMonitorResult: true})
+			resolver.beforeRequestAdmission = test.edit
+			close(resolver.release)
+			receipt, err := owner.Submit(t.Context(), identity, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkGovernedCut(t, backend, receipt, "", stateFailed, 0, 2)
+			if len(resolver.calls) != 0 {
+				t.Fatalf("unusable coverage reached providers: %v", resolver.calls)
+			}
+			if (len(resolver.witness.snapshot.AdmittedRequest) != 0) != test.validFragment {
+				t.Fatal("the coverage refusal occurred at the wrong validation boundary")
+			}
+			requireNoRetainedGovernedEvaluation(t, owner)
+		})
+	}
+}
+
+func requireNoRetainedGovernedEvaluation(t *testing.T, owner *runtimeOwner) {
+	t.Helper()
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	if len(history[governedTestParticipant]) != 0 {
+		t.Fatal("refused coverage left a committed evaluation")
 	}
 }
 
