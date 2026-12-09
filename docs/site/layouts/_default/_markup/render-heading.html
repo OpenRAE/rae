@@ -1,0 +1,6 @@
+{{- $legacy := dict
+  "work-with-raes-artifacts-from-the-command-line" "check-an-artifact-from-the-command-line"
+  "prepare-the-repository-environment" "continue-in-your-working-directory"
+-}}
+{{- with index $legacy .Anchor }}<span id="{{ . }}"></span>{{ end -}}
+<h{{ .Level }} id="{{ .Anchor }}">{{ .Text }}</h{{ .Level }}>

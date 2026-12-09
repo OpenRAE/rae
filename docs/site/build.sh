@@ -17,6 +17,7 @@ hugo=$("$work/devartifact" tool hugo)
 vale=$("$work/devartifact" tool vale)
 doc_tools=$("$work/devartifact" tool doc-tools)
 ste=$("$work/devartifact" tool ste-cli)
+ste_config="$(dirname "$doc_tools")/../.ste.yml"
 
 mkdir -p "$work/prose/styles/DocTools"
 cp -R styles/RAES styles/config "$work/prose/styles/"
@@ -24,7 +25,7 @@ install -m 0644 "$(dirname "$doc_tools")/../vale/DocTools/"*.yml "$work/prose/st
 cp .vale.ini "$work/prose/.vale.ini"
 "$vale" --no-global --config="$work/prose/.vale.ini" --glob='*.md' -- \
     README.md CONTRIBUTING.md CODE_OF_CONDUCT.md GOVERNANCE.md SECURITY.md SUPPORT.md docs/public
-"$ste" lint --config "$(dirname "$doc_tools")/../.ste.yml" --no-baseline --fail-over 0 -- docs/public/api
+"$ste" lint --config "$ste_config" --no-baseline --fail-over 0 -- docs/public/api
 
 site="$work/site"
 mkdir -p "$site/content" "$site/static" "$site/data"
@@ -61,7 +62,8 @@ while IFS= read -r -d '' source; do
     } > "$staged"
 done < "$work/sources"
 
-bash docs/site/reference.sh "$site/content/api"
+bash docs/site/reference.sh "$site/content/api" "$work/reference-prose"
+"$ste" lint --config "$ste_config" --no-baseline --fail-over 0 -- "$work/reference-prose/"*.md
 jq -er 'to_entries[] | [(.key + ".html"), .value] | @tsv' docs/public/redirects.json > "$work/redirects"
 printf 'genindex.html\tindex.html\npy-modindex.html\tapi/index.html\n' >> "$work/redirects"
 mkdir "$site/content/legacy"

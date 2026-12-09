@@ -54,6 +54,7 @@ PUBLISHED_PYTHON_ROUTES = frozenset(
 )
 CUTOVER_REFERENCE_ROUTES = {"api/http.html", "api/mcp.html"}
 INDEX_ROUTES = {"genindex.html", "py-modindex.html", "search.html"}
+NATIVE_BUILD_TIMEOUT = 600
 
 
 def _native_path(bin_dir: Path) -> str:
@@ -111,6 +112,7 @@ def _native_path(bin_dir: Path) -> str:
 
 
 @pytest.mark.integration
+@pytest.mark.timeout(NATIVE_BUILD_TIMEOUT + 10)
 def test_native_docs_build_preserves_routes_and_reads_go_comments(tmp_path: Path) -> None:
     go = shutil.which("go")
     if go is None:
@@ -135,7 +137,7 @@ def test_native_docs_build_preserves_routes_and_reads_go_comments(tmp_path: Path
         env=env,
         capture_output=True,
         text=True,
-        timeout=600,
+        timeout=NATIVE_BUILD_TIMEOUT,
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
@@ -166,3 +168,9 @@ def test_native_docs_build_preserves_routes_and_reads_go_comments(tmp_path: Path
     assert f"<code>{revision}</code>" in reference
     assert "TestPublicScenarioSuppliedSourcesRemainContained" not in reference
     assert "func scenarioParser(" not in reference
+    runtime = (output / "api/runtime.html").read_text(encoding="utf-8")
+    assert "runtime/provider/providertest" not in runtime
+    assert 'id="check-an-artifact-from-the-command-line"' in (output / "guides/cli.html").read_text(encoding="utf-8")
+    assert 'id="continue-in-your-working-directory"' in (output / "tutorials/first-scenario.html").read_text(
+        encoding="utf-8"
+    )

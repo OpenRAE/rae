@@ -54,6 +54,8 @@ Convert the supported MyST directives and reStructuredText pages to Markdown.
 Keep the YAML example from its public asset and keep the guide's text and anchors.
 Use `docs/public/redirects.json` as the only maintained redirect map.
 Keep each current page at its existing `.html` address, including section indexes.
+Keep the published CLI and first-scenario heading IDs alongside their explicit anchors.
+
 Render a search page and a search index from the same public page inventory.
 Keep `genindex.html` and `py-modindex.html` as routes to the current indexes.
 
@@ -69,13 +71,17 @@ Point both positioning checks to the active Hugo site identity.
 Join the consumer package paths in `implementations/architecture.json` with its implemented package directories.
 Use the Go module's checked local root and the declared Linux amd64 context.
 A missing planned package is omitted.
+A public helper for running provider contract tests is omitted from the site.
 A package marked implemented that cannot supply a selected declaration is a build error.
+
 Run Go doc with exact case and the selected local package and symbol as separate arguments.
 Do not pass flags for private symbols, executable examples or declaration bodies.
 
 Check the package directory and source files before Go doc opens them.
 Keep them within the local module. Refuse symbolic links and special files.
 Disable the Go workspace, module downloads and toolchain downloads during extraction.
+Read package directories without using the Go index cache.
+
 Go doc can show exported members as part of a selected type.
 Only selected declarations receive individual reference entries.
 
@@ -93,6 +99,7 @@ Link a transport topic to the owning contract or entry point when it has no sepa
 Keep transport advice separate from exported Go declarations.
 
 Use escaped text for tool output, with generated heading anchors for navigation.
+Send the extracted comment paragraphs through the pinned STE check.
 
 ## Admission and host contract
 
