@@ -56,7 +56,9 @@ func controlIngressFlowTemplate(t *testing.T) string {
 
 func TestRuntimeActionAndStatusRefuseNonPermittingFinalSink(t *testing.T) {
 	template := controlIngressFlowTemplate(t)
-	for _, test := range controlIngressFlowCases()[1:] {
+	cases := controlIngressFlowCases()[1:]
+	cases = append(cases, controlIngressFlowCase{name: "different sink kind", want: policyUnresolved, mismatch: "sink-kind"})
+	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			t.Run("governed action", func(t *testing.T) {
 				checkActionFinalSinkRefusal(t, template, test)
@@ -86,6 +88,26 @@ func checkActionFinalSinkRefusal(t *testing.T, template string, test controlIngr
 
 func checkStatusFinalSinkRefusal(t *testing.T, template string, test controlIngressFlowCase) {
 	t.Helper()
+	fixture := prepareStatusFinalSink(t, template, test)
+	view, _, err := fixture.service.ReadStatus(t.Context(), fixture.identity, fixture.identity.participant, fixture.scope)
+	if category, _ := fault.CategoryOf(err); category != fault.Authorization || view != nil || fixture.backend.calls != 0 {
+		t.Fatalf("the refused status view returned the wrong result or reached the backend: %v", err)
+	}
+	checkApplicableFinalSink(t, fixture.owner, fixture.resolver, "participant-output")
+	assertFinalSinkOperationRefusal(t, fixture.owner, fixture.identity, test.want, "", err.Error())
+}
+
+type statusFinalSinkFixture struct {
+	owner    *runtimeOwner
+	identity governedTestIdentity
+	backend  *governedTestBackend
+	resolver *controlIngressFlowResolver
+	service  ParticipantService
+	scope    ParticipantViewScope
+}
+
+func prepareStatusFinalSink(t *testing.T, template string, test controlIngressFlowCase) statusFinalSinkFixture {
+	t.Helper()
 	owner := governedProductionTestOwner(t)
 	identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
 	owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
@@ -100,13 +122,8 @@ func checkStatusFinalSinkRefusal(t *testing.T, template string, test controlIngr
 	if !ok {
 		t.Fatal("expected the governed action fixture")
 	}
-	view, _, err := service.ReadStatus(t.Context(), identity, identity.participant,
-		ParticipantViewScope{IdempotencyKey: "final-sink-status", Evidence: &action.evidence})
-	if category, _ := fault.CategoryOf(err); category != fault.Authorization || view != nil || backend.calls != 0 {
-		t.Fatalf("the refused status view returned the wrong result or reached the backend: %v", err)
-	}
-	checkApplicableFinalSink(t, owner, resolver, "participant-output")
-	assertFinalSinkOperationRefusal(t, owner, identity, test.want, "", err.Error())
+	return statusFinalSinkFixture{owner: owner, identity: identity, backend: backend, resolver: resolver, service: service,
+		scope: ParticipantViewScope{IdempotencyKey: "final-sink-status", Evidence: &action.evidence}}
 }
 
 func assertFinalSinkOperationRefusal(t *testing.T, owner *runtimeOwner, identity governedTestIdentity, disposition, expectedID string, public any) {
@@ -222,6 +239,7 @@ func (r *controlIngressFlowResolver) buildResolution(request FlowSinkRequest) (F
 	}
 	decisionID := controlText(controlChild(decisionEnvelope, "occurrence"), "decision_id")
 	audience, heads := request.Intent.AudienceScopeRef, request.ExpectedHistoryHeadRefs
+	sinkKind := request.SinkKind
 	switch r.test.mismatch {
 	case "decision":
 		decisionID = "crossing-decision.foreign"
@@ -229,6 +247,11 @@ func (r *controlIngressFlowResolver) buildResolution(request FlowSinkRequest) (F
 		audience = "audience:wrong-control-sink"
 	case "heads":
 		heads = []string{"history-head:stale.1"}
+	case "sink-kind":
+		sinkKind = "participant-output"
+		if request.SinkKind == sinkKind {
+			sinkKind = "action-argument"
+		}
 	}
 	fixture := strings.NewReplacer("participants.red.operator", request.Intent.ParticipantAddress, "episode-1", request.Intent.EpisodeID,
 		"audience:red-operator", audience, "crossing-decision.1", decisionID).Replace(r.template)
@@ -236,7 +259,7 @@ func (r *controlIngressFlowResolver) buildResolution(request FlowSinkRequest) (F
 	if decodeErr := json.Unmarshal([]byte(fixture), &golden); decodeErr != nil {
 		return FlowSinkResolution{}, decodeErr
 	}
-	if bindErr := r.test.bindSinkCoordinates(&golden, request.SinkKind, heads); bindErr != nil {
+	if bindErr := r.test.bindSinkCoordinates(&golden, sinkKind, heads); bindErr != nil {
 		return FlowSinkResolution{}, bindErr
 	}
 	witness, err := newFlowSinkWitness(r.owner, golden)
