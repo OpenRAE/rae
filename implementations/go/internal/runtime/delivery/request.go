@@ -22,7 +22,8 @@ var requestSchemas = sync.OnceValues(func() (*validation.Validator, error) { ret
 
 // ValidOperationQueue checks the queue name stored in an operation delivery.
 func ValidOperationQueue(queue string) bool {
-	return queue != "" && len(queue) <= 128 && utf8.ValidString(queue) && !strings.ContainsAny(queue, " \t\r\n")
+	return queue != "" && len(queue) <= 128*utf8.UTFMax && utf8.ValidString(queue) &&
+		utf8.RuneCountInString(queue) <= 128 && !strings.ContainsAny(queue, " \t\r\n")
 }
 
 // Projection supplies the defaulted binding and the commitment to the whole request.

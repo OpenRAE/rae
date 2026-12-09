@@ -15,7 +15,7 @@ The host owns the client lifetime. Each adapter and worker owns its own shutdown
 `NewRuntimeWorker` starts the state activity worker with the same namespace and queue configuration.
 The dispatcher and state worker require a state queue that differs from the workflow, effect, and control queues.
 The runtime owner checks that queue against its configured dispatcher before it commits a sequence binding.
-The effect and control queues have a limit of 128 bytes, the same limit as the retained operation record.
+The effect and control queues use the Python limit of 128 Unicode characters. The retained operation record uses the same limit.
 
 The worker uses the existing `execution.WorkerAuthority` and `backend.OperationProvider` interfaces.
 The workflow queue uses deterministic code. The other queues use bounded activities.
@@ -230,7 +230,7 @@ The operation delivery test also releases the provider and observes settlement o
 | --- | --- |
 | `test_issue_1362_temporal_adapter.py` and `test_issue_1360_backend_operations.py` | `TestPythonWireVectors` compares the Python starts, stable IDs, JSON fields, queue and retry options. It checks matching, conflicting, malformed and ambiguous duplicate starts. |
 | `test_issue_1362_temporal_worker.py` | `TestActivityAuthority` checks one-use effect and control grants, exact request and response binding, foreign worker refusal, fixed failures, and physical capacity after a timeout. It checks all named activity entries. Go replay replaces the Python sandbox-specific checks. |
-| `test_issue_1362_temporal_input.py` | The existing shared installer rejects a substituted executable. The integration step passes the verified CLI path explicitly and never downloads a server through the SDK. |
+| `test_issue_1362_temporal_input.py` | Go tooling `TestInstallTemporal` checks the same rejection of a substituted executable and a changed archive. The integration step passes the verified CLI path explicitly and never downloads a server through the SDK. |
 | `test_issue_1362_distributed_integration.py` | `TestTemporalOperationProcessLoss` ends the Go worker and ledger owner process at each delivery boundary. It waits for the replacement worker to complete the retained workflow, then checks the PostgreSQL state, grant, provider witness and replayed receipt. |
 | `test_issue_1629_temporal_runtime.py` | `TestRuntimeSequenceAuthority` checks the bound worker, target, ledger, scope, request digest, and kind. It denies operation grants to a state-only worker. Repeated state delivery cannot repeat an effect. |
 | `test_issue_1629_temporal_integration.py` | `TestTemporalSequenceDelivery` drives a run to `succeeded` and a cancelled experiment to `cancelled`. It checks retained decisions, worker replacement during the run, and exact redelivery. Native coordinator tests cover experiment completion. `TestTemporalReplay` replays the experiment's `completed` result. |

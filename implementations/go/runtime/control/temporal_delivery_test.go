@@ -31,7 +31,7 @@ func TestTemporalLedgerDelivery(t *testing.T) {
 	}
 	id, _ := receipt.OperationId.Value()
 	waitTemporal(t, func() bool { return component.starts.Load() == 1 && hasTemporalAcknowledgement(t, ledger, id) })
-	reconcileTemporalCancellation(t, owner, ledger, dispatcher, component, actor, id)
+	control := reconcileTemporalCancellation(t, owner, ledger, component, actor, id)
 	close(component.cancelled)
 	waitTemporal(t, func() bool {
 		status, err := owner.Operation(t.Context(), actor, id)
@@ -41,6 +41,7 @@ func TestTemporalLedgerDelivery(t *testing.T) {
 		state, _ := status.State.Value()
 		return state == stateCancelled
 	})
+	verifyTemporalCancellationReplay(t, ledger, dispatcher, id, control)
 	if len(temporalInvocation(t, ledger, id).Delivered) == 0 || component.starts.Load() != 1 || component.controls.Load() != 1 {
 		t.Fatal("repeat delivery changed the committed effect or control count")
 	}
@@ -51,7 +52,9 @@ func startTemporalOperationFixture(t *testing.T) (*runtimeOwner, store.DurableSt
 	t.Helper()
 	address := temporalFixtureAddress(t)
 	ledger, lease := temporalFixtureLedger(t)
-	config := temporal.DefaultConfiguration()
+	config := temporalFixtureConfiguration("operation")
+	config.EffectQueue = strings.Repeat("é", 65) + "." + config.EffectQueue
+	config.ControlQueue = strings.Repeat("é", 65) + "." + config.ControlQueue
 	config.WorkerIdentity = "worker:temporal"
 	config.RPCBudget = 10 * time.Second
 	client, err := temporal.Dial(t.Context(), temporal.ClientOptions{Endpoint: address})
@@ -90,6 +93,14 @@ func startTemporalOperationFixture(t *testing.T) (*runtimeOwner, store.DurableSt
 	}
 	runTemporalFixtureWorker(t, workers)
 	return owner, ledger, component, dispatcher
+}
+
+func temporalFixtureConfiguration(kind string) temporal.Configuration {
+	config := temporal.DefaultConfiguration()
+	config.WorkflowQueue = "raes.fixture." + kind + "." + strings.ToLower(rand.Text())
+	config.EffectQueue = config.WorkflowQueue + ".effects"
+	config.ControlQueue = config.WorkflowQueue + ".control"
+	return config
 }
 
 func temporalFixtureAddress(t *testing.T) string {
@@ -197,8 +208,8 @@ func temporalInvocation(t *testing.T, ledger provider.AtomicStore, id string) *p
 	return invocation
 }
 
-func reconcileTemporalCancellation(t *testing.T, owner *runtimeOwner, ledger provider.AtomicStore, dispatcher temporal.Adapter,
-	component *temporalLedgerProvider, actor Identity, id string) {
+func reconcileTemporalCancellation(t *testing.T, owner *runtimeOwner, ledger provider.AtomicStore,
+	component *temporalLedgerProvider, actor Identity, id string) binding.BackendOperationControlV1 {
 	t.Helper()
 	const controlID = "temporal-cancellation"
 	defer func() {
@@ -232,8 +243,42 @@ func reconcileTemporalCancellation(t *testing.T, owner *runtimeOwner, ledger pro
 	if !slices.Contains(after.Delivered, controlID) || component.controls.Load() != 1 {
 		t.Fatal("control response has no one-use ledger claim")
 	}
-	if err = dispatcher.DeliverControl(t.Context(), after.Request, control); err != nil {
+	verifyTemporalCancellationResponse(t, owner, actor, id, controlID, control)
+	return control
+}
+
+func verifyTemporalCancellationResponse(t *testing.T, owner *runtimeOwner, actor Identity, id, controlID string, control binding.BackendOperationControlV1) {
+	t.Helper()
+	response, err := owner.ControlResponse(t.Context(), actor, id, controlID)
+	if err != nil || response == nil {
+		t.Fatalf("read retained cancellation response: %v", err)
+	}
+	message, ok := supervisionResponseMessage(*response)
+	action, _ := control.Action.Value()
+	requestDigest, _ := control.RequestDigest.Value()
+	responseDigest, _ := response.RequestDigest.Value()
+	if !ok || action != "cancel" || message != (supervisionMessage{Kind: "control", ControlID: controlID, Disposition: "accepted"}) ||
+		responseDigest != requestDigest {
+		t.Fatal("cancellation action and retained response differ from the wire contract")
+	}
+}
+
+func verifyTemporalCancellationReplay(t *testing.T, ledger provider.AtomicStore, dispatcher temporal.Adapter,
+	id string, control binding.BackendOperationControlV1) {
+	t.Helper()
+	before := temporalInvocation(t, ledger, id)
+	audit, err := ledger.ReadAudit(t.Context())
+	if err != nil {
 		t.Fatal(err)
+	}
+	if err = dispatcher.DeliverControl(t.Context(), before.Request, control); err != nil {
+		t.Fatal(err)
+	}
+	after := temporalInvocation(t, ledger, id)
+	replayedAudit, err := ledger.ReadAudit(t.Context())
+	if err != nil || !sameCarrier(before.Delivery, after.Delivery) || !slices.Equal(before.Delivered, after.Delivered) ||
+		!sameCarrier(before.Responses, after.Responses) || !sameCarrier(audit, replayedAudit) {
+		t.Fatalf("redelivery changed the binding, delivered controls, responses or audit: %v", err)
 	}
 }
 

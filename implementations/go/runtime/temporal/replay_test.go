@@ -95,7 +95,29 @@ func replayVector(ctx context.Context, t *testing.T, engine sdkclient.Client, re
 		t.Fatalf("workflow state = %q, %v, want %q", state, err, want)
 	}
 	checkQuery(ctx, t, engine, run, query, vector.Payload)
+	if vector.Workflow == supervisionName {
+		checkSupervisionReplay(ctx, t, engine, run, vector)
+	}
 	replayExecution(t, replayer, run, workflowHistory(ctx, t, engine, run))
+}
+
+func checkSupervisionReplay(ctx context.Context, t *testing.T, engine sdkclient.Client, before sdkclient.WorkflowRun, vector wireVector) {
+	t.Helper()
+	control, err := decodeControl(vector.Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adapter := &dispatcher{client: &temporalClient{sdk: engine}, config: DefaultConfiguration()}
+	intent := startIntent{supervisionName, before.GetID(), controlQuery, 3 * control.Reference.controlBudget()}
+	id, err := start(ctx, adapter, intent, control, decodeControl)
+	if err != nil || id != before.GetID() {
+		t.Fatalf("supervision redelivery changed the workflow: %q, %v", id, err)
+	}
+	description, err := engine.DescribeWorkflow(ctx, id, "")
+	if err != nil || description.RawResponse.GetWorkflowExecutionInfo().GetExecution().GetRunId() != before.GetRunID() {
+		t.Fatalf("supervision redelivery changed the retained run: %v", err)
+	}
+	checkQuery(ctx, t, engine, before, controlQuery, vector.Payload)
 }
 
 func startReplayWorkers(t *testing.T, engine sdkclient.Client, config Configuration, entered chan<- struct{}, release <-chan struct{}) {

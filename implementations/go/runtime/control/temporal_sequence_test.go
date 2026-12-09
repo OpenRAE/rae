@@ -32,10 +32,7 @@ func TestTemporalSequenceDelivery(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(historyClient.Close)
-	config := temporal.DefaultConfiguration()
-	config.WorkflowQueue = "raes.sequence-fixture"
-	config.EffectQueue = "raes.sequence-fixture.effects"
-	config.ControlQueue = "raes.sequence-fixture.controls"
+	config := temporalFixtureConfiguration("sequence")
 	// A workflow-only Go worker has no reason to invoke the operation fixture in this test.
 	backendAuthority := unusedTemporalAuthority{}
 	workflows, err := temporal.NewWorker(connection, config, temporal.WorkerOptions{Provider: &providerExecutionTestBackend{},
@@ -61,7 +58,8 @@ func assertRunSequence(t *testing.T, connection temporal.Client, historyClient s
 	owner, ledger, plan := plannerRuntime(t)
 	actor := startupIdentity("operator")
 	worker := sequenceWorker("run-state-worker")
-	options := SequenceOptions{Kind: "run", ScopeID: owner.scope, ExecutionID: "temporal-ledger-run", WorkerID: worker.ActorRef(), StateQueue: "run-state", Plan: plan}
+	options := SequenceOptions{Kind: "run", ScopeID: owner.scope, ExecutionID: "temporal-ledger-run",
+		WorkerID: worker.ActorRef(), StateQueue: config.WorkflowQueue + ".run", Plan: plan}
 	ref := assertSequenceDelivered(t, connection, historyClient, dispatcher, config, owner, actor, worker, options, "succeeded")
 	if len(ledger.records) != 1 {
 		t.Fatalf("run dispatched %d operations", len(ledger.records))
@@ -90,7 +88,8 @@ func assertExperimentSequence(t *testing.T, connection temporal.Client, historyC
 	if err = owner.CancelExperiment(t.Context(), actor, id); err != nil {
 		t.Fatal(err)
 	}
-	options := SequenceOptions{Kind: "experiment", ScopeID: id, ExecutionID: "temporal-ledger-experiment", WorkerID: worker.ActorRef(), StateQueue: "experiment-state"}
+	options := SequenceOptions{Kind: "experiment", ScopeID: id, ExecutionID: "temporal-ledger-experiment",
+		WorkerID: worker.ActorRef(), StateQueue: config.WorkflowQueue + ".experiment"}
 	assertSequenceDelivered(t, connection, historyClient, dispatcher, config, owner, actor, worker, options, "cancelled")
 	if len(ledger.decisions) != 3 || len(ledger.records) != 0 {
 		t.Fatal("experiment delivery repeated a decision or mounted a run")

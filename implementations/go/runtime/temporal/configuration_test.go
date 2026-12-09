@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func TestOperationQueueByteLimit(t *testing.T) {
+func TestOperationQueueCharacterLimit(t *testing.T) {
 	reference, err := decodeOperation(readPythonVectors(t).Starts[0].Payload)
 	if err != nil {
 		t.Fatal(err)
@@ -20,15 +20,15 @@ func TestOperationQueueByteLimit(t *testing.T) {
 			if field == "control" {
 				queue, wire = &cfg.ControlQueue, &ref.ControlQueue
 			}
-			*queue = strings.Repeat("é", 64)
+			*queue = strings.Repeat("é", 128)
 			*wire = *queue
 			if cfg.Validate() != nil || ref.validate() != nil {
-				t.Fatal("128-byte queue was refused")
+				t.Fatal("128-character queue was refused")
 			}
 			*queue += "é"
 			*wire = *queue
 			if cfg.Validate() == nil || ref.validate() == nil {
-				t.Fatal("130-byte queue was admitted")
+				t.Fatal("129-character queue was admitted")
 			}
 		})
 	}

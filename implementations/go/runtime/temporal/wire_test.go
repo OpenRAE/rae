@@ -159,9 +159,29 @@ func assertWireReplay(t *testing.T, adapter Adapter, engine *recordingClient, ve
 	if id, err := adapter.Submit(t.Context(), vectors.Request); err != nil || id != vectors.Starts[0].ID {
 		t.Fatalf("replay = %q, %v", id, err)
 	}
-	engine.retained = json.RawMessage(`{"foreign":true}`)
-	if _, err := adapter.Submit(t.Context(), vectors.Request); err == nil {
-		t.Fatal("malformed query admitted a replay")
+	different, err := decodeOperation(vectors.Starts[0].Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	different.InvocationID = "different-invocation"
+	changed, err := json.Marshal(different)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range []struct {
+		name    string
+		payload json.RawMessage
+	}{
+		{name: "conflicting", payload: changed},
+		{name: "malformed", payload: json.RawMessage(`{"foreign":true}`)},
+		{name: "missing"},
+	} {
+		t.Run(invalid.name, func(t *testing.T) {
+			engine.retained = invalid.payload
+			if _, err := adapter.Submit(t.Context(), vectors.Request); err == nil {
+				t.Fatal("invalid query admitted a replay")
+			}
+		})
 	}
 }
 
