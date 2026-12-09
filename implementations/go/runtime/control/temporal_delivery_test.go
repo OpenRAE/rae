@@ -51,7 +51,7 @@ func TestTemporalLedgerDelivery(t *testing.T) {
 func startTemporalOperationFixture(t *testing.T) (*runtimeOwner, store.DurableStore, *temporalLedgerProvider, temporal.Adapter) {
 	t.Helper()
 	address := temporalFixtureAddress(t)
-	ledger, lease := temporalFixtureLedger(t)
+	ledger, lease := temporalFixtureLedger(t, "target:stub")
 	config := temporalFixtureConfiguration("operation")
 	config.EffectQueue = strings.Repeat("é", 65) + "." + config.EffectQueue
 	config.ControlQueue = strings.Repeat("é", 65) + "." + config.ControlQueue
@@ -116,7 +116,7 @@ func temporalFixtureAddress(t *testing.T) string {
 }
 
 //nolint:ireturn // Only an admitted store and its owner lease leave this fixture.
-func temporalFixtureLedger(t *testing.T) (store.DurableStore, provider.OwnerLease) {
+func temporalFixtureLedger(t *testing.T, target string) (store.DurableStore, provider.OwnerLease) {
 	t.Helper()
 	var ledger store.DurableStore
 	var err error
@@ -137,7 +137,7 @@ func temporalFixtureLedger(t *testing.T) (store.DurableStore, provider.OwnerLeas
 	if err != nil {
 		t.Fatal(err)
 	}
-	lease, err := ledger.Acquire(t.Context(), "target:stub")
+	lease, err := ledger.Acquire(t.Context(), target)
 	if err != nil {
 		t.Fatal(err)
 	}

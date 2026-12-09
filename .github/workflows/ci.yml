@@ -215,7 +215,7 @@ jobs:
           fi
           go -C implementations/go test ./runtime/temporal -run '^TestTemporalReplay$' -count=1 -timeout=90s
           go -C implementations/go test ./runtime/control -run '^TestTemporal((Ledger|Sequence)Delivery|OperationProcessLoss)$' -count=1 -timeout=180s
-          go -C implementations/go test ./runtime/store -run '^(TestRuntimeDecisionBatch|TestPostgreSQLCatalogRequiresTheConfiguredSchema)$' -count=1 -timeout=90s
+          go -C implementations/go test ./runtime/store -run '^(TestRuntimeDecisionBatch|TestPostgreSQLCatalogRequiresTheConfiguredSchema|TestPostgreSQLIsolatesAndReopensLedgerSurfaces)$' -count=1 -timeout=90s
 
   fuzz:
     runs-on: ubuntu-24.04

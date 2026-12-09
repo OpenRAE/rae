@@ -180,6 +180,14 @@ func checkUnverifiedTrialRun(t *testing.T, store *trialStoreFixture) {
 
 func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runtimeOwner, *startupStore) {
 	t.Helper()
+	store := pendingStore(t, stateRunning)
+	clear(store.records)
+	store.target = "target:" + input.BackendKey.ComponentName
+	return experimentOwnerWithLedger(t, input, store, &ownerLease{}), store
+}
+
+func experimentOwnerWithLedger(t *testing.T, input trial.RealizationInputs, ledger provider.AtomicStore, lease provider.OwnerLease) *runtimeOwner {
+	t.Helper()
 	validator, err := contractOwner()
 	if err != nil {
 		t.Fatal(err)
@@ -188,13 +196,10 @@ func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runti
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := pendingStore(t, stateRunning)
-	clear(store.records)
 	name := input.BackendKey.ComponentName
-	store.target = "target:" + name
 	target := &runtimeTarget{name: name, manifest: manifest}
 	owner, err := newRuntimeOwner(t.Context(), target, Options{
-		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+		Profile: profile.P1, Store: ledger, Lease: lease, Authority: startupAuthority{}, Clock: testStartupClock,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -204,7 +209,7 @@ func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runti
 			t.Error(err)
 		}
 	})
-	return owner, store
+	return owner
 }
 
 type experimentRealizationSource struct {

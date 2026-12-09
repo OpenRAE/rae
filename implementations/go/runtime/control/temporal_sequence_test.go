@@ -55,28 +55,29 @@ func TestTemporalSequenceDelivery(t *testing.T) {
 
 func assertRunSequence(t *testing.T, connection temporal.Client, historyClient sdkclient.Client, dispatcher temporal.Adapter, config temporal.Configuration) {
 	t.Helper()
-	owner, ledger, plan := plannerRuntime(t)
+	ledger, lease := temporalFixtureLedger(t, "target:stub")
+	owner, plan := plannerRuntimeWithLedger(t, "name: example\nnodes:\n  server: {type: compute}\n", nil, ledger, lease)
 	actor := startupIdentity("operator")
 	worker := sequenceWorker("run-state-worker")
 	options := SequenceOptions{Kind: "run", ScopeID: owner.scope, ExecutionID: "temporal-ledger-run",
 		WorkerID: worker.ActorRef(), StateQueue: config.WorkflowQueue + ".run", Plan: plan}
 	ref := assertSequenceDelivered(t, connection, historyClient, dispatcher, config, owner, actor, worker, options, "succeeded")
-	if len(ledger.records) != 1 {
-		t.Fatalf("run dispatched %d operations", len(ledger.records))
-	}
+	assertSequenceOperationCount(t, ledger, 1)
 	authority, err := owner.WorkerAuthority(t.Context(), worker)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state, err := authority.AdvanceRuntime(t.Context(), ref); err != nil || state != "succeeded" || len(ledger.records) != 1 {
+	if state, err := authority.AdvanceRuntime(t.Context(), ref); err != nil || state != "succeeded" {
 		t.Fatalf("state replay changed effects: %q, %v", state, err)
 	}
+	assertSequenceOperationCount(t, ledger, 1)
 }
 
 func assertExperimentSequence(t *testing.T, connection temporal.Client, historyClient sdkclient.Client, dispatcher temporal.Adapter, config temporal.Configuration) {
 	t.Helper()
 	input := experimentRealizationFixture(t)
-	owner, ledger := experimentRuntimeOwner(t, input)
+	ledger, lease := temporalFixtureLedger(t, "target:"+input.BackendKey.ComponentName)
+	owner := experimentOwnerWithLedger(t, input, ledger, lease)
 	actor := experimentTestActor{startupIdentity("operator"), owner.targetRef()}
 	worker := experimentSequenceWorker{sequenceWorker("experiment-state-worker"), owner.targetRef()}
 	id, err := owner.AdmitExperiment(t.Context(), actor, ExperimentRequest{Inputs: input, Services: &experimentAdmissionFixture{}, StoreFactory: func(context.Context, string) (provider.AtomicStore, error) {
@@ -91,8 +92,18 @@ func assertExperimentSequence(t *testing.T, connection temporal.Client, historyC
 	options := SequenceOptions{Kind: "experiment", ScopeID: id, ExecutionID: "temporal-ledger-experiment",
 		WorkerID: worker.ActorRef(), StateQueue: config.WorkflowQueue + ".experiment"}
 	assertSequenceDelivered(t, connection, historyClient, dispatcher, config, owner, actor, worker, options, "cancelled")
-	if len(ledger.decisions) != 3 || len(ledger.records) != 0 {
-		t.Fatal("experiment delivery repeated a decision or mounted a run")
+	decisions, err := ledger.LoadRuntimeDecisions(t.Context())
+	if err != nil || len(decisions) != 3 {
+		t.Fatalf("experiment delivery retained %d decisions, want 3: %v", len(decisions), err)
+	}
+	assertSequenceOperationCount(t, ledger, 0)
+}
+
+func assertSequenceOperationCount(t *testing.T, ledger provider.AtomicStore, want int) {
+	t.Helper()
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil || len(records) != want {
+		t.Fatalf("sequence ledger retained %d operations, want %d: %v", len(records), want, err)
 	}
 }
 

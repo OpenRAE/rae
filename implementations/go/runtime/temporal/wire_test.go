@@ -15,6 +15,7 @@ import (
 	"go.temporal.io/sdk/converter"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
 )
 
 type wireVector struct {
@@ -121,6 +122,38 @@ func TestRuntimeStateQueueIsolation(t *testing.T) {
 			options := RuntimeWorkerOptions{StateQueue: queue, WorkerIdentity: reference.WorkerID, Authority: &activityAuthorityFixture{}}
 			if _, err := NewRuntimeWorker(connection, cfg, options); err == nil {
 				t.Fatal("state worker accepted a reserved queue")
+			}
+		})
+	}
+}
+
+func TestRuntimeSequenceWireLimits(t *testing.T) {
+	fixture, err := delivery.DecodeSequence(readPythonVectors(t).Starts[2].Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		name         string
+		budget, poll int64
+		valid        bool
+	}{
+		{"minimum", 1, 100, true},
+		{"maximum", 300000, 60000, true},
+		{"budget too small", 0, 100, false},
+		{"budget too large", 300001, 100, false},
+		{"poll too small", 1, 99, false},
+		{"poll too large", 1, 60001, false},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			reference := fixture
+			reference.ActivityBudget, reference.PollInterval = row.budget, row.poll
+			raw, err := json.Marshal(reference)
+			if err != nil {
+				t.Fatal(err)
+			}
+			decoded, err := delivery.DecodeSequence(raw)
+			if (err == nil) != row.valid || row.valid && decoded != reference {
+				t.Fatalf("decoded sequence has budget %d and poll interval %d: %v", decoded.ActivityBudget, decoded.PollInterval, err)
 			}
 		})
 	}
