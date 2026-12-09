@@ -9,6 +9,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 )
 
 const v1PrivateCallbackDetail = "synthetic private v1 callback detail"
@@ -24,14 +25,34 @@ func TestRuntimeControlV1FactOnlySelectionPreservesIncumbentGate(t *testing.T) {
 		}
 		checkGovernedCut(t, component, receipt, "", stateSucceeded, 1, 3)
 		checkV1FactOnlyComposition(t, owner, controlEligible)
+		checkV1RetainsCommittedCrossingReference(t, owner)
 	})
 	t.Run("deny", func(t *testing.T) {
 		owner := governedProductionTestOwner(t)
 		identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
-		installV1IngressFactOnly(t, owner, policyDeny)
+		resolver := installV1EffectIngressWitness(t, owner, "teaching-inject")
+		resolver.gateDisposition = policyDeny
 		checkV1IngressRefusal(t, owner, identity, request, component, "control-deny")
-		checkV1FactOnlyComposition(t, owner, policyDeny)
+		checkV1ResolvedComposition(t, owner, policyDeny, "incumbent-gates", 2)
 	})
+}
+
+func checkV1RetainsCommittedCrossingReference(t *testing.T, owner *runtimeOwner) {
+	t.Helper()
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	evaluations, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	request := recoveredControlContext(t, evaluations[governedTestParticipant][0])
+	crossing := controlChild(request, "crossing")
+	history, _ := snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	decision := history[governedTestParticipant][1]
+	digest, err := commitmentOf(decision)
+	id, _ := decision.EventId.Value()
+	if err != nil || crossing[keyReference] != id || crossing[keyDigest] != digest {
+		t.Fatalf("the v1 request does not name the exact committed crossing decision record: %v", err)
+	}
 }
 
 func installV1IngressFactOnly(t *testing.T, owner *runtimeOwner, incumbent string) *witnessControlResolver {
@@ -207,6 +228,60 @@ func TestRuntimeControlV1MissingMandatoryFactPreventsStatusDelivery(t *testing.T
 	}
 }
 
+func TestRuntimeControlV1PermittingCompositionDeliversStatus(t *testing.T) {
+	fixture := prepareStatusFinalSink(t, controlIngressFlowTemplate(t), controlIngressFlowCase{})
+	owner, identity := fixture.owner, fixture.identity
+	installLiveControlWitness(t, owner, identity.participant, "episode:governed", "audience:red")
+	view, _, err := fixture.service.ReadStatus(t.Context(), identity, identity.participant, fixture.scope)
+	if err != nil || view == nil || fixture.backend.calls != 0 {
+		t.Fatalf("eligible v1 composition did not release its status view: %v", err)
+	}
+	participant, _ := view.ParticipantAddress.Value()
+	if participant != identity.participant {
+		t.Fatalf("eligible v1 composition delivered a view for %q", participant)
+	}
+	checkV1FactOnlyComposition(t, owner, controlEligible)
+}
+
+func TestRuntimeControlV1ValidationCannotReenterAdmission(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+	original := installV1IngressFactOnly(t, owner, policyPermit)
+	const participant = "participant.behavior.reentrant"
+	command, err := ParticipantCommand(ParticipantCommandInput{
+		Initialize: &runtimecontract.EpisodeInitializeRequest{ParticipantAddress: participant},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var checked bool
+	resolver := v1ValidationCallback{ControlResolver: original, validate: func(ctx context.Context) error {
+		receipt, submitErr := owner.Submit(ctx, identity, Request{Command: command, IdempotencyKey: "v1-reentrant"})
+		refusal, ok := errors.AsType[*fault.Error](submitErr)
+		checked = ok && refusal.Code() == "runtime-extension-reentry" && !receipt.OperationId.Present()
+		return submitErr
+	}}
+	bindLiveV1ControlWitness(t, owner, resolver, controlChild(original.request, "selection"), witnessControlProvider{original})
+	checkV1IngressRefusal(t, owner, identity, request, component, "control-context-invalid")
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	episodes, _ := snapshot.Snapshot.ParticipantEpisodeResults.Value()
+	histories, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	if _, reentered := episodes[participant]; err != nil || !checked || reentered || len(histories[governedTestParticipant]) != 0 {
+		t.Fatalf("trusted v1 validation changed admission state: %v", err)
+	}
+}
+
+type v1ValidationCallback struct {
+	ControlResolver
+
+	validate func(context.Context) error
+}
+
+//nolint:ireturn // Implements the installed v1 validation port.
+func (r v1ValidationCallback) ValidationContext(ctx context.Context, _ admission.Fragment) (admission.ControlResolutionContext, error) {
+	return nil, r.validate(ctx)
+}
+
 type v1ProviderCallback func(context.Context, admission.Fragment) ([]admission.Fragment, error)
 
 func (f v1ProviderCallback) Resolve(ctx context.Context, request admission.Fragment) ([]admission.Fragment, error) {
@@ -227,15 +302,17 @@ func (r privateV1ResolverError) Resolve(context.Context, map[string]any) (*Contr
 func v1IngressWitness(t *testing.T, owner *runtimeOwner) *witnessControlResolver {
 	t.Helper()
 	owner.target.manifest = crossingManifest(t, "participant_ingress_admission", "participant_modular_control")
-	return newLiveV1ControlWitness(t, owner, func(request, provider map[string]any) {
-		coordinates := map[string]any{keyParticipantAddress: governedTestParticipant, keyEpisodeID: "episode:governed",
-			keyDirection: ingressDirection, "sink_ref": "action-argument"}
-		context := controlChild(request, keyContext)
-		maps.Copy(context, coordinates)
-		context["audience_ref"], context[keyControllerRef] = "audience:red", "controller:red"
-		coordinates[keySubjectKind], coordinates["phase_ref"] = "participant-action-admission", context["phase_ref"]
-		provider["applicability"] = []any{coordinates}
-	})
+	return newLiveV1ControlWitness(t, owner, configureV1IngressWitness)
+}
+
+func configureV1IngressWitness(request, provider map[string]any) {
+	coordinates := map[string]any{keyParticipantAddress: governedTestParticipant, keyEpisodeID: "episode:governed",
+		keyDirection: ingressDirection, "sink_ref": "action-argument"}
+	context := controlChild(request, keyContext)
+	maps.Copy(context, coordinates)
+	context["audience_ref"], context[keyControllerRef] = "audience:red", "controller:red"
+	coordinates[keySubjectKind], coordinates["phase_ref"] = "participant-action-admission", context["phase_ref"]
+	provider["applicability"] = []any{coordinates}
 }
 
 func checkV1IngressRefusal(t *testing.T, owner *runtimeOwner, identity governedTestIdentity, request Request, component *governedTestBackend, reason string) {

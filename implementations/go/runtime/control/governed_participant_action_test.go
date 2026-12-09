@@ -130,6 +130,9 @@ func TestRuntimeLegacyCrossingDispatchesWithoutFinalSinkAuditFields(t *testing.T
 		t.Fatal(err)
 	}
 	checkLegacyCrossingAudit(t, audit, operation)
+	if len(providerEvaluationHistory(t, owner)) != 0 {
+		t.Fatal("crossing without modular control retained an evaluation")
+	}
 }
 
 func checkLegacyCrossingAudit(t *testing.T, audit []provider.AuditEvent, operation string) {

@@ -199,6 +199,7 @@ func checkCancellationClaimBinding(t *testing.T, baseline provider.SnapshotState
 	if json.Unmarshal(data.ParticipantResult, &wrapped) != nil || json.Unmarshal(wrapped.Payload, &link) != nil {
 		t.Fatal("the running claim lost its cancellation binding")
 	}
+	checkReorderedCancellationProjection(t, claim, published, link)
 	link.BindingDigest = new(digest.SHA256([]byte("different invocation binding")))
 	wrapped.Payload, err = json.Marshal(link)
 	if err != nil {
@@ -215,6 +216,32 @@ func checkCancellationClaimBinding(t *testing.T, baseline provider.SnapshotState
 	state := provider.ClaimState{Snapshot: baseline, Records: []provider.OperationRecord{parent}}
 	if err := provider.ValidateNewClaim(foreign, state, provider.ClaimOptions{}); !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("cancellation for a different invocation bypassed the reservation: %v", err)
+	}
+}
+
+func checkReorderedCancellationProjection(t *testing.T, claim, published provider.OperationRecord, link cancellationLink) {
+	t.Helper()
+	data := provider.OperationData(published)
+	canonical := data.ParticipantResult
+	// Struct encoding writes the link fields in their declaration order.
+	payload, err := json.Marshal(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data.ParticipantResult, err = json.Marshal(participantProjection{Contract: controlCancellationContract, Payload: payload})
+	if err != nil || string(canonical) == string(data.ParticipantResult) {
+		t.Fatalf("the test projection must use a different JSON field order: %v", err)
+	}
+	reordered, err := provider.NewOperationRecord(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := provider.DecodeOperationRecord(claim.JSON())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !provider.RecordsEqual(published, reordered) || provider.ValidateOperationTransition(restored, reordered) != nil {
+		t.Fatal("reordering JSON fields changed the retained cancellation binding")
 	}
 }
 

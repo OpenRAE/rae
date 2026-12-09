@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"slices"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
@@ -34,12 +35,13 @@ type witnessControlResolver struct {
 
 	validator       *admission.Validator
 	request         map[string]any
-	support         map[string]any
+	support         []any
 	gate            map[string]any
 	gateDisposition string
-	providerResult  map[string]any
+	providerResults []any
 	witness         liveControlWitness
 	beforeAdmission func(map[string]any)
+	effectEvidence  func(*admission.ControlResolutionSnapshot) error
 }
 
 func (r *witnessControlResolver) Resolve(_ context.Context, input map[string]any) (*ControlResolution, error) {
@@ -60,12 +62,19 @@ func (r *witnessControlResolver) Resolve(_ context.Context, input map[string]any
 	if err != nil {
 		return nil, err
 	}
-	support, err := admission.AdmitFragment(r.validator, admission.ParticipantControlSupport, r.support, snapshotLimits())
+	gate, err := admission.AdmitFragment(r.validator, admission.ControlArtifactReference, r.gate, snapshotLimits())
 	if err != nil {
 		return nil, err
 	}
-	gate, err := admission.AdmitFragment(r.validator, admission.ControlArtifactReference, r.gate, snapshotLimits())
-	return &ControlResolution{Request: request, Support: []admission.Fragment{support}, IncumbentGateDisposition: r.gateDisposition, IncumbentGateEvidence: gate}, err
+	resolution := &ControlResolution{Request: request, IncumbentGateDisposition: r.gateDisposition, IncumbentGateEvidence: gate}
+	for _, row := range r.support {
+		support, admitErr := admission.AdmitFragment(r.validator, admission.ParticipantControlSupport, row, snapshotLimits())
+		if admitErr != nil {
+			return nil, admitErr
+		}
+		resolution.Support = append(resolution.Support, support)
+	}
+	return resolution, nil
 }
 
 func (r *witnessControlResolver) setWitnessCoordinates(cut CrossingCut, input, decision, occurrence, resolved map[string]any) error {
@@ -92,7 +101,13 @@ func (r *witnessControlResolver) setWitnessCoordinates(cut CrossingCut, input, d
 	if err != nil {
 		return err
 	}
-	r.providerResult["context_digest"], r.support["context_digest"] = commitment, commitment
+	for _, value := range append(slices.Clone(r.providerResults), r.support...) {
+		row, ok := value.(map[string]any)
+		if !ok {
+			return invalidCommand()
+		}
+		row[keyContextDigest] = commitment
+	}
 	history, _ := cut.NextSnapshot.ParticipantCrossingHistory.Value()
 	for _, row := range history[cut.Intent.ParticipantAddress] {
 		r.witness.history = append(r.witness.history, marshalControlWitness(row))
@@ -104,20 +119,24 @@ func (r *witnessControlResolver) setWitnessCoordinates(cut CrossingCut, input, d
 
 //nolint:ireturn // Implements the installed control resolver interface.
 func (r *witnessControlResolver) ValidationContext(_ context.Context, request admission.Fragment) (admission.ControlResolutionContext, error) {
-	selection, _ := r.request["selection"].(map[string]any)
-	bindings, _ := selection["bindings"].([]any)
 	r.witness.snapshot = admission.ControlResolutionSnapshot{
 		AdmittedRequest: marshalControlWitness(request.Document()), IncumbentGateDisposition: r.gateDisposition,
-		IncumbentGateEvidence: marshalControlWitness(r.gate), InstalledBindings: map[string][]byte{"influence": marshalControlWitness(bindings[0])},
-		EffectiveSupport: map[string][]byte{"influence": marshalControlWitness(r.support)},
-		ResolvedResults:  map[string][]byte{"result-fact": marshalControlWitness(r.providerResult)},
+		IncumbentGateEvidence: marshalControlWitness(r.gate),
+		InstalledBindings:     stageWitnessIndex(controlChild(r.request, "selection")["bindings"], keyInstanceID),
+		EffectiveSupport:      stageWitnessIndex(r.support, keyInstanceID),
+		ResolvedResults:       stageWitnessIndex(r.providerResults, keyResultID),
 	}
-	for _, item := range []any{r.request, r.support, r.gate, r.providerResult, witnessReference("evidence", "requirement:crossing-review", controlWitnessDigest),
+	for _, item := range []any{r.request, r.support, r.gate, r.providerResults, witnessReference("evidence", "requirement:crossing-review", controlWitnessDigest),
 		witnessReference("evidence", "evidence:crossing-review", controlWitnessDigest)} {
 		collectControlWitnessRefs(&r.witness.snapshot.SafeReferences, item)
 	}
 	for _, ref := range r.witness.authority {
 		collectControlWitnessRefs(&r.witness.snapshot.SafeReferences, witnessReference("authority", ref, controlWitnessDigest))
+	}
+	if r.effectEvidence != nil {
+		if err := r.effectEvidence(&r.witness.snapshot); err != nil {
+			return nil, err
+		}
 	}
 	return r.witness, nil
 }
@@ -125,8 +144,26 @@ func (r *witnessControlResolver) ValidationContext(_ context.Context, request ad
 type witnessControlProvider struct{ resolver *witnessControlResolver }
 
 func (p witnessControlProvider) Resolve(context.Context, admission.Fragment) ([]admission.Fragment, error) {
-	result, err := admission.AdmitFragment(p.resolver.validator, admission.ParticipantControlResult, p.resolver.providerResult, snapshotLimits())
-	return []admission.Fragment{result}, err
+	return p.resolver.resultsFor("influence")
+}
+
+func (r *witnessControlResolver) resultsFor(instance string) ([]admission.Fragment, error) {
+	var out []admission.Fragment
+	for _, raw := range r.providerResults {
+		result, ok := raw.(map[string]any)
+		if !ok {
+			return nil, invalidCommand()
+		}
+		if controlText(result, keyInstanceID) != instance {
+			continue
+		}
+		row, err := admission.AdmitFragment(r.validator, admission.ParticipantControlResult, raw, snapshotLimits())
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, row)
+	}
+	return out, nil
 }
 
 func TestRuntimeParticipantControlCommitsAdmittedProviderResult(t *testing.T) {
@@ -210,19 +247,23 @@ func newLiveV1ControlWitness(t *testing.T, owner *runtimeOwner, configure func(r
 		t.Fatal(err)
 	}
 	composition := controlWitnessObject(t, evaluation["composition"])
-	return &witnessControlResolver{validator: owner.validator, request: request, providerResult: result,
-		support: controlWitnessFirst(t, evaluation["support"]), gate: controlWitnessObject(t, composition["incumbent_gate_evidence"]),
+	return &witnessControlResolver{validator: owner.validator, request: request, providerResults: []any{result},
+		support: controlList(evaluation["support"]), gate: controlWitnessObject(t, composition["incumbent_gate_evidence"]),
 		gateDisposition: policyPermit}
 }
 
 func bindLiveV1ControlWitness(t *testing.T, owner *runtimeOwner, resolver ControlResolver, selection map[string]any, provider backend.ParticipantControlProvider) {
 	t.Helper()
+	bindLiveV1ControlProviders(t, owner, resolver, selection, map[string]backend.ParticipantControlProvider{"influence": provider})
+}
+
+func bindLiveV1ControlProviders(t *testing.T, owner *runtimeOwner, resolver ControlResolver, selection map[string]any, providers map[string]backend.ParticipantControlProvider) {
+	t.Helper()
 	value, err := owner.validator.Validate(controlSelectionV1, marshalControlWitness(selection), snapshotLimits(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	installed, err := NewParticipantControlBinding(ControlInstallation{Selection: value, Resolver: resolver,
-		Providers: map[string]backend.ParticipantControlProvider{"influence": provider}})
+	installed, err := NewParticipantControlBinding(ControlInstallation{Selection: value, Resolver: resolver, Providers: providers})
 	if err != nil {
 		t.Fatal(err)
 	}
