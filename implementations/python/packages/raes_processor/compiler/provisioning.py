@@ -120,31 +120,7 @@ def _compile_node_runtimes(
     )
     for node_name, node in scenario.nodes.items():
         node_spec = _node_spec_with_supplied_concerns(node_name, node, supplied_paths)
-        infra = scenario.infrastructure.get(node_name)
-        infra_spec = _dump(infra) if infra is not None else {}
-        dependency_addresses: list[str] = []
-        if infra is not None:
-            dependency_addresses.extend(
-                _node_dependency_addresses(
-                    scenario,
-                    node_name=node_name,
-                    ref_names=list(infra.dependencies),
-                    code_prefix="provisioning.infrastructure-dependency-ref",
-                    node_label="infrastructure dependency",
-                    diagnostics=diagnostics,
-                )
-            )
-            dependency_addresses.extend(
-                _node_dependency_addresses(
-                    scenario,
-                    node_name=node_name,
-                    ref_names=list(infra.links),
-                    code_prefix="provisioning.infrastructure-link-ref",
-                    node_label="infrastructure link",
-                    diagnostics=diagnostics,
-                    require_switch=True,
-                )
-            )
+        infra_spec, dependency_addresses = _compile_node_infrastructure(scenario, node_name, diagnostics)
         domain_binding = domain_analysis.node_bindings.get(node_name)
         compiled_domain_binding = (
             _compiled_domain_binding(scenario, domain_binding) if domain_binding is not None else None
@@ -156,24 +132,42 @@ def _compile_node_runtimes(
         network_namespace_target = _network_namespace_target(node)
         if network_namespace_target:
             dependency_addresses.append(_node_address(network_namespace_target))
-        guest_wall_clock = (
-            guest_wall_clock_request(node.guest_wall_clock, time_model, policies_by_clock).model_dump(
-                mode="json", exclude_none=True
-            )
-            if node.guest_wall_clock is not None and time_model is not None
-            else None
-        )
         _record_node_runtime(
             node_name=node_name,
-            node_spec=node_spec,
-            infra_spec=infra_spec,
+            spec={"node": node_spec, "infrastructure": infra_spec},
             dependency_addresses=dependency_addresses,
             network_namespace_target=(_node_address(network_namespace_target) if network_namespace_target else ""),
             domain_topology=compiled_domain_binding,
-            guest_wall_clock=guest_wall_clock,
+            guest_wall_clock=guest_wall_clock_request(node.guest_wall_clock, time_model, policies_by_clock),
             targets=targets,
         )
     return networks, node_deployments
+
+
+def _compile_node_infrastructure(
+    scenario: InstantiatedScenario, node_name: str, diagnostics: list[Diagnostic]
+) -> tuple[dict[str, Any], list[str]]:
+    infra = scenario.infrastructure.get(node_name)
+    if infra is None:
+        return {}, []
+    dependencies = _node_dependency_addresses(
+        scenario,
+        node_name=node_name,
+        ref_names=list(infra.dependencies),
+        code_prefix="provisioning.infrastructure-dependency-ref",
+        node_label="infrastructure dependency",
+        diagnostics=diagnostics,
+    )
+    links = _node_dependency_addresses(
+        scenario,
+        node_name=node_name,
+        ref_names=list(infra.links),
+        code_prefix="provisioning.infrastructure-link-ref",
+        node_label="infrastructure link",
+        diagnostics=diagnostics,
+        require_switch=True,
+    )
+    return _dump(infra), dependencies + links
 
 
 def _node_spec_with_supplied_concerns(node_name: str, node: Node, supplied_paths: Collection[str]) -> dict[str, Any]:
@@ -194,15 +188,14 @@ def _node_spec_with_supplied_concerns(node_name: str, node: Node, supplied_paths
 def _record_node_runtime(
     *,
     node_name: str,
-    node_spec: dict[str, Any],
-    infra_spec: dict[str, Any],
+    spec: dict[str, Any],
     dependency_addresses: list[str],
     network_namespace_target: str,
     domain_topology: DomainTopologyBinding | None,
     guest_wall_clock: dict[str, Any] | None,
     targets: _NodeRuntimeTargets,
 ) -> None:
-    spec = {"node": node_spec, "infrastructure": infra_spec}
+    node_spec = spec["node"]
     if node_spec.get("type") in (NodeType.SWITCH, NodeType.SWITCH.value):
         targets.networks[_network_address(node_name)] = NetworkRuntime(
             address=_network_address(node_name),
@@ -214,22 +207,22 @@ def _record_node_runtime(
         )
         return
     address = _node_address(node_name)
-    deployment = dict(
-        address=address,
-        name=node_name,
-        node_name=node_name,
-        node_kind=node_spec.get("type", ""),
-        os_family=node_spec.get("os", "") or "",
-        os_distribution=node_spec.get("os_distribution"),
-        os_version=node_spec.get("os_version", "") or "",
-        architecture=node_spec.get("architecture"),
-        count=infra_spec.get("count"),
-        network_namespace_target=network_namespace_target,
-        domain_topology=domain_topology,
-        spec=spec,
-        ordering_dependencies=_dedupe(dependency_addresses),
-        refresh_dependencies=_dedupe(dependency_addresses),
-    )
+    deployment = {
+        "address": address,
+        "name": node_name,
+        "node_name": node_name,
+        "node_kind": node_spec.get("type", ""),
+        "os_family": node_spec.get("os", "") or "",
+        "os_distribution": node_spec.get("os_distribution"),
+        "os_version": node_spec.get("os_version", "") or "",
+        "architecture": node_spec.get("architecture"),
+        "count": spec["infrastructure"].get("count"),
+        "network_namespace_target": network_namespace_target,
+        "domain_topology": domain_topology,
+        "spec": spec,
+        "ordering_dependencies": _dedupe(dependency_addresses),
+        "refresh_dependencies": _dedupe(dependency_addresses),
+    }
     targets.node_deployments[address] = (
         NodeRuntime(**deployment)
         if guest_wall_clock is None

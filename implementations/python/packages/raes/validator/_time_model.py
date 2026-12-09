@@ -45,15 +45,18 @@ class _TimeModelMixin:
         if clock is None:
             return "clock_ref", f"'{binding.clock_ref}' does not reference a declared clock"
         domain = self._s.time_domains.get(clock.time_domain_ref)
+        problem = None
         if domain is not None and domain.epoch != TimeEpochKind.UNIX:
-            return "clock_ref", f"'{binding.clock_ref}' must use a Unix time domain"
-        if clock.authority_kind == ClockAuthorityKind.RUNTIME:
-            return "clock_ref", f"'{binding.clock_ref}' has runtime authority, which is unavailable at guest boot"
-        if binding.mapping_ref is None:
-            return "mapping_ref", None
-        return "mapping_ref", self._guest_wall_clock_mapping_problem(
-            binding.mapping_ref, clock.time_domain_ref, clock.authority_kind
-        )
+            problem = f"'{binding.clock_ref}' must use a Unix time domain"
+        elif clock.authority_kind == ClockAuthorityKind.RUNTIME:
+            problem = f"'{binding.clock_ref}' has runtime authority, which is unavailable at guest boot"
+        if problem is not None:
+            return "clock_ref", problem
+        if binding.mapping_ref is not None:
+            problem = self._guest_wall_clock_mapping_problem(
+                binding.mapping_ref, clock.time_domain_ref, clock.authority_kind
+            )
+        return "mapping_ref", problem
 
     def _guest_wall_clock_mapping_problem(
         self, name: str, domain_ref: str, authority: ClockAuthorityKind
@@ -64,9 +67,10 @@ class _TimeModelMixin:
         if authority != ClockAuthorityKind.BACKEND:
             return f"'{name}' requires a clock with backend authority"
         source = self._s.time_domains.get(mapping.source_domain_ref)
+        problem = None
         if mapping.target_domain_ref != domain_ref or (source is not None and source.kind != TimeDomainKind.WALL_CLOCK):
-            return f"'{name}' must map from a Unix wall clock domain to the selected clock's domain"
-        return None
+            problem = f"'{name}' must map from a Unix wall clock domain to the selected clock's domain"
+        return problem
 
     def _verify_clock_refs(self) -> None:
         for name, clock in self._s.clocks.items():

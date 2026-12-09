@@ -1,6 +1,6 @@
 """Compile authored shared time declarations into canonical runtime metadata."""
 
-from typing import cast
+from typing import Any, cast
 
 from raes.nodes import GuestWallClockBinding
 from raes.scenario import InstantiatedScenario
@@ -289,11 +289,13 @@ def time_model_contract_model(time_model: CompiledTimeModel) -> TimeModelDeclara
 
 
 def guest_wall_clock_request(
-    binding: GuestWallClockBinding,
-    declaration: TimeModelDeclarationModel,
+    binding: GuestWallClockBinding | None,
+    declaration: TimeModelDeclarationModel | None,
     policies_by_clock: dict[str, TimeProgressionPolicyDeclarationModel],
-) -> GuestWallClockRequestModel:
-    """Select the portable declarations needed by a provisioner at boot."""
+) -> dict[str, Any] | None:
+    """Project a bound node's declarations into its portable boot request."""
+    if binding is None or declaration is None:
+        return None
     clock = declaration.clocks[_address("clock", binding.clock_ref)]
     mapping = declaration.mappings[_address("mapping", binding.mapping_ref)] if binding.mapping_ref else None
     return GuestWallClockRequestModel(
@@ -302,7 +304,7 @@ def guest_wall_clock_request(
         progression_policy=policies_by_clock.get(clock.address),
         mapping=mapping,
         source_domain=declaration.domains[mapping.source_domain_address] if mapping else None,
-    )
+    ).model_dump(mode="json", exclude_none=True)
 
 
 def compiled_time_model_from_contract(declaration: TimeModelDeclarationModel) -> CompiledTimeModel:

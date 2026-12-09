@@ -23,7 +23,7 @@ _DERIVED_COMPLETION_DOMAINS = {
 def reference_completion_target(path: list[str], field: str) -> str | None:
     """Select the same field-purpose domain for completion and reference navigation."""
 
-    if len(path) == 4 and path[0] == "nodes" and path[2] == "guest_wall_clock" and path[3] == field:
+    if path[0] == "nodes" and path[2:] == ["guest_wall_clock", field]:
         return {"clock_ref": "clocks", "mapping_ref": "time_domain_mappings"}.get(field)
     if (
         len(path) >= 6
