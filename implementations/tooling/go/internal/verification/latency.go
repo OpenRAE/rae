@@ -8,13 +8,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
 
 var errInvalidJSON = errors.New("cohort payload on stdin is not valid JSON")
+var isoWeekDate = regexp.MustCompile(`^([0-9]{4})(-?)W([0-9]{2})(-?[1-7])?`)
 
 type timingStatistics struct {
 	Count  int      `json:"count"`
@@ -234,6 +237,9 @@ type timestamp struct {
 
 func parseTimestamp(raw json.RawMessage) *timestamp {
 	text := strings.Replace(stringValue(raw), " ", "T", 1)
+	if strings.Contains(text, "W") {
+		text = calendarWeekDate(text)
+	}
 	if t, err := time.Parse(time.RFC3339Nano, text); err == nil {
 		return &timestamp{time: t.Truncate(time.Microsecond), aware: true}
 	}
@@ -250,6 +256,33 @@ func parseTimestamp(raw json.RawMessage) *timestamp {
 		}
 	}
 	return nil
+}
+
+func calendarWeekDate(text string) string {
+	fields := isoWeekDate.FindStringSubmatch(text)
+	if len(fields) == 0 {
+		return ""
+	}
+	year, _ := strconv.Atoi(fields[1])
+	week, _ := strconv.Atoi(fields[3])
+	weekday := 1
+	if fields[4] != "" {
+		if strings.HasPrefix(fields[4], "-") != (fields[2] == "-") {
+			return ""
+		}
+		weekday, _ = strconv.Atoi(strings.TrimPrefix(fields[4], "-"))
+	}
+	if year == 0 || week < 1 || week > 53 {
+		return ""
+	}
+	// January 4 belongs to ISO week 1. Its weekday gives the Monday of that week.
+	jan4 := time.Date(year, time.January, 4, 0, 0, 0, 0, time.UTC)
+	fromMonday := (int(jan4.Weekday()) + 6) % 7
+	day := jan4.AddDate(0, 0, (week-1)*7+weekday-1-fromMonday)
+	if isoYear, isoWeek := day.ISOWeek(); isoYear != year || isoWeek != week || day.Year() > 9999 {
+		return ""
+	}
+	return day.Format(time.DateOnly) + text[len(fields[0]):]
 }
 
 func elapsed(start, end *timestamp) (float64, bool, error) {
