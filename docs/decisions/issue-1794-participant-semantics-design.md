@@ -143,15 +143,23 @@ New or withdrawn support cannot release a result from an earlier binding.
 
 ## Golden corpus boundary
 
-The Go `internal/parity` package owns the replay of 132 standalone participant HTTP cases.
-Each request starts a fresh in-memory runtime with the stub participant backend and the reference clock.
+The Go `internal/parity` package owns the replay of 180 standalone participant HTTP cases.
+The route adapters share the fresh in-memory stub fixture and the reference clock.
 The replay uses archived requests and trusted test identities with the public Go control APIs.
 It compares status codes, selected headers, and receipt content after validating the generated operation identifier.
-The standalone replay adds no exported Go identifiers.
+
+Delivery submission uses the published application contract after strict ingress.
+Cancellation dispatch requires the operator role. The cancellation adapter withholds the existence of an operation when the runtime denies access.
 
 The Go runtime test also replays the eight-request episode trace over loopback.
 That trace compares changes across requests with the Python capture.
 The production HTTP adapter in #1797 supplies its own route, authentication, and response evidence.
+
+The `runtime/control` tests observe the ingress revision while a policy callback runs.
+A concurrent snapshot change must prevent the action claim and backend call without advancing the policy cut.
+The directed delivery test observes a later governed tool action in the same episode and the settled action after an interrupted caller.
+That observation uses the existing delivery and action APIs. The scoped invocation tool port from #1829 remains a Python runtime owner.
+These checks use existing packages and add no exported Go identifiers.
 
 ## Architecture and policy evidence
 

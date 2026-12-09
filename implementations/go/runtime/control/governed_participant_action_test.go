@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"testing"
 
@@ -98,9 +99,92 @@ func checkGovernedActionDecision(t *testing.T, gate, wantState string, wantCalls
 }
 
 func TestRuntimeGovernedAuthorizationUsesProductionStore(t *testing.T) {
-	ledger := runtimestore.NewMemory()
+	owner := governedProductionTestOwner(t)
+	checkGovernedStore(t, owner, "", stateSucceeded, 1, 3, nil)
+}
+
+// Exercise the ingress policy callback that advances the store in issue #972.
+func TestRuntimeGovernedActionRejectsSnapshotChangedByIngressResolver(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+	store := owner.store
+	before, err := store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	records, err := store.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	audit, err := store.ReadAudit(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := before.Snapshot
+	original, _ := next.Metadata.Value()
+	metadata := make(map[string]json.RawMessage, len(original)+1)
+	maps.Copy(metadata, original)
+	metadata["external-cut"] = json.RawMessage(`"advanced"`)
+	if encodeErr := setField(&next.Metadata, metadata); encodeErr != nil {
+		t.Fatal(encodeErr)
+	}
+	resolver := &snapshotAdvancingGovernedPolicy{governedTestPolicy: policy, store: store, revision: before.Revision, next: next}
+	owner.crossing = resolver
+
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if !errors.Is(err, provider.ErrStaleBaseSnapshot) || receipt.OperationId.Present() {
+		t.Fatalf("governed admission on a changed cut = %v, %v, want stale-snapshot refusal without a receipt", receipt, err)
+	}
+	if resolver.calls != 1 || backend.calls != 0 || !resolver.permitted {
+		t.Fatalf("governed admission called the resolver %d times and backend %d times, permitting resolution %t", resolver.calls, backend.calls, resolver.permitted)
+	}
+	after, err := store.LoadSnapshotState(t.Context())
+	if err != nil || after.Revision != before.Revision+1 || !sameWire(after.Snapshot, next) {
+		t.Fatalf("the callback must be the only snapshot writer at revision %d: %v", after.Revision, err)
+	}
+	checkRefusedGovernedLedger(t, store, records, audit)
+}
+
+type snapshotAdvancingGovernedPolicy struct {
+	*governedTestPolicy
+
+	store     provider.AtomicStore
+	revision  int64
+	next      binding.RuntimeSnapshotV1
+	permitted bool
+}
+
+func (f *snapshotAdvancingGovernedPolicy) Resolve(ctx context.Context, intent CrossingIntent, snapshot binding.RuntimeSnapshotV1) (CrossingResolution, error) {
+	decision, err := f.governedTestPolicy.Resolve(ctx, intent, snapshot)
+	if err != nil {
+		return decision, err
+	}
+	f.permitted = decision.Gates.ActionAdmission == policyPermit
+	_, err = f.store.SaveSnapshot(ctx, f.next, f.revision)
+	return decision, err
+}
+
+func checkRefusedGovernedLedger(t *testing.T, store provider.AtomicStore, before map[string]provider.OperationRecord, audit []provider.AuditEvent) {
+	t.Helper()
+	after, err := store.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !maps.EqualFunc(before, after, func(left, right provider.OperationRecord) bool {
+		return sameWire(provider.OperationData(left), provider.OperationData(right))
+	}) {
+		t.Fatal("the refused ingress changed retained operations")
+	}
+	events, err := store.ReadAudit(t.Context())
+	if err != nil || !sameWire(audit, events) {
+		t.Fatalf("the refused ingress published audit evidence for the stale policy decision: %v", err)
+	}
+}
+
+func governedProductionTestOwner(t *testing.T) *runtimeOwner {
+	t.Helper()
 	plane, err := New(&runtimeTarget{name: "stub"}, Options{
-		Store: ledger, Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
+		Store: runtimestore.NewMemory(), Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -114,11 +198,37 @@ func TestRuntimeGovernedAuthorizationUsesProductionStore(t *testing.T) {
 	if !ok {
 		t.Fatal("wrong control plane implementation")
 	}
-	checkGovernedStore(t, owner, "", stateSucceeded, 1, 3, nil)
+	return owner
 }
 
 func checkGovernedStore(t *testing.T, owner *runtimeOwner, gate, wantState string, wantCalls int, wantRevision int64,
 	configure func(*runtimeOwner, *governedTestBackend)) {
+	t.Helper()
+	identity, request, resolver, component := prepareGovernedTestAction(t, owner, gate, configure)
+	store := owner.store
+	if _, submitErr := owner.Submit(t.Context(), identity.policyTestIdentity, request); submitErr == nil || component.calls != 0 {
+		t.Fatal("action without an audience binding reached the backend")
+	}
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, component, receipt, gate, wantState, wantCalls, wantRevision)
+	if owner.requireFlow {
+		checkGovernedFlowAudit(t, store)
+	}
+	retained, err := owner.Submit(t.Context(), identity, request)
+	current, snapshotErr := store.LoadSnapshotState(t.Context())
+	if err != nil || snapshotErr != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != wantCalls || current.Revision != wantRevision {
+		t.Fatalf("action replay used a new decision or backend call: %v", err)
+	}
+	if wantState == stateSucceeded {
+		checkGovernedReplayAfterLaterCrossing(t, owner, identity, request, resolver, component)
+	}
+}
+
+func prepareGovernedTestAction(t *testing.T, owner *runtimeOwner, gate string,
+	configure func(*runtimeOwner, *governedTestBackend)) (governedTestIdentity, Request, *governedTestPolicy, *governedTestBackend) {
 	t.Helper()
 	store := owner.store
 	owner.participantModel = compiledParticipantFixture(t, "compiled-participant-reference-2.json", "participant_behavior_runtime_carries_act607_authority_scope_metadata")
@@ -132,8 +242,7 @@ func checkGovernedStore(t *testing.T, owner *runtimeOwner, gate, wantState strin
 	if configure != nil {
 		configure(owner, component)
 	}
-	baseIdentity := policyTestIdentity{startupIdentity("operator"), governedTestParticipant, "controller:red"}
-	identity := governedTestIdentity{baseIdentity}
+	identity := governedTestIdentity{policyTestIdentity{startupIdentity("operator"), governedTestParticipant, "controller:red"}}
 	episode, err := ParticipantCommand(ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{
 		ParticipantAddress: governedTestParticipant, EpisodeID: new("episode:governed"),
 	}})
@@ -161,26 +270,7 @@ func checkGovernedStore(t *testing.T, owner *runtimeOwner, gate, wantState strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := Request{Command: command, IdempotencyKey: "governed-action"}
-	if _, submitErr := owner.Submit(t.Context(), baseIdentity, request); submitErr == nil || component.calls != 0 {
-		t.Fatal("action without an audience binding reached the backend")
-	}
-	receipt, err := owner.Submit(t.Context(), identity, request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkGovernedCut(t, component, receipt, gate, wantState, wantCalls, wantRevision)
-	if owner.requireFlow {
-		checkGovernedFlowAudit(t, store)
-	}
-	retained, err := owner.Submit(t.Context(), identity, request)
-	current, snapshotErr := store.LoadSnapshotState(t.Context())
-	if err != nil || snapshotErr != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != wantCalls || current.Revision != wantRevision {
-		t.Fatalf("action replay used a new decision or backend call: %v", err)
-	}
-	if wantState == stateSucceeded {
-		checkGovernedReplayAfterLaterCrossing(t, owner, identity, request, resolver, component)
-	}
+	return identity, Request{Command: command, IdempotencyKey: "governed-action"}, resolver, component
 }
 
 func checkGovernedReplayAfterLaterCrossing(t *testing.T, owner *runtimeOwner, identity Identity, original Request, resolver *governedTestPolicy,

@@ -18,7 +18,7 @@ func TestParticipantHTTPCorpusCoverage(t *testing.T) {
 	routes := map[string]int{}
 	for _, c := range cases {
 		_, path, ok := strings.Cut(c.Command, " ")
-		if c.Surface == "http" && ok && strings.HasPrefix(path, "/participants/") {
+		if c.Surface == "http" && ok && participantCorpusRoute(path) {
 			routes[c.Key()]++
 		}
 	}
@@ -29,5 +29,17 @@ func TestParticipantHTTPCorpusCoverage(t *testing.T) {
 		if registered[key] == nil {
 			t.Errorf("no Go runner covers %q (%d cases)", key, routes[key])
 		}
+	}
+}
+
+func participantCorpusRoute(path string) bool {
+	switch path {
+	case "/injects/deliver",
+		"/operations/{operation_id}/inject-delivery",
+		"/operations/{operation_id}/participant-cancellation",
+		"/operations/{operation_id}/participant-cancellation/dispatch":
+		return true
+	default:
+		return strings.HasPrefix(path, "/participants/")
 	}
 }

@@ -23,6 +23,8 @@ import (
 )
 
 const participantPath = "/participants/{participant_address}"
+const participantOperationPath = "/operations/{operation_id}"
+const cancellationDispatchRoute = "POST " + participantOperationPath + "/participant-cancellation/dispatch"
 const stubTargetRef = "target:stub"
 const referenceRequestBytes = 1_000_000
 const operatorPrincipal = "operator"
@@ -30,14 +32,18 @@ const auditorPrincipal = "auditor"
 
 func participantHTTPRoutes() map[string]participantHTTPRoute {
 	return map[string]participantHTTPRoute{
-		"GET " + participantPath + "/status":                        participantStatus,
-		"GET " + participantPath + "/context":                       participantContext,
-		"GET " + participantPath + "/episodes/{episode_id}/history": participantHistory,
-		"POST " + participantPath + "/control-occurrences":          participantControl,
-		"POST " + participantPath + "/episodes/initialize":          participantEpisode,
-		"POST " + participantPath + "/episodes/reset":               participantEpisode,
-		"POST " + participantPath + "/episodes/restart":             participantEpisode,
-		"POST " + participantPath + "/episodes/terminate":           participantEpisode,
+		"GET " + participantPath + "/status":                            participantStatus,
+		"GET " + participantPath + "/context":                           participantContext,
+		"GET " + participantPath + "/episodes/{episode_id}/history":     participantHistory,
+		"POST " + participantPath + "/control-occurrences":              participantControl,
+		"POST " + participantPath + "/episodes/initialize":              participantEpisode,
+		"POST " + participantPath + "/episodes/reset":                   participantEpisode,
+		"POST " + participantPath + "/episodes/restart":                 participantEpisode,
+		"POST " + participantPath + "/episodes/terminate":               participantEpisode,
+		"POST /injects/deliver":                                         participantInjectSubmit,
+		"GET " + participantOperationPath + "/inject-delivery":          participantInjectRead,
+		"GET " + participantOperationPath + "/participant-cancellation": participantCancellationRead,
+		cancellationDispatchRoute:                                       participantCancellationDispatch,
 	}
 }
 
@@ -111,7 +117,8 @@ type participantFixtureAuthority struct{}
 
 func (participantFixtureAuthority) Authorize(_ context.Context, identity control.Identity, action, target string) error {
 	id, ok := identity.(participantHTTPIdentity)
-	read := action == "get_participant_status_view" || action == "get_participant_history_view" || action == "get_participant_context_view"
+	read := action == "operation" || action == "get_participant_status_view" ||
+		action == "get_participant_history_view" || action == "get_participant_context_view"
 	if !ok || !id.allows(target, read) {
 		return fault.New(fault.Authorization, "participant-fixture-role-forbidden", nil)
 	}
@@ -282,10 +289,13 @@ func dispatchParticipantHTTP(r *http.Request, input participantHTTPRequest, rout
 	if !identity.allows(stubTargetRef, read) {
 		return nil, "", http.StatusForbidden, nil
 	}
-	if read {
+	if r.Pattern == cancellationDispatchRoute && !slices.Contains(identity.scopes, "role:operator") {
+		return nil, "", http.StatusForbidden, nil
+	}
+	if participant := r.PathValue("participant_address"); read && participant != "" {
 		// In the reference fixture administrative reads are uncrossed. Supply the
 		// corresponding explicit Go grant only to this trusted read identity.
-		identity.scopes = append(identity.scopes, "participant-control:"+r.PathValue("participant_address")+":reader")
+		identity.scopes = append(identity.scopes, "participant-control:"+participant+":reader")
 	}
 	fixture, err := openParticipantFixture(identity)
 	if err != nil {
