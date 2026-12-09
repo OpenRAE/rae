@@ -78,6 +78,7 @@ func TestRuntimeOptionalControlTimeoutPreservesCommittedParent(t *testing.T) {
 type liveAdviceOptions struct {
 	monitorCollides, monitorDeclaredFirst bool
 	retainMonitorResult                   bool
+	proposeFactState                      bool
 }
 
 type liveAdviceFixture struct {
@@ -134,6 +135,12 @@ func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdv
 		stage.installed.Stages["monitor"] = setting
 	} else {
 		resolver.entered, resolver.release = make(chan struct{}), make(chan struct{})
+	}
+	if options.proposeFactState {
+		fixture.results["fact"]["next_provider_state"] = witnessReference("provider-state", "state-tentative", controlWitnessDigest)
+		setting := stage.installed.Stages["fact"]
+		setting.CommitOn = new(evaluationDomain)
+		stage.installed.Stages["fact"] = setting
 	}
 	stage.installed.Selection, stage.installed.ResolverV2 = selected, resolver
 	stage.installed.ProvidersV2 = map[string]backend.ParticipantControlProviderV2{"influence": resolver, "other": resolver}
@@ -238,12 +245,23 @@ func (f *liveAdviceFixture) ResolveStage(ctx context.Context, invocation admissi
 	f.mu.Lock()
 	f.resolvedRows[slot] = marshalControlWitness(trusted)
 	collectControlWitnessRefs(&f.witness.snapshot.SafeReferences, trusted)
+	if slot == "fact" && trusted["next_provider_state"] != nil {
+		proposal := factStateProposalWitness(call, trusted)
+		f.witness.snapshot.AuthorizedStateProposals = map[string][]byte{controlText(call, keyInvocationID): marshalControlWitness(proposal)}
+		collectControlWitnessRefs(&f.witness.snapshot.SafeReferences, proposal)
+	}
 	f.mu.Unlock()
 	if slot == "monitor" && f.release != nil {
 		close(f.entered)
 		<-f.release
 	}
 	return result, nil
+}
+
+func factStateProposalWitness(call, result map[string]any) map[string]any {
+	state := controlChild(call, "state_input")
+	return map[string]any{keyInvocationID: call[keyInvocationID], "scope": state["scope"], "before": state["state"],
+		"after": result["next_provider_state"], "commit_on": evaluationDomain, "predecessor_invocation_id": state["predecessor_invocation_id"]}
 }
 
 func (f *liveAdviceFixture) monitorWitness(call, returned map[string]any) (map[string]any, error) {
