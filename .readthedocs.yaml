@@ -1,21 +1,16 @@
-# Read the Docs configuration file
-# See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
-
 version: 2
 
 build:
   os: ubuntu-24.04
   tools:
-    python: "3.14"
-
-sphinx:
-  configuration: docs/public/conf.py
-  fail_on_warning: true
-
-python:
-  install:
-    - method: uv
-      command: sync --frozen
-      path: implementations/python
-      extras:
-        - docs
+    golang: "1.26"
+  apt_packages: [jq]
+  jobs:
+    # Issue #1804 enables Go publication. Cancel branch and preview builds now.
+    post_checkout:
+      - exit 183
+    build:
+      html:
+        - go_bin="$(bash docs/site/locked-go.sh)" && PATH="$go_bin:$PATH" make -C docs docs-local
+        - mkdir -p "$READTHEDOCS_OUTPUT/html"
+        - cp -R docs/_build/html/. "$READTHEDOCS_OUTPUT/html/"

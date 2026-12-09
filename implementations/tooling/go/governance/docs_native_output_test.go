@@ -1,0 +1,141 @@
+package governance
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"path"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+)
+
+func TestNativeDocumentationOutput(t *testing.T) {
+	tests := []struct {
+		name        string
+		change      func(map[string]string)
+		findingPath string
+	}{
+		{name: "verified site"},
+		{
+			name:        "missing source route",
+			change:      func(files map[string]string) { delete(files, "site/guides/python.html") },
+			findingPath: "guides/python.html",
+		},
+		{
+			name: "broken local fragment",
+			change: func(files map[string]string) {
+				files["site/index.html"] = `<a href="guides/cli.html#missing">CLI guide</a>`
+			},
+			findingPath: "index.html",
+		},
+		{
+			name: "changed redirect destination",
+			change: func(files map[string]string) {
+				files["site/explain/getting-started.html"] = `<meta http-equiv="refresh" content="0; url=../research.html">`
+			},
+			findingPath: "explain/getting-started.html",
+		},
+		{
+			name: "extra asset",
+			change: func(files map[string]string) {
+				files["site/_static/internal.txt"] = "Example private artifact"
+			},
+			findingPath: "_static/internal.txt",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			files := nativeDocumentationFixture(t)
+			if tt.change != nil {
+				tt.change(files)
+			}
+			report := checkNativeDocumentation(t, files, "public-docs")
+			if tt.findingPath == "" {
+				if report.ExitCode != 0 {
+					t.Fatalf("valid site failed: %v", report.Findings)
+				}
+				return
+			}
+			requireNativeDocumentationFinding(t, report, tt.findingPath)
+		})
+	}
+}
+
+func TestNativeDocumentationExternalLinksRefuseLocalConnections(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	files := nativeDocumentationFixture(t)
+	files["site/index.html"] = fmt.Sprintf(`<a href=%q>Private endpoint</a>`, server.URL)
+
+	report := checkNativeDocumentation(t, files, publicDocsLinksCheck)
+	requireNativeDocumentationFinding(t, report, "index.html")
+	if count := calls.Load(); count != 0 {
+		t.Fatalf("the link checker made %d private requests", count)
+	}
+}
+
+func nativeDocumentationFixture(t *testing.T) map[string]string {
+	t.Helper()
+	fixture := readReference[struct{ Base map[string]string }](t, "docs-output-reference")
+	files := fixture.Base
+	files["docs/site/hugo.toml"] = "baseURL = \"https://openrae.github.io/rae/\"\n"
+	delete(files, "site/searchindex.js")
+
+	routes := []string{}
+	for name := range files {
+		if source, ok := strings.CutPrefix(name, "docs/public/"); ok && path.Ext(source) == ".md" {
+			routes = append(routes, strings.TrimSuffix(source, ".md")+".html")
+		}
+	}
+	slices.Sort(routes)
+
+	var sitemap strings.Builder
+	sitemap.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`)
+	index := []map[string]string{}
+	for _, route := range routes {
+		files["site/"+route] = `<h1 id="guide">Guide</h1>`
+		fmt.Fprintf(&sitemap, "<url><loc>https://openrae.github.io/rae/%s</loc></url>", route)
+		index = append(index, map[string]string{"route": route, "title": "Guide", "text": "Public text"})
+	}
+	sitemap.WriteString("</urlset>")
+	files["site/sitemap.xml"] = sitemap.String()
+	encoded, err := json.Marshal(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files["site/searchindex.json"] = string(encoded)
+	files["site/genindex.html"] = `<a href="index.html">Index</a>`
+	files["site/py-modindex.html"] = `<a href="index.html">Module index</a>`
+	files["site/search.html"] = `<h1>Search</h1>`
+	files["site/index.html"] = `<a href="/rae/guides/cli.html#guide">CLI guide</a>`
+	return files
+}
+
+func checkNativeDocumentation(t *testing.T, files map[string]string, tool string) Report {
+	t.Helper()
+	root := seedRepositoryReference(t, repositoryReference{Files: files})
+	report, err := Check(t.Context(), Request{Tool: tool, Root: root, OutputRoot: "site"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return report
+}
+
+func requireNativeDocumentationFinding(t *testing.T, report Report, relativePath string) {
+	t.Helper()
+	if report.ExitCode != 0 && slices.ContainsFunc(report.Findings, func(f Finding) bool {
+		return f.Path != nil && (*f.Path == relativePath || strings.HasSuffix(*f.Path, "/"+relativePath))
+	}) {
+		return
+	}
+	t.Fatalf("expected a refusal for %s, got exit %d: %v", relativePath, report.ExitCode, report.Findings)
+}

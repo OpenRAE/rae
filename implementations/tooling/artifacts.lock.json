@@ -138,6 +138,43 @@
       ]
     },
     {
+      "artifact_id": "hugo",
+      "artifact_class": "generic-cli",
+      "version": "0.171.2",
+      "owner": "Docs",
+      "consumers": ["documentation-build"],
+      "trust_root_refs": ["adr-106-reviewed-upstream-release"],
+      "availability_class": "R",
+      "retention_class": "supported-input",
+      "license": {"spdx": "Apache-2.0", "redistribution": "allowed", "review_ref": "issue-2082"},
+      "authenticity": {"status": "absent-reviewed", "decision_ref": "issue-2082"},
+      "policy_refs": ["artifact-integrity-v1"],
+      "source": {
+        "repository": "https://github.com/gohugoio/hugo",
+        "release": "v0.171.2",
+        "asset": "hugo_{version}_linux-{architecture}.tar.gz",
+        "locator_refs": ["official-github-release"]
+      },
+      "platforms": [
+        {
+          "platform_id": "linux-x86_64",
+          "source_urls": ["https://github.com/gohugoio/hugo/releases/download/v0.171.2/hugo_0.171.2_linux-amd64.tar.gz"],
+          "raw_manifest": [{"path": "hugo_0.171.2_linux-amd64.tar.gz", "sha256": "00e1b0726d687284446337c5308d53a83e64758825a43248086a121124cf13a1", "size": 21367712}],
+          "installed_manifest": [{"path": "hugo", "sha256": "4db0b582dd8984dad90bc30bc12b6faf0a3c16d3bb854d114184c1c07df223f9", "size": 61378720, "executable": true}],
+          "dependencies": [],
+          "profile_ids": ["public-linux-x86_64"]
+        },
+        {
+          "platform_id": "linux-arm64",
+          "source_urls": ["https://github.com/gohugoio/hugo/releases/download/v0.171.2/hugo_0.171.2_linux-arm64.tar.gz"],
+          "raw_manifest": [{"path": "hugo_0.171.2_linux-arm64.tar.gz", "sha256": "6cb6c15ee8580429345f576ccb2325524a60bddf9559cbb5c8455d5b2f9d8714", "size": 19718324}],
+          "installed_manifest": [{"path": "hugo", "sha256": "c113bd8b4f7dc92ca6952022938e7fd8ab1fb1709bc34525539cb417c829c5d2", "size": 58065056, "executable": true}],
+          "dependencies": [],
+          "profile_ids": ["public-linux-arm64"]
+        }
+      ]
+    },
+    {
       "artifact_id": "osv-scanner",
       "artifact_class": "generic-cli",
       "version": "2.7.0",

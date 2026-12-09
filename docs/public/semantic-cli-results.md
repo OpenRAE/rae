@@ -65,7 +65,7 @@ backend-contract surfaces.
 Both commands accept `--format text`; JSON remains the default.
 The report separates requested scope, achieved scope, support gaps, and evidence limits.
 Fixture success proves no native backend execution.
-The [CLI API reference](api/cli.rst) lists the
+The [CLI API reference](api/cli.md) lists the
 current command implementation.
 
 Read [artifact concepts](concepts.md) for the boundary between accepted structure and realized behavior.

@@ -469,6 +469,10 @@ jobs:
           RAES_REQUIREMENT_UID: ${{ steps.requirement.outputs.uid }}
         run: |
           uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s contracts -- --base-rev "${{ steps.commit.outputs.base_rev }}"
+      - name: Install the locked Go toolchain for documentation
+        run: |
+          go_bin="$(bash docs/site/locked-go.sh)"
+          echo "$go_bin" >> "$GITHUB_PATH"
       - name: Run deterministic documentation checks
         env:
           BASE_REV: ${{ steps.commit.outputs.base_rev }}

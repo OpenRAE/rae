@@ -33,6 +33,9 @@ const (
 	toolGitleaks   = "gitleaks"
 	toolOSVScanner = "osv-scanner"
 	toolVale       = "vale"
+	toolHugo       = "hugo"
+	toolDocTools   = "doc-tools"
+	toolSTE        = "ste-cli"
 )
 
 var carriers = map[string]toolCarrier{ //nolint:gochecknoglobals // Fixed carrier table; code, never a lock entry, selects each carrier.
@@ -40,6 +43,9 @@ var carriers = map[string]toolCarrier{ //nolint:gochecknoglobals // Fixed carrie
 	toolGitleaks:   {archive.TarGz, toolGitleaks},
 	toolVale:       {archive.TarGz, "Vale"},
 	toolOSVScanner: {archive.Direct, toolOSVScanner},
+	toolHugo:       {archive.TarGz, "Hugo"},
+	toolDocTools:   {archive.TarGz, "DocTools"},
+	toolSTE:        {archive.TarGz, "ste-cli"},
 }
 
 // policyError is an acquisition-gate refusal.
@@ -90,8 +96,8 @@ func Ensure(ctx context.Context, root, artifactID, localInput string) (string, e
 		return "", err
 	}
 	locators, raw := selection.Locators(), selection.Raw()
-	if len(locators) != 1 || len(raw) != 1 || len(selection.Installed()) != 1 {
-		return "", policyError(carrier.label + " lock selection must contain one source, raw asset, and installed binary")
+	if len(locators) != 1 || len(raw) != 1 || artifactID != toolDocTools && len(selection.Installed()) != 1 {
+		return "", policyError(carrier.label + " lock selection has an invalid source or installed manifest")
 	}
 	fetch := func(ctx context.Context) ([]byte, error) {
 		return acquire.Bytes(ctx, acquire.Request{ArtifactID: artifactID, URL: locators[0].URL, SHA256: raw[0].SHA256, Size: raw[0].Size, LocalInput: localInput, Budget: acquire.Generic})

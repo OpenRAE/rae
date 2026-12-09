@@ -47,9 +47,3 @@ Read [scenario concepts](../concepts.md) to understand the authored/runtime boun
 
 Read [current limits](../limitations.md) before assuming that a backend can
 realize every valid authored section.
-
-```{toctree}
-:hidden:
-
-validate-compile-plan
-```

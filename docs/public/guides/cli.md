@@ -1,5 +1,4 @@
-(work-with-raes-artifacts-from-the-command-line)=
-# Check an artifact from the command line
+# Check an artifact from the command line {#work-with-raes-artifacts-from-the-command-line}
 
 Validate a local artifact and obtain diagnostics that your application can read.
 The semantic commands do not call a backend or change the input file.
@@ -118,11 +117,5 @@ Pack distribution belongs to OpenRAE/env-packs.
 The result is a checked artifact or an explicit refusal. No infrastructure cleanup is needed.
 Delete disposable input copies and redirected output when you no longer need them.
 Read [command results and exit codes](../semantic-cli-results.md) for automation.
-Read the [CLI API reference](../api/cli.rst) for implementation details
+Read the [CLI API reference](../api/cli.md) for implementation details
 and [artifact concepts](../concepts.md) for validation limits.
-
-```{toctree}
-:hidden:
-
-../semantic-cli-results
-```

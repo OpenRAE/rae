@@ -40,7 +40,7 @@ cite RAES in your work, use the [citation guide](citation.md).
   [Python guide](guides/python.md) or the
   [command-line guide](guides/cli.md). To write and check a larger scenario,
   [validate, compile, and inspect a scenario plan](sdl/validate-compile-plan.md).
-- **Reference (look up facts):** Use the [API reference](api/index.rst), the
+- **Reference (look up facts):** Use the [API reference](api/index.md), the
   [SDL specifications](https://github.com/OpenRAE/rae/tree/main/specs/sdl), and
   the [published contracts](https://github.com/OpenRAE/rae/tree/main/contracts).
 - **Explanation (understand):** Read the [core concepts](concepts.md), the
@@ -54,7 +54,7 @@ cite RAES in your work, use the [citation guide](citation.md).
   [quickstart](https://github.com/OpenRAE/env-packs/blob/main/docs/public/quickstart.md).
 - **Python and CLI users:** Use the [Python guide](guides/python.md), the
   [command-line guide](guides/cli.md), and the
-  [API reference](api/index.rst). To serve the runtime over HTTP, read
+  [API reference](api/index.md). To serve the runtime over HTTP, read
   [serve the runtime control plane](guides/control-plane.md).
 - **Participant control:** Use the
   [participant-control guide](participant-control.md)
@@ -142,29 +142,3 @@ RAES is released under the
 [MIT License](https://github.com/OpenRAE/rae/blob/main/LICENSE). Third-party
 notices are in
 [THIRD_PARTY_NOTICES.md](https://github.com/OpenRAE/rae/blob/main/THIRD_PARTY_NOTICES.md).
-
-```{toctree}
-:hidden:
-:maxdepth: 2
-
-quickstart
-concepts
-tutorials/first-scenario
-sdl/index
-participant-control
-guides/python
-guides/cli
-guides/control-plane
-guides/experiment-records
-guides/assigned-trials
-guides/supervised-execution
-guides/external-injects
-guides/invocation-tool-actions
-backends
-research
-limitations
-contributing
-support
-citation
-api/index
-```

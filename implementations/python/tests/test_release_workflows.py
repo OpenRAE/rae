@@ -1177,11 +1177,10 @@ def test_codeql_events_and_credentials_preserve_scan_boundaries() -> None:
     assert all(not step.get("if") and not step.get("continue-on-error") for step in job["steps"])
 
 
-# Every write-capable token grant is a reviewed publication, Pages, code-scanning,
+# Every write-capable token grant is a reviewed publication, code-scanning,
 # or release-bookkeeping boundary. Any other job or workflow stays read-only.
 _REVIEWED_JOB_WRITE_SCOPES = {
     ("codeql.yml", "analyze"): {"security-events"},
-    ("docs.yml", "deploy"): {"pages", "id-token"},
     ("ground-control-phase-e.yml", "finalize"): {"issues"},
     ("merge-queue-removed.yml", "label"): {"pull-requests"},
     ("release-please.yml", "release-please"): {"contents", "pull-requests"},

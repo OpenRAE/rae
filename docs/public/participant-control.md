@@ -229,7 +229,7 @@ For uncertain effects, preserve reservations and use the original runtime's reco
 Use the backend owner's verified cleanup procedure before resource reuse.
 
 Native enforcement remains unverified without the exact backend release, installed resolver, authorized crossing, readback, and cleanup evidence.
-Read the [runtime API reference](api/runtime.rst) and [participant-control explanation](participant-control-explanation.md).
+Read the [runtime API reference](api/runtime.md) and [participant-control explanation](participant-control-explanation.md).
 
 ## Keep four planes separate
 
@@ -282,9 +282,3 @@ Read [treat adversarial participants as a boundary problem](participant-control-
 ## Finite owner-qualified information flow profiles
 
 Read [finite owner-qualified information flow profiles](participant-control-explanation.md#finite-owner-qualified-information-flow-profiles) in the explanation.
-
-```{toctree}
-:hidden:
-
-participant-control-explanation
-```

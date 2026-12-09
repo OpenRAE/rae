@@ -73,6 +73,22 @@ def test_current_repository_satisfies_project_positioning_contract() -> None:
     assert validate_project_positioning(REPO_ROOT) == []
 
 
+def test_positioning_check_uses_native_documentation_identity(tmp_path: Path) -> None:
+    _seed_positioning_surfaces(tmp_path)
+    (tmp_path / "docs/public/conf.py").unlink()
+    site_config = tmp_path / "docs/site/hugo.toml"
+    project = "Reproducible Agentic Environments System"
+    _write(site_config, f'title = "RAES Documentation"\n[params]\nproject = "{project}"\n')
+
+    assert validate_project_positioning(tmp_path) == []
+
+    _write(site_config, f'title = "Different site"\n[params]\nproject = "{project}"\n')
+    assert any(
+        failure.rule_id == "project-positioning-metadata" and failure.path == "docs/site/hugo.toml"
+        for failure in validate_project_positioning(tmp_path)
+    )
+
+
 def test_positioning_check_reports_missing_domain_neutral_metadata(tmp_path: Path) -> None:
     _seed_positioning_surfaces(tmp_path)
     _write(

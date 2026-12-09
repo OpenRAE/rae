@@ -19,10 +19,6 @@
           "template": "python-version: \"{selector}\""
         },
         {
-          "path": ".github/workflows/docs.yml",
-          "template": "python-version: \"{selector}\""
-        },
-        {
           "path": ".github/workflows/pr-body-policy.yml",
           "template": "python-version: \"{selector}\""
         },
@@ -70,10 +66,6 @@
         },
         {
           "path": ".github/workflows/bootstrap-qualification.yml",
-          "template": "version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/docs.yml",
           "template": "version: \"{selector}\""
         },
         {

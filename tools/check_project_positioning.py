@@ -185,15 +185,12 @@ def _validate_structured_metadata(repo_root: Path, failures: list[PolicyFailure]
                 )
             )
 
-    conf_path = "docs/public/conf.py"
-    conf_text = _read_required(repo_root, conf_path, failures)
-    project_name = _literal_assignment(conf_text, "project")
-    html_title = _literal_assignment(conf_text, "html_title")
+    conf_path, project_name, html_title = _documentation_identity(repo_root, failures)
     if project_name != "Reproducible Agentic Environments System" or html_title != "RAES Documentation":
         failures.append(
             PolicyFailure(
                 RULE_METADATA,
-                "Sphinx metadata must identify the RAES system and documentation surface",
+                "site metadata must identify the RAES system and documentation surface",
                 conf_path,
             )
         )
@@ -213,6 +210,23 @@ def _validate_structured_metadata(repo_root: Path, failures: list[PolicyFailure]
                 catalog_path,
             )
         )
+
+
+def _documentation_identity(repo_root: Path, failures: list[PolicyFailure]) -> tuple[str, object, object]:
+    path = "docs/site/hugo.toml"
+    if (repo_root / path).exists():
+        source = _read_required(repo_root, path, failures)
+        try:
+            config = tomllib.loads(source)
+        except ValueError, RecursionError:
+            return path, None, None
+        params = config.get("params")
+        project = params.get("project") if isinstance(params, dict) else None
+        return path, project, config.get("title")
+
+    path = "docs/public/conf.py"
+    source = _read_required(repo_root, path, failures)
+    return path, _literal_assignment(source, "project"), _literal_assignment(source, "html_title")
 
 
 def _validate_mcp_metadata(repo_root: Path, failures: list[PolicyFailure]) -> None:

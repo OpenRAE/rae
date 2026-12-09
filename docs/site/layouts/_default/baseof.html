@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ .Title }} | {{ site.Title }}</title>
+  <link rel="stylesheet" href="/_static/docsite.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <a href="/index.html">{{ site.Title }}</a>
+    <nav aria-label="Documentation">
+      <a href="/quickstart.html">Quickstart</a>
+      <a href="/sdl/index.html">SDL guide</a>
+      <a href="/api/index.html">API reference</a>
+      <a href="/search.html">Search</a>
+    </nav>
+  </header>
+  <main id="main">
+    {{ block "main" . }}{{ .Content }}{{ end }}
+  </main>
+</body>
+</html>
