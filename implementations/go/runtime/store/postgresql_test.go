@@ -174,6 +174,25 @@ func TestPostgreSQLRefusesUninitializedAndForeignSchemas(t *testing.T) {
 	expectStoreError(t, InitializePostgreSQL(ctx, config, fixturePassword), errUnsupportedFormat)
 }
 
+func TestPostgreSQLCatalogRequiresTheConfiguredSchema(t *testing.T) {
+	ctx := t.Context()
+	initialized := postgresConfig(t)
+	store := postgresFixture(t, initialized)
+	expectStoreError(t, store.AdmitRuntime(ctx, ledgerTestTarget, ledgerTestRun), nil)
+	expectStoreError(t, store.AppendAudit(ctx, ledgerTestAudit()), nil)
+
+	configured := postgresConfig(t)
+	conn, _ := postgresCatalogFixture(t, configured)
+	_, backend, err := newPostgreSQL(configured, fixturePassword)
+	expectStoreError(t, err, nil)
+	expectStoreError(t, backend.validate(ctx, conn.connection), errUnsupportedFormat)
+
+	fixtureTable := `"` + initialized.Namespace + `"."` + ledgerTable + `"`
+	_, err = conn.connection.ExecContext(ctx, "CREATE TEMP TABLE "+ledgerTable+" (LIKE "+fixtureTable+" INCLUDING ALL)")
+	expectStoreError(t, err, nil)
+	expectStoreError(t, backend.validate(ctx, conn.connection), errUnsupportedFormat)
+}
+
 func postgresCatalogFixture(t *testing.T, config PostgreSQLConfig) (*sqlStore, string) {
 	t.Helper()
 	_, backend, err := newPostgreSQL(config, fixturePassword)

@@ -234,7 +234,7 @@ The operation delivery test also releases the provider and observes settlement o
 | `test_issue_1362_distributed_integration.py` | `TestTemporalOperationProcessLoss` ends the Go worker and ledger owner process at each delivery boundary. It waits for the replacement worker to complete the retained workflow, then checks the PostgreSQL state, grant, provider witness and replayed receipt. |
 | `test_issue_1629_temporal_runtime.py` | `TestRuntimeSequenceAuthority` checks the bound worker, target, ledger, scope, request digest, and kind. It denies operation grants to a state-only worker. Repeated state delivery cannot repeat an effect. |
 | `test_issue_1629_temporal_integration.py` | `TestTemporalSequenceDelivery` drives a run to `succeeded` and a cancelled experiment to `cancelled`. It checks retained decisions, worker replacement during the run, and exact redelivery. Native coordinator tests cover experiment completion. `TestTemporalReplay` replays the experiment's `completed` result. |
-| `test_issue_1373_postgresql_history.py` | The production store contract checks ownership, namespace isolation, catalog refusal, history and reopen. `TestRuntimeDecisionBatch` checks concurrent compare-and-append, exact replay, stale cuts, conflicts and rollback. |
+| `test_issue_1373_postgresql_history.py` | The production store contract checks ownership, namespace isolation, history and reopen. `TestPostgreSQLCatalogRequiresTheConfiguredSchema` checks catalog admission with a populated neighboring schema and a temporary table. `TestRuntimeDecisionBatch` checks concurrent compare-and-append, exact replay, stale cuts, conflicts and rollback. |
 | Operation and sequence workflow modules | `TestTemporalReplay` replays real event histories for `raes.operation`, `raes.supervision`, `raes.run` and `raes.experiment`. It checks polling, settlement and the 128-step rollover with the same reference. |
 | Reference model and worker limits | Decoder and configuration tests check field names, types, extras, nulls, versions, identifier and digest bounds, queues, budgets, namespace, TLS and capacity. They check the three query payloads and activity routing on the server. |
 | #1778 HTTP golden corpus | `POST /runtime/progress` and the operation invocation request, grant, observation, control, response, and indeterminate routes are HTTP cases. [#1797](https://github.com/OpenRAE/rae/issues/1797) covers their Go HTTP runner. This port tests the corresponding owner operations in `TestRuntimeSequenceAuthority`, `TestRuntimeWorkerGrantsAreConsumedBeforeDelivery`, and `TestTemporalLedgerDelivery`. |
@@ -263,6 +263,10 @@ Before Go source edits, `archcheck -design` passed on the design tree based on `
 The checked architecture model SHA-256 is recorded below.
 
 `daf41e0b6c5663087167139921e24e4e893977dc48f65be85f628c4f0e2fc735`
+
+The historical model is Git blob `0e8e05920be4df2769e672b057406fa3fd46f486`.
+The model in archived tree `bf953d42c9944bd12938dc68364c27ec4c71d475` has the same digest.
+A repeat of `archcheck -design` on that archive had no findings.
 
 ## Sources
 
