@@ -27,7 +27,9 @@ func (s *refusingParticipantEvaluationStore) CommitParticipantTransition(_ conte
 func TestRuntimeControlCommitRefusalDiscardsProviderState(t *testing.T) {
 	owner := governedProductionTestOwner(t)
 	identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
-	resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{retainMonitorResult: true, proposeFactState: true})
+	resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{
+		retainMonitorResult: true, stateProposals: map[string]string{"fact": "state-tentative"},
+	})
 	close(resolver.release)
 	store := &refusingParticipantEvaluationStore{AtomicStore: owner.store}
 	owner.store = store
@@ -91,7 +93,9 @@ func TestRuntimeControlStateProposalRequiresIndependentAuthorization(t *testing.
 			owner := governedProductionTestOwner(t)
 			identity, request, policy, component := prepareGovernedTestAction(t, owner, "", nil)
 			owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
-			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{retainMonitorResult: true, proposeFactState: true})
+			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{
+				retainMonitorResult: true, stateProposals: map[string]string{"fact": "state-tentative"},
+			})
 			resolver.withholdProposalAuthority = test.withhold
 			close(resolver.release)
 			receipt, err := owner.Submit(t.Context(), identity, request)

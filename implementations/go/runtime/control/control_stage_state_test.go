@@ -1,10 +1,56 @@
 package control
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 )
+
+func TestRuntimeControlUnorderedRequiredWritersCannotCommitOrDispatch(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	identity, request, policy, component := prepareGovernedTestAction(t, owner, "", nil)
+	owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+	resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{
+		retainMonitorResult: true,
+		stateProposals:      map[string]string{"fact": "state-fact", "rule": "state-rule"},
+	})
+	close(resolver.release)
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, component, receipt, "", stateFailed, 0, 2)
+	checkUnorderedStateProposals(t, resolver.witness.snapshot.AuthorizedStateProposals)
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	if len(history[governedTestParticipant]) != 0 {
+		t.Fatal("competing state proposals left a committed evaluation")
+	}
+}
+
+func checkUnorderedStateProposals(t *testing.T, proposals map[string][]byte) {
+	t.Helper()
+	if len(proposals) != 2 {
+		t.Fatalf("expected two independently authorized proposals, got %d", len(proposals))
+	}
+	writers := make(map[string]map[string]any, len(proposals))
+	for _, raw := range proposals {
+		proposal, err := transportObject(json.RawMessage(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		writers[controlText(controlChild(proposal, "after"), "ref")] = proposal
+	}
+	fact, rule := writers["state-fact"], writers["state-rule"]
+	if fact == nil || rule == nil || !sameWire(fact["scope"], rule["scope"]) || !sameWire(fact["before"], rule["before"]) ||
+		fact["predecessor_invocation_id"] != nil || rule["predecessor_invocation_id"] != nil {
+		t.Fatal("the two required stages did not propose independent writes from the same state and scope")
+	}
+}
 
 func TestRuntimeControlStageUsesTentativeStateOnlyFromItsDeclaredPredecessor(t *testing.T) {
 	owner, _ := emptyOwner(t)
