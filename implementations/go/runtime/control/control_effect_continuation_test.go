@@ -1,16 +1,127 @@
 package control
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"maps"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
 )
+
+func TestRuntimeControlContinuationRecoversAnInterruptedProductionClaim(t *testing.T) {
+	fixtureOwner, fixture := emptyOwner(t)
+	const participant = "participants.student"
+	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
+	_, source := installContinuationSource(t, fixtureOwner, fixture, actor, true)
+	directory := t.TempDir()
+	first, ledger := openContinuationRecoveryLedger(t, directory, fixtureOwner, true)
+	seedProductionControlHistory(t, ledger, fixture.snapshot, fixture.records[source.Commit.Receipt.Reference])
+	if outcomes, err := first.DispatchParticipantControlEffects(t.Context(), actor, participant); len(outcomes) != 0 || err == nil {
+		t.Fatalf("interrupted continuation returned %v, %v", outcomes, err)
+	}
+	claimID := onlyContinuationClaim(t, ledger)
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, ledger := openContinuationRecoveryLedger(t, directory, fixtureOwner, false)
+	checkContinuationRecovery(t, reopened, ledger, actor, claimID, fixture.snapshot.Revision)
+}
+
+func checkContinuationRecovery(t *testing.T, owner *runtimeOwner, ledger provider.AtomicStore, actor policyTestIdentity, id string, revision int64) {
+	t.Helper()
+	ctx := t.Context()
+	if outcomes, err := owner.DispatchParticipantControlEffects(ctx, actor, actor.participant); len(outcomes) != 0 || !errors.Is(err, provider.ErrIndeterminateBlocked) {
+		t.Fatalf("unresolved continuation returned %v, %v", outcomes, err)
+	}
+	if _, err := owner.ResolveIndeterminateOperation(ctx, actor, ResolutionRequest{
+		OperationID: id, Disposition: AcceptCurrentSnapshot, IdempotencyKey: "resolve-continuation",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	outcomes, err := owner.DispatchParticipantControlEffects(ctx, actor, actor.participant)
+	if err != nil || len(outcomes) != 1 || outcomes[0].Disposition != policyUnsupported {
+		t.Fatalf("resolved continuation returned %v, %v", outcomes, err)
+	}
+	replay, err := owner.DispatchParticipantControlEffects(ctx, actor, actor.participant)
+	if err != nil || !sameWire(outcomes, replay) {
+		t.Fatalf("recovered continuation did not replay: %v, %v", replay, err)
+	}
+	cut, err := ledger.LoadSnapshotState(ctx)
+	if err != nil || cut.Revision != revision+1 {
+		t.Fatalf("recovery did not make exactly one snapshot commit: %d, %v", cut.Revision, err)
+	}
+	records, err := ledger.LoadRecords(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if records[id] == nil {
+		t.Fatal("recovery lost the original operation")
+	}
+	interrupted, _ := records[id].Status().State.Value()
+	if interrupted != stateIndeterminate {
+		t.Fatal("recovery changed the original operation's terminal state")
+	}
+}
+
+type interruptedContinuationStore struct{ runtimestore.DurableStore }
+
+func (s interruptedContinuationStore) CommitParticipantTransition(context.Context, provider.Transition) (provider.SnapshotState, error) {
+	return provider.SnapshotState{}, errors.New("continuation interrupted before publication")
+}
+
+//nolint:ireturn // The test uses the same durable store interface as the runtime.
+func openContinuationRecoveryLedger(t *testing.T, directory string, fixture *runtimeOwner, interrupt bool) (*runtimeOwner, provider.AtomicStore) {
+	t.Helper()
+	ledger, err := runtimestore.NewSQLite(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lease, err := ledger.Acquire(t.Context(), "target:stub")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var persisted provider.AtomicStore = ledger
+	if interrupt {
+		persisted = interruptedContinuationStore{ledger}
+	}
+	target := &runtimeTarget{name: "stub", manifest: crossingManifest(t, "participant_modular_control")}
+	owner, err := newRuntimeOwner(t.Context(), target, Options{
+		Profile: profile.P1, Store: persisted, Lease: lease, Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
+		CrossingPolicy: &crossingFixture{}, EnforceFinalSinkFlowControl: new(false), ParticipantControl: fixture.participantControl,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return owner, ledger
+}
+
+func onlyContinuationClaim(t *testing.T, ledger provider.AtomicStore) string {
+	t.Helper()
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, record := range records {
+		if strings.HasPrefix(record.ClaimIdentity().IdempotencyKey, controlContinuationPrefix) {
+			return id
+		}
+	}
+	t.Fatal("the interruption did not leave a durable continuation claim")
+	return ""
+}
 
 func TestRuntimeControlContinuationUsesTheCommittedParentOutcome(t *testing.T) {
 	owner, store := emptyOwner(t)

@@ -30,9 +30,17 @@ The runtime checks and copies each returned carrier before it checks the final s
 `ParticipantServiceFor` binds `ParticipantService` to the runtime owner and the host's decision resolver.
 Its read methods return the published status, context, or history carrier and the source revision.
 Live retrieval checks participant scope before it derives a view from a snapshot.
+The host supplies a participant grant for a read without a crossing resolver.
+A read with a crossing resolver checks its participant and audience binding.
+
+A caller-supplied directed view keeps its source revision in the original request commitment.
+The runtime uses the exact view content to identify a new subject in crossing history.
+A runtime-derived view can normalize its generated revision when it identifies reproducible content.
+Each generated context reference that the runtime normalizes must name the view's source revision.
 
 `AdmitSelection` binds the delivered v2 surface, exact selection, and native action request.
 Live selection checks the delivered view digest and the current epoch and cut before it admits the action.
+Governed selection requires the crossing audience to match the delivered surface's assurance audience.
 The service gives #1797 the domain interfaces for the HTTP adapter.
 The current `ControlPlane` and `CrossingResolver` signatures remain valid.
 
@@ -48,6 +56,35 @@ Effect dispatch still checks the retained origin, the logical effect key, and th
 A v2 continuation carries the same admitted request, stage results, and effect graph as its committed source.
 The runtime resolves the source and owner receipts from the run store and supplies current causal consumption to contract admission.
 The continuation grants only newly ready effects that the current budget and trusted authority still permit.
+An interrupted claim remains in the ledger. A replacement claim binds that claim and passes the unresolved-operation barrier.
+
+The evaluation reader and writer apply the same row size limit.
+Before a v1 effect claims work, the runtime checks space for the result in evaluation history.
+Identical requests from v1 result slots give one dispatch. Different requests with the same effect identity remain invalid.
+
+### Participant effect ledger reads
+
+`runtime/provider.OperationChangeReader` supplies changed operation records, a cursor, and the optional snapshot revision from one store transaction.
+The cursor includes operation-only commits that leave the snapshot revision unchanged.
+The store returns a full reset when the caller has no cursor or the previous cut is unavailable.
+
+The runtime checks each changed record's identity and scope before it publishes a new read view.
+It reuses the operation view when the cursor is current. The view gives no new effect authority.
+Snapshot, origin, provider, and effect proofs still pass through the existing admission checks.
+
+After a drain, the runtime can retain settled results for one participant when the verified history accounts for every logical effect in that drain.
+The next caller still needs the participant grant. The store must confirm both the operation cursor and snapshot revision before the runtime can return the settled results.
+An unresolved effect, an unavailable revision, or a changed cut takes the regular admission path. A settled result cannot authorize new work.
+
+The snapshot-bearing store operations keep their current contracts. A store can add the change reader without changing its existing methods.
+The runtime keeps one current operation view per owner. The next valid read repairs an invalidated view.
+
+`runtime/store` writes the cursor and a bounded journal entry in the operation write transaction.
+The journal keeps one record reference for each recent change. Memory, SQLite, and PostgreSQL use the same journal code.
+A repeat read at the current cursor visits no operation records. A delta reads the changed records and checks their claim bindings.
+
+A cursor outside the retained range requests a new complete view. Cursors are valid within one admitted store session.
+The ledger uses a separate metadata cell. Existing ledgers require no snapshot or operation record migration.
 
 ## Data flows and trust boundaries
 
@@ -98,13 +135,18 @@ An ambiguous result stops the affected effect path. A retry resolves the retaine
 The finite opacity profile limits the verified observation channels.
 The crossing case map carries the same assurance limits as its source capture.
 
+A governed crossing retry checks its retained opacity bindings before it returns the result.
+It follows the request and decision pairs between the operation's original and committed crossing heads.
+Ingress readmission adds another pair after a transformation.
+The runtime checks each binding against the current trusted support for the participant.
+New or withdrawn support cannot release a result from an earlier binding.
+
 ## Golden corpus boundary
 
 The participant status, context, episode history, and control occurrence routes have 27, 13, 16, and 20 captured cases, respectively.
-The current Go corpus has no HTTP runner for these routes.
-Core tests must exercise the same cases through participant-scoped entry points.
-The HTTP adapter in #1797 supplies route and response evidence.
-Verify the served results against the golden corpus once the adapter uses the Go participant services.
+The Go runtime test replays the eight-request episode trace over loopback and compares each response with the Python capture.
+The production HTTP adapter in #1797 supplies its own route, authentication, and response evidence.
+Core tests exercise participant behavior through participant-scoped entry points.
 
 ## Architecture and policy evidence
 

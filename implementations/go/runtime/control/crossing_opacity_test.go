@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"strconv"
 	"testing"
@@ -10,19 +11,22 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 type opacityPolicyFixture struct {
-	crossingFixture
+	serviceCrossingSubjects
 
 	visibility string
+	selected   admission.Fragment
 }
 
 func (f *opacityPolicyFixture) Resolve(ctx context.Context, intent CrossingIntent, snapshot binding.RuntimeSnapshotV1) (CrossingResolution, error) {
-	resolution, err := f.crossingFixture.Resolve(ctx, intent, snapshot)
+	resolution, err := f.serviceCrossingSubjects.Resolve(ctx, intent, snapshot)
 	if f.visibility != "" {
 		resolution.Gates.Visibility = f.visibility
 	}
+	resolution.OpacityEnforcement = f.selected
 	return resolution, err
 }
 
@@ -39,6 +43,7 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolver := &opacityPolicyFixture{}
+	resolver.subjects = make(map[string]admission.Fragment)
 	resolver.policy, resolver.opacity = transformationTestPolicy(t, owner), []admission.Fragment{support}
 	owner.crossing = resolver
 	var view binding.ParticipantStatusViewV1
@@ -71,6 +76,7 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	if decision["reason_code"] != "participant-opacity-contained" || decision["opacity_enforcement"] == nil {
 		t.Fatal("decision lacks the contained outcome and exact binding")
 	}
+	checkRetainedOpacityRetry(t, owner, identity, view, evidence, resolver, support)
 	if err := owner.validateRestoredCrossings(t.Context(), store.snapshot.Snapshot, store.records); err != nil {
 		t.Fatalf("restart refused the exact supported profile: %v", err)
 	}
@@ -81,6 +87,35 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	resolver.opacity = []admission.Fragment{support}
 	resolver.visibility = policyDeny
 	checkOpacityAcrossReset(t, owner, store, identity, view, evidence, decision["gates"])
+}
+
+func checkRetainedOpacityRetry(t *testing.T, owner *runtimeOwner, actor Identity, view binding.ParticipantStatusViewV1,
+	evidence *CrossingEvidence, resolver *opacityPolicyFixture, support admission.Fragment) {
+	t.Helper()
+	participant, _ := view.ParticipantAddress.Value()
+	result, err := owner.DeliverParticipantDirectedView(t.Context(), actor, participant, view, evidence, "opaque-view")
+	if category, _ := fault.CategoryOf(err); category != fault.Authorization || result.ViewId.Present() {
+		t.Fatalf("unchanged opacity retry did not reuse the refusal: %v", err)
+	}
+	changed, err := transportObject(support.Document())
+	if err != nil {
+		t.Fatal(err)
+	}
+	controlChild(changed, "binding")["enforcement_rule_digest"] = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	updated, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, changed, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver.opacity = []admission.Fragment{support, updated}
+	resolver.selected, err = admission.AdmitFragment(owner.validator, admission.OpacityEnforcement, controlChild(changed, "binding"), snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { resolver.opacity, resolver.selected = []admission.Fragment{support}, nil }()
+	result, err = owner.DeliverParticipantDirectedView(t.Context(), actor, participant, view, evidence, "opaque-view")
+	if !errors.Is(err, provider.ErrIdempotencyConflict) || result.ViewId.Present() {
+		t.Fatalf("changed opacity binding reused the retained decision: %v", err)
+	}
 }
 
 func checkOpacityAcrossReset(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,

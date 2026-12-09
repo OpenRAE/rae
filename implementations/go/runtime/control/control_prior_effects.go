@@ -27,7 +27,7 @@ func (p *runtimeOwner) loadLivePriorControlEffects(ctx context.Context, baseline
 	}
 	participant := controlText(current, keyParticipantAddress)
 	histories, _ := baseline.ParticipantControlEvaluationHistory.Value()
-	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	records, err := p.loadControlOperationRecords(ctx)
 	if err != nil {
 		return err
 	}

@@ -69,6 +69,7 @@ type runtimeOwner struct {
 	experiments        sync.Map
 	deliveries         sync.Map
 	controlCuts        sync.Map
+	controlRecords     controlOperationView
 	workerID           string
 	mutation           sync.Mutex
 	inFlight           bool

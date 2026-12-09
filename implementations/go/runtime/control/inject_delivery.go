@@ -67,7 +67,7 @@ func (p *runtimeOwner) DeliverParticipantInject(ctx context.Context, identity Id
 	if err != nil {
 		return receipt, err
 	}
-	if retained, err := p.providerReplay(ctx, candidate, ""); err != nil || retained != nil {
+	if retained, err := p.crossingReplay(ctx, baseline.Snapshot, spec.Participant, candidate, ""); err != nil || retained != nil {
 		if err != nil {
 			return receipt, err
 		}

@@ -114,6 +114,10 @@ func checkSelectionReadiness(t *testing.T, owner *runtimeOwner, service Particip
 		t.Fatal(err)
 	}
 	assertSelectionRefused(t, withoutResolver, identity, request, fault.Conflict)
+	assertSelectionRefused(t, service, nil, request, fault.Authorization)
+	foreign := identity
+	foreign.participant = "participant.foreign"
+	assertSelectionRefused(t, service, foreign, request, fault.Authorization)
 	owner.authority = &admissionBoundaryAuthority{}
 	assertSelectionRefused(t, service, identity, request, fault.Authorization)
 	owner.authority = startupAuthority{}
@@ -151,6 +155,9 @@ func checkSelectionBoundToRuntimeCut(t *testing.T, owner *runtimeOwner, service 
 	owner.store = store
 	owner.crossing = &crossingFixture{}
 	assertSelectionRefused(t, service, identity, request, fault.Authorization)
+	wrongAudience := governedTestIdentity{identity}
+	request.Evidence = &CrossingEvidence{AudienceScopeRef: "audience:red"}
+	assertSelectionRefused(t, service, wrongAudience, request, fault.Conflict)
 	owner.crossing = nil
 }
 

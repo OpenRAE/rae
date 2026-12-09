@@ -62,7 +62,7 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	if expected != nil && !sameWire(expected, candidate.DecisionHistoryHeads()) {
 		return binding.OperationReceiptV1{}, provider.ErrConflict
 	}
-	prior, err := p.providerReplay(ctx, candidate, commitment.exact)
+	prior, err := p.crossingReplay(ctx, baseline.Snapshot, participant, candidate, commitment.exact)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -96,8 +96,16 @@ func (p *runtimeOwner) applyGovernedParticipantAction(ctx context.Context, ident
 		return binding.OperationReceiptV1{}, err
 	}
 	if replay {
+		if err = p.verifyLiveCrossingReplayOpacity(ctx, intent.ParticipantAddress, record); err != nil {
+			return binding.OperationReceiptV1{}, err
+		}
 		return record.Receipt(), nil
 	}
+	return p.executeGovernedParticipantAction(ctx, baseline, cut, record, effect, allowed)
+}
+
+func (p *runtimeOwner) executeGovernedParticipantAction(ctx context.Context, baseline provider.SnapshotState,
+	cut CrossingCut, record provider.OperationRecord, effect effectRequest, allowed bool) (binding.OperationReceiptV1, error) {
 	defer func() {
 		p.mutation.Lock()
 		p.inFlight = false
@@ -111,7 +119,7 @@ func (p *runtimeOwner) applyGovernedParticipantAction(ctx context.Context, ident
 		outcome := p.executeEffect(ctx, authorized.Snapshot, effect)
 		p.mutation.Lock()
 		defer p.mutation.Unlock()
-		if err := p.finishParticipantTransition(ctx, authorized, cut.Record, intent.ParticipantAddress, behaviorHistory, outcome, nil); err != nil {
+		if err := p.finishParticipantTransition(ctx, authorized, cut.Record, cut.Intent.ParticipantAddress, behaviorHistory, outcome, nil); err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
 	}

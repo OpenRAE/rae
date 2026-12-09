@@ -130,7 +130,7 @@ func crossingTransformationEvent(intent CrossingIntent, policy crossingPolicyCut
 	}
 	transformation := policy.resolution.Transformation
 	order := intent.EffectiveOrder + 2
-	detail["stage"], detail["effective_order"], detail["decision_ref"] = "transformed", order, previous
+	detail["stage"], detail["effective_order"], detail["decision_ref"] = crossingTransformed, order, previous
 	detail["transformation_id"], detail["operation"] = "crossing-transformation."+operationID(), *policy.resolution.RequiredOperation
 	detail["source_subject"], detail["result_subject"] = intent.Subject.Document(), transformation.ResultSubject.Document()
 	detail[keySubject] = detail["result_subject"]

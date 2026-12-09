@@ -113,7 +113,7 @@ func checkParticipantContextRefresh(t *testing.T, service ParticipantService, id
 func TestParticipantServiceProjectsRecordedViews(t *testing.T) {
 	owner, store := emptyOwner(t)
 	const participant, episode = "participants.blue.rl", "ep-blue-002"
-	identity := startupIdentity("operator")
+	identity := policyTestIdentity{startupIdentity("operator"), participant, "controller"}
 	initializeParticipantProjectionEpisode(t, owner, identity, participant, episode)
 	service, err := ParticipantServiceFor(owner, nil)
 	if err != nil {

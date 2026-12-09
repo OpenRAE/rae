@@ -183,6 +183,9 @@ func (p *runtimeOwner) dispatchPendingControlEffect(ctx context.Context, partici
 	if err != nil {
 		return EffectRealization{}, err
 	}
+	if err = p.checkControlV1RealizationCapacity(baseline, participant, evaluation, intent); err != nil {
+		return EffectRealization{}, err
+	}
 	operation, err := p.bindControlEffect(ctx, evaluation, participant, intent.document)
 	if err != nil {
 		return p.controlEffectRealization(intent, policyUnsupported, "unsupported."+intent.request.ID)
@@ -198,6 +201,11 @@ func (p *runtimeOwner) dispatchPendingControlEffect(ctx context.Context, partici
 	if err != nil {
 		return EffectRealization{}, err
 	}
+	return p.completePendingControlEffect(ctx, participant, evaluation, intent, operation, claim)
+}
+
+func (p *runtimeOwner) completePendingControlEffect(ctx context.Context, participant string, evaluation controlEvaluation,
+	intent pendingControlEffect, operation boundControlEffect, claim provider.OperationRecord) (EffectRealization, error) {
 	id, _ := claim.Receipt().OperationId.Value()
 	disposition, observed, err := p.observeControlEffect(ctx, participant, operation, claim)
 	if err != nil {
@@ -547,7 +555,7 @@ func (p *runtimeOwner) retainControlEffectOutcome(ctx context.Context, participa
 	}
 	next := settlement{state: nextState}
 	if evaluation.Version == controlEvaluationV2Wire {
-		return p.commitControlEffectV2(ctx, participant, claim, outcome, next, baseline)
+		return p.commitControlEffectV2(ctx, participant, evaluation, claim, outcome, next, baseline)
 	}
 	return p.commitControlEffectV1(ctx, participant, evaluation, claim, outcome, next, baseline)
 }
@@ -572,7 +580,7 @@ func (p *runtimeOwner) currentControlEffectClaim(ctx context.Context, claim prov
 	return current, nil
 }
 
-func (p *runtimeOwner) commitControlEffectV2(ctx context.Context, participant string, claim provider.OperationRecord,
+func (p *runtimeOwner) commitControlEffectV2(ctx context.Context, participant string, evaluation controlEvaluation, claim provider.OperationRecord,
 	outcome EffectRealization, settlement settlement, baseline provider.SnapshotState) error {
 	settled, err := controlEffectSettlementInput(claim)
 	if err != nil {
@@ -595,8 +603,7 @@ func (p *runtimeOwner) commitControlEffectV2(ctx context.Context, participant st
 	if err != nil {
 		return err
 	}
-	audit.Action, audit.Reason = auditControlRealization, controlEffectRecorded
-	return p.publishEffectResult(ctx, participant, baseline, baseline.Snapshot, record, audit)
+	return p.publishEffectResult(ctx, participant, baseline, baseline.Snapshot, record, controlRealizationAudit(audit, evaluation))
 }
 
 //nolint:ireturn // Only a sealed effect claim can become a realization.
@@ -611,18 +618,8 @@ func controlEffectSettlementInput(claim provider.OperationRecord) (provider.Oper
 
 func (p *runtimeOwner) commitControlEffectV1(ctx context.Context, participant string, evaluation controlEvaluation,
 	claim provider.OperationRecord, outcome EffectRealization, settlement settlement, baseline provider.SnapshotState) error {
-	row := maps.Clone(evaluation.row)
 	value := outcome.Binding.Document()
-	commitment, err := commitmentOf([]any{value})
-	if err != nil {
-		return err
-	}
-	id := evaluation.ID + ":realization:" + commitment[:16]
-	row[keyEvaluationID], err = json.Marshal(id)
-	if err != nil {
-		return err
-	}
-	row["realizations"], err = json.Marshal([]any{value})
+	row, id, err := controlV1RealizationRow(evaluation, value)
 	if err != nil {
 		return err
 	}
@@ -640,8 +637,59 @@ func (p *runtimeOwner) commitControlEffectV1(ctx context.Context, participant st
 	if err != nil {
 		return err
 	}
-	audit.Action, audit.Reason = auditControlRealization, controlEffectRecorded
-	return p.publishEffectResult(ctx, participant, baseline, next, record, audit)
+	evaluation.ID = id
+	return p.publishEffectResult(ctx, participant, baseline, next, record, controlRealizationAudit(audit, evaluation))
+}
+
+func controlV1RealizationRow(evaluation controlEvaluation, value any) (map[string]json.RawMessage, string, error) {
+	row := maps.Clone(evaluation.row)
+	commitment, err := commitmentOf([]any{value})
+	if err != nil {
+		return nil, "", err
+	}
+	id := evaluation.ID + ":realization:" + commitment[:16]
+	row[keyEvaluationID], err = json.Marshal(id)
+	if err != nil {
+		return nil, "", err
+	}
+	row["realizations"], err = json.Marshal([]any{value})
+	return row, id, err
+}
+
+func (p *runtimeOwner) checkControlV1RealizationCapacity(baseline provider.SnapshotState, participant string,
+	evaluation controlEvaluation, intent pendingControlEffect) error {
+	if evaluation.Version != controlEvaluationV1Wire {
+		return nil
+	}
+	// Legacy realizations name the operation claim. Its UUID and the longest
+	// terminal disposition give the maximum size for the retained outcome.
+	const claimID = "00000000-0000-4000-8000-000000000000"
+	outcome, err := p.controlEffectRealization(intent, controlEffectApplied, claimID)
+	if err != nil {
+		return err
+	}
+	row, _, err := controlV1RealizationRow(evaluation, outcome.Binding.Document())
+	if err != nil {
+		return err
+	}
+	next := baseline.Snapshot
+	if appendErr := appendLiveControlEvaluation(&next, participant, row); appendErr != nil {
+		return appendErr
+	}
+	_, err = p.checkedSnapshot(next)
+	return err
+}
+
+func controlRealizationAudit(audit provider.AuditEvent, evaluation controlEvaluation) provider.AuditEvent {
+	audit.Action, audit.Reason, audit.Details = auditControlRealization, controlEffectRecorded, nil
+	if evaluation.request != nil {
+		request, _ := evaluation.request.Document().(map[string]any)
+		selection := controlText(controlChild(request, "selection"), "selection_id")
+		audit.Details = mergeControlAuditDetails(nil, liveControlEvaluation{
+			id: evaluation.ID, selection: selection, disposition: evaluation.Composition.Disposition,
+		})
+	}
+	return audit
 }
 
 func (p *runtimeOwner) publishEffectResult(ctx context.Context, participant string, baseline provider.SnapshotState, next binding.RuntimeSnapshotV1,

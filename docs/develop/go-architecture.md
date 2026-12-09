@@ -419,7 +419,7 @@ flowchart BT
 | `github.com/OpenRAE/rae/implementations/go/conformance` | rae | ValidateFixture, ValidateProcessor, ValidateModularReport, ModularControlEvidence, ModularOwnerObservation | rae:contract/diagnostic, rae:processor | lilrae, runtime | #1796 |
 | `github.com/OpenRAE/rae/implementations/go/command/authoring` | rae | Commands, Command, Streams |  | runtime | #2083, #1797 |
 | `RUNTIME/runtime/control` | runtime | New, Health, Liveness, Readiness, ControlPlane, ControlPlane.Submit, ControlPlane.Operation, ControlPlane.Snapshot, ControlPlane.TransitionParticipant, ControlPlane.Audit, Target, NewTarget, Options, Request, Identity, Authority, Components, ParticipantContexts, Supervision, PlanPhase, RegisteredPlan, Command, ParticipantCommandInput, ParticipantTransition, DefaultSupervision, PlanCommand, ParticipantCommand, ControlResolution, ControlResolver, ControlResolverV2, ControlStageBinding, ControlInstallation, ParticipantControlBinding, LiveCut, CutResolver, DeliveryCutResolver, MixedControlBinding, InjectResolution, InjectDeliveryResolver, InjectDeliveryBinding, InjectAdmission, ResolvedInjectOutcome, InjectExecutionResolver, NewParticipantControlBinding, NewMixedControlBinding, NewInjectDeliveryBinding, CrossingIntent, CrossingGates, CrossingTransformation, CrossingResolution, CrossingValidation, CrossingEvidence, ParticipantAudienceBinding, ViewEvidenceRequest, CrossingResolver, CrossingCut, FlowSinkRequest, FlowSinkResolution, FlowSinkResolver, SupervisionAction, SupervisionRequest, ResolutionDisposition, ResolutionRequest, EffectKind, EffectOperation, EffectRealization, InjectCaptureResult, RunProgress, RunContext, SequenceOptions, TrialUnitRequest, TrialUnitResult, TrialObservation, TrialConfigurationObservation, TrialExecutionObservation, TrialCaptureObservation, TrialCleanupObservation, TrialRetryObservation, TrialRuntimeServices, RetryTrialRuntimeServices, TrialArchiveOwner, ExperimentReplacement, ExperimentRequest, ExperimentProgress, AdmitTrialUnitRequest, TrialUnitRequest.RunID, TrialUnitRequest.ParticipantConfigurations, TrialUnitRequest.ExecutionControls, TrialUnitRequest.CleanupPlan, ParticipantCancellationStatus, TargetOptions, MaterializationArchivePublisher, AugmentationContentCompiler, NewTargetWithOptions, ObservationSelector, ObservationCapability, ObservationRequest, ObservationItem, ObservationProvider, ObservationReader, TimeAction, TimeRequest, TimeControl, CrossingView, ParticipantViewScope, ParticipantContextRequest, ParticipantDecisionSelection, ParticipantSelectionRequest, CrossingActionTransformer, CrossingControlTransformer, CrossingViewTransformer, ParticipantDecisionResolver, ParticipantService, ParticipantServiceFor | rae:backend, rae:base/clock, rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, rae:processor, rae:processor/planning, rae:processor/realization, rae:processor/trial, rae:sdl, runtime:runtime/execution, runtime:runtime/profile, runtime:runtime/provider, runtime:runtime/result | coldlight, lilrae | #1791, #1794 |
-| `RUNTIME/runtime/provider` | runtime | Store, AtomicStore, LeaseProvider, OwnerLease, Capabilities, SnapshotState, AuditEvent, OperationRecord, OperationAdmissionContext, ClaimIdentity, ClaimState, Transition, NewClaimBlock, ClaimOptions, TerminalCommitMode, TerminalCommit, DecodeOperationRecord, RecordsEqual, IdempotencyClaimIdentity, ValidateIdempotencyReplay, ValidateNewClaim, ValidateInvocationTransition, LedgerIdentity, SequenceDecision, RuntimeDecision, RuntimeStoreDigest, NewSequenceDecision, DecodeRuntimeDecision, ValidateIdenticalDecision, ObservationMetadata, ObservationResult, InvocationState, WorkflowState, OperationRecordData, NewOperationRecord, OperationData, RetainedObservation, ValidateOperationTransition, HistoryHead, OwnerBinding, OwnerBinding.MatchesOwner | rae:contract/admission, rae:contract/binding, runtime:runtime/execution, runtime:runtime/profile | coldlight, lilrae | #1791, #1792 |
+| `RUNTIME/runtime/provider` | runtime | Store, AtomicStore, OperationChangeReader, OperationChanges, LeaseProvider, OwnerLease, Capabilities, SnapshotState, AuditEvent, OperationRecord, OperationAdmissionContext, ClaimIdentity, ClaimState, Transition, NewClaimBlock, ClaimOptions, TerminalCommitMode, TerminalCommit, DecodeOperationRecord, RecordsEqual, IdempotencyClaimIdentity, ValidateIdempotencyReplay, ValidateNewClaim, ValidateInvocationTransition, LedgerIdentity, SequenceDecision, RuntimeDecision, RuntimeStoreDigest, NewSequenceDecision, DecodeRuntimeDecision, ValidateIdenticalDecision, ObservationMetadata, ObservationResult, InvocationState, WorkflowState, OperationRecordData, NewOperationRecord, OperationData, RetainedObservation, ValidateOperationTransition, HistoryHead, OwnerBinding, OwnerBinding.MatchesOwner | rae:contract/admission, rae:contract/binding, runtime:runtime/execution, runtime:runtime/profile | coldlight, lilrae | #1791, #1792, #1794 |
 | `RUNTIME/runtime/execution` | runtime | Adapter, Request, LocalAdapter, Lane, EngineReference, DeliveryBinding, RuntimeSequenceReference, Dispatcher, InvocationGrant, ControlDeliveryGrant, WorkerAuthority, NewLocal | rae:contract/binding | coldlight, lilrae | #1793 |
 | `RUNTIME/runtime/temporal` | runtime | New, Adapter, Configuration, Worker, ClientOptions, Client, WorkerOptions, DefaultConfiguration, Dial, NewWorker, Configuration.Validate, RuntimeWorkerOptions, NewRuntimeWorker | rae:backend, runtime:runtime/execution | coldlight | #1793 |
 | `RUNTIME/runtime/result` | runtime | AdmitResult, Context, EvidenceResolver, WorkflowStepEvidenceResolver, AdmitApplyResult, AdmitStepResult | rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, rae:processor | lilrae, coldlight | #1791, #1794, #1795 |
@@ -435,7 +435,7 @@ flowchart BT
 | `raes` | runtime | `RUNTIME/cmd/raes` | rae:command/authoring, runtime:runtime/control |
 | `raes-mcp` | rae | `github.com/OpenRAE/rae/implementations/go/cmd/raes-mcp` | rae:sdl/language, rae:processor, rae:contract/admission |
 
-<!-- go-consumer 446439ca6a60ff5c2bbde2750b20c6d6ec60c1f7a36cddaa019e9a089fa196a3 -->
+<!-- go-consumer dc867aea75111a0bc9ba08a4d9a5dab423a19ca973315d0412234336822329b2 -->
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -466,7 +466,7 @@ flowchart BT
 | `docs/decisions/issue-1788-validator-key-decision.md` | `c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af` |
 | `docs/decisions/issue-1789-processor-analysis-design.md` | `de48960ad964b4be49aa0635fbe294b4a658723149786d7b4cc0f6265c65cc49` |
 | `docs/decisions/issue-1790-backend-design.md` | `c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0` |
-| `docs/decisions/issue-1794-participant-semantics-design.md` | `3d8ce8cad8b82fbc5b898e2c877546c4246ead93070f8846233d7a25787d73ec` |
+| `docs/decisions/issue-1794-participant-semantics-design.md` | `f30c94bc278344d17a7f8cf6a637af4ceca332fa3e191a14a10ddd23bbe84b51` |
 | `docs/decisions/issue-1799-go-governance-design.md` | `20bec270f1e518a2d7cdb057c5dc4e7cda27161b34e34e1b78c97bb1ab4ec902` |
 | `docs/decisions/issue-1825-public-go-api.md` | `54e848fbc2121d7d8947c4e19e15da276ec719638864b3ee2b43f22175a0e541` |
 | `docs/decisions/issue-1859-go-architecture-contract-design.md` | `9ad0996b9e0b6c02a2ec0809f135b464a9f1f6e54760532c13169a4baf64527e` |
@@ -475,18 +475,18 @@ flowchart BT
 | `docs/decisions/issue-2008-sdl-semantic-fixtures-design.md` | `93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base 67f7b15f4f80847ced64e9515c2114e969333fc819c1895587fa017fc8f65b70 -->
-<!-- go-component contract 06c1c5f90304d86d73ee00968d48b362b6c176aeb1c0c719b8e7a43f6c0e30e3 -->
-<!-- go-component sdl 92f3634da8a9230232555c7a66d49e30fb4902cc644e6b51cdbfe5c08847b51b -->
-<!-- go-component processor cfd17f659fb85a4a9c087fccb074a60e43a0a690b28e509cc386996e2451c3a8 -->
-<!-- go-component backend 29cacf66133b6516bf16e3ad8e7968b3383783b0873e519078d2f26301a68f2b -->
-<!-- go-component runtime 976451eef77e62b2bfede3da48396d68f49e584c5371fe19bacfd1e95932b092 -->
-<!-- go-component conformance 8a2d066d2cee8339ad4e049f53cc5d02b49b1dcc74da8b98afbb956ff7a9d123 -->
-<!-- go-component app 1a727373e1e4422d5524f8b355545b8a0d52895cac90312830bf6ee5758e5bc2 -->
-<!-- go-component adapter cafcb18b29209b33f05003c13a62d9fcc14fe4bd0428fab51e186984407502d2 -->
-<!-- go-component command aea14895211eebf89383c399e6df4dd4024fd6e2432195e509dfc44ae933c10e -->
-<!-- go-component parity 89170c069a0fad31701886dc9a7b572f90fa8c094a49afd59aebd84f9ee5826c -->
-<!-- go-component tooling fee04644816ef59ef2ee31f6b55aaf45ba6284d0d5ddd237e2f7c7b813df1031 -->
+<!-- go-component base 215cd11d480c7e95b10d55644ba0e77e6766d442b2f78073296826bb93058de2 -->
+<!-- go-component contract e7029e03b6552d1107f0741e70659d4d0997ba24220d3d115dff1fcb7c0c9305 -->
+<!-- go-component sdl cef9507ccde6a6b52d973d18d254d7a8a9c9fb3fe0c686a42c13a262e3589bf6 -->
+<!-- go-component processor aac97020556e844ae337e224d39a99fbe48f4baca8826ba3b042d17c09a953b1 -->
+<!-- go-component backend b89811a3d5a901dadff6dbcdb5dbf613c337d3b8991e31eaf68b48263bd160c6 -->
+<!-- go-component runtime 8043457c598e2863bf8addeca55899e6fecc315a099cdc15e54e5166813764bb -->
+<!-- go-component conformance 26e4b5a5003066a666d9f0e0978eb0d5b6901320a6b6b717378b80e019a45881 -->
+<!-- go-component app 1781628ac102ec9a63a3ba6b9745d891f619fae0088f1467dad6e2a46b38c9de -->
+<!-- go-component adapter 97cbced01b36537aca30e84d446c882ca9480cc23c3670712e74fc61cc38a354 -->
+<!-- go-component command a0e5ce22acdc4d399331755d137e65ff455c4f3358a4a51328e9ac3edb3992f8 -->
+<!-- go-component parity c010b70b099d6e664072880898fce907201960eb6b47fb9663c57deab126c7dc -->
+<!-- go-component tooling b5900b01f90e0295f708f2137301d95c771258a3f15e3dc72f59a77b1c5046bd -->
 
 <!-- /go-view -->
 

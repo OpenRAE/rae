@@ -3,10 +3,53 @@ package control
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
+
+func TestRuntimeControlEvaluationHistoryStopsAtItsRowByteLimit(t *testing.T) {
+	_, store := emptyOwner(t)
+	const participant = "participants.student"
+	row := map[string]json.RawMessage{keyEvaluationID: json.RawMessage(`"prior-evaluation"`), "content": json.RawMessage(`""`)}
+	raw, err := json.Marshal(row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	padding := strings.Repeat("x", (1<<20)-len(raw))
+	row["content"] = json.RawMessage(`"` + padding + `"`)
+	if err := appendLiveControlEvaluation(&store.snapshot.Snapshot, participant, row); err != nil {
+		t.Fatalf("the largest readable row did not fit: %v", err)
+	}
+	before := store.snapshot.Snapshot
+	row["content"] = json.RawMessage(`"` + padding + `x"`)
+	if err := appendLiveControlEvaluation(&store.snapshot.Snapshot, participant, row); err == nil || !sameWire(store.snapshot.Snapshot, before) {
+		t.Fatalf("a row beyond the retained read limit was published: %v", err)
+	}
+}
+
+func TestRuntimeControlV1EffectChecksRealizationSizeBeforeClaim(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant = "participants.student"
+	actor := policyTestIdentity{startupIdentity("teacher"), participant, "teacher"}
+	evaluation, _ := installV1EffectEvaluation(t, owner, store, actor)
+	requests, err := orderedControlEffects(controlEvaluationRequests(evaluation))
+	if err != nil || len(requests) != 1 {
+		t.Fatalf("load the v1 effect: %v", err)
+	}
+	evaluation.row["padding"] = json.RawMessage(`""`)
+	raw, err := json.Marshal(evaluation.row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evaluation.row["padding"] = json.RawMessage(`"` + strings.Repeat("x", maxControlEvaluationBytes-len(raw)) + `"`)
+	revision, count := store.snapshot.Revision, len(store.records)
+	outcome, err := owner.dispatchPendingControlEffect(t.Context(), participant, evaluation, requests[0], nil)
+	if !errors.Is(err, provider.ErrConflict) || outcome.EffectID != "" || store.snapshot.Revision != revision || len(store.records) != count {
+		t.Fatalf("an oversized realization reached effect admission: %v, %v", outcome, err)
+	}
+}
 
 func TestRuntimeControlEvaluationHistoryStopsAtItsRecordLimit(t *testing.T) {
 	owner, store := emptyOwner(t)

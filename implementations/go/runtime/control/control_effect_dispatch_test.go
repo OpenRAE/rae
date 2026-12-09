@@ -11,6 +11,34 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
+func TestRuntimeControlV1OrdersIdenticalEffectRequestsOnce(t *testing.T) {
+	var evaluation controlEvaluation
+	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-v1.json", &evaluation)
+	requests := controlEvaluationRequests(evaluation)
+	if len(requests) != 1 {
+		t.Fatal("the v1 fixture must authorize one effect")
+	}
+	for _, row := range evaluation.Results {
+		if sameWire(row.Payload, requests[0]) {
+			evaluation.Results = append(evaluation.Results, row)
+			break
+		}
+	}
+	ordered, err := orderedControlEffects(controlEvaluationRequests(evaluation))
+	if err != nil || len(ordered) != 1 {
+		t.Fatalf("identical v1 results did not resolve to one effect: %v", err)
+	}
+	document, err := transportObject(requests[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	document["originating_principal_ref"] = "another-controller"
+	evaluation.Results[len(evaluation.Results)-1].Payload = marshalControlWitness(document)
+	if _, err := orderedControlEffects(controlEvaluationRequests(evaluation)); err == nil {
+		t.Fatal("conflicting v1 requests were treated as identical")
+	}
+}
+
 func TestRuntimeParticipantEffectClaimBindsOriginAndCommitsOnce(t *testing.T) {
 	owner, store := emptyOwner(t)
 	const participant = "participants.student"

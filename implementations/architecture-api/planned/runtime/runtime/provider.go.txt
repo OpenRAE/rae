@@ -14,6 +14,15 @@ type SnapshotState struct {
 	Snapshot binding.RuntimeSnapshotV1
 	Revision int64
 }
+type OperationChanges struct {
+	Cursor           uint64
+	Records          map[string]OperationRecord
+	Reset            bool
+	SnapshotRevision *int64
+}
+type OperationChangeReader interface {
+	LoadOperationChanges(ctx context.Context, after *uint64) (OperationChanges, error)
+}
 type AuditEvent struct {
 	Timestamp   string         `json:"Timestamp"`
 	Action      string         `json:"Action"`

@@ -20,7 +20,7 @@ func (s advancingParticipantReadStore) LoadRecords(ctx context.Context) (map[str
 func TestParticipantStatusReadsOnlyOpenOperationsFromOneRevision(t *testing.T) {
 	owner, store := emptyOwner(t)
 	const participant = "participants.blue.rl"
-	actor := startupIdentity("operator")
+	actor := policyTestIdentity{startupIdentity("operator"), participant, "controller"}
 	initializeParticipantProjectionEpisode(t, owner, actor, participant, "ep-blue-002")
 	active := retainOpenParticipantStatusOperation(t, owner, store, actor, participant, "active-here")
 	retainOpenParticipantStatusOperation(t, owner, store, actor, "participants.other", "active-there")

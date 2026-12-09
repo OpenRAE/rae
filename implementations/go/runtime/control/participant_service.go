@@ -181,6 +181,8 @@ func (p *runtimeOwner) participantReadCut(ctx context.Context, identity Identity
 		if _, err := viewAudienceWithEvidence(identity, participant, scope); err != nil {
 			return provider.SnapshotState{}, err
 		}
+	} else if !hasParticipantScope(scopes, participant) {
+		return provider.SnapshotState{}, participantViewForbidden()
 	}
 	return p.loadSnapshot(ctx)
 }
@@ -373,8 +375,12 @@ type participantRevisionPaths struct{ observation, sourceEvidence, contentAddres
 
 func normalizeParticipantRevisionPaths(document map[string]any, paths participantRevisionPaths) error {
 	const observed = snapshotRevisionPrefix + "observed"
+	source, _ := document["source_snapshot_ref"].(string)
+	if _, ok := participantSourceRevision(source); !ok {
+		return invalidCommand()
+	}
 	normalize := func(row map[string]any, key string) bool {
-		if _, ok := participantSourceRevision(row[key]); !ok {
+		if row[key] != source {
 			return false
 		}
 		row[key] = observed
@@ -398,17 +404,17 @@ func normalizeParticipantRevisionPaths(document map[string]any, paths participan
 	if !normalize(layer, "ref") {
 		return invalidCommand()
 	}
-	return normalizeParticipantSourceRefs(observed, document["derived_from_refs"], document[keyEvidenceRefs],
+	return normalizeParticipantSourceRefs(source, observed, document["derived_from_refs"], document[keyEvidenceRefs],
 		document[keyProvenanceRefs], layer[keyEvidenceRefs], layer[keyProvenanceRefs])
 }
 
-func normalizeParticipantSourceRefs(observed string, values ...any) error {
+func normalizeParticipantSourceRefs(source, observed string, values ...any) error {
 	for _, value := range values {
 		refs, _ := value.([]any)
 		if len(refs) == 0 {
 			return invalidCommand()
 		}
-		if _, ok := participantSourceRevision(refs[0]); !ok {
+		if refs[0] != source {
 			return invalidCommand()
 		}
 		refs[0] = observed

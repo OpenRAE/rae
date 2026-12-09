@@ -402,12 +402,14 @@ func (rows refusingWriteCells) put(ctx context.Context, key cellKey, row cell) e
 }
 
 func TestStoreTerminalTransactionRollsBackAfterEachWriteFailure(t *testing.T) {
-	for _, family := range []string{historyFamily, snapshotFamily, recordFamily, auditFamily, metaFamily} {
+	for _, family := range []string{historyFamily, snapshotFamily, recordFamily, operationChangeFamily, auditFamily, metaFamily} {
 		t.Run(family, func(t *testing.T) {
 			store, engine := openTestMemoryLedger(t)
 			before := ledgerTestRecord(t, ledgerTestRun, "running", "commit")
 			after := ledgerTestRecord(t, ledgerTestRun, "succeeded", "commit")
 			expectStoreError(t, store.SaveRecord(t.Context(), before), nil)
+			changes, err := store.LoadOperationChanges(t.Context(), nil)
+			expectStoreError(t, err, nil)
 			state, err := store.LoadSnapshotState(t.Context())
 			expectStoreError(t, err, nil)
 			const event = `{"event_type":"workflow_started","timestamp":"` + ledgerTestStamp + `","origin":"runtime","invocation_id":"run"}`
@@ -417,6 +419,10 @@ func TestStoreTerminalTransactionRollsBackAfterEachWriteFailure(t *testing.T) {
 			_, err = store.CommitTerminalOperation(t.Context(), input)
 			expectStoreError(t, err, errFixtureWrite)
 			assertLedgerCut(t, store, before, 0, 0)
+			rolledBack, err := store.LoadOperationChanges(t.Context(), &changes.Cursor)
+			if err != nil || rolledBack.Cursor != changes.Cursor || len(rolledBack.Records) != 0 {
+				t.Fatalf("uncommitted write appeared in the operation changes: %+v, %v", rolledBack, err)
+			}
 			store.engine = engine
 			_, err = store.CommitTerminalOperation(t.Context(), input)
 			expectStoreError(t, err, nil)

@@ -166,7 +166,13 @@ func serveParticipantTrace(call func(*http.Request, Identity) (any, string, erro
 			http.Error(w, "unexpected trace principal", http.StatusUnauthorized)
 			return
 		}
-		body, revision, err := call(r, referenceOperator{startupIdentity(principal)})
+		operator := referenceOperator{startupIdentity(principal)}
+		var identity Identity = operator
+		if r.Method == http.MethodGet && r.PathValue("participant") == "participant.parity" {
+			identity = admissionBoundaryIdentity{startupIdentity: operator.startupIdentity,
+				scopes: append(operator.AuthorizationScopes(), "participant-control:participant.parity:operator")}
+		}
+		body, revision, err := call(r, identity)
 		status := http.StatusOK
 		if err != nil {
 			category, _ := fault.CategoryOf(err)

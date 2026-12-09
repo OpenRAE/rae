@@ -20,6 +20,23 @@ type SnapshotState struct {
 	Revision int64
 }
 
+// OperationChanges contains a store-confirmed record cut. A reset carries all
+// records. A delta carries only records that changed after the requested cursor.
+// SnapshotRevision, when present, comes from the same transaction as the cursor.
+type OperationChanges struct {
+	Cursor           uint64
+	Records          map[string]OperationRecord
+	Reset            bool
+	SnapshotRevision *int64
+}
+
+// OperationChangeReader reads the record cut and its cursor in one transaction.
+// A nil cursor requires a reset. Changes include operation-only writes. A store
+// returns a reset when it cannot supply a complete delta from the given cursor.
+type OperationChangeReader interface {
+	LoadOperationChanges(ctx context.Context, after *uint64) (OperationChanges, error)
+}
+
 // AuditEvent records an operation's actor, target and disposition.
 type AuditEvent struct {
 	Timestamp   string         `json:"Timestamp"`

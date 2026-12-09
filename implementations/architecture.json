@@ -15036,7 +15036,7 @@
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0",
     "docs/decisions/issue-1789-processor-analysis-design.md": "de48960ad964b4be49aa0635fbe294b4a658723149786d7b4cc0f6265c65cc49",
-    "docs/decisions/issue-1794-participant-semantics-design.md": "3d8ce8cad8b82fbc5b898e2c877546c4246ead93070f8846233d7a25787d73ec"
+    "docs/decisions/issue-1794-participant-semantics-design.md": "f30c94bc278344d17a7f8cf6a637af4ceca332fa3e191a14a10ddd23bbe84b51"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",
@@ -16230,6 +16230,8 @@
         "symbols": [
           "Store",
           "AtomicStore",
+          "OperationChangeReader",
+          "OperationChanges",
           "LeaseProvider",
           "OwnerLease",
           "Capabilities",
@@ -16278,14 +16280,15 @@
         ],
         "issues": [
           1791,
-          1792
+          1792,
+          1794
         ],
         "consumers": [
           "coldlight",
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/provider.go.txt",
-        "declarations_sha256": "14e97daa78fd9b269a01408ea2bd9d6756ec2729e67e905fd14322b84d4782d8"
+        "declarations_sha256": "1ff16ccd5b17168cc517a867e5fd6251915d74115e86db36215eef8e898505f4"
       },
       {
         "owner": "runtime",

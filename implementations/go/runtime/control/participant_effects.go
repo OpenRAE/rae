@@ -37,7 +37,8 @@ type controlEvaluation struct {
 	} `json:"results"`
 	Realizations []json.RawMessage `json:"realizations"`
 	Composition  struct {
-		Blockers []string `json:"blockers"`
+		Blockers    []string `json:"blockers"`
+		Disposition string   `json:"disposition"`
 	} `json:"composition"`
 	Commit struct {
 		Status       string                     `json:"status"`
@@ -78,7 +79,7 @@ func (p *runtimeOwner) DispatchParticipantControlEffects(ctx context.Context, id
 	validParticipant := address.Valid(participant)
 	allowed := validParticipant && (slices.Contains(scopes, operatorScope) || slices.Contains(scopes, backendScope)) &&
 		(hasParticipantScope(scopes, participant) || hasParticipantAudience(identity, participant))
-	if err := p.auditControlDrain(ctx, identity.ActorRef(), participant, validParticipant, allowed); err != nil {
+	if err := p.auditControlDrain(ctx, identity.ActorRef(), allowed); err != nil {
 		return nil, err
 	}
 	if !allowed {
@@ -87,6 +88,13 @@ func (p *runtimeOwner) DispatchParticipantControlEffects(ctx context.Context, id
 	if p.participantControl == nil {
 		return nil, fault.New(fault.Conflict, "runtime-participant-control-installation-required", nil)
 	}
+	if outcomes, err := p.replaySettledControlDrain(ctx, participant); outcomes != nil || err != nil {
+		return outcomes, err
+	}
+	return p.drainParticipantControlEffects(ctx, participant)
+}
+
+func (p *runtimeOwner) drainParticipantControlEffects(ctx context.Context, participant string) ([]EffectRealization, error) {
 	baseline, err := p.loadSnapshot(ctx)
 	if err != nil {
 		return nil, err
@@ -95,19 +103,20 @@ func (p *runtimeOwner) DispatchParticipantControlEffects(ctx context.Context, id
 	if len(histories[participant]) > 4096 {
 		return nil, provider.ErrConflict
 	}
-	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	records, err := p.loadControlOperationRecords(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return p.retainedControlEffects(ctx, participant, histories[participant], records)
+	outcomes, err := p.retainedControlEffects(ctx, participant, histories[participant], records)
+	if err == nil {
+		p.retainSettledControlDrain(ctx, participant, outcomes)
+	}
+	return outcomes, err
 }
 
-func (p *runtimeOwner) auditControlDrain(ctx context.Context, actor, participant string, validParticipant, allowed bool) error {
+func (p *runtimeOwner) auditControlDrain(ctx context.Context, actor string, allowed bool) error {
 	event := provider.AuditEvent{Timestamp: referenceTimestamp(clock.Read(p.clock)), Action: dispatchControlEffects,
 		Identity: actor, Target: p.targetRef(), Allowed: allowed, Reason: "participant-forbidden"}
-	if validParticipant {
-		event.Details = map[string]any{keyParticipantAddress: participant}
-	}
 	if allowed {
 		event.Reason = "authorized"
 	}
@@ -123,12 +132,9 @@ func (p *runtimeOwner) retainedControlEffects(ctx context.Context, participant s
 	if err != nil {
 		return nil, err
 	}
-	verified := make(map[string]EffectRealization)
-	var ordered []string
-	for _, evaluation := range evaluations {
-		if outcomeErr := p.collectControlOutcomes(evaluation, verified, &ordered); outcomeErr != nil {
-			return nil, outcomeErr
-		}
+	verified, ordered, err := p.controlHistoryOutcomes(evaluations)
+	if err != nil {
+		return nil, err
 	}
 	positions, err := controlDrainPositions(evaluations, verified)
 	if err != nil {
@@ -141,6 +147,17 @@ func (p *runtimeOwner) retainedControlEffects(ctx context.Context, participant s
 		return nil, err
 	}
 	return orderedControlDrainOutcomes(positions, verified, ordered), nil
+}
+
+func (p *runtimeOwner) controlHistoryOutcomes(evaluations []controlEvaluation) (map[string]EffectRealization, []string, error) {
+	verified := make(map[string]EffectRealization)
+	var ordered []string
+	for _, evaluation := range evaluations {
+		if err := p.collectControlOutcomes(evaluation, verified, &ordered); err != nil {
+			return nil, nil, err
+		}
+	}
+	return verified, ordered, nil
 }
 
 func orderedControlDrainOutcomes(positions map[string]controlDrainPosition, verified map[string]EffectRealization, ordered []string) []EffectRealization {
@@ -190,7 +207,7 @@ func (p *runtimeOwner) verifyLiveControlHistory(ctx context.Context, snapshot bi
 	if len(histories) == 0 {
 		return nil
 	}
-	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	records, err := p.loadControlOperationRecords(ctx)
 	if err != nil {
 		return err
 	}
@@ -251,7 +268,7 @@ func (p *runtimeOwner) admitRetainedControlEvaluation(ctx context.Context, parti
 	records, origins map[string]provider.OperationRecord, retained ...map[string]controlEvaluation) (controlEvaluation, error) {
 	var evaluation controlEvaluation
 	raw, err := json.Marshal(row)
-	if err != nil || len(raw) > 1<<20 || json.Unmarshal(raw, &evaluation) != nil || !validReference(evaluation.ID) {
+	if err != nil || len(raw) > maxControlEvaluationBytes || json.Unmarshal(raw, &evaluation) != nil || !validReference(evaluation.ID) {
 		return evaluation, invalidCommand()
 	}
 	contract, err := p.bindRetainedControlOrigin(&evaluation, records, origins[evaluation.ID], len(retained) != 0)
@@ -382,12 +399,25 @@ func controlEvaluationRequests(evaluation controlEvaluation) []json.RawMessage {
 		}
 		phase = controlRequiredPredecessor
 	}
+	return distinctLegacyControlRequests(evaluation, phase)
+}
+
+func distinctLegacyControlRequests(evaluation controlEvaluation, phase string) []json.RawMessage {
 	var requests []json.RawMessage
+	seen := map[string]struct{}{}
 	for _, row := range evaluation.Results {
 		var request controlEffectRequest
-		if json.Unmarshal(row.Payload, &request) == nil && request.Kind == controlEffectKind && request.Phase == phase {
-			requests = append(requests, row.Payload)
+		if json.Unmarshal(row.Payload, &request) != nil || request.Kind != controlEffectKind || request.Phase != phase {
+			continue
 		}
+		commitment, err := commitmentOf(row.Payload)
+		if _, prior := seen[commitment]; prior {
+			continue
+		}
+		if err == nil {
+			seen[commitment] = struct{}{}
+		}
+		requests = append(requests, row.Payload)
 	}
 	return requests
 }

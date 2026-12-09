@@ -63,7 +63,7 @@ func (p *runtimeOwner) recordControlApplication(ctx context.Context, request con
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	if previous, replayErr := p.providerReplay(ctx, candidate, ""); replayErr != nil || previous != nil {
+	if previous, replayErr := p.replayControl(ctx, request, candidate); replayErr != nil || previous != nil {
 		if replayErr != nil {
 			return binding.OperationReceiptV1{}, replayErr
 		}

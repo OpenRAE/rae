@@ -442,6 +442,23 @@ func checkActiveCancellationEffectSupervision(t *testing.T, owner *runtimeOwner,
 	if retainedEffectOutcomeRef(store.records[claimID]) != cancellationID {
 		t.Fatal("cancellation claim lost its exact realization")
 	}
+	checkCancellationRealizationWithProductionStore(t, participant, claim, realization)
+}
+
+func checkCancellationRealizationWithProductionStore(t *testing.T, participant string, claim provider.OperationRecord, realization EffectRealization) {
+	t.Helper()
+	ledger, lease := newLocalControlStore(t)
+	owner := openProductionControl(t, ledger, lease)
+	if err := ledger.SaveRecord(t.Context(), claim); err != nil {
+		t.Fatal(err)
+	}
+	if err := owner.retainControlEffectOutcome(t.Context(), participant, controlEvaluation{Version: controlEvaluationV2Wire}, claim, realization); err != nil {
+		t.Fatalf("production store refused the admitted cancellation result: %v", err)
+	}
+	settled, err := owner.currentControlEffectClaim(t.Context(), claim)
+	if err != nil || retainedEffectOutcomeRef(settled) != realization.ReceiptRef {
+		t.Fatalf("production store lost the cancellation realization: %v", err)
+	}
 }
 
 func testCancelUnconsumedInvocation(t *testing.T, owner *runtimeOwner, actor Identity, controlID string, link cancellationLink) {

@@ -9,7 +9,7 @@ import (
 func TestParticipantServiceScopesHistoryToTheRequestedEpisode(t *testing.T) {
 	owner, store := emptyOwner(t)
 	const participant = "participants.blue.rl"
-	actor := startupIdentity("operator")
+	actor := policyTestIdentity{startupIdentity("operator"), participant, "controller"}
 	initializeParticipantProjectionEpisode(t, owner, actor, participant, "ep-history-first")
 	terminate, err := ParticipantCommand(ParticipantCommandInput{Terminate: &runtimecontract.EpisodeTerminateRequest{
 		ParticipantAddress: participant, TerminalReason: "completed",

@@ -331,6 +331,10 @@ func (p *runtimeOwner) validateLiveControlV1(ctx context.Context, resolver Contr
 }
 
 func appendLiveControlEvaluation(snapshot *binding.RuntimeSnapshotV1, participant string, row map[string]json.RawMessage) error {
+	raw, err := json.Marshal(row)
+	if err != nil || len(raw) > maxControlEvaluationBytes {
+		return provider.ErrConflict
+	}
 	histories, _ := snapshot.ParticipantControlEvaluationHistory.Value()
 	histories = maps.Clone(histories)
 	if histories == nil {

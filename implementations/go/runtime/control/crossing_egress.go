@@ -54,6 +54,10 @@ func (p *runtimeOwner) DeliverParticipantDirectedView(ctx context.Context, ident
 	if err != nil {
 		return binding.ParticipantStatusViewV1{}, err
 	}
+	intent.Subject, err = p.directedProjectionSubject(subject)
+	if err != nil {
+		return binding.ParticipantStatusViewV1{}, err
+	}
 	retained, _, err := p.deliverCrossingProjection(ctx, identity, baseline, intent, candidate, participantProjection{Contract: statusViewContract, Payload: raw}, nil)
 	if err != nil {
 		return binding.ParticipantStatusViewV1{}, err
@@ -63,6 +67,14 @@ func (p *runtimeOwner) DeliverParticipantDirectedView(ctx context.Context, ident
 		return binding.ParticipantStatusViewV1{}, invalidCommand()
 	}
 	return output, nil
+}
+
+//nolint:ireturn // Only an admitted subject can identify evidence in crossing history.
+func (p *runtimeOwner) directedProjectionSubject(subject admission.Fragment) (admission.Fragment, error) {
+	document, _ := subject.Document().(map[string]any)
+	contentDigest, _ := document[keySubjectDigest].(string)
+	document[keySubjectRef] = participantViewSubjectRef(contentDigest)
+	return admission.AdmitFragment(p.validator, admission.CrossingSubject, document, snapshotLimits())
 }
 
 //nolint:ireturn // Only the admission package mints the sealed fragment.
@@ -134,7 +146,7 @@ func (p *runtimeOwner) projectionCandidate(claim operationClaim, baseline provid
 
 func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity Identity, baseline provider.SnapshotState,
 	intent CrossingIntent, candidate provider.OperationRecord, projection participantProjection, pin *injectDeliverySpec) ([]byte, binding.OperationReceiptV1, error) {
-	if prior, err := p.providerReplay(ctx, candidate, ""); err != nil || prior != nil {
+	if prior, err := p.crossingReplay(ctx, baseline.Snapshot, intent.ParticipantAddress, candidate, ""); err != nil || prior != nil {
 		if err != nil {
 			return nil, binding.OperationReceiptV1{}, err
 		}
@@ -160,14 +172,29 @@ func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity I
 	if err != nil {
 		return nil, binding.OperationReceiptV1{}, err
 	}
-	transition := provider.Transition{ParticipantAddress: intent.ParticipantAddress,
-		ExpectedHead: cut.ExpectedHistoryHeads[crossingHistory+":"+intent.ParticipantAddress], ExpectedHistoryHeads: cut.ExpectedHistoryHeads,
-		ExpectedRevision: baseline.Revision, Snapshot: cut.NextSnapshot, Record: cut.Record, Audit: cut.Audit}
-	committed, err := p.commitParticipantWrite(ctx, baseline, transition)
+	committed, err := p.commitProjectionCut(ctx, baseline, cut)
 	if err != nil {
 		return nil, binding.OperationReceiptV1{}, err
 	}
 	return projectionResult(committed, projection.Contract)
+}
+
+//nolint:ireturn // Only the committed provider record can supply the disclosed projection.
+func (p *runtimeOwner) commitProjectionCut(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut) (provider.OperationRecord, error) {
+	participant := cut.Intent.ParticipantAddress
+	transition := provider.Transition{ParticipantAddress: participant,
+		ExpectedHead: cut.ExpectedHistoryHeads[crossingHistory+":"+participant], ExpectedHistoryHeads: cut.ExpectedHistoryHeads,
+		ExpectedRevision: baseline.Revision, Snapshot: cut.NextSnapshot, Record: cut.Record, Audit: cut.Audit}
+	committed, err := p.commitParticipantWrite(ctx, baseline, transition)
+	if err != nil {
+		return nil, err
+	}
+	if !provider.RecordsEqual(committed, cut.Record) {
+		if err = p.verifyLiveCrossingReplayOpacity(ctx, participant, committed); err != nil {
+			return nil, err
+		}
+	}
+	return committed, nil
 }
 
 func (p *runtimeOwner) projectionClaim(identity Identity, intent CrossingIntent, key string) (operationClaim, error) {

@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"testing"
 
@@ -168,6 +169,37 @@ func checkGovernedStore(t *testing.T, owner *runtimeOwner, gate, wantState strin
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkGovernedCut(t, component, receipt, gate, wantState, wantCalls, wantRevision)
+	if owner.requireFlow {
+		checkGovernedFlowAudit(t, store)
+	}
+	retained, err := owner.Submit(t.Context(), identity, request)
+	current, snapshotErr := store.LoadSnapshotState(t.Context())
+	if err != nil || snapshotErr != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != wantCalls || current.Revision != wantRevision {
+		t.Fatalf("action replay used a new decision or backend call: %v", err)
+	}
+	if wantState == stateSucceeded {
+		checkGovernedReplayAfterLaterCrossing(t, owner, identity, request, resolver, component)
+	}
+}
+
+func checkGovernedReplayAfterLaterCrossing(t *testing.T, owner *runtimeOwner, identity Identity, original Request, resolver *governedTestPolicy,
+	component *governedTestBackend) {
+	t.Helper()
+	later := original
+	later.IdempotencyKey = "later-action"
+	resolver.actionGate = policyDeny
+	if _, err := owner.Submit(t.Context(), identity, later); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := owner.Submit(t.Context(), identity, original); !errors.Is(err, provider.ErrIdempotencyConflict) || component.calls != 1 {
+		t.Fatalf("later crossing let the first action replay or dispatch again: %v", err)
+	}
+}
+
+func checkGovernedCut(t *testing.T, component *governedTestBackend, receipt binding.OperationReceiptV1, gate, wantState string, wantCalls int, wantRevision int64) {
+	t.Helper()
+	store := component.store
 	id, _ := receipt.OperationId.Value()
 	records, err := store.LoadRecords(t.Context())
 	if err != nil {
@@ -183,16 +215,13 @@ func checkGovernedStore(t *testing.T, owner *runtimeOwner, gate, wantState strin
 		t.Fatalf("action = %q after %d calls at revision %d", state, component.calls, cut.Revision)
 	}
 	checkGovernedCrossingHistory(t, cut.Snapshot, record, gate)
-	if owner.requireFlow {
-		events, auditErr := store.ReadAudit(t.Context())
-		if auditErr != nil || len(events) == 0 || events[len(events)-1].Details["flow_final_disposition"] != policyUnresolved {
-			t.Fatalf("the governed action lost the final-sink audit result: %v", auditErr)
-		}
-	}
-	retained, err := owner.Submit(t.Context(), identity, request)
-	current, snapshotErr := store.LoadSnapshotState(t.Context())
-	if err != nil || snapshotErr != nil || !sameCarrier(receipt, retained) || resolver.calls != 1 || component.calls != wantCalls || current.Revision != wantRevision {
-		t.Fatalf("action replay used a new decision or backend call: %v", err)
+}
+
+func checkGovernedFlowAudit(t *testing.T, store provider.AtomicStore) {
+	t.Helper()
+	events, err := store.ReadAudit(t.Context())
+	if err != nil || len(events) == 0 || events[len(events)-1].Details["flow_final_disposition"] != policyUnresolved {
+		t.Fatalf("the governed action lost the final-sink audit result: %v", err)
 	}
 }
 

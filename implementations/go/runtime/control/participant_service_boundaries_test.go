@@ -19,13 +19,51 @@ func TestParticipantViewsRefuseInvalidScopeAtTheirPublicBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	request := ParticipantContextRequest{ViewRef: "context:read", EpisodeID: episode}
-	checkParticipantReadViews(t, service, operator, participant, request, store.snapshot.Revision)
+	scoped := admissionBoundaryIdentity{startupIdentity: operator,
+		scopes: []string{operatorScope, "participant-control:" + participant + ":controller", "participant-control:participants.absent:controller"}}
+	checkParticipantReadViews(t, service, scoped, participant, request, store.snapshot.Revision)
 	checkParticipantReadAuthorization(t, service, operator, participant, request)
-	checkParticipantViewNeedsFullStoreReadback(t, owner, store, service, operator, participant)
+	checkParticipantViewNeedsFullStoreReadback(t, owner, store, service, scoped, participant)
 	owner.crossing = &crossingFixture{}
 	checkParticipantReadAudienceLimits(t, service, operator, participant)
 	if store.snapshot.Revision != 13 {
 		t.Fatal("an absent or refused participant view changed the snapshot")
+	}
+}
+
+func TestParticipantViewsRequireTheParticipantGrantWithoutCrossing(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	const participant, episode = "participants.blue.rl", "ep-blue-002"
+	operator := startupIdentity("operator")
+	initializeParticipantProjectionEpisode(t, owner, operator, participant, episode)
+	service, err := ParticipantServiceFor(owner, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scope := range []string{operatorScope, backendScope, auditorScope} {
+		t.Run(scope, func(t *testing.T) {
+			actor := admissionBoundaryIdentity{startupIdentity: operator, scopes: []string{scope}}
+			checkParticipantReadGrant(t, service, actor, participant, episode)
+			actor.scopes = append(actor.scopes, "participant-control:participants.other:controller")
+			checkParticipantReadGrant(t, service, actor, participant, episode)
+		})
+	}
+}
+
+func checkParticipantReadGrant(t *testing.T, service ParticipantService, actor Identity, participant, episode string) {
+	t.Helper()
+	scope := ParticipantViewScope{}
+	status, revision, err := service.ReadStatus(t.Context(), actor, participant, scope)
+	if category, _ := fault.CategoryOf(err); category != fault.Authorization || status != nil || revision != 0 {
+		t.Errorf("status read without the participant grant returned %v at revision %d", err, revision)
+	}
+	history, revision, err := service.ReadHistory(t.Context(), actor, participant, episode, scope)
+	if category, _ := fault.CategoryOf(err); category != fault.Authorization || history != nil || revision != 0 {
+		t.Errorf("history read without the participant grant returned %v at revision %d", err, revision)
+	}
+	view, revision, err := service.ReadContext(t.Context(), actor, participant, ParticipantContextRequest{ViewRef: "context:read"}, scope)
+	if category, _ := fault.CategoryOf(err); category != fault.Authorization || view != nil || revision != 0 {
+		t.Errorf("context read without the participant grant returned %v at revision %d", err, revision)
 	}
 }
 

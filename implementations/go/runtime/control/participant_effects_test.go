@@ -107,7 +107,7 @@ func TestRuntimeParticipantEffectReadbackRequiresOriginAndLiveVerification(t *te
 		t.Fatalf("foreign actor reached protected effect verification: %v, %v", out, err)
 	}
 	for _, audit := range store.events {
-		if audit.Action == dispatchControlEffects && audit.Identity == "other" && !audit.Allowed && audit.Details[keyParticipantAddress] == participant {
+		if audit.Action == dispatchControlEffects && audit.Identity == "other" && !audit.Allowed && len(audit.Details) == 0 {
 			return
 		}
 	}

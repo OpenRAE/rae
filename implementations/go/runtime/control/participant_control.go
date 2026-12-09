@@ -186,13 +186,21 @@ func (p *runtimeOwner) controlCandidate(identity Identity, participant string, i
 	return p.projectionCandidate(claim, baseline, participant)
 }
 
+//nolint:ireturn // The store returns the sealed operation record.
+func (p *runtimeOwner) replayControl(ctx context.Context, request controlRecordRequest, candidate provider.OperationRecord) (provider.OperationRecord, error) {
+	if request.evidence == nil {
+		return p.providerReplay(ctx, candidate, "")
+	}
+	return p.crossingReplay(ctx, request.baseline.Snapshot, request.participant, candidate, "")
+}
+
 func (p *runtimeOwner) recordLegacyControl(ctx context.Context, request controlRecordRequest, input map[string]any,
 	spec controlSpecification, transition controlTransition, controller controllerState) (binding.OperationReceiptV1, error) {
 	candidate, err := p.controlCandidate(request.identity, request.participant, input, request.evidence, request.key, request.baseline)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	if previous, replayErr := p.providerReplay(ctx, candidate, ""); replayErr != nil || previous != nil {
+	if previous, replayErr := p.replayControl(ctx, request, candidate); replayErr != nil || previous != nil {
 		if replayErr != nil {
 			return binding.OperationReceiptV1{}, replayErr
 		}
@@ -349,6 +357,11 @@ func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline prov
 	retained, err := p.commitParticipantWrite(ctx, baseline, transition)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
+	}
+	if cut.Decision != nil && !provider.RecordsEqual(retained, record) {
+		if err = p.verifyLiveCrossingReplayOpacity(ctx, participant, retained); err != nil {
+			return binding.OperationReceiptV1{}, err
+		}
 	}
 	return retained.Receipt(), nil
 }

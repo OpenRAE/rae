@@ -97,7 +97,7 @@ func (p *runtimeOwner) publishControlContinuation(ctx context.Context, participa
 	if err != nil {
 		return controlEvaluation{}, err
 	}
-	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	records, err := p.loadControlOperationRecords(ctx)
 	if err != nil {
 		return controlEvaluation{}, err
 	}
@@ -401,7 +401,7 @@ func controlParentApplicationEstablished(record provider.OperationRecord) bool {
 
 func (p *runtimeOwner) commitControlContinuation(ctx context.Context, participant string, baseline provider.SnapshotState, source controlEvaluation,
 	plan controlContinuationPlan, id string) (controlEvaluation, error) {
-	candidate, err := p.controlContinuationClaim(baseline, source, participant, id)
+	candidate, err := p.controlContinuationClaim(ctx, baseline, source, participant, id)
 	if err != nil {
 		return controlEvaluation{}, err
 	}
@@ -422,7 +422,8 @@ func (p *runtimeOwner) commitControlContinuation(ctx context.Context, participan
 }
 
 //nolint:ireturn // Only an incumbent owner record can originate a continuation.
-func (p *runtimeOwner) controlContinuationClaim(baseline provider.SnapshotState, source controlEvaluation, participant, id string) (provider.OperationRecord, error) {
+func (p *runtimeOwner) controlContinuationClaim(ctx context.Context, baseline provider.SnapshotState, source controlEvaluation,
+	participant, id string) (provider.OperationRecord, error) {
 	key, err := commitmentOf(map[string]any{keyEvaluationID: id})
 	if err != nil {
 		return nil, err
@@ -433,7 +434,41 @@ func (p *runtimeOwner) controlContinuationClaim(baseline provider.SnapshotState,
 	}
 	scope := source.origin.AdmissionContext()
 	scope.OperationKind, scope.RequestCommitment, scope.ParentOperationID = participantControlKind, fingerprint, new(source.Commit.Receipt.Reference)
-	return p.projectionCandidate(operationClaim{scope, participantDomain, controlContinuationPrefix + key, fingerprint}, baseline, participant)
+	key, err = p.controlContinuationRecoveryKey(ctx, scope, controlContinuationPrefix+key)
+	if err != nil {
+		return nil, err
+	}
+	return p.projectionCandidate(operationClaim{scope, participantDomain, key, fingerprint}, baseline, participant)
+}
+
+func (p *runtimeOwner) controlContinuationRecoveryKey(ctx context.Context, scope provider.OperationAdmissionContext, initial string) (string, error) {
+	key := initial
+	for range 4096 {
+		retained, err := storeCall(ctx, p, func(ctx context.Context) (provider.OperationRecord, error) {
+			return p.store.FindByIdempotency(ctx, key, &scope)
+		})
+		if err != nil || retained == nil {
+			return key, err
+		}
+		if !recoverableControlContinuation(retained, scope, key) {
+			return "", provider.ErrConflict
+		}
+		// The store applies the unresolved-operation barrier when this new
+		// linked claim is submitted. The old terminal record stays intact.
+		id, _ := retained.Receipt().OperationId.Value()
+		if !validReference(id) {
+			return "", provider.ErrConflict
+		}
+		key = initial + ":recovery:" + id
+	}
+	return "", provider.ErrConflict
+}
+
+func recoverableControlContinuation(record provider.OperationRecord, scope provider.OperationAdmissionContext, key string) bool {
+	state, _ := record.Status().State.Value()
+	return (state == stateIndeterminate || state == stateFailed || state == stateCancelled) &&
+		record.ClaimIdentity().IdempotencyKey == key && record.RequestFingerprint() == scope.RequestCommitment &&
+		sameWire(record.AdmissionContext(), scope) && len(record.ResultHistoryHeads()) == 0
 }
 
 func buildControlContinuation(source controlEvaluation, candidate provider.OperationRecord, baseline provider.SnapshotState,
@@ -555,7 +590,7 @@ func (p *runtimeOwner) publishContinuationCandidate(ctx context.Context, partici
 	if err != nil {
 		return controlEvaluation{}, err
 	}
-	audit.Action, audit.Reason = auditControlRealization, controlEffectRecorded
+	audit = controlRealizationAudit(audit, evaluation)
 	expected := record.DecisionHistoryHeads()
 	retained, err := p.commitParticipantWrite(ctx, baseline, provider.Transition{ParticipantAddress: participant, ExpectedRevision: baseline.Revision,
 		ExpectedHistoryHeads: expected, ExpectedHead: expected[controlEvaluationHistory+":"+participant], Snapshot: next, Record: record, Audit: audit})

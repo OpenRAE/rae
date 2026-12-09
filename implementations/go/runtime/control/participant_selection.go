@@ -16,6 +16,9 @@ import (
 
 func (s *participantService) AdmitSelection(ctx context.Context, identity Identity, request ParticipantSelectionRequest) (binding.OperationReceiptV1, error) {
 	p := s.owner
+	if request.Evidence != nil {
+		request.Evidence = new(*request.Evidence)
+	}
 	if err := p.authorize(ctx, identity, participantActionKind); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -134,6 +137,9 @@ func (p *runtimeOwner) checkLiveSelection(snapshot binding.RuntimeSnapshotV1, re
 		!matchesDecisionInteger(view["decision_epoch"], selection.DecisionEpoch) || assurance["participant_view_digest"] != selection.ParticipantViewDigest ||
 		delivery["delivery_ref"] != selection.DeliveryRef || input.ActionContractAddress != selection.ActionContractAddress ||
 		assurance["observation_boundary_address"] != input.ObservationBoundaryAddress {
+		return invalidParticipantSelection()
+	}
+	if request.Evidence != nil && assurance[keyAudienceScopeRef] != request.Evidence.AudienceScopeRef {
 		return invalidParticipantSelection()
 	}
 	implementation, _ := participantFragmentDocument(input.ImplementationSelection).(map[string]any)
