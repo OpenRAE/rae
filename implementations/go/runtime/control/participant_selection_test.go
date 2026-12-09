@@ -59,9 +59,41 @@ func (r *referenceSelectionResolver) ResolveParticipantSelection(_ context.Conte
 }
 
 func TestParticipantServiceAdmitsReferenceDecisionSelectionAtLiveCut(t *testing.T) {
+	fixture := prepareReferenceSelection(t, "agent")
+	owner, store, service := fixture.owner, fixture.store, fixture.service
+	identity, request, resolver := fixture.identity, fixture.request, fixture.resolver
+	checkSelectionReadiness(t, owner, service, identity, request, resolver)
+	checkStaleSelectionRefusesBeforeResolver(t, service, identity, request, resolver)
+	checkSelectionCannotChangeSubmittedAction(t, service, identity, request, resolver)
+	checkSelectionFailureKeepsCallbackDetailsPrivate(t, owner, store, identity, request)
+	receipt, err := service.AdmitSelection(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[id].Status().State.Value()
+	if state != stateSucceeded || resolver.calls != 2 {
+		t.Fatalf("selection state = %s with %d authority calls", state, resolver.calls)
+	}
+}
+
+type referenceSelectionFixture struct {
+	owner    *runtimeOwner
+	store    *startupStore
+	service  ParticipantService
+	identity policyTestIdentity
+	request  ParticipantSelectionRequest
+	resolver *referenceSelectionResolver
+}
+
+func prepareReferenceSelection(t *testing.T, implementationKind string) referenceSelectionFixture {
+	t.Helper()
 	owner, store := emptyOwner(t)
 	var reference participantSelectionFixture
 	readMaterializationFixture(t, "../../contract/admission/testdata/participant-decision-runtime-reference.json", &reference)
+	if err := setField(&reference.Manifest.ImplementationKind, implementationKind); err != nil {
+		t.Fatal(err)
+	}
 	store.snapshot.Snapshot = reference.Snapshot
 	runtime, err := stub.NewParticipantRuntimeWithConfiguration(stub.Configuration{Clock: testStartupClock})
 	if err != nil {
@@ -97,19 +129,32 @@ func TestParticipantServiceAdmitsReferenceDecisionSelectionAtLiveCut(t *testing.
 		Selection: ParticipantDecisionSelection{SurfaceID: reference.Selection.SurfaceID, ParticipantViewDigest: reference.Selection.ViewDigest,
 			DeliveryRef: reference.Selection.DeliveryRef, ActionContractAddress: reference.Selection.ActionContract,
 			ArgumentShapeRef: reference.Selection.ArgumentShape, ProposalRef: reference.Selection.Proposal, DecisionEpoch: reference.Selection.DecisionEpoch}}
-	checkSelectionReadiness(t, owner, service, identity, request, resolver)
-	checkStaleSelectionRefusesBeforeResolver(t, service, identity, request, resolver)
-	checkSelectionCannotChangeSubmittedAction(t, service, identity, request, resolver)
-	checkSelectionFailureKeepsCallbackDetailsPrivate(t, owner, store, identity, request)
-	receipt, err := service.AdmitSelection(t.Context(), identity, request)
+	return referenceSelectionFixture{owner: owner, store: store, service: service, identity: identity, request: request, resolver: resolver}
+}
+
+func TestRuntimeParticipantSelectionPreservesActionAcrossImplementationKinds(t *testing.T) {
+	agent := observeImplementationKind(t, "agent")
+	proxy := observeImplementationKind(t, "human-control-proxy")
+	if !sameWire(agent, proxy) {
+		t.Fatal("changing the admitted implementation kind changed the selected action history")
+	}
+}
+
+func observeImplementationKind(t *testing.T, kind string) json.RawMessage {
+	t.Helper()
+	fixture := prepareReferenceSelection(t, kind)
+	receipt, err := fixture.service.AdmitSelection(t.Context(), fixture.identity, fixture.request)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%s could not admit the recorded selection: %v", kind, err)
 	}
 	id, _ := receipt.OperationId.Value()
-	state, _ := store.records[id].Status().State.Value()
-	if state != stateSucceeded || resolver.calls != 2 {
-		t.Fatalf("selection state = %s with %d authority calls", state, resolver.calls)
+	state, _ := fixture.store.records[id].Status().State.Value()
+	histories, _ := fixture.store.snapshot.Snapshot.ParticipantBehaviorHistory.Value()
+	history := histories[governedTestParticipant]
+	if state != stateSucceeded || fixture.resolver.calls != 1 || len(history) == 0 {
+		t.Fatalf("%s selected no action at the delivered cut: state %s", kind, state)
 	}
+	return marshalControlWitness(history)
 }
 
 func checkSelectionFailureKeepsCallbackDetailsPrivate(t *testing.T, owner *runtimeOwner, store *startupStore,

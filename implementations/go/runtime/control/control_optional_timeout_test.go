@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 	"maps"
 	"slices"
 	"sync"
@@ -91,6 +92,7 @@ type liveAdviceFixture struct {
 	witness      liveControlWitness
 	collision    bool
 	retainResult bool
+	checkSupport func(context.Context) (bool, error)
 }
 
 func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdviceOptions) *liveAdviceFixture {
@@ -262,10 +264,23 @@ func (f *liveAdviceFixture) monitorWitness(call, returned map[string]any) (map[s
 }
 
 //nolint:ireturn // Implements the installed control witness protocol.
-func (f *liveAdviceFixture) ValidationContext(context.Context, admission.Fragment) (admission.ControlResolutionContext, error) {
+func (f *liveAdviceFixture) ValidationContext(ctx context.Context, _ admission.Fragment) (admission.ControlResolutionContext, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	witness := f.witness
 	witness.snapshot.ResolvedResults = maps.Clone(f.resolvedRows)
+	if check := f.checkSupport; check != nil {
+		return liveSupportProbe{ControlResolutionContext: witness, check: func() (bool, error) { return check(ctx) }}, nil
+	}
 	return witness, nil
+}
+
+type liveSupportProbe struct {
+	admission.ControlResolutionContext
+
+	check func() (bool, error)
+}
+
+func (p liveSupportProbe) ControlSatisfiedSupport(_ json.RawMessage) (bool, error) {
+	return p.check()
 }
