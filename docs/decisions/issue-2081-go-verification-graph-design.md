@@ -250,6 +250,7 @@ The parity test runs only in the verification test environment. The command itse
 The workflow port in #1801 owns the boundary for required checks that run pull request code.
 Issue #2081 implements this boundary for the Go regression gate.
 The canonical workflow runs Go regression replay and checkout-free contracts in a separate required job.
+It gets the replay module paths from the architecture model at the candidate revision.
 The job builds `regressiontest` from the exact comparison base before it runs a candidate test.
 
 The verifier prepares the replay from the base and candidate revisions.
@@ -257,6 +258,7 @@ Its Go test launcher runs the replay with Bubblewrap.
 The launcher binds the replay and its dependencies read-only and gives each run a disposable writable directory.
 The workflow uses a read-only token and gives the test no host home, network, or verifier directory.
 The checkout-free contract launcher mounts only the test executable and operating system runtime.
+The host requires a Go pass event for each expected contract test.
 
 Run the native `verify` and `verify-tests` lanes in different jobs when the workflow calls them.
 Only the test job runs candidate test binaries.

@@ -103,8 +103,14 @@ jobs:
           EXPECTED_SHA: ${{ github.sha }}
           GOCACHE: ${{ runner.temp }}/codeql-go-cache
         run: |
-          go -C implementations/go build ./...
-          go -C implementations/tooling/go build ./...
+          set -euo pipefail
+          roots=$(jq -er '
+            [.modules[].dir] | select(length > 0 and length == (unique | length)) |
+            select(all(.[]; test("^[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)+$"))) | .[]' implementations/architecture.json)
+          while IFS= read -r root; do
+            go -C "${root}" build ./...
+          done <<< "${roots}"
+          printf '%s\n' "${roots}" > "${RUNNER_TEMP}/codeql-go-module-roots.txt"
           git diff --exit-code "${EXPECTED_SHA}" --
           changes=$(git status --porcelain --untracked-files=all --ignored=matching)
           test -z "${changes}"
@@ -120,9 +126,11 @@ jobs:
         env:
           GO_DATABASE: ${{ fromJSON(steps.go-analysis.outputs.db-locations).go }}
         run: |
+          set -euo pipefail
           unzip -Z1 "${GO_DATABASE}/src.zip" > "${RUNNER_TEMP}/codeql-go-files.txt"
-          grep -Eq '(^|/)implementations/go/.*\.go$' "${RUNNER_TEMP}/codeql-go-files.txt"
-          grep -Eq '(^|/)implementations/tooling/go/.*\.go$' "${RUNNER_TEMP}/codeql-go-files.txt"
+          while IFS= read -r root; do
+            grep -Eq "(^|/)${root}/.*\\.go$" "${RUNNER_TEMP}/codeql-go-files.txt"
+          done < "${RUNNER_TEMP}/codeql-go-module-roots.txt"
       - name: Retain Go analysis report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

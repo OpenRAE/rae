@@ -84,6 +84,8 @@ jobs:
   trust-ref:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      go-modules: ${{ steps.go-modules.outputs.paths }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -109,6 +111,16 @@ jobs:
           fi
           echo "Refusing ${REQUESTED_REF}: it is not the triggering commit ${TRIGGER_SHA} or in its history" >&2
           exit 1
+      - name: Read the admitted Go module paths
+        id: go-modules
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          paths=$(git show "${REQUESTED_REF}:implementations/architecture.json" | jq -ce '
+            [.modules[].dir] | select(length > 0 and length == (unique | length)) |
+            select(all(.[]; test("^[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)+$")))')
+          echo "paths=${paths}" >> "${GITHUB_OUTPUT}"
 
   proof-archive:
     # The official proof archive host is not always reachable, so the Actions
@@ -1021,7 +1033,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: [implementations/go, implementations/tooling/go]
+        path: ${{ fromJSON(needs.trust-ref.outputs.go-modules) }}
     env:
       GOENV: "off"
       GOFLAGS: -mod=readonly
@@ -1104,8 +1116,17 @@ jobs:
           launcher="${RUNNER_TEMP}/replay-bin/go"
           go test -c -o "${RUNNER_TEMP}/contract-boundary.test" ./contract/validation
           go test -c -o "${RUNNER_TEMP}/contract-admission.test" ./contract/admission
-          "${launcher}" --contract-test "${RUNNER_TEMP}/contract-boundary.test" -test.run '^Test(PublishedSchemaBoundary|ImmutableAdmission)$'
-          "${launcher}" --contract-test "${RUNNER_TEMP}/contract-admission.test" -test.run '^TestCompleteRegistry$'
+          check_contract() {
+            local binary="$1" selection="$2" expected="$3"
+            go tool test2json "${launcher}" --contract-test "${binary}" \
+              -test.v=test2json -test.count=1 -test.run "${selection}" |
+              jq -es --argjson expected "${expected}" \
+                '[.[] | select(.Action == "pass" and .Test != null) | .Test |
+                  select(contains("/") | not)] | sort == ($expected | sort)'
+          }
+          check_contract "${RUNNER_TEMP}/contract-boundary.test" '^Test(PublishedSchemaBoundary|ImmutableAdmission)$' \
+            '["TestPublishedSchemaBoundary", "TestImmutableAdmission"]'
+          check_contract "${RUNNER_TEMP}/contract-admission.test" '^TestCompleteRegistry$' '["TestCompleteRegistry"]'
 
   # Capture public regression inputs only when their source or collector changes.
   # The ordinary shards, integration and fuzz jobs retain their normal environments.

@@ -3,8 +3,34 @@
 Issue #2081 is the delivery contract. This preflight uses revision `377f9a5c3f`.
 The Go graph belongs to the development tooling module. It runs the available native checks while the Python graph continues to enforce ADR-014.
 
-CodeQL is the workflow change within #2081. Go needs a separate analysis job because the current publishing job permits only build-free scans.
-The rest of the workflow migration belongs to #1801.
+Go CodeQL needs a separate analysis job because the publishing job permits only build-free scans.
+The branch also moves two existing Go checks into a required regression job.
+Issue #1801 owns the migration of the canonical workflow to the native graph.
+
+## Review against the branch implementation
+
+Revision `a3778d6128` already contains the native command, a design record, and proposed ADR-125.
+The design record reports that the ADR-124 design check passed before source edits.
+Treat the following as admission conditions for the design and for its later use in CI.
+
+| Boundary | Admission condition |
+| --- | --- |
+| Module and lane completeness | Use the architecture model and the complete-module checks from #1858. The existing inventory check covers the original Go jobs, SonarCloud, and OSV. Derive the `go-regression` matrix and CodeQL build roots from the model at the admitted source revision. The final architecture verdict still applies. |
+| Workflow authority | The canonical workflow still runs its own stages. A `goverify` result cannot stand in for the required `gate-outcome`, exact-source release check, or SonarCloud result. The native aggregate and standalone lanes must state their coverage. Preserve Gitleaks and OSV with their current callers until their native bindings carry equivalent checks and evidence. |
+| Comparison scope | The retained nox path distinguishes staged, committed base-to-HEAD, and working-tree selection. The Go comparison currently reads the working tree against a base and adds untracked files. Preserve the relevant snapshot semantics at each caller. At hook migration, staged paths and file content must come from the same index snapshot. |
+| Requirement context | Canonical CI passes `RAES_REQUIREMENT_BRANCH` separately from the exact checkout SHA. Native governance uses that environment variable before Git branch discovery. Keep passing it when CI calls `goverify`. An explicit requirement UID keeps its current precedence. This issue has no requirement UID. |
+| Candidate execution and evidence | Keep the base verifier and sandbox launcher under reviewed workflow authority. A workflow SHA identifies source, and the admission policy establishes trust. Both contract launchers require pass events for the exact named tests. Regression replay must fail on the base, and the existing module tests must pass on the candidate. Any tool, sandbox, or fixture failure fails the check. |
+| Configuration and OS inputs | Admit a canonical repository root before opening the model. Apply the repository's secret-path, link, and regular-file rules to model and API snapshot reads as well as changed files. Bound Git records and the accumulated result without dropping valid large diffs. The design has a valid fixture over 16 MiB. Use fixed executables and a per-stage environment. Restrict fixture paths, tool paths, caches, Git configuration, and network destinations to the inputs the owning stage admits. |
+| Evidence and diagnostics | Keep native findings and their order. Send stable operational categories and stage reasons to the caller. Keep raw child output and values rejected by flag parsers out of routine diagnostics. Apply the same rule to the retained regression command's workflow-facing diagnostics. A partition of an input list proves ownership of that list. Required evidence also needs an independent inventory, verified source and attempt, and execution outcomes. |
+
+Keep the extension at the boundary between the checked inventory and the lane.
+A module should join the required consumers through that inventory or a completeness check on the workflow matrix.
+Add a native lane by binding its existing check and its typed prerequisites.
+Keep tool admission, policy rules, and report formats with their current owners.
+
+Hosted evidence still has to show both Go modules reach CodeQL extraction and produce SARIF for the exact run attempt.
+It also has to show that the required regression job and its checkout-free contract checks work with the runner's Bubblewrap policy.
+The read-only CodeQL artifact proves analysis. Publishing a Go Code Scanning result has a different permission boundary.
 
 ## Ownership and scope
 
