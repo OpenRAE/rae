@@ -314,7 +314,7 @@ func TestShardManifestRefusals(t *testing.T) {
 		{"empty identity", func(e *shardEvidence) { e.NodeIDs[0] = "" }},
 		{"drifted count", func(e *shardEvidence) { e.Manifests[0].Count-- }},
 		{"drifted source", func(e *shardEvidence) { e.Manifests[0].SourceSHA = new("other") }},
-		{"different suite", func(e *shardEvidence) { e.Manifests[0].SuiteExpression = new("Go package suite") }},
+		{"missing suite", func(e *shardEvidence) { e.Manifests[0].SuiteExpression = nil }},
 		{"unsupported version", func(e *shardEvidence) { e.Manifests[0].Algorithm = "v2" }},
 		{"missing manifest", func(e *shardEvidence) { e.Manifests = e.Manifests[:2] }},
 		{"missing node", func(e *shardEvidence) { e.Manifests[0].NodeIDs = e.Manifests[0].NodeIDs[1:] }},
@@ -338,6 +338,22 @@ func TestShardManifestRefusals(t *testing.T) {
 		if code := Run(t.Context(), []string{"verify-shards"}, strings.NewReader(raw), io.Discard, io.Discard); code != 1 {
 			t.Errorf("malformed evidence exited %d", code)
 		}
+	}
+}
+
+func TestShardPartitionMatchesReferenceWithDifferentSuiteAnnotation(t *testing.T) {
+	evidence := shardEvidenceForTest()
+	evidence.Manifests[0].SuiteExpression = new("different display annotation")
+	raw, err := json.Marshal(evidence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	if code := Run(t.Context(), []string{laneVerifyShards}, bytes.NewReader(raw), &stdout, &stderr); code != 0 {
+		t.Fatalf("complete partition returned %d: %s", code, &stderr)
+	}
+	if strings.TrimSpace(stdout.String()) != `{"status":"passed"}` {
+		t.Errorf("partition verdict = %q, want the passing report", stdout.String())
 	}
 }
 

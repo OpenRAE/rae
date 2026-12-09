@@ -300,11 +300,11 @@ It accepts a fixture that fails on the base revision and passes on the candidate
 | `participant-opacity-proof`, `participant-crossing-machine-check`, `proof-input-qualification` | Existing proof workflows still gate their own artifacts. This issue changes no proof authority or qualification suite. |
 | `local-installation-qualification` | The installed Python hook and wheel harness stay in nox. Its cleanup, sealed-directory and link regressions exercise that harness. |
 | `tests`, `verify-tests-lane`, `fuzz`, `integration`, `verify-integration-lane` | Go uses package tests, race, Go fuzz, test-timeout, and coverage checks. Existing integration fixtures and frozen Python oracle inputs remain CI prerequisites. Python pytest markers, xdist flags and cover files stay in the retained lanes. |
-| `verify-shard`, `verify-coverage-reduce` | The existing complete Go package inventory and coverage reducer prove each CI group before using its results. The Go `shard-plan` and `verify-shards` commands preserve the SHA-256 algorithm, manifest fields, identity checks and bounds 1–64. In Go, a node ID names a Go package, and the suite expression identifies the Go inventory. The pytest controller and xdist worker hooks stay Python-specific. |
+| `verify-shard`, `verify-coverage-reduce` | The existing complete Go package inventory and coverage reducer prove each CI group before using its results. The Go `shard-plan` and `verify-shards` commands preserve the SHA-256 algorithm, manifest fields, identity checks and bounds 1–64. In Go, a node ID names a Go package. The pytest controller and xdist worker hooks stay Python-specific. |
 | `verify-fast-feedback`, `verify-changed` | Native tests cover actual upstream selection, NUL-delimited paths, rename pairs, deletes, untracked paths, and no broad fallback on errors. Python historical planning flags for docs and formal replay have no native caller. |
 | `verify`, `verify-completion` | The native graph combines complete module checks and collects explicit stage failures. This issue keeps current `verify-completion` and Ground Control callers on nox. |
 | `python-compatibility` | The CPython gate stays until #1804. |
-| `docs`, `docs-local`, `docs-prose`, `docs-links` | The current Sphinx builder, prose and route gates stay until the workflow port. Native governance retains its exact documentation validators for the later builder. |
+| `docs`, `docs-local`, `docs-prose`, `docs-links` | Integration commit `7d84639e2d` moved the build and link checks to `docs/Makefile` and `docs/site/build.sh`. The nox entry points still run their prose, executable quickstart, native build, and external link checks. Issue #2081 keeps those callers and checks. |
 | `osv-scan` | Supply-chain jobs continue to scan current locks and verify report presence. Existing native scanner APIs are available to #1801 wiring. |
 | `parallel_verification.py` | The Go runner keeps independent verdicts and a deterministic report. `TestStageOutcomes` checks declaration order, multiple independent failures, missing executables, explicit operating-system exit codes, empty results, and elapsed time. The graph takes no user worker count, nox path, environment overlay, or raw output option. The reference's nonpositive worker limit and nox overlay and interpreter tests therefore have no native input. |
 | `ci_latency_report.py` | Test reference input and output fields, selectors, null metrics, invalid or huge JSON, malformed job arrays, mixed offsets, negative elapsed time, retries, and interpolation. |
@@ -400,13 +400,14 @@ The pytest collection hook and xdist worker cases exercise Python runner integra
 There is no pytest controller or xdist worker in the Go graph.
 
 A transition can first replace the decoder and use the original Python
-manifest with the same canonical pytest IDs, source, and suite expression.
+manifest with the same canonical pytest IDs and source.
 `goverify verify-shards` must produce the same pass or fail verdict in that case.
 `TestShardManifestParity` checks this against a retained Python fixture.
+`TestShardPartitionMatchesReferenceWithDifferentSuiteAnnotation` checks that the descriptive field does not change the verdict.
 
-When the caller switches to Go package IDs, it also switches to its Go suite expression.
-A Python manifest cannot prove the Go package inventory, and vice versa.
-The validation fails on the changed suite or member list.
+The suite expression remains a required string in the manifest.
+The verifier uses the independent member inventory to establish the selected suite.
+It rejects a Python partition when the expected inventory lists Go packages.
 For rollback, use the saved Python manifest with its matching canonical pytest inventory.
 Keep Go artifacts separate by suite name and source revision.
 

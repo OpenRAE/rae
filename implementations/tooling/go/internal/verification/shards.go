@@ -125,7 +125,7 @@ func checkPartition(raw []byte) error {
 
 func consumeShard(canonical shardScope, shard manifest, indices []bool, remaining map[string]bool) error {
 	if !validScope(shard.shardScope) || !validIndex(shard.Index, canonical.Count) || shard.Algorithm != shardAlgorithm ||
-		shard.Count != canonical.Count || *shard.SourceSHA != *canonical.SourceSHA || *shard.SuiteExpression != *canonical.SuiteExpression {
+		shard.Count != canonical.Count || *shard.SourceSHA != *canonical.SourceSHA {
 		return errors.New("shard manifest scope or algorithm does not match canonical evidence")
 	}
 	index := *shard.Index
