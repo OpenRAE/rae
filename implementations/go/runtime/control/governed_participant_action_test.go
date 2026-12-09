@@ -277,15 +277,7 @@ func checkGovernedStore(t *testing.T, owner *runtimeOwner, gate, wantState strin
 func prepareGovernedTestAction(t *testing.T, owner *runtimeOwner, gate string,
 	configure func(*runtimeOwner, *governedTestBackend)) (governedTestIdentity, Request, *governedTestPolicy, *governedTestBackend) {
 	t.Helper()
-	store := owner.store
-	owner.participantModel = compiledParticipantFixture(t, "compiled-participant-reference-2.json", "participant_behavior_runtime_carries_act607_authority_scope_metadata")
-	owner.target.manifest = crossingManifest(t, "participant_ingress_admission")
-	runtime, err := stub.NewParticipantRuntimeWithConfiguration(stub.Configuration{Clock: testStartupClock})
-	if err != nil {
-		t.Fatal(err)
-	}
-	component := &governedTestBackend{ParticipantRuntime: runtime, store: store}
-	owner.target.components.Participant = component
+	component := bindGovernedTestTarget(t, owner)
 	if configure != nil {
 		configure(owner, component)
 	}
@@ -318,6 +310,19 @@ func prepareGovernedTestAction(t *testing.T, owner *runtimeOwner, gate string,
 		t.Fatal(err)
 	}
 	return identity, Request{Command: command, IdempotencyKey: "governed-action"}, resolver, component
+}
+
+func bindGovernedTestTarget(t *testing.T, owner *runtimeOwner) *governedTestBackend {
+	t.Helper()
+	owner.participantModel = compiledParticipantFixture(t, "compiled-participant-reference-2.json", "participant_behavior_runtime_carries_act607_authority_scope_metadata")
+	owner.target.manifest = crossingManifest(t, "participant_ingress_admission")
+	runtime, err := stub.NewParticipantRuntimeWithConfiguration(stub.Configuration{Clock: testStartupClock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	component := &governedTestBackend{ParticipantRuntime: runtime, store: owner.store}
+	owner.target.components.Participant = component
+	return component
 }
 
 func checkGovernedReplayAfterLaterCrossing(t *testing.T, owner *runtimeOwner, identity Identity, original Request, resolver *governedTestPolicy,
