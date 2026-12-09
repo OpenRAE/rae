@@ -126,18 +126,12 @@ func TestTemporalCrashFixture(t *testing.T) {
 	if accepted, _ := receipt.Accepted.Value(); err != nil || !accepted {
 		t.Fatalf("process-loss operation was refused: %v", err)
 	}
-	id, _ := receipt.OperationId.Value()
-	waitTemporal(t, func() bool {
-		status, err := owner.Operation(t.Context(), startupIdentity("operator"), id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		state, _ := status.State.Value()
-		if state != stateAccepted && state != stateRunning {
-			t.Fatalf("unexpected settlement before process loss: %s", state)
-		}
-		return false
-	})
+	// The parent checks the exit code and retained ledger. Waiting here leaves
+	// the worker's PostgreSQL ownership session free to reach the crash boundary.
+	timer := time.NewTimer(25 * time.Second)
+	defer timer.Stop()
+	<-timer.C
+	t.Fatalf("process-loss fixture did not reach %q", phase)
 }
 
 //nolint:ireturn // Only an owned production ledger leaves this fixture.
@@ -276,10 +270,29 @@ func assertRecoveredOperation(t *testing.T, owner *runtimeOwner, record provider
 	if string(state) != want || invocation == nil || invocation.Consumed != consumed {
 		t.Fatalf("recovered state = %s, expected %s and consumption %t", state, want, consumed)
 	}
+	if want != stateSucceeded {
+		assertStartupRecoveryDiagnostic(t, record.Status(), consumed)
+	}
 	replay, err := owner.submitProviderEffect(t.Context(), startupIdentity("operator"), workerEffectFixture())
 	if err != nil || !sameCarrier(replay, record.Receipt()) {
 		t.Fatalf("restart did not replay the retained receipt: %v", err)
 	}
+}
+
+func assertStartupRecoveryDiagnostic(t *testing.T, status binding.OperationStatusV1, consumed bool) {
+	t.Helper()
+	want := "runtime.control-plane.recovery-effect-absent"
+	if consumed {
+		want = "runtime.control-plane.recovery-effect-unobservable"
+	}
+	diagnostics, _ := status.Diagnostics.Value()
+	for _, diagnostic := range diagnostics {
+		code, _ := diagnostic.Code.Value()
+		if code == want {
+			return
+		}
+	}
+	t.Fatalf("the terminal status lacks the startup recovery diagnostic %q", want)
 }
 
 type crashingWorkerAuthority struct {
