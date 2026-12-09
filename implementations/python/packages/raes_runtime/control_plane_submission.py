@@ -17,6 +17,7 @@ from raes_contracts.apparatus import (
     DECLARED_CAPABILITY_MATCH_REQUIREMENT_KIND,
     RUNTIME_REALIZATION_DOMAIN,
 )
+from raes_contracts.contracts.guest_wall_clock import guest_wall_clock_fields
 from raes_contracts.diagnostics import Diagnostic
 from raes_contracts.materialization_inventory import RUNTIME_DESCENDANTS_CONTRACT
 from raes_contracts.planning import (
@@ -160,8 +161,10 @@ def _provisioning_submission_diagnostics(
         raise ValueError("provisioning submission admission requires a backend manifest")
     diagnostics = realization_authority_diagnostics(plan, manifest)
     if not diagnostics:
-        diagnostic = _account_credential_submission_diagnostic(plan, manifest) or _stateful_submission_diagnostic(
-            plan, manifest
+        diagnostic = (
+            _guest_wall_clock_submission_diagnostic(plan, manifest)
+            or _account_credential_submission_diagnostic(plan, manifest)
+            or _stateful_submission_diagnostic(plan, manifest)
         )
         diagnostics = [diagnostic] if diagnostic is not None else []
     if not diagnostics:
@@ -178,6 +181,17 @@ def _provisioning_submission_diagnostics(
             supported_domain_profiles=manifest.provisioner.supported_domain_profiles,
         )
     return diagnostics[:1]
+
+
+def _guest_wall_clock_submission_diagnostic(plan: ProvisioningPlan, manifest: BackendManifest) -> Diagnostic | None:
+    for operation in plan.operations:
+        if (
+            operation.action is not ChangeAction.DELETE
+            and operation.resource_type == "node"
+            and guest_wall_clock_fields(operation.payload)
+        ):
+            return manifest.provisioner.guest_wall_clock_diagnostic(operation.address)
+    return None
 
 
 def _account_credential_submission_diagnostic(

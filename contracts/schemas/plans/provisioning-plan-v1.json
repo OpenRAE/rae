@@ -137,6 +137,85 @@
       "title": "BooleanPredicate",
       "type": "object"
     },
+    "ClockDeclarationModel": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "maxLength": 2048,
+          "minLength": 3,
+          "not": {
+            "pattern": "[^a-z0-9_.-]"
+          },
+          "pattern": "^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)(?:\\.(?:[a-z0-9][a-z0-9_-]{0,63}|__private))+$",
+          "title": "Address",
+          "type": "string"
+        },
+        "authority_kind": {
+          "enum": [
+            "runtime",
+            "backend",
+            "system",
+            "external"
+          ],
+          "title": "Authority Kind",
+          "type": "string"
+        },
+        "authority_ref": {
+          "minLength": 1,
+          "title": "Authority Ref",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "monotonicity": {
+          "enum": [
+            "strict",
+            "non_decreasing",
+            "may_jump"
+          ],
+          "title": "Monotonicity",
+          "type": "string"
+        },
+        "supports_jump": {
+          "default": false,
+          "title": "Supports Jump",
+          "type": "boolean"
+        },
+        "supports_pause": {
+          "default": false,
+          "title": "Supports Pause",
+          "type": "boolean"
+        },
+        "supports_reset": {
+          "default": false,
+          "title": "Supports Reset",
+          "type": "boolean"
+        },
+        "time_domain_address": {
+          "maxLength": 2048,
+          "minLength": 3,
+          "not": {
+            "pattern": "[^a-z0-9_.-]"
+          },
+          "pattern": "^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)(?:\\.(?:[a-z0-9][a-z0-9_-]{0,63}|__private))+$",
+          "title": "Time Domain Address",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "time_domain_address",
+        "authority_kind",
+        "authority_ref",
+        "monotonicity",
+        "description"
+      ],
+      "title": "ClockDeclarationModel",
+      "type": "object"
+    },
     "DomainProfileBindingBasis": {
       "enum": [
         "author-supplied",
@@ -1209,6 +1288,28 @@
       "title": "ExactDomain",
       "type": "object"
     },
+    "ExactRatioModel": {
+      "additionalProperties": false,
+      "description": "Reduced positive rational value.",
+      "properties": {
+        "denominator": {
+          "exclusiveMinimum": 0,
+          "title": "Denominator",
+          "type": "integer"
+        },
+        "numerator": {
+          "exclusiveMinimum": 0,
+          "title": "Numerator",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "title": "ExactRatioModel",
+      "type": "object"
+    },
     "ExactRealizationValue": {
       "additionalProperties": false,
       "properties": {
@@ -1519,6 +1620,103 @@
         "allowed_refs"
       ],
       "title": "GovernedReferenceDomain",
+      "type": "object"
+    },
+    "GuestWallClockRequestModel": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mapping": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "mapping"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_domain": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "source_domain"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_domain": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "source_domain"
+            ]
+          },
+          "then": {
+            "properties": {
+              "mapping": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "mapping"
+            ]
+          }
+        }
+      ],
+      "description": "The declarations a provisioner needs to establish a guest clock.",
+      "properties": {
+        "clock": {
+          "$ref": "#/$defs/ClockDeclarationModel"
+        },
+        "domain": {
+          "$ref": "#/$defs/TimeDomainDeclarationModel"
+        },
+        "mapping": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeDomainMappingDeclarationModel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "progression_policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeProgressionPolicyDeclarationModel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_domain": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeDomainDeclarationModel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "clock",
+        "domain"
+      ],
+      "title": "GuestWallClockRequestModel",
       "type": "object"
     },
     "JsonValue": {},
@@ -2312,6 +2510,135 @@
     },
     "PlanOperationModel": {
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "not": {
+                  "const": "delete"
+                }
+              }
+            }
+          },
+          "then": {
+            "if": {
+              "properties": {
+                "resource_type": {
+                  "not": {
+                    "const": "node"
+                  }
+                }
+              }
+            },
+            "properties": {
+              "payload": {
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "spec": {
+                          "properties": {
+                            "node": {
+                              "required": [
+                                "guest_wall_clock"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "node"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "spec"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "guest_wall_clock"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "required": [
+                        "guest_wall_clock"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "spec": {
+                          "properties": {
+                            "node": {
+                              "required": [
+                                "guest_wall_clock"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "node"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "spec"
+                      ]
+                    }
+                  }
+                ],
+                "properties": {
+                  "guest_wall_clock": {
+                    "$ref": "#/$defs/GuestWallClockRequestModel"
+                  },
+                  "spec": {
+                    "properties": {
+                      "node": {
+                        "properties": {
+                          "guest_wall_clock": {
+                            "properties": {
+                              "clock_ref": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "mapping_ref": {
+                                "minLength": 1,
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "clock_ref"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "payload": {
+                  "not": {
+                    "required": [
+                      "guest_wall_clock"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
       "properties": {
         "action": {
           "title": "Action",
@@ -4796,6 +5123,244 @@
       ],
       "title": "SubjectQuantifier",
       "type": "string"
+    },
+    "TimeDomainDeclarationModel": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "maxLength": 2048,
+          "minLength": 3,
+          "not": {
+            "pattern": "[^a-z0-9_.-]"
+          },
+          "pattern": "^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)(?:\\.(?:[a-z0-9][a-z0-9_-]{0,63}|__private))+$",
+          "title": "Address",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "epoch": {
+          "enum": [
+            "unix",
+            "scenario_start",
+            "run_start",
+            "unanchored",
+            "external"
+          ],
+          "title": "Epoch",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "wall_clock",
+            "monotonic",
+            "simulated",
+            "logical",
+            "external"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "tick_period_seconds": {
+          "$ref": "#/$defs/ExactRatioModel"
+        },
+        "visibility": {
+          "enum": [
+            "runtime_only",
+            "participant_visible",
+            "evidence_only"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "kind",
+        "tick_period_seconds",
+        "epoch",
+        "visibility",
+        "description"
+      ],
+      "title": "TimeDomainDeclarationModel",
+      "type": "object"
+    },
+    "TimeDomainMappingDeclarationModel": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "maxLength": 2048,
+          "minLength": 3,
+          "not": {
+            "pattern": "[^a-z0-9_.-]"
+          },
+          "pattern": "^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)(?:\\.(?:[a-z0-9][a-z0-9_-]{0,63}|__private))+$",
+          "title": "Address",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "mapping_kind": {
+          "enum": [
+            "identity",
+            "affine_rational"
+          ],
+          "title": "Mapping Kind",
+          "type": "string"
+        },
+        "offset_ticks": {
+          "default": 0,
+          "title": "Offset Ticks",
+          "type": "integer"
+        },
+        "scale": {
+          "$ref": "#/$defs/ExactRatioModel"
+        },
+        "source_domain_address": {
+          "maxLength": 2048,
+          "minLength": 3,
+          "not": {
+            "pattern": "[^a-z0-9_.-]"
+          },
+          "pattern": "^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)(?:\\.(?:[a-z0-9][a-z0-9_-]{0,63}|__private))+$",
+          "title": "Source Domain Address",
+          "type": "string"
+        },
+        "target_domain_address": {
+          "maxLength": 2048,
+          "minLength": 3,
+          "not": {
+            "pattern": "[^a-z0-9_.-]"
+          },
+          "pattern": "^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)(?:\\.(?:[a-z0-9][a-z0-9_-]{0,63}|__private))+$",
+          "title": "Target Domain Address",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "source_domain_address",
+        "target_domain_address",
+        "mapping_kind",
+        "description"
+      ],
+      "title": "TimeDomainMappingDeclarationModel",
+      "type": "object"
+    },
+    "TimeProgressionPolicyDeclarationModel": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "maxLength": 2048,
+          "minLength": 3,
+          "not": {
+            "pattern": "[^a-z0-9_.-]"
+          },
+          "pattern": "^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)(?:\\.(?:[a-z0-9][a-z0-9_-]{0,63}|__private))+$",
+          "title": "Address",
+          "type": "string"
+        },
+        "advancement_mode": {
+          "enum": [
+            "real_time",
+            "dilated",
+            "stepped",
+            "event_driven",
+            "externally_paced"
+          ],
+          "title": "Advancement Mode",
+          "type": "string"
+        },
+        "clock_address": {
+          "maxLength": 2048,
+          "minLength": 3,
+          "not": {
+            "pattern": "[^a-z0-9_.-]"
+          },
+          "pattern": "^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)(?:\\.(?:[a-z0-9][a-z0-9_-]{0,63}|__private))+$",
+          "title": "Clock Address",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "drift_bound_ticks": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Drift Bound Ticks"
+        },
+        "pacing_ratio": {
+          "$ref": "#/$defs/ExactRatioModel"
+        },
+        "replay_behavior": {
+          "enum": [
+            "unsupported",
+            "restart_from_anchor",
+            "restore_recorded_advances"
+          ],
+          "title": "Replay Behavior",
+          "type": "string"
+        },
+        "reset_behavior": {
+          "enum": [
+            "unsupported",
+            "new_segment_zero",
+            "new_segment_preserve_value"
+          ],
+          "title": "Reset Behavior",
+          "type": "string"
+        },
+        "step_ticks": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step Ticks"
+        },
+        "synchronization_mode": {
+          "enum": [
+            "none",
+            "authority",
+            "barrier",
+            "conservative"
+          ],
+          "title": "Synchronization Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address",
+        "clock_address",
+        "advancement_mode",
+        "synchronization_mode",
+        "reset_behavior",
+        "replay_behavior",
+        "description"
+      ],
+      "title": "TimeProgressionPolicyDeclarationModel",
+      "type": "object"
     },
     "VersionDomain": {
       "additionalProperties": false,

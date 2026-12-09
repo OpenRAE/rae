@@ -446,6 +446,8 @@ The index is independent of implementation file locations.
 | `execution_policy.scopes[].policy.clock_ref` | `clocks` | semantic validation | fatal dangling | [execution and recovery](execution-recovery.md) |
 | `execution_policy.scopes[].policy.evidence_refs[]` | `evidence_requirements` | semantic validation | fatal dangling | [execution and recovery](execution-recovery.md) |
 | `clocks.*.time_domain_ref` | `time_domains` | semantic validation | fatal dangling | [shared time model](../formal/time-model/README.md) |
+| `nodes.*.guest_wall_clock.clock_ref` | `clocks` | semantic validation | fatal dangling or unavailable at boot | [guest wall clock binding](../formal/time-model/README.md#guest-wall-clock-binding) |
+| `nodes.*.guest_wall_clock.mapping_ref` | `time_domain_mappings` | semantic validation | fatal dangling, incompatible endpoints, or conflicting mappings for one clock | [guest wall clock binding](../formal/time-model/README.md#guest-wall-clock-binding) |
 | `time_domain_mappings.*.source_domain_ref` | `time_domains` | semantic validation | fatal dangling, duplicate, or cyclic mapping | [shared time model](../formal/time-model/README.md) |
 | `time_domain_mappings.*.target_domain_ref` | `time_domains` | semantic validation | fatal dangling, duplicate, or cyclic mapping | [shared time model](../formal/time-model/README.md) |
 | `time_progression_policies.*.clock_ref` | `clocks` | semantic validation | fatal dangling or incompatible reset/replay lifecycle | [shared time model](../formal/time-model/README.md) |

@@ -153,6 +153,7 @@ class ProvisionerCapabilitiesModel(ContractModel):
         json_schema_extra={"uniqueItems": True},
     )
     supports_persistent_volumes: bool = False
+    supports_guest_wall_clock: bool = Field(default=False, strict=True, exclude_if=lambda value: not value)
     constraints: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")

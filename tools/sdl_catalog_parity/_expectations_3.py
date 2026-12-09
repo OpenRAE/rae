@@ -60,6 +60,16 @@ EXPECTATIONS_PART_3: dict[str, tuple[(str, str, str)]] = {
     "evidence_requirements.*.trigger_ref": ("targetable", SEMANTIC, DANGLING),
     "evidence_requirements.*.boundary_ref": ("targetable", SEMANTIC, DANGLING),
     "clocks.*.time_domain_ref": ("time_domains", SEMANTIC, _FATAL_DANGLING),
+    "nodes.*.guest_wall_clock.clock_ref": (
+        "clocks",
+        SEMANTIC,
+        "fatal dangling or unavailable at boot",
+    ),
+    "nodes.*.guest_wall_clock.mapping_ref": (
+        "time_domain_mappings",
+        SEMANTIC,
+        "fatal dangling, incompatible endpoints, or conflicting mappings for one clock",
+    ),
     "time_domain_mappings.*.source_domain_ref": (
         "time_domains",
         SEMANTIC,
