@@ -60,6 +60,17 @@ func (e *Validator) controlOccurrenceV1(i validation.Invocation) error {
 	if !ok {
 		return contextRequired()
 	}
+	records, hasV2, err := e.controlHistoryDocuments(context.ControlOccurrences())
+	if err != nil {
+		return err
+	}
+	if hasV2 {
+		return invalid()
+	}
+	return e.validateControlOccurrenceV1(i.Instance, records, context)
+}
+
+func (e *Validator) validateControlOccurrenceV1(instance any, records []any, context ControlOccurrenceContext) error {
 	declarations, targets := context.ControlDeclarations(), context.ControlTargets()
 	if len(declarations) > 4096 || len(targets) > 4096 {
 		return invalid()
@@ -68,20 +79,12 @@ func (e *Validator) controlOccurrenceV1(i validation.Invocation) error {
 	if err := index.authorities(declarations, targets); err != nil {
 		return err
 	}
-	records, err := e.experimentDocuments(termParticipantControlOccurrenceV1, context.ControlOccurrences())
-	if err != nil {
-		return err
-	}
 	for _, record := range records {
-		v, normalizeErr := e.defaulted(termParticipantControlOccurrenceV1, record)
-		if normalizeErr != nil {
-			return normalizeErr
-		}
-		if err = index.register(v); err != nil {
+		if err := index.register(record); err != nil {
 			return err
 		}
 	}
-	candidate, err := e.defaulted(termParticipantControlOccurrenceV1, i.Instance)
+	candidate, err := e.defaulted(termParticipantControlOccurrenceV1, instance)
 	if err != nil {
 		return err
 	}

@@ -27,6 +27,13 @@ func TestRuntimeControlV1FactOnlySelectionPreservesIncumbentGate(t *testing.T) {
 		checkV1FactOnlyComposition(t, owner, controlEligible)
 		checkV1RetainsCommittedCrossingReference(t, owner)
 	})
+	t.Run("fact-only deny", func(t *testing.T) {
+		owner := governedProductionTestOwner(t)
+		identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+		installV1IngressFactOnly(t, owner, policyDeny)
+		checkV1IngressRefusal(t, owner, identity, request, component, "control-deny")
+		checkV1FactOnlyComposition(t, owner, policyDeny)
+	})
 	t.Run("deny", func(t *testing.T) {
 		owner := governedProductionTestOwner(t)
 		identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)

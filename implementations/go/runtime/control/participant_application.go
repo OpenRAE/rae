@@ -63,7 +63,7 @@ func (p *runtimeOwner) recordControlApplication(ctx context.Context, request con
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	if previous, replayErr := p.replayControl(ctx, request, candidate); replayErr != nil || previous != nil {
+	if previous, replayErr := p.replayControlApplication(ctx, request, candidate); replayErr != nil || previous != nil {
 		if replayErr != nil {
 			return binding.OperationReceiptV1{}, replayErr
 		}
@@ -85,6 +85,14 @@ func (p *runtimeOwner) recordControlApplication(ctx context.Context, request con
 		}
 	}
 	return p.finishControlApplication(ctx, request.baseline, cut, candidate, governed, plan)
+}
+
+//nolint:ireturn // The store returns the sealed operation record.
+func (p *runtimeOwner) replayControlApplication(ctx context.Context, request controlRecordRequest, candidate provider.OperationRecord) (provider.OperationRecord, error) {
+	if request.evidence == nil {
+		return p.replayProviderClaim(ctx, candidate, "", true)
+	}
+	return p.replayControl(ctx, request, candidate)
 }
 
 func (p *runtimeOwner) loadControlApplicationPlan(ctx context.Context, request controlRecordRequest, spec controlSpecification,
@@ -149,17 +157,17 @@ func controlEdgeStates(spec controlSpecification, edge controlTransition) (contr
 func (p *runtimeOwner) applyControlApplication(ctx context.Context, snapshot binding.RuntimeSnapshotV1,
 	plan controlApplicationPlan) (binding.RuntimeSnapshotV1, string, error) {
 	spec, transition := plan.spec, plan.transition
+	histories, _ := snapshot.ParticipantControlHistory.Value()
+	history := histories[spec.Participant]
+	if len(history) >= admission.MaxParticipantControlOccurrences {
+		return binding.RuntimeSnapshotV1{}, "", provider.ErrConflict
+	}
 	input, _ := plan.intent.Document().(map[string]any)
 	episode, _ := input[keyEpisodeID].(string)
 	policyFragment := plan.archived[episode]
 	cut, err := p.resolveLiveControlCut(ctx, snapshot, policyFragment, plan.intent)
 	if err != nil {
 		return binding.RuntimeSnapshotV1{}, "", err
-	}
-	histories, _ := snapshot.ParticipantControlHistory.Value()
-	history := histories[spec.Participant]
-	if len(history) >= 4095 {
-		return binding.RuntimeSnapshotV1{}, "", provider.ErrConflict
 	}
 	prior, err := readControlHistory(spec.Participant, history)
 	if err != nil {

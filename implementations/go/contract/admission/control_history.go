@@ -1,11 +1,12 @@
 package admission
 
 import (
-	"encoding/json"
-
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
+
+// MaxParticipantControlOccurrences bounds the retained occurrence count for one participant.
+const MaxParticipantControlOccurrences = 1_000_000
 
 func (e *Validator) controlOccurrence(i validation.Invocation) error {
 	context, ok := i.Context.(ControlOccurrenceContext)
@@ -17,7 +18,7 @@ func (e *Validator) controlOccurrence(i validation.Invocation) error {
 		return err
 	}
 	if !hasV2 {
-		return e.controlOccurrenceV1(i)
+		return e.validateControlOccurrenceV1(i.Instance, records, context)
 	}
 	historyContext, ok := i.Context.(ControlOccurrenceHistoryContext)
 	if !ok {
@@ -44,11 +45,11 @@ func controlLineage(v any) string {
 }
 
 func (e *Validator) controlHistoryDocuments(raw [][]byte) ([]any, bool, error) {
-	if len(raw) > 4096 {
+	if len(raw) > MaxParticipantControlOccurrences {
 		return nil, false, invalid()
 	}
 	remaining := 64 * 1048576
-	records := make([]any, 0, len(raw))
+	records := make([]any, 0, min(len(raw), 4096))
 	hasV2 := false
 	for _, data := range raw {
 		if len(data) > remaining {
@@ -119,7 +120,7 @@ func (e *Validator) controlHistory(records []any, context ControlOccurrenceHisto
 		}
 	}
 	if len(v1) > 0 {
-		return e.controlV1Subset(v1, context)
+		return e.validateControlOccurrenceV1(v1[0], v1, context)
 	}
 	return nil
 }
@@ -199,26 +200,6 @@ func controlResolvePolicy(record any, policies []any) (any, error) {
 		return nil, invalid()
 	}
 	return selected, nil
-}
-
-type controlSubsetContext struct {
-	ControlOccurrenceContext
-
-	records [][]byte
-}
-
-func (c controlSubsetContext) ControlOccurrences() [][]byte { return c.records }
-
-func (e *Validator) controlV1Subset(records []any, context ControlOccurrenceContext) error {
-	raw := make([][]byte, len(records))
-	for index, record := range records {
-		encoded, err := json.Marshal(record)
-		if err != nil {
-			return err
-		}
-		raw[index] = encoded
-	}
-	return e.controlOccurrenceV1(validation.Invocation{Instance: records[0], Context: controlSubsetContext{context, raw}})
 }
 
 func controlFoldBatch(batch, policies []any, available []AvailableControlTarget, completions map[string]bool) error {

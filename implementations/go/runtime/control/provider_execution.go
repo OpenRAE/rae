@@ -164,6 +164,11 @@ func (p *runtimeOwner) providerPredecessor(ctx context.Context, effect *effectRe
 
 //nolint:ireturn // Store records use the provider-owned sealed interface.
 func (p *runtimeOwner) providerReplay(ctx context.Context, candidate provider.OperationRecord, exact string) (provider.OperationRecord, error) {
+	return p.replayProviderClaim(ctx, candidate, exact, false)
+}
+
+//nolint:ireturn // Store records use the provider-owned sealed interface.
+func (p *runtimeOwner) replayProviderClaim(ctx context.Context, candidate provider.OperationRecord, exact string, retainedHeads bool) (provider.OperationRecord, error) {
 	key := candidate.ClaimIdentity()
 	if key.IdempotencyKey == "" {
 		return nil, nil //nolint:nilnil // A request without a key cannot replay a retained receipt.
@@ -176,6 +181,16 @@ func (p *runtimeOwner) providerReplay(ctx context.Context, candidate provider.Op
 	})
 	if err != nil || existing == nil {
 		return nil, err
+	}
+	if retainedHeads {
+		// Explicit control applications commit to their declared cut in the request.
+		// A receipt retry checks that intent without applying it at the current cut.
+		data := provider.OperationData(candidate)
+		data.DecisionHistoryHeads = existing.DecisionHistoryHeads()
+		candidate, err = provider.NewOperationRecord(data)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if err := provider.ValidateIdempotencyReplay(existing, candidate, ""); err != nil {
 		return nil, err

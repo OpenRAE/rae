@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -131,10 +134,32 @@ func TestParticipantControlRejectsConflictingJournalGuards(t *testing.T) {
 
 func TestParticipantControlHistoryRejectsUnboundedOrMalformedRecords(t *testing.T) {
 	const participant = "participant.alice"
-	if records, err := readControlHistory(participant, make([]json.RawMessage, 4097)); !errors.Is(err, provider.ErrConflict) || records != nil {
+	entry := json.RawMessage(`{"event_id":"retained-control","participant_address":"participant.alice"}`)
+	if records, err := readControlHistory(participant, slices.Repeat([]json.RawMessage{entry}, 4097)); err != nil || len(records) != 4097 {
+		t.Fatalf("the occurrence reader refused records below its count limit: %v", err)
+	}
+	if records, err := readControlHistory(participant, make([]json.RawMessage, admission.MaxParticipantControlOccurrences+1)); !errors.Is(err, provider.ErrConflict) || records != nil {
 		t.Fatalf("oversized history yielded records: %v", err)
 	}
 	if records, err := readControlHistory(participant, []json.RawMessage{json.RawMessage(`{"participant_address":"participant.alice"}`)}); records != nil || err == nil {
 		t.Fatalf("history without occurrence identity yielded records: %v", err)
+	}
+}
+
+func TestRuntimeControlApplicationRejectsFullOccurrenceStream(t *testing.T) {
+	const participant = "participant.alice"
+	var snapshot binding.RuntimeSnapshotV1
+	over := make([]json.RawMessage, admission.MaxParticipantControlOccurrences)
+	if err := setField(&snapshot.ParticipantControlHistory, map[string][]json.RawMessage{participant: over}); err != nil {
+		t.Fatal(err)
+	}
+	owner := &runtimeOwner{}
+	plan := controlApplicationPlan{spec: controlSpecification{Participant: participant}}
+	_, reason, err := owner.applyControlApplication(t.Context(), snapshot, plan)
+	if !errors.Is(err, provider.ErrConflict) || reason != "" {
+		t.Fatalf("the application did not stop at one million retained occurrences: %v", err)
+	}
+	if admission.CheckPreparedSnapshot(snapshot) == nil {
+		t.Fatal("the snapshot budget admitted a document larger than its aggregate limits")
 	}
 }

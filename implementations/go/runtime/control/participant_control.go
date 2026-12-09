@@ -82,6 +82,15 @@ func (p *runtimeOwner) RecordParticipantControl(ctx context.Context, identity Id
 	if err := p.authorize(ctx, identity, participantControlKind); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
+	if !tryLockUntilCanceled(ctx, p.controlSubmissions.TryRLock) {
+		return binding.OperationReceiptV1{}, ctx.Err()
+	}
+	defer p.controlSubmissions.RUnlock()
+	return p.recordParticipantControl(ctx, identity, participant, intent, evidence, key)
+}
+
+func (p *runtimeOwner) recordParticipantControl(ctx context.Context, identity Identity, participant string,
+	intent admission.Fragment, evidence *CrossingEvidence, key string) (binding.OperationReceiptV1, error) {
 	if !address.Valid(participant) || admission.CheckFragment(intent, admission.ParticipantControlIntent) != nil {
 		return binding.OperationReceiptV1{}, invalidCommand()
 	}
@@ -376,7 +385,7 @@ func (p *runtimeOwner) applyLegacyControl(ctx context.Context, snapshot binding.
 	transition controlTransition, state controllerState, decl admission.ControlDeclaration, input map[string]any) (binding.RuntimeSnapshotV1, string, error) {
 	histories, _ := snapshot.ParticipantControlHistory.Value()
 	history := histories[decl.ParticipantAddress]
-	if len(history) >= 4095 || len(decl.ControlledScopeRefs) == 0 {
+	if len(history) >= admission.MaxParticipantControlOccurrences || len(decl.ControlledScopeRefs) == 0 {
 		return binding.RuntimeSnapshotV1{}, "", invalidCommand()
 	}
 	archived, err := readControlHistory(decl.ParticipantAddress, history)
@@ -472,19 +481,21 @@ func (p *runtimeOwner) controlEvent(location controlEventLocation, input, detail
 }
 
 func readControlHistory(participant string, raw []json.RawMessage) ([]retainedControl, error) {
-	if len(raw) > 4096 {
+	if len(raw) > admission.MaxParticipantControlOccurrences {
 		return nil, provider.ErrConflict
 	}
-	next := make([]retainedControl, len(raw))
-	for i, row := range raw {
+	next := make([]retainedControl, 0, min(len(raw), 4096))
+	for _, row := range raw {
+		var retained retainedControl
 		decoder := json.NewDecoder(bytes.NewReader(row))
 		decoder.UseNumber()
-		if decoder.Decode(&next[i]) != nil || !validReference(next[i].EventID) {
+		if decoder.Decode(&retained) != nil || !validReference(retained.EventID) {
 			return nil, fault.New(fault.EvidenceIntegrity, "runtime-participant-control-history-invalid", nil)
 		}
-		if next[i].Participant != participant {
+		if retained.Participant != participant {
 			return nil, provider.ErrConflict
 		}
+		next = append(next, retained)
 	}
 	return next, nil
 }

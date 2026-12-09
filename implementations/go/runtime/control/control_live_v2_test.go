@@ -80,6 +80,25 @@ func TestRuntimeControlV2RefusesAVerifiedRequestAtADifferentCrossingCut(t *testi
 	}
 }
 
+func TestRuntimeControlV2ResolverBoundsSupportCount(t *testing.T) {
+	owner, store := emptyOwner(t)
+	stage, fixture, cut := controlReferenceStages(t, owner)
+	resolver := installLiveStageResolver(t, owner, &stage, fixture, cut)
+	cut.NextSnapshot, cut.Disposition = store.snapshot.Snapshot, new(policyPermit)
+	support := resolver.resolution.Support[:1]
+	resolver.resolution.Support = slices.Repeat(support, 256)
+	if !checkedControlResolution(*resolver.resolution, 256) {
+		t.Fatal("256 sealed support fragments did not pass the response budget")
+	}
+	resolver.resolution.Support = append(resolver.resolution.Support, support[0])
+	sink := controlText(controlChild(stage.document, keyContext), "sink_ref")
+	refused, reason, err := owner.evaluateCrossingControl(t.Context(), store.snapshot, cut, sink)
+	if checkedControlResolution(*resolver.resolution, 256) || err != nil || reason != "control-context-invalid" ||
+		len(resolver.calls) != 0 || !sameWire(refused.NextSnapshot, cut.NextSnapshot) {
+		t.Fatalf("257 support fragments reached a stage or changed the snapshot: %s %v", reason, err)
+	}
+}
+
 func installLiveStageResolver(t *testing.T, owner *runtimeOwner, stage *controlStageCut, fixture *controlStageFixture,
 	cut CrossingCut) *liveControlStageResolver {
 	t.Helper()

@@ -2,7 +2,6 @@ package control
 
 import (
 	"context"
-	"sync"
 	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
@@ -32,11 +31,11 @@ func Readiness(ctx context.Context, plane ControlPlane) Health {
 	}
 	ctx, cancel := context.WithTimeout(ctx, owner.supervision.Commit)
 	defer cancel()
-	if !lockReadinessCut(ctx, &owner.directory.gate) {
+	if !tryLockUntilCanceled(ctx, owner.directory.gate.TryLock) {
 		return healthForReasons(recoveryRequired)
 	}
 	defer owner.directory.gate.Unlock()
-	if !lockReadinessCut(ctx, &owner.mutation) {
+	if !tryLockUntilCanceled(ctx, owner.mutation.TryLock) {
 		return healthForReasons(recoveryRequired)
 	}
 	defer owner.mutation.Unlock()
@@ -60,11 +59,11 @@ func Readiness(ctx context.Context, plane ControlPlane) Health {
 	return healthForReasons(reasons...)
 }
 
-func lockReadinessCut(ctx context.Context, lock *sync.Mutex) bool {
+func tryLockUntilCanceled(ctx context.Context, tryLock func() bool) bool {
 	if ctx.Err() != nil {
 		return false
 	}
-	if lock.TryLock() {
+	if tryLock() {
 		return true
 	}
 	retry := time.NewTicker(5 * time.Millisecond)
@@ -74,7 +73,7 @@ func lockReadinessCut(ctx context.Context, lock *sync.Mutex) bool {
 		case <-ctx.Done():
 			return false
 		case <-retry.C:
-			if lock.TryLock() {
+			if tryLock() {
 				return true
 			}
 		}
