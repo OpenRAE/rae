@@ -7,6 +7,7 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 )
 
@@ -120,6 +121,47 @@ func TestRuntimeControlV1RefusesStaleCutsAndUninstalledSelections(t *testing.T) 
 	}
 }
 
+func TestRuntimeControlV1MissingMandatoryFactPreventsStatusDelivery(t *testing.T) {
+	fixture := prepareStatusFinalSink(t, controlIngressFlowTemplate(t), controlIngressFlowCase{})
+	owner, identity := fixture.owner, fixture.identity
+	installLiveControlWitness(t, owner, identity.participant, "episode:governed", "audience:red")
+	var calls int
+	owner.participantControl.input.Providers["influence"] = v1ProviderCallback(func(context.Context, admission.Fragment) ([]admission.Fragment, error) {
+		calls++
+		return nil, nil
+	})
+	view, _, err := fixture.service.ReadStatus(t.Context(), identity, identity.participant, fixture.scope)
+	category, _ := fault.CategoryOf(err)
+	if category != fault.Authorization || view != nil || calls != 1 || fixture.backend.calls != 0 {
+		t.Fatalf("mandatory v1 fact omission did not prevent status delivery: %v", err)
+	}
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	crossings, _ := snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	stream := crossings[identity.participant]
+	if len(stream) != 2 {
+		t.Fatalf("v1 refusal retained %d crossing events, want request and decision", len(stream))
+	}
+	for _, row := range stream {
+		crossing, decodeErr := transportObject(row)
+		if decodeErr != nil || controlChild(crossing, "occurrence")["stage"] == "delivered" {
+			t.Fatalf("v1 refusal retained an invalid or delivered crossing: %v", decodeErr)
+		}
+	}
+	histories, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	if len(histories[identity.participant]) != 1 {
+		t.Fatal("omitting the mandatory fact lost the failed evaluation")
+	}
+	evaluation, err := transportObject(histories[identity.participant][0])
+	results := controlIndexedRows(evaluation["results"], keySlotID)
+	if err != nil || len(results) != 1 || results["fact"][keyStatus] != controlMissing ||
+		controlChild(evaluation, "composition")[keyDisposition] != stateFailed {
+		t.Fatalf("omitting the mandatory fact did not retain a missing result and failed composition: %v", err)
+	}
+}
+
 type v1ProviderCallback func(context.Context, admission.Fragment) ([]admission.Fragment, error)
 
 func (f v1ProviderCallback) Resolve(ctx context.Context, request admission.Fragment) ([]admission.Fragment, error) {
@@ -146,7 +188,6 @@ func v1IngressWitness(t *testing.T, owner *runtimeOwner) *witnessControlResolver
 		context := controlChild(request, keyContext)
 		maps.Copy(context, coordinates)
 		context["audience_ref"], context[keyControllerRef] = "audience:red", "controller:red"
-		controlChild(context, "state_cut")["cut_ref"] = "policy-cut:red"
 		coordinates[keySubjectKind], coordinates["phase_ref"] = "participant-action-admission", context["phase_ref"]
 		provider["applicability"] = []any{coordinates}
 	})

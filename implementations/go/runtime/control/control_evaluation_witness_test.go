@@ -70,6 +70,7 @@ func (r *witnessControlResolver) Resolve(_ context.Context, input map[string]any
 func (r *witnessControlResolver) setWitnessCoordinates(cut CrossingCut, input, decision, occurrence, resolved map[string]any) error {
 	subject, _ := occurrence[keySubject].(map[string]any)
 	resolved[keySubject], resolved["policy"] = subject, occurrence["policy"]
+	controlChild(resolved, "state_cut")["cut_ref"] = controlChild(occurrence, "policy")["decision_cut_ref"]
 	r.witness.authority = cut.Intent.AuthorityBasisRefs
 	if len(r.witness.authority) > 0 {
 		resolved["authority"] = witnessReference("authority", r.witness.authority[0], controlWitnessDigest)
@@ -185,7 +186,6 @@ func installLiveControlWitness(t *testing.T, owner *runtimeOwner, participant, e
 		context := controlChild(request, keyContext)
 		maps.Copy(context, coordinates)
 		context["audience_ref"], context[keyControllerRef] = audience, "runtime.control-plane.participant-retrieval"
-		controlChild(context, "state_cut")["cut_ref"] = "policy-cut:blue"
 		context["authority"] = witnessReference("authority", "runtime.authority:participant-projection", controlWitnessDigest)
 	})
 	bindLiveV1ControlWitness(t, owner, resolver, controlChild(resolver.request, "selection"), witnessControlProvider{resolver})
