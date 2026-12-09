@@ -2,7 +2,8 @@ name: CodeQL
 
 # Code scanning default setup is off. This workflow reports the CodeQL contexts
 # that the main, dev and go-cutover rulesets require. Each branch contains the
-# release helper's CJS source, so each branch scans all three languages.
+# release helper's CJS source, so each branch publishes scans for three languages.
+# The Go build uses a separate read-only analysis job.
 on:
   push:
     branches: [main, dev, go-cutover]
@@ -44,3 +45,88 @@ jobs:
         uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           category: /language:${{ matrix.language }}
+
+  analyze-go:
+    name: Analyze (go)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      GOFLAGS: -mod=readonly
+      GOTOOLCHAIN: local
+      GOWORK: "off"
+    steps:
+      - name: Checkout the reviewed toolchain bootstrap
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # This revision owns the admitted Go archive and bootstrap code.
+          ref: 377f9a5c3f21e6cf6d0145cdea5d68d82c3e51de
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          version: "0.13.4"
+      - name: Install the locked Go toolchain
+        run: |
+          kit="${RUNNER_TEMP}/codeql-go-kit"
+          mkdir "${kit}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
+          echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+      - name: Checkout the source to analyze
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          clean: true
+          persist-credentials: false
+      - name: Verify the source revision
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "${EXPECTED_SHA}"
+          changes=$(git status --porcelain --untracked-files=all --ignored=matching)
+          test -z "${changes}"
+      - name: Initialize Go CodeQL
+        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        with:
+          languages: go
+          build-mode: manual
+      - name: Build both Go modules
+        env:
+          CODEQL_EXTRACTOR_GO_BUILD_TRACING: "on"
+          EXPECTED_SHA: ${{ github.sha }}
+          GOCACHE: ${{ runner.temp }}/codeql-go-cache
+        run: |
+          go -C implementations/go build ./...
+          go -C implementations/tooling/go build ./...
+          git diff --exit-code "${EXPECTED_SHA}" --
+          changes=$(git status --porcelain --untracked-files=all --ignored=matching)
+          test -z "${changes}"
+      - name: Analyze Go
+        id: go-analysis
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        with:
+          category: /language:go
+          output: ${{ runner.temp }}/go-codeql-results
+          upload: never
+          upload-database: false
+      - name: Confirm extraction from both modules
+        env:
+          GO_DATABASE: ${{ fromJSON(steps.go-analysis.outputs.db-locations).go }}
+        run: |
+          unzip -Z1 "${GO_DATABASE}/src.zip" > "${RUNNER_TEMP}/codeql-go-files.txt"
+          grep -Eq '(^|/)implementations/go/.*\.go$' "${RUNNER_TEMP}/codeql-go-files.txt"
+          grep -Eq '(^|/)implementations/tooling/go/.*\.go$' "${RUNNER_TEMP}/codeql-go-files.txt"
+      - name: Retain Go analysis report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-go-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+          path: ${{ runner.temp }}/go-codeql-results/*.sarif
+          if-no-files-found: error
+          retention-days: 7

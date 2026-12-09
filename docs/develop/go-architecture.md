@@ -203,6 +203,8 @@ The [shared-primitives completion design](../decisions/issue-1779-shared-primiti
 
 ## Maintenance
 
+The [Go verification graph design](../decisions/issue-2081-go-verification-graph-design.md) defines native tooling lanes and their evidence boundary.
+
 The [Go store design](../decisions/issue-1792-runtime-store-design.md) describes the provider implementations and their protection boundaries.
 
 Each port slice changes the model before code.
@@ -341,6 +343,8 @@ flowchart BT
 | `implementations/go/internal/sdl/source` | sdl | true | false | implementations/go/base/fault, implementations/go/internal/base/jsonpointer |
 | `implementations/go/internal/sdl/authoring` | sdl | true | false | implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/concept, implementations/go/contract/diagnostic, implementations/go/contract/validation, implementations/go/internal/base/domain, implementations/go/internal/base/graph, implementations/go/internal/base/jsonpointer, implementations/go/internal/base/value, implementations/go/internal/contract/corpus, implementations/go/internal/contract/sdlrules, implementations/go/internal/sdl/source, implementations/go/sdl/module |
 | `implementations/tooling/go/governance` | tooling | false | true | implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/validation, implementations/tooling/go/acquire |
+| `implementations/tooling/go/cmd/goverify` | tooling | false | false | implementations/tooling/go/internal/verification |
+| `implementations/tooling/go/internal/verification` | tooling | false | false | implementations/go/base/clock, implementations/go/base/fault, implementations/tooling/go/arch, implementations/tooling/go/governance |
 | `implementations/tooling/go/cmd/policycheck` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/tooling/go/governance |
 | `implementations/tooling/go/acquire` | tooling | false | true | implementations/go/base/fault |
 | `implementations/tooling/go/archive` | tooling | false | true | implementations/go/base/canonjson, implementations/go/base/fault |
@@ -485,7 +489,7 @@ flowchart BT
 <!-- go-component adapter 6f6c2e1657762a74a92dd7a64088ec888ac2a11c2d6b2206a3925ba18748aabd -->
 <!-- go-component command 360319c3258eced36f29244eb32cf2e2eeae1f4e3f35bf1e78242a3122e43be1 -->
 <!-- go-component parity b83c220f38187a173cfc7659ea1628ed6755ae31e9c0708759bba9b0d62f24ab -->
-<!-- go-component tooling 26539a3d66d527dd706fad1ad87e97b79f1be3c7f08494eb3c55918bd7c03845 -->
+<!-- go-component tooling ce45ab00cc599074771c83931adf832f095f3763e69066c7f21dae9f9f085613 -->
 
 <!-- /go-view -->
 

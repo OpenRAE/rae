@@ -1,0 +1,279 @@
+package verification
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestParseChanges(t *testing.T) {
+	parsed, err := parseChanges(strings.NewReader("R100\x00before name\x00after\nname\x00C80\x00old\x00new\x00D\x00gone\x00"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err = appendUntracked(parsed, strings.NewReader("new\x00more\tname\x00"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []change{
+		{Kind: "R", OldPath: "before name", Path: "after\nname"},
+		{Kind: "C", OldPath: "old", Path: "new"},
+		{Kind: "D", Path: "gone"},
+		{Kind: "A", Path: "more\tname", Untracked: true},
+	}
+	if !slices.Equal(parsed, want) {
+		t.Fatalf("changes = %+v, want %+v", parsed, want)
+	}
+	for _, data := range []string{"M\x00incomplete", "R100\x00only-one\x00", "A\x00../escape\x00", "U\x00conflict\x00", "C999\x00before\x00after\x00"} {
+		if _, err := parseChanges(strings.NewReader(data)); err == nil {
+			t.Errorf("accepted malformed changes %q", data)
+		}
+	}
+}
+
+func TestChangeSelectionRejectsPartialStream(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "info.txt", "trailing \n")
+	commit(t, root, "tracked whitespace defect")
+	write(t, root, "sample/selected_test.go", sampleTest)
+	bin := t.TempDir()
+	write(t, bin, "git", "#!/bin/sh\ncase \"$1\" in\n  rev-parse) printf '%040d\\n' 0 ;;\n  diff) printf 'A\\000sample/selected_test.go\\000'; head -c 16777216 /dev/zero ;;\n  *) exit 99 ;;\nesac\n")
+	if err := os.Chmod(filepath.Join(bin, "git"), 0700); err != nil { // #nosec G302 -- This private test helper must be owner-executable.
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	got := invoke(t, root)
+	expectStage(t, got, "change-selection", "error")
+	if got.ExitCode != 1 {
+		t.Fatalf("invalid stream returned aggregate exit %d", got.ExitCode)
+	}
+	if selected := expectStage(t, got, "selected-tests", "skipped"); len(selected.Tests) != 0 {
+		t.Fatalf("invalid stream exposed a partial result: %+v", selected)
+	}
+	if _, err := os.Stat(filepath.Join(root, "sample", "selected-ran")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("test ran from a truncated diff")
+	}
+}
+
+func TestChangedTestSelection(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "sample/only.go", "package sample\n")
+	expectStage(t, invoke(t, root), "selected-tests", "skipped")
+	if packagePath("sample/sub...dir") {
+		t.Fatal("recursive Go pattern accepted")
+	}
+	if _, _, err := observedTests([]byte("{\"Action\":\"pass\",\"Package\":\"example.com/sample\"}\n"), []string{"TestSelected"}); err == nil {
+		t.Fatal("no-match result accepted")
+	}
+	write(t, root, "huge_test.go", strings.Repeat("x", sourceLimit+1))
+	handle, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = handle.Close() }()
+	checkout := runner{root: handle}
+	if _, err := checkout.testsIn("huge_test.go"); err == nil {
+		t.Fatal("oversized Go test source accepted")
+	}
+	link := filepath.Join(root, "linked_test.go")
+	if err := os.Symlink("sample/other_test.go", link); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := checkout.testsIn("linked_test.go"); err == nil {
+		t.Fatal("symbolic link accepted as Go test source")
+	}
+}
+
+func TestCoverageFloor(t *testing.T) {
+	for _, tc := range []struct{ input, status string }{
+		{"total:\t(statements)\t90.0%\n", statusPassed},
+		{"total:\t(statements)\t89.9%\n", statusFailed},
+		{"total:\t(statements)\tNaN%\n", statusError},
+		{"total:\t(statements)\t99.1\n", statusError},
+		{"total:\t(statements)\t101.0%\n", statusError},
+		{"", statusError},
+	} {
+		if got := coverageFloor([]byte(tc.input)); got.Status != tc.status {
+			t.Errorf("profile %q returned %q, want %q", tc.input, got.Status, tc.status)
+		}
+	}
+}
+
+func TestLatencyReferenceCohort(t *testing.T) {
+	entry := "{\"run\":{\"created_at\":\"2026-01-01T10:00:00Z\",\"run_started_at\":\"2026-01-01T10:00:02Z\"},\"jobs\":[{\"name\":\"verify\",\"conclusion\":\"failure\",\"completed_at\":\"2026-01-01T10:00:05Z\"},{\"name\":\"fast-feedback\",\"conclusion\":\"failure\",\"completed_at\":\"2026-01-01T10:00:03Z\"},{\"name\":\"other\",\"conclusion\":\"success\",\"completed_at\":\"2026-01-01T10:00:06Z\"}]}"
+	rerun := strings.Replace(entry, "\"created_at\":", "\"run_attempt\":2,\"created_at\":", 1)
+	data := "[" + entry + "," + rerun + ",{\"run\":{\"run_attempt\":true},\"jobs\":null}]"
+	samples, err := readCohort(strings.NewReader(data), []string{"verify"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	summary := samples.summary()
+	if summary.Runs != 3 || summary.RerunAttempts != 1 {
+		t.Fatalf("run counts: %+v", summary)
+	}
+	checkMetric(t, summary.Queue, 1, 2)
+	checkMetric(t, summary.Execution, 2, 4)
+	checkMetric(t, summary.FirstFailure, 2, 1)
+	checkMetric(t, summary.FinalRequired, 2, 3)
+	checkMetric(t, statistics([]float64{5, 1}), 2, 3)
+	if got := statistics([]float64{5, 1}); got.P95 == nil || *got.P95 != 4.8 {
+		t.Fatalf("wrong p95: %+v", got)
+	}
+	large := "[{\"run\":{\"metadata\":\"" + strings.Repeat("a", outputLimit+1) + "\"}}]"
+	if samples, err := readCohort(strings.NewReader(large), nil); err != nil || samples.runs != 1 {
+		t.Fatalf("large valid cohort: samples=%+v err=%v", samples, err)
+	}
+	if samples, err := readCohort(strings.NewReader("[]"), nil); err != nil || samples.summary().Queue.Median != nil {
+		t.Fatalf("empty cohorts must retain null metrics, error=%v", err)
+	}
+}
+
+func checkMetric(t *testing.T, metric timingStatistics, count int, median float64) {
+	t.Helper()
+	if metric.Count != count || metric.Median == nil || *metric.Median != median {
+		t.Errorf("metric = %+v, want count %d and median %g", metric, count, median)
+	}
+}
+
+func TestLatencyRefusesInvalidInput(t *testing.T) {
+	mixed := "[{\"run\":{\"created_at\":\"2026-01-01T10:00:00Z\",\"run_started_at\":\"2026-01-01T10:00:02\"}}]"
+	for _, raw := range []string{
+		"{}", "[", "[] {}", "[1]", "[{\"run\":{ },\"jobs\":[1]}]", "[{\"run\":{},\"jobs\":{}}]",
+		"[{\"run\":{\"bad\":\"" + string([]byte{0xff}) + "\"}}]",
+		"[" + strings.Repeat("[", 1001) + "0" + strings.Repeat("]", 1001) + "]",
+		"[{\"run\":{\"id\":" + strings.Repeat("1", 4301) + "}}]", mixed,
+	} {
+		var output, stderr bytes.Buffer
+		if code := Run(t.Context(), []string{"latency"}, strings.NewReader(raw), &output, &stderr); code != 1 || output.Len() != 0 || stderr.Len() == 0 {
+			t.Errorf("invalid cohort with %d bytes: exit=%d, stdout=%q", len(raw), code, &output)
+		}
+	}
+}
+
+func TestShardManifestParity(t *testing.T) {
+	scope := shardFixture()
+	want := [][]string{scope.NodeIDs[1:], {}, scope.NodeIDs[:1]}
+	for index := range scope.Count {
+		data, err := json.Marshal(manifest{shardScope: scope, Index: &index})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var stdout, stderr bytes.Buffer
+		if code := Run(t.Context(), []string{"shard-plan"}, bytes.NewReader(data), &stdout, &stderr); code != 0 {
+			t.Fatalf("shard plan exit %d: %s", code, &stderr)
+		}
+		var result manifest
+		if err := json.Unmarshal(stdout.Bytes(), &result); err != nil || result.Algorithm != shardAlgorithm || !slices.Equal(result.NodeIDs, want[index]) {
+			t.Fatalf("shard %d result: %s", index, &stdout)
+		}
+	}
+	evidence := shardEvidenceForTest()
+	raw, err := json.Marshal(evidence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := Run(t.Context(), []string{"verify-shards"}, bytes.NewReader(raw), io.Discard, io.Discard); code != 0 {
+		t.Errorf("valid pytest partition exited %d", code)
+	}
+}
+
+func TestShardManifestRefusals(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		edit func(*shardEvidence)
+	}{
+		{"count zero", func(e *shardEvidence) { e.Count = 0 }},
+		{"count too large", func(e *shardEvidence) { e.Count = 65 }},
+		{"missing index", func(e *shardEvidence) { e.Manifests[0].Index = nil }},
+		{"negative index", func(e *shardEvidence) { e.Manifests[0].Index = new(-1) }},
+		{"repeated index", func(e *shardEvidence) { e.Manifests[0].Index = e.Manifests[1].Index }},
+		{"missing field", func(e *shardEvidence) { e.Manifests[0].NodeIDs = nil }},
+		{"empty canonical", func(e *shardEvidence) { e.NodeIDs = []string{} }},
+		{"duplicate canonical", func(e *shardEvidence) { e.NodeIDs = []string{"same", "same"} }},
+		{"empty identity", func(e *shardEvidence) { e.NodeIDs[0] = "" }},
+		{"drifted count", func(e *shardEvidence) { e.Manifests[0].Count-- }},
+		{"drifted source", func(e *shardEvidence) { e.Manifests[0].SourceSHA = new("other") }},
+		{"different suite", func(e *shardEvidence) { e.Manifests[0].SuiteExpression = new("Go package suite") }},
+		{"unsupported version", func(e *shardEvidence) { e.Manifests[0].Algorithm = "v2" }},
+		{"missing manifest", func(e *shardEvidence) { e.Manifests = e.Manifests[:2] }},
+		{"missing node", func(e *shardEvidence) { e.Manifests[0].NodeIDs = e.Manifests[0].NodeIDs[1:] }},
+		{"overlap", func(e *shardEvidence) { e.Manifests[1].NodeIDs = e.Manifests[0].NodeIDs }},
+		{"wrong owner", func(e *shardEvidence) { e.Manifests[0].NodeIDs = e.Manifests[2].NodeIDs }},
+		{"unknown node", func(e *shardEvidence) { e.Manifests[1].NodeIDs = []string{"new"} }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			evidence := shardEvidenceForTest()
+			tc.edit(&evidence)
+			raw, err := json.Marshal(evidence)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := checkPartition(raw); err == nil {
+				t.Fatal("invalid partition accepted")
+			}
+		})
+	}
+	for _, raw := range []string{"{", "{\"source_sha\":\"" + string([]byte{0xff}) + "\"}", "{\"shard_count\":" + strings.Repeat("1", 4301) + "}", strings.Repeat("[", 1001) + strings.Repeat("]", 1001)} {
+		if code := Run(t.Context(), []string{"verify-shards"}, strings.NewReader(raw), io.Discard, io.Discard); code != 1 {
+			t.Errorf("malformed evidence exited %d", code)
+		}
+	}
+}
+
+func shardFixture() shardScope {
+	return shardScope{
+		SourceSHA: new("abcd"), SuiteExpression: new("not fuzz and not integration"), Count: 3,
+		NodeIDs: []string{"tests/test_sample.py::test_one", "tests/test_sample.py::test_two[one]", "tests/test_sample.py::test_three"},
+	}
+}
+
+func shardEvidenceForTest() shardEvidence {
+	scope := shardFixture()
+	evidence := shardEvidence{shardScope: scope}
+	for index, ids := range [][]string{scope.NodeIDs[1:], {}, scope.NodeIDs[:1]} {
+		owned := scope
+		owned.NodeIDs = ids
+		evidence.Manifests = append(evidence.Manifests, manifest{shardScope: owned, Algorithm: shardAlgorithm, Index: &index})
+	}
+	return evidence
+}
+
+func TestUntrackedWhitespaceDoesNotPassOnOutputLimit(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "sample.txt", "trailing \n")
+	bin := t.TempDir()
+	write(t, bin, "git", "#!/bin/sh\nhead -c 16777217 /dev/zero\nexit 1\n")
+	// #nosec G302 -- This private test helper must be owner-executable.
+	if err := os.Chmod(filepath.Join(bin, "git"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	handle, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = handle.Close() }()
+	checkout := runner{root: handle, dir: root}
+	if result := checkout.untrackedWhitespace(t.Context(), "sample.txt"); result.Status != statusError || result.ExitCode == 0 {
+		t.Fatalf("overflow converted to success: %+v", result)
+	}
+}
+
+func TestReferenceJSONFieldMatchingIsCaseSensitive(t *testing.T) {
+	for _, tc := range []struct{ lane, input string }{
+		{"latency", "[{\"RUN\":{},\"jobs\":[]}]"},
+		{laneShardPlan, "{\"SOURCE_SHA\":\"abcd\",\"suite_expression\":\"test\",\"shard_count\":1,\"shard_index\":0,\"node_ids\":[]}"},
+		{laneVerifyShards, "{\"source_sha\":\"abcd\",\"suite_expression\":\"test\",\"shard_count\":1,\"node_ids\":[\"one\"],\"manifests\":[{\"source_sha\":\"abcd\",\"suite_expression\":\"test\",\"shard_count\":1,\"shard_index\":0,\"node_ids\":[\"one\"],\"ALGORITHM_VERSION\":\"sha256-nodeid-v1\"}]}"},
+	} {
+		var output bytes.Buffer
+		if code := Run(t.Context(), []string{tc.lane}, strings.NewReader(tc.input), &output, io.Discard); code != 1 || output.Len() != 0 {
+			t.Errorf("%s accepted a case-variant field: exit %d, output %q", tc.lane, code, &output)
+		}
+	}
+}

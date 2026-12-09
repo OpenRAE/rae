@@ -1,0 +1,300 @@
+package verification
+
+import (
+	"bytes"
+	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+var errInvalidJSON = errors.New("cohort payload on stdin is not valid JSON")
+
+type timingStatistics struct {
+	Count  int      `json:"count"`
+	Median *float64 `json:"median"`
+	P95    *float64 `json:"p95"`
+}
+
+type latencySummary struct {
+	Execution     timingStatistics `json:"execution_seconds"`
+	FinalRequired timingStatistics `json:"final_required_completion_seconds"`
+	Queue         timingStatistics `json:"queue_seconds"`
+	RerunAttempts int              `json:"rerun_attempts"`
+	Runs          int              `json:"runs"`
+	FirstFailure  timingStatistics `json:"time_to_first_failure_seconds"`
+}
+
+type latencySamples struct {
+	runs, reruns                        int
+	queue, execution, failure, required []float64
+}
+
+func (s *latencySamples) summary() latencySummary {
+	return latencySummary{
+		Runs: s.runs, RerunAttempts: s.reruns, Queue: statistics(s.queue), Execution: statistics(s.execution),
+		FirstFailure: statistics(s.failure), FinalRequired: statistics(s.required),
+	}
+}
+
+func statistics(values []float64) timingStatistics {
+	if len(values) == 0 {
+		return timingStatistics{}
+	}
+	slices.Sort(values)
+	return timingStatistics{Count: len(values), Median: quantile(values, 0.5), P95: quantile(values, 0.95)}
+}
+
+func quantile(sorted []float64, fraction float64) *float64 {
+	rank := fraction * float64(len(sorted)-1)
+	lower := int(rank)
+	upper := min(lower+1, len(sorted)-1)
+	return new(sorted[lower] + (sorted[upper]-sorted[lower])*(rank-float64(lower)))
+}
+
+func runLatency(stdin io.Reader, stdout, stderr io.Writer, required []string) int {
+	if len(required) == 0 {
+		required = []string{laneVerify, "sonar"}
+	}
+	samples, err := readCohort(stdin, required)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, "ci-latency-report:", err)
+		return 1
+	}
+	encoder := json.NewEncoder(stdout)
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(samples.summary()); err != nil {
+		return 1
+	}
+	return 0
+}
+
+func readCohort(input io.Reader, required []string) (latencySamples, error) {
+	decoder := json.NewDecoder(input)
+	first, err := decoder.Token()
+	if err != nil {
+		return latencySamples{}, errInvalidJSON
+	}
+	if first != json.Delim('[') {
+		return latencySamples{}, errors.New("cohort payload must be a JSON array of {run, jobs} entries")
+	}
+	var samples latencySamples
+	for decoder.More() {
+		var raw json.RawMessage
+		if err := decoder.Decode(&raw); err != nil || !validJSON(raw, 1) {
+			return latencySamples{}, errInvalidJSON
+		}
+		if err := samples.add(raw, required); err != nil {
+			return latencySamples{}, err
+		}
+	}
+	if token, err := decoder.Token(); err != nil || token != json.Delim(']') || !decoderEOF(decoder) {
+		return latencySamples{}, errInvalidJSON
+	}
+	return samples, nil
+}
+
+func validJSON(raw []byte, depth int) bool {
+	if !utf8.Valid(raw) {
+		return false
+	}
+	check := json.NewDecoder(bytes.NewReader(raw))
+	check.UseNumber()
+	for {
+		value, err := check.Token()
+		if errors.Is(err, io.EOF) {
+			return true
+		}
+		if err != nil {
+			return false
+		}
+		if !validToken(value, &depth) {
+			return false
+		}
+	}
+}
+
+func validToken(value json.Token, depth *int) bool {
+	switch token := value.(type) {
+	case json.Delim:
+		if token == '[' || token == '{' {
+			*depth++
+		} else {
+			*depth--
+		}
+		return *depth < 1000
+	case json.Number:
+		literal := strings.TrimPrefix(string(token), "-")
+		return len(literal) <= 4300 || strings.ContainsAny(literal, ".eE")
+	default:
+		return true
+	}
+}
+
+func decoderEOF(decoder *json.Decoder) bool {
+	_, err := decoder.Token()
+	return errors.Is(err, io.EOF)
+}
+
+type workflowRun struct {
+	Attempt   json.RawMessage `json:"run_attempt"`
+	CreatedAt json.RawMessage `json:"created_at"`
+	StartedAt json.RawMessage `json:"run_started_at"`
+}
+
+type workflowJob struct {
+	Name        json.RawMessage `json:"name"`
+	Conclusion  json.RawMessage `json:"conclusion"`
+	CompletedAt json.RawMessage `json:"completed_at"`
+}
+
+type cohortEntry struct {
+	Run  *workflowRun    `json:"run"`
+	Jobs json.RawMessage `json:"jobs"`
+}
+
+func (s *latencySamples) add(raw json.RawMessage, required []string) error {
+	var entry cohortEntry
+	if err := jsonv2.Unmarshal(raw, &entry, jsontext.AllowDuplicateNames(true)); err != nil || entry.Run == nil {
+		return errors.New("each cohort entry must be an object with a 'run' object")
+	}
+	jobs, err := workflowJobs(entry.Jobs)
+	if err != nil {
+		return err
+	}
+	s.runs++
+	attempt := attemptKind(entry.Run.Attempt)
+	if attempt == 2 {
+		s.reruns++
+	}
+	started := parseTimestamp(entry.Run.StartedAt)
+	if attempt == 1 {
+		created := parseTimestamp(entry.Run.CreatedAt)
+		if started == nil {
+			started = created
+		}
+		queue, measured, err := elapsed(created, started)
+		if err != nil {
+			return err
+		}
+		if measured {
+			s.queue = append(s.queue, queue)
+		}
+	}
+	return s.addJobs(started, jobs, required)
+}
+
+func workflowJobs(raw json.RawMessage) ([]*workflowJob, error) {
+	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+		return nil, nil
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return nil, errors.New("cohort entry 'jobs' must be a JSON array")
+	}
+	jobs := make([]*workflowJob, 0, len(items))
+	for _, item := range items {
+		var job *workflowJob
+		if err := jsonv2.Unmarshal(item, &job, jsontext.AllowDuplicateNames(true)); err != nil || job == nil {
+			return nil, errors.New("cohort entry 'jobs' must contain only objects")
+		}
+		jobs = append(jobs, job)
+	}
+	return jobs, nil
+}
+
+func attemptKind(raw json.RawMessage) int {
+	text := string(raw)
+	if text == "" || text == "null" || text == "1" {
+		return 1
+	}
+	if text == "0" || strings.Trim(text, "0123456789") != "" {
+		return 0
+	}
+	return 2
+}
+
+func appendMetric(values []float64, value *float64) []float64 {
+	if value != nil {
+		return append(values, *value)
+	}
+	return values
+}
+
+type timestamp struct {
+	time  time.Time
+	aware bool
+}
+
+func parseTimestamp(raw json.RawMessage) *timestamp {
+	text := stringValue(raw)
+	if t, err := time.Parse(time.RFC3339Nano, strings.Replace(text, " ", "T", 1)); err == nil {
+		return &timestamp{time: t.Truncate(time.Microsecond), aware: true}
+	}
+	for _, layout := range []string{"2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02"} {
+		if t, err := time.Parse(layout, text); err == nil {
+			return &timestamp{time: t.Truncate(time.Microsecond)}
+		}
+	}
+	return nil
+}
+
+func elapsed(start, end *timestamp) (float64, bool, error) {
+	if start == nil || end == nil {
+		return 0, false, nil
+	}
+	if start.aware != end.aware {
+		return 0, false, errors.New("cohort timestamps must all have a UTC offset or all have no UTC offset")
+	}
+	if end.time.Before(start.time) {
+		return 0, false, nil
+	}
+	seconds := float64(end.time.Unix()-start.time.Unix()) + float64(end.time.Nanosecond()-start.time.Nanosecond())/1e9
+	return seconds, true, nil
+}
+
+func stringValue(raw json.RawMessage) string {
+	var value string
+	_ = json.Unmarshal(raw, &value)
+	return value
+}
+
+func (s *latencySamples) addJobs(started *timestamp, jobs []*workflowJob, required []string) error {
+	var execution, firstFailure, finalRequired *float64
+	for _, job := range jobs {
+		seconds, measured, err := elapsed(started, parseTimestamp(job.CompletedAt))
+		if err != nil {
+			return err
+		}
+		if !measured {
+			continue
+		}
+		name := stringValue(job.Name)
+		conclusion := stringValue(job.Conclusion)
+		isRequired := slices.Contains(required, name)
+		execution = extreme(execution, &seconds, true)
+		if conclusion == "failure" && (isRequired || name == "fast-feedback") {
+			firstFailure = extreme(firstFailure, &seconds, false)
+		}
+		if isRequired && (conclusion == "success" || conclusion == "failure") {
+			finalRequired = extreme(finalRequired, &seconds, true)
+		}
+	}
+	s.execution = appendMetric(s.execution, execution)
+	s.failure = appendMetric(s.failure, firstFailure)
+	s.required = appendMetric(s.required, finalRequired)
+	return nil
+}
+
+func extreme(previous, next *float64, largest bool) *float64 {
+	if previous == nil || (largest && *next > *previous) || (!largest && *next < *previous) {
+		return next
+	}
+	return previous
+}

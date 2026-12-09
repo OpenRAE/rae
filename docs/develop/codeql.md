@@ -20,6 +20,18 @@ The workflow policy admits this token only in the CodeQL analysis job.
 That job may run only pinned checkout, CodeQL init and CodeQL analyze actions.
 It may not add command steps, build source code or acquire other write scopes.
 
+## Go analysis
+
+The Go job runs the locked Go toolchain and builds both Go modules under CodeQL.
+It runs independently of the rollout switch for the existing publisher.
+The job installs Go from a pinned, reviewed bootstrap revision.
+It then replaces that checkout with the exact event commit and verifies a clean tree.
+Update the bootstrap revision when the Go toolchain lock changes.
+
+The build has `contents: read`, with checkout credentials disabled.
+The analyzer saves its SARIF report as a GitHub Actions artifact for that run.
+The Go job has no permission to publish Code Scanning alerts.
+
 ## Rollout
 
 1. Review the workflow on dev and in the Go cutover PR.
