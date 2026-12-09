@@ -99,7 +99,10 @@ Use escaped text for tool output, with generated heading anchors for navigation.
 Extend the existing tool admission path for the Hugo release archives.
 Use `devtool` and the lock to verify selected archive and installed file digests.
 Reuse the locked Vale, DocTools and STE versions.
+
 Admit the multi-file DocTools bundle only in its documentation tool path.
+Its Git archive starts with a PAX comment that records the source commit.
+The archive reader accepts this comment once, before any file entries.
 The installed `tools/ste-lint.sh` path identifies the verified package root.
 Read its configuration and rules, and invoke the locked STE binary directly.
 

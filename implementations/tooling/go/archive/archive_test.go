@@ -46,6 +46,9 @@ func tarBytes(t *testing.T, members []member) []byte {
 		if m.typeflag != tar.TypeReg {
 			header.Size = 0
 		}
+		if m.typeflag == tar.TypeXGlobalHeader {
+			header.Mode = 0
+		}
 		if err := writer.WriteHeader(header); err != nil {
 			t.Fatal(err)
 		}
@@ -130,6 +133,31 @@ func TestExtractTarGzRefusals(t *testing.T) {
 			_, err := Extract(TarGz, tarGz(t, tc.members...), []Want{{Path: "tool", Size: 1}})
 			if !errors.Is(err, tc.want) {
 				t.Errorf("Extract() error = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestExtractTarGzGitArchiveComment(t *testing.T) {
+	comment := member{name: "pax_global_header", typeflag: tar.TypeXGlobalHeader,
+		pax: map[string]string{"comment": strings.Repeat("a", 40)}}
+	tool := file("tool", "x")
+	want := []Want{{Path: "tool", Size: 1}}
+	got, err := Extract(TarGz, tarGz(t, comment, tool), want)
+	if err != nil || string(got["tool"]) != "x" {
+		t.Fatalf("extract Git archive: files %v, error %v", got, err)
+	}
+	modified := comment
+	modified.pax = map[string]string{"comment": comment.pax["comment"], "path": "different"}
+	for name, members := range map[string][]member{
+		"metadata changes path": {modified, tool},
+		"duplicate comment":     {comment, comment, tool},
+		"late comment":          {tool, comment},
+		"unsafe file":           {comment, file("../tool", "x")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Extract(TarGz, tarGz(t, members...), want); !errors.Is(err, ErrUnsafeMember) {
+				t.Fatalf("extract Git archive: got %v, want %v", err, ErrUnsafeMember)
 			}
 		})
 	}

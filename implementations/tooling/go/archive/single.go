@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
+	"encoding/hex"
 	"errors"
 	"io"
 	"io/fs"
@@ -114,6 +115,16 @@ func sparse(header *tar.Header) bool {
 	return false
 }
 
+// gitArchiveComment recognizes Git's leading metadata record for the source commit.
+func gitArchiveComment(header *tar.Header) bool {
+	comment := header.PAXRecords["comment"]
+	if header.Name != "pax_global_header" || header.Size != 0 || len(header.PAXRecords) != 1 || len(comment) != 40 {
+		return false
+	}
+	_, err := hex.DecodeString(comment)
+	return err == nil
+}
+
 func extractTarGz(data []byte, want []Want) (map[string][]byte, error) {
 	headers, err := admitSingleTar(data)
 	if err != nil {
@@ -133,6 +144,13 @@ func admitSingleTar(data []byte) (map[string]bool, error) {
 	headers := map[string]bool{}
 	members := newMemberSet()
 	err := walkTar(data, func(header *tar.Header, _ io.Reader) error {
+		if header.Typeflag == tar.TypeXGlobalHeader {
+			if len(members.seen) != 0 || !gitArchiveComment(header) {
+				return ErrUnsafeMember
+			}
+			members.seen[header.Name] = true
+			return nil
+		}
 		name, err := tarName(header)
 		if err != nil {
 			return err
