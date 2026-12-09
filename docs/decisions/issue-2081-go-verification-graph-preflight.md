@@ -29,7 +29,7 @@ Add a native lane by binding its existing check and its typed prerequisites.
 Keep tool admission, policy rules, and report formats with their current owners.
 
 Hosted evidence still has to show both Go modules reach CodeQL extraction and produce SARIF for the exact run attempt.
-It also has to show that the required regression job and its checkout-free contract checks work with the runner's Bubblewrap policy.
+It also has to show that the required regression job and checkout-free contracts run in the hosted test container.
 The read-only CodeQL artifact proves analysis. Publishing a Go Code Scanning result has a different permission boundary.
 
 ## Ownership and scope

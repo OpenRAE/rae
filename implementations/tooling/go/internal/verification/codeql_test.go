@@ -17,6 +17,7 @@ func TestGoCodeQLSourceBoundary(t *testing.T) {
 	var workflow struct {
 		Jobs map[string]struct {
 			Permissions map[string]string `yaml:"permissions"`
+			Env         map[string]string `yaml:"env"`
 			Steps       []struct {
 				Name string         `yaml:"name"`
 				With map[string]any `yaml:"with"`
@@ -30,6 +31,9 @@ func TestGoCodeQLSourceBoundary(t *testing.T) {
 	job := workflow.Jobs["analyze-go"]
 	if job.Permissions["contents"] != "read" || len(job.Permissions) != 1 {
 		t.Fatalf("Go CodeQL permissions: %v", job.Permissions)
+	}
+	if job.Env["CODEQL_EXTRACTOR_GO_BUILD_TRACING"] != "on" {
+		t.Fatal("Go build tracing must be enabled before CodeQL initialization")
 	}
 	names := make([]string, len(job.Steps))
 	for i, step := range job.Steps {

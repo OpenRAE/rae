@@ -255,15 +255,18 @@ It gets the replay module paths from the architecture model at the candidate rev
 The job builds `regressiontest` from the exact comparison base before it runs a candidate test.
 
 The verifier prepares the replay from the base and candidate revisions.
-Its Go test launcher runs the replay with Bubblewrap.
+The hosted launcher runs the replay in Docker with the repository's pinned Ubuntu image.
+The local launcher can use Bubblewrap on a host that permits its namespaces.
 The launcher binds the replay and its dependencies read-only and gives each run a disposable writable directory.
 The workflow uses a read-only token and gives the test no host home, network, or verifier directory.
+
 The checkout-free contract launcher mounts only the test executable and operating system runtime.
 The host requires a Go pass event for each expected contract test.
+The contract runner sets a time limit and removes its container if the caller cancels the check.
 
 Run the native `verify` and `verify-tests` lanes in different jobs when the workflow calls them.
 Only the test job runs candidate test binaries.
-It runs the checkout-free contract tests in Bubblewrap with only the test executable and operating system runtime mounted.
+It runs checkout-free contract tests with only the test executable and operating system runtime mounted.
 The host runs the Go test output parser and records the result.
 
 A separate GitHub Actions job gives other jobs a fresh filesystem.

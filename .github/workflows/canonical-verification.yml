@@ -75,6 +75,8 @@ env:
   # of the test-shard matrix below; the reducer's completeness proof fails closed
   # if they ever drift. There is no per-module shard table (#935).
   RAES_CI_SHARD_COUNT: "8"
+  # Same reviewed Ubuntu base as the development container.
+  RAES_GO_TEST_SANDBOX_IMAGE: docker.io/library/ubuntu@sha256:a61567bd31828687156d735ea8eb01ba4e37636e225dd6a48ba94136a70d9d61
 
 jobs:
   # Each verification job checks out inputs.ref and runs its code. Admit only the
@@ -666,6 +668,9 @@ jobs:
       - name: Prepare pinned product dependencies for offline consumer API tests
         if: matrix.module == 'tooling'
         run: go -C implementations/go mod download
+      - name: Prepare the locked contract test image
+        if: matrix.module == 'tooling'
+        run: docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
       - name: Record independent SDL test oracles
         if: matrix.group == 'authoring' || matrix.group == 'parity'
         run: |
@@ -1053,7 +1058,7 @@ jobs:
         with:
           enable-cache: false
           version: "0.13.4"
-      - name: Install the locked Go toolchain and Bubblewrap
+      - name: Install the locked Go toolchain and test image
         working-directory: bootstrap
         run: |
           set -euo pipefail
@@ -1064,8 +1069,7 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y bubblewrap
+          docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
       - name: Checkout the workflow launcher
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

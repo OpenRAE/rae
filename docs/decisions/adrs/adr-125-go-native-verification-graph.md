@@ -29,7 +29,7 @@ Local lanes use Git changes and select exact tests.
 CI runs complete verification, fuzzing, and mutation diagnostics.
 
 The canonical gate requires Go regression replay in a separate job.
-That job uses the verifier from the comparison base and isolates the test processes with Bubblewrap.
+That job uses the verifier from the comparison base and isolates the test processes in a container.
 
 Go CodeQL runs in a read-only GitHub Actions job.
 A pinned bootstrap revision supplies the locked toolchain.

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/tooling/go/arch"
 )
@@ -287,24 +288,55 @@ func (c *ciRun) isolatedContracts(ctx context.Context) stageResult {
 }
 
 func checkIsolatedTests(ctx context.Context, dir, binary, pkg string, names []string) stageResult {
-	const readOnlyBind = "--ro-bind"
-	const sandboxTemp = "/tmp"
-	args := []string{
-		"tool", "test2json", "-p", pkg, "/usr/bin/bwrap",
-		"--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent", "--new-session", "--clearenv",
-		readOnlyBind, "/usr", "/usr", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
-		readOnlyBind, "/etc/ld.so.cache", "/etc/ld.so.cache", "--dev", "/dev", "--proc", "/proc",
-		"--tmpfs", sandboxTemp, "--chdir", sandboxTemp, "--setenv", "HOME", sandboxTemp, "--setenv", "TMPDIR", sandboxTemp,
-		readOnlyBind, binary, "/contract.test", "/contract.test",
-		"-test.v=test2json", "-test.count=1", "-test.run", exactPattern(names),
+	const candidatePath = "/contract.test"
+	args := []string{"tool", "test2json", "-p", pkg}
+	image := os.Getenv("RAES_GO_TEST_SANDBOX_IMAGE")
+	var container string
+	switch {
+	case image != "":
+		digest, ok := strings.CutPrefix(image, "docker.io/library/ubuntu@sha256:")
+		if !ok || len(digest) != 64 || !objectID(digest) {
+			return refusal(statusError, "invalid contract test sandbox image", 1)
+		}
+		container = "goverify-" + filepath.Base(dir)
+		args = append(args, "/usr/bin/docker", "run", "--name", container, "--rm", "--init", "--pull=never",
+			"--network", "none", "--read-only",
+			"--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "512",
+			"--user", strconv.Itoa(os.Getuid())+":"+strconv.Itoa(os.Getgid()),
+			"--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=1777", "--env", "HOME=/tmp", "--env", "TMPDIR=/tmp",
+			"--volume", binary+":"+candidatePath+":ro", "--workdir", "/tmp", image,
+			"/usr/bin/timeout", "--kill-after=5s", "5m")
+	case inCI():
+		return refusal(statusError, "CI contract tests require a pinned sandbox image", 1)
+	default:
+		args = append(args, contractBubblewrap(binary, candidatePath)...)
 	}
+	args = append(args, candidatePath, "-test.v=test2json", "-test.count=1", "-test.run", exactPattern(names))
 	data, result := captureCommand(command(ctx, dir, "go", args...))
+	if container != "" && ctx.Err() != nil {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = runCommand(command(cleanup, dir, "/usr/bin/docker", "rm", "--force", container))
+	}
 	completed, skipped, err := observedTests(data, names)
 	if result.ExitCode == 0 && (err != nil || len(skipped) != 0) {
 		return refusal(statusError, "a required checkout-free contract test did not pass", 1)
 	}
 	result.Tests, result.SkippedTests = completed, skipped
 	return result
+}
+
+func contractBubblewrap(binary, candidatePath string) []string {
+	const readOnlyBind = "--ro-bind"
+	const sandboxTemp = "/tmp"
+	return []string{
+		"/usr/bin/bwrap",
+		"--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent", "--new-session", "--clearenv",
+		readOnlyBind, "/usr", "/usr", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
+		readOnlyBind, "/etc/ld.so.cache", "/etc/ld.so.cache", "--dev", "/dev", "--proc", "/proc",
+		"--tmpfs", sandboxTemp, "--chdir", sandboxTemp, "--setenv", "HOME", sandboxTemp, "--setenv", "TMPDIR", sandboxTemp,
+		readOnlyBind, binary, candidatePath,
+	}
 }
 
 func (c *ciRun) consumer(ctx context.Context) stageResult {

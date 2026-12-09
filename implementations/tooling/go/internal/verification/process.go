@@ -37,7 +37,7 @@ func (c *capture) output() []byte {
 
 func command(ctx context.Context, dir, tool string, args ...string) *exec.Cmd {
 	// Callers select fixed tools or binaries built in the private CI directory.
-	cmd := exec.CommandContext(ctx, tool, args...) // #nosec G204 -- Argument arrays are built from validated selectors; no shell is used.
+	cmd := exec.CommandContext(ctx, tool, args...) // #nosec G204 G702 -- Callers use fixed executables and validate selectors before constructing arguments. No shell is used.
 	cmd.Dir = dir
 	cmd.Env = commandEnvironment()
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

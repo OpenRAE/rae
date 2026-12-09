@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -14,7 +15,7 @@ const goStub = "#!/bin/sh\n" +
 	"  build:-o) for tool in archcheck contractgen golangci-lint raesvet gremlins; do make_executable \"$3$tool\"; done ;;\n" +
 	"  test:-c) make_executable \"$4\" ;;\n" +
 	"  mod:edit) printf '{\"Replace\":[]}\\n' ;;\n" +
-	"  tool:test2json) test \"$5\" = /usr/bin/bwrap || exit 99; case \"$4\" in validation) names='TestPublishedSchemaBoundary TestImmutableAdmission' ;; admission) names='TestCompleteRegistry' ;; *) exit 99 ;; esac; " +
+	"  tool:test2json) test \"$5\" = /usr/bin/docker || exit 99; case \"$4\" in validation) names='TestPublishedSchemaBoundary TestImmutableAdmission' ;; admission) names='TestCompleteRegistry' ;; *) exit 99 ;; esac; " +
 	"for name in $names; do printf '{\"Action\":\"run\",\"Package\":\"%s\",\"Test\":\"%s\"}\\n' \"$4\" \"$name\"; " +
 	"mode=pass; if [ -f \"${0%/*}/test2json-mode\" ]; then mode=$(cat \"${0%/*}/test2json-mode\"); fi; " +
 	"case \"$mode\" in missing) break ;; skip) action=skip ;; *) action=pass ;; esac; " +
@@ -84,6 +85,7 @@ func ciFixture(t *testing.T) string {
 	for key, value := range map[string]string{
 		"CI": "true", "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
 		"GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1", "RAES_TEST_PG_HOST": "fixture",
+		"RAES_GO_TEST_SANDBOX_IMAGE": "docker.io/library/ubuntu@sha256:" + strings.Repeat("a", 64),
 	} {
 		t.Setenv(key, value)
 	}

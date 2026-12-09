@@ -53,7 +53,7 @@ jobs:
     permissions:
       contents: read
     env:
-      GOFLAGS: -mod=readonly
+      CODEQL_EXTRACTOR_GO_BUILD_TRACING: "on"
       GOTOOLCHAIN: local
       GOWORK: "off"
     steps:
@@ -99,7 +99,6 @@ jobs:
           build-mode: manual
       - name: Build both Go modules
         env:
-          CODEQL_EXTRACTOR_GO_BUILD_TRACING: "on"
           EXPECTED_SHA: ${{ github.sha }}
           GOCACHE: ${{ runner.temp }}/codeql-go-cache
         run: |
@@ -108,7 +107,7 @@ jobs:
             [.modules[].dir] | select(length > 0 and length == (unique | length)) |
             select(all(.[]; test("^[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)+$"))) | .[]' implementations/architecture.json)
           while IFS= read -r root; do
-            go -C "${root}" build ./...
+            go -C "${root}" build -mod=readonly ./...
           done <<< "${roots}"
           printf '%s\n' "${roots}" > "${RUNNER_TEMP}/codeql-go-module-roots.txt"
           git diff --exit-code "${EXPECTED_SHA}" --
@@ -123,6 +122,7 @@ jobs:
           upload: never
           upload-database: false
       - name: Confirm extraction from both modules
+        if: steps.go-analysis.outcome == 'success'
         env:
           GO_DATABASE: ${{ fromJSON(steps.go-analysis.outputs.db-locations).go }}
         run: |
