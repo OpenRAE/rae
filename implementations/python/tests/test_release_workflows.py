@@ -372,6 +372,7 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "coverage-reduce",
         "go-test",
         "go",
+        "go-regression",
         "go-architecture",
         "governance-parity",
         "parity-corpus",
@@ -473,6 +474,7 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "coverage-reduce",
         "go-test",
         "go",
+        "go-regression",
         "go-architecture",
         "governance-parity",
         "parity-corpus",
@@ -1878,6 +1880,7 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     jobs = _load(CANONICAL_PATH)["jobs"]
     go = jobs["go"]
     tests = jobs["go-test"]
+    regression = jobs["go-regression"]
     assert go["env"] == {"GOTOOLCHAIN": "local", "GOFLAGS": "-mod=readonly", "GOWORK": "off"}
     assert tests["env"] == {"GOTOOLCHAIN": "local", "GOFLAGS": "-mod=readonly", "GOWORK": "off"}
     assert [entry["path"] for entry in go["strategy"]["matrix"]["include"]] == [
@@ -1901,15 +1904,22 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
         "go test -list '^Fuzz' \"${packages[@]}\"",
         '-fuzztime 20s "${package}" || exit 1',
         'gremlins unleash --workers 2 --config "${GITHUB_WORKSPACE}/implementations/.gremlins.yaml" --diff "${MERGE_BASE}"',
-        'regressiontest -base "${MERGE_BASE}"',
     ):
         assert command in scripts, command
+    assert regression["needs"] == "trust-ref"
+    assert regression["strategy"]["matrix"]["path"] == "${{ fromJSON(needs.trust-ref.outputs.go-modules) }}"
+    replay = _named_step(regression, "Build the base verifier and replay the candidate tests")["run"]
+    assert 'git worktree add --detach "${verifier_root}" "${merge_base}"' in replay
+    assert '"${RUNNER_TEMP}/replay-bin/go" --probe' in replay
+    assert '"${RUNNER_TEMP}/regressiontest" -base "${merge_base}"' in replay
+    assert '"go-regression:${GO_REGRESSION_RESULT}"' in _named_step(jobs["gate"], "Aggregate required job results")["run"]
     mutation = next(step for step in go["steps"] if "gremlins unleash" in step.get("run", ""))
     assert mutation["env"]["GIT_CONFIG_KEY_0"] == "diff.relative"
     assert mutation["env"]["GIT_CONFIG_VALUE_0"] == "true"
     # The job runs pull request code, so it must not receive a secret.
     assert "secrets." not in json.dumps(go)
     assert "secrets." not in json.dumps(tests)
+    assert "secrets." not in json.dumps(regression)
     prepare = _named_step(go, "Prepare pinned product dependencies for offline consumer API tests")
     assert prepare["if"] == "matrix.name == 'tooling'"
     assert prepare["run"] == "go -C implementations/go mod download"

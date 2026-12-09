@@ -141,6 +141,18 @@ func checkMetric(t *testing.T, metric timingStatistics, count int, median float6
 	}
 }
 
+func TestLatencyAcceptsCompactOffsets(t *testing.T) {
+	const cohort = `[{"run":{"created_at":"2026-01-01T10:00:00+0000","run_started_at":"2026-01-01T10:00:01+00:00"},"jobs":[{"name":"verify","conclusion":"success","completed_at":"2026-01-01T15:30:04+0530"}]}]`
+	samples, err := readCohort(strings.NewReader(cohort), []string{"verify"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	summary := samples.summary()
+	checkMetric(t, summary.Queue, 1, 1)
+	checkMetric(t, summary.Execution, 1, 3)
+	checkMetric(t, summary.FinalRequired, 1, 3)
+}
+
 func TestLatencyRefusesInvalidInput(t *testing.T) {
 	mixed := "[{\"run\":{\"created_at\":\"2026-01-01T10:00:00Z\",\"run_started_at\":\"2026-01-01T10:00:02\"}}]"
 	for _, raw := range []string{

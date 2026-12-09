@@ -234,8 +234,11 @@ type timestamp struct {
 
 func parseTimestamp(raw json.RawMessage) *timestamp {
 	text := stringValue(raw)
-	if t, err := time.Parse(time.RFC3339Nano, strings.Replace(text, " ", "T", 1)); err == nil {
-		return &timestamp{time: t.Truncate(time.Microsecond), aware: true}
+	dateTime := strings.Replace(text, " ", "T", 1)
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05Z0700"} {
+		if t, err := time.Parse(layout, dateTime); err == nil {
+			return &timestamp{time: t.Truncate(time.Microsecond), aware: true}
+		}
 	}
 	for _, layout := range []string{"2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02"} {
 		if t, err := time.Parse(layout, text); err == nil {
