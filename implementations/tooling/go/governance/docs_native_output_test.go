@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -13,6 +15,9 @@ import (
 )
 
 func TestNativeDocumentationOutput(t *testing.T) {
+	const asset = "_static/theme.css"
+	const legacyAsset = "_downloads/old/theme.css"
+	const css = "body {color: black}"
 	tests := []struct {
 		name        string
 		change      func(map[string]string)
@@ -66,6 +71,67 @@ func TestNativeDocumentationOutput(t *testing.T) {
 			},
 			findingPath: "_static/internal.txt",
 		},
+		{
+			name: "identical legacy asset",
+			change: func(files map[string]string) {
+				files["docs/public/"+asset], files["site/"+asset], files["site/"+legacyAsset] = css, css, css
+			},
+		},
+		{
+			name: "changed public asset",
+			change: func(files map[string]string) {
+				files["docs/public/"+asset], files["site/"+asset] = css, "corrupted"
+			},
+			findingPath: asset,
+		},
+		{
+			name: "changed legacy asset",
+			change: func(files map[string]string) {
+				files["docs/public/"+asset], files["site/"+asset], files["site/"+legacyAsset] = css, css, "corrupted"
+			},
+			findingPath: legacyAsset,
+		},
+		{
+			name: "sitemap escapes the site",
+			change: func(files map[string]string) {
+				files["site/sitemap.xml"] = strings.ReplaceAll(files["site/sitemap.xml"], "openrae.github.io", "different.invalid")
+			},
+			findingPath: nativeSitemap,
+		},
+		{
+			name: "sitemap lists an unpublished page",
+			change: func(files map[string]string) {
+				files["site/sitemap.xml"] = strings.Replace(files["site/sitemap.xml"], "/guides/python.html", "/unpublished.html", 1)
+			},
+			findingPath: "unpublished.html",
+		},
+		{
+			name: "sitemap lists a URL with a query",
+			change: func(files map[string]string) {
+				files["site/sitemap.xml"] = strings.Replace(files["site/sitemap.xml"], "/guides/python.html", "/guides/python.html?ref=preview", 1)
+			},
+			findingPath: nativeSitemap,
+		},
+		{
+			name:        "invalid sitemap XML",
+			change:      func(files map[string]string) { files["site/sitemap.xml"] = `<urlset>` },
+			findingPath: nativeSitemap,
+		},
+		{
+			name:        "invalid search JSON",
+			change:      func(files map[string]string) { files["site/searchindex.json"] = `[{` },
+			findingPath: nativeSearchIndex,
+		},
+		{
+			name:        "search page lacks a title",
+			change:      func(files map[string]string) { files["site/searchindex.json"] = `[{"route":"index.html"}]` },
+			findingPath: nativeHome,
+		},
+		{
+			name:        "search omits the public pages",
+			change:      func(files map[string]string) { files["site/searchindex.json"] = `[]` },
+			findingPath: nativeSearchIndex,
+		},
 	}
 
 	for _, tt := range tests {
@@ -84,6 +150,69 @@ func TestNativeDocumentationOutput(t *testing.T) {
 			requireNativeDocumentationFinding(t, report, tt.findingPath)
 		})
 	}
+}
+
+func TestNativeDocumentationLinkTargets(t *testing.T) {
+	for _, target := range []string{"ftp://different.invalid/file", "javascript:example", "../outside.html", "guides/missing.html", "%ZZ"} {
+		t.Run(target, func(t *testing.T) {
+			files := nativeDocumentationFixture(t)
+			files["site/index.html"] = fmt.Sprintf(`<a href=%q>Target</a>`, target)
+			report := checkNativeDocumentation(t, files, "public-docs")
+			requireNativeDocumentationFinding(t, report, nativeHome)
+		})
+	}
+	files := nativeDocumentationFixture(t)
+	files["site/index.html"] = `<a href="mailto:docs@example.invalid">Mail</a><a href="https://github.com/OpenRAE/rae/tree/main">Source</a><a href="/rae">Home</a>`
+	if report := checkNativeDocumentation(t, files, publicDocsLinksCheck); report.ExitCode != 0 {
+		t.Fatalf("valid handles and repository links failed: %v", report.Findings)
+	}
+}
+
+func TestNativeDocumentationConfigurationRefusesUnsafeOutput(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		config string
+		output string
+		want   string
+	}{
+		{name: "malformed TOML", config: "[invalid", output: "site", want: "site configuration"},
+		{name: "relative base", config: `baseURL="/rae/"`, output: "site", want: "base URL"},
+		{name: "output in source tree", output: "docs/public", want: "outside the public source tree"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			files := nativeDocumentationFixture(t)
+			if test.config != "" {
+				files[nativeDocsConfig] = test.config
+			}
+			root := seedRepositoryReference(t, repositoryReference{Files: files})
+			_, err := Check(t.Context(), Request{Tool: "public-docs", Root: root, OutputRoot: test.output})
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("output check error = %v, want %q", err, test.want)
+			}
+		})
+	}
+}
+
+func TestNativeDocumentationOutputRefusesSymlinks(t *testing.T) {
+	files := nativeDocumentationFixture(t)
+	root := seedRepositoryReference(t, repositoryReference{Files: files})
+	const alias = "link.html"
+	if err := os.Symlink("index.html", filepath.Join(root, "site", alias)); err != nil {
+		t.Fatal(err)
+	}
+	report, err := Check(t.Context(), Request{Tool: "public-docs", Root: root, OutputRoot: "site"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireNativeDocumentationFinding(t, report, alias)
+	if linkErr := os.Symlink(t.TempDir(), filepath.Join(root, "linked-site")); linkErr != nil {
+		t.Fatal(linkErr)
+	}
+	report, err = Check(t.Context(), Request{Tool: "public-docs", Root: root, OutputRoot: "linked-site"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireNativeDocumentationFinding(t, report, "linked-site")
 }
 
 func TestNativeDocumentationSourceRefusesUnsafeRoute(t *testing.T) {
