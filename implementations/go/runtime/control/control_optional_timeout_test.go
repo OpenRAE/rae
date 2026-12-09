@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -79,6 +80,7 @@ type liveAdviceOptions struct {
 	monitorCollides, monitorDeclaredFirst bool
 	retainMonitorResult                   bool
 	proposeFactState                      bool
+	mutateMonitorInvocation               bool
 }
 
 type liveAdviceFixture struct {
@@ -93,6 +95,8 @@ type liveAdviceFixture struct {
 	witness      liveControlWitness
 	collision    bool
 	retainResult bool
+	mutateCall   bool
+	editedResult atomic.Bool
 	checkSupport func(context.Context) (bool, error)
 }
 
@@ -126,7 +130,8 @@ func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdv
 	monitor := fixture.results["monitor"]
 	monitor[keyStatus], monitor[keyPayload] = controlResolved, fixture.results["assessment"][keyPayload]
 	resolver := &liveAdviceFixture{controlStageFixture: fixture, request: stage.document, support: stage.support,
-		resolvedRows: make(map[string][]byte), collision: options.monitorCollides, retainResult: options.retainMonitorResult}
+		resolvedRows: make(map[string][]byte), collision: options.monitorCollides, retainResult: options.retainMonitorResult,
+		mutateCall: options.mutateMonitorInvocation}
 	if options.monitorCollides {
 		monitor[keyResultID] = fixture.results["fact"][keyResultID]
 		monitor["next_provider_state"] = witnessReference("provider-state", "state-tentative", controlWitnessDigest)
@@ -255,7 +260,26 @@ func (f *liveAdviceFixture) ResolveStage(ctx context.Context, invocation admissi
 		close(f.entered)
 		<-f.release
 	}
+	if slot == "monitor" && f.mutateCall {
+		return f.resultForEditedInvocation(call, result[0])
+	}
 	return result, nil
+}
+
+func (f *liveAdviceFixture) resultForEditedInvocation(call map[string]any, original admission.Fragment) ([]admission.Fragment, error) {
+	controlChild(controlChild(call, "state_input"), "state")["ref"] = "private-mutated-state"
+	digest, err := commitmentOf(call)
+	if err != nil {
+		return nil, err
+	}
+	result, _ := original.Document().(map[string]any)
+	result["invocation_digest"] = digest
+	edited, err := admission.AdmitFragment(f.validator, admission.ParticipantControlStageResult, result, snapshotLimits())
+	if err != nil {
+		return nil, err
+	}
+	f.editedResult.Store(true)
+	return []admission.Fragment{edited}, nil
 }
 
 func factStateProposalWitness(call, result map[string]any) map[string]any {
