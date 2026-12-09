@@ -1911,7 +1911,9 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     assert 'git worktree add --detach "${verifier_root}" "${merge_base}"' in replay
     assert '"${RUNNER_TEMP}/replay-bin/go" --probe' in replay
     assert '"${RUNNER_TEMP}/regressiontest" -base "${merge_base}"' in replay
-    assert '"go-regression:${GO_REGRESSION_RESULT}"' in _named_step(jobs["gate"], "Aggregate required job results")["run"]
+    assert (
+        '"go-regression:${GO_REGRESSION_RESULT}"' in _named_step(jobs["gate"], "Aggregate required job results")["run"]
+    )
     mutation = next(step for step in go["steps"] if "gremlins unleash" in step.get("run", ""))
     assert mutation["env"]["GIT_CONFIG_KEY_0"] == "diff.relative"
     assert mutation["env"]["GIT_CONFIG_VALUE_0"] == "true"
