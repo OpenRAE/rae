@@ -29,27 +29,28 @@ type member struct {
 	pax      map[string]string
 }
 
+func (m member) header() *tar.Header {
+	header := &tar.Header{Name: m.name, Typeflag: m.typeflag, Mode: m.mode, Linkname: m.link, PAXRecords: m.pax}
+	if m.typeflag == tar.TypeXGlobalHeader {
+		header.Mode = 0
+	} else if header.Mode == 0 {
+		header.Mode = 0o644
+	}
+	if m.typeflag == tar.TypeReg {
+		header.Size = m.size
+		if header.Size == 0 {
+			header.Size = int64(len(m.body))
+		}
+	}
+	return header
+}
+
 func tarBytes(t *testing.T, members []member) []byte {
 	t.Helper()
 	var buffer bytes.Buffer
 	writer := tar.NewWriter(&buffer)
 	for _, m := range members {
-		size := int64(len(m.body))
-		if m.size != 0 {
-			size = m.size
-		}
-		mode := m.mode
-		if mode == 0 {
-			mode = 0o644
-		}
-		header := &tar.Header{Name: m.name, Typeflag: m.typeflag, Size: size, Mode: mode, Linkname: m.link, PAXRecords: m.pax}
-		if m.typeflag != tar.TypeReg {
-			header.Size = 0
-		}
-		if m.typeflag == tar.TypeXGlobalHeader {
-			header.Mode = 0
-		}
-		if err := writer.WriteHeader(header); err != nil {
+		if err := writer.WriteHeader(m.header()); err != nil {
 			t.Fatal(err)
 		}
 		if m.typeflag == tar.TypeReg {
