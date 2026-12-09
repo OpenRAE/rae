@@ -10,21 +10,12 @@ import (
 
 func TestParticipantDecisionProjectionUsesObservationsAtTheCurrentEpoch(t *testing.T) {
 	surface, _, resolver := projectedDecisionFixture(t)
-	snapshot, history := observationAnchorHistory(t)
-	history = liveDecisionBehaviorHistory(t, &snapshot, history)
-	anchor := observedDecisionCut(t, decisionFixtureParticipant, history, "attempt-2", 2)
-	anchor["evidence_refs"], anchor["provenance_refs"] = []any{"evidence.episode-running"}, []any{"provenance.runtime-control-plane", anchor["event_ref"]}
-	view, assurance := decisionChild(surface, "participant_view"), decisionChild(surface, "assurance")
-	view["decision_epoch"], view["observation_point"] = json.Number("2"), "participant-observation:"+decisionFixtureParticipant+":episode-1:attempt-2"
-	assurance["derivation_anchor"], assurance["decision_epoch"] = anchor, json.Number("2")
-	provenance, _ := assurance["provenance_refs"].([]any)
-	assurance["provenance_refs"] = append(provenance, anchor["event_ref"])
-	updateObservedExposureCut(t, assurance, anchor, resolver)
+	snapshot, anchor := advanceDecisionFixtureToObservation(t, surface, resolver)
 	var request binding.ParticipantDecisionSurfaceV2
 	if err := json.Unmarshal(rawJSON(surface), &request); err != nil {
 		t.Fatal(err)
 	}
-	where, _ := view["action_entries"].([]any)
+	where, _ := decisionChild(surface, "participant_view")["action_entries"].([]any)
 	entry, _ := where[0].(map[string]any)
 	model := decisionFixtureModel(decisionText(entry, "selection_shape_ref"))
 	owner, err := processorAdmissionOwner()
@@ -46,6 +37,21 @@ func TestParticipantDecisionProjectionUsesObservationsAtTheCurrentEpoch(t *testi
 	if _, projectionErr := ProjectParticipantDecisionSurfaceV2(t.Context(), owner, model, snapshot, request, resolver); projectionErr == nil {
 		t.Fatal("the current epoch accepted an anchor at the previous observation")
 	}
+}
+
+func advanceDecisionFixtureToObservation(t *testing.T, surface map[string]any, resolver decisionFixtureAuthority) (binding.RuntimeSnapshotV1, map[string]any) {
+	t.Helper()
+	snapshot, history := observationAnchorHistory(t)
+	history = liveDecisionBehaviorHistory(t, &snapshot, history)
+	anchor := observedDecisionCut(t, decisionFixtureParticipant, history, "attempt-2", 2)
+	anchor["evidence_refs"], anchor["provenance_refs"] = []any{"evidence.episode-running"}, []any{"provenance.runtime-control-plane", anchor["event_ref"]}
+	view, assurance := decisionChild(surface, "participant_view"), decisionChild(surface, "assurance")
+	view["decision_epoch"], view["observation_point"] = json.Number("2"), "participant-observation:"+decisionFixtureParticipant+":episode-1:attempt-2"
+	assurance["derivation_anchor"], assurance["decision_epoch"] = anchor, json.Number("2")
+	provenance, _ := assurance["provenance_refs"].([]any)
+	assurance["provenance_refs"] = append(provenance, anchor["event_ref"])
+	updateObservedExposureCut(t, assurance, anchor, resolver)
+	return snapshot, anchor
 }
 
 func liveDecisionBehaviorHistory(t *testing.T, snapshot *binding.RuntimeSnapshotV1, source []json.RawMessage) []json.RawMessage {

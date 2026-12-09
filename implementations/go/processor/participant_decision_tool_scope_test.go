@@ -3,10 +3,13 @@ package processor
 import (
 	"encoding/json"
 	"maps"
+	"math/big"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 
@@ -131,6 +134,100 @@ func scopedDecisionTool(tool participantTool, participant string) participantToo
 		tool.ParticipantAddresses = []string{participant}
 	}
 	return tool
+}
+
+const disclosedToolAction = "participant.action-contract.scan-passive"
+
+func TestParticipantDecisionSurfaceV2DisclosesOnlyTheScopedActionTool(t *testing.T) {
+	surface, readiness, resolver := projectedDecisionFixture(t)
+	validator, err := processorAdmissionOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := configureDecisionDisclosureFixture(t, surface, validator, &resolver)
+	var request binding.ParticipantDecisionSurfaceV2
+	if decodeErr := json.Unmarshal(rawJSON(surface), &request); decodeErr != nil {
+		t.Fatal(decodeErr)
+	}
+	before, err := ProjectParticipantDecisionSurfaceV2(t.Context(), validator, model, readiness, request, resolver)
+	if category, _ := fault.CategoryOf(err); category != fault.InvalidInput || before.ParticipantView.Present() {
+		t.Fatalf("the hidden action and its scoped tool were exposed before disclosure: %v", err)
+	}
+	observed, _ := advanceDecisionFixtureToObservation(t, surface, resolver)
+	if decodeErr := json.Unmarshal(rawJSON(surface), &request); decodeErr != nil {
+		t.Fatal(decodeErr)
+	}
+	got, err := ProjectParticipantDecisionSurfaceV2(t.Context(), validator, model, observed, request, resolver)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, _ := got.ParticipantView.Value()
+	actions, _ := view.ActionEntries.Value()
+	want := []string{decisionFixtureTool}
+	if len(actions) != 2 || fieldValue(actions[0].ActionContractAddress) != decisionFixtureAction ||
+		fieldValue(actions[1].ActionContractAddress) != disclosedToolAction || fieldValue(actions[1].Visibility) != termDisclosed ||
+		len(fieldValue(actions[0].AffordanceRefs)) != 0 || !slices.Equal(fieldValue(actions[1].AffordanceRefs), want) ||
+		!slices.Equal(fieldValue(view.AffordanceRefs), want) {
+		t.Fatal("disclosure did not expose only the passive action's participant-scoped tool")
+	}
+}
+
+func configureDecisionDisclosureFixture(t *testing.T, surface map[string]any, validator *admission.Validator, resolver *decisionFixtureAuthority) *runtimeModel {
+	t.Helper()
+	view := decisionChild(surface, "participant_view")
+	entries, _ := view["action_entries"].([]any)
+	active, _ := entries[0].(map[string]any)
+	passive := maps.Clone(active)
+	passive["entry_id"], passive["action_contract_address"] = "decision-surface-entries.scan-passive", disclosedToolAction
+	view["action_entries"] = append(entries, passive)
+	decisionChild(view, "form")["candidate_entry_ids"] = []any{active["entry_id"], passive["entry_id"]}
+	exposure, err := decisionObject([]byte(strings.ReplaceAll(string(resolver.items[decisionFixtureAction]), decisionFixtureAction, disclosedToolAction)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver.items[disclosedToolAction] = rawJSON(exposure)
+	assurance := decisionChild(surface, "assurance")
+	bindings, _ := assurance["exposure_bindings"].([]any)
+	assurance["exposure_bindings"] = append(bindings, exposure)
+	implementation, _ := resolver.implementation.Document().(map[string]any)
+	policy := decisionChild(implementation, "exposure_policy")
+	disclosed, _ := policy["disclosed_refs"].([]any)
+	policy["disclosed_refs"] = append(disclosed, disclosedToolAction)
+	resolver.implementation, err = admission.AdmitFragment(validator, admission.ParticipantImplementationSelection, implementation, participantRelationLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return decisionDisclosureModel(decisionText(active, "selection_shape_ref"))
+}
+
+func decisionDisclosureModel(shape string) *runtimeModel {
+	const otherParticipant = "participant.behavior.white-agent"
+	const otherTool = decisionFixtureSpec + ".tool-affordance.other-scanner"
+	model := decisionFixtureModel(shape)
+	actor := model.participants.behaviors[decisionFixtureParticipant]
+	actor.ActionContractAddresses = append(actor.ActionContractAddresses, disclosedToolAction)
+	model.participants.behaviors[decisionFixtureParticipant] = actor
+	model.participants.actions[disclosedToolAction] = model.participants.actions[decisionFixtureAction]
+	spec := model.participants.specifications[decisionFixtureSpec]
+	spec.ParticipantAddresses = append(spec.ParticipantAddresses, otherParticipant)
+	spec.ActionContractAddresses = append(spec.ActionContractAddresses, disclosedToolAction)
+	spec.ToolAffordanceAddresses = append(spec.ToolAffordanceAddresses, otherTool)
+	model.participants.specifications[decisionFixtureSpec] = spec
+	model.participants.tools[otherTool] = scopedDecisionTool(model.participants.tools[decisionFixtureTool], otherParticipant)
+	tool := scopedDecisionTool(model.participants.tools[decisionFixtureTool], decisionFixtureParticipant)
+	tool.ActionContractAddresses = []string{disclosedToolAction}
+	model.participants.tools[decisionFixtureTool] = tool
+	boundary := model.participants.boundaries[decisionFixtureBoundary]
+	initial := boundary.ViewRelationTimeline[0].ViewRelation
+	initial[disclosedToolAction], initial[decisionFixtureTool], initial[otherTool] = "hidden", "hidden", "observable"
+	for index, ref := range []string{disclosedToolAction, decisionFixtureTool} {
+		boundary.transitions = append(boundary.transitions, compiledViewTransition{
+			id: "disclose-" + ref, informationRef: ref, from: "hidden", to: termDisclosed, kind: "disclosure",
+			eventType: termObservationEmitted, actionInstance: "attempt-2", integerOrder: big.NewInt(int64(index) + 1),
+		})
+	}
+	model.participants.boundaries[decisionFixtureBoundary] = boundary
+	return model
 }
 
 func checkDecisionToolScope(t *testing.T, role string, selected, want []string) binding.ParticipantDecisionSurfaceV2 {
