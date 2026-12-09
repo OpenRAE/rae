@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,6 +19,8 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
 )
+
+const replayPollingID = "replay-polling"
 
 func TestTemporalReplay(t *testing.T) {
 	address := os.Getenv("RAES_TEST_TEMPORAL_ADDRESS")
@@ -62,6 +65,7 @@ func TestTemporalReplay(t *testing.T) {
 		})
 	}
 	t.Run("rollover", func(t *testing.T) { replayRollover(ctx, t, engine.sdk, replayer, vectors.Starts[2]) })
+	t.Run("sequence polling", func(t *testing.T) { replaySequencePolling(ctx, t, engine.sdk, replayer, vectors.Starts[2]) })
 	t.Run("activity failure", func(t *testing.T) { replayOperationFailure(ctx, t, engine, replayer, vectors) })
 }
 
@@ -156,7 +160,7 @@ func startReplayWorkers(t *testing.T, engine sdkclient.Client, config Configurat
 }
 
 func replayStateActivity() func(context.Context, json.RawMessage) (string, error) {
-	var advances atomic.Int32
+	var advances, polls atomic.Int32
 	return func(_ context.Context, payload json.RawMessage) (string, error) {
 		reference, err := decodeSequenceReference(payload)
 		if err != nil {
@@ -165,10 +169,79 @@ func replayStateActivity() func(context.Context, json.RawMessage) (string, error
 		if reference.ExecutionID == "replay-rollover" && advances.Add(1) <= sequenceWindow {
 			return progressState, nil
 		}
+		if reference.ExecutionID == replayPollingID {
+			return replayPollingResult(polls.Add(1))
+		}
 		if reference.Kind == "experiment" {
 			return "completed", nil
 		}
 		return "succeeded", nil
+	}
+}
+
+func replayPollingResult(step int32) (string, error) {
+	switch step {
+	case 1:
+		return "pending", nil
+	case 2:
+		return indeterminateState, nil
+	case 3:
+		return unavailableState, nil
+	case 4:
+		return "", activityFailure()
+	default:
+		return "succeeded", nil
+	}
+}
+
+func replaySequencePolling(ctx context.Context, t *testing.T, engine sdkclient.Client, replayer sdkworker.WorkflowReplayer, vector wireVector) {
+	t.Helper()
+	value, err := delivery.DecodeSequence(vector.Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value.ExecutionID, value.PollInterval = replayPollingID, 250
+	id, err := sequenceWorkflowID(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, err := engine.ExecuteWorkflow(ctx, sdkclient.StartWorkflowOptions{ID: id, TaskQueue: vector.Queue}, runName, value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readTerminalState(ctx, t, run, "succeeded")
+	history := workflowHistory(ctx, t, engine, run)
+	assertSequencePollHistory(t, history, time.Duration(value.PollInterval)*time.Millisecond)
+	replayExecution(t, replayer, run, history)
+}
+
+func assertSequencePollHistory(t *testing.T, history *historypb.History, interval time.Duration) {
+	t.Helper()
+	const scheduled, completed, failed = enum.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED, enum.EVENT_TYPE_ACTIVITY_TASK_COMPLETED, enum.EVENT_TYPE_ACTIVITY_TASK_FAILED
+	const timerStarted, timerFired = enum.EVENT_TYPE_TIMER_STARTED, enum.EVENT_TYPE_TIMER_FIRED
+	tracked := []enum.EventType{scheduled, completed, failed, timerStarted, timerFired}
+	var events []enum.EventType
+	for _, event := range history.GetEvents() {
+		kind := event.GetEventType()
+		if !slices.Contains(tracked, kind) {
+			continue
+		}
+		if kind == timerStarted {
+			if duration := event.GetTimerStartedEventAttributes().GetStartToFireTimeout().AsDuration(); duration != interval {
+				t.Fatalf("poll timer duration = %s, want %s", duration, interval)
+			}
+		}
+		events = append(events, kind)
+	}
+	want := []enum.EventType{
+		scheduled, completed, timerStarted, timerFired, // pending
+		scheduled, completed, timerStarted, timerFired, // indeterminate
+		scheduled, completed, timerStarted, timerFired, // unavailable
+		scheduled, failed, timerStarted, timerFired, // activity failure becomes unavailable
+		scheduled, completed, // succeeded
+	}
+	if !slices.Equal(events, want) {
+		t.Fatalf("activity and timer history = %v, want %v", events, want)
 	}
 }
 

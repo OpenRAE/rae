@@ -148,15 +148,46 @@ func TestRuntimeSequenceWireLimits(t *testing.T) {
 		t.Run(row.name, func(t *testing.T) {
 			reference := fixture
 			reference.ActivityBudget, reference.PollInterval = row.budget, row.poll
-			raw, err := json.Marshal(reference)
-			if err != nil {
-				t.Fatal(err)
-			}
-			decoded, err := delivery.DecodeSequence(raw)
-			if (err == nil) != row.valid || row.valid && decoded != reference {
-				t.Fatalf("decoded sequence has budget %d and poll interval %d: %v", decoded.ActivityBudget, decoded.PollInterval, err)
+			assertSequenceWireLimit(t, reference, row.valid)
+		})
+	}
+}
+
+func TestRuntimeSequenceTextWireLimits(t *testing.T) {
+	fixture, err := delivery.DecodeSequence(readPythonVectors(t).Starts[2].Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []struct {
+		name string
+		max  int
+		text func(*delivery.Sequence) *string
+	}{
+		{"execution_id", 256, func(reference *delivery.Sequence) *string { return &reference.ExecutionID }},
+		{"scope_id", 256, func(reference *delivery.Sequence) *string { return &reference.ScopeID }},
+		{"worker_id", 256, func(reference *delivery.Sequence) *string { return &reference.WorkerID }},
+		{"state_queue", 128, func(reference *delivery.Sequence) *string { return &reference.StateQueue }},
+	} {
+		t.Run(field.name, func(t *testing.T) {
+			for _, length := range []int{0, field.max, field.max + 1} {
+				reference := fixture
+				*field.text(&reference) = strings.Repeat("é", length)
+				t.Logf("checking %s at %d characters", field.name, length)
+				assertSequenceWireLimit(t, reference, length == field.max)
 			}
 		})
+	}
+}
+
+func assertSequenceWireLimit(t *testing.T, reference delivery.Sequence, valid bool) {
+	t.Helper()
+	raw, err := json.Marshal(reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := delivery.DecodeSequence(raw)
+	if (err == nil) != valid || valid && decoded != reference {
+		t.Fatalf("sequence reference valid = %t, want %t: %v", err == nil, valid, err)
 	}
 }
 
