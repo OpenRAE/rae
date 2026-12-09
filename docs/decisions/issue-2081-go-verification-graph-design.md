@@ -234,7 +234,7 @@ CI keeps the existing distributed Go coverage evidence format.
 | Coverage report cannot decode or does not show enough work | Reject malformed or empty Go coverage. Apply the statement floor to each complete module. |
 | Shard IDs overlap or omit a canonical item | The retained Go group reducer proves exact package coverage before applying the floor. Retained Python shard defect tests keep covering the Python protocol. |
 | Cohort JSON is malformed, deeply nested, invalid UTF-8, or contains a non-object job | Reject the input with an error and no JSON summary. A UTC offset mismatch within a run also fails. |
-| Timestamps use basic or extended ISO dates and times, with or without a numeric UTC offset | Convert both forms before measuring latency. Compare times with offsets on the same UTC timeline. |
+| Timestamps use basic or extended ISO forms, omit seconds, or use numeric UTC offsets | Convert each form before measuring latency. Compare times with offsets on the same UTC timeline. |
 | Timing includes stale job timestamps or a previous attempt | Ignore negative times and keep queue time empty on reruns. Preserve the earliest required or fast feedback failure. |
 
 For native governance parity, use the same checkout and explicit file selection for

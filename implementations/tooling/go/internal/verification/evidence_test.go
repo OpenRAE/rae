@@ -143,22 +143,27 @@ func checkMetric(t *testing.T, metric timingStatistics, count int, median float6
 }
 
 func TestLatencyAcceptsISOForms(t *testing.T) {
-	for _, tc := range []struct{ name, created, started, completed string }{
-		{"compact offsets", "2026-01-01T10:00:00+0000", "2026-01-01T10:00:01+00:00", "2026-01-01T15:30:04+0530"},
-		{"basic with offsets", "20260101T100000+0000", "20260101T100001+00:00", "20260101T153004+0530"},
-		{"basic without offsets", "20260101", "20260101T000001", "20260101T000004"},
+	for _, tc := range []struct {
+		name, created, started, completed string
+		queue, execution                  float64
+	}{
+		{"compact offsets", "2026-01-01T10:00:00+0000", "2026-01-01T10:00:01+00:00", "2026-01-01T15:30:04+0530", 1, 3},
+		{"basic with offsets", "20260101T100000+0000", "20260101T100001+00:00", "20260101T153004+0530", 1, 3},
+		{"basic without offsets", "20260101", "20260101T000001", "20260101T000004", 1, 3},
+		{"minute precision", "2026-01-01T10:00", "2026-01-01T10:01", "2026-01-01T10:02", 60, 60},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			const template = `[{"run":{"created_at":%q,"run_started_at":%q},"jobs":[{"name":"verify","conclusion":"success","completed_at":%q}]}]`
+			const template = `[{"run":{"created_at":%q,"run_started_at":%q},"jobs":[{"name":"verify","conclusion":"failure","completed_at":%q}]}]`
 			cohort := fmt.Sprintf(template, tc.created, tc.started, tc.completed)
 			samples, err := readCohort(strings.NewReader(cohort), []string{"verify"})
 			if err != nil {
 				t.Fatal(err)
 			}
 			summary := samples.summary()
-			checkMetric(t, summary.Queue, 1, 1)
-			checkMetric(t, summary.Execution, 1, 3)
-			checkMetric(t, summary.FinalRequired, 1, 3)
+			checkMetric(t, summary.Queue, 1, tc.queue)
+			checkMetric(t, summary.Execution, 1, tc.execution)
+			checkMetric(t, summary.FirstFailure, 1, tc.execution)
+			checkMetric(t, summary.FinalRequired, 1, tc.execution)
 		})
 	}
 }

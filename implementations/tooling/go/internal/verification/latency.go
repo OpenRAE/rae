@@ -234,21 +234,19 @@ type timestamp struct {
 
 func parseTimestamp(raw json.RawMessage) *timestamp {
 	text := strings.Replace(stringValue(raw), " ", "T", 1)
-	for _, layout := range [...]struct {
-		format string
-		aware  bool
-	}{
-		{time.RFC3339Nano, true},
-		{"2006-01-02T15:04:05Z0700", true},
-		{"20060102T150405Z07:00", true},
-		{"20060102T150405Z0700", true},
-		{"2006-01-02T15:04:05", false},
-		{"20060102T150405", false},
-		{time.DateOnly, false},
-		{"20060102", false},
-	} {
-		if t, err := time.Parse(layout.format, text); err == nil {
-			return &timestamp{time: t.Truncate(time.Microsecond), aware: layout.aware}
+	if t, err := time.Parse(time.RFC3339Nano, text); err == nil {
+		return &timestamp{time: t.Truncate(time.Microsecond), aware: true}
+	}
+	for _, date := range [...]string{time.DateOnly, "20060102"} {
+		if t, err := time.Parse(date, text); err == nil {
+			return &timestamp{time: t}
+		}
+		for _, clock := range [...]string{"T15:04:05", "T150405", "T15:04", "T1504", "T15"} {
+			for _, zone := range [...]string{"", "Z07:00", "Z0700", "Z07", "Z07:00:00", "Z070000"} {
+				if t, err := time.Parse(date+clock+zone, text); err == nil {
+					return &timestamp{time: t.Truncate(time.Microsecond), aware: zone != ""}
+				}
+			}
 		}
 	}
 	return nil
