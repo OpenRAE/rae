@@ -109,7 +109,7 @@ first-scenario.sdl.yaml: not canonical
 
 The file is valid, but its text differs from the formatter's canonical layout.
 This result is different from the invalid reference above.
-The [SDL command reference](../api/cli.md) describes the formatter options.
+Run `raes sdl format --help` to see the formatter options.
 
 Save the formatted output to a separate file:
 
@@ -146,7 +146,7 @@ Scientific conclusions require evidence beyond this exercise.
 ## Explore a larger scenario
 
 Continue with [validate, compile, and inspect a scenario plan](../sdl/validate-compile-plan.md) to examine a planning result.
-For exact fields, use the [SDL reference](../api/sdl.md).
+For exact fields, use the [RAES 11.0.2 SDL schema](https://github.com/OpenRAE/rae/tree/v11.0.2/contracts/schemas/sdl).
 For the relationship between declarations and execution, read [RAES concepts](../concepts.md).
 
 The [example catalogue](https://github.com/OpenRAE/rae/blob/main/examples/README.md) gives purposes, required support, and limits for larger examples.

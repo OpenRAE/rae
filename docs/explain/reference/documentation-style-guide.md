@@ -218,7 +218,7 @@ Do not add another analyzer to bypass this review.
 
 #### Build the Go documentation
 
-Use Linux, the Go toolchain from the tooling module, Make, Bash, and jq.
+Use a Linux Git checkout, the Go toolchain from the tooling module, Make, Bash, and jq.
 Run these commands from the repository root.
 
 ```sh

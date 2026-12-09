@@ -126,8 +126,10 @@ def test_docs_workflow_builds_the_native_site() -> None:
     triggers = workflow.get("on", workflow.get(True))
     steps = workflow["jobs"]["build"]["steps"]
     assert "go-cutover" in triggers["pull_request"]["branches"]
-    assert any(re.search(r"\bmake -C docs docs(?:-local)?\b", step.get("run", "")) for step in steps)
-    assert not any(step.get("uses", "").startswith(("actions/setup-python@", "astral-sh/setup-uv@")) for step in steps)
+    provision = next(step["run"] for step in steps if step.get("name") == "Install the locked Go toolchain")
+    assert "-m tools.bootstrap_profile fetch-inputs" in provision
+    assert "-m tools.bootstrap_profile install-go" in provision
+    assert any(step.get("run", "").strip() == "make -C docs docs" for step in steps)
 
 
 def test_docs_workflow_cannot_publish_generated_go_pages() -> None:

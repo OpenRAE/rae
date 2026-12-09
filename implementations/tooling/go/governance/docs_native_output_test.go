@@ -46,6 +46,20 @@ func TestNativeDocumentationOutput(t *testing.T) {
 			findingPath: "py-modindex.html",
 		},
 		{
+			name: "redirect destination has the expected prefix",
+			change: func(files map[string]string) {
+				files["site/genindex.html"] = `<meta http-equiv="refresh" content="0; url=index.html-missing"><a href="index.html">Index</a>`
+			},
+			findingPath: "genindex.html",
+		},
+		{
+			name: "unsafe search route",
+			change: func(files map[string]string) {
+				files["site/searchindex.json"] = `[{"route":"javascript:example.html","title":"Guide"}]`
+			},
+			findingPath: nativeSearchIndex,
+		},
+		{
 			name: "extra asset",
 			change: func(files map[string]string) {
 				files["site/_static/internal.txt"] = "Example private artifact"
@@ -70,6 +84,18 @@ func TestNativeDocumentationOutput(t *testing.T) {
 			requireNativeDocumentationFinding(t, report, tt.findingPath)
 		})
 	}
+}
+
+func TestNativeDocumentationSourceRefusesUnsafeRoute(t *testing.T) {
+	files := nativeDocumentationFixture(t)
+	const source = "docs/public/javascript:example.md"
+	files[source] = "# Guide\n"
+	root := seedRepositoryReference(t, repositoryReference{Files: files})
+	report, err := Check(t.Context(), Request{Tool: "public-docs", Root: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireNativeDocumentationFinding(t, report, source)
 }
 
 func TestNativeDocumentationExternalLinksRefuseLocalConnections(t *testing.T) {

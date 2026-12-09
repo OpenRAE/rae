@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 import shutil
@@ -159,5 +160,9 @@ def test_native_docs_build_preserves_routes_and_reads_go_comments(tmp_path: Path
     assert go_comment in reference
     assert "github.com/OpenRAE/rae/implementations/go/sdl" in reference
     assert "func ParseFile(" in reference
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True).strip()
+    manifest = json.loads((REPO_ROOT / ".release-please-manifest.json").read_text(encoding="utf-8"))
+    assert f"Unpublished Go API reference for RAES {manifest['.']}" in reference
+    assert f"<code>{revision}</code>" in reference
     assert "TestPublicScenarioSuppliedSourcesRemainContained" not in reference
     assert "func scenarioParser(" not in reference

@@ -19,6 +19,51 @@ type nativeDocPage struct {
 	links   []string
 }
 
+func nativeRedirectOutput(r *repository, name, target string) error {
+	source, err := publicBoundedOutputText(r, name, publicRedirectLimit, "redirect page is missing or exceeds the inspection limit")
+	if err != nil {
+		return err
+	}
+	document, err := html.Parse(strings.NewReader(source))
+	if err != nil {
+		return policyInputError("invalid redirect HTML")
+	}
+	failure := policyInputError("redirect page does not point to its curated public target")
+	valid := false
+	for node := range document.Descendants() {
+		if node.Type != html.ElementNode || node.Data != "meta" || node.Namespace != "" {
+			continue
+		}
+		if !strings.EqualFold(strings.TrimSpace(nativeMetaAttribute(node, "http-equiv")), "refresh") {
+			continue
+		}
+		if valid || !nativeRefreshTarget(nativeMetaAttribute(node, "content"), target) {
+			return failure
+		}
+		valid = true
+	}
+	if valid {
+		return nil
+	}
+	return failure
+}
+
+func nativeMetaAttribute(node *html.Node, key string) string {
+	for _, attr := range node.Attr {
+		if attr.Key == key {
+			return attr.Val
+		}
+	}
+	return ""
+}
+
+func nativeRefreshTarget(content, target string) bool {
+	delay, destination, found := strings.Cut(content, ";")
+	key, value, assigned := strings.Cut(strings.TrimSpace(destination), "=")
+	return found && assigned && strings.TrimSpace(delay) == "0" &&
+		strings.EqualFold(strings.TrimSpace(key), "url") && strings.TrimSpace(value) == target
+}
+
 func (site *nativeDocSite) readPages(output map[string]bool) (map[string]nativeDocPage, []Finding) {
 	pages := map[string]nativeDocPage{}
 	findings := []Finding{}

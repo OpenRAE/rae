@@ -229,7 +229,7 @@ For uncertain effects, preserve reservations and use the original runtime's reco
 Use the backend owner's verified cleanup procedure before resource reuse.
 
 Native enforcement remains unverified without the exact backend release, installed resolver, authorized crossing, readback, and cleanup evidence.
-Read the [runtime API reference](api/runtime.md) and [participant-control explanation](participant-control-explanation.md).
+Read the [RAES 11.0.2 Python runtime source](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_runtime) and the [participant-control explanation](participant-control-explanation.md).
 
 ## Keep four planes separate
 

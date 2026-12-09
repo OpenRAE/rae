@@ -109,8 +109,13 @@ Read its configuration and rules, and invoke the locked STE binary directly.
 Keep the existing root community pages in the Vale check.
 Keep the existing changed-prose path selection in the canonical verification job.
 Keep the existing generic-tools bootstrap set.
-Use the Go artifact lock for host bootstrap when Go is not already available.
-Check the release archive size and SHA-256 before extraction.
+GitHub CI provisions Go through the ADR-106 bootstrap profile before it runs Make.
+The build takes the admitted toolchain from `PATH`.
+Issue #1804 owns Go provisioning on Read the Docs when it enables publication.
+
+Each Go API page shows the Git revision and the version from the Release Please manifest.
+The page identifies the build as unpublished and indicates local changes when present.
+The Python guides link to the Python release that they describe.
 
 Hugo reads only staged public inputs and trusted templates.
 Deny remote fetches, external processes, inline shortcodes and unsafe Markdown.

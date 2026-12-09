@@ -3,6 +3,7 @@
 const form = document.querySelector("form");
 const statusMessage = document.querySelector("#status");
 const results = document.querySelector("#results");
+const pageRoute = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.html$/;
 let index;
 
 form.addEventListener("submit", async (event) => {
@@ -21,12 +22,12 @@ form.addEventListener("submit", async (event) => {
             index = await response.json();
         }
         const terms = query.split(/\s+/);
-        const matches = index.filter(({title, text}) =>
-            terms.every((term) => `${title} ${text}`.toLowerCase().includes(term)));
+        const matches = index.filter(({route, title, text}) =>
+            pageRoute.test(route) && terms.every((term) => `${title} ${text}`.toLowerCase().includes(term)));
         for (const {route, title} of matches) {
             const item = document.createElement("li");
             const link = document.createElement("a");
-            link.href = route;
+            link.href = `./${route}`;
             link.textContent = title;
             item.append(link);
             results.append(item);

@@ -117,5 +117,5 @@ Pack distribution belongs to OpenRAE/env-packs.
 The result is a checked artifact or an explicit refusal. No infrastructure cleanup is needed.
 Delete disposable input copies and redirected output when you no longer need them.
 Read [command results and exit codes](../semantic-cli-results.md) for automation.
-Read the [CLI API reference](../api/cli.md) for implementation details
+Read the [RAES 11.0.2 CLI source](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_cli) for implementation details
 and [artifact concepts](../concepts.md) for validation limits.

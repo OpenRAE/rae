@@ -65,6 +65,15 @@ func (c *checker) publicDocumentation(ctx context.Context, r *repository) (Repor
 	sources := documentationSources(entries)
 	findings := publicSourceFindings(r, root, entries, sources)
 	findings = append(findings, publicBoundaryFindings(r, root, entries, sources)...)
+	if r.file(nativeDocsConfig) {
+		for _, source := range sources {
+			relative := strings.TrimPrefix(source, root+"/")
+			route := strings.TrimSuffix(relative, path.Ext(relative)) + ".html"
+			if !nativePageRoute.MatchString(route) {
+				findings = append(findings, finding(nativeRouteRule, "public source filename must form a safe relative route", source))
+			}
+		}
+	}
 	if len(findings) != 0 {
 		return finish(findings), nil
 	}

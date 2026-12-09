@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -16,6 +17,8 @@ const nativeSearchIndex = "searchindex.json"
 const nativeSitemap = "sitemap.xml"
 const nativeRouteRule = "public-docs-output-route"
 const nativeHome = "index.html"
+
+var nativePageRoute = regexp.MustCompile(`^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\.html$`)
 
 type nativeDocSite struct {
 	repo      *repository
@@ -77,7 +80,7 @@ func (site *nativeDocSite) check(ctx context.Context, remote bool) []Finding {
 	findings = append(findings, site.checkSearch()...)
 	findings = append(findings, site.checkSitemap()...)
 	for route, target := range site.redirects {
-		if err := publicRedirectOutput(site.repo, path.Join(site.output, route), target); err != nil {
+		if err := nativeRedirectOutput(site.repo, path.Join(site.output, route), target); err != nil {
 			findings = append(findings, finding("public-docs-redirect-output", err.Error(), route))
 		}
 	}
@@ -168,6 +171,9 @@ func (site *nativeDocSite) checkSearch() []Finding {
 	}
 	routes := make([]string, 0, len(records))
 	for _, record := range records {
+		if !nativePageRoute.MatchString(record.Route) {
+			return []Finding{finding("public-docs-search-index", "search index contains an unsafe page route", nativeSearchIndex)}
+		}
 		if record.Title == "" {
 			return []Finding{finding("public-docs-search-index", "search index page is missing a title", record.Route)}
 		}

@@ -6,11 +6,12 @@ build:
     golang: "1.26"
   apt_packages: [jq]
   jobs:
-    # Issue #1804 enables Go publication. Cancel branch and preview builds now.
+    # Issue #1804 provisions the locked Go toolchain and enables publication.
+    # Cancel branch and preview builds now.
     post_checkout:
       - exit 183
     build:
       html:
-        - go_bin="$(bash docs/site/locked-go.sh)" && PATH="$go_bin:$PATH" make -C docs docs-local
+        - make -C docs docs-local
         - mkdir -p "$READTHEDOCS_OUTPUT/html"
         - cp -R docs/_build/html/. "$READTHEDOCS_OUTPUT/html/"

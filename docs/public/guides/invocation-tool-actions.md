@@ -125,5 +125,5 @@ Closing an invocation withholds pending children but does not undo native effect
 The tool implementation owns native cleanup after verified cessation.
 
 External tool behavior is unverified without the exact implementation release, admitted binding, dispatch receipt, native readback, and cleanup evidence.
-Read the [runtime API reference](../api/runtime.md)
+Read the [RAES 11.0.2 Python runtime source](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_runtime)
 and [delivery-tool semantics](https://github.com/OpenRAE/rae/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md).
