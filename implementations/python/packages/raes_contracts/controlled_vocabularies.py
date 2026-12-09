@@ -13,7 +13,8 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from ._base import ContractModel, NonEmptyString, PrefixedDigestString
+from ._base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
+from ._validation import require_distinct
 from .concept_binding_scopes import BACKEND_CONCEPT_BINDING_SCOPES, PARTICIPANT_IMPLEMENTATION_CONCEPT_BINDING_SCOPES
 from .corpus import CONCEPT_AUTHORITY, corpus_family_root
 from .runtime_vocabulary_scopes import SDL_IDENTITY_VOCABULARY_SCOPES
@@ -109,8 +110,7 @@ class ControlledVocabularyDefinitionModel(ContractModel):
             unknown = ", ".join(sorted(unknown_scopes))
             raise ValueError(f"controlled vocabulary includes unknown governed scopes: {unknown}")
 
-        if len(self.governed_scopes) != len(set(self.governed_scopes)):
-            raise ValueError("controlled vocabulary governed_scopes must not contain duplicates")
+        require_distinct(self.governed_scopes, "controlled vocabulary governed_scopes must not contain duplicates")
 
         if self.kind == "enumeration" and self.extension_policy != "closed":
             raise ValueError("enumeration controlled vocabularies must use extension_policy='closed'")
@@ -153,8 +153,7 @@ class ControlledVocabularyCatalogModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         vocabularies_schema = json_schema.get("properties", {}).get("vocabularies")
         if isinstance(vocabularies_schema, dict):
             vocabularies_schema.setdefault("propertyNames", {"minLength": 1})

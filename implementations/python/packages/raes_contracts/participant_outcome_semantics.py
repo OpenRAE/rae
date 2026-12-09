@@ -1,12 +1,14 @@
 """Typed participant outcome interpretation semantics (SEM-215) and ACT-618 local outcome meaning."""
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, field_validator, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from ._base import resolved_json_schema
+from ._validation import require_distinct, require_non_blank
 from .sdl_model import SDLModel
 
 OutcomeCategory = Literal["task_completion", "effect_realization"]
@@ -43,7 +45,7 @@ class LocalOutcomeDefinition(SDLModel):
         return self
 
 
-class OutcomeInterpretationSourceLayer(str, Enum):
+class OutcomeInterpretationSourceLayer(StrEnum):
     """Semantic layers that may feed a SEM-215 interpretation rule."""
 
     PARTICIPANT_ACTION_OUTCOME = "participant_action_outcome"
@@ -62,7 +64,7 @@ class OutcomeInterpretationSourceLayer(str, Enum):
     PRIVACY_REDACTION_RESULT = "privacy_redaction_result"
 
 
-class OutcomeInterpretationTargetLayer(str, Enum):
+class OutcomeInterpretationTargetLayer(StrEnum):
     """Semantic layers a SEM-215 interpretation rule may explicitly produce."""
 
     SCENARIO_MEANING = "scenario_meaning"
@@ -75,7 +77,7 @@ class OutcomeInterpretationTargetLayer(str, Enum):
     PRIVACY_REDACTION_RESULT = "privacy_redaction_result"
 
 
-class OutcomeInterpretationParticipantScope(str, Enum):
+class OutcomeInterpretationParticipantScope(StrEnum):
     """Allowed participant scope for SEM-215 interpretation rules."""
 
     PARTICIPANT_LOCAL = "participant_local"
@@ -109,19 +111,14 @@ class OutcomeInterpretationSourceBinding(SDLModel):
     @field_validator("source_id", "ref", "interpretation_role")
     @classmethod
     def _require_non_empty(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("outcome interpretation source binding fields must be non-empty")
-        return value
+        return require_non_blank(value, "outcome interpretation source binding fields must be non-empty")
 
     @field_validator("evidence_refs", "provenance_refs", "diagnostics")
     @classmethod
     def _require_non_empty_refs(cls, values: list[str]) -> list[str]:
         for value in values:
-            if not value.strip():
-                raise ValueError("outcome interpretation source binding refs must be non-empty")
-        if len(set(values)) != len(values):
-            raise ValueError("outcome interpretation source binding refs must be unique")
-        return values
+            require_non_blank(value, "outcome interpretation source binding refs must be non-empty")
+        return require_distinct(values, "outcome interpretation source binding refs must be unique")
 
     @model_validator(mode="after")
     def _validate_provenance_requirements(self) -> OutcomeInterpretationSourceBinding:
@@ -145,9 +142,7 @@ class OutcomeInterpretationTargetBinding(SDLModel):
     @field_validator("target_id", "ref", "relation")
     @classmethod
     def _require_non_empty(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("outcome interpretation target binding fields must be non-empty")
-        return value
+        return require_non_blank(value, "outcome interpretation target binding fields must be non-empty")
 
     @field_validator("governance_ref")
     @classmethod
@@ -160,11 +155,8 @@ class OutcomeInterpretationTargetBinding(SDLModel):
     @classmethod
     def _require_non_empty_refs(cls, values: list[str]) -> list[str]:
         for value in values:
-            if not value.strip():
-                raise ValueError("outcome interpretation target binding refs must be non-empty")
-        if len(set(values)) != len(values):
-            raise ValueError("outcome interpretation target binding refs must be unique")
-        return values
+            require_non_blank(value, "outcome interpretation target binding refs must be non-empty")
+        return require_distinct(values, "outcome interpretation target binding refs must be unique")
 
     @model_validator(mode="after")
     def _validate_target_requirements(self) -> OutcomeInterpretationTargetBinding:
@@ -189,7 +181,7 @@ class OutcomeInterpretationRule(SDLModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        result = handler.resolve_ref_schema(handler(schema))
+        result = resolved_json_schema(schema, handler)
         result.setdefault("allOf", []).append(
             {
                 "if": {"required": ["local_outcome"], "properties": {"local_outcome": {"type": "object"}}},
@@ -206,9 +198,7 @@ class OutcomeInterpretationRule(SDLModel):
     )
     @classmethod
     def _require_non_empty(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("outcome interpretation rule fields must be non-empty")
-        return value
+        return require_non_blank(value, "outcome interpretation rule fields must be non-empty")
 
     @field_validator("participant_scope", mode="before")
     @classmethod
@@ -226,11 +216,8 @@ class OutcomeInterpretationRule(SDLModel):
     @classmethod
     def _require_non_empty_refs(cls, values: list[str]) -> list[str]:
         for value in values:
-            if not value.strip():
-                raise ValueError("outcome interpretation rule refs must be non-empty")
-        if len(set(values)) != len(values):
-            raise ValueError("outcome interpretation rule refs must be unique")
-        return values
+            require_non_blank(value, "outcome interpretation rule refs must be non-empty")
+        return require_distinct(values, "outcome interpretation rule refs must be unique")
 
     @model_validator(mode="after")
     def _validate_unique_bindings(self) -> OutcomeInterpretationRule:
@@ -245,11 +232,9 @@ class OutcomeInterpretationRule(SDLModel):
                 if source is None or source.source_layer != OutcomeInterpretationSourceLayer.PARTICIPANT_ACTION_OUTCOME:
                     raise ValueError("local outcome criteria require a declared participant action source")
         source_ids = [source.source_id for source in self.source_bindings]
-        if len(set(source_ids)) != len(source_ids):
-            raise ValueError("outcome interpretation source_id values must be unique")
+        require_distinct(source_ids, "outcome interpretation source_id values must be unique")
         target_ids = [target.target_id for target in self.target_bindings]
-        if len(set(target_ids)) != len(target_ids):
-            raise ValueError("outcome interpretation target_id values must be unique")
+        require_distinct(target_ids, "outcome interpretation target_id values must be unique")
         return self
 
 

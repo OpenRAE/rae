@@ -1,9 +1,9 @@
 """Portable enum taxonomies for security-monitoring manager runtime inventory."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class RuntimeSecurityMonitoringImplementation(str, Enum):
+class RuntimeSecurityMonitoringImplementation(StrEnum):
     """Product family for an observed security-monitoring manager."""
 
     WAZUH = "wazuh"
@@ -16,7 +16,7 @@ class RuntimeSecurityMonitoringImplementation(str, Enum):
     OTHER = "other"
 
 
-class RuntimeSecurityMonitoringManagerKind(str, Enum):
+class RuntimeSecurityMonitoringManagerKind(StrEnum):
     """Portable manager role/family."""
 
     SIEM = "siem"
@@ -30,7 +30,7 @@ class RuntimeSecurityMonitoringManagerKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeSecurityMonitoringListenerRole(str, Enum):
+class RuntimeSecurityMonitoringListenerRole(StrEnum):
     """Logical role of a manager transport listener."""
 
     AGENT_EVENT_INGESTION = "agent_event_ingestion"
@@ -44,7 +44,7 @@ class RuntimeSecurityMonitoringListenerRole(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeSecurityMonitoringComponentKind(str, Enum):
+class RuntimeSecurityMonitoringComponentKind(StrEnum):
     """Portable component/module kind inside a security-monitoring manager."""
 
     ANALYSIS_ENGINE = "analysis_engine"
@@ -67,7 +67,7 @@ class RuntimeSecurityMonitoringComponentKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeSecurityMonitoringComponentStatus(str, Enum):
+class RuntimeSecurityMonitoringComponentStatus(StrEnum):
     """Observed component/module status."""
 
     RUNNING = "running"
@@ -80,7 +80,7 @@ class RuntimeSecurityMonitoringComponentStatus(str, Enum):
     OTHER = "other"
 
 
-class RuntimeSecurityMonitoringAgentStatus(str, Enum):
+class RuntimeSecurityMonitoringAgentStatus(StrEnum):
     """Observed enrolled-agent status."""
 
     AVAILABLE = "available"
@@ -93,7 +93,7 @@ class RuntimeSecurityMonitoringAgentStatus(str, Enum):
     OTHER = "other"
 
 
-class RuntimeSecurityMonitoringContentKind(str, Enum):
+class RuntimeSecurityMonitoringContentKind(StrEnum):
     """Kind of manager-owned detection or monitoring content."""
 
     RULE_CORPUS = "rule_corpus"
@@ -108,7 +108,7 @@ class RuntimeSecurityMonitoringContentKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeSecurityMonitoringContentFormat(str, Enum):
+class RuntimeSecurityMonitoringContentFormat(StrEnum):
     """Portable format family for manager-owned content."""
 
     WAZUH_RULE_XML = "wazuh_rule_xml"
@@ -124,7 +124,7 @@ class RuntimeSecurityMonitoringContentFormat(str, Enum):
     OTHER = "other"
 
 
-class RuntimeSecurityMonitoringSettingProvenance(str, Enum):
+class RuntimeSecurityMonitoringSettingProvenance(StrEnum):
     """Where an observed manager setting came from."""
 
     INTROSPECTION = "introspection"

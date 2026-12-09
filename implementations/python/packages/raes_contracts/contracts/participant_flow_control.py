@@ -10,9 +10,10 @@ from pydantic_core import CoreSchema
 
 from raes_contracts.participant_mixed_control_vocabulary import MixedControlTransitionKind
 
+from .._validation import require_distinct
 from ..graphs import has_cycle
 from ..versions import PARTICIPANT_FLOW_CONTROL_RELATION_V1_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from .participant_crossing_vocab import ParticipantCrossingSubjectKind
 from .participant_flow_control_relation_validation import (
     validate_derivation,
@@ -159,7 +160,7 @@ class ParticipantCrossingOccurrenceFlowBindingModel(ParticipantFlowCarrierBindin
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         schema["anyOf"] = [
             {"required": [name], "properties": {name: {"type": "string"}}}
             for name in ("subject_revision", "subject_digest")
@@ -234,8 +235,7 @@ class ParticipantFlowControlRelationModel(ContractModel):
             *(_subject_key(derivation.result_subject) for derivation in self.derivations),
             *(_subject_key(release.result_subject) for release in self.releases),
         ]
-        if len(produced) != len(set(produced)):
-            raise ValueError("every derivation and release requires a globally fresh result identity")
+        require_distinct(produced, "every derivation and release requires a globally fresh result identity")
 
         graph: dict[FlowSubjectKey, set[FlowSubjectKey]] = {}
         for derivation in self.derivations:
@@ -293,8 +293,7 @@ class ParticipantFlowControlRelationModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "participant-flow-control-resolved-context",

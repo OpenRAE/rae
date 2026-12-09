@@ -9,13 +9,14 @@ from raes.infrastructure import InfraNode
 from raes.nodes import Node, NodeType
 from raes_backend_protocols.manifest import BackendManifest
 from raes_contracts.artifact_requirements import ArtifactAvailabilityContext
+from raes_contracts.contracts.guest_wall_clock import guest_wall_clock_fields
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.planning import ChangeAction, ProvisioningPlan, RuntimeDomain
 from raes_contracts.runtime_state import RuntimeSnapshot
 
 from ..compiler.addresses import _network_address, _node_address
 from ..compiler.provisioning import _network_namespace_target
-from ..models import NetworkRuntime, NodeRuntime, RuntimeModel
+from ..models import ClockBoundNodeRuntime, NetworkRuntime, NodeRuntime, RuntimeModel
 from ..semantics.planner import resource_dependency_cycles
 from ..semantics.realization_concern_observations import typed_runtime_observation_shape
 from .manifest_validation import _validate_manifest
@@ -35,13 +36,23 @@ _NODE_IDENTITY_FIELDS = (
 
 
 def _node_runtime(operation: object) -> NetworkRuntime | NodeRuntime:
-    resource = NetworkRuntime if operation.resource_type == "network" else NodeRuntime
+    payload = operation.payload
+    if operation.resource_type == "network":
+        resource = NetworkRuntime
+    elif isinstance(payload, Mapping) and "guest_wall_clock" in payload:
+        if payload["guest_wall_clock"] is None:
+            resource = NodeRuntime
+            payload = {key: value for key, value in payload.items() if key != "guest_wall_clock"}
+        else:
+            resource = ClockBoundNodeRuntime
+    else:
+        resource = NodeRuntime
     try:
         return resource(
             address=operation.address,
             ordering_dependencies=operation.ordering_dependencies,
             refresh_dependencies=operation.refresh_dependencies,
-            **operation.payload,
+            **payload,
         )
     except TypeError as exc:
         # The record call refuses missing, unknown or non-mapping proposed fields with TypeError.
@@ -132,6 +143,8 @@ def _validate_added_node(
     except ValueError as exc:
         # The typed shape owners refuse with ValueError or ValidationError (E3).
         raise InvalidInputError("prepared node specification failed typed validation") from exc
+    if guest_wall_clock_fields(operation.payload):
+        raise InvalidInputError("a node collection cannot grant a guest wall clock binding")
     _require_canonical_identity(resource, node)
     if isinstance(resource, NodeRuntime):
         _require_node_runtime_identity(resource, node)

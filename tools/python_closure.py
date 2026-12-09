@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import os
 import subprocess
@@ -12,23 +15,18 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError, OperationalError
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import InvalidInputError, OperationalError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.python_closure_profiles import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.python_closure_profiles import (
     PythonClosureProfile,
     assert_runtime_matches_profile,
     closure_environment,
     load_python_closure_profile,
     load_wheelhouse_manifest,
 )
-from tools.python_closure_wheelhouse import (  # noqa: E402
+from tools.python_closure_wheelhouse import (
     candidate_digest,
     operator_path,
     require_empty_destination,
@@ -241,7 +239,7 @@ def _smoke(
 def _materialize(profile: PythonClosureProfile, wheelhouse: Path) -> None:
     """Materialize exact exported wheels without granting resolver authority."""
 
-    from tools.generate_python_closures import _platform_tags
+    from tools.generate_python_closures import platform_tags
 
     wheelhouse = operator_path(wheelhouse, purpose="wheelhouse destination")
     require_empty_destination(wheelhouse, "wheelhouse destination")
@@ -270,7 +268,7 @@ def _materialize(profile: PythonClosureProfile, wheelhouse: Path) -> None:
         "--abi",
         profile.abi,
     ]
-    for platform_tag in _platform_tags(profile.platform):
+    for platform_tag in platform_tags(profile.platform):
         command.extend(["--platform", platform_tag])
     with _private_workspace("raes-python-materialize-") as root:
         environment = closure_environment(

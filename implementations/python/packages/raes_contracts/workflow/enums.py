@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class WorkflowStepLifecycle(str, Enum):
+class WorkflowStepLifecycle(StrEnum):
     """Portable execution lifecycle for workflow-visible step state."""
 
     PENDING = "pending"
@@ -13,7 +13,7 @@ class WorkflowStepLifecycle(str, Enum):
     COMPLETED = "completed"
 
 
-class WorkflowStepOutcome(str, Enum):
+class WorkflowStepOutcome(StrEnum):
     """Portable execution outcomes for workflow-visible step state."""
 
     SUCCEEDED = "succeeded"
@@ -21,7 +21,7 @@ class WorkflowStepOutcome(str, Enum):
     EXHAUSTED = "exhausted"
 
 
-class WorkflowStatus(str, Enum):
+class WorkflowStatus(StrEnum):
     """Portable workflow-level execution status."""
 
     PENDING = "pending"
@@ -32,7 +32,7 @@ class WorkflowStatus(str, Enum):
     TIMED_OUT = "timed_out"
 
 
-class WorkflowCompensationStatus(str, Enum):
+class WorkflowCompensationStatus(StrEnum):
     """Portable workflow compensation status."""
 
     NOT_REQUIRED = "not_required"
@@ -42,7 +42,7 @@ class WorkflowCompensationStatus(str, Enum):
     FAILED = "failed"
 
 
-class WorkflowHistoryEventType(str, Enum):
+class WorkflowHistoryEventType(StrEnum):
     """Portable workflow history event kinds."""
 
     WORKFLOW_STARTED = "workflow_started"

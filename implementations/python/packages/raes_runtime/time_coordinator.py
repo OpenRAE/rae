@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from fractions import Fraction
 
 from raes_backend_protocols.protocols import CoordinatedParticipantResetRuntime
@@ -26,14 +26,14 @@ from raes_processor.models.time_model import (
 )
 
 
-class ClockLifecycleState(str, Enum):
+class ClockLifecycleState(StrEnum):
     """Observable lifecycle state of one runtime clock."""
 
     RUNNING = "running"
     PAUSED = "paused"
 
 
-class ClockTransitionKind(str, Enum):
+class ClockTransitionKind(StrEnum):
     """Append-only clock transition kinds."""
 
     INITIALIZE = "initialize"

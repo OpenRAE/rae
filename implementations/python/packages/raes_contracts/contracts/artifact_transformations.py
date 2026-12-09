@@ -2,53 +2,52 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import ConfigDict, Field, GetJsonSchemaHandler, field_validator, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_sorted_unique
 from ..diagnostics import DiagnosticModel
 from ..versions import ARTIFACT_TRANSFORMATION_REPORT_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .base import FrozenContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from .schema_invariants import add_raes_invariant
 
 _REPORT_VALIDATOR = "raes_contracts.contracts.ArtifactTransformationReportModel.model_validate"
 OperationProfile = str
 
 
-class ArtifactTransformationStatus(str, Enum):
+class ArtifactTransformationStatus(StrEnum):
     SUCCESS = "success"
     REFUSED = "refused"
 
 
-class ArtifactTransformationKind(str, Enum):
+class ArtifactTransformationKind(StrEnum):
     SDL_AUTHORING = "sdl-authoring"
     SDL_MATERIALIZATION = "sdl-materialization"
     PORTABLE_CONTRACT = "portable-contract"
 
 
-class TransformationCheckOutcome(str, Enum):
+class TransformationCheckOutcome(StrEnum):
     PASSED = "passed"
     FAILED = "failed"
     NOT_APPLICABLE = "not-applicable"
 
 
-class PreservationOutcome(str, Enum):
+class PreservationOutcome(StrEnum):
     VERIFIED = "verified"
     FAILED = "failed"
     NOT_APPLICABLE = "not-applicable"
 
 
-class ArtifactTransformationLossKind(str, Enum):
+class ArtifactTransformationLossKind(StrEnum):
     DECLARATION_REMOVED = "declaration-removed"
     SEMANTIC_OMISSION = "semantic-omission"
 
 
-class ArtifactTransformationCheckModel(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
+class ArtifactTransformationCheckModel(FrozenContractModel):
     check_id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=128)
     outcome: TransformationCheckOutcome
     diagnostic_codes: tuple[str, ...] = ()
@@ -56,22 +55,16 @@ class ArtifactTransformationCheckModel(ContractModel):
     @field_validator("diagnostic_codes")
     @classmethod
     def _validate_diagnostic_codes(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        if value != tuple(sorted(set(value))):
-            raise ValueError("transformation check diagnostic_codes must be sorted and unique")
-        return value
+        return require_sorted_unique(value, "transformation check diagnostic_codes must be sorted and unique")
 
 
-class ArtifactTransformationIdentityMapModel(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
+class ArtifactTransformationIdentityMapModel(FrozenContractModel):
     declaration_kind: NonEmptyString
     before: NonEmptyString
     after: NonEmptyString
 
 
-class ArtifactTransformationPreservationModel(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
+class ArtifactTransformationPreservationModel(FrozenContractModel):
     profile: NonEmptyString
     outcome: PreservationOutcome
     evidence_digests: tuple[PrefixedDigestString, ...] = ()
@@ -81,29 +74,21 @@ class ArtifactTransformationPreservationModel(ContractModel):
     def _validate_evidence(self) -> ArtifactTransformationPreservationModel:
         if self.outcome == PreservationOutcome.VERIFIED and not self.evidence_digests:
             raise ValueError("verified preservation requires evidence_digests")
-        if self.evidence_digests != tuple(sorted(set(self.evidence_digests))):
-            raise ValueError("preservation evidence_digests must be sorted and unique")
-        if self.limitations != tuple(sorted(set(self.limitations))):
-            raise ValueError("preservation limitations must be sorted and unique")
+        require_sorted_unique(self.evidence_digests, "preservation evidence_digests must be sorted and unique")
+        require_sorted_unique(self.limitations, "preservation limitations must be sorted and unique")
         return self
 
 
-class ArtifactTransformationLossModel(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
+class ArtifactTransformationLossModel(FrozenContractModel):
     kind: ArtifactTransformationLossKind
     affected_identity: NonEmptyString
     diagnostic: DiagnosticModel
 
 
-class ArtifactTransformationReportModel(ContractModel):
+class ArtifactTransformationReportModel(FrozenContractModel):
     """Deterministic all-or-none report for one semantic operation."""
 
-    model_config = ConfigDict(
-        title="RAES Artifact Transformation Report v1",
-        extra="forbid",
-        frozen=True,
-    )
+    model_config = ConfigDict(title="RAES Artifact Transformation Report v1")
 
     schema_version: Literal[ARTIFACT_TRANSFORMATION_REPORT_SCHEMA_VERSION] = (
         ARTIFACT_TRANSFORMATION_REPORT_SCHEMA_VERSION
@@ -142,27 +127,22 @@ class ArtifactTransformationReportModel(ContractModel):
                 raise ValueError("refused transformation requires diagnostics")
 
     def _validate_identity_ordering(self) -> None:
-        if self.affected_identities != tuple(sorted(set(self.affected_identities))):
-            raise ValueError("affected_identities must be sorted and unique")
+        require_sorted_unique(self.affected_identities, "affected_identities must be sorted and unique")
         identity_order = tuple((item.before, item.after, item.declaration_kind) for item in self.identity_map)
-        if identity_order != tuple(sorted(set(identity_order))):
-            raise ValueError("identity_map must be sorted and unique")
+        require_sorted_unique(identity_order, "identity_map must be sorted and unique")
         loss_order = tuple((item.kind.value, item.affected_identity) for item in self.losses)
-        if loss_order != tuple(sorted(set(loss_order))):
-            raise ValueError("losses must be sorted and unique")
+        require_sorted_unique(loss_order, "losses must be sorted and unique")
 
     def _validate_check_ordering(self) -> None:
         for checks, label in ((self.preconditions, "preconditions"), (self.postconditions, "postconditions")):
             check_ids = tuple(check.check_id for check in checks)
-            if check_ids != tuple(sorted(set(check_ids))):
-                raise ValueError(f"{label} must be sorted and unique by check_id")
+            require_sorted_unique(check_ids, "{label} must be sorted and unique by check_id", label=label)
 
     def _validate_diagnostic_ordering(self) -> None:
         diagnostic_order = tuple(
             (item.code, item.address, item.severity.value, item.message) for item in self.diagnostics
         )
-        if diagnostic_order != tuple(sorted(set(diagnostic_order))):
-            raise ValueError("diagnostics must be sorted and unique")
+        require_sorted_unique(diagnostic_order, "diagnostics must be sorted and unique")
 
     @model_validator(mode="after")
     def _validate_result_shape(self) -> ArtifactTransformationReportModel:
@@ -178,7 +158,7 @@ class ArtifactTransformationReportModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {

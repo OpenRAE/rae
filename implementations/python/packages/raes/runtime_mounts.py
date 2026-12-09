@@ -1,6 +1,6 @@
 """Runtime mount and local control interface models."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, GetJsonSchemaHandler, ValidationInfo, field_validator, model_validator
 from pydantic.json_schema import JsonSchemaValue
@@ -27,7 +27,7 @@ __all__ = [
 ]
 
 
-class RuntimeMountSourceKind(str, Enum):
+class RuntimeMountSourceKind(StrEnum):
     """Portable source kind for a runtime filesystem mount."""
 
     VOLUME = "volume"
@@ -38,7 +38,7 @@ class RuntimeMountSourceKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeControlInterfaceKind(str, Enum):
+class RuntimeControlInterfaceKind(StrEnum):
     """Path-local control interface shape observed at runtime."""
 
     UNIX_SOCKET = "unix_socket"
@@ -48,7 +48,7 @@ class RuntimeControlInterfaceKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeControlInterfaceAccess(str, Enum):
+class RuntimeControlInterfaceAccess(StrEnum):
     """Observed local-control access mode."""
 
     READ_ONLY = "read_only"

@@ -2,13 +2,13 @@
 
 from typing import Literal
 
-from pydantic import ConfigDict, ValidationError
+from pydantic import ValidationError
 
 from .._canonical import canonical_json_digest
 from ..corpus import PROFILES, corpus_family_root
 from ..json_ingress import StrictJsonIngressError, parse_bounded_json_object
 from ..operational_logging import get_logger
-from .base import ContractModel
+from .base import FrozenContractModel
 from .participant_control_coordinates import ControlArtifactReferenceModel
 from .participant_flow_control import PARTICIPANT_BOUNDARY_FLOW_POLICY_PROFILE_REV1_DIGEST
 from .participant_owner_flow import OWNER_FLOW_PROFILE_DIGEST, OWNER_FLOW_PROFILE_ID
@@ -16,8 +16,7 @@ from .participant_owner_flow import OWNER_FLOW_PROFILE_DIGEST, OWNER_FLOW_PROFIL
 _LOGGER = get_logger(__name__)
 
 
-class ParticipantControlTeachingProfileModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ParticipantControlTeachingProfileModel(FrozenContractModel):
     schema_version: Literal["participant-control-teaching-profile/v1"]
     profile_id: Literal["teaching-influence"]
     profile_revision: Literal["rev1"]

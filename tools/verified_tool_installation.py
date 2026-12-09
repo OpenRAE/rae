@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import errno
 import grp
-import hashlib
 import io
-import json
 import os
 import platform
 import pwd
@@ -14,22 +12,20 @@ import re
 import shutil
 import stat
 import subprocess
-import sys
 import tarfile
 import tempfile
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.digests import sha256_hasher, sha256_hex
+from raes_contracts.errors import OperationalError
+from raes_contracts.json_serialization import sorted_json_text
 
-from raes_contracts.errors import OperationalError  # noqa: E402
+from tools import tooling_policy_gate
 
 INSTALLATION_POLICY_ID = "install-v1"
 MAX_ARCHIVE_MEMBERS = 1024
@@ -106,8 +102,14 @@ def installed_manifest_identity(entries: Iterable[ManifestEntry]) -> str:
         ),
         key=lambda entry: entry["path"],
     )
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
-    return hashlib.sha256(encoded).hexdigest()
+    encoded = sorted_json_text(payload).encode()
+    return sha256_hex(encoded)
+
+
+def legacy_binary_path(repo_root: Path, artifact_id: str, version: str) -> Path:
+    """Return the legacy per-version cache path of a single-binary tool; installation moves a binary found there."""
+
+    return repo_root / ".cache" / "raes-sdl" / "tooling" / artifact_id / version / artifact_id
 
 
 def default_installation_root(repo_root: Path) -> Path:
@@ -122,16 +124,20 @@ def _safe_component(value: str) -> str:
     return value
 
 
-def _policy_identity(selection: ArtifactSelection) -> str:
-    encoded = json.dumps(
+def installation_policy_identity(installation_policy: str, policy_refs: Iterable[str]) -> str:
+    """Return the digest that binds an installation tree to its installation policy and lock policy refs."""
+
+    encoded = sorted_json_text(
         {
-            "installation_policy": INSTALLATION_POLICY_ID,
-            "policy_refs": list(selection.policy_refs),
-        },
-        sort_keys=True,
-        separators=(",", ":"),
+            "installation_policy": installation_policy,
+            "policy_refs": list(policy_refs),
+        }
     ).encode()
-    return hashlib.sha256(encoded).hexdigest()
+    return sha256_hex(encoded)
+
+
+def _policy_identity(selection: ArtifactSelection) -> str:
+    return installation_policy_identity(INSTALLATION_POLICY_ID, selection.policy_refs)
 
 
 def installation_tree_path(installation_root: Path, selection: ArtifactSelection) -> Path:  # NOSONAR
@@ -217,7 +223,7 @@ def _validate_materialized(
     result: dict[str, bytes] = {}
     for entry in installed_manifest:
         payload = materialized[entry.path]
-        if len(payload) != entry.size or hashlib.sha256(payload).hexdigest() != entry.sha256:
+        if len(payload) != entry.size or sha256_hex(payload) != entry.sha256:
             raise ToolInstallationError("tool-installation: installed-manifest-mismatch")
         result[entry.path] = payload
     return result
@@ -260,7 +266,7 @@ def _validate_raw_bytes(raw_bytes: object, selection: ArtifactSelection) -> byte
     if len(selection.raw_manifest) != 1 or not isinstance(raw_bytes, bytes):
         raise ToolInstallationError("tool-installation: raw-manifest-mismatch")
     entry = selection.raw_manifest[0]
-    if len(raw_bytes) != entry.size or hashlib.sha256(raw_bytes).hexdigest() != entry.sha256:
+    if len(raw_bytes) != entry.size or sha256_hex(raw_bytes) != entry.sha256:
         raise ToolInstallationError("tool-installation: raw-manifest-mismatch")
     return raw_bytes
 
@@ -437,7 +443,7 @@ def _read_verified_file(  # NOSONAR -- paired before/open/after checks resist su
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     flags |= getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOINHERIT", 0)
     descriptor = os.open(path, flags)
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     payload = bytearray()
     with os.fdopen(descriptor, "rb") as stream:
         opened = os.fstat(stream.fileno())
@@ -820,3 +826,57 @@ def ensure_verified_installation(
             "storage-exhausted" if exc.errno in {errno.ENOSPC, getattr(errno, "EDQUOT", -1)} else "filesystem-failure"
         )
         raise ToolInstallationError(f"tool-installation: {reason}") from None
+
+
+def ensure_locked_tool(
+    repo_root: Path,
+    tool: LockedTool,
+    *,
+    version: str,
+    acquire: Callable[..., bytes],
+    legacy_path: Path,
+    local_input: Path | None = None,
+    installation_root: Path | None = None,
+) -> Path:
+    """Install one locked single-binary tool for the host profile and return its admitted executable.
+
+    The lock selection must name one source, one raw asset and one installed
+    binary. ``acquire`` is the maintained-client acquirer that the caller
+    supplies; it receives the locked source, the expected raw asset and the
+    optional approved local input.
+    """
+
+    platform_id = tooling_policy_gate.host_platform_id()
+    selection = tooling_policy_gate.load_tooling_artifact_selection(
+        artifact_id=tool.artifact_id,
+        version=version,
+        platform_id=platform_id,
+        profile_id=f"public-{platform_id}",
+    )
+    if len(selection.source_urls) != 1 or len(selection.raw_manifest) != 1 or len(selection.installed_manifest) != 1:
+        raise tooling_policy_gate.ArtifactPolicyError(
+            f"{tool.label} lock selection must contain one source, raw asset, and installed binary"
+        )
+    raw = selection.raw_manifest[0]
+    return ensure_verified_installation(
+        repo_root,
+        selection,
+        acquire=lambda: acquire(
+            artifact_id=tool.artifact_id,
+            source_url=selection.source_urls[0],
+            expected=raw,
+            local_input=local_input,
+        ),
+        materialize=tool.materialize,
+        legacy_path=legacy_path,
+        installation_root=installation_root,
+    )
+
+
+@dataclass(frozen=True)
+class LockedTool:
+    """One single-binary tool in the artifact lock: its id, its name in refusals and its carrier."""
+
+    artifact_id: str
+    label: str
+    materialize: Callable[[bytes, ArtifactSelection], Mapping[str, bytes]]

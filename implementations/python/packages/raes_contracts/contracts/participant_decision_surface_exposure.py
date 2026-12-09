@@ -6,8 +6,8 @@ from typing import Literal
 
 from pydantic import Field, StrictInt, model_validator
 
-from .base import ContractModel, NonEmptyString
-from .participant_manifests import DigestString
+from .._validation import require_no_duplicates
+from .base import ContractModel, NonEmptyString, Sha256DigestString
 
 ParticipantExposureOperation = Literal[
     "projection",
@@ -17,11 +17,6 @@ ParticipantExposureOperation = Literal[
     "disclosure",
     "transformation",
 ]
-
-
-def _require_unique(values: list[str], field_name: str) -> None:
-    if len(values) != len(set(values)):
-        raise ValueError(f"{field_name} must not contain duplicates")
 
 
 class ParticipantDecisionSurfaceExposureRealizationModel(ContractModel):
@@ -40,7 +35,7 @@ class ParticipantDecisionSurfaceExposureRealizationModel(ContractModel):
     @model_validator(mode="after")
     def _validate_realization_refs(self) -> ParticipantDecisionSurfaceExposureRealizationModel:
         for field_name in ("evidence_refs", "provenance_refs", "limitations"):
-            _require_unique(getattr(self, field_name), field_name)
+            require_no_duplicates(getattr(self, field_name), field_name)
         return self
 
 
@@ -61,7 +56,7 @@ class ParticipantDecisionSurfaceExposureBindingModel(ContractModel):
     projection_policy_revision: NonEmptyString
     exposure_policy_ref: NonEmptyString
     exposure_policy_version: NonEmptyString
-    exposure_policy_digest: DigestString
+    exposure_policy_digest: Sha256DigestString
     operation: ParticipantExposureOperation
     operation_basis_ref: NonEmptyString
     actor_ref: NonEmptyString
@@ -98,7 +93,7 @@ def _validate_binding_ref_lists(binding: ParticipantDecisionSurfaceExposureBindi
         "provenance_refs",
         "loss_and_limitations",
     ):
-        _require_unique(getattr(binding, field_name), field_name)
+        require_no_duplicates(getattr(binding, field_name), field_name)
 
 
 def _validate_binding_operation(binding: ParticipantDecisionSurfaceExposureBindingModel) -> None:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -18,10 +18,10 @@ from raes_contracts.canonical import canonical_json_digest
 from raes_contracts.corpus import FIXTURES, corpus_family_root
 from raes_contracts.diagnostics import Diagnostic
 
-from raes_conformance.conformance.diagnostics import _diagnostic, sanitized_failure_message
+from raes_conformance.conformance.diagnostics import conformance_diagnostic, sanitized_failure_message
 
 
-class BackendCapabilityProfile(str, Enum):
+class BackendCapabilityProfile(StrEnum):
     """Known backend capability profile ids the runner can map to known runtime surfaces.
 
     The published ``contracts/profiles/backend/*.json`` corpus is the authority
@@ -176,7 +176,7 @@ def _resolve_required_contracts(
     # decode or validate, RecursionError beyond the decoder nesting depth, and its own identity refusal.
     except (OSError, ValueError, RecursionError, BackendProfileIdentityError) as exc:
         return frozenset(), (
-            _diagnostic(
+            conformance_diagnostic(
                 "conformance.profile-load-failed",
                 profile_id,
                 f"Failed to load published backend profile {profile_id!r}: {_sanitize_load_error(exc)}",

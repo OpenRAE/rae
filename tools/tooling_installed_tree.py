@@ -3,17 +3,9 @@
 from __future__ import annotations
 
 import re
-import sys
 from dataclasses import dataclass
-from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import OperationalError  # noqa: E402
+from raes_contracts.errors import OperationalError
 
 SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 _COUNT_FLOORS = {"file_count": 1, "directory_count": 1, "symlink_count": 0, "expanded_bytes": 1}

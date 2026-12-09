@@ -17,7 +17,7 @@ from pydantic_core import CoreSchema
 from univers.debian import compare_versions
 from univers.rpm import compare_rpm_versions
 
-from ._base import ContractModel
+from ._base import ContractModel, resolved_json_schema
 from ._domain_profile_contracts import DomainProfileSemanticContractModel
 from .canonical import canonical_json_digest
 
@@ -81,7 +81,7 @@ class VersionDomain(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         schema["anyOf"] = [
             {"required": [field], "properties": {field: {"type": "string"}}} for field in ("lower", "upper")
         ]

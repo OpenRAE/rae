@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from raes_contracts.identifiers import PortableIdentifier
 
 from .._sealing import sealing_active
+from .._validation import require_distinct
 from ..canonical import canonical_json_digest
 from .base import (
     ContractModel,
@@ -45,8 +46,7 @@ class DifficultyDimensionModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_dimension(self) -> DifficultyDimensionModel:
-        if len(self.ordered_variant_ids) != len(set(self.ordered_variant_ids)):
-            raise ValueError("difficulty dimension ordered_variant_ids must be unique")
+        require_distinct(self.ordered_variant_ids, "difficulty dimension ordered_variant_ids must be unique")
         return self
 
 
@@ -64,8 +64,7 @@ class DifficultyVariantModel(ContractModel):
         carriers = [*self.selection_policy_refs, *self.scaffold_refs, *self.action_refs]
         if not carriers:
             raise ValueError("difficulty variants must reference at least one declared carrier")
-        if len(carriers) != len(set(carriers)):
-            raise ValueError("difficulty variant carrier refs must be unique")
+        require_distinct(carriers, "difficulty variant carrier refs must be unique")
         return self
 
 
@@ -116,8 +115,7 @@ class DifficultyActionModel(ContractModel):
     @model_validator(mode="after")
     def _validate_action(self) -> DifficultyActionModel:
         affected_keys = [(reference.ref_kind, reference.ref_id) for reference in self.affected_refs]
-        if len(affected_keys) != len(set(affected_keys)):
-            raise ValueError("difficulty action affected_refs must be unique")
+        require_distinct(affected_keys, "difficulty action affected_refs must be unique")
         expected_ref_kind = {
             "scaffold": "scaffold",
             "participant-inject": "participant-inject",
@@ -241,8 +239,7 @@ class DifficultyPolicyModel(ContractModel):
             if mismatched:
                 raise ValueError(f"difficulty {label} map keys must match embedded ids")
         priorities = [rule.priority for rule in self.threshold_rules.values()]
-        if len(priorities) != len(set(priorities)):
-            raise ValueError("difficulty threshold rule priorities must be unique")
+        require_distinct(priorities, "difficulty threshold rule priorities must be unique")
         missing_sources = sorted(
             rule.observation_source_id
             for rule in self.threshold_rules.values()
@@ -326,8 +323,7 @@ class DifficultyDecisionRequestModel(ContractModel):
     @model_validator(mode="after")
     def _validate_inputs(self) -> DifficultyDecisionRequestModel:
         source_ids = [item.source_id for item in self.observation_inputs]
-        if len(source_ids) != len(set(source_ids)):
-            raise ValueError("difficulty decision observation source ids must be unique")
+        require_distinct(source_ids, "difficulty decision observation source ids must be unique")
         return self
 
 
@@ -362,8 +358,7 @@ class DifficultyDecisionRecordModel(ContractModel):
 
     def _validate_observation_refs(self) -> None:
         source_ids = [observation.source_id for observation in self.observation_refs]
-        if len(source_ids) != len(set(source_ids)):
-            raise ValueError("difficulty decision observation source ids must be unique")
+        require_distinct(source_ids, "difficulty decision observation source ids must be unique")
         if not all(self._observation_precedes_decision(observation) for observation in self.observation_refs):
             raise ValueError("difficulty decision observations must precede the decision in one run scope")
 

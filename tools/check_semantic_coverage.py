@@ -55,6 +55,9 @@ and the shared ``tools/policy/exceptions.yaml`` waiver mechanism, like the other
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import ast
 import os
@@ -65,16 +68,18 @@ from pathlib import Path
 
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
-from tools.policy.common import PolicyFailure, apply_exceptions, failures_to_json, load_exceptions
+from tools.policy.checker_cli import (
+    add_json_option,
+    add_repo_root_option,
+    apply_repository_waivers,
+    parse,
+    report_failures,
+)
+from tools.policy.common import PolicyFailure
+from tools import REPO_ROOT
 
 # The reference note that holds the live coverage table (mutable, ADR-governed).
 COVERAGE_NOTE_RELATIVE_PATH = "docs/explain/reference/shared-semantic-integrity.md"
@@ -718,32 +723,24 @@ def build_coverage_report(repo_root: Path, note_relative_path: str | None = None
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate the SEM-200 semantic-layer coverage model (ADR-016).")
-    parser.add_argument(
-        "--repo-root",
-        type=Path,
-        default=REPO_ROOT,
-        help="Repository root (defaults to the repo containing this file).",
-    )
+    add_repo_root_option(parser, REPO_ROOT)
     parser.add_argument(
         "--note-path",
         default=None,
         help="Repo-relative path to the coverage note (defaults to the canonical location).",
     )
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
+    add_json_option(parser)
     parser.add_argument(
         "--report",
         action="store_true",
         help="Print a read-only coverage report (families by status, test/module counts) and exit 0.",
     )
-    return parser.parse_args(argv)
+    return parse(parser, argv)
 
 
 def _evaluate(args: argparse.Namespace) -> list[PolicyFailure]:
     failures = evaluate_semantic_coverage(args.repo_root, args.note_path)
-    exceptions_file = args.repo_root / "tools" / "policy" / "exceptions.yaml"
-    if exceptions_file.is_file():
-        failures = apply_exceptions(failures, load_exceptions(args.repo_root))
-    return failures
+    return apply_repository_waivers(failures, args.repo_root, optional=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -756,12 +753,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if report is not None:
         print(report)
-    elif failures and args.json:
-        print(failures_to_json(failures))
-    else:
-        for failure in failures:
-            print(failure.render(), file=sys.stderr)
-    return 1 if failures else 0
+        return 0
+    return report_failures(failures, as_json=args.json)
 
 
 if __name__ == "__main__":

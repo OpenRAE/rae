@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from types import MappingProxyType
 
 from pydantic import TypeAdapter, ValidationError
@@ -14,7 +14,7 @@ from raes_contracts.operation_lifecycle import OperationAdmissionContext
 from .control_plane_operation_context import operation_actor_scope
 
 
-class ControlPlaneRole(str, Enum):
+class ControlPlaneRole(StrEnum):
     """Authorization roles for control-plane callers."""
 
     BACKEND = "backend"
@@ -22,7 +22,7 @@ class ControlPlaneRole(str, Enum):
     AUDITOR = "auditor"
 
 
-class ControlPlaneRouteAuthority(str, Enum):
+class ControlPlaneRouteAuthority(StrEnum):
     """Transport authority that one served P2 route declares.
 
     P2 is a host-mediated, administrative-only surface (issue #1356). Every

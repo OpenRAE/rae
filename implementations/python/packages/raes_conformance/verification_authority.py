@@ -11,12 +11,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
-class VerificationDisposition(str, Enum):
+class VerificationDisposition(StrEnum):
     """Typed outcome derived by an admitted verification adapter."""
 
     VERIFIED = "verified"

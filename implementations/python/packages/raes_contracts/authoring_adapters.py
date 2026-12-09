@@ -10,7 +10,9 @@ from pydantic_core import CoreSchema
 
 from raes_contracts.identifiers import PortableIdentifier
 
+from ._base import resolved_json_schema
 from ._sealing import sealing_active
+from ._validation import require_sorted_unique
 from .canonical import canonical_json_digest
 from .contracts.base import ContractModel, PrefixedDigestString
 from .contracts.schema_invariants import add_raes_invariant
@@ -116,7 +118,7 @@ class AuthoringAdapterVectorModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "authoring-vector-bound-inputs",
@@ -148,8 +150,7 @@ class AuthoringAdapterComparisonModel(ContractModel):
 
     @model_validator(mode="after")
     def _require_evidence(self) -> AuthoringAdapterComparisonModel:
-        if self.reason_codes != tuple(sorted(set(self.reason_codes))):
-            raise ValueError("reason_codes must be sorted and unique")
+        require_sorted_unique(self.reason_codes, "reason_codes must be sorted and unique")
         comparable = self._require_observations()
         has_artifacts = self._require_semantic_evidence(comparable)
         if comparable:
@@ -190,7 +191,7 @@ class AuthoringAdapterComparisonModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "authoring-comparison-evidence-shape",

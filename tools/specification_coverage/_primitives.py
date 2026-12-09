@@ -2,96 +2,39 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
-from collections.abc import Container, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
+from raes_contracts.digests import sha256_hasher, sha256_hex
 from raes_contracts.errors import InvalidInputError
-from raes_contracts.json_pointer import array_index
+from raes_contracts.json_pointer import array_index, unescape_token
+from raes_contracts.json_serialization import sorted_json_text_unicode
 
 from tools.policy.common import PolicyFailure
-from tools.specification_coverage._keys import (
-    _ID_RE,
-    _MAX_CATALOG_ITEMS,
-    _SENSITIVE_QUERY_KEYS,
-)
+from tools.policy.record_shape import valid_id
+from tools.specification_coverage._keys import MAX_CATALOG_ITEMS, SENSITIVE_QUERY_KEYS
 
 
-def _failure(rule_id: str, message: str, path: str | None = None) -> PolicyFailure:
-    return PolicyFailure(rule_id, message, path)
-
-
-# Authored JSON can put a list or an object where an identifier is expected. Such a value
-# has no hash, so these helpers treat it as an unknown value instead of a crash.
-def _hashable(value: object) -> bool:
-    """Return whether an authored value can be a set member or a mapping key."""
-    return isinstance(value, Hashable)
-
-
-def _member(value: object, collection: Container[object]) -> bool:
-    """Return whether an authored value is in a set or a mapping; an unhashable value never is."""
-    return isinstance(value, Hashable) and value in collection
-
-
-def _members(value: object) -> Iterable[object]:
-    """Return the members of an authored container; a scalar has no members."""
-    return value if isinstance(value, Iterable) else ()
-
-
-def _exact_keys(
-    value: object,
-    expected: set[str],
-    failures: list[PolicyFailure],
-    *,
-    rule_id: str,
-    label: str,
-    path: str,
-) -> bool:
-    if not isinstance(value, dict):
-        failures.append(_failure(rule_id, f"{label} must be an object", path))
-        return False
-    actual = set(value)
-    if actual != expected:
-        failures.append(
-            _failure(
-                rule_id,
-                f"{label} fields must exactly match {sorted(expected)}; got {sorted(actual)}",
-                path,
-            )
-        )
-        return False
-    return True
-
-
-def _bounded_list(
+def bounded_list(
     value: object,
     failures: list[PolicyFailure],
     *,
     rule_id: str,
     label: str,
     path: str,
-    maximum: int = _MAX_CATALOG_ITEMS,
+    maximum: int = MAX_CATALOG_ITEMS,
 ) -> list[object]:
     if not isinstance(value, list):
-        failures.append(_failure(rule_id, f"{label} must be a list", path))
+        failures.append(PolicyFailure(rule_id, f"{label} must be a list", path))
         return []
     if len(value) > maximum:
-        failures.append(_failure(rule_id, f"{label} exceeds {maximum} entries", path))
+        failures.append(PolicyFailure(rule_id, f"{label} exceeds {maximum} entries", path))
         return []
     return value
 
 
-def _bounded_text(value: object, *, maximum: int = 6000) -> bool:
-    return isinstance(value, str) and bool(value.strip()) and len(value) <= maximum
-
-
-def _valid_id(value: object) -> bool:
-    return isinstance(value, str) and bool(_ID_RE.fullmatch(value))
-
-
-def _record_ids(
+def record_ids(
     records: Sequence[object],
     field: str,
     failures: list[PolicyFailure],
@@ -105,25 +48,17 @@ def _record_ids(
         if not isinstance(record, dict):
             continue
         value = record.get(field)
-        if not _valid_id(value):
-            failures.append(_failure(rule_id, f"{label}[{index}].{field} is invalid", path))
+        if not valid_id(value):
+            failures.append(PolicyFailure(rule_id, f"{label}[{index}].{field} is invalid", path))
         elif value in result:
-            failures.append(_failure(rule_id, f"duplicate {label} id {value!r}", path))
+            failures.append(PolicyFailure(rule_id, f"duplicate {label} id {value!r}", path))
         else:
             result.add(value)
     return result
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(64 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _sha256_python_tree(path: Path) -> str:
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     files = sorted(candidate for candidate in path.rglob("*.py") if candidate.is_file())
     if not files:
         raise InvalidInputError(f"implementation surface {path} contains no Python files")
@@ -140,18 +75,18 @@ def _sha256_python_tree(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _json_sha256(value: object) -> str | None:
+def json_sha256(value: object) -> str | None:
     """Return the digest of the canonical JSON text, or None when the text has no UTF-8 form."""
-    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    text = sorted_json_text_unicode(value)
     try:
         encoded = text.encode("utf-8")
     except UnicodeEncodeError:
         # An unpaired surrogate from a JSON escape has no UTF-8 form, so no digest can bind the value.
         return None
-    return hashlib.sha256(encoded).hexdigest()
+    return sha256_hex(encoded)
 
 
-def _validate_https_locator(locator: object) -> bool:
+def validate_https_locator(locator: object) -> bool:
     if not isinstance(locator, str) or len(locator) > 2048:
         return False
     try:
@@ -164,7 +99,7 @@ def _validate_https_locator(locator: object) -> bool:
         and bool(parsed.hostname)
         and not parsed.username
         and not parsed.password
-        and not any(key.lower() in _SENSITIVE_QUERY_KEYS for key, _ in parse_qsl(parsed.query))
+        and not any(key.lower() in SENSITIVE_QUERY_KEYS for key, _ in parse_qsl(parsed.query))
     )
 
 
@@ -180,12 +115,12 @@ def _pointer_step(current: object, segment: str) -> object:
     return _POINTER_MISS
 
 
-def _json_pointer_get(payload: object, pointer: object) -> tuple[bool, object | None]:
+def json_pointer_get(payload: object, pointer: object) -> tuple[bool, object | None]:
     if not isinstance(pointer, str) or not pointer.startswith("/"):
         return False, None
     current: object = payload
     for raw_segment in pointer[1:].split("/"):
-        segment = raw_segment.replace("~1", "/").replace("~0", "~")
+        segment = unescape_token(raw_segment)
         current = _pointer_step(current, segment)
         if current is _POINTER_MISS:
             return False, None

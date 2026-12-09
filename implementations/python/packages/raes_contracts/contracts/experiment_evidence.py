@@ -14,7 +14,7 @@ from ..versions import (
     EXPERIMENT_EVIDENCE_RECORD_SCHEMA_VERSION,
 )
 from . import experiment_evidence_refinement as _evidence_refinement
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, resolved_json_schema
 from .experiment_artifacts import (
     ExperimentDerivedMeasureReferenceModel,
     _validate_unique_experiment_references,
@@ -86,8 +86,7 @@ class ExperimentEvidenceRecordModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "evidence-description-nonauthoritative",
@@ -200,8 +199,7 @@ class ExperimentDerivedMeasureModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         _extend_reported_value_status_schema(json_schema)
         add_raes_invariant(
             json_schema,
@@ -246,8 +244,7 @@ class ExperimentRunTraceabilityModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "run-traceability-refs-unique",
@@ -302,8 +299,7 @@ class ExperimentRealizedFormDisclosureModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("anyOf", []).extend(
             [
                 {"required": ["realized_ref"], "properties": {"realized_ref": {"not": {"type": "null"}}}},

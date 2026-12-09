@@ -1,8 +1,8 @@
-"""Small validation helpers for shared contract dataclasses."""
+"""Small validation helpers shared by contract models and dataclasses."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Hashable, Iterable, Sequence
 from enum import Enum
 
 
@@ -85,3 +85,47 @@ def require_list(value: object, field_name: str) -> None:
 def require_strings(values: Iterable[object], field_name: str) -> None:
     if any(not isinstance(value, str) for value in values):
         raise TypeError(f"{field_name} must contain only strings")
+
+
+def _message(message: str, context: dict[str, object]) -> str:
+    return message.format(**context) if context else message
+
+
+def require_distinct[ValuesT: Collection[Hashable]](values: ValuesT, message: str, /, **context: object) -> ValuesT:
+    """Return ``values``, or raise ``ValueError(message)`` when an item repeats.
+
+    With context, the message is a ``str.format`` template built only on failure.
+    The distinct set is built before the length is read.
+    """
+
+    if len(set(values)) != len(values):
+        raise ValueError(_message(message, context))
+    return values
+
+
+def require_no_duplicates[ValuesT: Collection[Hashable]](values: ValuesT, label: str) -> ValuesT:
+    """Return ``values``, or raise ``"<label> must not contain duplicates"`` when an item repeats."""
+
+    return require_distinct(values, "{label} must not contain duplicates", label=label)
+
+
+def require_sorted_unique[ValuesT: Sequence[Hashable]](values: ValuesT, message: str, /, **context: object) -> ValuesT:
+    """Return ``values``, or raise ``ValueError(message)`` unless they equal their sorted unique tuple."""
+
+    if values != tuple(sorted(set(values))):
+        raise ValueError(_message(message, context))
+    return values
+
+
+def require_sorted_and_unique[ValuesT: Sequence[Hashable]](values: ValuesT, label: str) -> ValuesT:
+    """Return ``values``, or raise ``"<label> must be sorted and unique"`` unless they are sorted and unique."""
+
+    return require_sorted_unique(values, "{label} must be sorted and unique", label=label)
+
+
+def require_non_blank(value: str, message: str, /, **context: object) -> str:
+    """Return ``value``, or raise ``ValueError(message)`` when it has only whitespace."""
+
+    if not value.strip():
+        raise ValueError(_message(message, context))
+    return value

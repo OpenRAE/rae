@@ -6,7 +6,7 @@ content models. Per the DSL-139 enum-sentinel rule, OPEN taxonomies carry both
 carry neither.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 __all__ = [
     "RelationshipServiceIntegrationDirection",
@@ -22,7 +22,7 @@ __all__ = [
 ]
 
 
-class RelationshipServiceIntegrationKind(str, Enum):
+class RelationshipServiceIntegrationKind(StrEnum):
     """Open taxonomy of how a consumer integrates with a platform engine.
 
     Open taxonomy: carries both ``unknown`` and ``other``.
@@ -37,7 +37,7 @@ class RelationshipServiceIntegrationKind(str, Enum):
     OTHER = "other"
 
 
-class RelationshipServiceIntegrationDirection(str, Enum):
+class RelationshipServiceIntegrationDirection(StrEnum):
     """Closed structural vocabulary for an integration edge's data direction.
 
     Closed structural vocabulary: carries neither ``unknown`` nor ``other``.
@@ -48,7 +48,7 @@ class RelationshipServiceIntegrationDirection(str, Enum):
     BIDIRECTIONAL = "bidirectional"
 
 
-class RuntimePlatformApplicationKind(str, Enum):
+class RuntimePlatformApplicationKind(StrEnum):
     """Legacy open category for a platform-application product family.
 
     This category is retained for compatibility. It does not assert
@@ -66,7 +66,7 @@ class RuntimePlatformApplicationKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimePlatformApplicationCapabilityKind(str, Enum):
+class RuntimePlatformApplicationCapabilityKind(StrEnum):
     """Open taxonomy of provider-neutral application capabilities.
 
     A capability describes a functional role exposed by an application. It
@@ -85,7 +85,7 @@ class RuntimePlatformApplicationCapabilityKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimePlatformApplicationContentObjectKind(str, Enum):
+class RuntimePlatformApplicationContentObjectKind(StrEnum):
     """Legacy open taxonomy of typed platform content objects.
 
     A content object is a bounded parsed manifest entry (typed kind + bounded
@@ -114,7 +114,7 @@ class RuntimePlatformApplicationContentObjectKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimePlatformApplicationMarkingScheme(str, Enum):
+class RuntimePlatformApplicationMarkingScheme(StrEnum):
     """Closed releasability-marking scheme vocabulary.
 
     Standard-fixed (FIRST TLP 2.0 / PAP / MISP distribution lattice), so per
@@ -126,7 +126,7 @@ class RuntimePlatformApplicationMarkingScheme(str, Enum):
     DISTRIBUTION = "distribution"
 
 
-class RuntimePlatformApplicationUpstreamBindingRole(str, Enum):
+class RuntimePlatformApplicationUpstreamBindingRole(StrEnum):
     """Open taxonomy for the role an outbound upstream binding plays.
 
     Open taxonomy: carries both ``unknown`` and ``other``.
@@ -141,7 +141,7 @@ class RuntimePlatformApplicationUpstreamBindingRole(str, Enum):
     OTHER = "other"
 
 
-class RuntimePlatformApplicationConnectorKind(str, Enum):
+class RuntimePlatformApplicationConnectorKind(StrEnum):
     """Open taxonomy of platform connector/integration kinds.
 
     Open taxonomy: carries both ``unknown`` and ``other``.
@@ -156,7 +156,7 @@ class RuntimePlatformApplicationConnectorKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimePlatformApplicationSettingProvenance(str, Enum):
+class RuntimePlatformApplicationSettingProvenance(StrEnum):
     """Open taxonomy of where an observed platform setting originated.
 
     Open taxonomy: carries both ``unknown`` and ``other``.
@@ -171,7 +171,7 @@ class RuntimePlatformApplicationSettingProvenance(str, Enum):
     OTHER = "other"
 
 
-class RuntimePlatformApplicationSettingClassification(str, Enum):
+class RuntimePlatformApplicationSettingClassification(StrEnum):
     """Closed sensitivity classification for a platform setting value.
 
     Closed structural redaction vocabulary: carries neither ``unknown`` nor

@@ -39,18 +39,14 @@ mechanism, matching the other ``policy`` nox-stage gates.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import re
-import sys
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
 
 from pydantic import ValidationError
 
@@ -58,10 +54,17 @@ from raes_contracts.contracts import (
     ConceptFamilyCatalogModel,
     ControlledVocabularyCatalogModel,
 )
-from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
-from tools.policy.common import PolicyFailure, apply_exceptions, failures_to_json, load_exceptions
+from tools.policy.checker_cli import (
+    add_json_option,
+    add_repo_root_option,
+    apply_repository_waivers,
+    parse,
+    run_failure_check,
+)
+from tools.policy.common import PolicyFailure, read_text_or_none
+from tools import REPO_ROOT
 
 # --------------------------------------------------------------------------- #
 # Canonical paths and references. Test code imports these directly so a rename #
@@ -103,17 +106,6 @@ _JSON_CONTENT_FAILURES = (ValueError, RecursionError)
 _UNREADABLE_JSON = "catalog is not UTF-8 JSON within the decoder limits"
 
 
-def _fail(rule_id: str, message: str, path: str | None = None) -> PolicyFailure:
-    return PolicyFailure(rule_id, message, path)
-
-
-def _read_text_or_none(path: Path) -> str | None:
-    try:
-        return path.read_text(encoding="utf-8")
-    except OSError, UnicodeDecodeError:
-        return None
-
-
 # --------------------------------------------------------------------------- #
 # Catalog loading. The authoritative catalogs are read from disk and validated #
 # through the existing Pydantic models; a malformed catalog is surfaced as a   #
@@ -125,7 +117,7 @@ def _load_families(repo_root: Path) -> tuple[ConceptFamilyCatalogModel | None, l
     path = repo_root / CONCEPT_FAMILIES_RELATIVE_PATH
     if not path.is_file():
         return None, [
-            _fail(
+            PolicyFailure(
                 RULE_FAMILIES_MISSING,
                 f"concept-family catalog not found: {CONCEPT_FAMILIES_RELATIVE_PATH}",
                 CONCEPT_FAMILIES_RELATIVE_PATH,
@@ -135,19 +127,19 @@ def _load_families(repo_root: Path) -> tuple[ConceptFamilyCatalogModel | None, l
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         return None, [
-            _fail(
+            PolicyFailure(
                 RULE_FAMILIES_INVALID,
                 f"{CONCEPT_FAMILIES_RELATIVE_PATH} is not valid JSON: {exc}",
                 CONCEPT_FAMILIES_RELATIVE_PATH,
             )
         ]
     except _JSON_CONTENT_FAILURES:
-        return None, [_fail(RULE_FAMILIES_INVALID, _UNREADABLE_JSON, CONCEPT_FAMILIES_RELATIVE_PATH)]
+        return None, [PolicyFailure(RULE_FAMILIES_INVALID, _UNREADABLE_JSON, CONCEPT_FAMILIES_RELATIVE_PATH)]
     try:
         catalog = ConceptFamilyCatalogModel.model_validate(payload)
     except ValidationError as exc:
         return None, [
-            _fail(
+            PolicyFailure(
                 RULE_FAMILIES_INVALID,
                 f"{CONCEPT_FAMILIES_RELATIVE_PATH} failed concept-family catalog validation "
                 f"({exc.error_count()} error(s))",
@@ -161,7 +153,7 @@ def _load_vocabularies(repo_root: Path) -> tuple[ControlledVocabularyCatalogMode
     path = repo_root / CONTROLLED_VOCABULARIES_RELATIVE_PATH
     if not path.is_file():
         return None, [
-            _fail(
+            PolicyFailure(
                 RULE_VOCAB_MISSING,
                 f"controlled-vocabulary catalog not found: {CONTROLLED_VOCABULARIES_RELATIVE_PATH}",
                 CONTROLLED_VOCABULARIES_RELATIVE_PATH,
@@ -171,19 +163,19 @@ def _load_vocabularies(repo_root: Path) -> tuple[ControlledVocabularyCatalogMode
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         return None, [
-            _fail(
+            PolicyFailure(
                 RULE_VOCAB_INVALID,
                 f"{CONTROLLED_VOCABULARIES_RELATIVE_PATH} is not valid JSON: {exc}",
                 CONTROLLED_VOCABULARIES_RELATIVE_PATH,
             )
         ]
     except _JSON_CONTENT_FAILURES:
-        return None, [_fail(RULE_VOCAB_INVALID, _UNREADABLE_JSON, CONTROLLED_VOCABULARIES_RELATIVE_PATH)]
+        return None, [PolicyFailure(RULE_VOCAB_INVALID, _UNREADABLE_JSON, CONTROLLED_VOCABULARIES_RELATIVE_PATH)]
     try:
         catalog = ControlledVocabularyCatalogModel.model_validate(payload)
     except ValidationError as exc:
         return None, [
-            _fail(
+            PolicyFailure(
                 RULE_VOCAB_INVALID,
                 f"{CONTROLLED_VOCABULARIES_RELATIVE_PATH} failed controlled-vocabulary catalog validation "
                 f"({exc.error_count()} error(s))",
@@ -202,7 +194,7 @@ def _check_family_adr_linkage(repo_root: Path, family_ids: Iterable[str]) -> lis
     adr_dir = repo_root / ADR_DIR_RELATIVE_PATH
     if not adr_dir.is_dir():
         return [
-            _fail(
+            PolicyFailure(
                 RULE_ADR_DIR_MISSING,
                 f"ADR directory not found: {ADR_DIR_RELATIVE_PATH}",
                 ADR_DIR_RELATIVE_PATH,
@@ -211,7 +203,7 @@ def _check_family_adr_linkage(repo_root: Path, family_ids: Iterable[str]) -> lis
 
     # The README in the ADR directory is not an ADR; the `adr-*.md` glob already
     # excludes it. Treat each ADR's bytes as inert text — no Markdown parsing.
-    texts = [text for adr_file in sorted(adr_dir.glob("adr-*.md")) if (text := _read_text_or_none(adr_file))]
+    texts = [text for adr_file in sorted(adr_dir.glob("adr-*.md")) if (text := read_text_or_none(adr_file))]
     union_text = "\n".join(texts)
 
     failures: list[PolicyFailure] = []
@@ -226,7 +218,7 @@ def _check_family_adr_linkage(repo_root: Path, family_ids: Iterable[str]) -> lis
         pattern = rf"(?<![\w-]){re.escape(family_id)}(?![\w-])"
         if not re.search(pattern, union_text):
             failures.append(
-                _fail(
+                PolicyFailure(
                     RULE_FAMILY_ADR_MISSING,
                     f"concept family '{family_id}' is not mentioned as a whole token in any ADR under "
                     f"{ADR_DIR_RELATIVE_PATH}; add ADR linkage (specs, docs, and tests do not satisfy it)",
@@ -270,7 +262,7 @@ def _check_reference_resolution(
                     continue
                 seen.add(token)
                 failures.append(
-                    _fail(
+                    PolicyFailure(
                         RULE_DANGLING_REFERENCE,
                         f"concept family '{family_id}' relation_rules reference '{token}', which is not a known "
                         "concept family or controlled vocabulary",
@@ -315,34 +307,19 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Validate concept-authority catalog governance (ADR-012 extension discipline / ADR-062)."
     )
-    parser.add_argument(
-        "--repo-root",
-        type=Path,
-        default=REPO_ROOT,
-        help="Repository root (defaults to the repo containing this file).",
-    )
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
-    return parser.parse_args(list(argv) if argv is not None else None)
+    add_repo_root_option(parser, REPO_ROOT)
+    add_json_option(parser)
+    return parse(parser, argv)
 
 
 def main(argv: Iterable[str] | None = None) -> int:
     args = parse_args(argv)
     failures = evaluate_concept_authority_governance(args.repo_root)
-    exceptions_file = args.repo_root / "tools" / "policy" / "exceptions.yaml"
-    if exceptions_file.is_file():
-        try:
-            failures = apply_exceptions(failures, load_exceptions(args.repo_root))
-        except InvalidInputError as exc:
-            print(f"concept-authority-governance: {exc}", file=sys.stderr)
-            return 1
-    if failures:
-        if args.json:
-            print(failures_to_json(failures))
-        else:
-            for failure in failures:
-                print(failure.render(), file=sys.stderr)
-        return 1
-    return 0
+    return run_failure_check(
+        lambda: apply_repository_waivers(failures, args.repo_root, optional=True),
+        label="concept-authority-governance",
+        as_json=args.json,
+    )
 
 
 if __name__ == "__main__":

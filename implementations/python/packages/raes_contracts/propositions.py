@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -19,6 +19,8 @@ from pydantic import (
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from ._base import resolved_json_schema
+from ._validation import require_distinct
 from .generated_artifact_value import GeneratedArtifactValueSource
 from .sdl_model import SDLModel
 
@@ -60,14 +62,14 @@ SemanticReference = Annotated[
 ]
 
 
-class PropositionBasis(str, Enum):
+class PropositionBasis(StrEnum):
     """Source of facts that may decide a proposition."""
 
     DECLARED_STATE = "declared_state"
     OBSERVED_STATE = "observed_state"
 
 
-class SubjectQuantifier(str, Enum):
+class SubjectQuantifier(StrEnum):
     """Quantification over a proposition's finite, resolved subject set."""
 
     ALL = "all"
@@ -75,7 +77,7 @@ class SubjectQuantifier(str, Enum):
     AT_LEAST = "at_least"
 
 
-class AssertionRole(str, Enum):
+class AssertionRole(StrEnum):
     """Boundary at which an assertion constrains its owning construct."""
 
     PRECONDITION = "precondition"
@@ -83,14 +85,14 @@ class AssertionRole(str, Enum):
     POSTCONDITION = "postcondition"
 
 
-class AssertionPolarity(str, Enum):
+class AssertionPolarity(StrEnum):
     """Expected polarity of the referenced proposition."""
 
     POSITIVE = "positive"
     NEGATIVE = "negative"
 
 
-class TruthCompositionMode(str, Enum):
+class TruthCompositionMode(StrEnum):
     """Portable composition over assertion outcomes."""
 
     ALL_OF = "all_of"
@@ -156,8 +158,7 @@ class StringPredicate(SDLModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(_string_predicate_operand_exclusions())
         return json_schema
 
@@ -209,10 +210,8 @@ class Proposition(SDLModel):
 
     @model_validator(mode="after")
     def validate_semantic_shape(self) -> Proposition:
-        if len(set(self.subjects)) != len(self.subjects):
-            raise ValueError("proposition subjects must be unique")
-        if len(set(self.evidence_requirements)) != len(self.evidence_requirements):
-            raise ValueError("proposition evidence requirements must be unique")
+        require_distinct(self.subjects, "proposition subjects must be unique")
+        require_distinct(self.evidence_requirements, "proposition evidence requirements must be unique")
         if self.basis is PropositionBasis.OBSERVED_STATE and not self.evidence_requirements:
             raise ValueError("observed-state propositions require at least one evidence requirement")
         if self.quantifier is SubjectQuantifier.AT_LEAST:

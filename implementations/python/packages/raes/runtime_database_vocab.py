@@ -6,7 +6,7 @@ that file under the repo-policy 600-line source-file cap (ADR-015), the same
 ``_module_*`` pattern composition.py uses.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 __all__ = [
     "DatabaseAuthMethod",
@@ -20,7 +20,7 @@ __all__ = [
 ]
 
 
-class DatabaseEngine(str, Enum):
+class DatabaseEngine(StrEnum):
     """The database engine of an observed database service."""
 
     POSTGRESQL = "postgresql"
@@ -35,7 +35,7 @@ class DatabaseEngine(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DatabaseProtocol(str, Enum):
+class DatabaseProtocol(StrEnum):
     """The wire protocol an observed database service speaks.
 
     Kept distinct from :class:`DatabaseEngine`: a MariaDB engine speaks the
@@ -51,7 +51,7 @@ class DatabaseProtocol(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DatabaseObjectOrigin(str, Enum):
+class DatabaseObjectOrigin(StrEnum):
     """Whether a database object was scenario-authored or engine-supplied.
 
     Keeps engine built-ins (``postgres``, ``template0``, ``template1``,
@@ -65,7 +65,7 @@ class DatabaseObjectOrigin(str, Enum):
     OTHER = "other"
 
 
-class DatabaseRoleType(str, Enum):
+class DatabaseRoleType(StrEnum):
     """Portable classification of a database-local role."""
 
     LOGIN = "login"
@@ -78,7 +78,7 @@ class DatabaseRoleType(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DatabaseSettingProvenance(str, Enum):
+class DatabaseSettingProvenance(StrEnum):
     """Where an observed database runtime setting value came from."""
 
     INTROSPECTION = "introspection"
@@ -90,7 +90,7 @@ class DatabaseSettingProvenance(str, Enum):
     OTHER = "other"
 
 
-class DatabaseObjectType(str, Enum):
+class DatabaseObjectType(StrEnum):
     """The kind of database object a grant applies to."""
 
     DATABASE = "database"
@@ -98,7 +98,7 @@ class DatabaseObjectType(str, Enum):
     TABLE = "table"
 
 
-class DatabaseAuthMethod(str, Enum):
+class DatabaseAuthMethod(StrEnum):
     """How a client authenticates to a database on an access relationship."""
 
     PASSWORD = "password"  # noqa: S105

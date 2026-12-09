@@ -67,8 +67,8 @@ docs = [
     "sphinx-reredirects==1.1.0",
 ]
 distributed = [
-    "psycopg[binary]==3.3.8",
-    "temporalio==1.35.0",
+    "psycopg[binary]==3.3.9",
+    "temporalio==1.36.1",
 ]
 
 [project.scripts]
@@ -168,10 +168,13 @@ line-length = 120
 [tool.ruff.per-file-target-version]
 "**/implementations/tooling/__init__.py" = "py312"
 "**/implementations/tooling/action_policy_yaml.py" = "py312"
-# The setup modules import the shared exception and logging modules from the source tree (ADR-116).
+# The setup modules import the shared exception, logging, SHA-256 and sorted JSON modules from the source tree (ADR-116, ADR-118).
 "**/raes_contracts/__init__.py" = "py312"
+"**/raes_contracts/digests.py" = "py312"
 "**/raes_contracts/errors.py" = "py312"
+"**/raes_contracts/json_serialization.py" = "py312"
 "**/raes_contracts/operational_logging.py" = "py312"
+"**/tools/__init__.py" = "py312"
 "**/tools/bootstrap_profile.py" = "py312"
 "**/tools/bounded_tool_process.py" = "py312"
 "**/tools/check_tooling_artifact_policy.py" = "py312"
@@ -183,6 +186,7 @@ line-length = 120
 "**/tools/maintained_client_acquisition.py" = "py312"
 "**/tools/osv_scanner_tool.py" = "py312"
 "**/tools/policy/__init__.py" = "py312"
+"**/tools/policy/checker_cli.py" = "py312"
 "**/tools/policy/common.py" = "py312"
 "**/tools/policy/conftest_tool.py" = "py312"
 "**/tools/tool_versions.py" = "py312"
@@ -232,7 +236,6 @@ ignore = [
     "S603",   # subprocess without shell=True is fine
     "S607",   # partial executable path is fine
     "E501",   # line length handled by formatter, not linter
-    "UP042",  # (str, Enum) is the established pattern; StrEnum migration is separate
     "SIM102", # nested if merging — harms readability in complex conditionals
 ]
 

@@ -6,23 +6,20 @@ from collections.abc import Sequence
 
 import nox
 
-from tools.nox_support.config import (
-    MAX_LARGE_FILE_KB,
-    PRIVATE_KEY_EXCLUDE_PREFIXES,
-    REPO_ROOT,
-)
+from tools import REPO_ROOT
+from tools.nox_support.config import MAX_LARGE_FILE_KB, PRIVATE_KEY_EXCLUDE_PREFIXES
 from tools.nox_support.runner import (
     SessionReporter,
-    _parse_hygiene_posargs,
-    _run,
-    _run_gitleaks_dir_scan,
-    _run_pre_commit_hook,
-    _run_project_python,
-    _run_ruff,
-    _split_policy_session_args,
-    _suffix_paths,
-    _sync_project,
-    _text_paths,
+    parse_hygiene_posargs,
+    run_external,
+    run_gitleaks_dir_scan,
+    run_pre_commit_hook,
+    run_project_python,
+    run_ruff,
+    select_text_paths,
+    split_policy_session_args,
+    suffix_paths,
+    sync_project,
 )
 from tools.python_closure_profiles import frozen_tool_command
 
@@ -45,14 +42,14 @@ _WORKING_TREE_POLICY_STAGES: tuple[tuple[str, str], ...] = (
 )
 
 
-def _run_hygiene(
+def run_hygiene(
     session: nox.Session,
     reporter: SessionReporter,
     *,
     posargs: Sequence[str],
     default_all_files: bool,
 ) -> None:
-    selection = _parse_hygiene_posargs(posargs, default_all_files=default_all_files)
+    selection = parse_hygiene_posargs(posargs, default_all_files=default_all_files)
     paths = selection.paths
     detail = f"{len(paths)} files from {selection.source}"
     if not paths:
@@ -62,38 +59,38 @@ def _run_hygiene(
         )
         return
 
-    text_paths = _text_paths(paths)
-    yaml_paths = _suffix_paths(paths, (".yaml", ".yml"))
-    json_paths = _suffix_paths(paths, (".json",))
+    text_paths = select_text_paths(paths)
+    yaml_paths = suffix_paths(paths, (".yaml", ".yml"))
+    json_paths = suffix_paths(paths, (".json",))
     private_key_paths = [path for path in paths if not path.startswith(PRIVATE_KEY_EXCLUDE_PREFIXES)]
 
     reporter.run(
         "hygiene / trailing whitespace",
-        lambda: _run_pre_commit_hook(session, "trailing-whitespace-fixer", paths=text_paths),
+        lambda: run_pre_commit_hook(session, "trailing-whitespace-fixer", paths=text_paths),
         detail=f"{len(text_paths)} text files from {selection.source}",
     ) if text_paths else reporter.skip("hygiene / trailing whitespace", _NO_TEXT_FILES_REASON)
 
     reporter.run(
         "hygiene / eof newline",
-        lambda: _run_pre_commit_hook(session, "end-of-file-fixer", paths=text_paths),
+        lambda: run_pre_commit_hook(session, "end-of-file-fixer", paths=text_paths),
         detail=f"{len(text_paths)} text files from {selection.source}",
     ) if text_paths else reporter.skip("hygiene / eof newline", _NO_TEXT_FILES_REASON)
 
     reporter.run(
         "hygiene / yaml syntax",
-        lambda: _run_pre_commit_hook(session, "check-yaml", "--unsafe", paths=yaml_paths),
+        lambda: run_pre_commit_hook(session, "check-yaml", "--unsafe", paths=yaml_paths),
         detail=f"{len(yaml_paths)} YAML files from {selection.source}",
     ) if yaml_paths else reporter.skip("hygiene / yaml syntax", "no YAML files selected")
 
     reporter.run(
         "hygiene / json syntax",
-        lambda: _run_pre_commit_hook(session, "check-json", paths=json_paths),
+        lambda: run_pre_commit_hook(session, "check-json", paths=json_paths),
         detail=f"{len(json_paths)} JSON files from {selection.source}",
     ) if json_paths else reporter.skip("hygiene / json syntax", "no JSON files selected")
 
     reporter.run(
         "hygiene / added large files",
-        lambda: _run_pre_commit_hook(
+        lambda: run_pre_commit_hook(
             session,
             "check-added-large-files",
             "--maxkb",
@@ -105,46 +102,46 @@ def _run_hygiene(
 
     reporter.run(
         "hygiene / merge conflict markers",
-        lambda: _run_pre_commit_hook(session, "check-merge-conflict", paths=text_paths),
+        lambda: run_pre_commit_hook(session, "check-merge-conflict", paths=text_paths),
         detail=f"{len(text_paths)} text files from {selection.source}",
     ) if text_paths else reporter.skip("hygiene / merge conflict markers", _NO_TEXT_FILES_REASON)
 
     reporter.run(
         "hygiene / private key detection",
-        lambda: _run_pre_commit_hook(session, "detect-private-key", paths=private_key_paths),
+        lambda: run_pre_commit_hook(session, "detect-private-key", paths=private_key_paths),
         detail=f"{len(private_key_paths)} files from {selection.source}",
     ) if private_key_paths else reporter.skip("hygiene / private key detection", "no eligible files selected")
 
     reporter.run(
         "hygiene / gitleaks",
-        lambda: _run_gitleaks_dir_scan(session, paths),
+        lambda: run_gitleaks_dir_scan(session, paths),
         detail=detail,
     )
 
 
-def _run_policy(session: nox.Session, reporter: SessionReporter, *args: str) -> None:
-    from tools.nox_support.runner import _requirement_aware_policy_args
+def run_policy(session: nox.Session, reporter: SessionReporter, *args: str) -> None:
+    from tools.nox_support.runner import requirement_aware_policy_args
 
-    args = tuple(_requirement_aware_policy_args(*args))
-    _sync_project(session)
+    args = tuple(requirement_aware_policy_args(*args))
+    sync_project(session)
     reporter.run(
         "policy / development artifact lock",
-        lambda: _run_project_python(session, "tools/check_tooling_artifact_policy.py"),
+        lambda: run_project_python(session, "tools/check_tooling_artifact_policy.py"),
     )
     reporter.run(
         "policy / branch merge queue",
-        lambda: _run_project_python(session, "tools/check_merge_queue_policy.py"),
+        lambda: run_project_python(session, "tools/check_merge_queue_policy.py"),
     )
     reporter.run(
         "policy / conftest self-verify",
-        lambda: _run(
+        lambda: run_external(
             session,
             *frozen_tool_command(REPO_ROOT, "python"),
             "-c",
             "from tools.policy.conftest_tool import verify_conftest_policy; verify_conftest_policy()",
         ),
     )
-    repo_args, requirement_args, skip_requirement = _split_policy_session_args(list(args))
+    repo_args, requirement_args, skip_requirement = split_policy_session_args(list(args))
     arg_list = list(args)
     adr_pin_args: list[str] = []
     if "--base-rev" in arg_list:
@@ -153,14 +150,14 @@ def _run_policy(session: nox.Session, reporter: SessionReporter, *args: str) -> 
             adr_pin_args = ["--base-rev", arg_list[base_index + 1]]
     reporter.run(
         "policy / repo policy",
-        lambda: _run_project_python(session, "tools/check_repo_policy.py", *repo_args),
+        lambda: run_project_python(session, "tools/check_repo_policy.py", *repo_args),
     )
     if skip_requirement:
         reporter.skip("policy / requirement governance", "skipped by --skip-requirement")
     else:
         reporter.run(
             "policy / requirement governance",
-            lambda: _run_project_python(session, "tools/check_requirement_governance.py", *requirement_args),
+            lambda: run_project_python(session, "tools/check_requirement_governance.py", *requirement_args),
         )
     # check_semantic_coverage.py validates live files on disk, not a staged
     # snapshot, so it is meaningless (and misleading) under --staged. It runs in
@@ -181,15 +178,15 @@ def _run_working_tree_policies(
         reporter.skip("policy / ADR acceptance-content pin", _STAGED_SKIP_REASON)
         return
     for stage_name, script in _WORKING_TREE_POLICY_STAGES:
-        reporter.run(stage_name, lambda script=script: _run_project_python(session, script))
+        reporter.run(stage_name, lambda script=script: run_project_python(session, script))
     reporter.run(
         "policy / ADR acceptance-content pin",
-        lambda: _run_project_python(session, "tools/check_adr_immutability.py", *adr_pin_args),
+        lambda: run_project_python(session, "tools/check_adr_immutability.py", *adr_pin_args),
     )
 
 
-def _run_contracts(session: nox.Session, reporter: SessionReporter, *args: str) -> None:
-    _sync_project(session)
+def run_contracts(session: nox.Session, reporter: SessionReporter, *args: str) -> None:
+    sync_project(session)
     arg_list = list(args)
     schema_publication_args: list[str] = []
     json_artifact_args: list[str] = []
@@ -217,90 +214,90 @@ def _run_contracts(session: nox.Session, reporter: SessionReporter, *args: str) 
         index += 1
     reporter.run(
         "contracts / schema publication manifest",
-        lambda: _run_project_python(session, "tools/check_schema_publication.py", *schema_publication_args),
+        lambda: run_project_python(session, "tools/check_schema_publication.py", *schema_publication_args),
     )
     reporter.run(
         "contracts / generated schema drift",
-        lambda: _run_project_python(session, "tools/check_generated_schemas.py"),
+        lambda: run_project_python(session, "tools/check_generated_schemas.py"),
     )
     reporter.run(
         "contracts / SDL catalog parity",
-        lambda: _run_project_python(session, "tools/check_sdl_catalog_parity.py"),
+        lambda: run_project_python(session, "tools/check_sdl_catalog_parity.py"),
     )
     reporter.run(
         "contracts / SDL lineage provenance",
-        lambda: _run_project_python(session, "tools/check_sdl_lineage.py"),
+        lambda: run_project_python(session, "tools/check_sdl_lineage.py"),
     )
     reporter.run(
         "contracts / scientific-scenario completeness",
-        lambda: _run_project_python(session, "tools/check_scientific_scenario_completeness.py"),
+        lambda: run_project_python(session, "tools/check_scientific_scenario_completeness.py"),
     )
     reporter.run(
         "contracts / reproducible related-work comparison",
-        lambda: _run_project_python(session, "tools/check_related_work_comparison.py"),
+        lambda: run_project_python(session, "tools/check_related_work_comparison.py"),
     )
     reporter.run(
         "contracts / DSL language-evaluation evidence",
-        lambda: _run_project_python(session, "tools/check_dsl_language_evaluation.py"),
+        lambda: run_project_python(session, "tools/check_dsl_language_evaluation.py"),
     )
     reporter.run(
         "contracts / standardized specification coverage",
-        lambda: _run_project_python(session, "tools/check_specification_coverage.py"),
+        lambda: run_project_python(session, "tools/check_specification_coverage.py"),
     )
     reporter.run(
         "contracts / formal semantic-validation evidence",
-        lambda: _run_project_python(session, "tools/check_formal_semantic_validation.py"),
+        lambda: run_project_python(session, "tools/check_formal_semantic_validation.py"),
     )
     reporter.run(
         "contracts / json artifact validation",
-        lambda: _run_project_python(session, "tools/check_json_artifacts.py", *json_artifact_args),
+        lambda: run_project_python(session, "tools/check_json_artifacts.py", *json_artifact_args),
     )
     reporter.run(
         "contracts / ATT&CK tactic vocabulary conformance",
-        lambda: _run_project_python(session, "tools/check_attack_tactic_vocabulary.py"),
+        lambda: run_project_python(session, "tools/check_attack_tactic_vocabulary.py"),
     )
     reporter.run(
         "contracts / ATLAS tactic vocabulary conformance",
-        lambda: _run_project_python(session, "tools/check_atlas_tactic_vocabulary.py"),
+        lambda: run_project_python(session, "tools/check_atlas_tactic_vocabulary.py"),
     )
     reporter.run(
         "contracts / NIST CSF defensive vocabulary conformance",
-        lambda: _run_project_python(session, "tools/check_nist_csf_defensive_vocabulary.py"),
+        lambda: run_project_python(session, "tools/check_nist_csf_defensive_vocabulary.py"),
     )
     reporter.run(
         "contracts / autonomous behavior vocabulary conformance",
-        lambda: _run_project_python(session, "tools/check_autonomous_behavior_vocabularies.py"),
+        lambda: run_project_python(session, "tools/check_autonomous_behavior_vocabularies.py"),
     )
 
 
-def _run_participant_opacity_proof(session: nox.Session, reporter: SessionReporter) -> None:
+def run_participant_opacity_proof(session: nox.Session, reporter: SessionReporter) -> None:
     reporter.run(
         "formal proof / participant opacity",
-        lambda: _run_project_python(session, "tools/check_participant_opacity_proof.py"),
+        lambda: run_project_python(session, "tools/check_participant_opacity_proof.py"),
         detail="Isabelle2025-2 :: offline kernel replay",
     )
 
 
-def _run_lint(session: nox.Session, reporter: SessionReporter) -> None:
+def run_lint(session: nox.Session, reporter: SessionReporter) -> None:
     reporter.run(
         "lint / ruff format (project)",
-        lambda: _run_ruff(session, "format", "--check", ".", project_relative=True),
+        lambda: run_ruff(session, "format", "--check", ".", project_relative=True),
     )
     reporter.run(
         "lint / ruff check (project)",
-        lambda: _run_ruff(session, "check", ".", project_relative=True),
+        lambda: run_ruff(session, "check", ".", project_relative=True),
     )
     reporter.run(
         "lint / ruff format (tooling)",
-        lambda: _run_ruff(session, "format", "--check", "tools", _NOXFILE_PATH),
+        lambda: run_ruff(session, "format", "--check", "tools", _NOXFILE_PATH),
     )
     reporter.run(
         "lint / ruff check (tooling)",
-        lambda: _run_ruff(session, "check", "tools", _NOXFILE_PATH),
+        lambda: run_ruff(session, "check", "tools", _NOXFILE_PATH),
     )
 
 
-def _run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: list[str]) -> None:
+def run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: list[str]) -> None:
     prefix = "implementations/python/"
     project_paths = []
     for path in paths:
@@ -309,12 +306,12 @@ def _run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: li
     if project_paths:
         reporter.run(
             "lint / ruff format (changed project files)",
-            lambda: _run_ruff(session, "format", "--check", *project_paths, project_relative=True),
+            lambda: run_ruff(session, "format", "--check", *project_paths, project_relative=True),
             detail=f"{len(project_paths)} files",
         )
         reporter.run(
             "lint / ruff check (changed project files)",
-            lambda: _run_ruff(session, "check", *project_paths, project_relative=True),
+            lambda: run_ruff(session, "check", *project_paths, project_relative=True),
             detail=f"{len(project_paths)} files",
         )
     else:
@@ -333,12 +330,12 @@ def _run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: li
     if tooling_paths:
         reporter.run(
             "lint / ruff format (changed tooling files)",
-            lambda: _run_ruff(session, "format", "--check", *tooling_paths),
+            lambda: run_ruff(session, "format", "--check", *tooling_paths),
             detail=f"{len(tooling_paths)} files",
         )
         reporter.run(
             "lint / ruff check (changed tooling files)",
-            lambda: _run_ruff(session, "check", *tooling_paths),
+            lambda: run_ruff(session, "check", *tooling_paths),
             detail=f"{len(tooling_paths)} files",
         )
     else:

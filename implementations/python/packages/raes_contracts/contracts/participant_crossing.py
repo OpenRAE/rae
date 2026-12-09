@@ -8,12 +8,14 @@ from pydantic import Field, GetJsonSchemaHandler, field_validator, model_validat
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from .base import (
     ContractModel,
     NonEmptyString,
     NonNegativeInteger,
     PositiveInteger,
     PrefixedDigestString,
+    resolved_json_schema,
 )
 from .participant_crossing_vocab import (
     ParticipantCrossingBackendPosture,
@@ -115,8 +117,7 @@ class ParticipantCrossingSubjectReferenceModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("anyOf", []).extend(
             [
                 {"required": ["subject_revision"], "properties": {"subject_revision": {"type": "string"}}},
@@ -203,9 +204,7 @@ class ParticipantCrossingOccurrenceBaseModel(ContractModel):
     @field_validator("authority_basis_refs", "loss_and_limitations")
     @classmethod
     def _require_unique_refs(cls, values: list[str]) -> list[str]:
-        if len(values) != len(set(values)):
-            raise ValueError("participant crossing references must be unique")
-        return values
+        return require_distinct(values, "participant crossing references must be unique")
 
     @model_validator(mode="after")
     def _validate_policy_order(self) -> ParticipantCrossingOccurrenceBaseModel:
@@ -228,9 +227,7 @@ class ParticipantCrossingRequestModel(ParticipantCrossingOccurrenceBaseModel):
     @field_validator("required_evidence_refs")
     @classmethod
     def _require_unique_evidence(cls, values: list[str]) -> list[str]:
-        if len(values) != len(set(values)):
-            raise ValueError("required crossing evidence references must be unique")
-        return values
+        return require_distinct(values, "required crossing evidence references must be unique")
 
 
 class ParticipantCrossingDecisionModel(ParticipantCrossingOccurrenceBaseModel):
@@ -418,8 +415,7 @@ class ParticipantCrossingOccurrenceModel(ParticipantRuntimeBaseEnvelopeModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "participant-crossing-context-agreement",

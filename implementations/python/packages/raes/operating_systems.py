@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import WithJsonSchema
@@ -11,7 +11,7 @@ from raes_contracts.operating_systems import OS_VERSION_PATTERN, OS_VERSION_RE
 from raes_contracts.variable_references import VARIABLE_TOKEN_PATTERN, is_variable_ref
 
 
-class OSDistribution(str, Enum):
+class OSDistribution(StrEnum):
     """Canonical portable distribution or product-line identifiers."""
 
     UBUNTU = "ubuntu"

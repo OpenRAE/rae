@@ -16,7 +16,7 @@ external callers still reach them via ``raes.nodes``.
 from __future__ import annotations
 
 import re
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -35,7 +35,7 @@ __all__ = [
 ]
 
 
-class RuntimeProcessRole(str, Enum):
+class RuntimeProcessRole(StrEnum):
     """Observed role of a process in a runtime process set."""
 
     PRIMARY = "primary"
@@ -47,7 +47,7 @@ class RuntimeProcessRole(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeCapabilityOverrideScope(str, Enum):
+class RuntimeCapabilityOverrideScope(StrEnum):
     """Scope of a ``RuntimeProcessCapabilityOverride``.
 
     ``PROCESS`` records a capability delta that applies only to the subject

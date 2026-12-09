@@ -1,21 +1,26 @@
 """Revision-pinned multi-operation construction, reusing inert export plumbing."""
 
-import ast
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from pydantic import ValidationError
-from raes_contracts._participant_crossing_multi_profile import MultiParticipantCrossingParametersModel
-from raes_contracts.behavioral_relation_profiles import BehavioralRelationProfileModel
-from raes_contracts.canonical import canonical_json_bytes, canonical_json_digest
-from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError
-from raes_contracts.json_ingress import parse_bounded_json_object
+from raes_contracts.behavioral_relation_profiles import MultiParticipantCrossingParametersModel
+from raes_contracts.canonical import canonical_json_digest
+from raes_contracts.errors import InvalidInputError
 
 from . import multi_abstract, multi_concrete
 from .aut import parse_aut, render_aut
 from .export import SOURCE_PATHS as LEGACY_SOURCE_PATHS
-from .export import _profile_catalog, _validate_graph, digest
 from .ingress import read_bytes
+from .model_export import (
+    admit_profile,
+    check_independence,
+    digest,
+    executing_source_digests,
+    json_line,
+    profile_manifest_fields,
+    read_sources,
+    validate_graph,
+)
 
 PROFILE_PATH = "contracts/profiles/behavioral-relation/participant-crossing-multi-operation-dpbb-finite-v1.json"
 MAX_ARTIFACT_BYTES = 32 * 1024 * 1024
@@ -28,6 +33,7 @@ SOURCE_PATHS = tuple(
             "implementations/formal/participant_crossing/multi_abstract.py",
             "implementations/formal/participant_crossing/multi_concrete.py",
             "implementations/formal/participant_crossing/multi_export.py",
+            "implementations/formal/participant_crossing/model_export.py",
             "specs/formal/participant-semantics/participant-crossing-multi-operation-models.md",
             "contracts/schemas/profiles/behavioral-relation-profile-v1.json",
             "contracts/schemas/participant-runtime/participant-crossing-occurrence-v1.json",
@@ -54,31 +60,8 @@ SOURCE_PATHS = tuple(
         }
     )
 )
-_ROOT = Path(__file__).resolve().parents[3]
-_EXECUTING_SOURCE_DIGESTS = {path: digest(read_bytes(_ROOT, path)) for path in SOURCE_PATHS if path.endswith(".py")}
-
-
-def _json(value) -> bytes:
-    return canonical_json_bytes(value) + b"\n"
-
-
-def _independence(sources) -> None:
-    allowed = {"collections", "dataclasses", "raes_contracts._participant_crossing_multi_profile", "graph"}
-    for module in (multi_abstract, multi_concrete):
-        if module.successors.__module__ != module.__name__:
-            raise InvalidInputError("models must use independent transition authorities")
-        path = "implementations/formal/participant_crossing/" + module.__name__.rsplit(".", 1)[1] + ".py"
-        for node in ast.walk(ast.parse(sources[path])):
-            if isinstance(node, ast.Import) or isinstance(node, ast.ImportFrom) and node.module not in allowed:
-                raise InvalidInputError("models must use independent transition dependencies")
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id in {"eval", "exec", "__import__"}
-            ):
-                raise InvalidInputError("models must use independent static dependencies")
-    if multi_abstract.successors is multi_concrete.successors or multi_abstract.build is multi_concrete.build:
-        raise InvalidInputError("models must use independent transition authorities")
+_EXECUTING_SOURCE_DIGESTS = executing_source_digests(SOURCE_PATHS)
+_MODEL_IMPORTS = frozenset({"collections", "dataclasses", "raes_contracts.behavioral_relation_profiles", "graph"})
 
 
 def _domains(graph, name, parameters) -> None:
@@ -145,31 +128,33 @@ def _state_maps(result, name, graph) -> list[str]:
                 [ledger_ids[state.ledger] if column == "ledger" else getattr(state, column) for column in columns]
             )
         path = f"{name}.states-{first // 2000:03d}.json"
-        result[path] = _json({"first_ordinal": first, "columns": columns, "states": rows})
+        result[path] = json_line({"first_ordinal": first, "columns": columns, "states": rows})
         names.append(path)
-    result[f"{name}.ledgers.json"] = _json({"entries": ledgers})
+    result[f"{name}.ledgers.json"] = json_line({"entries": ledgers})
     return names
 
 
 def build_bundle(root: Path) -> dict[str, bytes]:
     profile_bytes = read_bytes(root, PROFILE_PATH)
-    payload = parse_bounded_json_object(profile_bytes, max_bytes=256 * 1024, max_depth=32)
-    try:
-        profile = BehavioralRelationProfileModel.model_validate(payload)
-    except ValidationError as exc:
-        raise InvalidInputError("multi-operation profile does not satisfy its contract") from exc
-    if not isinstance(profile.parameters, MultiParticipantCrossingParametersModel):
-        raise InvalidInputError("expected exact multi-operation profile")
-    sources = {path: read_bytes(root, path) for path in SOURCE_PATHS}
-    identities = {path: digest(content) for path, content in sources.items()}
-    if any(identities[path] != expected for path, expected in _EXECUTING_SOURCE_DIGESTS.items()):
-        raise EvidenceIntegrityError("executing source identity drift")
-    _independence(sources)
+    profile = admit_profile(
+        profile_bytes,
+        MultiParticipantCrossingParametersModel,
+        contract_message="multi-operation profile does not satisfy its contract",
+        parameters_message="expected exact multi-operation profile",
+    )
+    sources, identities = read_sources(root, SOURCE_PATHS, _EXECUTING_SOURCE_DIGESTS)
+    check_independence(
+        sources,
+        multi_abstract,
+        multi_concrete,
+        allowed_modules=_MODEL_IMPORTS,
+        static_message="models must use independent static dependencies",
+    )
     result = {}
     counts = {}
     for name, module in (("abstract", multi_abstract), ("concrete", multi_concrete)):
         graph = module.build()
-        _validate_graph(graph, module)
+        validate_graph(graph, module)
         _domains(graph, name, profile.parameters)
         aut = render_aut(
             graph,
@@ -190,7 +175,7 @@ def build_bundle(root: Path) -> dict[str, bytes]:
         edge_maps = []
         for first in range(0, len(graph.edges), 5000):
             path = f"{name}.edges-{first // 5000:03d}.json"
-            result[path] = _json({"first_edge": first, "semantic_edges": graph.edges[first : first + 5000]})
+            result[path] = json_line({"first_edge": first, "semantic_edges": graph.edges[first : first + 5000]})
             edge_maps.append(path)
         maps = _state_maps(result, name, graph)
         counts[name] = {
@@ -207,32 +192,20 @@ def build_bundle(root: Path) -> dict[str, bytes]:
             "aut_bytes": len(aut),
             "edge_maps": edge_maps,
         }
-    catalog = _profile_catalog(profile.taxonomy_revision)
     manifest = {
+        **profile_manifest_fields(profile, profile_bytes),
         "schema": "participant-crossing-model-bundle/v1",
-        "profile_id": profile.profile_id,
-        "profile_revision": profile.profile_revision,
-        "profile_digest": profile.canonical_digest,
-        "profile_file_digest": digest(profile_bytes),
         "projection": profile.observation_projection_ref + "@" + profile.observation_projection_revision,
-        "catalog_revision": profile.taxonomy_revision,
-        "catalog_digest": canonical_json_digest(catalog.model_dump(mode="json")),
         "source_revision": canonical_json_digest(identities),
         "source_digests": identities,
-        "domain_counts": {key: len(values) for key, values in profile.parameters.domains.model_dump().items()},
         "identity_map": {
             key: {"operation": f"operation-{key}", "receipt": f"receipt-{key}", "key": f"key-{key}"} for key in "ab"
         },
         "models": counts,
-        "complete_reachable_fixed_point": True,
         "fresh_operation_budget": 2,
         "artifact_digests": {path: digest(content) for path, content in result.items()},
-        "equivalence_result": "not-established",
-        "runtime_realization": "not-established",
-        "limitations": list(profile.limitations),
-        "explicit_non_claims": list(profile.explicit_non_claims),
     }
-    result["manifest.json"] = _json(manifest)
+    result["manifest.json"] = json_line(manifest)
     if (
         any(len(content) > MAX_ARTIFACT_BYTES for content in result.values())
         or sum(map(len, result.values())) > MAX_BUNDLE_BYTES

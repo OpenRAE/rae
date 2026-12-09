@@ -1,6 +1,6 @@
 """Explicit participant intent within the canonical SDL relationship graph."""
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
@@ -19,7 +19,7 @@ PARTICIPANT_RELATIONSHIP_REFERENCE_SECTIONS = {
 }
 
 
-class ParticipantRelationshipKind(str, Enum):
+class ParticipantRelationshipKind(StrEnum):
     """Portable relation meanings, independent of backend mechanisms."""
 
     COORDINATION = "coordination"

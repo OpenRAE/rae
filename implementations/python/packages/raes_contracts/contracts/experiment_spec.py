@@ -11,7 +11,7 @@ from pydantic_core import CoreSchema
 from ..observation_demand import ObservationDemandDocument
 from ..versions import EXPERIMENT_AUTHORING_INPUT_SCHEMA_VERSION
 from . import experiment_study_contract as _experiment_study_contract
-from .base import ContractModel, NonEmptyString, PositiveInteger
+from .base import ContractModel, NonEmptyString, PositiveInteger, drop_absent_fields, resolved_json_schema
 from .difficulty_adaptation import DifficultyPolicyRegistryModel
 from .experiment_allocation import ExperimentAllocationPolicyModel, resolve_allocation_control
 from .experiment_apparatus import ExperimentClockContextModel, ExperimentStochasticControlModel
@@ -82,12 +82,7 @@ class ExperimentRunPlanModel(ContractModel):
 
     @model_serializer(mode="wrap")
     def _serialize_replacement_policy(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        payload = handler(self)
-        if self.replacement_policy is None:
-            payload.pop("replacement_policy", None)
-        if self.allocation_policy is None:
-            payload.pop("allocation_policy", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "replacement_policy", "allocation_policy")
 
     @model_validator(mode="after")
     def _validate_run_plan(self) -> ExperimentRunPlanModel:
@@ -119,8 +114,7 @@ class ExperimentRunPlanModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("oneOf", []).extend(
             [
                 {
@@ -205,10 +199,7 @@ class ExperimentSpecModel(ContractModel):
 
     @model_serializer(mode="wrap")
     def _serialize_factorial(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        payload = handler(self)
-        if self.factorial_design is None:
-            payload.pop("factorial_design", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "factorial_design")
 
     @model_validator(mode="after")
     def _validate_experiment_spec(self) -> ExperimentSpecModel:
@@ -286,8 +277,7 @@ class ExperimentSpecModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         _add_authoring_conditionals(json_schema)
         add_raes_invariant(
             json_schema,

@@ -20,7 +20,7 @@ from ..participant_behavior import (
     participant_lifecycle_field_violation_messages,
 )
 from ..versions import PARTICIPANT_EPISODE_STATE_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, resolved_json_schema
 from .participant_envelopes import ParticipantRuntimeBaseEnvelopeModel
 from .participant_runtime import (
     ParticipantActionResultModel,
@@ -261,8 +261,7 @@ class ParticipantHistoryViewModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -23,18 +23,19 @@ from pydantic_core import CoreSchema
 from raes_contracts.canonical import canonical_contract_digest
 
 from .._sealing import sealing_active
+from .._validation import require_distinct
 from ..secret_references import SecretReferenceId
 from ..versions import (
     EXPERIMENT_BINDING_DESCRIPTORS_V1_SCHEMA_VERSION,
     PARTICIPANT_CONFIGURATION_RESULT_V1_SCHEMA_VERSION,
 )
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .base import ContractModel, NonEmptyString, PrefixedDigestString, drop_absent_fields, resolved_json_schema
 from .capabilities import ApparatusIdentityModel
 from .participant_control_context import ParticipantControlContextAssetReferenceModel
 from .schema_invariants import add_raes_invariant
 
 
-class BindingScalarType(str, Enum):
+class BindingScalarType(StrEnum):
     """Exact JSON scalar type declared by a binding owner."""
 
     STRING = "string"
@@ -194,12 +195,10 @@ class ConfigurationTargetDeclarationModel(ContractModel):
             self.value_type != "string" or self.allowed_value_kinds != ["literal"]
         ):
             raise ValueError("control-context targets require literal strings")
-        if len(self.aliases) != len(set(self.aliases)):
-            raise ValueError("configuration target aliases must be unique")
+        require_distinct(self.aliases, "configuration target aliases must be unique")
         if self.target_id in self.aliases:
             raise ValueError("configuration target aliases must not repeat the canonical target id")
-        if len(self.allowed_value_kinds) != len(set(self.allowed_value_kinds)):
-            raise ValueError("allowed_value_kinds must be unique")
+        require_distinct(self.allowed_value_kinds, "allowed_value_kinds must be unique")
         if self.sensitivity == "secret" and self.allowed_value_kinds != ["secret-reference"]:
             raise ValueError("secret configuration targets admit only secret-reference values")
         self._validate_default()
@@ -219,10 +218,7 @@ class ConfigurationTargetDeclarationModel(ContractModel):
         self,
         handler: SerializerFunctionWrapHandler,
     ) -> dict[str, object]:
-        payload = handler(self)
-        if self.default is None:
-            payload.pop("default", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "default")
 
     def validate_value(self, value: BindingValue) -> None:
         if self.control_context is not None and (
@@ -313,13 +309,11 @@ class ExperimentBindingDescriptorSetModel(ContractModel):
     @model_validator(mode="after")
     def _validate_unique_bindings_and_targets(self) -> ExperimentBindingDescriptorSetModel:
         binding_ids = [descriptor.binding_id for descriptor in self.descriptors]
-        if len(binding_ids) != len(set(binding_ids)):
-            raise ValueError("binding_id values must be unique")
+        require_distinct(binding_ids, "binding_id values must be unique")
         canonical_targets = [
             (descriptor.source_condition_id, *descriptor.target.canonical_key()) for descriptor in self.descriptors
         ]
-        if len(canonical_targets) != len(set(canonical_targets)):
-            raise ValueError("binding descriptors must not contain a duplicate canonical target")
+        require_distinct(canonical_targets, "binding descriptors must not contain a duplicate canonical target")
         return self
 
     @classmethod
@@ -328,8 +322,7 @@ class ExperimentBindingDescriptorSetModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "binding-descriptors-canonical-targets-injective",
@@ -398,15 +391,13 @@ class ParticipantConfigurationModel(ContractModel):
         target_ids = [entry.target_id for entry in self.values]
         if target_ids != sorted(target_ids):
             raise ValueError("participant configuration values must be ordered by canonical target id")
-        if len(target_ids) != len(set(target_ids)):
-            raise ValueError("participant configuration values must have unique canonical target ids")
+        require_distinct(target_ids, "participant configuration values must have unique canonical target ids")
         slots = [
             entry.control_context_selection.slot_id
             for entry in self.values
             if entry.control_context_selection is not None
         ]
-        if len(slots) != len(set(slots)):
-            raise ValueError("control-context configuration slots must be unique")
+        require_distinct(slots, "control-context configuration slots must be unique")
         return self
 
 
@@ -435,8 +426,7 @@ class ParticipantConfigurationResultModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "participant-configuration-digest-valid",
@@ -465,13 +455,11 @@ def _binding_value_matches_type(value: BindingScalar, value_type: BindingScalarT
 
 def _validate_realized_bindings(bindings: list[RealizedBindingProvenanceModel]) -> None:
     binding_ids = [binding.descriptor.binding_id for binding in bindings]
-    if len(binding_ids) != len(set(binding_ids)):
-        raise ValueError("realized binding ids must be unique")
+    require_distinct(binding_ids, "realized binding ids must be unique")
     canonical_targets = [
         (binding.descriptor.source_condition_id, *binding.descriptor.target.canonical_key()) for binding in bindings
     ]
-    if len(canonical_targets) != len(set(canonical_targets)):
-        raise ValueError("realized bindings must not contain duplicate canonical targets")
+    require_distinct(canonical_targets, "realized bindings must not contain duplicate canonical targets")
 
 
 __all__ = [

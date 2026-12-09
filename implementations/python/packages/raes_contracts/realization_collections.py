@@ -3,9 +3,9 @@
 from collections.abc import Iterable, Mapping
 from typing import Literal, Protocol
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-from ._base import ContractModel
+from ._base import FrozenContractModel, Sha256DigestString
 from .realization_structure import (
     RealizationConstraintDocument,
     RealizationKeyedCollectionConstraint,
@@ -53,15 +53,14 @@ def node_collection_members(
     return grouped
 
 
-class PreparedNodeCollectionAuthority(ContractModel):
+class PreparedNodeCollectionAuthority(FrozenContractModel):
     """An authenticated enclosing grant, independent of per-node child openness."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     scope_pointer: Literal["/nodes"] = "/nodes"
     source: Literal["authored-scope", "legacy-default"]
     governing_scope: str | None = Field(default=None, max_length=4096)
     constraint_document: RealizationConstraintDocument
-    constraint_binding: str = Field(pattern=r"^sha256:[a-f0-9]{64}$")
+    constraint_binding: Sha256DigestString
 
     @model_validator(mode="after")
     def _validate_profile(self) -> PreparedNodeCollectionAuthority:

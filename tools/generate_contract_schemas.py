@@ -3,17 +3,16 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import json
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.json_serialization import sorted_json_text
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.operational_logging import run_application  # noqa: E402
+from tools import REPO_ROOT
 
 _EXACT_SCHEMA_DIRECTORIES = (
     {
@@ -187,7 +186,7 @@ def _serialize_schema(name: str, schema: dict[str, object]) -> str:
         return json.dumps(schema, indent=2, sort_keys=True) + "\n"
 
     def compact(value: object) -> str:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"))
+        return sorted_json_text(value)
 
     members = []
     for key, value in sorted(schema.items()):
@@ -202,12 +201,7 @@ def _serialize_schema(name: str, schema: dict[str, object]) -> str:
 
 
 def main() -> None:
-    repo_root = Path(__file__).resolve().parents[1]
-    python_root = repo_root / "implementations" / "python"
-    sys.path.insert(0, str(python_root / "src"))
-    sys.path.insert(0, str(python_root / "packages"))
-
-    write_schema_bundle(repo_root / "contracts" / "schemas")
+    write_schema_bundle(REPO_ROOT / "contracts" / "schemas")
 
 
 if __name__ == "__main__":

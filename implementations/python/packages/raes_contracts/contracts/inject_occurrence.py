@@ -7,6 +7,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from ..addressing import CompiledAddress, render_compiled_address
 from ..canonical import canonical_json_digest
 from ..operation_lifecycle import OperationAdmissionContext, OperationKind
@@ -118,8 +119,7 @@ class InjectTriggerRequestModel(OperationContractModel):
         for item in self.bindings:
             _require_binding_of(item, inject)
         pairs = [(item.binding, item.instance) for item in self.bindings]
-        if len(pairs) != len(set(pairs)):
-            raise ValueError("inject trigger cannot select one binding/instance pair twice")
+        require_distinct(pairs, "inject trigger cannot select one binding/instance pair twice")
         return self
 
 
@@ -156,8 +156,7 @@ class InjectOccurrenceModel(OperationContractModel):
         if (self.order.scope, self.order.predecessor) != (request.run_scope, request.expected_head):
             raise ValueError("inject order must follow the requested run head without rebasing")
         identities = [request.request_key, request.occurrence_id, self.operation_id, *_slot(self)]
-        if len(identities) != len(set(identities)):
-            raise ValueError("request key, occurrence, operation and slot identities must stay distinct")
+        require_distinct(identities, "request key, occurrence, operation and slot identities must stay distinct")
         return self
 
 
@@ -217,5 +216,4 @@ def validate_inject_occurrence_claims(occurrences: Sequence[InjectOccurrenceMode
         "schedule slot": [slot for item in occurrences for slot in _slot(item)],
     }
     for label, values in claims.items():
-        if len(values) != len(set(values)):
-            raise ValueError(f"inject occurrence {label} is already claimed")
+        require_distinct(values, "inject occurrence {label} is already claimed", label=label)

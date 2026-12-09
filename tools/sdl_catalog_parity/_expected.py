@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from raes._runtime_service_families import RuntimeReferenceChild
 from raes.scenario import ExpandedScenario, InstantiatedScenario, Scenario
+from raes.schema_catalogs import RuntimeReferenceChild
 
 from tools.policy.common import PolicyFailure
-from tools.sdl_catalog_parity._paths import _COMPOSITION_FIELDS, _METADATA_FIELDS
+from tools.sdl_catalog_parity._paths import COMPOSITION_FIELDS, METADATA_FIELDS
 
 _SCHEMA_TYPE_SHAPES = {
     "string": "scalar",
@@ -30,23 +30,23 @@ _FIELD_IDENTITIES = {
 }
 
 
-def _failure(rule_id: str, message: str, path: str) -> PolicyFailure:
+def failure(rule_id: str, message: str, path: str) -> PolicyFailure:
     return PolicyFailure(rule_id, message, path)
 
 
-def _expected_kind(field: str) -> str:
-    if field in _METADATA_FIELDS:
+def expected_kind(field: str) -> str:
+    if field in METADATA_FIELDS:
         return "metadata"
-    if field in _COMPOSITION_FIELDS:
+    if field in COMPOSITION_FIELDS:
         return "composition"
     return "section"
 
 
-def _schema_shape(schema: dict[str, Any]) -> str:
+def schema_shape(schema: dict[str, Any]) -> str:
     if "anyOf" in schema:
         nonnull = [branch for branch in schema["anyOf"] if branch.get("type") != "null"]
         if len(nonnull) == 1:
-            return _schema_shape(nonnull[0])
+            return schema_shape(nonnull[0])
     schema_type = schema.get("type")
     shape = "unknown"
     if schema_type is None and schema.get("default") is None:
@@ -56,7 +56,7 @@ def _schema_shape(schema: dict[str, Any]) -> str:
     return shape
 
 
-def _expected_presence(field: str) -> str:
+def expected_presence(field: str) -> str:
     model_field = Scenario.model_fields[field]
     if model_field.is_required():
         return "required"
@@ -68,12 +68,12 @@ def _expected_presence(field: str) -> str:
     return label if label is not None else f"optional; default `{value}`"
 
 
-def _expected_identity(field: str, shape: str) -> str:
+def expected_identity(field: str, shape: str) -> str:
     fallback = "map_key" if shape == "map" else "none"
     return _FIELD_IDENTITIES.get(field, fallback)
 
 
-def _expected_lifecycle(field: str) -> tuple[str, ...]:
+def expected_lifecycle(field: str) -> tuple[str, ...]:
     phase_models = (
         ("normalized", Scenario),
         ("expanded", ExpandedScenario),
@@ -82,7 +82,7 @@ def _expected_lifecycle(field: str) -> tuple[str, ...]:
     return tuple(phase for phase, model in phase_models if field in model.model_fields)
 
 
-def _flatten_children(children: tuple[RuntimeReferenceChild, ...], prefix: str = "") -> tuple[str, ...]:
+def flatten_children(children: tuple[RuntimeReferenceChild, ...], prefix: str = "") -> tuple[str, ...]:
     paths: list[str] = []
     for child in children:
         path = (
@@ -91,5 +91,5 @@ def _flatten_children(children: tuple[RuntimeReferenceChild, ...], prefix: str =
             else f"{child.collection_name}:{child.id_field}"
         )
         paths.append(path)
-        paths.extend(_flatten_children(child.children, path))
+        paths.extend(flatten_children(child.children, path))
     return tuple(paths)

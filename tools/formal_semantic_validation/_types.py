@@ -7,17 +7,14 @@ import re
 from pathlib import Path
 from typing import Protocol
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-
 MANIFEST_PATH = "docs/research/formal-semantic-validation/bundle-manifest.json"
 MANIFEST_SCHEMA_VERSION = "formal-semantic-validation-bundle-index/v2"
-_MAX_FILE_BYTES = 512 * 1024
-_MAX_CASES = 128
-_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
-_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+MAX_FILE_BYTES = 512 * 1024
+MAX_CASES = 128
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
-_JsonObject = dict[str, object]
+JsonObject = dict[str, object]
 
 REQUIRED_CLAIM_CLASS_IDS = {
     "schema-validity",
@@ -60,7 +57,7 @@ class ParticipantTestRunner(Protocol):
     def __call__(self, repo_root: Path, test_refs: list[str]) -> tuple[bool, str]: ...
 
 
-_MANIFEST_KEYS = {
+MANIFEST_KEYS = {
     "bundle_id",
     "revision",
     "protocol_path",
@@ -70,7 +67,7 @@ _MANIFEST_KEYS = {
     "satisfiability_snapshot_path",
     "satisfiability_analysis_path",
 }
-_RELEASE_MANIFEST_KEYS = {
+RELEASE_MANIFEST_KEYS = {
     "bundle_id",
     "revision",
     "protocol_path",
@@ -83,8 +80,8 @@ _RELEASE_MANIFEST_KEYS = {
     "analysis_sha256",
     "artifacts",
 }
-_RELEASE_ARTIFACT_PIN_KEYS = {"artifact_id", "kind", "path", "sha256"}
-_PROTOCOL_KEYS = {
+RELEASE_ARTIFACT_PIN_KEYS = {"artifact_id", "kind", "path", "sha256"}
+PROTOCOL_KEYS = {
     "protocol_id",
     "revision",
     "registered_at",
@@ -99,7 +96,7 @@ _PROTOCOL_KEYS = {
     "analysis_rules",
     "amendment_log",
 }
-_CLAIM_CLASS_KEYS = {
+CLAIM_CLASS_KEYS = {
     "claim_class_id",
     "label",
     "boundary",
@@ -111,20 +108,20 @@ _CLAIM_CLASS_KEYS = {
     "disallowed_evidence",
     "expected_evidence_status",
 }
-_PARTICIPANT_KEYS = {
+PARTICIPANT_KEYS = {
     "obligation_id",
     "label",
     "positive_test_ref",
     "negative_test_ref",
 }
-_ANALYSIS_RULE_KEYS = {
+ANALYSIS_RULE_KEYS = {
     "case_coverage",
     "participant_coverage",
     "unsupported_policy",
     "failure_policy",
     "immutability_policy",
 }
-_CORPUS_KEYS = {"corpus_id", "revision", "cases"}
+CORPUS_KEYS = {"corpus_id", "revision", "cases"}
 # Only these explicit successors may replace retained case inputs in corpus v4.
 # Historical releases continue to bind the original bytes and paths.
 PARTICIPANT_IDENTITY_FIXTURE_SUCCESSORS = {
@@ -133,7 +130,7 @@ PARTICIPANT_IDENTITY_FIXTURE_SUCCESSORS = {
     )
     for name in ("semantic-valid", "semantic-invalid-dangling-ref")
 }
-_CASE_KEYS = {
+CASE_KEYS = {
     "case_id",
     "claim_class_id",
     "polarity",
@@ -146,14 +143,14 @@ _CASE_KEYS = {
     "expected_outcome",
     "limitation",
 }
-_HISTORICAL_REVISION_FIELD = "a" + "ces_revision"
-_HISTORICAL_BUNDLE_ID = "a" + "ces-formal-semantic-validation"
-_HISTORICAL_SATISFIABILITY_ANALYSIS_PROFILE = "a" + "ces-formal-satisfiability-analysis/v1"
-_HISTORICAL_SATISFIABILITY_EXECUTION_PROFILE = "a" + "ces-formal-satisfiability-execution/v1"
-_HISTORICAL_SATISFIABILITY_PROFILE = "a" + "ces-finite-domain-satisfiability-v1"
-_HISTORICAL_CLI = "implementations/python/.venv/bin/" + "a" + "ces"
-_CURRENT_SATISFIABILITY_PROFILE = "raes-finite-domain-satisfiability-v1"
-_HISTORICAL_VM_REPLAY_INPUTS = {
+HISTORICAL_REVISION_FIELD = "a" + "ces_revision"
+HISTORICAL_BUNDLE_ID = "a" + "ces-formal-semantic-validation"
+HISTORICAL_SATISFIABILITY_ANALYSIS_PROFILE = "a" + "ces-formal-satisfiability-analysis/v1"
+HISTORICAL_SATISFIABILITY_EXECUTION_PROFILE = "a" + "ces-formal-satisfiability-execution/v1"
+HISTORICAL_SATISFIABILITY_PROFILE = "a" + "ces-finite-domain-satisfiability-v1"
+HISTORICAL_CLI = "implementations/python/.venv/bin/" + "a" + "ces"
+CURRENT_SATISFIABILITY_PROFILE = "raes-finite-domain-satisfiability-v1"
+HISTORICAL_VM_REPLAY_INPUTS = {
     (
         "semantic-resolved-objective",
         "docs/research/formal-semantic-validation/corpus/semantic-valid.sdl.yaml",
@@ -175,27 +172,27 @@ _HISTORICAL_VM_REPLAY_INPUTS = {
         "docs/research/formal-semantic-validation/corpus/determinism-b.sdl.yaml",
     ): "d85338f89f20a45515b12da8640173c1a52e47eb17ca0f4f6b4f8f3306e863a1",
 }
-_RETAINED_CASE_TEXT_REPLACEMENTS = {
+RETAINED_CASE_TEXT_REPLACEMENTS = {
     "A" + "CES has no governed whole-scenario constraint theory or solver entrypoint.": (
         "The issue-168 baseline has no governed whole-scenario constraint theory or solver entrypoint."
     ),
 }
 
-_SNAPSHOT_KEYS = {
+SNAPSHOT_KEYS = {
     "execution_id",
     "protocol_revision",
     "corpus_revision",
     "captured_at",
     "execution_status",
-    _HISTORICAL_REVISION_FIELD,
+    HISTORICAL_REVISION_FIELD,
     "configuration_id",
     "commands",
     "observations",
     "participant_observations",
     "deviations",
 }
-_COMMAND_KEYS = {"command_id", "argv", "network"}
-_OBSERVATION_KEYS = {
+COMMAND_KEYS = {"command_id", "argv", "network"}
+OBSERVATION_KEYS = {
     "case_id",
     "execution_id",
     "configuration_id",
@@ -206,7 +203,7 @@ _OBSERVATION_KEYS = {
     "evidence_refs",
     "limitations",
 }
-_OBSERVATION_V2_KEYS = _OBSERVATION_KEYS | {
+OBSERVATION_V2_KEYS = OBSERVATION_KEYS | {
     "evidence_profile",
     "analysis_profile",
     "configuration_digest",
@@ -215,7 +212,7 @@ _OBSERVATION_V2_KEYS = _OBSERVATION_KEYS | {
     "evidence_artifact_sha256",
     "source_digest",
 }
-_PARTICIPANT_OBSERVATION_KEYS = {
+PARTICIPANT_OBSERVATION_KEYS = {
     "obligation_id",
     "execution_id",
     "positive_outcome",
@@ -223,7 +220,7 @@ _PARTICIPANT_OBSERVATION_KEYS = {
     "evidence_refs",
     "limitations",
 }
-_ANALYSIS_KEYS = {
+ANALYSIS_KEYS = {
     "analysis_id",
     "protocol_revision",
     "corpus_revision",
@@ -235,19 +232,19 @@ _ANALYSIS_KEYS = {
     "plain_language_outcome",
     "limitations",
 }
-_SNAPSHOT_V2_KEYS = (_SNAPSHOT_KEYS - {_HISTORICAL_REVISION_FIELD}) | {
+SNAPSHOT_V2_KEYS = (SNAPSHOT_KEYS - {HISTORICAL_REVISION_FIELD}) | {
     "baseline",
     "raes_revision",
     "versions",
 }
-_VERSION_KEYS = {"python", "raes", "z3_solver", "z3_engine"}
-_BASELINE_KEYS = {
+VERSION_KEYS = {"python", "raes", "z3_solver", "z3_engine"}
+BASELINE_KEYS = {
     "release_path",
     "release_sha256",
     "release_revision",
     "execution_id",
 }
-_DEVIATION_KEYS = {
+DEVIATION_KEYS = {
     "case_id",
     "changed_fields",
     "baseline",
@@ -256,7 +253,7 @@ _DEVIATION_KEYS = {
     "category",
     "rationale",
 }
-_CLAIM_RESULT_KEYS = {
+CLAIM_RESULT_KEYS = {
     "claim_class_id",
     "evidence_status",
     "case_count",
@@ -266,7 +263,7 @@ _CLAIM_RESULT_KEYS = {
     "participant_obligation_count",
     "limitations",
 }
-_CLAIM_KEYS = {
+CLAIM_KEYS = {
     "claim_id",
     "statement",
     "threats_to_validity",
@@ -277,7 +274,7 @@ _CLAIM_KEYS = {
     "disallowed_evidence",
     "evidence_artifacts",
 }
-_SATISFIABILITY_ANALYSIS_KEYS = {
+SATISFIABILITY_ANALYSIS_KEYS = {
     "profile",
     "revision",
     "execution_id",
@@ -291,7 +288,7 @@ _SATISFIABILITY_ANALYSIS_KEYS = {
     "cases",
     "limitations",
 }
-_SATISFIABILITY_SNAPSHOT_KEYS = {
+SATISFIABILITY_SNAPSHOT_KEYS = {
     "profile",
     "revision",
     "execution_id",
@@ -302,7 +299,7 @@ _SATISFIABILITY_SNAPSHOT_KEYS = {
     "observations",
     "deviations",
 }
-_SATISFIABILITY_OBSERVATION_KEYS = {
+SATISFIABILITY_OBSERVATION_KEYS = {
     "case_id",
     "actual_outcome",
     "source_byte_digest",
@@ -311,7 +308,7 @@ _SATISFIABILITY_OBSERVATION_KEYS = {
     "replayable",
     "limitation",
 }
-_SATISFIABILITY_CASE_KEYS = {
+SATISFIABILITY_CASE_KEYS = {
     "case_id",
     "control",
     "fixture_path",
@@ -319,7 +316,7 @@ _SATISFIABILITY_CASE_KEYS = {
     "expected_normalized_model_digest",
     "limitation",
 }
-_SATISFIABILITY_CONTROL_OUTCOMES = {
+SATISFIABILITY_CONTROL_OUTCOMES = {
     "positive": "satisfiable",
     "negative": "unsatisfiable",
     "unsupported": "unsupported",
@@ -327,9 +324,9 @@ _SATISFIABILITY_CONTROL_OUTCOMES = {
 
 # Immutable admission pins for the finite retained research corpus. Artifact
 # metadata cannot rebind these frozen shapes or evidence records.
-_ARCHIVAL_MANIFEST_SHA256 = "2c99aa95a6429ba9ec31eb2b34f312f0fa7cd8df4a17084eb7782a5ba7ba0560"
-_ARCHIVAL_MANIFEST_V2_SHA256 = "b8a83a91bc50a4f1af8ebb214f3c2a38ec636e2a84fdd9d7440c0a3070285ecf"
-_RETAINED_PRODUCTION_EVIDENCE_DIGESTS = frozenset(
+ARCHIVAL_MANIFEST_SHA256 = "2c99aa95a6429ba9ec31eb2b34f312f0fa7cd8df4a17084eb7782a5ba7ba0560"
+ARCHIVAL_MANIFEST_V2_SHA256 = "b8a83a91bc50a4f1af8ebb214f3c2a38ec636e2a84fdd9d7440c0a3070285ecf"
+RETAINED_PRODUCTION_EVIDENCE_DIGESTS = frozenset(
     {
         "sha256:03925bfe0b209c3c77069c97061aa63e8795389be7ed7b78376020b7dc87853c",  # finite-domain-satisfiable-v2.json
         "sha256:36e1a09e5ac51cfdd98be743c7b9e6073a6f3d02ac6377f60592fcb0a381a3e8",  # finite-domain-satisfiable-v3.json

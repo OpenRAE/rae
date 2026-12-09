@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-from ._base import ContractModel
+from ._base import FrozenContractModel
 from .json_pointer import unescape_token
 from .observation_demand import SemanticScope
 from .realization_structure import semantic_address_contains
@@ -17,19 +17,17 @@ AugmentationPermission = Literal["open", "closed"]
 ScopeNamespacePart = Annotated[str, Field(pattern=r"^(?:[a-z0-9][a-z0-9_-]{0,63}|__private)$", max_length=64)]
 
 
-class AugmentationScopeRule(ContractModel):
+class AugmentationScopeRule(FrozenContractModel):
     """One explicit node or concern permission, using a semantic address."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     scope: SemanticScope
     permission: AugmentationPermission
     namespace: tuple[ScopeNamespacePart, ...] = Field(default=(), max_length=31)
 
 
-class AugmentationScopePolicy(ContractModel):
+class AugmentationScopePolicy(FrozenContractModel):
     """Authors opt into restrictions; omission imposes no new authoring burden."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     default: AugmentationPermission = "open"
     scopes: tuple[AugmentationScopeRule, ...] = Field(default=(), max_length=256)
 

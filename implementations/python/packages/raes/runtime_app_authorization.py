@@ -14,7 +14,7 @@ and the model has no field that can hold a raw bcrypt hash, API key, or
 password.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -40,7 +40,7 @@ __all__ = [
 ]
 
 
-class RuntimeAppAuthorizationResourceVocabulary(str, Enum):
+class RuntimeAppAuthorizationResourceVocabulary(StrEnum):
     """Open spine discriminator for the resource space an RBAC store governs.
 
     Tier placement (storage RBAC vs presentation RBAC) is derived from which
@@ -56,7 +56,7 @@ class RuntimeAppAuthorizationResourceVocabulary(str, Enum):
     OTHER = "other"
 
 
-class RuntimeAppAuthorizationPrincipalKind(str, Enum):
+class RuntimeAppAuthorizationPrincipalKind(StrEnum):
     """Open taxonomy of authorization principal kinds.
 
     Carries both ``unknown`` and ``other`` (extensible real-world vocab).
@@ -70,7 +70,7 @@ class RuntimeAppAuthorizationPrincipalKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeAppAuthorizationCredentialClassification(str, Enum):
+class RuntimeAppAuthorizationCredentialClassification(StrEnum):
     """Closed posture vocabulary for a principal credential.
 
     The raw credential value MUST NOT be recorded; the principal model has no
@@ -84,7 +84,7 @@ class RuntimeAppAuthorizationCredentialClassification(str, Enum):
     OPERATOR_SECRET = "operator_secret"  # noqa: S105
 
 
-class RuntimeAppAuthorizationGrantEffect(str, Enum):
+class RuntimeAppAuthorizationGrantEffect(StrEnum):
     """Closed allow/deny effect for a permission grant.
 
     Closed structural vocab: no ``unknown`` / ``other``.

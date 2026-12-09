@@ -29,10 +29,11 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..timestamps import parse_rfc3339_datetime
 from ..validation_profiles import select_validation_profile
 from ..versions import VALIDATION_BASIS_DISCLOSURE_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, resolved_json_schema
 from .experiment_manifest_references import ExperimentEvidenceRecordReferenceModel
 from .schema_invariants import _CARRIER_DISCLOSURES_INSTANCE_PATH, add_raes_invariant
 from .validation_disclosure_gates import (
@@ -106,8 +107,7 @@ def _validate_gate_rows_against_profile(
     profile: ValidationProfileDefinitionModel, disclosure: ValidationBasisDisclosureModel
 ) -> None:
     gate_kinds = [gate.gate_kind for gate in disclosure.gate_results]
-    if len(gate_kinds) != len(set(gate_kinds)):
-        raise ValueError("gate_results gate_kind values must be unique")
+    require_distinct(gate_kinds, "gate_results gate_kind values must be unique")
     required_gate_kinds = set(profile.required_gate_kinds)
     allowed_gate_kinds = required_gate_kinds | set(profile.optional_gate_kinds)
     undeclared = sorted(set(gate_kinds) - allowed_gate_kinds)
@@ -251,8 +251,7 @@ class ValidationBasisDisclosureModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         validator = (
             "raes_contracts.contracts.validation_disclosure.ValidationBasisDisclosureModel."
             "_validate_validation_basis_disclosure"

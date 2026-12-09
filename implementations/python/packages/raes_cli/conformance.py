@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 
 import typer
@@ -26,7 +26,7 @@ _KNOWN_PROFILE_HINT = ", ".join(sorted(profile.value for profile in BackendCapab
 app = typer.Typer(help="Processor and backend conformance checks.")
 
 
-class ConformanceOutputFormat(str, Enum):
+class ConformanceOutputFormat(StrEnum):
     JSON = "json"
     TEXT = "text"
 

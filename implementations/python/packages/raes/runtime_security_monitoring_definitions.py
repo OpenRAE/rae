@@ -1,6 +1,6 @@
 """Security-monitoring detection definition models."""
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
@@ -26,7 +26,7 @@ __all__ = [
 ]
 
 
-class RuntimeSecurityMonitoringDetectionEngine(str, Enum):
+class RuntimeSecurityMonitoringDetectionEngine(StrEnum):
     """Portable detection-definition engine family."""
 
     WAZUH = "wazuh"
@@ -41,7 +41,7 @@ class RuntimeSecurityMonitoringDetectionEngine(str, Enum):
     OTHER = "other"
 
 
-class RuntimeSecurityMonitoringDetectionDefinitionKind(str, Enum):
+class RuntimeSecurityMonitoringDetectionDefinitionKind(StrEnum):
     """Portable kind of parsed security-monitoring detection definition."""
 
     RULE = "rule"
@@ -58,7 +58,7 @@ class RuntimeSecurityMonitoringDetectionDefinitionKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeSecurityMonitoringFieldPredicateOperator(str, Enum):
+class RuntimeSecurityMonitoringFieldPredicateOperator(StrEnum):
     """Portable operator for a parsed field-level predicate."""
 
     EQUALS = "equals"

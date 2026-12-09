@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from raes_contracts.digests import sha256_hex
 
 from tools.policy.common import PolicyFailure, safe_repo_path
 from tools.tooling_artifact_policy_common import (
@@ -274,7 +275,7 @@ def _snapshot_manifest_failures(
                 )
             )
         else:
-            matches = len(source_bytes) == expected_size and hashlib.sha256(source_bytes).hexdigest() == digest
+            matches = len(source_bytes) == expected_size and sha256_hex(source_bytes) == digest
             if not matches:
                 failures.append(
                     failure(

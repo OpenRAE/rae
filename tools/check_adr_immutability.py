@@ -38,34 +38,30 @@ the shared ``tools/policy/exceptions.yaml`` waiver mechanism like the other
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import posixpath
 import re
 import subprocess
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 import yaml
+from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
 from tools.policy.adr import parse_adr_file
+from tools.policy.checker_cli import add_json_option, parse, run_failure_check
+from tools.policy.common import apply_exceptions, load_exceptions
 from tools.policy.common import (
     YAML_CONTENT_FAILURES,
     PolicyFailure,
-    apply_exceptions,
-    failures_to_json,
-    load_exceptions,
     load_yaml,
     safe_repo_path,
 )
+from tools import REPO_ROOT
 
 ADR_DIR = "docs/decisions/adrs"
 MANIFEST_PATH = f"{ADR_DIR}/adr-index.yaml"
@@ -140,7 +136,7 @@ def canonical_content(text: str) -> str:
 
 def content_hash(text: str) -> str:
     # surrogateescape gives text that was read with it its exact bytes back; other text encodes unchanged.
-    return hashlib.sha256(canonical_content(text).encode("utf-8", "surrogateescape")).hexdigest()
+    return sha256_hex(canonical_content(text).encode("utf-8", "surrogateescape"))
 
 
 def amendment_refs(text: str) -> list[str]:
@@ -168,63 +164,71 @@ def amendment_refs(text: str) -> list[str]:
     return refs
 
 
-def _coerce_manifest(raw: object, manifest_rel: str) -> tuple[list[dict] | None, list[PolicyFailure]]:
+def coerce_manifest(raw: object, manifest_rel: str) -> tuple[list[dict[str, object]] | None, list[PolicyFailure]]:
     """Validate the manifest shape. Returns ``(entries, [])`` on success, or
     ``(None, failures)`` when the manifest is malformed — shape errors are
     reported before any hash comparison so a broken manifest fails cleanly."""
 
-    def fail(message: str) -> PolicyFailure:
-        return PolicyFailure(RULE_MALFORMED, message, manifest_rel)
-
-    if not isinstance(raw, dict):
-        return None, [fail("manifest root must be a mapping")]
-    if "hash_algorithm" in raw:
-        return None, [fail("hash_algorithm is retired; git holds ADR history (issue #1929)")]
-    entries = raw.get("adrs")
-    if not isinstance(entries, list):
-        return None, [fail("'adrs' must be a list")]
-
+    entries = _manifest_entries(raw)
+    if isinstance(entries, str):
+        return None, [PolicyFailure(RULE_MALFORMED, entries, manifest_rel)]
     failures: list[PolicyFailure] = []
-    normalized: list[dict] = []
+    normalized: list[dict[str, object]] = []
     seen_ids: set[str] = set()
     for index, entry in enumerate(entries):
-        if not isinstance(entry, dict):
-            failures.append(fail(f"adrs[{index}] must be a mapping"))
+        problem = _manifest_entry_problem(index, entry, seen_ids)
+        if problem is not None:
+            failures.append(PolicyFailure(RULE_MALFORMED, problem, manifest_rel))
             continue
-        adr_id = entry.get("id")
-        path = entry.get("path")
-        if not isinstance(adr_id, str) or not ADR_ID_RE.match(adr_id):
-            failures.append(fail(f"adrs[{index}].id must match ADR-NNN; got {adr_id!r}"))
-            continue
-        if adr_id in seen_ids:
-            failures.append(fail(f"duplicate manifest entry for {adr_id}"))
-            continue
-        seen_ids.add(adr_id)
-        if not isinstance(path, str) or not path:
-            failures.append(fail(f"{adr_id}: path must be a non-empty string"))
-            continue
-        if "pin" in entry:
-            failures.append(fail(f"{adr_id}: pin is retired; the base-revision check detects an edit"))
-            continue
-        amendments = entry.get("amendments") or []
-        if not isinstance(amendments, list):
-            failures.append(fail(f"{adr_id}: amendments must be a list"))
-            continue
-        refs: list[str] = []
-        malformed_amendment = False
-        for aindex, amendment in enumerate(amendments):
-            if not isinstance(amendment, dict) or not isinstance(amendment.get("ref"), str):
-                failures.append(fail(f"{adr_id}: amendments[{aindex}] must be a mapping with a string 'ref'"))
-                malformed_amendment = True
-                break
-            refs.append(amendment["ref"])
-        if malformed_amendment:
-            continue
-        normalized.append({"id": adr_id, "path": path, "amendment_refs": refs})
+        refs = [amendment["ref"] for amendment in entry.get("amendments") or []]
+        normalized.append({"id": entry["id"], "path": entry["path"], "amendment_refs": refs})
+    return (None, failures) if failures else (normalized, [])
 
-    if failures:
-        return None, failures
-    return normalized, []
+
+def _manifest_entries(raw: object) -> list[object] | str:
+    """Return the manifest entry list, or why the manifest root is malformed."""
+    if not isinstance(raw, dict):
+        return "manifest root must be a mapping"
+    entries = raw.get("adrs")
+    if "hash_algorithm" in raw:
+        return "hash_algorithm is retired; git holds ADR history (issue #1929)"
+    return entries if isinstance(entries, list) else "'adrs' must be a list"
+
+
+def _manifest_entry_problem(index: int, entry: object, seen_ids: set[str]) -> str | None:
+    """Return why one manifest entry is malformed, or None; a valid id is recorded in ``seen_ids``."""
+    if not isinstance(entry, dict):
+        return f"adrs[{index}] must be a mapping"
+    adr_id = entry.get("id")
+    if not isinstance(adr_id, str) or not ADR_ID_RE.match(adr_id):
+        return f"adrs[{index}].id must match ADR-NNN; got {adr_id!r}"
+    return _manifest_entry_body_problem(adr_id, entry, seen_ids)
+
+
+def _manifest_entry_body_problem(adr_id: str, entry: dict[str, object], seen_ids: set[str]) -> str | None:
+    duplicate = adr_id in seen_ids
+    seen_ids.add(adr_id)
+    path = entry.get("path")
+    amendments = entry.get("amendments") or []
+    problem = None
+    if duplicate:
+        problem = f"duplicate manifest entry for {adr_id}"
+    elif not isinstance(path, str) or not path:
+        problem = f"{adr_id}: path must be a non-empty string"
+    elif "pin" in entry:
+        problem = f"{adr_id}: pin is retired; the base-revision check detects an edit"
+    elif not isinstance(amendments, list):
+        problem = f"{adr_id}: amendments must be a list"
+    else:
+        problem = next(
+            (
+                f"{adr_id}: amendments[{aindex}] must be a mapping with a string 'ref'"
+                for aindex, amendment in enumerate(amendments)
+                if not isinstance(amendment, dict) or not isinstance(amendment.get("ref"), str)
+            ),
+            None,
+        )
+    return problem
 
 
 def _rel(repo_root: Path, path: Path) -> str:
@@ -412,7 +416,7 @@ def evaluate_adr_immutability(
         # constructor cannot build, is a clean failure, not a traceback.
         return [PolicyFailure(RULE_MALFORMED, "ADR pin manifest is not valid YAML", manifest_rel)]
 
-    entries, failures = _coerce_manifest(raw, manifest_rel)
+    entries, failures = coerce_manifest(raw, manifest_rel)
     if entries is None:
         return failures
 
@@ -498,30 +502,20 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Enforce ADR-059 acceptance-content pins for accepted ADRs.")
     parser.add_argument("--staged", action="store_true", help="Compare staged content against HEAD.")
     parser.add_argument("--base-rev", type=_git_revision, help="Compare against a specific git revision.")
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
+    add_json_option(parser)
     # Accepted for CLI parity with the other policy entry points. The pin gate
     # always evaluates the whole accepted-ADR corpus — a partial path list could
     # not prove corpus-wide coverage — so an explicit path list is not consulted.
     parser.add_argument("--paths", nargs="*", help=argparse.SUPPRESS)
-    return parser.parse_args(argv)
+    return parse(parser, argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     failures = evaluate_adr_immutability(REPO_ROOT, base_rev=args.base_rev, staged=args.staged)
-    try:
-        failures = apply_exceptions(failures, load_exceptions(REPO_ROOT))
-    except InvalidInputError as exc:
-        print(f"adr-immutability: {exc}", file=sys.stderr)
-        return 1
-    if failures:
-        if args.json:
-            print(failures_to_json(failures))
-        else:
-            for failure in failures:
-                print(failure.render(), file=sys.stderr)
-        return 1
-    return 0
+    return run_failure_check(
+        lambda: apply_exceptions(failures, load_exceptions(REPO_ROOT)), label="adr-immutability", as_json=args.json
+    )
 
 
 if __name__ == "__main__":

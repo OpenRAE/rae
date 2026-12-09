@@ -18,6 +18,7 @@ from ._participant_opacity_common import (
     SafeKey,
     SafeRef,
 )
+from ._validation import require_sorted_unique
 from .canonical import canonical_json_digest
 from .versions import PARTICIPANT_OPACITY_MODEL_CHECK_INPUT_SCHEMA_VERSION
 
@@ -88,8 +89,7 @@ class ParticipantOpacityModelAssumptionsModel(ContractModel):
             (self.environment_refs, "environment refs"),
             (self.order_refs, "order refs"),
         ):
-            if values != tuple(sorted(set(values))):
-                raise ValueError(f"{label} must be unique and sorted")
+            require_sorted_unique(values, "{label} must be unique and sorted", label=label)
         return self
 
     @property
@@ -174,8 +174,7 @@ def _validate_model_identities(request: ParticipantOpacityModelCheckInputModel) 
         raise ValueError("model state refs must be unique")
     if len({transition.transition_ref for transition in request.transitions}) != len(request.transitions):
         raise ValueError("model transition refs must be unique")
-    if request.initial_state_ordinals != tuple(sorted(set(request.initial_state_ordinals))):
-        raise ValueError("initial state ordinals must be unique and sorted")
+    require_sorted_unique(request.initial_state_ordinals, "initial state ordinals must be unique and sorted")
     # A negative ordinal would index from the end of the states, so require the declared range.
     if any(not 0 <= ordinal < len(request.states) for ordinal in request.initial_state_ordinals):
         raise ValueError("initial state ordinals must reference declared states")

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, field_validator, model_validator
@@ -16,18 +16,20 @@ from raes_contracts.participant_mixed_control_vocabulary import (
     ParticipantControlTargetKind as _ParticipantControlTargetKind,
 )
 
+from .._validation import require_distinct
 from .base import (
     ContractModel,
     NonEmptyString,
     NonNegativeInteger,
     PositiveInteger,
     PrefixedDigestString,
+    resolved_json_schema,
 )
 from .participant_envelopes import ParticipantRuntimeBaseEnvelopeModel
 from .schema_invariants import add_raes_invariant
 
 
-class ParticipantControlDisposition(str, Enum):
+class ParticipantControlDisposition(StrEnum):
     """Realized disposition of one portable control occurrence."""
 
     RECORDED = "recorded"
@@ -38,7 +40,7 @@ class ParticipantControlDisposition(str, Enum):
     CANCELLED = "cancelled"
 
 
-class ParticipantCancellationEffect(str, Enum):
+class ParticipantCancellationEffect(StrEnum):
     """What remained cancellable when the occurrence was recorded."""
 
     PREVENTED = "prevented"
@@ -70,9 +72,7 @@ class ParticipantControlOccurrenceBaseModel(ContractModel):
     @field_validator("authority_basis_refs", "controlled_scope_refs", "limitation_refs")
     @classmethod
     def _require_unique_refs(cls, values: list[str]) -> list[str]:
-        if len(values) != len(set(values)):
-            raise ValueError("participant control references must be unique")
-        return values
+        return require_distinct(values, "participant control references must be unique")
 
     @model_validator(mode="after")
     def _validate_effective_interval(self) -> ParticipantControlOccurrenceBaseModel:
@@ -105,9 +105,7 @@ class ParticipantControlDeclarationModel(ContractModel):
     @field_validator("authority_basis_refs", "controlled_scope_refs")
     @classmethod
     def _require_unique_refs(cls, values: list[str]) -> list[str]:
-        if len(values) != len(set(values)):
-            raise ValueError("participant control declaration references must be unique")
-        return values
+        return require_distinct(values, "participant control declaration references must be unique")
 
     @model_validator(mode="after")
     def _validate_effective_interval(self) -> ParticipantControlDeclarationModel:
@@ -286,8 +284,7 @@ class ParticipantControlOccurrenceModel(ParticipantRuntimeBaseEnvelopeModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "participant-control-occurrence-context-agreement",

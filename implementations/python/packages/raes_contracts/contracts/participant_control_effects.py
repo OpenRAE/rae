@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Self
 
-from pydantic import ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer, model_validator
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
-from .base import ContractModel
+from .base import FrozenContractModel, drop_absent_fields
 from .inject_occurrence import InjectTriggerRequestModel
 from .participant_control_coordinates import (
     ControlArtifactReferenceModel,
@@ -17,12 +17,11 @@ from .participant_control_coordinates import (
     ControlSubjectReferenceModel,
     Evidence,
     require_kind,
-    require_unique,
+    require_unique_control_identities,
 )
 
 
-class ControlCrossingEffectModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlCrossingEffectModel(FrozenContractModel):
     kind: Literal["permit", "deny", "withhold"]
     crossing_decision: ControlArtifactReferenceModel
     subject: ControlSubjectReferenceModel
@@ -33,8 +32,7 @@ class ControlCrossingEffectModel(ContractModel):
         return self
 
 
-class ControlTransformationEffectModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlTransformationEffectModel(FrozenContractModel):
     kind: Literal["transform", "mask", "route"]
     transformation: ControlArtifactReferenceModel
     source: ControlSubjectReferenceModel
@@ -51,8 +49,7 @@ class ControlTransformationEffectModel(ContractModel):
         return self
 
 
-class ControlInjectEffectModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlInjectEffectModel(FrozenContractModel):
     kind: Literal["inject"]
     delivery_ref: ControlArtifactReferenceModel
     inject_ref: ControlRef
@@ -71,10 +68,7 @@ class ControlInjectEffectModel(ContractModel):
 
     @model_serializer(mode="wrap")
     def _serialize_world_request(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        payload = handler(self)
-        if self.world_request is None:
-            payload.pop("world_request", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "world_request")
 
     @model_validator(mode="after")
     def _inject(self) -> Self:
@@ -85,8 +79,7 @@ class ControlInjectEffectModel(ContractModel):
         return self
 
 
-class ControlDelayEffectModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlDelayEffectModel(FrozenContractModel):
     kind: Literal["delay"]
     subject: ControlSubjectReferenceModel
     clock: ControlArtifactReferenceModel
@@ -104,8 +97,7 @@ class ControlDelayEffectModel(ContractModel):
         return self
 
 
-class ControlHandoffEffectModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlHandoffEffectModel(FrozenContractModel):
     kind: Literal["handoff"]
     transition: ControlArtifactReferenceModel
     participant_address: ControlRef
@@ -124,8 +116,7 @@ class ControlHandoffEffectModel(ContractModel):
         return self
 
 
-class ControlReviewEffectModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlReviewEffectModel(FrozenContractModel):
     kind: Literal["request-review"]
     parent: ControlSubjectReferenceModel
     obligation_ref: ControlRef
@@ -151,8 +142,7 @@ class ControlReviewEffectModel(ContractModel):
         return self
 
 
-class ControlLifecycleEffectModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlLifecycleEffectModel(FrozenContractModel):
     kind: Literal["interrupt", "shutdown"]
     target_kind: Literal["participant", "episode", "execution", "workflow", "run"]
     target_ref: ControlRef
@@ -168,8 +158,7 @@ class ControlLifecycleEffectModel(ContractModel):
         return self
 
 
-class ControlAuditEffectModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlAuditEffectModel(FrozenContractModel):
     kind: Literal["audit"]
     subject: ControlSubjectReferenceModel
     audit_record: ControlArtifactReferenceModel
@@ -196,10 +185,9 @@ ControlEffectTarget = Annotated[
 ]
 
 
-class ControlEffectRequestModel(ContractModel):
+class ControlEffectRequestModel(FrozenContractModel):
     """One logical requested effect, independent of retry/cut/transport identity."""
 
-    model_config = ConfigDict(frozen=True)
     kind: Literal["effect-request"]
     effect_id: ControlRef
     key: ControlLogicalEffectKeyModel
@@ -216,7 +204,7 @@ class ControlEffectRequestModel(ContractModel):
         require_kind(self.authority, "authority")
         if (self.key.rule_id, self.key.rule_revision) != (self.rule.ref, self.rule.revision):
             raise ValueError("participant control effect key and rule disagree")
-        require_unique(self.predecessor_effect_ids)
+        require_unique_control_identities(self.predecessor_effect_ids)
         if self.effect_id in self.predecessor_effect_ids:
             raise ValueError("participant control effect cannot precede itself")
         return self

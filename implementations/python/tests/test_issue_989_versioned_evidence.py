@@ -162,7 +162,7 @@ def test_current_compile_replay_hashes_complete_capture_dimension():
     from raes_processor.compiler import compile_runtime_model
     from tools.formal_semantic_validation._loading import load_retest_bundle
     from tools.formal_semantic_validation._replay import _compiled_case_digest, _migration_policy_for_case
-    from tools.formal_semantic_validation._shape import _digest
+    from tools.formal_semantic_validation._shape import digest
 
     _, _, corpus, _, _ = copy_bundle(load_retest_bundle, ROOT)
     case = next(c for c in corpus["cases"] if c["case_id"] == "compile-repeatability-control")
@@ -173,11 +173,13 @@ def test_current_compile_replay_hashes_complete_capture_dimension():
     # The retained fixture has neither safe-state nor episode-policy intent; empty optional values are omitted.
     assert compiled.pop("safe_states") == ()
     assert compiled.pop("participant_episode_policies") == {}
-    assert _compiled_case_digest(ROOT, case, path) == _digest(compiled)
+    for specification in compiled["behavior_specifications"].values():
+        assert specification.pop("episode_policy_address") == ""
+    assert _compiled_case_digest(ROOT, case, path) == digest(compiled)
 
 
 def test_old_output_digest_pairs_do_not_substitute_for_replay():
-    from tools.formal_semantic_validation._replay import _replay_observation_matches
+    from tools.formal_semantic_validation._replay import replay_observation_matches
 
     old = {
         "actual_outcome": "accepted",
@@ -185,7 +187,7 @@ def test_old_output_digest_pairs_do_not_substitute_for_replay():
         "result_digest": "ba0ecbfcb3090ffd6b660cb51324fafcd47ca8dedbbb985e98b6e7f64f8cc25b",
     }
     changed = {**old, "result_digest": "5332666a0299d2c303d7a7da4b56dfd309cebf021af187b063ef597cf81bf40a"}
-    assert not _replay_observation_matches(old, changed)
+    assert not replay_observation_matches(old, changed)
 
 
 @pytest.mark.parametrize(
@@ -547,14 +549,14 @@ def test_historical_archive_does_not_require_a_live_source_file(tmp_path):
     import shutil
 
     from tools.check_specification_coverage import load_bundles
-    from tools.specification_coverage._artifacts import _validate_artifacts
+    from tools.specification_coverage._artifacts import validate_artifacts
 
     manifest, _, snapshot, _ = copy_bundle(load_bundles, ROOT)[0]
     archive = Path("docs/research/specification-coverage/historical-artifacts")
     shutil.copytree(ROOT / archive, tmp_path / archive)
     assert all(not (tmp_path / item["path"]).exists() for item in snapshot["artifacts"])
     failures = []
-    artifacts, executed = _validate_artifacts(
+    artifacts, executed = validate_artifacts(
         tmp_path,
         snapshot,
         failures,
@@ -564,7 +566,7 @@ def test_historical_archive_does_not_require_a_live_source_file(tmp_path):
     assert failures == []
     assert len(artifacts) == len(executed) == 6
     failures = []
-    _validate_artifacts(tmp_path, snapshot, failures, manifest["snapshot_path"])
+    validate_artifacts(tmp_path, snapshot, failures, manifest["snapshot_path"])
     assert {f.rule_id for f in failures} == {"specification-coverage-artifact-path"}
 
 

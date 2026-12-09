@@ -4,22 +4,19 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import sys
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
 
 import yaml
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
+from tools.policy.record_shape import non_empty_string_list
 from tools.example_library_checks import (
     check_entry_metadata,
     check_template_body,
@@ -27,13 +24,14 @@ from tools.example_library_checks import (
     check_worked_example_file,
     load_template_file,
 )
+from tools.policy.checker_cli import add_json_option, add_repo_root_option, parse, run_failure_check
 from tools.policy.common import (
     YAML_CONTENT_FAILURES,
     PolicyFailure,
     apply_exceptions,
-    failures_to_json,
     load_exceptions,
 )
+from tools import REPO_ROOT
 
 CATALOG_RELATIVE_PATH = "examples/library/catalog.yaml"
 LIBRARY_VALUE = "raes-example-pattern-library"
@@ -94,14 +92,6 @@ def _fail(rule_id: str, message: str, path: str | None = CATALOG_RELATIVE_PATH) 
     return PolicyFailure(rule_id, message, path)
 
 
-def _str_list(value: Any) -> list[str] | None:
-    if not isinstance(value, list):
-        return None
-    if not all(isinstance(item, str) and item for item in value):
-        return None
-    return list(value)
-
-
 def _load_yaml_file(path: Path, relative_path: str) -> tuple[dict[str, Any] | None, list[PolicyFailure]]:
     if not path.is_file():
         return None, [_fail("example-library-missing", f"missing {relative_path}", relative_path)]
@@ -140,10 +130,10 @@ def _check_top_level(raw: dict[str, Any]) -> list[PolicyFailure]:
         failures.append(_fail("example-library-version", "version must be a positive integer"))
 
     for field in ("requirement_refs", "source_refs"):
-        if field in raw and _str_list(raw[field]) is None:
+        if field in raw and non_empty_string_list(raw[field]) is None:
             failures.append(_fail("example-library-field-type", f"{field} must be a list of non-empty strings"))
 
-    requirement_refs = _str_list(raw.get("requirement_refs"))
+    requirement_refs = non_empty_string_list(raw.get("requirement_refs"))
     if requirement_refs is not None and REQUIREMENT_REF not in requirement_refs:
         failures.append(_fail("example-library-requirement-ref", f"requirement_refs must include {REQUIREMENT_REF}"))
 
@@ -282,7 +272,7 @@ def _check_reference_entry(
     elif absolute is not None and relative is not None:
         failures.extend(check_worked_example_file(absolute, relative, entry))
 
-    if "source_refs" in entry and _str_list(entry["source_refs"]) is None:
+    if "source_refs" in entry and non_empty_string_list(entry["source_refs"]) is None:
         failures.append(
             _fail("example-library-entry-field-type", f"surfaces.{surface}.{field}[{index}].source_refs must be a list")
         )
@@ -426,11 +416,11 @@ def _check_artifact_common(
     if "version" in raw and (not isinstance(raw["version"], int) or raw["version"] < 1):
         failures.append(_fail(f"example-library-{kind}-version", "version must be a positive integer", relative_path))
     for field in ("requirement_refs", "source_refs"):
-        if field in raw and _str_list(raw[field]) is None:
+        if field in raw and non_empty_string_list(raw[field]) is None:
             failures.append(
                 _fail(f"example-library-{kind}-field-type", f"{field} must be a string list", relative_path)
             )
-    requirement_refs = _str_list(raw.get("requirement_refs"))
+    requirement_refs = non_empty_string_list(raw.get("requirement_refs"))
     if requirement_refs is not None and REQUIREMENT_REF not in requirement_refs:
         failures.append(
             _fail(
@@ -456,14 +446,9 @@ def evaluate_example_library(repo_root: Path = REPO_ROOT) -> list[PolicyFailure]
 
 def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate the AUT-806 example template and pattern library.")
-    parser.add_argument(
-        "--repo-root",
-        type=Path,
-        default=REPO_ROOT,
-        help="Repository root (defaults to the repo containing this file).",
-    )
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
-    return parser.parse_args(list(argv) if argv is not None else None)
+    add_repo_root_option(parser, REPO_ROOT)
+    add_json_option(parser)
+    return parse(parser, argv)
 
 
 def _evaluate(repo_root: Path) -> list[PolicyFailure]:
@@ -476,19 +461,12 @@ def _evaluate(repo_root: Path) -> list[PolicyFailure]:
 
 def main(argv: Iterable[str] | None = None) -> int:
     args = parse_args(argv)
-    try:
-        failures = _evaluate(args.repo_root)
-    except (OSError, UnicodeDecodeError, yaml.YAMLError, InvalidInputError) as exc:
-        print(f"example-library: {exc}", file=sys.stderr)
-        return 1
-    if failures:
-        if args.json:
-            print(failures_to_json(failures))
-        else:
-            for failure in failures:
-                print(failure.render(), file=sys.stderr)
-        return 1
-    return 0
+    return run_failure_check(
+        lambda: _evaluate(args.repo_root),
+        label="example-library",
+        as_json=args.json,
+        expected_errors=(OSError, UnicodeDecodeError, yaml.YAMLError, InvalidInputError),
+    )
 
 
 if __name__ == "__main__":

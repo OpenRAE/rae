@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 from pydantic_core import PydanticCustomError
 
-from ._base import ContractModel
+from ._base import FrozenContractModel, Sha256DigestString
 from .canonical import canonical_json_digest
 from .json_ingress import StrictJsonIngressError, parse_bounded_json_object
 from .materialization_inventory import InventoryTargetScope
@@ -16,7 +16,7 @@ from .runtime_value_limits import MATERIALIZATION_MAX_BYTES, MATERIALIZATION_VAL
 
 MATERIALIZATION_ATTESTATION_CONTRACT = "backend-materialization-attestation-v1"
 MATERIALIZATION_LIMIT_ERROR = "materialization_limit_exceeded"
-MaterializationDigest = Annotated[str, Field(pattern=r"^sha256:[a-f0-9]{64}$")]
+MaterializationDigest = Sha256DigestString
 # One admitted SDL document body. ``max_length`` counts characters; validators also check UTF-8 bytes.
 MaterializationDocument = Annotated[str, Field(min_length=1, max_length=MATERIALIZATION_MAX_BYTES), DOCUMENT_SCALAR]
 type MaterializationReportingScope = Literal["all-phases", "provisioning"]
@@ -32,10 +32,9 @@ def require_materialization_document_bytes(value: str, subject: str) -> None:
         raise PydanticCustomError(MATERIALIZATION_LIMIT_ERROR, f"{subject} exceeds the byte limit")
 
 
-class MaterializationSource(ContractModel):
+class MaterializationSource(FrozenContractModel):
     """Trusted full source context sealed into the exact operation plan."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     contract_id: Literal["backend-materialization-attestation-v1"] = MATERIALIZATION_ATTESTATION_CONTRACT
     snapshot: MaterializationDocument
     authored_digest: MaterializationDigest
@@ -73,10 +72,9 @@ class MaterializationSource(ContractModel):
         return self
 
 
-class MaterializationSubmission(ContractModel):
+class MaterializationSubmission(FrozenContractModel):
     """A producer's bounded SDL bytes; admission is owned by the SDL consumer."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     contract_id: Literal["backend-materialization-attestation-v1"] = MATERIALIZATION_ATTESTATION_CONTRACT
     sdl: MaterializationDocument
 

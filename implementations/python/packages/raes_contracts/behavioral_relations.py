@@ -15,6 +15,7 @@ from raes_contracts.behavioral_claims import (
     BehavioralTaxonomyRevision,
 )
 
+from ._validation import require_distinct
 from .behavioral_authority_errors import (
     BehavioralAuthorityArtifactError,
     BehavioralAuthorityUnsupportedError,
@@ -280,8 +281,7 @@ def _bibliography_source_ids(
     bibliography: list[BehavioralBibliographySourceModel],
 ) -> set[str]:
     source_ids = [source.source_id for source in bibliography]
-    if len(source_ids) != len(set(source_ids)):
-        raise ValueError("behavioral-relation bibliography source ids must be unique")
+    require_distinct(source_ids, "behavioral-relation bibliography source ids must be unique")
     return set(source_ids)
 
 
@@ -302,8 +302,7 @@ def _validate_claim_surface_references(
     relation_ids: set[BehavioralRelationId],
 ) -> None:
     surface_ids = [surface.surface_id for surface in claim_surfaces]
-    if len(surface_ids) != len(set(surface_ids)):
-        raise ValueError("behavioral claim-surface ids must be unique")
+    require_distinct(surface_ids, "behavioral claim-surface ids must be unique")
     for surface in claim_surfaces:
         missing_relations = sorted(
             (set(surface.intended_relation_ids) | set(surface.prohibited_relation_ids)) - relation_ids

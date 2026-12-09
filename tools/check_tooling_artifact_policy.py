@@ -4,8 +4,10 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import subprocess
 import sys
@@ -13,18 +15,15 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
+from raes_contracts.digests import sha256_hasher, sha256_hex
 from raes_contracts.errors import InvalidInputError
+from raes_contracts.json_serialization import sorted_json_text
 from raes_contracts.operational_logging import run_application
 
+from tools import REPO_ROOT
+from tools.policy.checker_cli import add_json_option, add_repo_root_option, parse, report_failures
 from tools.policy.common import (
     PolicyFailure,
-    failures_to_json,
     load_bounded_json_object,
 )
 from tools.tooling_artifact_policy_actions import action_failures
@@ -113,11 +112,11 @@ def evaluate_tooling_artifact_policy(
 def tooling_policy_sha256(repo_root: Path) -> str:
     """Hash every canonical policy authority without hashing result records."""
 
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     authority_paths = sorted({*POLICY_SCHEMAS, *POLICY_SCHEMAS.values()})
     for relative_path in authority_paths:
         value = load_bounded_json_object(repo_root, relative_path, max_bytes=MAX_JSON_BYTES)
-        encoded = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+        encoded = sorted_json_text(value).encode()
         path_bytes = relative_path.encode()
         digest.update(len(path_bytes).to_bytes(8, "big"))
         digest.update(path_bytes)
@@ -255,22 +254,20 @@ def select_tooling_host_profile(  # NOSONAR -- selection checks mirror the close
     return {
         "host_profile": host,
         "artifacts": artifacts,
-        "policy_sha256": hashlib.sha256(
-            json.dumps({"host": host, "inputs": documents}, sort_keys=True).encode()
-        ).hexdigest(),
+        "policy_sha256": sha256_hex(json.dumps({"host": host, "inputs": documents}, sort_keys=True).encode()),
     }
 
 
 def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
-    parser.add_argument("--json", action="store_true", help="emit structured failures")
+    add_repo_root_option(parser, REPO_ROOT, help=None)
+    add_json_option(parser, help="emit structured failures")
     parser.add_argument("--select-artifact")
     parser.add_argument("--version")
     parser.add_argument("--platform-id")
     parser.add_argument("--profile-id")
     parser.add_argument("--select-host-profile")
-    return parser.parse_args(list(argv) if argv is not None else None)
+    return parse(parser, argv)
 
 
 def _selection_args(args: argparse.Namespace) -> tuple[object, object, object, object]:
@@ -296,20 +293,12 @@ def _run_selection(args: argparse.Namespace) -> int:
     except InvalidInputError as exc:
         print(str(exc), file=sys.stderr)
         return 1
-    print(json.dumps(selection, sort_keys=True, separators=(",", ":")))
+    print(sorted_json_text(selection))
     return 0
 
 
 def _run_validation(args: argparse.Namespace) -> int:
-    failures = evaluate_tooling_artifact_policy(args.repo_root)
-    if not failures:
-        return 0
-    if args.json:
-        print(failures_to_json(failures))
-    else:
-        for item in failures:
-            print(item.render(), file=sys.stderr)
-    return 1
+    return report_failures(evaluate_tooling_artifact_policy(args.repo_root), as_json=args.json)
 
 
 def _run_host_selection(args: argparse.Namespace) -> int:
@@ -318,7 +307,7 @@ def _run_host_selection(args: argparse.Namespace) -> int:
     except InvalidInputError as exc:
         print(str(exc), file=sys.stderr)
         return 1
-    print(json.dumps(selection, sort_keys=True, separators=(",", ":")))
+    print(sorted_json_text(selection))
     return 0
 
 

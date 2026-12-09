@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from ._base import resolved_json_schema
 from ._sealing import sealing_active
+from ._validation import require_sorted_and_unique
 from .canonical import canonical_json_digest
 from .contracts.artifact_transformations import ArtifactTransformationReportModel
 from .contracts.base import ContractModel, PrefixedDigestString
@@ -29,7 +31,7 @@ from .versions import (
 _IDENTITY_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._:@/-]*$"
 
 
-class ArtifactKind(str, Enum):
+class ArtifactKind(StrEnum):
     SCENARIO = "scenario"
     MODULE = "module"
     TASK = "task"
@@ -39,7 +41,7 @@ class ArtifactKind(str, Enum):
     EXTERNAL_CONCEPT_BINDINGS = "external-concept-bindings"
 
 
-class IdentityRelation(str, Enum):
+class IdentityRelation(StrEnum):
     SAME = "same"
     ADDED = "added"
     REMOVED = "removed"
@@ -47,7 +49,7 @@ class IdentityRelation(str, Enum):
     INDETERMINATE = "indeterminate"
 
 
-class RelationStatus(str, Enum):
+class RelationStatus(StrEnum):
     UNCHANGED = "unchanged"
     CHANGED = "changed"
     UNKNOWN = "unknown"
@@ -55,34 +57,34 @@ class RelationStatus(str, Enum):
     NOT_APPLICABLE = "not-applicable"
 
 
-class DependencyResolutionStatus(str, Enum):
+class DependencyResolutionStatus(StrEnum):
     RESOLVED = "resolved"
     UNRESOLVED = "unresolved"
     AMBIGUOUS = "ambiguous"
     WITHHELD = "withheld"
 
 
-class DependencyRelation(str, Enum):
+class DependencyRelation(StrEnum):
     UNCHANGED = "unchanged"
     ADDED = "added"
     REMOVED = "removed"
     CHANGED = "changed"
 
 
-class ImpactClosureStatus(str, Enum):
+class ImpactClosureStatus(StrEnum):
     COMPLETE = "complete"
     PARTIAL = "partial"
     REDACTED = "redacted"
     UNVERIFIED = "unverified"
 
 
-class ComparisonCompleteness(str, Enum):
+class ComparisonCompleteness(StrEnum):
     COMPLETE = "complete"
     BOUNDED = "bounded"
     INDETERMINATE = "indeterminate"
 
 
-class ComparisonReason(str, Enum):
+class ComparisonReason(StrEnum):
     REPRESENTATION_EVIDENCE_MISSING = "representation-evidence-missing"
     VERSION_PAIR_INCOMPARABLE = "version-pair-incomparable"
     IMPACT_SCOPE_PARTIAL = "impact-scope-partial"
@@ -288,9 +290,9 @@ class ImpactScopeModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_scope(self) -> ImpactScopeModel:
-        _require_sorted_unique(self.traversal_roots, "impact traversal_roots")
-        _require_sorted_unique(tuple(_coordinate_key(item) for item in self.before_artifacts), "before artifacts")
-        _require_sorted_unique(tuple(_coordinate_key(item) for item in self.after_artifacts), "after artifacts")
+        require_sorted_and_unique(self.traversal_roots, "impact traversal_roots")
+        require_sorted_and_unique(tuple(_coordinate_key(item) for item in self.before_artifacts), "before artifacts")
+        require_sorted_and_unique(tuple(_coordinate_key(item) for item in self.after_artifacts), "after artifacts")
         if not sealing_active() and self.scope_digest != canonical_impact_scope_digest(self):
             raise ValueError("impact scope digest does not match the declared artifact scope")
         return self
@@ -318,7 +320,7 @@ class SemanticComparisonRequestModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "semantic-comparison-governed-scope",
@@ -363,18 +365,13 @@ def _require_coordinate_identity(actual: str, prefix: str, owner_id: str) -> Non
         raise ValueError("owner-specific canonical identity does not match its declared owner id")
 
 
-def _require_sorted_unique(values: tuple[object, ...], label: str) -> None:
-    if values != tuple(sorted(set(values))):
-        raise ValueError(f"{label} must be sorted and unique")
-
-
 class SemanticComparisonContextModel(ContractModel):
     transformation_report: ArtifactTransformationReportModel | None = None
     evidence_digests: tuple[PrefixedDigestString, ...] = ()
 
     @model_validator(mode="after")
     def _validate_context(self) -> SemanticComparisonContextModel:
-        _require_sorted_unique(self.evidence_digests, "context evidence_digests")
+        require_sorted_and_unique(self.evidence_digests, "context evidence_digests")
         return self
 
 
@@ -390,7 +387,7 @@ class SemanticChangeModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_change(self) -> SemanticChangeModel:
-        _require_sorted_unique(self.reason_codes, "change reason_codes")
+        require_sorted_and_unique(self.reason_codes, "change reason_codes")
         if self.identity_relation == IdentityRelation.ADDED and (
             self.before_identity is not None or self.after_identity is None
         ):
@@ -414,8 +411,8 @@ class DependencyStateModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_state(self) -> DependencyStateModel:
-        _require_sorted_unique(self.provenance_digests, "dependency provenance_digests")
-        _require_sorted_unique(self.reason_codes, "dependency reason_codes")
+        require_sorted_and_unique(self.provenance_digests, "dependency provenance_digests")
+        require_sorted_and_unique(self.reason_codes, "dependency reason_codes")
         if self.resolution_status == DependencyResolutionStatus.RESOLVED and self.reason_codes:
             raise ValueError("resolved dependency states cannot carry reason codes")
         if self.resolution_status != DependencyResolutionStatus.RESOLVED and not self.reason_codes:
@@ -494,11 +491,11 @@ class SemanticComparisonResultModel(ContractModel):
     def _validate_result(self) -> SemanticComparisonResultModel:
         if not sealing_active() and self.impact_scope_digest != self.impact_scope.scope_digest:
             raise ValueError("result impact scope digest does not match the embedded scope digest")
-        _require_sorted_unique(tuple(_change_key(item) for item in self.changes), "changes")
-        _require_sorted_unique(tuple(_dependency_key(item) for item in self.dependencies), "dependencies")
-        _require_sorted_unique(tuple(_path_key(item) for item in self.impact_paths), "impact paths")
-        _require_sorted_unique(self.reason_codes, "result reason_codes")
-        _require_sorted_unique(self.context_digests, "result context_digests")
+        require_sorted_and_unique(tuple(_change_key(item) for item in self.changes), "changes")
+        require_sorted_and_unique(tuple(_dependency_key(item) for item in self.dependencies), "dependencies")
+        require_sorted_and_unique(tuple(_path_key(item) for item in self.impact_paths), "impact paths")
+        require_sorted_and_unique(self.reason_codes, "result reason_codes")
+        require_sorted_and_unique(self.context_digests, "result context_digests")
         child_reasons = {reason for change in self.changes for reason in change.reason_codes}
         for dependency in self.dependencies:
             for state in (dependency.before, dependency.after):
@@ -512,7 +509,7 @@ class SemanticComparisonResultModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "semantic-comparison-independent-change-axes",

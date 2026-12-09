@@ -10,7 +10,7 @@ these names so existing import paths remain stable.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from types import ModuleType
 
 from . import runtime_app_authorization as _runtime_app_authorization
@@ -32,7 +32,7 @@ from . import runtime_security_monitoring as _runtime_security_monitoring
 from . import runtime_ssh_server as _runtime_ssh_server
 
 
-class RuntimeReferencePolicy(str, Enum):
+class RuntimeReferencePolicy(StrEnum):
     """Supported reviewed decision for referenceable runtime inventory records.
 
     A different category or purpose rule requires a policy amendment; registering

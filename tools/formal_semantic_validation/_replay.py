@@ -11,23 +11,18 @@ from pathlib import Path
 
 from raes_contracts.errors import InvalidInputError
 
-from tools.formal_semantic_validation._shape import (
-    _diagnostic_payload,
-    _digest,
-    _members,
-    _nonempty_string,
-    _sha256_file,
-)
+from tools.formal_semantic_validation._shape import diagnostic_payload, digest, nonempty_string
 from tools.formal_semantic_validation._types import (
-    _HISTORICAL_VM_REPLAY_INPUTS,
+    HISTORICAL_VM_REPLAY_INPUTS,
 )
-from tools.policy.common import safe_repo_path
+from tools.policy.common import safe_repo_path, sha256_file
+from tools.policy.record_shape import members
 
 
 def replay_case(repo_root: Path, case: Mapping[str, object]) -> dict[str, str | None]:
     """Replay one supported case through its declared production boundary."""
     fixture_value = case.get("fixture_path")
-    fixture = safe_repo_path(repo_root, str(fixture_value)) if _nonempty_string(fixture_value) else None
+    fixture = safe_repo_path(repo_root, str(fixture_value)) if nonempty_string(fixture_value) else None
     if fixture is None or not fixture.is_file():
         raise InvalidInputError(f"missing or unsafe replay fixture {fixture_value!r}")
 
@@ -40,7 +35,7 @@ def replay_case(repo_root: Path, case: Mapping[str, object]) -> dict[str, str | 
         return {
             "actual_outcome": "stable" if first == second else "drifted",
             "diagnostic_kind": None,
-            "result_digest": _digest([first, second]),
+            "result_digest": digest([first, second]),
         }
     if replay_mode == "compile-distinguish":
         return _replay_compile_distinguish(repo_root, case, fixture)
@@ -51,8 +46,8 @@ def _migration_policy_for_case(repo_root: Path, case: Mapping[str, object], path
     from raes import SDLMigrationPolicy
 
     relative = path.resolve().relative_to(repo_root.resolve()).as_posix()
-    expected_digest = _HISTORICAL_VM_REPLAY_INPUTS.get((str(case.get("case_id")), relative))
-    if expected_digest is not None and _sha256_file(path) == expected_digest:
+    expected_digest = HISTORICAL_VM_REPLAY_INPUTS.get((str(case.get("case_id")), relative))
+    if expected_digest is not None and sha256_file(path) == expected_digest:
         return SDLMigrationPolicy.ACCEPT
     return SDLMigrationPolicy.REJECT
 
@@ -73,12 +68,12 @@ def _replay_parse_case(
         return {
             "actual_outcome": "rejected",
             "diagnostic_kind": type(exc).__name__,
-            "result_digest": _digest(_diagnostic_payload(exc, repo_root)),
+            "result_digest": digest(diagnostic_payload(exc, repo_root)),
         }
     return {
         "actual_outcome": "accepted",
         "diagnostic_kind": None,
-        "result_digest": _digest(scenario.model_dump(mode="json")),
+        "result_digest": digest(scenario.model_dump(mode="json")),
     }
 
 
@@ -97,7 +92,10 @@ def _compiled_case_digest(repo_root: Path, case: Mapping[str, object], path: Pat
         compiled.pop("safe_states")
     if compiled["participant_episode_policies"] == {}:
         compiled.pop("participant_episode_policies")
-    return _digest(compiled)
+    for specification in compiled["behavior_specifications"].values():
+        if specification["episode_policy_address"] == "":
+            specification.pop("episode_policy_address")
+    return digest(compiled)
 
 
 def _replay_compile_distinguish(
@@ -106,7 +104,7 @@ def _replay_compile_distinguish(
     fixture: Path,
 ) -> dict[str, str | None]:
     comparison_value = case.get("comparison_fixture_path")
-    comparison = safe_repo_path(repo_root, str(comparison_value)) if _nonempty_string(comparison_value) else None
+    comparison = safe_repo_path(repo_root, str(comparison_value)) if nonempty_string(comparison_value) else None
     if comparison is None or not comparison.is_file():
         raise InvalidInputError(f"missing or unsafe comparison fixture {comparison_value!r}")
     first = _compiled_case_digest(repo_root, case, fixture)
@@ -114,11 +112,11 @@ def _replay_compile_distinguish(
     return {
         "actual_outcome": "distinguishable" if first != second else "indistinguishable",
         "diagnostic_kind": None,
-        "result_digest": _digest([first, second]),
+        "result_digest": digest([first, second]),
     }
 
 
-def _replay_observation_matches(
+def replay_observation_matches(
     observation: Mapping[str, object],
     replayed: Mapping[str, object],
 ) -> bool:
@@ -129,8 +127,8 @@ def _replay_observation_matches(
     )
 
 
-def _validate_test_ref(repo_root: Path, value: object) -> bool:
-    if not _nonempty_string(value):
+def validate_test_ref(repo_root: Path, value: object) -> bool:
+    if not nonempty_string(value):
         return False
     path_value, separator, node_id = str(value).partition("::")
     node_id_valid = bool(separator) and bool(node_id) and "[" not in node_id and "/" not in node_id
@@ -146,19 +144,19 @@ def _validate_test_ref(repo_root: Path, value: object) -> bool:
     return re.search(rf"^def {re.escape(function_name)}\s*\(", source, re.MULTILINE) is not None
 
 
-def _participant_test_refs(protocol: Mapping[str, object]) -> list[str]:
+def participant_test_refs(protocol: Mapping[str, object]) -> list[str]:
     refs: list[str] = []
-    for obligation in _members(protocol.get("participant_obligations", [])):
+    for obligation in members(protocol.get("participant_obligations", [])):
         if not isinstance(obligation, Mapping):
             continue
         for key in ("positive_test_ref", "negative_test_ref"):
             value = obligation.get(key)
-            if _nonempty_string(value):
+            if nonempty_string(value):
                 refs.append(str(value))
     return refs
 
 
-def _replay_participant_tests(repo_root: Path, test_refs: list[str]) -> tuple[bool, str]:
+def replay_participant_tests(repo_root: Path, test_refs: list[str]) -> tuple[bool, str]:
     """Run the declared participant fixtures without trusting snapshot labels."""
     try:
         completed = subprocess.run(

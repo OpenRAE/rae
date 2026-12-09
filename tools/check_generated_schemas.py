@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import sys
 import tempfile
-from hashlib import sha256
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.digests import sha256_hex
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.operational_logging import run_application  # noqa: E402
+from tools import REPO_ROOT
 
-SCHEMAS_ROOT = REPO_ROOT / "contracts" / "schemas"
 PYTHON_ROOT = REPO_ROOT / "implementations" / "python"
+SCHEMAS_ROOT = REPO_ROOT / "contracts" / "schemas"
 
 
 def parse_args() -> argparse.Namespace:
@@ -33,7 +32,7 @@ def parse_args() -> argparse.Namespace:
 def _snapshot_schema_tree(root: Path) -> dict[str, str]:
     snapshot: dict[str, str] = {}
     for path in sorted(root.rglob("*.json")):
-        snapshot[path.relative_to(root).as_posix()] = sha256(path.read_bytes()).hexdigest()
+        snapshot[path.relative_to(root).as_posix()] = sha256_hex(path.read_bytes())
     return snapshot
 
 
@@ -45,12 +44,6 @@ def _extra_published_schema_paths(root: Path, *, expected_relative_paths: set[st
 def main() -> int:
     parse_args()
 
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
-    for python_path in (PYTHON_ROOT / "src", PYTHON_ROOT / "packages"):
-        python_path_str = str(python_path)
-        if python_path_str not in sys.path:
-            sys.path.insert(0, python_path_str)
     from tools.generate_contract_schemas import write_schema_bundle
 
     # ADR-009 section 7: contracts/schemas/ is the hand-governed normative

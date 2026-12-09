@@ -18,6 +18,9 @@ read or recorded.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import os
@@ -28,15 +31,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 from raes_contracts.errors import InvalidInputError, OperationalError
 from raes_contracts.operational_logging import run_application
 
+from tools import REPO_ROOT
 from tools.check_tooling_artifact_policy import tooling_policy_sha256
 from tools.generate_python_closures import reviewed_python_full_version
 from tools.generate_python_closures_locks import target_environment

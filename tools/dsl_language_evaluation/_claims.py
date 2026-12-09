@@ -7,27 +7,20 @@ from collections.abc import Mapping
 from raes_contracts.errors import InvalidInputError
 
 from tools.dsl_language_evaluation._claim_strata import (
-    _expanded_strata,
-    _expanded_strata_failures,
-    _threshold_measures,
-    _thresholds_by_dimension,
+    expanded_strata,
+    expanded_strata_failures,
+    threshold_measures,
+    thresholds_by_dimension,
 )
 from tools.dsl_language_evaluation._keys import (
-    _CLAIM_BINDING_KEYS,
-    _CLAIM_SCOPE_KEYS,
-    _MAX_CATALOG_ITEMS,
+    CLAIM_BINDING_KEYS,
+    CLAIM_SCOPE_KEYS,
     MANIFEST_PATH,
+    MAX_CATALOG_ITEMS,
 )
-from tools.dsl_language_evaluation._shape import (
-    _bounded_list,
-    _exact_keys,
-    _failure,
-    _protocol_records_by_id,
-    _record_ids,
-    _string_list,
-    _valid_id,
-)
+from tools.dsl_language_evaluation._shape import protocol_records_by_id, string_list
 from tools.policy.common import PolicyFailure
+from tools.policy.record_shape import bounded_list, exact_keys, record_ids, valid_id
 
 
 def _full_claim_scope(catalogs: Mapping[str, set[str]]) -> dict[str, set[str]]:
@@ -42,7 +35,7 @@ def _full_claim_scope(catalogs: Mapping[str, set[str]]) -> dict[str, set[str]]:
     }
 
 
-def _attempt_matches_scope(
+def attempt_matches_scope(
     attempt: Mapping[str, object],
     scope: Mapping[str, set[str]],
 ) -> bool:
@@ -54,7 +47,7 @@ def _attempt_matches_scope(
     )
 
 
-def _validate_claim_scope(
+def validate_claim_scope(
     protocol: Mapping[str, object],
     analysis: Mapping[str, object],
     catalogs: Mapping[str, set[str]],
@@ -67,9 +60,9 @@ def _validate_claim_scope(
     fallback = _full_claim_scope(catalogs)
     claim = analysis.get("claim")
     scope = claim.get("scope") if isinstance(claim, Mapping) else None
-    if not _exact_keys(
+    if not exact_keys(
         scope,
-        _CLAIM_SCOPE_KEYS,
+        CLAIM_SCOPE_KEYS,
         failures,
         rule_id="dsl-evaluation-claim-scope",
         label="claim scope",
@@ -100,11 +93,11 @@ def _resolved_scope_fields(
     }
     resolved: dict[str, set[str]] = {}
     for field, catalog_field in catalog_fields.items():
-        values = _string_list(scope[field], non_empty=True)
+        values = string_list(scope[field], non_empty=True)
         known = catalogs.get(catalog_field, set())
         if values is None or len(values) != len(set(values)) or not set(values).issubset(known):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "dsl-evaluation-claim-scope",
                     f"claim scope {field} must be a non-empty unique subset of the protocol catalog",
                     path,
@@ -122,8 +115,8 @@ def _scope_task_failures(
     failures: list[PolicyFailure],
     path: str,
 ) -> None:
-    tasks = _protocol_records_by_id(protocol, "tasks", "task_id")
-    measures = _protocol_records_by_id(protocol, "measures", "measure_id")
+    tasks = protocol_records_by_id(protocol, "tasks", "task_id")
+    measures = protocol_records_by_id(protocol, "measures", "measure_id")
     joins = (
         ("persona_ids", "persona_ids"),
         ("tooling_condition_ids", "tooling_condition_ids"),
@@ -133,23 +126,23 @@ def _scope_task_failures(
     for task_id in resolved["task_ids"]:
         task = tasks.get(task_id, {})
         if any(
-            not (set(_string_list(task.get(task_field), non_empty=True) or []) & resolved[scope_field])
+            not (set(string_list(task.get(task_field), non_empty=True) or []) & resolved[scope_field])
             for task_field, scope_field in joins
         ):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "dsl-evaluation-claim-scope",
                     f"{task_id}: claim scope must retain an eligible persona, condition, variant, and stage",
                     path,
                 )
             )
         if not any(
-            task_id in (_string_list(measures[measure_id].get("task_ids"), non_empty=True) or [])
+            task_id in (string_list(measures[measure_id].get("task_ids"), non_empty=True) or [])
             for measure_id in resolved["measure_ids"]
             if measure_id in measures
         ):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "dsl-evaluation-claim-scope",
                     f"{task_id}: claim scope has no applicable measure",
                     path,
@@ -163,12 +156,12 @@ def _scope_threshold_failures(
     failures: list[PolicyFailure],
     path: str,
 ) -> None:
-    thresholds = _thresholds_by_dimension(protocol)
+    thresholds = thresholds_by_dimension(protocol)
     for dimension_id in resolved["dimension_ids"]:
-        required_measures = _threshold_measures(thresholds.get(dimension_id))
+        required_measures = threshold_measures(thresholds.get(dimension_id))
         if not required_measures or not required_measures.issubset(resolved["measure_ids"]):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "dsl-evaluation-claim-scope",
                     f"{dimension_id}: claim scope must include every threshold measure",
                     path,
@@ -176,7 +169,7 @@ def _scope_threshold_failures(
             )
 
 
-def _validate_claim_binding(
+def validate_claim_binding(
     protocol: Mapping[str, object],
     analysis: Mapping[str, object],
     claim_binding: object,
@@ -187,9 +180,9 @@ def _validate_claim_binding(
 ) -> list[dict[str, object]]:
     """Bind one stable claim to its immutable scope and reporting strata."""
 
-    if not _exact_keys(
+    if not exact_keys(
         claim_binding,
-        _CLAIM_BINDING_KEYS,
+        CLAIM_BINDING_KEYS,
         failures,
         rule_id="dsl-evaluation-claim-binding",
         label="claim binding",
@@ -200,7 +193,7 @@ def _validate_claim_binding(
     _claim_identity_failures(analysis, claim_binding, failures, path)
     _bound_scope_failures(claim_binding, scope, failures, path)
 
-    groups = _bounded_list(
+    groups = bounded_list(
         claim_binding["strata"],
         16,
         failures,
@@ -208,7 +201,7 @@ def _validate_claim_binding(
         label="claim binding strata",
         path=path,
     )
-    group_ids = _record_ids(
+    group_ids = record_ids(
         groups,
         "group_id",
         failures,
@@ -216,17 +209,17 @@ def _validate_claim_binding(
         label="claim stratum group",
         path=path,
     )
-    expanded = _expanded_strata(protocol, scope, groups, failures, path)
-    _expanded_strata_failures(groups, group_ids, expanded, failures, path)
-    if len(expanded) > _MAX_CATALOG_ITEMS:
+    expanded = expanded_strata(protocol, scope, groups, failures, path)
+    expanded_strata_failures(groups, group_ids, expanded, failures, path)
+    if len(expanded) > MAX_CATALOG_ITEMS:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-claim-strata",
-                f"claim binding expands beyond {_MAX_CATALOG_ITEMS} strata",
+                f"claim binding expands beyond {MAX_CATALOG_ITEMS} strata",
                 path,
             )
         )
-        return expanded[:_MAX_CATALOG_ITEMS]
+        return expanded[:MAX_CATALOG_ITEMS]
     return expanded
 
 
@@ -238,9 +231,9 @@ def _claim_identity_failures(
 ) -> None:
     claim = analysis.get("claim")
     claim_id = claim.get("claim_id") if isinstance(claim, Mapping) else None
-    if not _valid_id(claim_binding["claim_id"]) or claim_binding["claim_id"] != claim_id:
+    if not valid_id(claim_binding["claim_id"]) or claim_binding["claim_id"] != claim_id:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-claim-binding",
                 "manifest claim binding must name the analysis claim_id exactly",
                 path,
@@ -255,9 +248,9 @@ def _bound_scope_failures(
     path: str,
 ) -> None:
     bound_scope = claim_binding["scope"]
-    if not _exact_keys(
+    if not exact_keys(
         bound_scope,
-        _CLAIM_SCOPE_KEYS,
+        CLAIM_SCOPE_KEYS,
         failures,
         rule_id="dsl-evaluation-claim-binding",
         label="claim binding scope",
@@ -265,11 +258,11 @@ def _bound_scope_failures(
     ):
         return
     assert isinstance(bound_scope, dict)
-    for field in _CLAIM_SCOPE_KEYS:
-        values = _string_list(bound_scope[field], non_empty=True)
+    for field in CLAIM_SCOPE_KEYS:
+        values = string_list(bound_scope[field], non_empty=True)
         if values is None or len(values) != len(set(values)) or set(values) != scope.get(field, set()):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "dsl-evaluation-claim-binding",
                     f"analysis claim scope {field} must exactly match its manifest binding",
                     path,
@@ -285,17 +278,17 @@ def resolve_claim_strata(
     """Resolve a validated manifest binding for recomputation and fixtures."""
 
     catalogs = {
-        "persona_ids": set(_protocol_records_by_id(protocol, "personas", "persona_id")),
-        "task_ids": set(_protocol_records_by_id(protocol, "tasks", "task_id")),
-        "condition_ids": set(_protocol_records_by_id(protocol, "tooling_conditions", "condition_id")),
-        "variant_ids": set(_protocol_records_by_id(protocol, "variants", "variant_id")),
-        "stage_ids": set(_protocol_records_by_id(protocol, "artifact_stages", "stage_id")),
-        "dimension_ids": set(_protocol_records_by_id(protocol, "dimensions", "dimension_id")),
-        "measure_ids": set(_protocol_records_by_id(protocol, "measures", "measure_id")),
+        "persona_ids": set(protocol_records_by_id(protocol, "personas", "persona_id")),
+        "task_ids": set(protocol_records_by_id(protocol, "tasks", "task_id")),
+        "condition_ids": set(protocol_records_by_id(protocol, "tooling_conditions", "condition_id")),
+        "variant_ids": set(protocol_records_by_id(protocol, "variants", "variant_id")),
+        "stage_ids": set(protocol_records_by_id(protocol, "artifact_stages", "stage_id")),
+        "dimension_ids": set(protocol_records_by_id(protocol, "dimensions", "dimension_id")),
+        "measure_ids": set(protocol_records_by_id(protocol, "measures", "measure_id")),
     }
     failures: list[PolicyFailure] = []
-    scope = _validate_claim_scope(protocol, analysis, catalogs, failures, path=MANIFEST_PATH)
-    strata = _validate_claim_binding(
+    scope = validate_claim_scope(protocol, analysis, catalogs, failures, path=MANIFEST_PATH)
+    strata = validate_claim_binding(
         protocol,
         analysis,
         claim_binding,

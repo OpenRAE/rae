@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import sys
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 import yaml
 from yaml.constructor import ConstructorError
@@ -17,7 +17,7 @@ SDL_CANONICAL_PROFILE = "raes-sdl-semantic/v2"
 PROGRESSIVE_SDL_REVISION = "raes-progressive-semantics/v1"
 
 
-class SDLMigrationPolicy(str, Enum):
+class SDLMigrationPolicy(StrEnum):
     """Treatment of recognized non-canonical SDL source spellings."""
 
     REJECT = "reject"

@@ -4,16 +4,33 @@
 evidence checks, and the declaration validator live here so no single module
 carries the whole rule.
 
-The package puts the source tree on the import path, so its modules import the
-standard-library-only ``raes_contracts.errors`` also in the frozen tooling
-environment, which does not install the RAES distribution.
+The ``tools`` package puts the source tree on the import path (ADR-123), so
+these modules import the standard-library-only ``raes_contracts.errors`` also in
+the frozen tooling environment, which does not install the RAES distribution.
 """
 
-import sys
-from pathlib import Path
+from tools.schema_coverage._classify import classify
+from tools.schema_coverage._keys import (
+    CATALOG_RULE_ID,
+    CORPUS,
+    COVERAGE_KEY,
+    DECLARATION_RULE_ID,
+    DECLARED,
+    FORMAL,
+    MAX_SOURCES,
+    MISSING_RULE_ID,
+    UNCOVERED,
+)
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+__all__ = (
+    "CATALOG_RULE_ID",
+    "CORPUS",
+    "COVERAGE_KEY",
+    "DECLARATION_RULE_ID",
+    "DECLARED",
+    "FORMAL",
+    "MAX_SOURCES",
+    "MISSING_RULE_ID",
+    "UNCOVERED",
+    "classify",
+)

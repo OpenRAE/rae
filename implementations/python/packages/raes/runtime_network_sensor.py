@@ -1,6 +1,6 @@
 """Network-sensor runtime monitoring posture models."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -21,7 +21,7 @@ __all__ = [
 ]
 
 
-class RuntimeNetworkSensorImplementation(str, Enum):
+class RuntimeNetworkSensorImplementation(StrEnum):
     """Observed product family for a network sensor."""
 
     SURICATA = "suricata"
@@ -33,7 +33,7 @@ class RuntimeNetworkSensorImplementation(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkSensorKind(str, Enum):
+class RuntimeNetworkSensorKind(StrEnum):
     """Portable network-sensor function."""
 
     IDS = "ids"
@@ -46,7 +46,7 @@ class RuntimeNetworkSensorKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeNetworkSensorMonitoringPosture(str, Enum):
+class RuntimeNetworkSensorMonitoringPosture(StrEnum):
     """Whether the sensor observes passively, inline, or locally."""
 
     PASSIVE = "passive"
@@ -56,7 +56,7 @@ class RuntimeNetworkSensorMonitoringPosture(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkSensorCaptureMode(str, Enum):
+class RuntimeNetworkSensorCaptureMode(StrEnum):
     """Portable capture mechanism family for an observed sensor."""
 
     PCAP = "pcap"

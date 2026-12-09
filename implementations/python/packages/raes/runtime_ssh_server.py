@@ -14,7 +14,7 @@ the allowed name allowlist only, and a forced command that wraps secrets
 must be modeled with ``command_redacted=True``.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import ConfigDict, Field, ValidationInfo, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -39,7 +39,7 @@ __all__ = [
 ]
 
 
-class SshForcedCommandKind(str, Enum):
+class SshForcedCommandKind(StrEnum):
     """Kind of forced command an sshd ``ForceCommand`` directive carries."""
 
     ABSOLUTE_PATH = "absolute_path"
@@ -47,7 +47,7 @@ class SshForcedCommandKind(str, Enum):
     REDACTED = "redacted"
 
 
-class SshMatchCriterionKind(str, Enum):
+class SshMatchCriterionKind(StrEnum):
     """OpenSSH ``Match`` criterion kinds.
 
     ``LOCAL_USER`` is the explicit "match this concrete account" form that

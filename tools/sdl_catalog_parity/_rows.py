@@ -8,14 +8,14 @@ from typing import Any
 from raes_contracts.errors import InvalidInputError
 
 from tools.sdl_catalog_parity._paths import (
-    _BACKTICK_RE,
-    _MAX_CATALOG_BYTES,
-    _MAX_CATALOG_ROWS,
-    _PHASE_HEADING,
-    _REFERENCE_HEADING,
-    _RUNTIME_HEADING,
-    _SEPARATOR_RE,
-    _TOP_LEVEL_HEADING,
+    BACKTICK_RE,
+    MAX_CATALOG_BYTES,
+    MAX_CATALOG_ROWS,
+    PHASE_HEADING,
+    REFERENCE_HEADING,
+    RUNTIME_HEADING,
+    SEPARATOR_RE,
+    TOP_LEVEL_HEADING,
 )
 
 
@@ -82,7 +82,7 @@ def _cells(line: str) -> list[str]:
 
 
 def _unquote(cell: str) -> str:
-    match = _BACKTICK_RE.fullmatch(cell.strip())
+    match = BACKTICK_RE.fullmatch(cell.strip())
     return match.group(1) if match else cell.strip()
 
 
@@ -95,8 +95,8 @@ def _table_lines(lines: list[str], start: int) -> list[tuple[int, list[str]]]:
         if line.lstrip().startswith("|"):
             started = True
             table.append((index + 1, _cells(line)))
-            if len(table) > _MAX_CATALOG_ROWS + 2:
-                raise CatalogParseError(f"catalog exceeds {_MAX_CATALOG_ROWS}-row limit")
+            if len(table) > MAX_CATALOG_ROWS + 2:
+                raise CatalogParseError(f"catalog exceeds {MAX_CATALOG_ROWS}-row limit")
         elif started:
             break
     return table
@@ -112,7 +112,7 @@ def _validated_table_rows(
     if len(table[0][1]) != columns:
         raise CatalogParseError(f"catalog under {heading!r} has {len(table[0][1])} columns; expected {columns}")
     separator = table[1][1]
-    if len(separator) != columns or not all(_SEPARATOR_RE.fullmatch(cell) for cell in separator):
+    if len(separator) != columns or not all(SEPARATOR_RE.fullmatch(cell) for cell in separator):
         raise CatalogParseError(f"catalog under {heading!r} has a malformed separator row")
     for line_no, cells in table[2:]:
         if len(cells) != columns:
@@ -122,8 +122,8 @@ def _validated_table_rows(
 
 def _table(text: str, heading: str, columns: int) -> list[tuple[int, list[str]]]:
     size = len(text.encode("utf-8"))
-    if size > _MAX_CATALOG_BYTES:
-        raise CatalogParseError(f"catalog exceeds {_MAX_CATALOG_BYTES}-byte size limit")
+    if size > MAX_CATALOG_BYTES:
+        raise CatalogParseError(f"catalog exceeds {MAX_CATALOG_BYTES}-byte size limit")
     lines = text.splitlines()
     try:
         start = next(index for index, line in enumerate(lines) if line.strip() == heading) + 1
@@ -154,7 +154,7 @@ def parse_top_level_catalog(text: str) -> list[TopLevelRow]:
             owner=cells[7].strip(),
             line_no=line_no,
         )
-        for line_no, cells in _table(text, _TOP_LEVEL_HEADING, 8)
+        for line_no, cells in _table(text, TOP_LEVEL_HEADING, 8)
     ]
     _unique(rows, "field", "top-level field")
     return rows
@@ -170,7 +170,7 @@ def parse_reference_catalog(text: str) -> list[ReferenceRow]:
             normative_owner=cells[4].strip(),
             line_no=line_no,
         )
-        for line_no, cells in _table(text, _REFERENCE_HEADING, 5)
+        for line_no, cells in _table(text, REFERENCE_HEADING, 5)
     ]
     _unique(rows, "source_path", "reference edge")
     return rows
@@ -186,7 +186,7 @@ def parse_runtime_catalog(text: str) -> list[RuntimeRow]:
             owner=cells[4].strip(),
             line_no=line_no,
         )
-        for line_no, cells in _table(text, _RUNTIME_HEADING, 5)
+        for line_no, cells in _table(text, RUNTIME_HEADING, 5)
     ]
     _unique(rows, "key", "runtime family")
     return rows
@@ -203,7 +203,7 @@ def parse_phase_member_catalog(text: str) -> list[PhaseMemberRow]:
             transfer=cells[5].strip(),
             line_no=line_no,
         )
-        for line_no, cells in _table(text, _PHASE_HEADING, 6)
+        for line_no, cells in _table(text, PHASE_HEADING, 6)
     ]
     _unique(rows, "member", "phase-specific member")
     return rows

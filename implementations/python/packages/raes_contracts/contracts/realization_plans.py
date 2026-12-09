@@ -13,6 +13,7 @@ from raes_contracts.contracts.participant_temporal_history import require_partic
 from raes_contracts.explicitness import ExplicitnessClass, ExplicitnessProvenance
 from raes_contracts.planning import RealizationPreparationAuthority
 
+from .._validation import require_distinct
 from ..addressing import CompiledAddress
 from ..artifact_requirements import ArtifactSatisfactionDisclosureModel
 from ..bounded_domains import DomainDescriptor
@@ -34,7 +35,7 @@ from ..realization_structure import (
 from ..runtime_value_limits import PLAN_AUTHORITY_LIMITS
 from ..versions import RUNTIME_SNAPSHOT_SCHEMA_VERSION
 from ..vocabulary import ObservationStrength, RealizationVerificationScope
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, Sha256DigestString
 from .execution_state import (
     EvaluationHistoryEventModel,
     EvaluationResultStateModel,
@@ -42,6 +43,7 @@ from .execution_state import (
     WorkflowExecutionStateModel,
     WorkflowHistoryEventModel,
 )
+from .guest_wall_clock import validate_guest_wall_clock_operations
 from .materialization_attestation import (
     MaterializationArchiveRecord,
     MaterializationPlanModel,
@@ -80,8 +82,7 @@ from .time_model import TimeRuntimeStateModel
 
 def _require_unique_operation_addresses(operations: list[PlanOperationModel]) -> None:
     addresses = [operation.address for operation in operations]
-    if len(addresses) != len(set(addresses)):
-        raise ValueError("Plan operation addresses must be unique")
+    require_distinct(addresses, "Plan operation addresses must be unique")
 
 
 def _require_operation_identities(operations: list[PlanOperationModel], domain: RuntimeDomain) -> None:
@@ -92,15 +93,11 @@ def _require_operation_identities(operations: list[PlanOperationModel], domain: 
 
 
 def _require_startup_order_addresses(operations: list[PlanOperationModel], startup_order: list[str]) -> None:
-    if len(startup_order) != len(set(startup_order)):
-        raise ValueError("Plan startup_order addresses must be unique")
+    require_distinct(startup_order, "Plan startup_order addresses must be unique")
     operation_addresses = {operation.address for operation in operations}
     unknown = set(startup_order) - operation_addresses
     if unknown:
         raise ValueError("Plan startup_order must reference admitted operation addresses")
-
-
-_SHA256_PATTERN = r"^sha256:[a-f0-9]{64}$"
 
 
 class RealizationEnvelopeIdentityModel(ContractModel):
@@ -109,8 +106,8 @@ class RealizationEnvelopeIdentityModel(ContractModel):
     contract_id: Literal["realization-envelope-v1"] = "realization-envelope-v1"
     envelope_id: NonEmptyString
     schema_version: Literal["realization-envelope/v1"] = "realization-envelope/v1"
-    digest: Annotated[str, Field(pattern=_SHA256_PATTERN)]
-    configuration_digest: Annotated[str, Field(pattern=_SHA256_PATTERN)]
+    digest: Sha256DigestString
+    configuration_digest: Sha256DigestString
 
 
 class PlannedRealizationConstraintModel(ContractModel):
@@ -135,7 +132,7 @@ class RealizationAuthorityBoundModel(ContractModel):
 
     value_pointer: Annotated[str, Field(pattern=r"^(?:/(?:[^~/]|~[01])*)*$")]
     domain: DomainDescriptor
-    identity_digest: Annotated[str, Field(pattern=_SHA256_PATTERN)] | None = None
+    identity_digest: Sha256DigestString | None = None
 
 
 class ResolvedRealizationAuthorityModel(ContractModel):
@@ -217,9 +214,7 @@ class ResolvedRealizationAuthorityModel(ContractModel):
     constraint_document: RealizationConstraintDocument | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
-    constraint_binding: str | None = Field(
-        default=None, pattern=_SHA256_PATTERN, exclude_if=lambda value: value is None
-    )
+    constraint_binding: Sha256DigestString | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def _validate_mode_bounds(self) -> ResolvedRealizationAuthorityModel:
@@ -234,8 +229,7 @@ class ResolvedRealizationAuthorityModel(ContractModel):
         self._require_mode_bounds()
         self._require_resolution_source()
         bound_keys = [(bound.identity_digest, bound.value_pointer) for bound in self.bounds]
-        if len(bound_keys) != len(set(bound_keys)):
-            raise ValueError("realization authority bounds must identify unique value leaves")
+        require_distinct(bound_keys, "realization authority bounds must identify unique value leaves")
         return self
 
     def _require_mode_bounds(self) -> None:
@@ -278,16 +272,17 @@ class ProvisioningPlanModel(MaterializationPlanModel):
     def _validate_operation_addresses(self) -> ProvisioningPlanModel:
         _require_unique_operation_addresses(self.operations)
         _require_operation_identities(self.operations, RuntimeDomain.PROVISIONING)
+        validate_guest_wall_clock_operations(self.operations)
         validate_planned_substrate_targets(
             ((item.address, item.concern) for item in self.realization_constraints),
             (op.address for op in self.operations if op.action != "delete" and op.resource_type == "node"),
         )
         authority_keys = [(entry.address, entry.requirement_kind) for entry in self.realization_authority]
-        if len(authority_keys) != len(set(authority_keys)):
-            raise ValueError("Provisioning plan realization authority must identify unique concerns")
+        require_distinct(authority_keys, "Provisioning plan realization authority must identify unique concerns")
         pointer_keys = [(entry.address, entry.payload_pointer) for entry in self.realization_authority]
-        if len(pointer_keys) != len(set(pointer_keys)):
-            raise ValueError("Provisioning plan realization authority payload pointers must be unique per resource")
+        require_distinct(
+            pointer_keys, "Provisioning plan realization authority payload pointers must be unique per resource"
+        )
         admitted_addresses = {operation.address for operation in self.operations if operation.action != "delete"}
         if {entry.address for entry in self.realization_authority} - admitted_addresses:
             raise ValueError("Provisioning plan realization authority must reference non-delete operations")
@@ -359,8 +354,8 @@ class RealizationObservationDisclosureModel(ContractModel):
     observed_value: NonEmptyString | None = None
     operating_system: ObservedOperatingSystemIdentityModel | None = None
     operation_id: NonEmptyString | None = None
-    envelope_digest: str | None = Field(default=None, pattern=_SHA256_PATTERN)
-    configuration_digest: str | None = Field(default=None, pattern=_SHA256_PATTERN)
+    envelope_digest: Sha256DigestString | None = None
+    configuration_digest: Sha256DigestString | None = None
     observer_version: NonEmptyString | None = None
     sequence: int | None = Field(default=None, ge=0)
     binding_verified: bool = False
@@ -506,6 +501,5 @@ class RuntimeSnapshotEnvelopeModel(ContractModel):
             (entry.address, entry.field_path, entry.domain, entry.requirement_kind)
             for entry in self.realization_observations
         ]
-        if len(observation_keys) != len(set(observation_keys)):
-            raise ValueError("Runtime snapshot realization_observations must identify unique concerns")
+        require_distinct(observation_keys, "Runtime snapshot realization_observations must identify unique concerns")
         return self

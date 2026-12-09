@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import errno
 import gzip
-import hashlib
-import json
 import os
 import posixpath
 import re
@@ -22,6 +20,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO, Protocol
+
+from raes_contracts.digests import sha256_hasher, sha256_hex
+from raes_contracts.json_serialization import sorted_json_text
 
 from tools.debian_tree_decoder import decoded_debian_tree
 from tools.verified_tool_installation import ToolInstallationError, has_bounded_utf8_form
@@ -225,7 +226,7 @@ class StageSink:
 def _copy_member(source: BinaryIO, size: int, descriptor: int | None) -> str:
     """Hash exactly ``size`` member bytes, writing them when a descriptor is given."""
 
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     total = 0
     while chunk := source.read(min(CHUNK_BYTES, size + 1 - total)):
         total += len(chunk)
@@ -405,7 +406,7 @@ def manifest_bytes(entries: Iterable[TreeEntry], *, archive_format: str = TREE_F
         "format": archive_format,
         "schema": TREE_MANIFEST_SCHEMA,
     }
-    return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    return sorted_json_text(document).encode("ascii")
 
 
 def bounded_manifest_bytes(entries: Iterable[TreeEntry], *, archive_format: str = TREE_FORMAT) -> bytes:
@@ -423,7 +424,7 @@ def tree_descriptor(entries: list[TreeEntry], *, archive_format: str = TREE_FORM
         "expanded_bytes": sum(entry.size or 0 for entry in entries if entry.kind == "file"),
         "file_count": sum(entry.kind == "file" for entry in entries),
         "format": archive_format,
-        "manifest_sha256": hashlib.sha256(manifest_bytes(entries, archive_format=archive_format)).hexdigest(),
+        "manifest_sha256": sha256_hex(manifest_bytes(entries, archive_format=archive_format)),
         "symlink_count": sum(entry.kind == "symlink" for entry in entries),
     }
 

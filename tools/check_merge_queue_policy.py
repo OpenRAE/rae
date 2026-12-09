@@ -21,22 +21,20 @@ reviewed record that the maintainer applies to the repository settings.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import sys
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
 from implementations.tooling.action_policy_yaml import parse_yaml_mapping
+from tools import REPO_ROOT
 from tools.policy.common import PolicyFailure, load_bounded_json_object
 from tools.tooling_artifact_policy_common import as_mapping, failure
 

@@ -1,9 +1,9 @@
 """Shared author and backend intent for realization choices."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class Posture(str, Enum):
+class Posture(StrEnum):
     """Author/backend intent for a bound value or child scope."""
 
     OPEN = "open"

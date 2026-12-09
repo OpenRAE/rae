@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from typing import Literal
 
 from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_no_duplicates
 from ..execution_retry import ExecutionRetryPolicyModel as ExecutionRetryPolicyModel
 from ..versions import (
     TRIAL_CLEANUP_PLAN_SCHEMA_VERSION,
     TRIAL_CLEANUP_RECEIPT_SCHEMA_VERSION,
 )
 from ._trial_cleanup_validation import validate_cleanup_receipt_results, validate_reset_retry_obligations
-from .base import ContractModel, NonEmptyString, PositiveInteger
+from .base import ContractModel, NonEmptyString, PositiveInteger, resolved_json_schema
 from .schema_invariants import add_raes_invariant
 
 CleanupTrigger = Literal["success", "failure", "cancellation", "timeout", "retry", "abort"]
@@ -24,12 +24,6 @@ CleanupActionKind = Literal["destroy", "reset", "restore", "compensate", "verify
 CleanupIdempotency = Literal["idempotent", "requires-reset", "requires-compensation", "not-repeatable"]
 CleanupOutcome = Literal["succeeded", "failed", "partial", "unsupported", "unverified", "not-required"]
 TrialOutcome = Literal["succeeded", "failed", "cancelled", "timed-out", "aborted"]
-
-
-def _require_unique(field_name: str, values: Iterable[str]) -> None:
-    materialized = list(values)
-    if len(materialized) != len(set(materialized)):
-        raise ValueError(f"{field_name} must not contain duplicates")
 
 
 def _validate_cleanup_plan_map_keys(plan: TrialCleanupPlanModel) -> None:
@@ -76,7 +70,7 @@ class CleanupResourceBoundaryModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_resource_refs(self) -> CleanupResourceBoundaryModel:
-        _require_unique("resource_refs", self.resource_refs)
+        require_no_duplicates(self.resource_refs, "resource_refs")
         return self
 
 
@@ -90,8 +84,8 @@ class CleanStateRequirementModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_evidence_boundary(self) -> CleanStateRequirementModel:
-        _require_unique("clean_state boundary_refs", self.boundary_refs)
-        _require_unique("clean_state verification_probe_refs", self.verification_probe_refs)
+        require_no_duplicates(self.boundary_refs, "clean_state boundary_refs")
+        require_no_duplicates(self.verification_probe_refs, "clean_state verification_probe_refs")
         if self.mode in {"fresh", "verified-reset"} and not self.verification_probe_refs:
             raise ValueError(f"{self.mode} clean state requires verification_probe_refs")
         if self.mode == "declared-reusable" and (
@@ -129,7 +123,7 @@ class CleanupObligationModel(ContractModel):
             ("compensation_refs", self.compensation_refs),
             ("verification_probe_refs", self.verification_probe_refs),
         ):
-            _require_unique(field_name, values)
+            require_no_duplicates(values, field_name)
         if self.action_kind == "custom" and self.action_profile_ref is None:
             raise ValueError("custom cleanup actions require action_profile_ref")
         if self.action_kind != "custom" and self.action_profile_ref is not None:
@@ -182,7 +176,7 @@ class TrialCleanupPlanModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "trial-cleanup-plan-references-and-retry-safe",
@@ -205,8 +199,8 @@ class CleanupObligationResultModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_result(self) -> CleanupObligationResultModel:
-        _require_unique("cleanup result evidence_refs", self.evidence_refs)
-        _require_unique("cleanup result residual_state_refs", self.residual_state_refs)
+        require_no_duplicates(self.evidence_refs, "cleanup result evidence_refs")
+        require_no_duplicates(self.residual_state_refs, "cleanup result residual_state_refs")
         if self.status == "succeeded" and not self.evidence_refs:
             raise ValueError("successful cleanup results require evidence_refs")
         if self.status in {"failed", "unverified"} and not (self.evidence_refs or self.residual_state_refs):
@@ -225,8 +219,8 @@ class CleanStateClaimModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_refs(self) -> CleanStateClaimModel:
-        _require_unique("clean state claim boundary_refs", self.boundary_refs)
-        _require_unique("clean state claim evidence_refs", self.evidence_refs)
+        require_no_duplicates(self.boundary_refs, "clean state claim boundary_refs")
+        require_no_duplicates(self.evidence_refs, "clean state claim evidence_refs")
         return self
 
 
@@ -263,7 +257,7 @@ class TrialCleanupReceiptModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {

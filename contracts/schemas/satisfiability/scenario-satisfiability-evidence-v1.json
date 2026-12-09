@@ -6367,6 +6367,41 @@
       "title": "GovernedReferenceDomain",
       "type": "object"
     },
+    "GuestWallClockBinding": {
+      "additionalProperties": false,
+      "description": "Select a clock and optional boot-time mapping for a compute node.",
+      "properties": {
+        "clock_ref": {
+          "minLength": 1,
+          "not": {
+            "pattern": "\\$\\{((?:(?:[a-z0-9][a-z0-9_-]{0,63}|__private)\\.)*[a-z0-9][a-z0-9_-]{0,63})\\}"
+          },
+          "title": "Clock Ref",
+          "type": "string"
+        },
+        "mapping_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "not": {
+                "pattern": "\\$\\{((?:(?:[a-z0-9][a-z0-9_-]{0,63}|__private)\\.)*[a-z0-9][a-z0-9_-]{0,63})\\}"
+              },
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mapping Ref"
+        }
+      },
+      "required": [
+        "clock_ref"
+      ],
+      "title": "GuestWallClockBinding",
+      "type": "object"
+    },
     "IdentityDomain": {
       "additionalProperties": false,
       "allOf": [
@@ -8768,6 +8803,67 @@
         {
           "if": {
             "properties": {
+              "type": {
+                "const": "switch"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "architecture": {
+                "type": "null"
+              },
+              "asset_value": {
+                "type": "null"
+              },
+              "conditions": {
+                "maxProperties": 0
+              },
+              "endpoint_persona": {
+                "type": "null"
+              },
+              "features": {
+                "maxProperties": 0
+              },
+              "guest_wall_clock": {
+                "type": "null"
+              },
+              "injects": {
+                "maxProperties": 0
+              },
+              "os": {
+                "type": "null"
+              },
+              "os_distribution": {
+                "type": "null"
+              },
+              "os_version": {
+                "maxLength": 0
+              },
+              "resources": {
+                "type": "null"
+              },
+              "roles": {
+                "maxProperties": 0
+              },
+              "runtime": {
+                "type": "null"
+              },
+              "services": {
+                "maxItems": 0
+              },
+              "source": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "os_version": {
                 "minLength": 1,
                 "type": "string"
@@ -8894,6 +8990,17 @@
           },
           "title": "Features",
           "type": "object"
+        },
+        "guest_wall_clock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuestWallClockBinding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "injects": {
           "additionalProperties": {

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from ._validation import require_distinct
 from .bounded_domains import DomainDescriptor, EnumDomain, ExactDomain, GovernedReferenceDomain
 from .controlled_vocabularies import validate_controlled_vocabulary_value
 
@@ -15,8 +16,7 @@ def validate_planned_substrate_targets(
     """Bind every portable substrate constraint to one live node operation."""
 
     selected = tuple(identities)
-    if len(selected) != len(set(selected)):
-        raise ValueError("Provisioning plan realization constraints must identify unique concerns")
+    require_distinct(selected, "Provisioning plan realization constraints must identify unique concerns")
     if {address for address, _ in selected} - set(live_node_addresses):
         raise ValueError("Provisioning plan realization constraints must reference non-delete node operations")
 

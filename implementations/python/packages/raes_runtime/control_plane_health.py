@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from raes_contracts.errors import RaesError
 from raes_contracts.operational_logging import get_logger
@@ -14,7 +14,7 @@ from .control_plane_store import RuntimeAdmittedControlPlaneStore
 _LOGGER = get_logger(__name__)
 
 
-class ControlPlaneHealthStatus(str, Enum):
+class ControlPlaneHealthStatus(StrEnum):
     """Closed status vocabulary for public health probes."""
 
     LIVE = "live"

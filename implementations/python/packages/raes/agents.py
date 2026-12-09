@@ -18,7 +18,7 @@ combines ``allowed_subnets`` with the broader ``operating_scope`` list.
 """
 
 from collections.abc import Mapping
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.domain_profiles import DomainProfileBindingModel
@@ -31,7 +31,7 @@ from .participant_control_context import ParticipantControlContextReference
 from .profile_selections import parse_profile_or_enum
 
 
-class ParticipantInteractiveAccessChannel(str, Enum):
+class ParticipantInteractiveAccessChannel(StrEnum):
     """Portable classes of authored participant interactive access."""
 
     SSH = "ssh"

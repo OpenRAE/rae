@@ -8,7 +8,8 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .._validation import require_distinct
+from .base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from .schema_invariants import add_raes_invariant
 
 ReplacementOrdinal = Annotated[int, Field(strict=True, ge=1, le=1000)]
@@ -23,15 +24,14 @@ class TrialReplacementPolicyModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_policy(self) -> Self:
-        if len(self.replace_on) != len(set(self.replace_on)):
-            raise ValueError("replacement triggers must be unique")
+        require_distinct(self.replace_on, "replacement triggers must be unique")
         if bool(self.max_replacements) != bool(self.replace_on):
             raise ValueError("positive replacement limit requires triggers; zero requires no triggers")
         return self
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         schema.setdefault("allOf", []).append(
             {
                 "if": {"properties": {"max_replacements": {"const": 0}}, "required": ["max_replacements"]},

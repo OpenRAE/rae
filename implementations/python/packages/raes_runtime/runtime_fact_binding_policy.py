@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 from raes_contracts.contracts.runtime_facts import (
     RuntimeFactAbsenceDisposition,
@@ -20,7 +20,7 @@ from raes_contracts.timestamps import parse_offset_datetime
 from .runtime_fact_dispatch import RuntimeFactBindingAdmission
 
 
-class RuntimeFactActionDisposition(str, Enum):
+class RuntimeFactActionDisposition(StrEnum):
     """Aggregate action-dispatch outcome across all compiled sinks."""
 
     BOUND = "bound"

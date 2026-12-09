@@ -11,7 +11,7 @@ from ..manifest_authority import (
     validate_processor_supported_sdl_versions,
 )
 from ..vocabulary import ProcessorFeature
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 from .participant_tool_support import ProcessorParticipantToolsModel
 
 
@@ -33,7 +33,6 @@ class ProcessorCapabilitiesV2Model(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema["properties"]["supported_sdl_versions"]["items"]["enum"] = list(PROCESSOR_SUPPORTED_SDL_VERSION_IDS)
         return json_schema

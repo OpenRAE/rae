@@ -2,73 +2,83 @@
 
 ## Current scope — #1313
 
-The original #1168 design was accepted in #1229. The #1313 amendments to
+#1229 accepted the original #1168 design. The #1313 amendments to
 [ADR-106](../adrs/adr-106-developer-package-and-artifact-management.md) and
 [ADR-107](../adrs/adr-107-artifact-promotion-and-release-admission.md) narrow that
-design to connected local development, GitHub-hosted CI and ordinary release
-byte identity/recovery. Historical service/disconnected prescriptions elsewhere
-in this design set do not reintroduce cancelled work.
+design. It now covers connected local development, CI on GitHub-hosted runners,
+and the byte identity and recovery of an ordinary release. Older service and
+offline rules in other files of this design set do not bring back cancelled
+work.
 
-The following state was checked against GitHub's native dependency API on
-2026-09-17. Immediate blockers are listed for active work; closed issues retain
-historical edges, not outstanding delivery obligations.
+We checked the state below against the native GitHub dependency API on
+2026-09-17. The table lists the direct blockers of active work. Closed issues
+keep their old links as history. Those links are not open delivery duties.
 
-| Issue | Current outcome or scope | State | Immediate blockers |
+| Issue | Current outcome or scope | State | Direct blockers |
 |---|---|---|---|
-| #1224 | Enterprise intake/distribution/promotion service | Cancelled, not planned | None active |
-| #1225 | Complete disconnected development bundles | Cancelled, not planned | None active |
-| #1228 | Enterprise retention/revocation/DR/load qualification | Cancelled, not planned | None active |
-| #1227 | Publish tested bytes and recover partial publication | Open | #1110, #1125, #1218, #1226 (all completed) |
-| #684 | Actual public PyPI/GitHub publication acceptance | Open | #1110, #1125 (completed), #1227 |
-| #1277 | Verify and document a small supported set of container entry points | Open | None |
-| #1313 | Simplify merged tooling without weakening useful guarantees | This change | Not a blocker for #1227, #684 or #1277 |
-| #935 | Concurrent CI with complete coverage | Completed | Historical #1168, #1219, #839 |
+| #1224 | Enterprise intake, distribution and promotion service | Cancelled, not planned | None active |
+| #1225 | Full offline development bundles | Cancelled, not planned | None active |
+| #1228 | Enterprise retention, revocation, recovery and load tests | Cancelled, not planned | None active |
+| #1227 | Publish tested bytes and recover a partial publication | Open | #1110, #1125, #1218, #1226 (all done) |
+| #684 | Accept a real public PyPI and GitHub publication | Open | #1110, #1125 (done), #1227 |
+| #1277 | Check and document a small set of supported container entry points | Open | None |
+| #1313 | Simplify the merged tooling and keep the useful guarantees | This change | Does not block #1227, #684 or #1277 |
+| #935 | Concurrent CI with full coverage | Done | Old links: #1168, #1219, #839 |
 
-The active release chain is #1227 → #684. No open issue depends on cancelled
-#1224, #1225 or #1228, and #1313 has no native blocking edges. The closed
-#1224 → #1225 → #1228 edges remain audit history only.
+The active release chain is #1227 → #684. No open issue depends on the
+cancelled #1224, #1225 or #1228. #1313 has no native blocking links. The closed
+links #1224 → #1225 → #1228 stay only as audit history.
 
-## Retained implementation and cleanup
+## Kept work and cleanup
 
-| Landed work | Retain | Simplify in #1313 |
+| Landed work | Keep | Simplify in #1313 |
 |---|---|---|
-| #1216, #1218 | Reviewed artifact hashes; frozen project/tool/build resolution; installed wheel/sdist smokes | Selection no longer evaluates unrelated workflows, containers or qualification records; remove site accounting, duplicate version tables and unused tool exports |
-| #1217, #1268 | Exact bootstrap bytes and honest platform support; patched dependencies | Connected bootstrap; TLS fixture group opt-in; qualification only on relevant inputs/manual dispatch; no renewed policy hash |
-| #1137 | Maintained curl and reviewed checksums | No custom HTTP stack restored |
-| #1219, #1220 | Extraction safety, private ownership, locks, atomic publication, crash recovery, full proof-tree integrity and sandbox | Remove shared-seed and filesystem-type qualification machinery |
-| #1221 | Raw acquisition and incumbent vocabulary semantic identity | No semantic authority changes |
-| #1222 | Exact VM owner/name, verified guest/bootstrap bytes, authenticated SSH, host security and real backend tests | Signed native repositories and hash-pinned online Python installation; no full local wheelhouse or snapshot prerequisite |
-| #1223, #1110 | Required digest-pinned real-container lane, unique names and teardown | Direct native pull, no same-job export/import or mirror/pre-seeded distribution mode |
-| #839 | Action source pins, credential isolation, actual publishing permissions | Native workflows/updater config own execution; no parallel expression/use-site/Dependabot model |
-| #1238 | Optional non-root container and tested setup lifecycle | Native Dockerfile owns packages; no immutable snapshot condition for future arm64 qualification |
-| #1226, #1125 | Useful SBOM/provenance, trusted producer and exact source/output identity | Release input inventory follows native release workflow calls; no enterprise storage gate |
+| #1216, #1218 | Reviewed artifact hashes. Frozen project, tool and build resolution. Installed wheel and sdist smokes. | Selection no longer checks unrelated workflows, containers or qualification records. Remove site counts, duplicate version tables and unused tool exports. |
+| #1217, #1268 | Exact bootstrap bytes and true platform support. Patched dependencies. | Connected bootstrap. The TLS fixture group is optional. Qualification runs on each pull request into `dev`, unless it changes only release bookkeeping, and on manual dispatch. No new policy hash. |
+| #1137 | Maintained curl and reviewed checksums | No custom HTTP stack comes back. |
+| #1219, #1220 | Safe extraction, private ownership, locks, atomic publication, crash recovery, full proof-tree integrity and the sandbox | Remove the shared-seed and filesystem-type qualification code. |
+| #1221 | Raw acquisition and the meaning of the current vocabulary identity | No change to semantic authority. |
+| #1222 | Exact VM owner and name, verified guest and bootstrap bytes, signed-in SSH, host security and real backend tests | Signed native repositories and a hash-pinned online Python install. No full local wheelhouse or snapshot is needed. |
+| #1223, #1110 | A required real-container lane pinned by digest, with unique names and teardown | A direct native pull. No export and import in the same job, and no mirror or pre-seeded copy. |
+| #839 | Action source pins, credential isolation and the real publish permissions | The native workflows and updater settings own execution. No second model of expressions, use sites or Dependabot. |
+| #1238 | An optional container that does not run as root, with a tested setup lifecycle | The native Dockerfile owns the packages. Future arm64 qualification needs no fixed snapshot. |
+| #1226, #1125 | Useful SBOM and provenance, a trusted producer, and exact source and output identity | The release input list follows the native release workflow calls. No enterprise storage gate. |
 
-Intel Mac support is not restored merely by separating the TLS fixture:
-the runtime still requires patched dependencies and a supported binary closure.
-No vulnerable downgrade or untested platform is promised. #1277 remains the
-owner of client-entry-point acceptance, not an enterprise qualification program.
+The separate TLS fixture alone does not bring back Intel Mac support. The
+runtime still needs patched dependencies and a supported binary closure. We
+promise no vulnerable downgrade and no untested platform. #1277 still owns the
+acceptance of client entry points. It is not an enterprise qualification
+program.
 
 ## Ownership, cutover and verification
 
 [MAINTAINERS.md](../../../MAINTAINERS.md) names one accountable maintainer.
-Responsibility labels are not independent humans; there is no mandatory deputy.
-Read-only candidate jobs and privileged publishers remain separate machine
-trust boundaries.
+Duty labels do not name separate people. There is no required deputy. Read-only
+candidate jobs and privileged publishers stay on separate machine trust
+boundaries.
 
-Each removal keeps the useful behavior tests of its owning consumer. Verify
-selected-input isolation and refusals, native workflow pins/permissions,
-trigger inclusion/exclusion, maintained downloads, private installer
-concurrency/crashes/corruption, frozen builds and installed smokes, proof
-isolation and affected real-container behavior. Preserve #935's canonical
-parallel graph and coverage handoff. No performance or availability improvement
-is claimed without measurement.
+Each removal keeps the useful behavior tests of the consumer that owns it.
+Check these:
 
-AWS operations, actual publication, protected-branch and PR merges are not
-authorized by this cleanup. Required unavailable inputs remain failures;
-partial release recovery must preserve original bytes, not rebuild or overwrite
-a published version. #1227 and #684 retain their own delivery evidence.
+- isolation of the selected inputs, and refusals
+- native workflow pins and permissions
+- which changes start a trigger and which do not
+- maintained downloads
+- concurrency, crashes and corruption in the private installer
+- frozen builds and installed smokes
+- proof isolation
+- the affected real-container behavior
 
-The original inventory, alternatives and accepted ADR bodies remain explicitly
-historical. Native dependency changes must be reconciled with this document;
-use `GET /repos/OpenRAE/rae/issues/{number}/dependencies/blocked_by` and
-`blocking`, not a prose graph as an execution authority.
+Keep the canonical parallel graph of #935 and its coverage handoff. We claim no
+speed or availability gain without a measurement.
+
+This cleanup does not allow AWS operations, a real publication, or merges into
+protected branches or of PRs. A required input that is not available is still a
+failure. Recovery of a partial release must keep the original bytes. It must not
+rebuild or overwrite a published version. #1227 and #684 keep their own delivery
+evidence.
+
+The original inventory, the alternatives and the accepted ADR bodies stay as
+history. Make native dependency changes agree with this document. Use
+`GET /repos/OpenRAE/rae/issues/{number}/dependencies/blocked_by` and
+`blocking` as the authority, not a graph written in prose.

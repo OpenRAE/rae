@@ -12,9 +12,10 @@ import nox
 from raes_contracts.errors import InvalidInputError, OperationalError
 from yaml import YAMLError
 
-from tools.check_adr_immutability import ADR_DIR, _coerce_manifest
+from tools import REPO_ROOT
+from tools.check_adr_immutability import ADR_DIR, coerce_manifest
 from tools.check_adr_immutability import MANIFEST_PATH as ADR_PIN_PATH
-from tools.check_identity_cutover import _load_historical_records
+from tools.check_identity_cutover import load_historical_records
 from tools.documentation_tools import (
     ensure_doc_tools,
     ensure_ste,
@@ -32,18 +33,17 @@ from tools.nox_support.config import (
     PUBLIC_DOCS_ENTRYPOINTS,
     PUBLIC_DOCS_EXAMPLE_TESTS,
     PUBLIC_DOCS_ROOT,
-    REPO_ROOT,
     SHARD_PLUGIN,
 )
 from tools.nox_support.runner import (
     SessionReporter,
-    _chunked,
-    _hygiene_flags,
-    _run,
-    _run_project_python,
-    _run_pytest,
-    _sync_project,
-    _write_and_check_coverage,
+    chunked,
+    hygiene_flags,
+    run_external,
+    run_project_python,
+    run_pytest,
+    sync_project,
+    write_and_check_coverage,
 )
 from tools.osv_scanner_tool import (
     OSVScanOutcome,
@@ -55,10 +55,10 @@ from tools.policy.adr import parse_adr_file
 from tools.policy.common import YAML_CONTENT_FAILURES, load_yaml, safe_repo_path
 from tools.pytest_shard import ShardManifestError, read_manifest, verify_shard_partition
 from tools.vale_tool import ensure_vale
-from tools.verification_plan import _run_git, collect_git_changes
+from tools.verification_plan import collect_git_changes, run_git
 
 
-def _run_tests(
+def run_tests(
     session: nox.Session,
     reporter: SessionReporter,
     coverage_file: Path,
@@ -71,7 +71,7 @@ def _run_tests(
     execution = "xdist auto, max 8, worksteal" if parallel else "explicit selection, serial"
     reporter.run(
         "tests / pytest",
-        lambda: _run_pytest(
+        lambda: run_pytest(
             session,
             *args,
             coverage_file=coverage_file,
@@ -82,14 +82,14 @@ def _run_tests(
     )
 
 
-def _run_fuzz(session: nox.Session, reporter: SessionReporter) -> None:
+def run_fuzz(session: nox.Session, reporter: SessionReporter) -> None:
     reporter.run(
         "tests / pytest fuzz",
-        lambda: _run_pytest(session, "-m", "fuzz", "-v"),
+        lambda: run_pytest(session, "-m", "fuzz", "-v"),
     )
 
 
-def _run_integration_tests(
+def run_integration_tests(
     session: nox.Session,
     reporter: SessionReporter,
     *,
@@ -101,7 +101,7 @@ def _run_integration_tests(
     # and documentation fixtures then run once, as they do in a serial run.
     reporter.run(
         "tests / pytest integration",
-        lambda: _run_pytest(
+        lambda: run_pytest(
             session,
             "-m",
             "integration",
@@ -115,7 +115,7 @@ def _run_integration_tests(
     )
 
 
-def _run_shard_tests(
+def run_shard_tests(
     session: nox.Session,
     reporter: SessionReporter,
     coverage_file: Path,
@@ -149,7 +149,7 @@ def _run_shard_tests(
     ]
     reporter.run(
         f"tests / shard {shard_index} of {shard_count}",
-        lambda: _run_pytest(
+        lambda: run_pytest(
             session,
             *args,
             coverage_file=coverage_file,
@@ -184,7 +184,7 @@ def _collect_canonical_nodeids(session: nox.Session) -> list[str]:
     return nodeids
 
 
-def _run_coverage_reduce(
+def run_coverage_reduce(
     session: nox.Session,
     reporter: SessionReporter,
     reduce_dir: Path,
@@ -200,7 +200,7 @@ def _run_coverage_reduce(
     report.
     """
 
-    _sync_project(session)
+    sync_project(session)
     manifests = [read_manifest(path) for path in sorted(reduce_dir.glob("shard-*.json"))]
     if not manifests:
         raise ShardManifestError(f"no shard manifests found under {reduce_dir}")
@@ -220,7 +220,7 @@ def _run_coverage_reduce(
 
     def _combine_and_report() -> None:
         with session.chdir(PROJECT_ROOT):
-            _run(
+            run_external(
                 session,
                 "uv",
                 "run",
@@ -231,7 +231,7 @@ def _run_coverage_reduce(
                 str(reduce_dir),
                 env=coverage_env,
             )
-            _write_and_check_coverage(session, coverage_env)
+            write_and_check_coverage(session, coverage_env)
 
     reporter.run(
         "coverage / combined shard and integration report",
@@ -240,11 +240,11 @@ def _run_coverage_reduce(
     )
 
 
-def _finalize_parallel_coverage(session: nox.Session, coverage_dir: Path) -> None:
+def finalize_parallel_coverage(session: nox.Session, coverage_dir: Path) -> None:
     coverage_file = coverage_dir / ".coverage"
     coverage_env = {"COVERAGE_FILE": str(coverage_file)}
     with session.chdir(PROJECT_ROOT):
-        _run(
+        run_external(
             session,
             "uv",
             "run",
@@ -255,10 +255,10 @@ def _finalize_parallel_coverage(session: nox.Session, coverage_dir: Path) -> Non
             str(coverage_dir),
             env=coverage_env,
         )
-        _write_and_check_coverage(session, coverage_env)
+        write_and_check_coverage(session, coverage_env)
 
 
-def _run_osv_scan(_session: nox.Session, reporter: SessionReporter) -> None:
+def run_osv_scan(_session: nox.Session, reporter: SessionReporter) -> None:
     def _scan(lockfile: Path, report: Path) -> None:
         if not lockfile.exists():
             raise InvalidInputError(f"osv-scan: tracked lockfile not found: {lockfile.relative_to(REPO_ROOT)}")
@@ -287,13 +287,13 @@ def _run_osv_scan(_session: nox.Session, reporter: SessionReporter) -> None:
 
 def _selected_prose_paths(posargs: list[str]) -> list[str]:
     """Resolve common selection arguments and validate every selected prose path."""
-    staged, base_rev, all_files, explicit = _hygiene_flags(posargs, default_all_files=False)
+    staged, base_rev, all_files, explicit = hygiene_flags(posargs, default_all_files=False)
     if explicit:
         paths = explicit
     elif staged:
-        paths = _run_git(REPO_ROOT, "diff", "--cached", "--name-only", "--diff-filter=d", "-z").split("\0")
+        paths = run_git(REPO_ROOT, "diff", "--cached", "--name-only", "--diff-filter=d", "-z").split("\0")
     elif all_files:
-        paths = _run_git(REPO_ROOT, "ls-files", "--cached", "--others", "--exclude-standard", "-z").split("\0")
+        paths = run_git(REPO_ROOT, "ls-files", "--cached", "--others", "--exclude-standard", "-z").split("\0")
     else:
         paths = [change.path for change in collect_git_changes(REPO_ROOT, base_rev or "HEAD") if change.status != "D"]
 
@@ -326,12 +326,12 @@ def _frozen_adr_paths(selected: list[str]) -> set[str]:
 def _protected_prose_paths(selected: list[str]) -> set[str]:
     """Read exact protected identities through the existing catalog validators."""
     try:
-        adrs, failures = _coerce_manifest(load_yaml(REPO_ROOT / ADR_PIN_PATH), ADR_PIN_PATH)
+        adrs, failures = coerce_manifest(load_yaml(REPO_ROOT / ADR_PIN_PATH), ADR_PIN_PATH)
     except (OSError, YAMLError, InvalidInputError, *YAML_CONTENT_FAILURES) as exc:
         raise InvalidInputError("protected prose catalog cannot be read") from exc
     if failures or adrs is None or any(safe_repo_path(REPO_ROOT, entry["path"]) is None for entry in adrs):
         raise InvalidInputError("protected ADR prose catalog is invalid")
-    records, _bindings, generated, failures = _load_historical_records(REPO_ROOT)
+    records, _bindings, generated, failures = load_historical_records(REPO_ROOT)
     if failures:
         raise InvalidInputError("protected historical prose catalog is invalid")
     protected = {"CHANGELOG.md", "THIRD_PARTY_NOTICES.md", *records, *generated}
@@ -340,7 +340,7 @@ def _protected_prose_paths(selected: list[str]) -> set[str]:
     return protected
 
 
-def _run_docs_prose(session: nox.Session, reporter: SessionReporter) -> None:
+def run_docs_prose(session: nox.Session, reporter: SessionReporter) -> None:
     """Lint selected maintained prose; report exact protected identities for review."""
     selected = _selected_prose_paths(session.posargs)
     if not selected:
@@ -366,8 +366,8 @@ def _run_docs_prose(session: nox.Session, reporter: SessionReporter) -> None:
     env = {"PATH": os.pathsep.join((str(project_environment / "bin"), os.environ.get("PATH", "")))}
 
     def lint() -> None:
-        for batch in _chunked(maintained):
-            _run(
+        for batch in chunked(maintained):
+            run_external(
                 session,
                 str(binary),
                 "--no-global",
@@ -385,8 +385,8 @@ def _run_docs_prose(session: nox.Session, reporter: SessionReporter) -> None:
         ste = ensure_ste(REPO_ROOT)
 
         def lint_ste() -> None:
-            for batch in _chunked(markdown):
-                _run(
+            for batch in chunked(markdown):
+                run_external(
                     session,
                     str(ste),
                     "lint",
@@ -406,14 +406,14 @@ def _run_docs_prose(session: nox.Session, reporter: SessionReporter) -> None:
         )
 
 
-def _run_docs(
+def run_docs(
     session: nox.Session,
     reporter: SessionReporter,
     *,
     include_external_links: bool = True,
 ) -> None:
-    _sync_project(session)
-    _run_docs_prose(session, reporter)
+    sync_project(session)
+    run_docs_prose(session, reporter)
     sync_doc_tools_styles(REPO_ROOT, ensure_vale(REPO_ROOT), ensure_doc_tools(REPO_ROOT))
     html_dir = DOCS_BUILD_ROOT / "html"
     linkcheck_dir = DOCS_BUILD_ROOT / "linkcheck"
@@ -421,7 +421,7 @@ def _run_docs(
     def _build(builder: str, output_dir: Path, *, clean: bool = False) -> None:
         if clean:
             shutil.rmtree(output_dir, ignore_errors=True)
-        _run(
+        run_external(
             session,
             "uv",
             "run",
@@ -439,11 +439,11 @@ def _run_docs(
 
     reporter.run(
         "docs / public source boundary",
-        lambda: _run_project_python(session, "tools/check_public_docs.py"),
+        lambda: run_project_python(session, "tools/check_public_docs.py"),
     )
     reporter.run(
         "docs / Vale reader style",
-        lambda: _run(
+        lambda: run_external(
             session,
             "uv",
             "run",
@@ -460,7 +460,7 @@ def _run_docs(
     )
     reporter.run(
         "docs / executable quickstart",
-        lambda: _run(
+        lambda: run_external(
             session,
             "uv",
             "run",
@@ -481,7 +481,7 @@ def _run_docs(
     )
     reporter.run(
         "docs / public output inventory",
-        lambda: _run_project_python(
+        lambda: run_project_python(
             session,
             "tools/check_public_docs.py",
             "--output",
@@ -496,12 +496,12 @@ def _run_docs(
         )
 
 
-def _run_docs_linkcheck(session: nox.Session, reporter: SessionReporter) -> None:
-    _sync_project(session)
+def run_docs_linkcheck(session: nox.Session, reporter: SessionReporter) -> None:
+    sync_project(session)
     linkcheck_dir = DOCS_BUILD_ROOT / "linkcheck"
     reporter.run(
         "docs / Sphinx external link check",
-        lambda: _run(
+        lambda: run_external(
             session,
             "uv",
             "run",
@@ -528,7 +528,7 @@ def _restore_owner_write(root: Path) -> None:
                 directory.chmod(0o700)
 
 
-def _run_installation_qualification(
+def run_installation_qualification(
     session: nox.Session,
     reporter: SessionReporter,
     name: str,
@@ -544,7 +544,7 @@ def _run_installation_qualification(
         try:
             reporter.run(
                 f"qualification / {name}",
-                lambda: _run(
+                lambda: run_external(
                     session,
                     sys.executable,
                     str(REPO_ROOT / harness),

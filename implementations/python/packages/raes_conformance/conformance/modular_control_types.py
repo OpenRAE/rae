@@ -8,14 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Protocol
 
 from raes_runtime.control_plane import ControlPlaneIdentity, ControlPlaneOptions, RuntimeControlPlane
 from raes_runtime.registry import RuntimeTarget
 
 
-class ModularControlOperation(str, Enum):
+class ModularControlOperation(StrEnum):
     ACTION = "action"
     SELECTION_V2 = "selection-v2"
     CONTROL = "control"

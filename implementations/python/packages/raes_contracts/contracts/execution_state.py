@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Any, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..versions import (
     EVALUATION_STATE_SCHEMA_VERSION,
     PROPOSITION_TRUTH_RESULT_SCHEMA_VERSION,
@@ -17,7 +18,7 @@ from ..versions import (
     WORKFLOW_CANCELLATION_REQUEST_SCHEMA_VERSION,
     WORKFLOW_STATE_SCHEMA_VERSION,
 )
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 
 
 class InstantiationRequestModel(ContractModel):
@@ -127,7 +128,7 @@ class EvaluationHistoryEventModel(ContractModel):
     details: dict[str, Any] = Field(default_factory=dict)
 
 
-class PropositionTruthOutcome(str, Enum):
+class PropositionTruthOutcome(StrEnum):
     """Portable proposition-evaluation outcome domain.
 
     ``unsupported`` is a realization disposition included in the portable
@@ -140,17 +141,17 @@ class PropositionTruthOutcome(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class PropositionEvaluationBasis(str, Enum):
+class PropositionEvaluationBasis(StrEnum):
     DECLARED_STATE = "declared_state"
     OBSERVED_STATE = "observed_state"
 
 
-class PropositionAssertionPolarity(str, Enum):
+class PropositionAssertionPolarity(StrEnum):
     POSITIVE = "positive"
     NEGATIVE = "negative"
 
 
-class PropositionIndeterminacyReason(str, Enum):
+class PropositionIndeterminacyReason(StrEnum):
     MISSING_EVIDENCE = "missing_evidence"
     STALE_EVIDENCE = "stale_evidence"
     PARTIAL_EVIDENCE = "partial_evidence"
@@ -160,7 +161,7 @@ class PropositionIndeterminacyReason(str, Enum):
     PROBE_FAILURE = "probe_failure"
 
 
-class PropositionLossKind(str, Enum):
+class PropositionLossKind(StrEnum):
     MISSING = "missing"
     STALE = "stale"
     PARTIAL = "partial"
@@ -183,8 +184,7 @@ class PropositionProbeBindingModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_unique_capabilities(self) -> PropositionProbeBindingModel:
-        if len(set(self.capability_refs)) != len(self.capability_refs):
-            raise ValueError("probe binding capability_refs must be unique")
+        require_distinct(self.capability_refs, "probe binding capability_refs must be unique")
         return self
 
 
@@ -232,8 +232,7 @@ class PropositionTruthResultModel(ContractModel):
     def _validate_unique_refs(self) -> None:
         for field_name in ("evidence_refs", "unsupported_capability_refs"):
             refs = getattr(self, field_name)
-            if len(set(refs)) != len(refs):
-                raise ValueError(f"{field_name} must be unique")
+            require_distinct(refs, "{field_name} must be unique", field_name=field_name)
 
     def _validate_polarity(self) -> None:
         expected = self.proposition_outcome
@@ -307,8 +306,7 @@ class PropositionTruthResultModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        schema = handler(core_schema)
-        schema = handler.resolve_ref_schema(schema)
+        schema = resolved_json_schema(core_schema, handler)
         decided = {"enum": ["true", "false"]}
         loss_items = deepcopy(schema["properties"]["loss_disclosures"]["items"])
         loss_items["properties"] = {"within_admissible_bound": {"const": True}}

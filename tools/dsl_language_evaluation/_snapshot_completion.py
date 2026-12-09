@@ -6,24 +6,20 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from tools.dsl_language_evaluation._claims import _attempt_matches_scope
+from tools.dsl_language_evaluation._claims import attempt_matches_scope
 from tools.dsl_language_evaluation._keys import (
-    _DISAGREEMENT_KEYS,
-    _REVIEW_KEYS,
-    _SUBJECT_KEYS,
-    _WITHDRAWAL_KEYS,
+    DISAGREEMENT_KEYS,
+    REVIEW_KEYS,
+    SUBJECT_KEYS,
+    WITHDRAWAL_KEYS,
 )
-from tools.dsl_language_evaluation._shape import (
-    _bounded_text,
-    _failure,
-    _string_list,
-    _valid_id,
-)
+from tools.dsl_language_evaluation._shape import string_list
 from tools.policy.common import PolicyFailure
+from tools.policy.record_shape import bounded_text, valid_id
 
 
 @dataclass(frozen=True)
-class _SnapshotJoins:
+class SnapshotJoins:
     """Joined execution-record indexes shared by review and completion checks."""
 
     subjects_by_id: Mapping[str, Mapping[str, object]]
@@ -44,14 +40,18 @@ def _subject_record_failures(
 ) -> None:
     for subject_id, subject in subjects_by_id.items():
         if subject.get("persona_id") not in catalogs.get("persona_ids", set()):
-            failures.append(_failure("dsl-evaluation-subject-join", f"{subject_id}: unknown persona", path))
+            failures.append(PolicyFailure("dsl-evaluation-subject-join", f"{subject_id}: unknown persona", path))
         if subject.get("consent_status") not in {"consented", "withdrawn"}:
-            failures.append(_failure("dsl-evaluation-consent-status", f"{subject_id}: invalid consent status", path))
+            failures.append(
+                PolicyFailure("dsl-evaluation-consent-status", f"{subject_id}: invalid consent status", path)
+            )
         if (
-            not _bounded_text(subject.get("experience_band"), maximum=200)
+            not bounded_text(subject.get("experience_band"), maximum=200)
             or subject.get("experience_band") not in experience_bands
         ):
-            failures.append(_failure("dsl-evaluation-subject-shape", f"{subject_id}: invalid experience band", path))
+            failures.append(
+                PolicyFailure("dsl-evaluation-subject-shape", f"{subject_id}: invalid experience band", path)
+            )
 
 
 def _withdrawal_shape_failures(
@@ -60,14 +60,14 @@ def _withdrawal_shape_failures(
     path: str,
 ) -> None:
     for withdrawal in withdrawals:
-        if not isinstance(withdrawal, Mapping) or set(withdrawal) != _WITHDRAWAL_KEYS:
+        if not isinstance(withdrawal, Mapping) or set(withdrawal) != WITHDRAWAL_KEYS:
             continue
         if (
-            not _bounded_text(withdrawal.get("recorded_at"), maximum=100)
+            not bounded_text(withdrawal.get("recorded_at"), maximum=100)
             or withdrawal.get("retained_aggregate_only") is not True
         ):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "dsl-evaluation-withdrawal-shape",
                     f"{withdrawal.get('subject_id')}: withdrawal must retain aggregate counts only",
                     path,
@@ -75,7 +75,7 @@ def _withdrawal_shape_failures(
             )
 
 
-def _subject_failures(
+def subject_failures(
     protocol: Mapping[str, object],
     catalogs: Mapping[str, set[str]],
     subjects: list[object],
@@ -87,19 +87,19 @@ def _subject_failures(
     subjects_by_id = {
         subject["subject_id"]: subject
         for subject in subjects
-        if isinstance(subject, Mapping) and set(subject) == _SUBJECT_KEYS and isinstance(subject.get("subject_id"), str)
+        if isinstance(subject, Mapping) and set(subject) == SUBJECT_KEYS and isinstance(subject.get("subject_id"), str)
     }
     sampling_plan = protocol.get("sampling_plan")
     experience_bands = set()
     if isinstance(sampling_plan, Mapping):
-        experience_bands = set(_string_list(sampling_plan.get("experience_bands"), non_empty=True) or [])
+        experience_bands = set(string_list(sampling_plan.get("experience_bands"), non_empty=True) or [])
     _subject_record_failures(subjects_by_id, catalogs, experience_bands, failures, path)
     declared_withdrawn_subjects = {
         subject_id for subject_id, subject in subjects_by_id.items() if subject.get("consent_status") == "withdrawn"
     }
     if withdrawal_subject_ids != declared_withdrawn_subjects:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-withdrawal-join",
                 "withdrawal records must exactly match subjects with withdrawn consent",
                 path,
@@ -120,8 +120,8 @@ def _review_join_failures(
     review_id = review.get("review_id")
     reviewer_id = review.get("reviewer_subject_id")
     task = tasks.get(attempt.get("task_id"))
-    task_stages = _string_list(task.get("artifact_stage_ids"), non_empty=True) if task else None
-    task_personas = _string_list(task.get("persona_ids"), non_empty=True) if task else None
+    task_stages = string_list(task.get("artifact_stage_ids"), non_empty=True) if task else None
+    task_personas = string_list(task.get("persona_ids"), non_empty=True) if task else None
     ineligible = any(
         (
             review.get("task_id") != attempt.get("task_id"),
@@ -136,7 +136,7 @@ def _review_join_failures(
     )
     if ineligible:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-review-join",
                 f"{review_id}: review does not match an eligible independent reviewer and parent task",
                 path,
@@ -150,26 +150,26 @@ def _review_shape_failures(
     path: str,
 ) -> None:
     if (
-        not _bounded_text(review.get("judgment"), maximum=500)
+        not bounded_text(review.get("judgment"), maximum=500)
         or isinstance(review.get("confidence"), bool)
         or not isinstance(review.get("confidence"), (int, float))
         or not 0 <= review["confidence"] <= 1
-        or not _valid_id(review.get("rationale_code"))
-        or not _bounded_text(review.get("fixed_at"), maximum=100)
+        or not valid_id(review.get("rationale_code"))
+        or not bounded_text(review.get("fixed_at"), maximum=100)
     ):
         failures.append(
-            _failure("dsl-evaluation-review-shape", f"{review.get('review_id')}: invalid fixed judgment", path)
+            PolicyFailure("dsl-evaluation-review-shape", f"{review.get('review_id')}: invalid fixed judgment", path)
         )
 
 
 def _review_failures(
-    joins: _SnapshotJoins,
+    joins: SnapshotJoins,
     failures: list[PolicyFailure],
     path: str,
 ) -> Counter[str]:
     reviews_by_attempt: Counter[str] = Counter()
     for review in joins.reviews:
-        if not isinstance(review, Mapping) or set(review) != _REVIEW_KEYS:
+        if not isinstance(review, Mapping) or set(review) != REVIEW_KEYS:
             continue
         review_id = review.get("review_id")
         attempt_id = review.get("attempt_id")
@@ -177,7 +177,9 @@ def _review_failures(
         reviewer_id = review.get("reviewer_subject_id")
         reviewer = joins.subjects_by_id.get(reviewer_id) if isinstance(reviewer_id, str) else None
         if attempt is None or reviewer is None:
-            failures.append(_failure("dsl-evaluation-review-join", f"{review_id}: unknown attempt or reviewer", path))
+            failures.append(
+                PolicyFailure("dsl-evaluation-review-join", f"{review_id}: unknown attempt or reviewer", path)
+            )
             continue
         _review_join_failures(review, attempt, reviewer, joins.tasks, failures, path)
         _review_shape_failures(review, failures, path)
@@ -197,11 +199,11 @@ def _linked_attempt_ids(reviews: list[object], disagreement_review_ids: list[str
 
 def _disagreement_record_failures(
     disagreement: Mapping[str, object],
-    joins: _SnapshotJoins,
+    joins: SnapshotJoins,
     failures: list[PolicyFailure],
     path: str,
 ) -> None:
-    disagreement_review_ids = _string_list(disagreement["review_ids"], non_empty=True)
+    disagreement_review_ids = string_list(disagreement["review_ids"], non_empty=True)
     linked_attempts = _linked_attempt_ids(joins.reviews, disagreement_review_ids)
     listed_ids = disagreement_review_ids or []
     broken = any(
@@ -214,7 +216,7 @@ def _disagreement_record_failures(
     )
     if broken:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-disagreement-join",
                 f"{disagreement['disagreement_id']}: reviews must share one parent attempt",
                 path,
@@ -222,7 +224,7 @@ def _disagreement_record_failures(
         )
     if disagreement["originals_preserved"] is not True:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-disagreement-preservation",
                 f"{disagreement['disagreement_id']}: originals must be preserved",
                 path,
@@ -231,12 +233,12 @@ def _disagreement_record_failures(
 
 
 def _disagreement_failures(
-    joins: _SnapshotJoins,
+    joins: SnapshotJoins,
     failures: list[PolicyFailure],
     path: str,
 ) -> None:
     for disagreement in joins.disagreements:
-        if not isinstance(disagreement, Mapping) or set(disagreement) != _DISAGREEMENT_KEYS:
+        if not isinstance(disagreement, Mapping) or set(disagreement) != DISAGREEMENT_KEYS:
             continue
         _disagreement_record_failures(disagreement, joins, failures, path)
 
@@ -257,7 +259,7 @@ def _scoped_subject_ids(
         if any(
             attempt.get("subject_id") == subject_id
             and attempt.get("outcome") != "withdrawn"
-            and _attempt_matches_scope(attempt, scope)
+            and attempt_matches_scope(attempt, scope)
             for attempt in attempts_by_id.values()
         )
     }
@@ -293,15 +295,15 @@ def _task_shape_coverage(
         (task["task_id"], condition_id, variant_id)
         for task in tasks.values()
         if task["task_id"] in scope.get("task_ids", set())
-        for condition_id in (_string_list(task.get("tooling_condition_ids"), non_empty=True) or [])
+        for condition_id in (string_list(task.get("tooling_condition_ids"), non_empty=True) or [])
         if condition_id in scope.get("tooling_condition_ids", set())
-        for variant_id in (_string_list(task.get("variant_ids"), non_empty=True) or [])
+        for variant_id in (string_list(task.get("variant_ids"), non_empty=True) or [])
         if variant_id in scope.get("variant_ids", set())
     }
     actual_task_shapes = {
         (attempt.get("task_id"), attempt.get("tooling_condition_id"), attempt.get("variant_id"))
         for attempt in attempts_by_id.values()
-        if attempt.get("outcome") != "withdrawn" and _attempt_matches_scope(attempt, scope)
+        if attempt.get("outcome") != "withdrawn" and attempt_matches_scope(attempt, scope)
     }
     return expected_task_shapes, actual_task_shapes
 
@@ -314,9 +316,9 @@ def _review_required_attempts(
     return {
         attempt_id
         for attempt_id, attempt in attempts_by_id.items()
-        if _attempt_matches_scope(attempt, scope)
+        if attempt_matches_scope(attempt, scope)
         if "review-judgment"
-        in (_string_list(tasks.get(attempt.get("task_id"), {}).get("artifact_stage_ids"), non_empty=True) or [])
+        in (string_list(tasks.get(attempt.get("task_id"), {}).get("artifact_stage_ids"), non_empty=True) or [])
         and attempt.get("outcome") != "withdrawn"
     }
 
@@ -328,7 +330,7 @@ def _requirement_gap(
 ) -> str | None:
     if not isinstance(requirement, Mapping):
         return None
-    task_kind_values = _string_list(requirement.get("task_kinds"), non_empty=True)
+    task_kind_values = string_list(requirement.get("task_kinds"), non_empty=True)
     minimum = requirement.get("minimum_assigned_attempts")
     requirement_id = requirement.get("requirement_id")
     if (
@@ -346,7 +348,7 @@ def _requirement_gap(
 
 def _missing_subject_workloads(
     protocol: Mapping[str, object],
-    joins: _SnapshotJoins,
+    joins: SnapshotJoins,
     scope: Mapping[str, set[str]],
     nonwithdrawn_subject_ids: set[str],
 ) -> list[tuple[str, str]]:
@@ -363,7 +365,7 @@ def _missing_subject_workloads(
             for attempt in joins.attempts_by_id.values()
             if attempt.get("subject_id") == subject_id
             and attempt.get("outcome") != "withdrawn"
-            and _attempt_matches_scope(attempt, scope)
+            and attempt_matches_scope(attempt, scope)
         ]
         for requirement in subject_task_requirements:
             gap = _requirement_gap(requirement, subject_attempts, joins.tasks)
@@ -376,7 +378,7 @@ def _completion_failures(
     protocol: Mapping[str, object],
     snapshot: Mapping[str, object],
     scope: Mapping[str, set[str]],
-    joins: _SnapshotJoins,
+    joins: SnapshotJoins,
     reviews_by_attempt: Counter[str],
     failures: list[PolicyFailure],
     path: str,
@@ -394,7 +396,7 @@ def _completion_failures(
     missing_subject_workloads = _missing_subject_workloads(protocol, joins, scope, nonwithdrawn_subject_ids)
     if missing_subject_workloads:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-subject-workload",
                 "complete execution does not satisfy every active subject's assigned task groups",
                 path,
@@ -414,7 +416,7 @@ def _completion_failures(
     )
     if incomplete:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "dsl-evaluation-completion-coverage",
                 "complete execution lacks approved ethics, subject workload/minima, "
                 "task/condition/variant coverage, or required independent reviews",
@@ -423,11 +425,11 @@ def _completion_failures(
         )
 
 
-def _review_and_completion_failures(
+def review_and_completion_failures(
     protocol: Mapping[str, object],
     snapshot: Mapping[str, object],
     scope: Mapping[str, set[str]],
-    joins: _SnapshotJoins,
+    joins: SnapshotJoins,
     failures: list[PolicyFailure],
     path: str,
 ) -> None:

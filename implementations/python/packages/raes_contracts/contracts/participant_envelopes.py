@@ -21,6 +21,7 @@ from .base import (
     PositiveInteger,
     PrefixedDigestString,
     Rfc3339DateTimeString,
+    resolved_json_schema,
 )
 from .participant_runtime import (
     ParticipantRuntimeAtomicityScope,
@@ -187,8 +188,7 @@ class ParticipantSharedStateAccessModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -247,8 +247,7 @@ class ParticipantSharedStateRecordModel(ParticipantRuntimeBaseEnvelopeModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("anyOf", []).extend(
             [
                 {"required": ["revision"], "properties": {"revision": {"type": "string"}}},

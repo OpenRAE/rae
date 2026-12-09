@@ -13,7 +13,8 @@ from pydantic import Field, GetJsonSchemaHandler, StrictInt, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from .base import ContractModel, NonEmptyString
+from .._validation import require_no_duplicates
+from .base import ContractModel, NonEmptyString, Sha256DigestString, resolved_json_schema
 from .participant_decision_state_cut import (
     ParticipantDecisionSurfaceCausalCutModel,
     ParticipantDecisionSurfaceSequenceCutModel,
@@ -22,14 +23,12 @@ from .participant_decision_state_cut import (
 from .participant_decision_surface import (
     ParticipantDecisionSurfaceActionEntryModel,
     ParticipantDecisionSurfaceFormModel,
-    _require_unique,
     _surface_entry_indexes,
     _validate_surface_affordances,
     _validate_surface_form_relations,
 )
 from .participant_decision_surface_exposure_v2 import ParticipantDecisionSurfaceExposureBindingV2Model
 from .participant_decision_surface_v2_validation import _validate_participant_decision_surface_v2
-from .participant_manifests import DigestString
 from .participant_runtime import ParticipantRuntimeDeliveryBasis
 from .schema_invariants import add_raes_invariant
 
@@ -47,8 +46,8 @@ class _ParticipantDecisionSurfaceAnchorV2Base(ContractModel):
 
     @model_validator(mode="after")
     def _validate_anchor(self) -> _ParticipantDecisionSurfaceAnchorV2Base:
-        _require_unique(self.evidence_refs, "evidence_refs")
-        _require_unique(self.provenance_refs, "provenance_refs")
+        require_no_duplicates(self.evidence_refs, "evidence_refs")
+        require_no_duplicates(self.provenance_refs, "provenance_refs")
         if self.event_ref not in self.provenance_refs:
             raise ValueError("derivation anchor event_ref must be carried by provenance_refs")
         if isinstance(self.state_cut, ParticipantDecisionSurfaceSequenceCutModel):
@@ -129,7 +128,7 @@ class ParticipantDecisionSurfaceViewV2Model(ContractModel):
             "marking_definition_refs",
             "semantic_limitations",
         ):
-            _require_unique(getattr(self, field_name), field_name)
+            require_no_duplicates(getattr(self, field_name), field_name)
         entries_by_id, entries_by_address = _surface_entry_indexes(self.action_entries)
         _validate_surface_form_relations(self.form, entries_by_id, entries_by_address)
         _validate_surface_affordances(self.affordance_refs, self.action_entries)
@@ -153,7 +152,7 @@ class ParticipantDecisionSurfaceAssuranceV2Model(ContractModel):
     visibility_projection_ref: NonEmptyString
     participant_memory_scope: Literal["episode_local_reset", "persistent_across_episodes"]
     memory_reset_authority_ref: NonEmptyString | None = None
-    participant_view_digest: DigestString
+    participant_view_digest: Sha256DigestString
     derivation_anchor: ParticipantDecisionSurfaceDerivationAnchorV2Model
     exposure_bindings: list[ParticipantDecisionSurfaceExposureBindingV2Model] = Field(min_length=1)
     evidence_refs: list[NonEmptyString] = Field(min_length=1)
@@ -161,8 +160,8 @@ class ParticipantDecisionSurfaceAssuranceV2Model(ContractModel):
 
     @model_validator(mode="after")
     def _validate_assurance(self) -> ParticipantDecisionSurfaceAssuranceV2Model:
-        _require_unique(self.evidence_refs, "evidence_refs")
-        _require_unique(self.provenance_refs, "provenance_refs")
+        require_no_duplicates(self.evidence_refs, "evidence_refs")
+        require_no_duplicates(self.provenance_refs, "provenance_refs")
         if self.participant_memory_scope == "episode_local_reset":
             if self.memory_reset_authority_ref is None:
                 raise ValueError("episode_local_reset memory scope requires memory_reset_authority_ref")
@@ -189,8 +188,7 @@ class ParticipantDecisionSurfaceAssuranceV2Model(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -223,7 +221,7 @@ class ParticipantDecisionSurfaceDeliveryV2Model(ContractModel):
     participant_address: NonEmptyString
     episode_id: NonEmptyString
     decision_epoch: StrictInt = Field(ge=0)
-    participant_view_digest: DigestString
+    participant_view_digest: Sha256DigestString
     delivery_basis: ParticipantRuntimeDeliveryBasis
     delivery_cut_ref: NonEmptyString
     delivery_authorization_ref: NonEmptyString
@@ -236,7 +234,7 @@ class ParticipantDecisionSurfaceDeliveryV2Model(ContractModel):
     @model_validator(mode="after")
     def _validate_delivery_refs(self) -> ParticipantDecisionSurfaceDeliveryV2Model:
         for field_name in ("evidence_refs", "provenance_refs", "limitations"):
-            _require_unique(getattr(self, field_name), field_name)
+            require_no_duplicates(getattr(self, field_name), field_name)
         if self.delivery_basis in {"unknown", "unsupported"}:
             raise ValueError("delivered decision surfaces require an affirmative delivery_basis")
         return self
@@ -262,8 +260,7 @@ class ParticipantDecisionSurfaceV2Model(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "decision-surface-v2-plane-separation",
@@ -324,7 +321,7 @@ class ParticipantDecisionSurfaceSelectionV2Model(ContractModel):
 
     surface_id: NonEmptyString
     decision_epoch: StrictInt = Field(ge=0)
-    participant_view_digest: DigestString
+    participant_view_digest: Sha256DigestString
     delivery_ref: NonEmptyString
     action_contract_address: NonEmptyString
     argument_shape_ref: NonEmptyString

@@ -8,7 +8,7 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 
 from raes_contracts.errors import ConflictError, InvalidInputError, OperationalError
@@ -45,7 +45,7 @@ _UNCERTAIN_RESTORE_LEASES: list[RuntimeOwnerLease] = []
 _LOGGER = get_logger(__name__)
 
 
-class LocalStoreMaintenanceOperation(str, Enum):
+class LocalStoreMaintenanceOperation(StrEnum):
     """Closed local-provider maintenance operations."""
 
     CHECK = "check"
@@ -53,7 +53,7 @@ class LocalStoreMaintenanceOperation(str, Enum):
     RESTORE = "restore"
 
 
-class DestinationConflictPolicy(str, Enum):
+class DestinationConflictPolicy(StrEnum):
     """Explicit publication policy for an existing destination."""
 
     REFUSE = "refuse"

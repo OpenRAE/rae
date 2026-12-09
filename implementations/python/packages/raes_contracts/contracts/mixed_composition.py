@@ -18,12 +18,13 @@ from pydantic_core import CoreSchema
 
 from .._canonical import canonical_json_digest
 from .._sealing import sealing_active
+from .._validation import require_distinct, require_no_duplicates
 from ..addressing import CompiledAddress
 from ..errors import InvalidInputError
 from ..json_ingress import JSONValue, parse_bounded_json_object
 from ..versions import MIXED_PARTICIPANT_COMPOSITION_PROFILE_SCHEMA_VERSION
 from ..vocabulary import ParticipantFeatureSupportLevel
-from .base import ContractModel, NonEmptyString, PositiveInteger, PrefixedDigestString
+from .base import ContractModel, NonEmptyString, PositiveInteger, PrefixedDigestString, resolved_json_schema
 from .experiment_manifest_references import ExperimentManifestReferenceModel
 from .experiment_references import ExperimentReferenceModel
 from .mixed_composition_validation import validate_mixed_composition_phase_graph
@@ -57,11 +58,6 @@ AllocationTargetKind = Literal[
 ]
 CompositionMode = Literal["alternative", "simultaneous-mixed", "staged"]
 RealizationForm = Literal["simulation", "emulation-or-operation"]
-
-
-def _require_unique(label: str, values: list[str]) -> None:
-    if len(values) != len(set(values)):
-        raise ValueError(f"{label} must not contain duplicates")
 
 
 def _require_key_identity(label: str, values: Mapping[str, object], attribute: str) -> None:
@@ -144,9 +140,9 @@ class MixedCompositionAllocationModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_allocation(self) -> MixedCompositionAllocationModel:
-        _require_unique("allocation phase_ids", self.phase_ids)
+        require_no_duplicates(self.phase_ids, "allocation phase_ids")
         features = [requirement.feature for requirement in self.feature_requirements]
-        _require_unique("allocation feature requirements", features)
+        require_no_duplicates(features, "allocation feature requirements")
         return self
 
 
@@ -208,10 +204,9 @@ class MixedCompositionEdgeModel(ContractModel):
     def _validate_edge(self) -> MixedCompositionEdgeModel:
         if self.source_component_id == self.target_component_id:
             raise ValueError("composition edges must connect distinct components")
-        _require_unique("edge phase_ids", self.phase_ids)
-        _require_unique(
-            "edge evidence obligations",
-            [binding.obligation_ref for binding in self.evidence_bindings],
+        require_no_duplicates(self.phase_ids, "edge phase_ids")
+        require_no_duplicates(
+            [binding.obligation_ref for binding in self.evidence_bindings], "edge evidence obligations"
         )
         return self
 
@@ -227,12 +222,11 @@ class MixedCompositionPhaseModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_phase(self) -> MixedCompositionPhaseModel:
-        _require_unique("phase active_component_ids", self.active_component_ids)
-        _require_unique("phase active_allocation_ids", self.active_allocation_ids)
-        _require_unique("phase active_edge_ids", self.active_edge_ids)
-        _require_unique(
-            "phase evidence obligations",
-            [binding.obligation_ref for binding in self.evidence_bindings],
+        require_no_duplicates(self.active_component_ids, "phase active_component_ids")
+        require_no_duplicates(self.active_allocation_ids, "phase active_allocation_ids")
+        require_no_duplicates(self.active_edge_ids, "phase active_edge_ids")
+        require_no_duplicates(
+            [binding.obligation_ref for binding in self.evidence_bindings], "phase evidence obligations"
         )
         return self
 
@@ -253,9 +247,8 @@ class MixedCompositionTransitionModel(ContractModel):
     def _validate_transition(self) -> MixedCompositionTransitionModel:
         if self.source_phase_id == self.target_phase_id:
             raise ValueError("composition transitions must connect distinct phases")
-        _require_unique(
-            "transition evidence obligations",
-            [binding.obligation_ref for binding in self.evidence_bindings],
+        require_no_duplicates(
+            [binding.obligation_ref for binding in self.evidence_bindings], "transition evidence obligations"
         )
         return self
 
@@ -301,8 +294,7 @@ class MixedParticipantCompositionProfileModel(ContractModel):
         _require_key_identity("phases", self.phases, "phase_id")
         _require_key_identity("transitions", self.transitions, "transition_id")
         identities = [component.apparatus_identity_ref for component in self.components.values()]
-        if len(identities) != len(set(identities)):
-            raise ValueError("composition components must have distinct apparatus identity references")
+        require_distinct(identities, "composition components must have distinct apparatus identity references")
 
     def _validate_scenario_reference(self) -> None:
         reference = self.scenario_snapshot_ref
@@ -339,7 +331,7 @@ class MixedParticipantCompositionProfileModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "mixed-composition-root-local-graph-valid",

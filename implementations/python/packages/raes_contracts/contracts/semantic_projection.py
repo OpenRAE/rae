@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import Field, GetJsonSchemaHandler, model_validator
@@ -11,10 +11,11 @@ from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
 from .._sealing import sealing_active
+from .._validation import require_sorted_unique
 from ..canonical import canonical_json_digest
 from ..diagnostics import DiagnosticModel
 from ..versions import SEMANTIC_PROJECTION_REPORT_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from .external_concept_bindings import (
     ExternalConceptLifecyclePhase,
     ExternalConceptSubjectModel,
@@ -35,11 +36,10 @@ _PREDICATE_IDS = Literal["declared", "admitted", "observed", "verified"]
 def _require_sorted_unique(values: tuple[object, ...], label: str, *, non_empty: bool = False) -> None:
     if non_empty and not values:
         raise ValueError(f"{label} must not be empty")
-    if values != tuple(sorted(set(values))):
-        raise ValueError(f"{label} must be sorted and unique")
+    require_sorted_unique(values, "{label} must be sorted and unique", label=label)
 
 
-class SemanticProjectionClassification(str, Enum):
+class SemanticProjectionClassification(StrEnum):
     WITNESS = "witness"
     GAP = "gap"
     UNKNOWN = "unknown"
@@ -406,7 +406,7 @@ class SemanticProjectionReportModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "semantic-projection-exact-frame-partition",

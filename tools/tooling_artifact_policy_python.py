@@ -3,31 +3,24 @@
 from __future__ import annotations
 
 import re
-import sys
 import tomllib
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from packaging.requirements import InvalidRequirement, Requirement
+from raes_contracts.errors import InvalidInputError
 
-from packaging.requirements import InvalidRequirement, Requirement  # noqa: E402
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-
-from tools.generate_python_closures import generate as generate_python_closures  # noqa: E402
-from tools.policy.common import PolicyFailure  # noqa: E402
-from tools.tooling_artifact_policy_common import (  # noqa: E402
+from tools.generate_python_closures import generate as generate_python_closures
+from tools.policy.common import PolicyFailure
+from tools.tooling_artifact_policy_common import (
     PROFILES_PATH,
     as_list,
     as_mapping,
     failure,
     is_regular_repo_file,
 )
-from tools.tooling_artifact_policy_python_profiles import profile_semantic_failures  # noqa: E402
+from tools.tooling_artifact_policy_python_profiles import profile_semantic_failures
 
 PYTHON_PROJECT_PATH = "implementations/python/pyproject.toml"
 PYTHON_PROJECT_LOCK_PATH = "implementations/python/uv.lock"

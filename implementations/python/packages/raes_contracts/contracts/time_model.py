@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import Field, StrictInt, model_validator
 
 from .._sealing import sealing_active
+from .._validation import require_distinct
 from ..addressing import CompiledAddress, is_compiler_owned_temporal_subject_address
 from ..json_serialization import sorted_json_digest
 from ..versions import (
@@ -139,8 +140,7 @@ class TemporalConstraintDeclarationModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_constraint_shape(self) -> TemporalConstraintDeclarationModel:
-        if len(self.subject_addresses) != len(set(self.subject_addresses)):
-            raise ValueError("temporal constraint subject_addresses must be unique")
+        require_distinct(self.subject_addresses, "temporal constraint subject_addresses must be unique")
         required_by_kind = {
             "precedence": (len(self.subject_addresses) == 2, "exactly two subjects"),
             "duration": (self.duration_ticks is not None, "duration_ticks"),
@@ -259,8 +259,7 @@ class TimeModelDeclarationModel(ContractModel):
                 raise ValueError("progression reset behavior requires clock reset support")
             if policy.replay_behavior != "unsupported" and not clock.supports_reset:
                 raise ValueError("progression replay behavior requires clock reset support")
-        if len(policy_clocks) != len(set(policy_clocks)):
-            raise ValueError("a clock may have at most one progression policy")
+        require_distinct(policy_clocks, "a clock may have at most one progression policy")
 
     def _validate_constraint_references(self) -> None:
         known_subjects = set(self.domains) | set(self.clocks) | set(self.progression_policies)

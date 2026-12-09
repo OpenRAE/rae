@@ -4,11 +4,10 @@ import subprocess
 from enum import StrEnum
 from pathlib import Path
 
+from tools import REPO_ROOT
 from tools import verified_tool_installation as installation
 from tools.maintained_client_acquisition import acquire_locked_bytes
 from tools.tool_versions import OSV_SCANNER_VERSION
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # Exit codes osv-scanner uses for scan results. Any other code (for example,
 # 127 for a general error or 128 when no packages were found) is a scanner or
@@ -34,7 +33,7 @@ def classify_osv_exit_code(exit_code: int) -> OSVScanOutcome:
 
 
 def osv_scanner_binary_path(repo_root: Path = REPO_ROOT, *, version: str = OSV_SCANNER_VERSION) -> Path:
-    return repo_root / ".cache" / "raes-sdl" / "tooling" / "osv-scanner" / version / "osv-scanner"
+    return installation.legacy_binary_path(repo_root, "osv-scanner", version)
 
 
 def ensure_osv_scanner(
@@ -44,33 +43,13 @@ def ensure_osv_scanner(
     local_input: Path | None = None,
     installation_root: Path | None = None,
 ) -> Path:
-    from tools.tooling_policy_gate import (
-        ArtifactPolicyError,
-        host_platform_id,
-        load_tooling_artifact_selection,
-    )
-
-    platform_id = host_platform_id()
-    selection = load_tooling_artifact_selection(
-        artifact_id="osv-scanner",
-        version=version,
-        platform_id=platform_id,
-        profile_id=f"public-{platform_id}",
-    )
-    if len(selection.source_urls) != 1 or len(selection.raw_manifest) != 1 or len(selection.installed_manifest) != 1:
-        raise ArtifactPolicyError("osv-scanner lock selection must contain one source, raw asset, and installed binary")
-    raw = selection.raw_manifest[0]
-    return installation.ensure_verified_installation(
+    return installation.ensure_locked_tool(
         repo_root,
-        selection,
-        acquire=lambda: acquire_locked_bytes(
-            artifact_id="osv-scanner",
-            source_url=selection.source_urls[0],
-            expected=raw,
-            local_input=local_input,
-        ),
-        materialize=installation.materialize_direct,
+        installation.LockedTool("osv-scanner", "osv-scanner", installation.materialize_direct),
+        version=version,
+        acquire=acquire_locked_bytes,
         legacy_path=osv_scanner_binary_path(repo_root, version=version),
+        local_input=local_input,
         installation_root=installation_root,
     )
 

@@ -12,7 +12,8 @@ from pydantic_core import CoreSchema
 
 from .._canonical import canonical_json_digest
 from .._sealing import sealing_active
-from .base import ContractModel, NonEmptyString, Sha256DigestString
+from .._validation import require_distinct
+from .base import ContractModel, NonEmptyString, Sha256DigestString, resolved_json_schema
 from .experiment_bindings import (
     BindingOwnerModel,
     ExperimentBindingDescriptorModel,
@@ -83,7 +84,7 @@ class ExperimentScenarioSelectionDescriptorModel(ExperimentFactorLevelSelectionM
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "experiment-selection-treatment-identity-valid",
@@ -112,13 +113,11 @@ def validate_selection_descriptor_set(
 ) -> None:
     """Reject repeated selection identities and competing claims on a point."""
     ids = [selection.selection_id for selection in selections]
-    if len(ids) != len(set(ids)):
-        raise ValueError("selection identities must be unique")
+    require_distinct(ids, "selection identities must be unique")
     targets = [selection.target for selection in selections]
     targets.extend(binding.target for binding in bindings if isinstance(binding.target, ScenarioBindingTargetModel))
     points = [(target.scenario_family_id, target.variation_point_id) for target in targets]
-    if len(points) != len(set(points)):
-        raise ValueError("factorial effects must select each scenario point at most once")
+    require_distinct(points, "factorial effects must select each scenario point at most once")
 
 
 def _validate_entry_treatments(

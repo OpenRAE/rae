@@ -222,7 +222,7 @@ def test_established_scope_removal_cannot_enable_legacy_skip(scope_repo, monkeyp
         monkeypatch.setattr(runner, "REPO_ROOT", scope_repo)
         monkeypatch.setattr(runner, "current_requirement_branch", lambda _root: "1237-capture")
         with pytest.raises(RequirementScopeError):
-            runner._requirement_aware_policy_args("--skip-requirement")
+            runner.requirement_aware_policy_args("--skip-requirement")
 
 
 def test_new_git_issue_without_scope_preserves_legacy_context(tmp_path):
@@ -350,9 +350,9 @@ def test_nox_hooks_use_scope_and_refuse_explicit_skip(scope_repo, monkeypatch):
     write_scope(scope_repo)
     monkeypatch.setattr(runner, "REPO_ROOT", scope_repo)
     monkeypatch.setattr(runner, "current_requirement_branch", lambda _root: "1237-capture")
-    assert runner._requirement_aware_policy_args("--staged") == ["--staged"]
+    assert runner.requirement_aware_policy_args("--staged") == ["--staged"]
     with pytest.raises(RequirementScopeError):
-        runner._requirement_aware_policy_args("--skip-requirement")
+        runner.requirement_aware_policy_args("--skip-requirement")
 
 
 def test_context_uses_detached_ci_branch_and_emits_only_canonical_uid(scope_repo, monkeypatch, capsys):

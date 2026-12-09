@@ -1,12 +1,12 @@
 """Public vocabulary used by external RAES contracts."""
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import Field
 
 
-class ProcessorFeature(str, Enum):
+class ProcessorFeature(StrEnum):
     """Processing features that a processor may support."""
 
     COMPILATION = "compilation"
@@ -19,7 +19,7 @@ class ProcessorFeature(str, Enum):
     RUNTIME_CONTROL_PLANE = "runtime-control-plane"
 
 
-class GeneratedArtifactKind(str, Enum):
+class GeneratedArtifactKind(StrEnum):
     """Portable kinds of material a provisioner may generate."""
 
     CERTIFICATE_BUNDLE = "certificate_bundle"
@@ -28,7 +28,7 @@ class GeneratedArtifactKind(str, Enum):
     RANDOM_VALUE = "random_value"
 
 
-class GeneratedArtifactRegenerationScope(str, Enum):
+class GeneratedArtifactRegenerationScope(StrEnum):
     """When a ``random_value`` generated artifact is regenerated (issue #1276).
 
     Distinct from ``GeneratedArtifactLifecycle`` (change-driven reuse): scope
@@ -43,7 +43,7 @@ class GeneratedArtifactRegenerationScope(str, Enum):
     ONCE = "once"
 
 
-class GeneratedArtifactDeliveryMode(str, Enum):
+class GeneratedArtifactDeliveryMode(StrEnum):
     """Portable ways a generated-artifact output is delivered to a consumer.
 
     ``mount`` is the read-only file projection declared directly on
@@ -64,7 +64,7 @@ class GeneratedArtifactDeliveryMode(str, Enum):
     CONTENT_TEXT = "content_text"
 
 
-class WorkflowFeature(str, Enum):
+class WorkflowFeature(StrEnum):
     """Portable workflow control features that an orchestrator may support."""
 
     DECISION = "decision"
@@ -80,14 +80,14 @@ class WorkflowFeature(str, Enum):
     SCAFFOLDED_STEPS = "scaffolded-steps"
 
 
-class WorkflowStatePredicateFeature(str, Enum):
+class WorkflowStatePredicateFeature(StrEnum):
     """Portable workflow state-predicate features that an orchestrator may support."""
 
     OUTCOME_MATCHING = "outcome-matching"
     ATTEMPT_COUNTS = "attempt-counts"
 
 
-class RealizationSupportMode(str, Enum):
+class RealizationSupportMode(StrEnum):
     """How an apparatus can supply realizations for underspecified inputs."""
 
     EXACT_ONLY = "exact-only"
@@ -95,21 +95,21 @@ class RealizationSupportMode(str, Enum):
     OPEN_REALIZATION = "open-realization"
 
 
-class ProcessResourceLimitKind(str, Enum):
+class ProcessResourceLimitKind(StrEnum):
     """Portable process-resource terms governed by the runtime contract."""
 
     OPEN_FILE_DESCRIPTORS = "open_file_descriptors"
     LOCKED_MEMORY_BYTES = "locked_memory_bytes"
 
 
-class ProcessResourceLimitScope(str, Enum):
+class ProcessResourceLimitScope(StrEnum):
     """Process inheritance scope for a portable resource limit."""
 
     PROCESS = "process"
     SUBTREE = "subtree"
 
 
-class ObservationStrength(str, Enum):
+class ObservationStrength(StrEnum):
     """Strongest evidence a backend configuration emits for one concern."""
 
     NONE = "none"
@@ -127,7 +127,7 @@ def observation_strength_satisfies(
     return actual is required
 
 
-class RealizationVerificationScope(str, Enum):
+class RealizationVerificationScope(StrEnum):
     """Closed scope at which an inventory realization was corroborated."""
 
     PRESENCE = "presence"
@@ -164,14 +164,14 @@ def observation_requirement_satisfied(
     return (required_scope is None or verification_scope_satisfies(actual_scope, required_scope)) and (source_satisfied)
 
 
-class Closure(str, Enum):
+class Closure(StrEnum):
     """Whether unspecified realizable dimensions under a scope are admitted."""
 
     OPEN_WORLD = "open-world"
     CLOSED_WORLD = "closed-world"
 
 
-class ParticipantFeatureSupportLevel(str, Enum):
+class ParticipantFeatureSupportLevel(StrEnum):
     """ADR-054 guarantee-strength scale for per-feature participant runtime support."""
 
     UNSUPPORTED = "unsupported"
@@ -180,7 +180,7 @@ class ParticipantFeatureSupportLevel(str, Enum):
     EXACT = "exact"
 
 
-class ConceptProvenanceCategory(str, Enum):
+class ConceptProvenanceCategory(StrEnum):
     """How a concept family relates to its authority source."""
 
     ADOPTED = "adopted"
@@ -188,7 +188,7 @@ class ConceptProvenanceCategory(str, Enum):
     NATIVE = "native"
 
 
-class ExternalKnowledgeBindingEffect(str, Enum):
+class ExternalKnowledgeBindingEffect(StrEnum):
     """Portable SEM-217 effects a binding may claim about native RAES meaning."""
 
     ANNOTATES = "annotates"

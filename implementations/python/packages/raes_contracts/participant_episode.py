@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from raes_contracts._validation import (
@@ -19,26 +19,26 @@ from raes_contracts._validation import (
 from raes_contracts.versions import PARTICIPANT_EPISODE_STATE_SCHEMA_VERSION
 
 
-class ParticipantEpisodeStatus(str, Enum):
+class ParticipantEpisodeStatus(StrEnum):
     INITIALIZING = "initializing"
     RUNNING = "running"
     TERMINATED = "terminated"
 
 
-class ParticipantEpisodeTerminalReason(str, Enum):
+class ParticipantEpisodeTerminalReason(StrEnum):
     COMPLETED = "completed"
     TIMED_OUT = "timed_out"
     TRUNCATED = "truncated"
     INTERRUPTED = "interrupted"
 
 
-class ParticipantEpisodeControlAction(str, Enum):
+class ParticipantEpisodeControlAction(StrEnum):
     INITIALIZE = "initialize"
     RESET = "reset"
     RESTART = "restart"
 
 
-class ParticipantEpisodeHistoryEventType(str, Enum):
+class ParticipantEpisodeHistoryEventType(StrEnum):
     EPISODE_INITIALIZED = "episode_initialized"
     EPISODE_RUNNING = "episode_running"
     EPISODE_COMPLETED = "episode_completed"

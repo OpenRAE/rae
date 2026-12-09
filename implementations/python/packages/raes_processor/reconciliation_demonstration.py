@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from raes import SDLError
 from raes_backend_protocols.capabilities import BackendManifest
@@ -54,7 +54,7 @@ class ReconciliationInputError(InvalidInputError):
     """The demonstration was handed input outside its narrow contract."""
 
 
-class ScenarioVersion(str, Enum):
+class ScenarioVersion(StrEnum):
     """Which of the two compared versions a result or failure belongs to."""
 
     BASELINE = "baseline"
@@ -76,7 +76,7 @@ class ScenarioVersionRejected(ReconciliationInputError):
         self.cause = cause
 
 
-class ReconciliationStatus(str, Enum):
+class ReconciliationStatus(StrEnum):
     """How far the demonstration got before a version was rejected."""
 
     #: Both versions planned without error diagnostics.

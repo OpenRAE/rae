@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 
 from raes_contracts._base import ContractModel, NonEmptyString
 
+from ._validation import require_distinct
 from .corpus import PROFILES, corpus_family_root
 from .versions import VALIDATION_PROFILE_CATALOG_SCHEMA_VERSION
 
@@ -105,8 +106,7 @@ class ValidationProfileCatalogModel(ContractModel):
             [item.strength_id for item in self.strengths],
         )
         ranks = [item.rank for item in self.strengths]
-        if len(ranks) != len(set(ranks)):
-            raise ValueError("strength ranks must be unique")
+        require_distinct(ranks, "strength ranks must be unique")
         if set(ranks) != set(range(1, len(ranks) + 1)):
             raise ValueError("strength ranks must be contiguous from 1")
 
@@ -123,8 +123,7 @@ class ValidationProfileCatalogModel(ContractModel):
             [item.limitation_category for item in self.limitation_categories],
         )
         identities = [(profile.profile_id, profile.profile_version) for profile in self.profiles]
-        if len(identities) != len(set(identities)):
-            raise ValueError("profile identities must be unique")
+        require_distinct(identities, "profile identities must be unique")
 
         for profile in self.profiles:
             self._require_resolved(
@@ -155,8 +154,7 @@ class ValidationProfileCatalogModel(ContractModel):
 
     @staticmethod
     def _unique_term_ids(label: str, values: list[str]) -> set[str]:
-        if len(values) != len(set(values)):
-            raise ValueError(f"{label} must be unique")
+        require_distinct(values, "{label} must be unique", label=label)
         return set(values)
 
     @staticmethod

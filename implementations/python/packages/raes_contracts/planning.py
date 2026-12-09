@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import Field
 
-from raes_contracts._base import ContractModel
+from raes_contracts._base import FrozenContractModel, Sha256DigestString
 from raes_contracts.addressing import require_compiled_address
 from raes_contracts.bounded_domains import DomainDescriptor
 from raes_contracts.compute_substrate import validate_planned_substrate_targets
@@ -26,6 +26,7 @@ from raes_contracts.run_scope import PlanScope, _validate_optional_run_id
 from raes_contracts.safe_state import ResolvedSafeState, validate_safe_states
 from raes_contracts.vocabulary import ObservationStrength, RealizationVerificationScope
 
+from ._validation import require_distinct
 from .execution_policy import validate_effective_execution_policies
 
 _INVALID_PLAN_PURPOSE = "Invalid plan purpose"
@@ -36,7 +37,7 @@ if TYPE_CHECKING:
     from raes_contracts.realization_profiles import PlanProfileAuthority
 
 
-class RuntimeDomain(str, Enum):
+class RuntimeDomain(StrEnum):
     """Top-level runtime concern."""
 
     PROVISIONING = "provisioning"
@@ -80,7 +81,7 @@ def require_plan_operation_identity(domain: RuntimeDomain, address: object, reso
         raise ValueError("Plan operation resource_type must belong to its runtime domain")
 
 
-class ChangeAction(str, Enum):
+class ChangeAction(StrEnum):
     """Planner reconciliation result for a resource."""
 
     CREATE = "create"
@@ -89,7 +90,7 @@ class ChangeAction(str, Enum):
     UNCHANGED = "unchanged"
 
 
-class RealizationAuthorityMode(str, Enum):
+class RealizationAuthorityMode(StrEnum):
     """Resolved author permission for one portable realization concern."""
 
     CLOSED = "closed"
@@ -98,7 +99,7 @@ class RealizationAuthorityMode(str, Enum):
     EXACT = "exact"
 
 
-class RealizationResolutionSource(str, Enum):
+class RealizationResolutionSource(StrEnum):
     """Canonical source that supplied a resolved realization decision."""
 
     AUTHORED_LEAF = "authored-leaf"
@@ -345,12 +346,11 @@ class EvaluationOp(PlanOperation):
 BACKEND_PREPARATION_CONTRACT = "backend-realization-preparation-v1"
 
 
-class RealizationPreparationAuthority(ContractModel):
+class RealizationPreparationAuthority(FrozenContractModel):
     """Conditional execution authority sealed into the original authenticated plan."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     contract_id: Literal["backend-realization-preparation-v1"] = BACKEND_PREPARATION_CONTRACT
-    manifest_digest: str = Field(pattern=r"^sha256:[a-f0-9]{64}$")
+    manifest_digest: Sha256DigestString
     node_collection: PreparedNodeCollectionAuthority | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -494,14 +494,12 @@ def _validate_plan_addresses(
     operation_addresses = [operation.address for operation in operations]
     for operation in operations:
         require_plan_operation_identity(domain, operation.address, operation.resource_type)
-    if len(operation_addresses) != len(set(operation_addresses)):
-        raise ValueError("Plan operation addresses must be unique")
+    require_distinct(operation_addresses, "Plan operation addresses must be unique")
     if startup_order is None:
         return
     for address in startup_order:
         require_compiled_address(address, field_name="startup_order address")
-    if len(startup_order) != len(set(startup_order)):
-        raise ValueError("Plan startup_order addresses must be unique")
+    require_distinct(startup_order, "Plan startup_order addresses must be unique")
     unknown = set(startup_order) - set(operation_addresses)
     if unknown:
         raise ValueError("Plan startup_order must reference admitted operation addresses")
@@ -512,11 +510,9 @@ def _validate_realization_authority(
     authority: tuple[ResolvedRealizationAuthority, ...],
 ) -> None:
     identities = [(entry.address, entry.requirement_kind) for entry in authority]
-    if len(identities) != len(set(identities)):
-        raise ValueError("Provisioning plan realization authority must identify unique concerns")
+    require_distinct(identities, "Provisioning plan realization authority must identify unique concerns")
     pointers = [(entry.address, entry.payload_pointer) for entry in authority]
-    if len(pointers) != len(set(pointers)):
-        raise ValueError("Provisioning plan realization authority payload pointers must be unique per resource")
+    require_distinct(pointers, "Provisioning plan realization authority payload pointers must be unique per resource")
     admitted_addresses = {operation.address for operation in operations if operation.action is not ChangeAction.DELETE}
     stale = sorted({entry.address for entry in authority} - admitted_addresses)
     if stale:

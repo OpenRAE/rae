@@ -31,29 +31,31 @@ matching the other policy gates (``check_authority_boundary.py``,
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import sys
 from collections.abc import Iterable
 from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
 
 import yaml
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
+from tools.policy.record_shape import string_list
 from tools.check_schema_publication import load_schema_publication_catalog
+from tools.policy.checker_cli import (
+    add_json_option,
+    add_repo_root_option,
+    apply_repository_waivers,
+    parse,
+    run_failure_check,
+)
 from tools.policy.common import (
     YAML_CONTENT_FAILURES,
     PolicyFailure,
-    apply_exceptions,
-    failures_to_json,
-    load_exceptions,
 )
+from tools import REPO_ROOT
 
 # --------------------------------------------------------------------------- #
 # Canonical paths and pinned invariants. Test code imports these directly so   #
@@ -145,29 +147,8 @@ _SECURITY_EXCEPTION_FIELDS: tuple[str, ...] = (
 # --------------------------------------------------------------------------- #
 
 
-def _fail(rule_id: str, message: str, path: str | None = None) -> PolicyFailure:
-    return PolicyFailure(rule_id, message, path)
-
-
-def _is_str(value: object) -> bool:
-    return isinstance(value, str)
-
-
 def _nonempty_str(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
-
-
-def _str_list(value: object) -> list[str] | None:
-    """Return ``value`` as a list of strings, or None if it is not one.
-
-    A list with a non-string element is rejected so the gate does not silently
-    coerce ``[GOV-902, 17]`` into strings and keep passing.
-    """
-    if not isinstance(value, list):
-        return None
-    if not all(isinstance(item, str) for item in value):
-        return None
-    return list(value)
 
 
 # --------------------------------------------------------------------------- #
@@ -180,16 +161,16 @@ def _check_top_level(raw: dict, source_path: str) -> list[PolicyFailure]:
     for field in _REQUIRED_TOP_LEVEL_FIELDS:
         if field not in raw:
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-field",
                     f"required top-level field is missing: {field}",
                     source_path,
                 )
             )
 
-    if "policy" in raw and not _is_str(raw["policy"]):
+    if "policy" in raw and not isinstance(raw["policy"], str):
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-field-type",
                 f"policy must be a string; got {type(raw['policy']).__name__}",
                 source_path,
@@ -197,7 +178,7 @@ def _check_top_level(raw: dict, source_path: str) -> list[PolicyFailure]:
         )
     elif "policy" in raw and raw["policy"] != POLICY_VALUE:
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-policy-value",
                 f"policy must equal {POLICY_VALUE!r}; got {raw['policy']!r}",
                 source_path,
@@ -205,17 +186,17 @@ def _check_top_level(raw: dict, source_path: str) -> list[PolicyFailure]:
         )
 
     requirement_refs = raw.get("requirement_refs")
-    if "requirement_refs" in raw and _str_list(requirement_refs) is None:
+    if "requirement_refs" in raw and string_list(requirement_refs) is None:
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-field-type",
                 "requirement_refs must be a list of strings",
                 source_path,
             )
         )
-    elif _str_list(requirement_refs) is not None and REQUIREMENT_REF not in requirement_refs:
+    elif string_list(requirement_refs) is not None and REQUIREMENT_REF not in requirement_refs:
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-requirement-ref",
                 f"requirement_refs must include {REQUIREMENT_REF}; got {requirement_refs!r}",
                 source_path,
@@ -223,17 +204,17 @@ def _check_top_level(raw: dict, source_path: str) -> list[PolicyFailure]:
         )
 
     adr_refs = raw.get("adr_refs")
-    if "adr_refs" in raw and _str_list(adr_refs) is None:
+    if "adr_refs" in raw and string_list(adr_refs) is None:
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-field-type",
                 "adr_refs must be a list of strings",
                 source_path,
             )
         )
-    elif _str_list(adr_refs) is not None and ADR_REF not in adr_refs:
+    elif string_list(adr_refs) is not None and ADR_REF not in adr_refs:
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-adr-ref",
                 f"adr_refs must include {ADR_REF}; got {adr_refs!r}",
                 source_path,
@@ -242,7 +223,7 @@ def _check_top_level(raw: dict, source_path: str) -> list[PolicyFailure]:
 
     if "spec" in raw and not _nonempty_str(raw["spec"]):
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-field-type",
                 "spec must be a non-empty string path",
                 source_path,
@@ -251,7 +232,7 @@ def _check_top_level(raw: dict, source_path: str) -> list[PolicyFailure]:
 
     if "records" in raw and not isinstance(raw["records"], list):
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-field-type",
                 f"records must be a list; got {type(raw['records']).__name__}",
                 source_path,
@@ -266,7 +247,7 @@ def _check_spec_present(repo_root: Path, raw: dict, source_path: str) -> list[Po
         return []  # type/shape failure already reported
     if not (repo_root / spec).is_file():
         return [
-            _fail(
+            PolicyFailure(
                 "deprecation-records-spec-missing",
                 f"spec path {spec!r} does not exist on disk",
                 source_path,
@@ -303,7 +284,7 @@ def _check_security_exception(entry: dict, index: int, source_path: str) -> list
         return []
     if not isinstance(exception, dict):
         return [
-            _fail(
+            PolicyFailure(
                 "deprecation-records-security-exception",
                 f"records[{index}].security_exception must be a mapping when present",
                 source_path,
@@ -313,7 +294,7 @@ def _check_security_exception(entry: dict, index: int, source_path: str) -> list
     for field in _SECURITY_EXCEPTION_FIELDS:
         if not _nonempty_str(exception.get(field)):
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-security-exception",
                     (
                         f"records[{index}].security_exception must name a non-empty {field!r} "
@@ -335,7 +316,7 @@ def _check_removal(
     failures: list[PolicyFailure] = []
     if not _nonempty_str(entry.get("removal_record")):
         failures.append(
-            _fail(
+            PolicyFailure(
                 "deprecation-records-removal-record",
                 (
                     f"records[{index}] has status 'removed' but no non-empty 'removal_record' "
@@ -349,7 +330,7 @@ def _check_removal(
         tombstone = entry.get("removal_tombstone")
         if not _nonempty_str(tombstone):
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-removal-tombstone",
                     (
                         f"records[{index}] removes a {_PUBLISHED_SCHEMA_SURFACE} surface and must name a "
@@ -360,7 +341,7 @@ def _check_removal(
             )
         elif tombstone not in removed_schema_paths:
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-removal-tombstone",
                     (
                         f"records[{index}].removal_tombstone {tombstone!r} is not a removed_schemas "
@@ -384,7 +365,7 @@ def _check_records(repo_root: Path, raw: dict, source_path: str) -> list[PolicyF
     for index, entry in enumerate(raw_records):
         if not isinstance(entry, dict):
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-entry-field",
                     f"records[{index}] must be a mapping; got {type(entry).__name__}",
                     source_path,
@@ -396,7 +377,7 @@ def _check_records(repo_root: Path, raw: dict, source_path: str) -> list[PolicyF
         for field in _REQUIRED_RECORD_FIELDS:
             if field not in entry:
                 failures.append(
-                    _fail(
+                    PolicyFailure(
                         "deprecation-records-entry-field",
                         f"records[{index}] is missing required field: {field}",
                         source_path,
@@ -405,7 +386,7 @@ def _check_records(repo_root: Path, raw: dict, source_path: str) -> list[PolicyF
                 entry_ok = False
             elif not _nonempty_str(entry[field]):
                 failures.append(
-                    _fail(
+                    PolicyFailure(
                         "deprecation-records-entry-field",
                         f"records[{index}].{field} must be a non-empty string",
                         source_path,
@@ -419,7 +400,7 @@ def _check_records(repo_root: Path, raw: dict, source_path: str) -> list[PolicyF
         has_no_replacement = _nonempty_str(entry.get("no_replacement_rationale"))
         if has_replacement == has_no_replacement:
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-replacement",
                     (f"records[{index}] must name exactly one of 'replacement' or 'no_replacement_rationale'"),
                     source_path,
@@ -431,7 +412,7 @@ def _check_records(repo_root: Path, raw: dict, source_path: str) -> list[PolicyF
         if _nonempty_str(entry_id):
             if entry_id in seen_ids:
                 failures.append(
-                    _fail(
+                    PolicyFailure(
                         "deprecation-records-entry-duplicate",
                         f"records[{index}].id {entry_id!r} is duplicated",
                         source_path,
@@ -442,7 +423,7 @@ def _check_records(repo_root: Path, raw: dict, source_path: str) -> list[PolicyF
         surface = entry.get("surface_class")
         if _nonempty_str(surface) and surface not in SURFACE_CLASSES:
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-surface-class",
                     (
                         f"records[{index}].surface_class {surface!r} is not a recognised surface "
@@ -455,7 +436,7 @@ def _check_records(repo_root: Path, raw: dict, source_path: str) -> list[PolicyF
         status = entry.get("status")
         if _nonempty_str(status) and status not in STATUSES:
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-status",
                     f"records[{index}].status {status!r} must be one of {sorted(STATUSES)}",
                     source_path,
@@ -491,7 +472,7 @@ def _check_canonical_record_floor(raw: dict, source_path: str) -> list[PolicyFai
     for canonical_id in sorted(CANONICAL_DEPRECATION_RECORD_IDS):
         if canonical_id not in present_ids:
             failures.append(
-                _fail(
+                PolicyFailure(
                     "deprecation-records-canonical-record-missing",
                     (
                         f"the canonical deprecation record {canonical_id!r} is missing; established "
@@ -515,7 +496,7 @@ def evaluate_deprecation_records(repo_root: Path) -> list[PolicyFailure]:
     records_path = repo_root / DEPRECATION_RECORDS_RELATIVE_PATH
     if not records_path.is_file():
         return [
-            _fail(
+            PolicyFailure(
                 "deprecation-records-missing",
                 f"deprecation records surface not found: {DEPRECATION_RECORDS_RELATIVE_PATH}",
                 DEPRECATION_RECORDS_RELATIVE_PATH,
@@ -526,7 +507,7 @@ def evaluate_deprecation_records(repo_root: Path) -> list[PolicyFailure]:
         raw = yaml.safe_load(records_path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:
         return [
-            _fail(
+            PolicyFailure(
                 "deprecation-records-parse",
                 f"failed to parse {DEPRECATION_RECORDS_RELATIVE_PATH}: {exc}",
                 DEPRECATION_RECORDS_RELATIVE_PATH,
@@ -534,7 +515,7 @@ def evaluate_deprecation_records(repo_root: Path) -> list[PolicyFailure]:
         ]
     except YAML_CONTENT_FAILURES:
         return [
-            _fail(
+            PolicyFailure(
                 "deprecation-records-parse",
                 f"failed to parse {DEPRECATION_RECORDS_RELATIVE_PATH}",
                 DEPRECATION_RECORDS_RELATIVE_PATH,
@@ -543,7 +524,7 @@ def evaluate_deprecation_records(repo_root: Path) -> list[PolicyFailure]:
 
     if not isinstance(raw, dict):
         return [
-            _fail(
+            PolicyFailure(
                 "deprecation-records-shape",
                 f"{DEPRECATION_RECORDS_RELATIVE_PATH} must be a YAML mapping at the top level",
                 DEPRECATION_RECORDS_RELATIVE_PATH,
@@ -567,34 +548,19 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Validate the GOV-902 ecosystem deprecation and lifecycle records (ADR-075)."
     )
-    parser.add_argument(
-        "--repo-root",
-        type=Path,
-        default=REPO_ROOT,
-        help="Repository root (defaults to the repo containing this file).",
-    )
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
-    return parser.parse_args(list(argv) if argv is not None else None)
+    add_repo_root_option(parser, REPO_ROOT)
+    add_json_option(parser)
+    return parse(parser, argv)
 
 
 def main(argv: Iterable[str] | None = None) -> int:
     args = parse_args(argv)
     failures = evaluate_deprecation_records(args.repo_root)
-    exceptions_file = args.repo_root / "tools" / "policy" / "exceptions.yaml"
-    if exceptions_file.is_file():
-        try:
-            failures = apply_exceptions(failures, load_exceptions(args.repo_root))
-        except InvalidInputError as exc:
-            print(f"deprecation-lifecycle: {exc}", file=sys.stderr)
-            return 1
-    if failures:
-        if args.json:
-            print(failures_to_json(failures))
-        else:
-            for failure in failures:
-                print(failure.render(), file=sys.stderr)
-        return 1
-    return 0
+    return run_failure_check(
+        lambda: apply_repository_waivers(failures, args.repo_root, optional=True),
+        label="deprecation-lifecycle",
+        as_json=args.json,
+    )
 
 
 if __name__ == "__main__":

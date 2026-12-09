@@ -6,6 +6,7 @@ import json
 from collections.abc import Mapping
 from pathlib import PurePosixPath
 
+from tools.policy.common import bounded_integer_parser
 from tools.verified_tool_installation import ToolInstallationError
 from tools.verified_tree_archive import (
     SHA256_RE,
@@ -38,12 +39,7 @@ def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]
     return result
 
 
-def _bounded_integer(literal: str) -> int:
-    # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-    try:
-        return int(literal)
-    except ValueError as exc:
-        raise failure(_TREE_INTEGRITY_FAILURE) from exc
+_bounded_integer = bounded_integer_parser(lambda: failure(_TREE_INTEGRITY_FAILURE))
 
 
 def _file_manifest_entry(path: str, value: dict[str, object]) -> TreeEntry:

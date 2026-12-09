@@ -26,6 +26,7 @@ from raes_contracts.participant_temporal_vocabulary import (
     ParticipantTimeDomain,
 )
 
+from .._validation import require_distinct
 from ..participant_behavior import (
     ParticipantAdmissionDisposition,
     ParticipantBehaviorHistoryEventType,
@@ -122,8 +123,9 @@ class ParticipantActionResultModel(ContractModel):
     @model_validator(mode="after")
     def _validate_resource_measurements(self) -> ParticipantActionResultModel:
         state_refs = [measurement.budget_state_ref for measurement in self.resource_measurements]
-        if len(state_refs) != len(set(state_refs)):
-            raise ValueError("participant action resource measurements must have unique budget_state_ref values")
+        require_distinct(
+            state_refs, "participant action resource measurements must have unique budget_state_ref values"
+        )
         return self
 
 
@@ -389,8 +391,7 @@ class ParticipantAutonomousExecutionStateModel(ContractModel):
                 raise ValueError("v1 autonomous execution state cannot carry participant random-control identity")
         elif not all((self.random_control_id, self.random_profile_id, self.random_namespace)):
             raise ValueError("v2 autonomous execution state requires complete participant random-control identity")
-        if len(self.completed_candidate_ids) != len(set(self.completed_candidate_ids)):
-            raise ValueError("completed autonomous activity candidate ids must be unique")
+        require_distinct(self.completed_candidate_ids, "completed autonomous activity candidate ids must be unique")
         if self.current_retry > self.attempted_actions:
             raise ValueError("autonomous activity current_retry cannot exceed attempted actions")
         return self

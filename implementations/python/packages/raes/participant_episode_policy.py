@@ -11,7 +11,7 @@ the ADR-013 participant episode contracts and the ADR-095 decision surface.
 from __future__ import annotations
 
 from dataclasses import fields
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import AfterValidator, Field, GetJsonSchemaHandler, model_validator
@@ -51,20 +51,20 @@ EpisodePolicyRefs = Annotated[
 ]
 
 
-class ParticipantEpisodeTurnOrderBasis(str, Enum):
+class ParticipantEpisodeTurnOrderBasis(StrEnum):
     """Authority that orders a participant's turns."""
 
     DECISION_EPOCH = "decision-epoch"
 
 
-class ParticipantEpisodeResetAction(str, Enum):
+class ParticipantEpisodeResetAction(StrEnum):
     """ADR-013 control actions that start a later episode."""
 
     RESET = ParticipantEpisodeControlAction.RESET.value
     RESTART = ParticipantEpisodeControlAction.RESTART.value
 
 
-class ParticipantEpisodeMemoryScope(str, Enum):
+class ParticipantEpisodeMemoryScope(StrEnum):
     """ADR-095 participant-memory scope across a reset."""
 
     EPISODE_LOCAL_RESET = "episode_local_reset"

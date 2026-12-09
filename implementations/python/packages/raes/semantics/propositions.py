@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from enum import Enum
+from enum import StrEnum
 
 from raes_contracts.propositions import AssertionPolarity, SubjectQuantifier, TruthCompositionMode
 
 
-class TruthValue(str, Enum):
+class TruthValue(StrEnum):
     """Portable outcome domain for proposition evaluation.
 
     ``UNSUPPORTED`` is a realization disposition, not a logical truth value.

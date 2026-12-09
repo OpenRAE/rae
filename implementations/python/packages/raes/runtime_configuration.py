@@ -1,7 +1,7 @@
 """Declarative runtime contract models for SDL nodes."""
 
 from collections.abc import Iterable
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -178,7 +178,7 @@ __all__ = [
 ]
 
 
-class RuntimeRestartPolicy(str, Enum):
+class RuntimeRestartPolicy(StrEnum):
     """Portable restart policy required by the scenario."""
 
     NO = "no"

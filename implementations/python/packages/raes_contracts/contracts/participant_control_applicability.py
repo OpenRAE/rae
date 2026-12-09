@@ -9,9 +9,9 @@ from __future__ import annotations
 from graphlib import TopologicalSorter
 from typing import Annotated, Any, Literal, Self
 
-from pydantic import ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer, model_validator
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
-from .base import ContractModel, PrefixedDigestString
+from .base import FrozenContractModel, PrefixedDigestString, drop_absent_fields, is_empty
 from .participant_control_composition import control_digest
 from .participant_control_coordinates import (
     Artifacts,
@@ -22,7 +22,7 @@ from .participant_control_coordinates import (
     ParticipantControlContextModel,
     ResultKind,
     require_kind,
-    require_unique,
+    require_unique_control_identities,
 )
 from .participant_control_results import ControlEffectiveSupportModel
 from .participant_control_selection import (
@@ -33,10 +33,9 @@ from .participant_control_selection import (
 from .participant_owner_flow_admission import validate_owner_flow_selection
 
 
-class ControlStateScopeV2Model(ContractModel):
+class ControlStateScopeV2Model(FrozenContractModel):
     """Admitted sharing scope, distinct from participant memory and profile."""
 
-    model_config = ConfigDict(frozen=True)
     scope_id: ControlRef
     sharing: Literal["run", "participant", "episode"]
     authority: ControlArtifactReferenceModel
@@ -62,10 +61,9 @@ class ControlMechanismBindingV2Model(ControlMechanismBindingModel):
         return self
 
 
-class ControlProfileObligationV2Model(ContractModel):
+class ControlProfileObligationV2Model(FrozenContractModel):
     """Profile-owned obligation declared before any provider result exists."""
 
-    model_config = ConfigDict(frozen=True)
     obligation_id: ControlRef
     profile: ControlArtifactReferenceModel
     required_kind: ResultKind
@@ -75,10 +73,7 @@ class ControlProfileObligationV2Model(ContractModel):
 
     @model_serializer(mode="wrap")
     def _preserve_original_interpretation(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        payload = handler(self)
-        if not self.admitted_support:
-            payload.pop("admitted_support", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "admitted_support", absent=is_empty)
 
     @model_validator(mode="after")
     def _owner(self) -> Self:
@@ -87,7 +82,7 @@ class ControlProfileObligationV2Model(ContractModel):
             require_kind(constraint, "constraint")
         if self.required_strength == "bounded" and not self.constraints:
             raise ValueError("bounded obligation requires admitted constraints")
-        require_unique(tuple(item.instance_id for item in self.admitted_support))
+        require_unique_control_identities(tuple(item.instance_id for item in self.admitted_support))
         if any(item.status != "resolved" or item.effective_level == "unsupported" for item in self.admitted_support):
             raise ValueError("admitted support promise requires resolved installed support")
         return self
@@ -119,7 +114,7 @@ class ParticipantControlSelectionV2Model(ParticipantControlSelectionModel):
 
     @model_validator(mode="after")
     def _obligation_owners(self) -> Self:
-        require_unique(tuple(item.obligation_id for item in self.obligations))
+        require_unique_control_identities(tuple(item.obligation_id for item in self.obligations))
         selected = {profile for binding in self.bindings for profile in binding.profiles}
         declared = {item.profile for item in self.obligations}
         if not {profile for profile in selected if profile.ref in self.required_profiles} <= declared:
@@ -131,8 +126,7 @@ class ParticipantControlSelectionV2Model(ParticipantControlSelectionModel):
         return self
 
 
-class ControlObligationCoverageV2Model(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlObligationCoverageV2Model(FrozenContractModel):
     obligation_id: ControlRef
     status: Literal["applies", "proven-inapplicable", "unresolved"]
     slot_ids: ControlRefs
@@ -140,14 +134,13 @@ class ControlObligationCoverageV2Model(ContractModel):
 
     @model_validator(mode="after")
     def _discharge(self) -> Self:
-        require_unique(self.slot_ids)
+        require_unique_control_identities(self.slot_ids)
         if (self.status == "applies") != bool(self.slot_ids):
             raise ValueError("participant control coverage has no valid slot discharge")
         return self
 
 
-class ControlApplicabilityV2Model(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlApplicabilityV2Model(FrozenContractModel):
     selection_digest: PrefixedDigestString
     context_digest: PrefixedDigestString
     applicable_slot_ids: ControlRefs
@@ -156,10 +149,9 @@ class ControlApplicabilityV2Model(ContractModel):
     derivation_evidence: Evidence
 
 
-class ParticipantControlRequestV2Model(ContractModel):
+class ParticipantControlRequestV2Model(FrozenContractModel):
     """Exact K plus A(B,K), with B and total profile coverage retained."""
 
-    model_config = ConfigDict(frozen=True)
     selection: ParticipantControlSelectionV2Model
     context: ParticipantControlContextModel
     applicability: ControlApplicabilityV2Model
@@ -190,7 +182,7 @@ def _validate_coverage(request: ParticipantControlRequestV2Model) -> None:
     bindings = {binding.instance_id: binding for binding in selection.bindings}
     obligations = {item.obligation_id: item for item in selection.obligations}
     coverage = {item.obligation_id: item for item in applicability.coverage}
-    require_unique(tuple(item.obligation_id for item in applicability.coverage))
+    require_unique_control_identities(tuple(item.obligation_id for item in applicability.coverage))
     if coverage.keys() != obligations.keys():
         raise ValueError("participant control coverage is incomplete")
     applicable = set(applicability.applicable_slot_ids)
@@ -233,8 +225,8 @@ def _validate_required_closure(request: ParticipantControlRequestV2Model) -> Non
     slots = {slot.slot_id: slot for slot in request.selection.slots}
     applicable = set(applicability.applicable_slot_ids)
     required = set(applicability.required_slot_ids)
-    require_unique(applicability.applicable_slot_ids)
-    require_unique(applicability.required_slot_ids)
+    require_unique_control_identities(applicability.applicable_slot_ids)
+    require_unique_control_identities(applicability.required_slot_ids)
     if applicable - slots.keys() or required - applicable:
         raise ValueError("participant control applicable slots are not admitted")
     roots = _coverage_roots(request)

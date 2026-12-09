@@ -43,24 +43,22 @@ mechanism, like the other ``policy`` nox-stage entry points.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import sys
 from pathlib import Path
 
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
-from tools.policy.common import PolicyFailure, apply_exceptions, failures_to_json, load_exceptions
-from tools.schema_coverage._classify import classify
-from tools.schema_coverage._keys import (
+from tools.policy.checker_cli import add_json_option, add_repo_root_option, parse, report_failures
+from tools.policy.common import PolicyFailure, apply_exceptions, load_exceptions
+from tools.schema_coverage import classify
+from tools.schema_coverage import (
     CATALOG_RULE_ID,
     CORPUS,
     COVERAGE_KEY,
@@ -71,6 +69,7 @@ from tools.schema_coverage._keys import (
     MISSING_RULE_ID,
     UNCOVERED,
 )
+from tools import REPO_ROOT
 
 __all__ = [
     "CATALOG_RULE_ID",
@@ -127,19 +126,14 @@ def _waivers(repo_root: Path) -> list[dict[str, object]]:
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Validate published-schema coverage evidence (ASR-501).")
-    parser.add_argument(
-        "--repo-root",
-        type=Path,
-        default=REPO_ROOT,
-        help="Repository root (defaults to the repo containing this file).",
-    )
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
+    add_repo_root_option(parser, REPO_ROOT)
+    add_json_option(parser)
     parser.add_argument(
         "--report",
         action="store_true",
         help="Print a read-only coverage inventory (covering leg per schema) and exit 0.",
     )
-    return parser.parse_args(argv)
+    return parse(parser, argv)
 
 
 def _waived_failures(repo_root: Path) -> list[PolicyFailure]:
@@ -156,12 +150,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if report is not None:
         print(report)
-    elif failures and args.json:
-        print(failures_to_json(failures))
-    else:
-        for failure in failures:
-            print(failure.render(), file=sys.stderr)
-    return 1 if failures else 0
+        return 0
+    return report_failures(failures, as_json=args.json)
 
 
 if __name__ == "__main__":

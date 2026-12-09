@@ -7,7 +7,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import ConfigDict, Field, StrictInt, model_validator
 
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .._validation import require_distinct
+from .base import FrozenContractModel, NonEmptyString, PrefixedDigestString
 from .participant_crossing import ParticipantCrossingPolicyReferenceModel, ParticipantCrossingSubjectReferenceModel
 from .participant_decision_state_cut import (
     ParticipantDecisionSurfaceCausalCutModel,
@@ -22,10 +23,9 @@ ResultKind = Literal["ifc-fact", "decision", "advisory", "effect-request"]
 ResolutionStatus = Literal["resolved", "missing", "unknown", "unsupported", "stale", "failed", "weakened"]
 
 
-class ControlArtifactReferenceModel(ContractModel):
+class ControlArtifactReferenceModel(FrozenContractModel):
     """Exact out-of-line artifact coordinate, not an artifact/evidence payload."""
 
-    model_config = ConfigDict(frozen=True)
     kind: Literal[
         "profile",
         "mechanism",
@@ -72,9 +72,8 @@ def require_kind(reference: ControlArtifactReferenceModel, kind: str) -> None:
         raise ValueError("participant control reference has the wrong owning kind")
 
 
-def require_unique(values: Sequence[Hashable], label: str = "participant control identities") -> None:
-    if len(values) != len(set(values)):
-        raise ValueError(label + " must be unique")
+def require_unique_control_identities(values: Sequence[Hashable]) -> None:
+    require_distinct(values, "participant control identities must be unique")
 
 
 class ControlSubjectReferenceModel(ParticipantCrossingSubjectReferenceModel):
@@ -126,8 +125,7 @@ class ControlCausalCutModel(ParticipantDecisionSurfaceCausalCutModel):
 ControlCut = Annotated[ControlSequenceCutModel | ControlCausalCutModel, Field(discriminator="cut_kind")]
 
 
-class ControlProviderStateModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlProviderStateModel(FrozenContractModel):
     instance_id: ControlRef
     state: ControlArtifactReferenceModel
 
@@ -137,20 +135,18 @@ class ControlProviderStateModel(ContractModel):
         return self
 
 
-class ControlRuleFiringsModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlRuleFiringsModel(FrozenContractModel):
     rule_id: ControlRef
     rule_revision: ControlRef
     firing_epochs: ControlRefs
 
     @model_validator(mode="after")
     def _epochs(self) -> Self:
-        require_unique(self.firing_epochs)
+        require_unique_control_identities(self.firing_epochs)
         return self
 
 
-class ControlLogicalEffectKeyModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlLogicalEffectKeyModel(FrozenContractModel):
     run_ref: ControlRef
     trigger_root: ControlRef
     rule_id: ControlRef
@@ -159,19 +155,17 @@ class ControlLogicalEffectKeyModel(ContractModel):
     firing_epoch: ControlRef
 
 
-class ControlPriorEffectClaimModel(ContractModel):
+class ControlPriorEffectClaimModel(FrozenContractModel):
     """A retained logical claim, authenticated through the admitted context."""
 
-    model_config = ConfigDict(frozen=True)
     effect_id: ControlRef
     key: ControlLogicalEffectKeyModel
     content_digest: PrefixedDigestString
 
 
-class ParticipantControlContextModel(ContractModel):
+class ParticipantControlContextModel(FrozenContractModel):
     """MPC-03 exact context. No private state, prompt, or native handle."""
 
-    model_config = ConfigDict(frozen=True)
     run: ControlArtifactReferenceModel
     apparatus: ControlArtifactReferenceModel
     participant_address: ControlRef
@@ -225,18 +219,18 @@ class ParticipantControlContextModel(ContractModel):
             <= self.policy.valid_until_order
         ):
             raise ValueError("participant control policy is outside its admitted order")
-        require_unique(tuple(state.instance_id for state in self.provider_states))
+        require_unique_control_identities(tuple(state.instance_id for state in self.provider_states))
         self._retained_claims()
         for name in ("expected_history_heads", "inputs", "predecessors"):
-            require_unique(getattr(self, name))
+            require_unique_control_identities(getattr(self, name))
         for head in self.expected_history_heads:
             require_kind(head, "history")
         return self
 
     def _retained_claims(self) -> None:
-        require_unique(tuple((state.rule_id, state.rule_revision) for state in self.rule_firings))
-        require_unique(tuple(claim.effect_id for claim in self.prior_effect_claims))
-        require_unique(tuple(claim.key for claim in self.prior_effect_claims))
+        require_unique_control_identities(tuple((state.rule_id, state.rule_revision) for state in self.rule_firings))
+        require_unique_control_identities(tuple(claim.effect_id for claim in self.prior_effect_claims))
+        require_unique_control_identities(tuple(claim.key for claim in self.prior_effect_claims))
         if len(self.prior_effect_claims) > self.effects_consumed:
             raise ValueError("prior effect claims exceed retained consumption")
         epochs = {(state.rule_id, state.rule_revision): set(state.firing_epochs) for state in self.rule_firings}

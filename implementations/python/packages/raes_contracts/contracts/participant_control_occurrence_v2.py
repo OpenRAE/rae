@@ -11,7 +11,7 @@ valid application. v1 records keep their fixed-coordinate interpretation.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal, get_args
 
 from pydantic import (
@@ -32,7 +32,8 @@ from raes_contracts.participant_mixed_control_vocabulary import (
     ParticipantControlTargetKind,
 )
 
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .._validation import require_distinct
+from .base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from .participant_control import ParticipantControlOccurrenceModel
 from .participant_control_coordinates import ControlCount, ControlPosition, ControlRef
 from .participant_envelopes import ParticipantRuntimeBaseEnvelopeModel
@@ -51,7 +52,7 @@ _MODEL_VALIDATOR = "raes_contracts.contracts.ParticipantControlOccurrenceV2Model
 _REJECTED = "rejected"
 
 
-class ParticipantControlOccurrenceV2RejectionCode(str, Enum):
+class ParticipantControlOccurrenceV2RejectionCode(StrEnum):
     """Closed rejection reasons; the first six keep the incumbent RUN-310 spellings and meanings."""
 
     STALE_STATE = "stale-state"
@@ -80,9 +81,7 @@ class ParticipantControlOccurrenceV2RejectionCode(str, Enum):
 
 
 def _require_unique(values: list[str]) -> list[str]:
-    if len(values) != len(set(values)):
-        raise ValueError("participant control references must be unique")
-    return values
+    return require_distinct(values, "participant control references must be unique")
 
 
 class ParticipantControlPolicyPinModel(ContractModel):
@@ -382,7 +381,7 @@ class ParticipantControlOccurrenceV2Model(ParticipantRuntimeBaseEnvelopeModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         for invariant_id, description, validator in _INVARIANTS:
             add_raes_invariant(json_schema, invariant_id, description, validator=validator, inputs=_V2)
         return json_schema

@@ -7,7 +7,7 @@ Python's stdlib ``ipaddress`` module for backend-agnostic networking.
 ACL rules adapted from CybORG's ``Subnets.NACLs`` pattern.
 """
 
-from enum import Enum
+from enum import StrEnum
 from ipaddress import ip_address, ip_network
 
 from pydantic import Field, field_validator, model_validator
@@ -24,7 +24,7 @@ MINIMUM_NODE_COUNT = 1
 DEFAULT_NODE_COUNT = 1
 
 
-class ACLAction(str, Enum):
+class ACLAction(StrEnum):
     """Firewall rule action."""
 
     ALLOW = "allow"

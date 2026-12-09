@@ -68,6 +68,13 @@ class NodeRuntime(ResolvedResource):
     domain_topology: DomainTopologyBinding | None = None
 
 
+@dataclass(frozen=True, kw_only=True)
+class ClockBoundNodeRuntime(NodeRuntime):
+    """Compiled deployment with a resolved guest wall clock request."""
+
+    guest_wall_clock: dict[str, Any]
+
+
 @dataclass(frozen=True)
 class FeatureBinding(ResolvedResource):
     """Feature template bound to a specific node role."""

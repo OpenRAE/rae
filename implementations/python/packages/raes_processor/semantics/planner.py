@@ -5,21 +5,21 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Protocol
 
 from raes_contracts.addressing import require_compiled_address
 from raes_contracts.graphs import cyclic_components, stable_topological_order
 
 
-class DependencyKind(str, Enum):
+class DependencyKind(StrEnum):
     """Typed runtime dependency semantics."""
 
     ORDERING = "ordering"
     REFRESH = "refresh"
 
 
-class ReconciliationAction(str, Enum):
+class ReconciliationAction(StrEnum):
     """Generic reconciliation outcome before runtime-specific mapping."""
 
     CREATE = "create"

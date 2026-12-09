@@ -25,14 +25,14 @@ discipline and the anti-duplication guardrail from the preflight note.
 from __future__ import annotations
 
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import WithJsonSchema
 from raes_contracts.variable_references import VARIABLE_TOKEN_PATTERN, is_variable_ref, normalize_enum_value
 
 
-class NodeArchitecture(str, Enum):
+class NodeArchitecture(StrEnum):
     """Canonical target-node CPU architecture vocabulary.
 
     Governed-extension vocabulary (DSL-139): the closed canonical set below is

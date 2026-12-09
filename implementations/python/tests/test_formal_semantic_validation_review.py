@@ -149,7 +149,7 @@ def _production_case(case_id):
     case = next(item for item in corpus["cases"] if item["case_id"] == case_id)
     observation = next(item for item in snapshot["observations"] if item["case_id"] == case_id)
     command = next(item for item in snapshot["commands"] if item["command_id"] == case_id)
-    context = _production._ProductionObservationContext(
+    context = _production.ProductionObservationContext(
         REPO_ROOT, {item["path"]: item for item in release.manifest["artifacts"]}
     )
     return context, case, observation, command
@@ -168,9 +168,7 @@ def test_production_replay_exceptions_are_failures(monkeypatch, case_id, error):
 
     monkeypatch.setattr(_production, "_replay_production_evidence", fail)
     failures = []
-    _production._validate_production_evidence_observation(
-        context, case, observation, command, failures, "snapshot.json"
-    )
+    _production.validate_production_evidence_observation(context, case, observation, command, failures, "snapshot.json")
     assert identities(failures) == {
         (
             "formal-validation-production-replay",
@@ -191,7 +189,7 @@ def test_production_replay_defects_are_not_reported_as_replay_failures(monkeypat
     monkeypatch.setattr(_production, "_replay_production_evidence", fail)
     failures = []
     with pytest.raises(error, match="seeded defect"):
-        _production._validate_production_evidence_observation(
+        _production.validate_production_evidence_observation(
             context, case, observation, command, failures, "snapshot.json"
         )
     assert not any(failure.rule_id == "formal-validation-production-replay" for failure in failures)

@@ -2,6 +2,7 @@
 
 from pydantic import JsonValue as PydanticJsonValue
 
+from ._validation import require_sorted_unique
 from .uri_safety import validate_safe_absolute_uri
 
 
@@ -19,8 +20,7 @@ def _validate_schema_vocabularies(
     schema_document: dict[str, PydanticJsonValue],
     required_vocabularies: tuple[str, ...],
 ) -> None:
-    if required_vocabularies != tuple(sorted(set(required_vocabularies))):
-        raise ValueError("domain profile required vocabularies must be sorted and unique")
+    require_sorted_unique(required_vocabularies, "domain profile required vocabularies must be sorted and unique")
     for vocabulary in required_vocabularies:
         _validate_inert_uri(vocabulary, field_name="domain profile required schema vocabulary")
     declared = schema_document.get("$vocabulary", {})

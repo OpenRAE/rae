@@ -1100,6 +1100,7 @@ _REVIEWED_JOB_WRITE_SCOPES = {
     ("codeql.yml", "analyze"): {"security-events"},
     ("docs.yml", "deploy"): {"pages", "id-token"},
     ("ground-control-phase-e.yml", "finalize"): {"issues"},
+    ("merge-queue-removed.yml", "label"): {"pull-requests"},
     ("release-please.yml", "release-please"): {"contents", "pull-requests"},
     ("release-please.yml", "resolve-release"): {"contents"},
     # Signing holds an OIDC and attestation identity only. It has no `contents`
@@ -1177,11 +1178,11 @@ def test_release_bookkeeping_changes_do_not_retrigger_check_workflows() -> None:
                 assert event == "pull_request"
                 assert triggers[event]["types"] == ["closed"]
                 continue
-            config = triggers[event] or {}
-            if path.name == "bootstrap-qualification.yml":
-                assert config.get("paths")
-                assert "workflow_dispatch" in triggers
+            if path.name == "merge-queue-removed.yml":
+                assert event == "pull_request"
+                assert triggers[event]["types"] == ["enqueued", "dequeued", "closed"]
                 continue
+            config = triggers[event] or {}
             assert "paths" not in config, f"{path.name} {event}: positive path filters would hide real changes"
             if "paths-ignore" in config:
                 assert sorted(config["paths-ignore"]) == expected, f"{path.name} {event}: ignored paths drifted"
@@ -1192,6 +1193,7 @@ def test_release_bookkeeping_changes_do_not_retrigger_check_workflows() -> None:
 
     assert unfiltered == _RELEASE_BOOKKEEPING_RUNS
     assert filtered == {
+        ("bootstrap-qualification.yml", "pull_request"),
         ("ci.yml", "pull_request"),
         ("ci.yml", "push"),
         ("docs.yml", "pull_request"),

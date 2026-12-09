@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from functools import cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -13,6 +13,7 @@ from pydantic import AfterValidator, Field, model_validator
 from raes_contracts._base import ContractModel, NonEmptyString
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel, BehavioralRelationId
 
+from ._validation import require_distinct
 from .behavioral_authority_errors import BehavioralAuthorityArtifactError
 from .behavioral_relations import load_behavioral_relation_catalog, validate_behavioral_claim_binding
 from .corpus import PROFILES, corpus_family_root
@@ -38,13 +39,13 @@ def _validate_repo_path(value: str) -> str:
 RepoPath = Annotated[str, Field(pattern=r"^[^/\s][^\s]*$"), AfterValidator(_validate_repo_path)]
 
 
-class ProfileDisposition(str, Enum):
+class ProfileDisposition(StrEnum):
     REQUIRED = "required"
     ALLOWED_UNDERSPECIFIED = "allowed-underspecified"
     EXCLUDED = "excluded"
 
 
-class DeliveryStatus(str, Enum):
+class DeliveryStatus(StrEnum):
     IMPLEMENTED = "implemented"
     PARTIAL = "partial"
     EXTERNAL_CONTRACT = "external-contract"
@@ -52,7 +53,7 @@ class DeliveryStatus(str, Enum):
     MISSING = "missing"
 
 
-class EvidenceKind(str, Enum):
+class EvidenceKind(StrEnum):
     NORMATIVE_SPEC = "normative-spec"
     PUBLISHED_SCHEMA = "published-schema"
     CONTRACT = "contract"
@@ -101,8 +102,7 @@ class CompletenessProfileModel(ContractModel):
 
         catalog = load_behavioral_relation_catalog()
         claimed_ids = [claim.relation_id for claim in self.behavioral_claims]
-        if len(claimed_ids) != len(set(claimed_ids)):
-            raise ValueError("scientific-completeness behavioral claim relation ids must be unique")
+        require_distinct(claimed_ids, "scientific-completeness behavioral claim relation ids must be unique")
         nonclaimed_ids = set(self.non_claimed_relation_ids)
         missing = sorted(nonclaimed_ids - set(catalog.relations))
         if missing:
@@ -126,11 +126,9 @@ class ScientificCompletenessTaxonomyModel(ContractModel):
     @model_validator(mode="after")
     def validate_taxonomy_identity(self) -> ScientificCompletenessTaxonomyModel:
         concern_ids = [concern.concern_id for concern in self.concerns]
-        if len(concern_ids) != len(set(concern_ids)):
-            raise ValueError("taxonomy concern ids must be unique")
+        require_distinct(concern_ids, "taxonomy concern ids must be unique")
         profile_ids = [profile.profile_id for profile in self.profiles]
-        if len(profile_ids) != len(set(profile_ids)):
-            raise ValueError("taxonomy profile ids must be unique")
+        require_distinct(profile_ids, "taxonomy profile ids must be unique")
         expected = set(concern_ids)
         for profile in self.profiles:
             if set(profile.dispositions) != expected:
@@ -229,8 +227,7 @@ class ScientificCompletenessAssessmentModel(ContractModel):
     @model_validator(mode="after")
     def validate_assessment_identity(self) -> ScientificCompletenessAssessmentModel:
         concern_ids = [item.concern_id for item in self.concerns]
-        if len(concern_ids) != len(set(concern_ids)):
-            raise ValueError("assessment concern ids must be unique")
+        require_distinct(concern_ids, "assessment concern ids must be unique")
         return self
 
 

@@ -17,19 +17,12 @@ from __future__ import annotations
 
 import json
 import subprocess
-import sys
 from collections.abc import Mapping, Sequence
-from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError, RaesError
 
-from raes_contracts.errors import InvalidInputError, RaesError  # noqa: E402
-
-from tools.release_evidence_admission import ProducerIdentity  # noqa: E402
+from tools.policy.common import bounded_integer_parser
+from tools.release_evidence_admission import ProducerIdentity
 
 # The verifier emits a small JSON array. Anything larger is malformed output or
 # a hostile response rather than a verdict.
@@ -60,12 +53,9 @@ class _IntegerDigitLimitError(InvalidInputError):
     """A JSON integer exceeds the interpreter digit limit; it controls the flow of this module only."""
 
 
-def _bounded_integer(literal: str) -> int:
-    # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-    try:
-        return int(literal)
-    except ValueError as exc:
-        raise _IntegerDigitLimitError("JSON integer exceeds the interpreter digit limit") from exc
+_bounded_integer = bounded_integer_parser(
+    lambda: _IntegerDigitLimitError("JSON integer exceeds the interpreter digit limit")
+)
 
 
 def build_verify_command(

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 import typer
@@ -16,14 +16,14 @@ from raes import (
 )
 
 
-class OutputFormat(str, Enum):
+class OutputFormat(StrEnum):
     """Supported presentation modes."""
 
     HUMAN = "human"
     JSON = "json"
 
 
-class CommandStatus(str, Enum):
+class CommandStatus(StrEnum):
     """Stable status classes mapped onto the documented exit taxonomy."""
 
     SUCCESS = "success"

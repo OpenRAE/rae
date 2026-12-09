@@ -15,21 +15,16 @@ and decides release association against reviewed policy.
 
 from __future__ import annotations
 
-import hashlib
 import json
-import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.digests import sha256_hasher
+from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError
 
-from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError  # noqa: E402
+from tools.policy.common import bounded_integer_parser
 
 # Parsed JSON is an untyped document tree; naming it is clearer than `Any`.
 type JsonValue = "str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]"
@@ -106,7 +101,7 @@ def digest_file(path: Path) -> tuple[int, str]:
 
     if not path.is_file() or path.is_symlink():
         raise AdmissionError("admission-subject-missing", f"{path.name} is not a regular file")
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     size = 0
     with path.open("rb") as handle:
         while chunk := handle.read(_READ_CHUNK):
@@ -224,12 +219,9 @@ def _reject_duplicate_keys(pairs: Sequence[tuple[str, JsonValue]]) -> dict[str, 
     return seen
 
 
-def _bounded_integer(literal: str) -> int:
-    # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-    try:
-        return int(literal)
-    except ValueError as exc:
-        raise _IntegerDigitLimitError("JSON integer exceeds the interpreter digit limit") from exc
+_bounded_integer = bounded_integer_parser(
+    lambda: _IntegerDigitLimitError("JSON integer exceeds the interpreter digit limit")
+)
 
 
 def _sbom_subject_digest(document: JsonValue) -> str | None:

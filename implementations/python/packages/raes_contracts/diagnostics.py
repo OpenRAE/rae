@@ -1,15 +1,16 @@
 """Shared diagnostic contracts."""
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
+from ._base import FrozenContractModel
 from .json_pointer import escape_token
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     """Diagnostic severity level."""
 
     ERROR = "error"
@@ -32,10 +33,8 @@ class Diagnostic:
         return self.severity == Severity.ERROR
 
 
-class DiagnosticModel(BaseModel):
+class DiagnosticModel(FrozenContractModel):
     """Closed portable diagnostic shape for published contracts."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     code: str = Field(pattern=r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$", max_length=128)
     domain: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=64)

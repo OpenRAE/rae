@@ -1,13 +1,13 @@
 """Provider-neutral deployment tenancy, placement, and shared-service intent."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator
 from raes_contracts.sdl_model import SDLModel
 from raes_contracts.variable_references import WholeFieldVariableReference, parse_enum_or_var
 
 
-class EndpointPersona(str, Enum):
+class EndpointPersona(StrEnum):
     """Scenario function of a compute endpoint, separate from login/participant roles."""
 
     WORKFORCE = "workforce"
@@ -24,7 +24,7 @@ class DeploymentTenant(SDLModel):
     description: str = ""
 
 
-class CrossTenantIsolation(str, Enum):
+class CrossTenantIsolation(StrEnum):
     """Default cell posture for access from another tenant."""
 
     DEFAULT_DENY = "default_deny"
@@ -52,7 +52,7 @@ class DeploymentCell(SDLModel):
         return values
 
 
-class KernelBoundary(str, Enum):
+class KernelBoundary(StrEnum):
     """Kernel/trust boundary requested between logical node and carrier."""
 
     SHARED_KERNEL = "shared_kernel"
@@ -70,7 +70,7 @@ class RelationshipCarrierPlacement(SDLModel):
         return parse_enum_or_var(value, KernelBoundary, field_name="kernel_boundary")
 
 
-class TenantIsolationMode(str, Enum):
+class TenantIsolationMode(StrEnum):
     """Shared-service tenant isolation posture."""
 
     NONE = "none"
@@ -78,7 +78,7 @@ class TenantIsolationMode(str, Enum):
     TENANT_PARTITIONED = "tenant_partitioned"
 
 
-class WorkloadAuthenticationMode(str, Enum):
+class WorkloadAuthenticationMode(StrEnum):
     """Workload authentication posture at a shared-service boundary."""
 
     NONE = "none"
@@ -87,7 +87,7 @@ class WorkloadAuthenticationMode(str, Enum):
     TENANT_SCOPED_WORKLOAD_IDENTITY = "tenant_scoped_workload_identity"
 
 
-class StateOwner(str, Enum):
+class StateOwner(StrEnum):
     """Owner of mutable state or reset generation."""
 
     NONE = "none"

@@ -7,10 +7,10 @@ to use ``raes_contracts.participant_behavior``.
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import Enum, StrEnum
 
 
-class ParticipantBehaviorHistoryEventType(str, Enum):
+class ParticipantBehaviorHistoryEventType(StrEnum):
     """Portable history event kinds for participant behavior semantics."""
 
     ACTION_ATTEMPTED = "action_attempted"
@@ -18,14 +18,14 @@ class ParticipantBehaviorHistoryEventType(str, Enum):
     OBSERVATION_EMITTED = "observation_emitted"
 
 
-class ParticipantObservationStatus(str, Enum):
+class ParticipantObservationStatus(StrEnum):
     """Terminal interpretation of a participant observation event."""
 
     TERMINAL = "terminal"
     ORPHANED_ACTION = "orphaned_action"
 
 
-class ParticipantActionPreconditionStatus(str, Enum):
+class ParticipantActionPreconditionStatus(StrEnum):
     """Runtime resolution state for one SEM-211 action precondition."""
 
     SATISFIED = "satisfied"
@@ -33,7 +33,7 @@ class ParticipantActionPreconditionStatus(str, Enum):
     UNRESOLVED = "unresolved"
 
 
-class ParticipantActionResultStatus(str, Enum):
+class ParticipantActionResultStatus(StrEnum):
     """Portable local status for a SEM-211 participant action attempt."""
 
     ACCEPTED = "accepted"
@@ -45,7 +45,7 @@ class ParticipantActionResultStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
-class ParticipantRuntimeLifecyclePhase(str, Enum):
+class ParticipantRuntimeLifecyclePhase(StrEnum):
     """RUN-306 observable participant runtime lifecycle phases."""
 
     INTENT_OR_PROPOSAL = "intent_or_proposal"
@@ -55,7 +55,7 @@ class ParticipantRuntimeLifecyclePhase(str, Enum):
     STATE_UPDATE_COMMIT = "state_update_commit"
 
 
-class ParticipantPhaseRealization(str, Enum):
+class ParticipantPhaseRealization(StrEnum):
     """RUN-306 realization modes for an observable lifecycle phase."""
 
     OBSERVED = "observed"
@@ -67,7 +67,7 @@ class ParticipantPhaseRealization(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class ParticipantAdmissionDisposition(str, Enum):
+class ParticipantAdmissionDisposition(StrEnum):
     """RUN-306 selection/admission disposition values."""
 
     ADMITTED = "admitted"
@@ -77,7 +77,7 @@ class ParticipantAdmissionDisposition(str, Enum):
     NOT_APPLICABLE = "not_applicable"
 
 
-class ParticipantLifecycleOperationState(str, Enum):
+class ParticipantLifecycleOperationState(StrEnum):
     """RUN-306 operation states for execution-attempt records."""
 
     SUBMITTED = "submitted"

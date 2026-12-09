@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel
 from raes_contracts.canonical import canonical_json_digest
 
+from .._validation import require_distinct
 from .base import ContractModel, NonEmptyString, PrefixedDigestString
 
 ParticipantOpacityObservationChannel = Literal[
@@ -80,8 +81,7 @@ class ParticipantOpacityObservationInventoryModel(ContractModel):
     @model_validator(mode="after")
     def _validate_unique_surfaces(self) -> ParticipantOpacityObservationInventoryModel:
         refs = tuple(surface.surface_ref for surface in self.surfaces)
-        if len(refs) != len(set(refs)):
-            raise ValueError("participant opacity observation surface refs must be unique")
+        require_distinct(refs, "participant opacity observation surface refs must be unique")
         return self
 
     @property

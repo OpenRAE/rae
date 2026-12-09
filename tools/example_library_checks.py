@@ -14,7 +14,7 @@ from raes_contracts.experiment_spec import ExperimentSpecValidationError, parse_
 from raes_contracts.experiment_spec import _load_yaml as _read_experiment_yaml
 
 from tools.policy.common import PolicyFailure
-from tools.sdl_catalog_parity._paths import _COMPOSITION_FIELDS, _METADATA_FIELDS
+from tools.sdl_catalog_parity import COMPOSITION_FIELDS, METADATA_FIELDS
 
 CATALOG_RELATIVE_PATH = "examples/library/catalog.yaml"
 VALIDATED = "validated"
@@ -38,7 +38,7 @@ EXPERIMENT_SURFACES: frozenset[str] = frozenset({"run", "study"})
 # Top-level SDL fields that specs/sdl/sections.md classifies as metadata or
 # composition rather than as sections. The SDL catalog parity gate keeps these
 # sets in step with that catalog.
-NON_SECTION_FIELDS = _METADATA_FIELDS | _COMPOSITION_FIELDS
+NON_SECTION_FIELDS = METADATA_FIELDS | COMPOSITION_FIELDS
 VALIDATION_STEP_FIELDS: tuple[str, ...] = ("command", "expected")
 # Characters that json.dumps(ensure_ascii=False) leaves raw but the sdl-yaml/v1
 # reader rejects (DEL, the C1 controls, U+FFFE, U+FFFF) or reads as a line break

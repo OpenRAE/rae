@@ -18,7 +18,7 @@ keys, and other secret material are unrepresentable in this surface per
 ADR-037 §4 and the redaction gate.
 """
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
@@ -53,7 +53,7 @@ __all__ = [
 ]
 
 
-class RuntimeFileServiceProtocol(str, Enum):
+class RuntimeFileServiceProtocol(StrEnum):
     """Portable protocol family for an observed runtime file service."""
 
     SMB = "smb"
@@ -68,7 +68,7 @@ class RuntimeFileServiceProtocol(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeFileShareKind(str, Enum):
+class RuntimeFileShareKind(StrEnum):
     """Observed kind of a published file-service share/resource."""
 
     DISK = "disk"
@@ -78,7 +78,7 @@ class RuntimeFileShareKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeFileServicePrincipalKind(str, Enum):
+class RuntimeFileServicePrincipalKind(StrEnum):
     """Portable kind of a service-local principal in a file service."""
 
     USER = "user"
@@ -92,7 +92,7 @@ class RuntimeFileServicePrincipalKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeFileServicePrincipalStatus(str, Enum):
+class RuntimeFileServicePrincipalStatus(StrEnum):
     """Observed account status for a service-local principal."""
 
     ENABLED = "enabled"
@@ -103,7 +103,7 @@ class RuntimeFileServicePrincipalStatus(str, Enum):
     OTHER = "other"
 
 
-class RuntimeFileServicePrincipalOrigin(str, Enum):
+class RuntimeFileServicePrincipalOrigin(StrEnum):
     """Origin/provenance class for a service-local principal record."""
 
     BUILT_IN = "built_in"
@@ -115,7 +115,7 @@ class RuntimeFileServicePrincipalOrigin(str, Enum):
     OTHER = "other"
 
 
-class RuntimeFileServiceCredentialClassification(str, Enum):
+class RuntimeFileServiceCredentialClassification(StrEnum):
     """Semantic classification of a service-local credential.
 
     The raw credential value MUST NOT be recorded; the principal model
@@ -135,7 +135,7 @@ class RuntimeFileServiceCredentialClassification(str, Enum):
     OTHER = "other"
 
 
-class RuntimeFileServiceAccessAction(str, Enum):
+class RuntimeFileServiceAccessAction(StrEnum):
     """Portable action vocabulary for file-service access policy/observations."""
 
     BROWSE = "browse"
@@ -150,7 +150,7 @@ class RuntimeFileServiceAccessAction(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeFileServiceAccessEffect(str, Enum):
+class RuntimeFileServiceAccessEffect(StrEnum):
     """Portable effect for an authored or computed file-service access rule."""
 
     ALLOW = "allow"
@@ -160,7 +160,7 @@ class RuntimeFileServiceAccessEffect(str, Enum):
     OTHER = "other"
 
 
-class RuntimeFileServiceAccessBasis(str, Enum):
+class RuntimeFileServiceAccessBasis(StrEnum):
     """Basis/provenance for an access claim or observation."""
 
     SHARE_CONFIG = "share_config"
@@ -173,7 +173,7 @@ class RuntimeFileServiceAccessBasis(str, Enum):
     OTHER = "other"
 
 
-class RuntimeFileServiceAccessOutcome(str, Enum):
+class RuntimeFileServiceAccessOutcome(StrEnum):
     """Observed outcome class for a per-share access probe."""
 
     ALLOWED = "allowed"

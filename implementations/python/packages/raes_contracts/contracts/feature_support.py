@@ -11,7 +11,7 @@ from pydantic_core import CoreSchema
 from ..controlled_vocabularies import load_controlled_vocabulary_catalog
 from ..manifest_authority import PARTICIPANT_RUNTIME_EVIDENCE_REQUIRED_FEATURES
 from ..vocabulary import ParticipantFeatureSupportLevel
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 from .validators import validate_unique_string_values
 
 _PARTICIPANT_FEATURE_SUPPORT_VOCABULARY_IDS = (
@@ -77,8 +77,7 @@ class ParticipantFeatureSupportModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         below_exact = [
             level.value for level in ParticipantFeatureSupportLevel if level != ParticipantFeatureSupportLevel.EXACT
         ]

@@ -105,18 +105,18 @@ def test_container_smoke_accepts_only_the_configured_hook(tmp_path):
 def test_hygiene_session_only_delegates_selected_files(monkeypatch, noxfile_module):
     calls = []
     monkeypatch.setattr(noxfile_module, "SessionReporter", lambda *args: _Reporter())
-    monkeypatch.setattr(noxfile_module, "_run_hygiene", lambda *args, **kwargs: calls.append(kwargs))
+    monkeypatch.setattr(noxfile_module, "run_hygiene", lambda *args, **kwargs: calls.append(kwargs))
 
     def unexpected(*args, **kwargs):
         pytest.fail("commit hygiene must not invoke expensive verification")
 
     for name in (
-        "_run_policy",
-        "_run_contracts",
-        "_run_tests",
-        "_run_pytest",
-        "_run_changed_test_modules",
-        "_run_parallel_verification",
+        "run_policy",
+        "run_contracts",
+        "run_tests",
+        "run_pytest",
+        "run_changed_test_modules",
+        "run_parallel_verification",
     ):
         monkeypatch.setattr(noxfile_module, name, unexpected)
     session = _Session()
@@ -129,11 +129,11 @@ def test_hygiene_retains_fast_checks_and_both_secret_scanners(monkeypatch, graph
     lanes = importlib.import_module("tools.nox_support.policy_lanes")
     paths = ["sample.py", "sample.yaml", "sample.json"]
     calls = []
-    monkeypatch.setattr(lanes, "_parse_hygiene_posargs", lambda *a, **k: SimpleNamespace(paths=paths, source="test"))
-    monkeypatch.setattr(lanes, "_text_paths", lambda paths: paths)
-    monkeypatch.setattr(lanes, "_run_pre_commit_hook", lambda session, name, *a, **k: calls.append(name))
-    monkeypatch.setattr(lanes, "_run_gitleaks_dir_scan", lambda session, paths: calls.append("gitleaks"))
-    graph._run_hygiene(_Session(), _Reporter(), posargs=paths, default_all_files=False)
+    monkeypatch.setattr(lanes, "parse_hygiene_posargs", lambda *a, **k: SimpleNamespace(paths=paths, source="test"))
+    monkeypatch.setattr(lanes, "select_text_paths", lambda paths: paths)
+    monkeypatch.setattr(lanes, "run_pre_commit_hook", lambda session, name, *a, **k: calls.append(name))
+    monkeypatch.setattr(lanes, "run_gitleaks_dir_scan", lambda session, paths: calls.append("gitleaks"))
+    graph.run_hygiene(_Session(), _Reporter(), posargs=paths, default_all_files=False)
     assert calls == [
         "trailing-whitespace-fixer",
         "end-of-file-fixer",
@@ -149,16 +149,16 @@ def test_hygiene_retains_fast_checks_and_both_secret_scanners(monkeypatch, graph
 def test_fast_feedback_runs_changed_test_modules(monkeypatch: pytest.MonkeyPatch, graph: ModuleType) -> None:
     changed = [ChangeRecord(status="A", path="implementations/python/tests/test_x.py")]
     monkeypatch.setattr(graph, "collect_git_changes", lambda _root, _base: changed)
-    monkeypatch.setattr(graph, "_requirement_aware_policy_args", lambda *args: list(args))
+    monkeypatch.setattr(graph, "requirement_aware_policy_args", lambda *args: list(args))
     calls: list[str] = []
-    monkeypatch.setattr(graph, "_run_hygiene", lambda *a, **k: calls.append("hygiene"))
-    monkeypatch.setattr(graph, "_run_policy", lambda *a, **k: calls.append("policy"))
-    monkeypatch.setattr(graph, "_run_changed_lint", lambda *a, **k: calls.append("lint"))
+    monkeypatch.setattr(graph, "run_hygiene", lambda *a, **k: calls.append("hygiene"))
+    monkeypatch.setattr(graph, "run_policy", lambda *a, **k: calls.append("policy"))
+    monkeypatch.setattr(graph, "run_changed_lint", lambda *a, **k: calls.append("lint"))
     modules: list[list[str]] = []
-    monkeypatch.setattr(graph, "_run_changed_test_modules", lambda _session, changed: modules.append(list(changed)))
+    monkeypatch.setattr(graph, "run_changed_test_modules", lambda _session, changed: modules.append(list(changed)))
 
     reporter = _Reporter()
-    graph._run_fast_feedback(_Session(), reporter, ["--base-rev", "BASE"])
+    graph.run_fast_feedback(_Session(), reporter, ["--base-rev", "BASE"])
 
     assert calls == ["hygiene", "policy", "lint"]
     assert modules == [["implementations/python/tests/test_x.py"]]
@@ -177,15 +177,15 @@ def test_fast_feedback_uses_current_paths_for_lint_and_tests(
         ChangeRecord(status="A", path=f"{prefix}test_added.py"),
     ]
     monkeypatch.setattr(graph, "collect_git_changes", lambda _root, _base: changed)
-    monkeypatch.setattr(graph, "_requirement_aware_policy_args", lambda *args: list(args))
-    monkeypatch.setattr(graph, "_run_hygiene", lambda *a, **k: None)
-    monkeypatch.setattr(graph, "_run_policy", lambda *a, **k: None)
+    monkeypatch.setattr(graph, "requirement_aware_policy_args", lambda *args: list(args))
+    monkeypatch.setattr(graph, "run_hygiene", lambda *a, **k: None)
+    monkeypatch.setattr(graph, "run_policy", lambda *a, **k: None)
     lint_paths: list[str] = []
-    monkeypatch.setattr(graph, "_run_changed_lint", lambda _session, _reporter, paths: lint_paths.extend(paths))
+    monkeypatch.setattr(graph, "run_changed_lint", lambda _session, _reporter, paths: lint_paths.extend(paths))
     modules: list[list[str]] = []
-    monkeypatch.setattr(graph, "_run_changed_test_modules", lambda _session, changed: modules.append(list(changed)))
+    monkeypatch.setattr(graph, "run_changed_test_modules", lambda _session, changed: modules.append(list(changed)))
 
-    graph._run_fast_feedback(_Session(), _Reporter(), ["--base-rev", "BASE"])
+    graph.run_fast_feedback(_Session(), _Reporter(), ["--base-rev", "BASE"])
 
     expected = [f"{prefix}test_{name}.py" for name in ("renamed", "copied", "modified", "added")]
     assert lint_paths == expected
@@ -195,26 +195,26 @@ def test_fast_feedback_uses_current_paths_for_lint_and_tests(
 def test_fast_feedback_defers_when_no_test_module_changed(monkeypatch: pytest.MonkeyPatch, graph: ModuleType) -> None:
     changed = [ChangeRecord(status="M", path="implementations/python/packages/raes/x.py")]
     monkeypatch.setattr(graph, "collect_git_changes", lambda _root, _base: changed)
-    monkeypatch.setattr(graph, "_requirement_aware_policy_args", lambda *args: list(args))
-    monkeypatch.setattr(graph, "_run_hygiene", lambda *a, **k: None)
-    monkeypatch.setattr(graph, "_run_policy", lambda *a, **k: None)
-    monkeypatch.setattr(graph, "_run_changed_lint", lambda *a, **k: None)
+    monkeypatch.setattr(graph, "requirement_aware_policy_args", lambda *args: list(args))
+    monkeypatch.setattr(graph, "run_hygiene", lambda *a, **k: None)
+    monkeypatch.setattr(graph, "run_policy", lambda *a, **k: None)
+    monkeypatch.setattr(graph, "run_changed_lint", lambda *a, **k: None)
     monkeypatch.setattr(
-        graph, "_run_changed_test_modules", lambda *a, **k: pytest.fail("must not run tests when none changed")
+        graph, "run_changed_test_modules", lambda *a, **k: pytest.fail("must not run tests when none changed")
     )
 
     reporter = _Reporter()
-    graph._run_fast_feedback(_Session(), reporter, ["--base-rev", "BASE"])
+    graph.run_fast_feedback(_Session(), reporter, ["--base-rev", "BASE"])
 
     assert any("no authoritative targeted selection" in reason for _name, reason in reporter.skipped)
 
 
 def _stub_fast_feedback_lanes(monkeypatch: pytest.MonkeyPatch, graph: ModuleType, calls: list[object]) -> None:
-    monkeypatch.setattr(graph, "_requirement_aware_policy_args", lambda *args: list(args))
-    monkeypatch.setattr(graph, "_run_hygiene", lambda *a, **k: calls.append(k["posargs"]))
-    monkeypatch.setattr(graph, "_run_policy", lambda *a, **k: None)
-    monkeypatch.setattr(graph, "_run_changed_lint", lambda *a, **k: None)
-    monkeypatch.setattr(graph, "_run_changed_test_modules", lambda *a, **k: pytest.fail("no test module changed"))
+    monkeypatch.setattr(graph, "requirement_aware_policy_args", lambda *args: list(args))
+    monkeypatch.setattr(graph, "run_hygiene", lambda *a, **k: calls.append(k["posargs"]))
+    monkeypatch.setattr(graph, "run_policy", lambda *a, **k: None)
+    monkeypatch.setattr(graph, "run_changed_lint", lambda *a, **k: None)
+    monkeypatch.setattr(graph, "run_changed_test_modules", lambda *a, **k: pytest.fail("no test module changed"))
 
 
 @pytest.mark.parametrize(
@@ -232,7 +232,7 @@ def test_fast_feedback_falls_back_when_change_classification_fails(
     _stub_fast_feedback_lanes(monkeypatch, graph, calls)
     session = _Session()
 
-    graph._run_fast_feedback(session, _Reporter(), ["--base-rev", "BASE"])
+    graph.run_fast_feedback(session, _Reporter(), ["--base-rev", "BASE"])
 
     assert calls == [["--all-files"]]
     assert session.logs == [f"fast-feedback change classification unavailable: {failure}"]
@@ -253,7 +253,7 @@ def test_fast_feedback_does_not_hide_a_defect_as_unavailable_classification(
     session = _Session()
     reporter = _Reporter()
     with pytest.raises(ValueError, match="synthetic defect"):
-        graph._run_fast_feedback(session, reporter, ["--base-rev", "BASE"])
+        graph.run_fast_feedback(session, reporter, ["--base-rev", "BASE"])
     assert calls == []
 
 
@@ -261,7 +261,7 @@ def test_verify_shard_session_delegates(monkeypatch: pytest.MonkeyPatch, noxfile
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         noxfile_module,
-        "_run_shard_tests",
+        "run_shard_tests",
         lambda _session, _reporter, coverage_file, **kwargs: captured.update(
             {"coverage_file": coverage_file, **kwargs}
         ),
@@ -285,7 +285,7 @@ def test_verify_coverage_reduce_session_delegates(monkeypatch: pytest.MonkeyPatc
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         noxfile_module,
-        "_run_coverage_reduce",
+        "run_coverage_reduce",
         lambda _session, _reporter, reduce_dir, **kwargs: captured.update({"reduce_dir": reduce_dir, **kwargs}),
     )
     monkeypatch.setenv("RAES_COVERAGE_REDUCE_DIR", "/tmp/reduce")
@@ -301,7 +301,7 @@ def test_verify_coverage_reduce_session_delegates(monkeypatch: pytest.MonkeyPatc
 
 def test_verify_fast_feedback_session_delegates(monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType) -> None:
     calls: list[object] = []
-    monkeypatch.setattr(noxfile_module, "_run_fast_feedback", lambda *a, **k: calls.append(a))
+    monkeypatch.setattr(noxfile_module, "run_fast_feedback", lambda *a, **k: calls.append(a))
     noxfile_module.verify_fast_feedback(_Session())
     assert len(calls) == 1
 

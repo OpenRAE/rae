@@ -7,7 +7,7 @@ inventory, distinct from the curated top-level ``accounts`` provisioning
 surface; nothing here is implicitly compiled into an account placement.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import ConfigDict, Field, ValidationInfo, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -29,7 +29,7 @@ __all__ = [
 ]
 
 
-class RuntimeIdentityProvenance(str, Enum):
+class RuntimeIdentityProvenance(StrEnum):
     """Origin class for an observed local identity record."""
 
     IMAGE = "image"
@@ -40,7 +40,7 @@ class RuntimeIdentityProvenance(str, Enum):
     OTHER = "other"
 
 
-class RuntimeSudoPrincipalKind(str, Enum):
+class RuntimeSudoPrincipalKind(StrEnum):
     """Kind of principal a sudo rule grants privilege to."""
 
     USER = "user"

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from pydantic import ConfigDict, Field, ValidationError
+from raes_contracts.canonical import canonical_json_bytes
 from raes_contracts.identifiers import QualifiedName
 from raes_contracts.variable_references import VARIABLE_TOKEN_RE, extract_variable_name
 
@@ -28,6 +29,7 @@ from .phase_contracts import (
     InstantiationProvenance,
     ParameterBinding,
     ParameterDerivation,
+    ResolvedImportProvenance,
     SemanticDigest,
     TrialInstantiationProvenance,
 )
@@ -39,7 +41,7 @@ from .realization_designation import (
 )
 from .scenario import ExpandedScenario, InstantiatedScenario, Scenario, ScenarioContent
 from .validator import SemanticValidator
-from .variables import Variable, VariableType
+from .variables import Variable, VariableType, parameter_identity
 from .variation import ParameterVariationPoint, VariationPoint
 
 JSONScalar = str | int | float | bool | None
@@ -194,13 +196,34 @@ def _substitute_value(
     return VARIABLE_TOKEN_RE.sub(replace_token, value)
 
 
+def _validate_time_mapping_offsets(
+    scenario: Scenario | ExpandedScenario, variable_values: Mapping[str, JSONLike]
+) -> None:
+    errors = []
+    for name, mapping in scenario.time_domain_mappings.items():
+        variable = extract_variable_name(mapping.offset_ticks) if isinstance(mapping.offset_ticks, str) else None
+        if variable is None or variable not in variable_values:
+            continue
+        offset = variable_values[variable]
+        field = f"time_domain_mappings.{name}.offset_ticks"
+        if type(offset) is not int:
+            errors.append(f"{field} requires an integer from variable '{variable}'.")
+            continue
+        try:
+            canonical_json_bytes(offset)
+        except ValueError:
+            errors.append(f"{field} from variable '{variable}' exceeds the portable JSON integer range.")
+    if errors:
+        raise SDLInstantiationError(errors)
+
+
 def _portable_explicitness_record(record: ExplicitnessRecord) -> ExplicitnessProvenanceRecord:
     return ExplicitnessProvenanceRecord(
         model_path=record.path,
         classification=record.classification,
         provenance=record.provenance,
         reason=record.reason,
-        parameters=tuple((name,) for name in record.variables),
+        parameters=tuple(parameter_identity(name) for name in record.variables),
     )
 
 
@@ -250,7 +273,9 @@ def _merge_expanded_provenance(
     stale_paths = {
         model_path
         for model_path in explicitness_by_path
-        if model_path not in portable_paths and _path_has_prefix(model_path, imported_prefixes)
+        if model_path not in portable_paths
+        and _path_has_prefix(model_path, imported_prefixes)
+        and not explicitness_by_path[model_path].parameters
     }
     for model_path in stale_paths:
         del explicitness_by_path[model_path]
@@ -315,6 +340,7 @@ def _bind_scenario_content(
     if errors:
         raise SDLInstantiationError(errors)
 
+    _validate_time_mapping_offsets(raw_scenario, variable_values)
     local_constraints, derivations = capture_bound_parameter_provenance(raw_scenario, preserved)
     raw_payload = raw_scenario.model_dump(mode="python", by_alias=True)
     _preserve_listener_protocol_presence(raw_payload, raw_scenario)
@@ -382,7 +408,7 @@ def _bind_scenario_content(
         content=content,
         bindings=tuple(
             ParameterBinding(
-                parameter=(name,),
+                parameter=parameter_identity(name),
                 origin=binding_origins[name],
                 value=value,
             )
@@ -429,6 +455,28 @@ def admit_instantiated_scenario(
     return admitted
 
 
+def _instantiation_bindings(
+    bindings: tuple[ParameterBinding, ...], imports: tuple[ResolvedImportProvenance, ...]
+) -> tuple[tuple[ParameterBinding, ...], tuple[ResolvedImportProvenance, ...]]:
+    root_bindings = []
+    imported_bindings: dict[tuple[str, ...], list[ParameterBinding]] = {}
+    for binding in bindings:
+        namespace, name = binding.parameter[:-1], binding.parameter[-1:]
+        if namespace:
+            imported_bindings.setdefault(namespace, []).append(binding.model_copy(update={"parameter": name}))
+        else:
+            root_bindings.append(binding)
+    records = tuple(
+        record.model_copy(update={"bindings": (*record.bindings, *imported_bindings.pop(record.namespace, ()))})
+        if record.namespace in imported_bindings
+        else record
+        for record in imports
+    )
+    if imported_bindings:
+        raise SDLInstantiationError(["A qualified variable binding has no matching import provenance."])
+    return tuple(root_bindings), records
+
+
 def instantiate_scenario(
     raw_scenario: Scenario | ExpandedScenario,
     parameters: Mapping[str, JSONLike] | None = None,
@@ -454,11 +502,12 @@ def instantiate_scenario(
     authored_digest = canonical_sdl_digest(raw_scenario)
     bound = _bind_scenario_content(raw_scenario, parameters)
     expansion = raw_scenario.expansion_provenance if isinstance(raw_scenario, ExpandedScenario) else None
+    bindings, imports = _instantiation_bindings(bound.bindings, expansion.imports if expansion is not None else ())
     provenance = InstantiationProvenance(
         authored_digest=SemanticDigest(**authored_digest.as_dict()),
         selected_profile=profile,
-        bindings=bound.bindings,
-        imports=expansion.imports if expansion is not None else (),
+        bindings=bindings,
+        imports=imports,
         capability_constraints=bound.capability_constraints,
         parameter_derivations=bound.parameter_derivations,
         explicitness=bound.explicitness,

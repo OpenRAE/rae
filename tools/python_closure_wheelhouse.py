@@ -3,20 +3,14 @@
 
 from __future__ import annotations
 
-import hashlib
 import stat
-import sys
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError, OperationalError
 
-from raes_contracts.errors import InvalidInputError, OperationalError  # noqa: E402
+from tools.policy.common import sha256_file
 
 
 def _working_directory(purpose: str) -> Path:
@@ -42,16 +36,6 @@ def operator_path(path: Path, *, purpose: str) -> Path:
     if anchored.is_symlink():
         raise InvalidInputError(f"{purpose} must not be a symbolic link")
     return anchored.resolve(strict=False)
-
-
-def sha256_file(path: Path) -> str:
-    """Digest an already-admitted regular file in bounded chunks."""
-
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def candidate_digest(path: Path) -> str:

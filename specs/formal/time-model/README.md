@@ -55,6 +55,32 @@ A jump is a discontinuity. It creates a new segment even when the numeric tick
 moves forward. A reset or replay also creates a new segment. Prior records
 remain append-only.
 
+### Guest wall clock binding
+
+A compute node can set `guest_wall_clock.clock_ref` to a declared clock.
+Each guest instance follows that clock from boot. The clock uses a Unix epoch.
+Its authority must be available to the provisioner before the guest starts.
+The runtime clock authority starts after provisioning and cannot own this binding.
+
+Set `guest_wall_clock.mapping_ref` to initialize a backend-owned clock from real time.
+The mapping runs from a Unix wall clock domain to the selected clock's domain.
+The provisioner reads real time in source ticks before the first guest boots.
+It uses the exact affine formula above to determine the initial coordinate.
+
+The signed `offset_ticks` can use a whole-field integer variable.
+The variable value must be within the portable JSON integer range of ±9,007,199,254,740,991.
+All nodes bound to the same clock select the same mapping or all omit it.
+
+The declared authority and any progression policy govern subsequent clock values.
+The provisioner reuses the established clock for retries within the same scope.
+It refuses a conflicting initial coordinate request or an unsupported exact mapping before boot.
+
+The provisioning plan carries the resolved binding at `payload.guest_wall_clock` on the node operation.
+It includes the clock, domain, and any selected mapping, source domain, and progression policy.
+Planning requires `capabilities.provisioner.supports_guest_wall_clock: true` in the backend manifest.
+The [implementation design](../../../docs/decisions/issue-2093-guest-wall-clock-design.md)
+describes the request and its scope.
+
 ## Progression
 
 Progression policy is independent from the domain:

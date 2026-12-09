@@ -7,14 +7,10 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from ._base import ContractModel
+from ._validation import require_no_duplicates
 
 RetryAttempts = Annotated[int, Field(ge=1)]
 RetryReference = Annotated[str, Field(min_length=1)]
-
-
-def _require_unique(field_name: str, values: list[str]) -> None:
-    if len(values) != len(set(values)):
-        raise ValueError(f"{field_name} must not contain duplicates")
 
 
 class ExecutionRetryPolicyModel(ContractModel):
@@ -27,8 +23,8 @@ class ExecutionRetryPolicyModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_policy(self) -> ExecutionRetryPolicyModel:
-        _require_unique("reset_obligation_refs", self.reset_obligation_refs)
-        _require_unique("compensation_refs", self.compensation_refs)
+        require_no_duplicates(self.reset_obligation_refs, "reset_obligation_refs")
+        require_no_duplicates(self.compensation_refs, "compensation_refs")
         if self.after_effect_policy == "reset" and not self.reset_obligation_refs:
             raise ValueError("reset retry policy requires reset_obligation_refs")
         if self.after_effect_policy == "compensate" and not self.compensation_refs:

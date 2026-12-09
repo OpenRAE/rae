@@ -1,6 +1,6 @@
 """Scheduled-job runtime inventory models (shared cadence primitive)."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -20,7 +20,7 @@ __all__ = [
 ]
 
 
-class RuntimeScheduledJobScheduleKind(str, Enum):
+class RuntimeScheduledJobScheduleKind(StrEnum):
     """Closed structural recurrence vocabulary for a scheduled-job schedule.
 
     This is a fixed structural vocabulary (POSIX crontab / RFC 5545 RRULE /
@@ -33,7 +33,7 @@ class RuntimeScheduledJobScheduleKind(str, Enum):
     CALENDAR = "calendar"
 
 
-class RuntimeScheduledJobLastResult(str, Enum):
+class RuntimeScheduledJobLastResult(StrEnum):
     """Open run-outcome taxonomy for the most recent scheduled-job execution."""
 
     SUCCESS = "success"

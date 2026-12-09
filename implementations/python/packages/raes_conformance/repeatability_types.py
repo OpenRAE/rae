@@ -19,7 +19,7 @@ record remains owned by the platform evidence provenance layer.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
 from raes_contracts.canonical import canonical_json_digest
 
@@ -39,7 +39,7 @@ def _is_sha256(value: object) -> bool:
     return prefix == "sha256" and len(hexpart) == 64 and all(character in "0123456789abcdef" for character in hexpart)
 
 
-class ProjectionOutcome(str, Enum):
+class ProjectionOutcome(StrEnum):
     """Support status of one side's admitted projected outcome."""
 
     DECIDED = "decided"

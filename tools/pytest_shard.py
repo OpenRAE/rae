@@ -18,21 +18,14 @@ it without a test-runner dependency; the pytest hooks live in
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
-import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError  # noqa: E402
+from raes_contracts.digests import sha256_bytes
+from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError
 
 # Bumping the algorithm changes ownership for every node id, so it is versioned
 # and recorded in each manifest; the reducer refuses to combine mixed versions.
@@ -78,7 +71,7 @@ def shard_for_nodeid(nodeid: str, shard_count: int) -> int:
     count = validate_shard_count(shard_count)
     if not isinstance(nodeid, str) or not nodeid:
         raise ShardConfigurationError("node id must be a non-empty string")
-    digest = hashlib.sha256(nodeid.encode("utf-8")).digest()
+    digest = sha256_bytes(nodeid.encode("utf-8"))
     return int.from_bytes(digest, "big") % count
 
 

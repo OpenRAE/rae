@@ -11,23 +11,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError, OperationalError
 
-from raes_contracts.errors import InvalidInputError, OperationalError  # noqa: E402
-
-from tools.tooling_artifact_policy_common import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.tooling_artifact_policy_common import (
     is_regular_repo_file,
     read_tooling_document,
     validate_tooling_record,
 )
-from tools.tooling_artifact_policy_python_profiles import (  # noqa: E402
-    _closure_binding_failures,
-    _closure_projection_failures,
-    _context_failures,
+from tools.tooling_artifact_policy_python_profiles import (
+    closure_binding_failures,
+    closure_projection_failures,
+    context_failures,
 )
 
 PROFILES_PATH = "implementations/tooling/profiles/development-profiles.json"
@@ -134,7 +129,7 @@ def load_python_closure_profile(repo_root: Path, profile_id: str) -> PythonClosu
     python = value["python"]
     contexts = _selected_closure_contexts(repo_root, document, value["acquisition_context_ids"])
     project_scoped = bool(set(value["purposes"]) & {"wheel-smoke", "sdist-smoke", "compatibility", "docs"})
-    failures = _closure_binding_failures(
+    failures = closure_binding_failures(
         value,
         host_ids={
             str(host.get("host_profile_id")) for host in document.get("host_profiles", []) if isinstance(host, Mapping)
@@ -142,7 +137,7 @@ def load_python_closure_profile(repo_root: Path, profile_id: str) -> PythonClosu
         context_ids=list(contexts),
         project_scoped=project_scoped,
     )
-    failures.extend(_context_failures(list(contexts.values())))
+    failures.extend(context_failures(list(contexts.values())))
     # Resolve all authority paths before reading a projection or lock.
     for key in (
         "project_lock",
@@ -152,9 +147,7 @@ def load_python_closure_profile(repo_root: Path, profile_id: str) -> PythonClosu
         "wheelhouse_manifest",
     ):
         _repo_file(repo_root, value[key])
-    failures.extend(
-        _closure_projection_failures(repo_root, value, profile_id=profile_id, project_scoped=project_scoped)
-    )
+    failures.extend(closure_projection_failures(repo_root, value, profile_id=profile_id, project_scoped=project_scoped))
     if failures:
         raise InvalidInputError("Python closure binding or projection is invalid")
     return PythonClosureProfile(

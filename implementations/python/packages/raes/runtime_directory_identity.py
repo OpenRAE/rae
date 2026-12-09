@@ -6,7 +6,7 @@ tenants, subjects, policy facts, and membership/trust relationships. They are
 observed runtime facts, not top-level scenario account provisioning requests.
 """
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import ConfigDict, Field, ValidationInfo, field_validator, model_validator
@@ -66,7 +66,7 @@ _REDACTED_SENSITIVITIES = (
 _DUPLICATE_IDENTITY_TEMPLATE = "Duplicate runtime identity {label} '{value}' in {container_label}"
 
 
-class RuntimeIdentityAuthorityKind(str, Enum):
+class RuntimeIdentityAuthorityKind(StrEnum):
     """Portable kind of identity authority represented by the inventory."""
 
     DIRECTORY = "directory"
@@ -79,7 +79,7 @@ class RuntimeIdentityAuthorityKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeIdentityAuthorityProtocol(str, Enum):
+class RuntimeIdentityAuthorityProtocol(StrEnum):
     """Protocol or API family exposed by an identity authority service."""
 
     LDAP = "ldap"
@@ -95,7 +95,7 @@ class RuntimeIdentityAuthorityProtocol(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeIdentitySubjectKind(str, Enum):
+class RuntimeIdentitySubjectKind(StrEnum):
     """Portable subject/principal kind within an identity authority."""
 
     USER = "user"
@@ -111,7 +111,7 @@ class RuntimeIdentitySubjectKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeIdentityRelationshipKind(str, Enum):
+class RuntimeIdentityRelationshipKind(StrEnum):
     """Portable relationship kind between authority-local identity objects."""
 
     MEMBER_OF = "member_of"
@@ -127,7 +127,7 @@ class RuntimeIdentityRelationshipKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeIdentityPolicyKind(str, Enum):
+class RuntimeIdentityPolicyKind(StrEnum):
     """Portable policy family attached to an identity authority."""
 
     PASSWORD = "password"  # noqa: S105
@@ -142,7 +142,7 @@ class RuntimeIdentityPolicyKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeIdentityRecordOrigin(str, Enum):
+class RuntimeIdentityRecordOrigin(StrEnum):
     """Origin class for an observed identity authority record."""
 
     BUILT_IN = "built_in"

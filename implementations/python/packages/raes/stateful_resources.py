@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from pathlib import PurePosixPath
 
 from pydantic import Field, field_validator, model_validator
@@ -14,12 +14,12 @@ from raes_contracts.vocabulary import GeneratedArtifactKind, GeneratedArtifactRe
 from .random_value import SECRET_MIN_ENTROPY_BITS, RandomValueRecipe
 
 
-class GeneratedArtifactLifecycle(str, Enum):
+class GeneratedArtifactLifecycle(StrEnum):
     REGENERATE_ON_CHANGE = "regenerate_on_change"
     REUSE_VALID = "reuse_valid"
 
 
-class ResourceSensitivity(str, Enum):
+class ResourceSensitivity(StrEnum):
     PUBLIC = "public"
     RESTRICTED = "restricted"
     # Constructed to avoid credential detectors treating this vocabulary value
@@ -27,22 +27,22 @@ class ResourceSensitivity(str, Enum):
     SECRET = "".join(("sec", "ret"))
 
 
-class GeneratedArtifactOutputDisposition(str, Enum):
+class GeneratedArtifactOutputDisposition(StrEnum):
     CONSUMER_SELECTED = "consumer_selected"
     PRODUCER_PRIVATE = "producer_private"
 
 
-class ConsumerAccessMode(str, Enum):
+class ConsumerAccessMode(StrEnum):
     READ_ONLY = "read_only"
     READ_WRITE = "read_write"
 
 
-class VolumeLifecycle(str, Enum):
+class VolumeLifecycle(StrEnum):
     RETAIN = "retain"
     EPHEMERAL = "ephemeral"
 
 
-class VolumeAccessMode(str, Enum):
+class VolumeAccessMode(StrEnum):
     READ_WRITE_ONCE = "read_write_once"
     READ_WRITE_MANY = "read_write_many"
     READ_ONLY_MANY = "read_only_many"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import ConfigDict, Field, StrictInt, field_validator, model_validator
@@ -10,10 +10,11 @@ from pydantic import ConfigDict, Field, StrictInt, field_validator, model_valida
 from raes_contracts.identifiers import PortableIdentifier
 from raes_contracts.sdl_model import SDLModel
 
+from ._validation import require_distinct, require_non_blank
 from .participant_mixed_control_vocabulary import omit_property_titles
 
 
-class ParticipantInjectDeliveryKind(str, Enum):
+class ParticipantInjectDeliveryKind(StrEnum):
     """Participant-bound meaning kept distinct from orchestration identity."""
 
     DISCLOSURE = "disclosure"
@@ -21,13 +22,13 @@ class ParticipantInjectDeliveryKind(str, Enum):
     INTERVENTION = "intervention"
 
 
-class ParticipantInjectDeliveryOrderBasis(str, Enum):
+class ParticipantInjectDeliveryOrderBasis(StrEnum):
     """The only admitted ordering basis for participant inject delivery."""
 
     ORCHESTRATION_OCCURRENCE_AND_SHARED_TIME = "orchestration-occurrence-and-shared-time"
 
 
-class ParticipantInjectDeliveryFailureDisposition(str, Enum):
+class ParticipantInjectDeliveryFailureDisposition(StrEnum):
     """Fail-closed behavior when a declared delivery cannot be admitted."""
 
     REJECT_NO_DELIVERY = "reject-no-delivery"
@@ -61,9 +62,7 @@ class ParticipantInjectDeliveryPolicy(SDLModel):
     )
     @classmethod
     def _require_non_empty_policy_refs(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("participant inject delivery policy refs must be non-empty")
-        return value
+        return require_non_blank(value, "participant inject delivery policy refs must be non-empty")
 
 
 _UNIQUE_ITEMS = {"uniqueItems": True}
@@ -90,9 +89,7 @@ class ParticipantInjectDeliveryControl(SDLModel):
     def _require_unique_non_empty_refs(cls, values: list[str]) -> list[str]:
         if any(not value.strip() for value in values):
             raise ValueError("participant inject delivery control refs must be non-empty")
-        if len(values) != len(set(values)):
-            raise ValueError("participant inject delivery control refs must be unique within each field")
-        return values
+        return require_distinct(values, "participant inject delivery control refs must be unique within each field")
 
 
 _FLAT_CONTROL_LISTS = ("control_authority_scope_refs", "control_evidence_refs")
@@ -173,9 +170,7 @@ class ParticipantInjectDelivery(SDLModel):
     )
     @classmethod
     def _require_non_empty_refs(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("participant inject delivery refs must be non-empty")
-        return value
+        return require_non_blank(value, "participant inject delivery refs must be non-empty")
 
     @field_validator(
         "temporal_constraint_refs",
@@ -186,9 +181,7 @@ class ParticipantInjectDelivery(SDLModel):
     def _require_unique_non_empty_ref_lists(cls, values: list[str]) -> list[str]:
         if any(not value.strip() for value in values):
             raise ValueError("participant inject delivery ref lists must be non-empty")
-        if len(values) != len(set(values)):
-            raise ValueError("participant inject delivery refs must be unique within each field")
-        return values
+        return require_distinct(values, "participant inject delivery refs must be unique within each field")
 
     @model_validator(mode="after")
     def _validate_control_binding_shape(self) -> ParticipantInjectDelivery:

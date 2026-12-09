@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from raes_contracts._validation import (
@@ -20,7 +20,7 @@ from raes_contracts._validation import (
 from raes_contracts.versions import EVALUATION_STATE_SCHEMA_VERSION
 
 
-class EvaluationResultStatus(str, Enum):
+class EvaluationResultStatus(StrEnum):
     """Portable lifecycle for evaluator-observable results."""
 
     PENDING = "pending"
@@ -29,7 +29,7 @@ class EvaluationResultStatus(str, Enum):
     FAILED = "failed"
 
 
-class EvaluationHistoryEventType(str, Enum):
+class EvaluationHistoryEventType(StrEnum):
     """Portable evaluator history event kinds."""
 
     EVALUATION_STARTED = "evaluation_started"

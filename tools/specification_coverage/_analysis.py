@@ -6,19 +6,14 @@ from collections import Counter
 from collections.abc import Sequence
 
 from tools.policy.common import PolicyFailure
+from tools.policy.record_shape import exact_keys, hashable, members
 from tools.specification_coverage._keys import (
-    _ANALYSIS_KEYS,
-    _CLAIM_KEYS,
-    _REQUEST_RESULT_KEYS,
+    ANALYSIS_KEYS,
+    CLAIM_KEYS,
     EXPECTED_CLASSIFICATIONS,
+    REQUEST_RESULT_KEYS,
 )
-from tools.specification_coverage._primitives import (
-    _exact_keys,
-    _failure,
-    _hashable,
-    _json_sha256,
-    _members,
-)
+from tools.specification_coverage._primitives import json_sha256
 
 _FAILING_STAGE_OUTCOMES = {"failed", "not_run", "tool_failed"}
 
@@ -26,7 +21,7 @@ _FAILING_STAGE_OUTCOMES = {"failed", "not_run", "tool_failed"}
 def _records_by_concept_id(records: Sequence[object]) -> dict[str, dict[str, object]]:
     return {
         item["concept_id"]: item
-        for item in _members(records)
+        for item in members(records)
         if isinstance(item, dict) and isinstance(item.get("concept_id"), str)
     }
 
@@ -34,8 +29,8 @@ def _records_by_concept_id(records: Sequence[object]) -> dict[str, dict[str, obj
 def _classification_counts(snapshot: dict[str, object]) -> dict[str, int]:
     counts = Counter(
         item.get("classification")
-        for item in _members(snapshot.get("concept_results", []))
-        if isinstance(item, dict) and _hashable(item.get("classification"))
+        for item in members(snapshot.get("concept_results", []))
+        if isinstance(item, dict) and hashable(item.get("classification"))
     )
     return {
         classification: counts[classification]
@@ -51,7 +46,7 @@ def _classification_counts(snapshot: dict[str, object]) -> dict[str, int]:
 def _has_non_passing_stage(observed: dict[str, object]) -> bool:
     return any(
         stage.get("outcome") != "passed"
-        for stage in _members(observed.get("stage_results", []))
+        for stage in members(observed.get("stage_results", []))
         if isinstance(stage, dict)
     )
 
@@ -102,14 +97,14 @@ def _request_result_entry(
     result_by_id: dict[str, dict[str, object]],
 ) -> tuple[dict[str, object], bool]:
     observed = [
-        result_by_id.get(concept_id, {}) if _hashable(concept_id) else {}
-        for concept_id in _members(request.get("concept_ids", []))
+        result_by_id.get(concept_id, {}) if hashable(concept_id) else {}
+        for concept_id in members(request.get("concept_ids", []))
     ]
     missing_count = sum(item.get("classification") == "missing" for item in observed)
     failed_stage_count = sum(
-        _hashable(stage.get("outcome")) and stage.get("outcome") in _FAILING_STAGE_OUTCOMES
+        hashable(stage.get("outcome")) and stage.get("outcome") in _FAILING_STAGE_OUTCOMES
         for item in observed
-        for stage in _members(item.get("stage_results", []))
+        for stage in members(item.get("stage_results", []))
         if isinstance(stage, dict)
     )
     critical_bad = any(_load_bearing_result_bad(item, concept_by_id) for item in observed)
@@ -131,10 +126,10 @@ def _request_result_entry(
 
 def _backend_leakage(snapshot: dict[str, object]) -> list[dict[str, object]]:
     leakage: list[dict[str, object]] = []
-    for concept_result in _members(snapshot.get("concept_results", [])):
+    for concept_result in members(snapshot.get("concept_results", [])):
         if not isinstance(concept_result, dict):
             continue
-        for occurrence in _members(concept_result.get("backend_vocabulary_occurrences", [])):
+        for occurrence in members(concept_result.get("backend_vocabulary_occurrences", [])):
             if isinstance(occurrence, dict) and occurrence.get("allowed") is not True:
                 leakage.append({"concept_id": concept_result.get("concept_id"), **occurrence})
     return leakage
@@ -150,7 +145,7 @@ def recompute_analysis(
     # Only top-level fields are replaced, so a shallow copy is enough. A recursive copy
     # would stop at the interpreter recursion limit on a deeply nested authored value.
     result = dict(analysis)
-    result["snapshot_sha256"] = _json_sha256(snapshot)
+    result["snapshot_sha256"] = json_sha256(snapshot)
     concept_by_id = _records_by_concept_id(protocol.get("concepts", []))
     result_by_id = _records_by_concept_id(snapshot.get("concept_results", []))
     result["classification_counts"] = _classification_counts(snapshot)
@@ -159,7 +154,7 @@ def recompute_analysis(
 
     request_results: list[dict[str, object]] = []
     any_noncritical_failure = False
-    for request in _members(protocol.get("requests", [])):
+    for request in members(protocol.get("requests", [])):
         if not isinstance(request, dict):
             continue
         entry, noncritical_failure = _request_result_entry(request, concept_by_id, result_by_id)
@@ -185,7 +180,7 @@ def _analysis_shape_failures(analysis: dict[str, object], failures: list[PolicyF
     counts = analysis.get("classification_counts")
     if not isinstance(counts, dict) or set(counts) != EXPECTED_CLASSIFICATIONS:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-analysis-shape",
                 "classification_counts is invalid",
                 path,
@@ -199,7 +194,7 @@ def _analysis_shape_failures(analysis: dict[str, object], failures: list[PolicyF
         "missing",
     }:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-analysis-shape",
                 "load_bearing_results is invalid",
                 path,
@@ -208,7 +203,7 @@ def _analysis_shape_failures(analysis: dict[str, object], failures: list[PolicyF
     request_results = analysis.get("request_results")
     if not isinstance(request_results, list):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-analysis-shape",
                 "request_results must be a list",
                 path,
@@ -216,17 +211,17 @@ def _analysis_shape_failures(analysis: dict[str, object], failures: list[PolicyF
         )
     else:
         for index, request_result in enumerate(request_results):
-            _exact_keys(
+            exact_keys(
                 request_result,
-                _REQUEST_RESULT_KEYS,
+                REQUEST_RESULT_KEYS,
                 failures,
                 rule_id="specification-coverage-analysis-shape",
                 label=f"request_results[{index}]",
                 path=path,
             )
-    _exact_keys(
+    exact_keys(
         analysis.get("claim"),
-        _CLAIM_KEYS,
+        CLAIM_KEYS,
         failures,
         rule_id="specification-coverage-analysis-shape",
         label="claim",
@@ -234,16 +229,16 @@ def _analysis_shape_failures(analysis: dict[str, object], failures: list[PolicyF
     )
 
 
-def _validate_analysis(
+def validate_analysis(
     protocol: dict[str, object],
     snapshot: dict[str, object],
     analysis: dict[str, object],
     failures: list[PolicyFailure],
     path: str,
 ) -> None:
-    if not _exact_keys(
+    if not exact_keys(
         analysis,
-        _ANALYSIS_KEYS,
+        ANALYSIS_KEYS,
         failures,
         rule_id="specification-coverage-analysis-shape",
         label="analysis",
@@ -253,11 +248,11 @@ def _validate_analysis(
     if analysis.get("protocol_revision") != protocol.get("revision") or analysis.get("snapshot_id") != snapshot.get(
         "snapshot_id"
     ):
-        failures.append(_failure("specification-coverage-analysis-join", "analysis joins are stale", path))
-    snapshot_digest = _json_sha256(snapshot)
+        failures.append(PolicyFailure("specification-coverage-analysis-join", "analysis joins are stale", path))
+    snapshot_digest = json_sha256(snapshot)
     if snapshot_digest is None or analysis.get("snapshot_sha256") != snapshot_digest:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-analysis-join",
                 "analysis is not bound to the complete execution snapshot",
                 path,
@@ -266,7 +261,7 @@ def _validate_analysis(
     _analysis_shape_failures(analysis, failures, path)
     if analysis != recompute_analysis(protocol, snapshot, analysis):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-analysis-stale",
                 "analysis outcome fields do not match the protocol-derived snapshot result",
                 path,

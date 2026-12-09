@@ -39,6 +39,7 @@ from pydantic_core import CoreSchema
 
 from .._canonical import canonical_json_digest
 from .._sealing import sealing_active
+from .._validation import require_distinct, require_no_duplicates
 from ..safe_state import SafeStates, validate_safe_states
 from ..trial_parallelism import TrialParallelismModel, parallelism_bounds
 from ..versions import ADMITTED_TRIAL_PLAN_SCHEMA_VERSION
@@ -59,7 +60,14 @@ from .admitted_trial_plan_components import (
     SelectionPolicyKind,
     validate_entry_participant_configurations,
 )
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .base import (
+    ContractModel,
+    NonEmptyString,
+    PrefixedDigestString,
+    drop_absent_fields,
+    is_empty,
+    resolved_json_schema,
+)
 from .experiment_allocation import (
     RECORDED_ALLOCATION_POLICY_ID,
     AdmittedExperimentAllocationModel,
@@ -110,11 +118,6 @@ def _seal(model_cls: type, digest_field: str, fields: dict[str, object]) -> obje
     return model_cls(**fields, **{digest_field: digest})
 
 
-def _require_unique(field_name: str, values: list[str]) -> None:
-    if len(values) != len(set(values)):
-        raise ValueError(f"{field_name} must not contain duplicates")
-
-
 class AdmittedTrialEntryModel(ContractModel):
     """One immutable admitted trial entry at a unique logical coordinate."""
 
@@ -133,19 +136,15 @@ class AdmittedTrialEntryModel(ContractModel):
 
     @model_serializer(mode="wrap")
     def _serialize_configurations(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        payload = handler(self)
-        if not self.participant_configurations:
-            payload.pop("participant_configurations", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "participant_configurations", absent=is_empty)
 
     @model_validator(mode="after")
     def _validate_entry(self) -> AdmittedTrialEntryModel:
         validate_safe_states(self.safe_states)
         if self.run_id == self.plan_entry_id:
             raise ValueError("entry run_id must be distinct from plan_entry_id")
-        _require_unique(
-            "entry selection variation_point_id",
-            [selection.variation_point_id for selection in self.selections],
+        require_no_duplicates(
+            [selection.variation_point_id for selection in self.selections], "entry selection variation_point_id"
         )
         for draw in self.stochastic_draws:
             if draw.rejection_exhausted:
@@ -159,7 +158,7 @@ class AdmittedTrialEntryModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "admitted-trial-entry-resolved-and-integrity-bound",
@@ -195,11 +194,7 @@ class AdmittedTrialPlanModel(ContractModel):
 
     @model_serializer(mode="wrap")
     def _serialize_replacement(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        payload = handler(self)
-        for name in ("replacement_policy", "replacement_origin", "allocation"):
-            if getattr(self, name) is None:
-                payload.pop(name, None)
-        return payload
+        return drop_absent_fields(handler(self), self, "replacement_policy", "replacement_origin", "allocation")
 
     @model_validator(mode="after")
     def _validate_plan(self) -> AdmittedTrialPlanModel:
@@ -283,7 +278,7 @@ class AdmittedTrialPlanModel(ContractModel):
     def _validate_identity_graph(self) -> None:
         entry_ids = set(self.entries)
         run_ids = [entry.run_id for entry in self.entries.values()]
-        _require_unique("entry run_id", run_ids)
+        require_no_duplicates(run_ids, "entry run_id")
         run_id_set = set(run_ids)
         if self.plan_id in run_id_set:
             raise ValueError("plan_id must be distinct from every entry run_id")
@@ -294,8 +289,7 @@ class AdmittedTrialPlanModel(ContractModel):
             (entry.coordinate.condition_id, entry.coordinate.block_id, entry.coordinate.replicate_id)
             for entry in self.entries.values()
         ]
-        if len(coordinates) != len(set(coordinates)):
-            raise ValueError("admitted entries must have unique logical coordinates")
+        require_distinct(coordinates, "admitted entries must have unique logical coordinates")
         family_id = self.input_refs.scenario_family_ref.ref_id
         for entry in self.entries.values():
             provenance = entry.instantiation_provenance
@@ -386,7 +380,7 @@ class AdmittedTrialPlanModel(ContractModel):
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "admitted-trial-plan-identity-joins-and-integrity",

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from raes_contracts._validation import (
@@ -43,7 +43,7 @@ from .immutable_history import EventHistory
 PARTICIPANT_EPISODE_CLOSURE_RECORD_SCHEMA_VERSION = "participant-episode-closure-record/v1"
 
 
-class ParticipantEpisodeClosureSignal(str, Enum):
+class ParticipantEpisodeClosureSignal(StrEnum):
     """A backend-reported RL/game step signal that a closure record relates."""
 
     RL_TERMINATION = "rl_termination"

@@ -11,8 +11,9 @@ from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
 from .._host_isolation import isolated_host_call
+from .._validation import require_distinct
 from ..operational_logging import foreign_failure_record, get_logger
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from .participant_decision_state_cut import (
     ParticipantDecisionSurfaceSequenceCutModel,
     ParticipantDecisionSurfaceStateCutModel,
@@ -129,10 +130,8 @@ class ParticipantInformationStateRecordModel(ParticipantRuntimeBaseEnvelopeModel
 
     def _validate_identity_refs(self) -> None:
         source_keys = [(source.contract_id, source.ref) for source in self.source_refs]
-        if len(source_keys) != len(set(source_keys)):
-            raise ValueError("information state source refs must be unique")
-        if len(self.predecessor_information_state_refs) != len(set(self.predecessor_information_state_refs)):
-            raise ValueError("predecessor information state refs must be unique")
+        require_distinct(source_keys, "information state source refs must be unique")
+        require_distinct(self.predecessor_information_state_refs, "predecessor information state refs must be unique")
         if self.information_state_ref in self.predecessor_information_state_refs:
             raise ValueError("information state cannot be its own predecessor")
         if self.supersedes_information_state_ref == self.information_state_ref:
@@ -178,7 +177,7 @@ class ParticipantInformationStateRecordModel(ParticipantRuntimeBaseEnvelopeModel
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         strong_fields = (
             "occurrence_history_ref",
             "reconstruction_profile_ref",

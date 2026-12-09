@@ -6,7 +6,7 @@ belong in evidence records instead.
 """
 
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
@@ -30,7 +30,7 @@ _MIN_PORT = 1
 _MAX_PORT = 65535
 
 
-class RuntimeNetworkDriver(str, Enum):
+class RuntimeNetworkDriver(StrEnum):
     """Backend network driver class required by the scenario."""
 
     BRIDGE = "bridge"

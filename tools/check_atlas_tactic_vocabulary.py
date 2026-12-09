@@ -3,30 +3,40 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import re
-import sys
-import urllib.parse
 from pathlib import Path
 from typing import Any
 
 import yaml
 from pydantic import ValidationError
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.contracts import (  # noqa: E402
+from raes_contracts.contracts import (
     AtlasTacticsSourceModel,
     ControlledVocabularyCatalogModel,
 )
-from raes_contracts.errors import InvalidInputError, OperationalError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
+from raes_contracts.digests import sha256_digest
+from raes_contracts.errors import InvalidInputError, OperationalError
+from raes_contracts.operational_logging import run_application
+
+from tools import REPO_ROOT
+from tools.vocabulary_snapshots import (
+    LOCAL_INPUT_HELP,
+    URL_MISMATCH,
+    citation_failures,
+    closed_catalog_failures,
+    field_failures,
+    pinned_url_failure,
+    require_verify_remote,
+    run_snapshot_checker,
+    select_snapshot,
+    tactic_term_failures,
+    verify_snapshot,
+)
+from tools.vocabulary_snapshots import load_source_json as _load_json
 
 VOCABULARY_ID = "participant-ai-offensive-behavior-activities"
 CATALOG_RELATIVE_PATH = "contracts/concept-authority/controlled-vocabularies-v1.json"
@@ -45,25 +55,9 @@ LICENSE_NOTICE = (
 )
 COLLECTION_ID = "ATLAS-collection"
 MATRIX_ID = "ATLAS-matrix"
-
-
-def _load_json(path: Path) -> Any:
-    def bounded_integer(literal: str) -> int:
-        # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-        try:
-            return int(literal)
-        except ValueError as exc:
-            raise InvalidInputError(f"{path.name} contains an integer beyond the digit limit") from exc
-
-    try:
-        return json.loads(path.read_text(encoding="utf-8"), parse_int=bounded_integer)
-    except RecursionError as exc:
-        # Without a depth limit, the recursive decoder stops at the interpreter recursion limit.
-        raise InvalidInputError(f"{path.name} nests beyond the JSON decoder depth") from exc
-
-
-def _sha256_digest(data: bytes) -> str:
-    return f"sha256:{hashlib.sha256(data).hexdigest()}"
+ARTIFACT_ID = "atlas-tactics-snapshot"
+_RELEASE_ASSET_PATH = "/mitre-atlas/atlas-data/releases/download/v2026.06/ATLAS-2026.06.yaml"
+_CITATIONS = (SOURCE_URL, RELEASE_URL, README_URL, LICENSE_URL, ATLAS_HOME_URL)
 
 
 def _slug(name: str) -> str:
@@ -138,7 +132,6 @@ def _source_tactics(source: AtlasTacticsSourceModel) -> list[dict[str, Any]]:
 
 
 def _check_source_metadata(source: AtlasTacticsSourceModel) -> list[str]:
-    failures: list[str] = []
     expected = {
         "source_authority": SOURCE_AUTHORITY,
         "source_version": SOURCE_VERSION,
@@ -150,19 +143,8 @@ def _check_source_metadata(source: AtlasTacticsSourceModel) -> list[str]:
         "collection_id": COLLECTION_ID,
         "matrix_id": MATRIX_ID,
     }
-    actual = source.model_dump()
-    for field, expected_value in expected.items():
-        if actual[field] != expected_value:
-            failures.append(f"{SOURCE_RELATIVE_PATH}: {field} is {actual[field]!r}; expected {expected_value!r}")
-    for required_url in (
-        SOURCE_URL,
-        RELEASE_URL,
-        README_URL,
-        LICENSE_URL,
-        ATLAS_HOME_URL,
-    ):
-        if required_url not in source.citation_urls:
-            failures.append(f"{SOURCE_RELATIVE_PATH}: citation_urls must include {required_url}")
+    failures = field_failures(f"{SOURCE_RELATIVE_PATH}: ", source.model_dump(), expected)
+    failures.extend(citation_failures(f"{SOURCE_RELATIVE_PATH}: ", source.citation_urls, _CITATIONS))
     return failures
 
 
@@ -185,85 +167,35 @@ def _check_catalog(catalog: ControlledVocabularyCatalogModel, source: AtlasTacti
             "license_url": LICENSE_URL,
             "license_notice": LICENSE_NOTICE,
         }
-        actual_source = vocabulary.source.model_dump()
-        for field, expected_value in source_fields.items():
-            if actual_source[field] != expected_value:
-                failures.append(
-                    f"{CATALOG_RELATIVE_PATH}: {VOCABULARY_ID}.source.{field} is "
-                    f"{actual_source[field]!r}; expected {expected_value!r}"
-                )
-        for required_url in (
-            SOURCE_URL,
-            RELEASE_URL,
-            README_URL,
-            LICENSE_URL,
-            ATLAS_HOME_URL,
-        ):
-            if required_url not in vocabulary.source.citation_urls:
-                failures.append(
-                    f"{CATALOG_RELATIVE_PATH}: {VOCABULARY_ID}.source.citation_urls must include {required_url}"
-                )
+        prefix = f"{CATALOG_RELATIVE_PATH}: {VOCABULARY_ID}.source."
+        failures.extend(field_failures(prefix, vocabulary.source.model_dump(), source_fields))
+        failures.extend(citation_failures(prefix, vocabulary.source.citation_urls, _CITATIONS))
 
-    if vocabulary.governed_scopes != []:
-        failures.append(
-            f"{CATALOG_RELATIVE_PATH}: {VOCABULARY_ID}.governed_scopes is "
-            f"{vocabulary.governed_scopes!r}; expected {[]!r}"
-        )
-    if vocabulary.extension_policy != "closed":
-        failures.append(f"{CATALOG_RELATIVE_PATH}: {VOCABULARY_ID} must remain a closed optional source catalog")
-
-    source_terms = _source_tactics(source)
-    expected_shortnames = [term["shortname"] for term in source_terms]
-    actual_shortnames = list(vocabulary.terms)
-    if actual_shortnames != expected_shortnames:
-        failures.append(
-            f"{CATALOG_RELATIVE_PATH}: {VOCABULARY_ID} term order/content differs from pinned ATLAS matrix "
-            f"order; actual={actual_shortnames!r} expected={expected_shortnames!r}"
-        )
-
-    for source_term in source_terms:
-        term = vocabulary.terms.get(source_term["shortname"])
-        if term is None:
-            failures.append(f"{CATALOG_RELATIVE_PATH}: missing ATLAS tactic {source_term['shortname']!r}")
-            continue
-        if term.title != source_term["name"]:
-            failures.append(
-                f"{CATALOG_RELATIVE_PATH}: {source_term['shortname']}.title is {term.title!r}; "
-                f"expected {source_term['name']!r}"
-            )
-        if term.description != source_term["description"]:
-            failures.append(
-                f"{CATALOG_RELATIVE_PATH}: {source_term['shortname']}.description differs from pinned ATLAS text"
-            )
-        if term.source_id != source_term["tactic_id"]:
-            failures.append(
-                f"{CATALOG_RELATIVE_PATH}: {source_term['shortname']}.source_id is {term.source_id!r}; "
-                f"expected {source_term['tactic_id']!r}"
-            )
-        if term.source_url != source_term["url"]:
-            failures.append(
-                f"{CATALOG_RELATIVE_PATH}: {source_term['shortname']}.source_url is {term.source_url!r}; "
-                f"expected {source_term['url']!r}"
-            )
+    failures.extend(closed_catalog_failures(CATALOG_RELATIVE_PATH, VOCABULARY_ID, vocabulary))
+    failures.extend(
+        tactic_term_failures(CATALOG_RELATIVE_PATH, VOCABULARY_ID, vocabulary, _source_tactics(source), "ATLAS")
+    )
     return failures
 
 
 def _remote_url_failure(source: AtlasTacticsSourceModel, selected_url: str) -> str | None:
-    expected_path = "/mitre-atlas/atlas-data/releases/download/v2026.06/ATLAS-2026.06.yaml"
-    failure = None
     if source.source_url != selected_url:
-        failure = f"{SOURCE_RELATIVE_PATH}: source URL differs from the reviewed lock selection"
-    else:
-        try:
-            parsed = urllib.parse.urlparse(selected_url)
-        except ValueError:
-            # urlparse refuses a malformed authority, such as an unclosed IPv6 bracket.
-            parsed = None
-        if parsed is None or parsed.scheme != "https" or parsed.netloc != "github.com" or parsed.path != expected_path:
-            failure = (
-                f"{SOURCE_RELATIVE_PATH}: remote verification URL must stay pinned to the v2026.06 GitHub release asset"
-            )
-    return failure
+        return f"{SOURCE_RELATIVE_PATH}: {URL_MISMATCH}"
+    return pinned_url_failure(
+        selected_url,
+        lambda url: url.netloc == "github.com" and url.path == _RELEASE_ASSET_PATH,
+        f"{SOURCE_RELATIVE_PATH}: remote verification URL must stay pinned to the v2026.06 GitHub release asset",
+    )
+
+
+def _compare_snapshot(source: AtlasTacticsSourceModel, data: bytes) -> list[str]:
+    failures: list[str] = []
+    if sha256_digest(data) != source.source_digest:
+        failures.append(f"{SOURCE_RELATIVE_PATH}: source_digest differs from the reviewed lock manifest")
+    remote_tactics = _extract_atlas_tactics(yaml.safe_load(data))
+    if remote_tactics != _source_tactics(source):
+        failures.append(f"{SOURCE_RELATIVE_PATH}: tactic snapshot differs from pinned upstream ATLAS YAML")
+    return failures
 
 
 def _check_remote(
@@ -271,36 +203,18 @@ def _check_remote(
     *,
     local_input: Path | None = None,
 ) -> list[str]:
-    from tools.maintained_client_acquisition import ArtifactAcquisitionError, acquire_locked_bytes
-    from tools.tooling_policy_gate import ArtifactPolicyError, load_tooling_artifact_selection
+    from tools.maintained_client_acquisition import acquire_locked_bytes
 
-    selection = load_tooling_artifact_selection(
-        artifact_id="atlas-tactics-snapshot",
-        version=SOURCE_VERSION,
-        platform_id="source-any",
-        profile_id="source-snapshot",
+    selection = select_snapshot(artifact_id=ARTIFACT_ID, version=SOURCE_VERSION, lock_name="ATLAS")
+    return verify_snapshot(
+        selection,
+        source_path=SOURCE_RELATIVE_PATH,
+        artifact_id=ARTIFACT_ID,
+        url_failure=_remote_url_failure(source, selection.source_urls[0]),
+        acquire=acquire_locked_bytes,
+        compare=lambda data: _compare_snapshot(source, data),
+        local_input=local_input,
     )
-    if len(selection.source_urls) != 1 or len(selection.raw_manifest) != 1:
-        raise ArtifactPolicyError("ATLAS lock selection must contain one source and raw snapshot")
-    url_failure = _remote_url_failure(source, selection.source_urls[0])
-    if url_failure is not None:
-        return [url_failure]
-    try:
-        data = acquire_locked_bytes(
-            artifact_id="atlas-tactics-snapshot",
-            source_url=selection.source_urls[0],
-            expected=selection.raw_manifest[0],
-            local_input=local_input,
-        )
-    except ArtifactAcquisitionError as error:
-        return [f"{SOURCE_RELATIVE_PATH}: {error}"]
-    failures: list[str] = []
-    if _sha256_digest(data) != source.source_digest:
-        failures.append(f"{SOURCE_RELATIVE_PATH}: source_digest differs from the reviewed lock manifest")
-    remote_tactics = _extract_atlas_tactics(yaml.safe_load(data))
-    if remote_tactics != _source_tactics(source):
-        failures.append(f"{SOURCE_RELATIVE_PATH}: tactic snapshot differs from pinned upstream ATLAS YAML")
-    return failures
 
 
 def parse_args() -> argparse.Namespace:
@@ -310,15 +224,9 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Fetch the pinned upstream ATLAS YAML and verify digest plus tactic extraction.",
     )
-    parser.add_argument(
-        "--local-input",
-        type=Path,
-        default=None,
-        help="Admit an approved local raw object instead of a fresh network transfer (no network fallback).",
-    )
+    parser.add_argument("--local-input", type=Path, default=None, help=LOCAL_INPUT_HELP)
     args = parser.parse_args()
-    if args.local_input is not None and not args.verify_remote:
-        parser.error("--local-input requires --verify-remote")
+    require_verify_remote(parser, args, "--local-input")
     return args
 
 
@@ -335,23 +243,19 @@ def _failures(args: argparse.Namespace) -> list[str]:
 
 def main() -> int:
     args = parse_args()
-    try:
-        failures = _failures(args)
-    except (
-        OSError,
-        UnicodeDecodeError,
-        json.JSONDecodeError,
-        yaml.YAMLError,
-        ValidationError,
-        InvalidInputError,
-        OperationalError,
-    ) as exc:
-        print(f"[atlas-tactic-vocabulary] {exc}", file=sys.stderr)
-        return 1
-
-    for failure in failures:
-        print(f"[atlas-tactic-vocabulary] {failure}", file=sys.stderr)
-    return 1 if failures else 0
+    return run_snapshot_checker(
+        "atlas-tactic-vocabulary",
+        lambda: _failures(args),
+        (
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            yaml.YAMLError,
+            ValidationError,
+            InvalidInputError,
+            OperationalError,
+        ),
+    )
 
 
 if __name__ == "__main__":

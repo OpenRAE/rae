@@ -3,25 +3,22 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import subprocess
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.digests import sha256_hex
+from raes_contracts.errors import ConflictError, InvalidInputError
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import ConflictError, InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.evidence_bundle_index import load_index_records, revision_key  # noqa: E402
-from tools.policy.common import load_bounded_json_object, safe_repo_path  # noqa: E402
-from tools.research_evidence import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.evidence_bundle_index import load_index_records, revision_key
+from tools.policy.common import load_bounded_json_object, safe_repo_path
+from tools.research_evidence import (
     capture_identity,
     current_release_path,
     is_capture,
@@ -56,7 +53,7 @@ def _pinned_capture_documents(root: Path, manifest: dict[str, object]) -> dict[s
         if path is None or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
             raise InvalidInputError("capture document path is unsafe or oversized")
         content = path.read_bytes()
-        if hashlib.sha256(content).hexdigest() != manifest.get(f"{label}_sha256"):
+        if sha256_hex(content) != manifest.get(f"{label}_sha256"):
             raise InvalidInputError("capture document pin is stale")
         documents[label] = content
     return documents
@@ -78,7 +75,7 @@ def _prepare_capture_documents(
         load_bounded_json_object(root, relative, max_bytes=2 * 1024 * 1024)
         path = safe_repo_path(root, relative)
         documents[label] = path.read_bytes()
-        manifest[f"{label}_sha256"] = hashlib.sha256(documents[label]).hexdigest()
+        manifest[f"{label}_sha256"] = sha256_hex(documents[label])
     if snapshot_path is not None:
         _normalize_snapshot_reference(manifest, documents, snapshot_path)
 
@@ -94,7 +91,7 @@ def _normalize_snapshot_reference(manifest: dict[str, object], documents: dict[s
             "@snapshot" if reference == snapshot_path else reference for reference in claim["evidence_artifacts"]
         ]
         documents["analysis"] = (json.dumps(analysis, indent=2, sort_keys=True) + "\n").encode()
-        manifest["analysis_sha256"] = hashlib.sha256(documents["analysis"]).hexdigest()
+        manifest["analysis_sha256"] = sha256_hex(documents["analysis"])
 
 
 def _write_capture_documents(root: Path, prefix: str, documents: dict[str, bytes]) -> None:
@@ -111,7 +108,7 @@ def _write_capture_documents(root: Path, prefix: str, documents: dict[str, bytes
 def _write_retention_record(root: Path, family: str, identity: str, prefix: str, documents: dict[str, bytes]) -> None:
     receipt = {
         "capture_path": prefix + "/manifest.json",
-        "capture_sha256": hashlib.sha256(documents["manifest"]).hexdigest(),
+        "capture_sha256": sha256_hex(documents["manifest"]),
     }
     receipt_folder = root / "docs/research" / family / "capture-records"
     receipt_folder.mkdir(exist_ok=True)
@@ -178,7 +175,7 @@ def _validate_publication_receipt(
     if (
         capture is None
         or receipt["capture_path"] not in dict(records)
-        or hashlib.sha256(capture.read_bytes()).hexdigest() != receipt["capture_sha256"]
+        or sha256_hex(capture.read_bytes()) != receipt["capture_sha256"]
     ):
         raise InvalidInputError("publication receipt has a stale capture pin")
 
@@ -215,7 +212,7 @@ def publish_capture(root: Path, family: str) -> str:
     if not is_capture(manifest.get("revision")):
         raise ConflictError("integration publication requires a content-addressed capture")
     path = safe_repo_path(root, selected)
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = sha256_hex(path.read_bytes())
     folder = root / "docs/research" / family / "publications"
     prior, existing = _publication_receipts(root, folder, records, selected)
     if existing is not None:

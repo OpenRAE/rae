@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from ._validation import require_distinct, require_non_blank
 from .vocabulary import (
     ObservationStrength,
     ProcessResourceLimitKind,
@@ -33,10 +34,8 @@ class ApparatusIdentity:
     version: str
 
     def __post_init__(self) -> None:
-        if not self.name.strip():
-            raise ValueError("ApparatusIdentity.name must be non-empty")
-        if not self.version.strip():
-            raise ValueError("ApparatusIdentity.version must be non-empty")
+        require_non_blank(self.name, "ApparatusIdentity.name must be non-empty")
+        require_non_blank(self.version, "ApparatusIdentity.version must be non-empty")
 
 
 @dataclass(frozen=True)
@@ -47,10 +46,8 @@ class ConceptBinding:
     family: str
 
     def __post_init__(self) -> None:
-        if not self.scope.strip():
-            raise ValueError("ConceptBinding.scope must be non-empty")
-        if not self.family.strip():
-            raise ValueError("ConceptBinding.family must be non-empty")
+        require_non_blank(self.scope, "ConceptBinding.scope must be non-empty")
+        require_non_blank(self.family, "ConceptBinding.family must be non-empty")
 
 
 @dataclass(frozen=True)
@@ -119,8 +116,7 @@ def _validate_observation_and_limit_capabilities(declaration: RealizationSupport
     ):
         raise TypeError("process_resource_limits values must be ProcessResourceLimitCapability")
     resource_keys = [capability.resource for capability in declaration.process_resource_limits]
-    if len(resource_keys) != len(set(resource_keys)):
-        raise ValueError("process_resource_limits must not contain duplicate resource terms")
+    require_distinct(resource_keys, "process_resource_limits must not contain duplicate resource terms")
 
 
 def _validate_artifact_mechanism_identities(declaration: RealizationSupportDeclaration) -> None:
@@ -133,8 +129,7 @@ def _validate_artifact_mechanism_identities(declaration: RealizationSupportDecla
         )
         for capability in declaration.artifact_mechanisms
     ]
-    if len(identities) != len(set(identities)):
-        raise ValueError("artifact_mechanisms must not contain duplicate mechanism profiles")
+    require_distinct(identities, "artifact_mechanisms must not contain duplicate mechanism profiles")
 
 
 @dataclass(frozen=True)
@@ -152,8 +147,7 @@ class RealizationSupportDeclaration:
     constraints: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not self.domain.strip():
-            raise ValueError("RealizationSupportDeclaration.domain must be non-empty")
+        require_non_blank(self.domain, "RealizationSupportDeclaration.domain must be non-empty")
         _require_non_empty_strings(self.supported_constraint_kinds, field_name="supported_constraint_kinds")
         _require_non_empty_strings(
             self.supported_exact_requirement_kinds,

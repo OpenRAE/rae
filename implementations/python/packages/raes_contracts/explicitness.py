@@ -1,9 +1,9 @@
 """SEM-218 explicitness classes and provenance values."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class ExplicitnessClass(str, Enum):
+class ExplicitnessClass(StrEnum):
     """SEM-218 author-intent class for a declaration."""
 
     EXACT = "exact"
@@ -11,7 +11,7 @@ class ExplicitnessClass(str, Enum):
     OPEN = "open"
 
 
-class ExplicitnessProvenance(str, Enum):
+class ExplicitnessProvenance(StrEnum):
     """Where the classified value came from in the SDL lifecycle."""
 
     AUTHOR_DECLARED = "author-declared"

@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-from raes_contracts._base import ContractModel
+from raes_contracts._base import FrozenContractModel, Sha256DigestString
 from raes_contracts.diagnostics import Diagnostic
 
+from ._validation import require_distinct
 
-class OperationState(str, Enum):
+
+class OperationState(StrEnum):
     """Lifecycle for async control-plane operations."""
 
     ACCEPTED = "accepted"
@@ -22,7 +24,7 @@ class OperationState(str, Enum):
     INDETERMINATE = "indeterminate"
 
 
-class OperationKind(str, Enum):
+class OperationKind(StrEnum):
     """Closed kinds of work admitted by the runtime control plane."""
 
     PROVISIONING = "provisioning"
@@ -38,26 +40,22 @@ class OperationKind(str, Enum):
 
 
 _ContextString = Annotated[str, Field(min_length=1, max_length=256)]
-_RequestCommitment = Annotated[str, Field(pattern=r"^sha256:[a-f0-9]{64}$")]
 
 
-class OperationAdmissionContext(ContractModel):
+class OperationAdmissionContext(FrozenContractModel):
     """Immutable, value-free authority and request context fixed at admission."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
     actor_id: _ContextString
     authorization_scope: tuple[_ContextString, ...] = Field(min_length=1, max_length=64)
     target_scope: _ContextString
     run_scope: _ContextString
     operation_kind: OperationKind
-    request_commitment: _RequestCommitment
+    request_commitment: Sha256DigestString
     parent_operation_id: _ContextString | None = None
 
     @model_validator(mode="after")
     def _validate_authorization_scope(self) -> OperationAdmissionContext:
-        if len(self.authorization_scope) != len(set(self.authorization_scope)):
-            raise ValueError("authorization scope entries must be unique")
+        require_distinct(self.authorization_scope, "authorization scope entries must be unique")
         return self
 
 

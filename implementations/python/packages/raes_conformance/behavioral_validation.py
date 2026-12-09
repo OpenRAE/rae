@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Protocol
 
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel
@@ -20,7 +20,7 @@ _LOGGER = get_logger(__name__)
 _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
-class BehavioralSubjectKind(str, Enum):
+class BehavioralSubjectKind(StrEnum):
     """Claim-bearing subject families admitted by ASR-512."""
 
     SCENARIO = "scenario"
@@ -29,7 +29,7 @@ class BehavioralSubjectKind(str, Enum):
     EXPERIMENT = "experiment"
 
 
-class BehavioralProbeOutcome(str, Enum):
+class BehavioralProbeOutcome(StrEnum):
     """Closed outcome vocabulary for one bounded behavioral probe."""
 
     PASSED = "passed"

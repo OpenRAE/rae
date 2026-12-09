@@ -6,7 +6,6 @@ from collections import defaultdict
 from typing import Annotated, Literal, Self
 
 from pydantic import (
-    ConfigDict,
     Field,
     SerializerFunctionWrapHandler,
     ValidationError,
@@ -16,7 +15,7 @@ from pydantic import (
 
 from ..errors import InvalidInputError
 from ..json_ingress import StrictJsonIngressError, parse_bounded_json_object
-from .base import ContractModel, PrefixedDigestString
+from .base import FrozenContractModel, PrefixedDigestString, drop_absent_fields
 from .participant_control_applicability import (
     ControlStateScopeV2Model,
     ParticipantControlRequestV2Model,
@@ -36,7 +35,7 @@ from .participant_control_coordinates import (
     Evidence,
     ParticipantControlContextModel,
     require_kind,
-    require_unique,
+    require_unique_control_identities,
 )
 from .participant_control_decisions_v2 import ControlEffectPlanV2Model, ControlEffectRequestV2Model
 from .participant_control_effect_composition import (
@@ -57,8 +56,7 @@ from .participant_control_support_v2 import ControlSupportAssessmentV2Model
 DigestsV2 = Annotated[tuple[PrefixedDigestString, ...], Field(max_length=256)]
 
 
-class ControlStateProposalV2Model(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlStateProposalV2Model(FrozenContractModel):
     invocation_id: ControlRef
     scope: ControlStateScopeV2Model
     before: ControlArtifactReferenceModel
@@ -79,7 +77,7 @@ def validate_state_proposals_v2(proposals: tuple[ControlStateProposalV2Model, ..
     """Reject unordered same-scope writers and forks; no store mutation."""
 
     records = tuple(ControlStateProposalV2Model.model_validate(item) for item in proposals)
-    require_unique(tuple(item.invocation_id for item in records))
+    require_unique_control_identities(tuple(item.invocation_id for item in records))
     by_scope: dict[ControlStateScopeV2Model, list[ControlStateProposalV2Model]] = defaultdict(list)
     for item in records:
         by_scope[item.scope].append(item)
@@ -159,10 +157,9 @@ def _validate_lifecycle_order(
                 raise ValueError("effect lifecycle order invalidates a live target")
 
 
-class ControlCommitBoundaryV2Model(ContractModel):
+class ControlCommitBoundaryV2Model(FrozenContractModel):
     """One transaction envelope, not proof that an external effect occurred."""
 
-    model_config = ConfigDict(frozen=True)
     expected_history_heads: Evidence
     coverage_digest: PrefixedDigestString
     result_digests: DigestsV2
@@ -179,8 +176,8 @@ class ControlCommitBoundaryV2Model(ContractModel):
         for head in self.expected_history_heads:
             require_kind(head, "history")
         for values in (self.result_digests, self.state_proposal_digests, self.effect_intent_digests):
-            require_unique(values)
-        require_unique(self.dispatchable_effect_ids)
+            require_unique_control_identities(values)
+        require_unique_control_identities(self.dispatchable_effect_ids)
         if self.status != "committed" and self.dispatchable_effect_ids:
             raise ValueError("failed or prepared commit cannot authorize dispatch")
         if (self.status == "committed") != (self.receipt is not None):
@@ -190,10 +187,9 @@ class ControlCommitBoundaryV2Model(ContractModel):
         return self
 
 
-class ControlEffectContinuationV2Model(ContractModel):
+class ControlEffectContinuationV2Model(FrozenContractModel):
     """Exact source and claims credited by a separate effect admission commit."""
 
-    model_config = ConfigDict(frozen=True)
     source_evaluation_id: ControlRef
     source_commit_receipt: ControlArtifactReferenceModel
     realized_claims: Annotated[tuple[ControlPriorEffectClaimModel, ...], Field(max_length=256)]
@@ -201,15 +197,14 @@ class ControlEffectContinuationV2Model(ContractModel):
     @model_validator(mode="after")
     def _source(self) -> Self:
         require_kind(self.source_commit_receipt, "receipt")
-        require_unique(tuple(item.effect_id for item in self.realized_claims))
-        require_unique(tuple(item.key for item in self.realized_claims))
+        require_unique_control_identities(tuple(item.effect_id for item in self.realized_claims))
+        require_unique_control_identities(tuple(item.key for item in self.realized_claims))
         return self
 
 
-class ParticipantControlEvaluationV2Model(ContractModel):
+class ParticipantControlEvaluationV2Model(FrozenContractModel):
     """Complete v2 contract record; eligibility is not dispatch authority."""
 
-    model_config = ConfigDict(frozen=True)
     schema_version: Literal["participant-control-evaluation/v2"]
     evaluation_id: ControlRef
     request: ParticipantControlRequestV2Model
@@ -225,10 +220,7 @@ class ParticipantControlEvaluationV2Model(ContractModel):
 
     @model_serializer(mode="wrap")
     def _legacy_serialization(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        result = handler(self)
-        if self.continuation is None:
-            result.pop("continuation", None)
-        return result
+        return drop_absent_fields(handler(self), self, "continuation")
 
     @model_validator(mode="after")
     def _complete(self) -> Self:
