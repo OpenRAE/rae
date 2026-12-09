@@ -58,7 +58,22 @@ func TestParticipantDecisionSurfaceV2NarrowsToolProfilesByParticipant(t *testing
 	}
 }
 
-func checkDecisionToolScope(t *testing.T, role string, selected, want []string) {
+func TestParticipantDecisionSurfaceV2PreservesViewForFullProfileSelector(t *testing.T) {
+	want := []string{decisionFixtureTool}
+	unscoped := checkDecisionToolScope(t, "", nil, want)
+	full := checkDecisionToolScope(t, "red", []string{decisionFixtureParticipant}, want)
+	unscopedView, _ := unscoped.ParticipantView.Value()
+	fullView, _ := full.ParticipantView.Value()
+	unscopedAssurance, _ := unscoped.Assurance.Value()
+	fullAssurance, _ := full.Assurance.Value()
+	digest := fieldValue(unscopedAssurance.ParticipantViewDigest)
+	if digest == "" || digest != fieldValue(fullAssurance.ParticipantViewDigest) ||
+		string(rawJSON(unscopedView)) != string(rawJSON(fullView)) {
+		t.Fatal("a selector covering the entire profile changed the participant view or its digest")
+	}
+}
+
+func checkDecisionToolScope(t *testing.T, role string, selected, want []string) binding.ParticipantDecisionSurfaceV2 {
 	t.Helper()
 	surface, snapshot, resolver := projectedDecisionFixture(t)
 	view := decisionChild(surface, "participant_view")
@@ -66,7 +81,9 @@ func checkDecisionToolScope(t *testing.T, role string, selected, want []string) 
 	entry, _ := entries[0].(map[string]any)
 	model := decisionFixtureModel(decisionText(entry, "selection_shape_ref"))
 	tool := model.participants.tools[decisionFixtureTool]
-	tool.ParticipantRoleRefs, tool.ParticipantAddresses = []string{role}, selected
+	if role != "" {
+		tool.ParticipantRoleRefs, tool.ParticipantAddresses = []string{role}, selected
+	}
 	model.participants.tools[decisionFixtureTool] = tool
 	if len(want) == 0 {
 		removeDecisionToolExposure(surface)
@@ -90,6 +107,7 @@ func checkDecisionToolScope(t *testing.T, role string, selected, want []string) 
 		!slices.Equal(affordances, want) || !slices.Equal(fieldValue(actions[0].AffordanceRefs), want) {
 		t.Fatalf("projection returned %v with %v surface affordances", actions, affordances)
 	}
+	return got
 }
 
 func removeDecisionToolExposure(surface map[string]any) {
