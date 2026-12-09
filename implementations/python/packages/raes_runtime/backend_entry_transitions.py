@@ -157,7 +157,7 @@ def _operation_accounting_violation(
     if result.success and after is not None and operation.resource_type == "node":
         expected = guest_wall_clock_fields(operation.payload)
         actual = guest_wall_clock_fields(after.payload)
-        if (expected != (None, None) or actual != (None, None)) and not snapshot_values_equal(expected, actual):
+        if (expected or actual) and not snapshot_values_equal(expected, actual):
             return _invalid(operation.address, "Backend changed the admitted guest wall clock binding.")
     return _change_accounting_violation(operation, result, changed=not _same_resource(before, after))
 

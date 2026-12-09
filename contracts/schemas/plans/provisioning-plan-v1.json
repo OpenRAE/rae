@@ -2468,20 +2468,40 @@
         {
           "if": {
             "properties": {
-              "resource_type": {
+              "action": {
                 "not": {
-                  "const": "node"
+                  "const": "delete"
                 }
               }
             }
           },
           "then": {
+            "if": {
+              "properties": {
+                "resource_type": {
+                  "not": {
+                    "const": "node"
+                  }
+                }
+              }
+            },
             "properties": {
               "payload": {
-                "not": {
-                  "required": [
-                    "guest_wall_clock"
-                  ]
+                "properties": {
+                  "guest_wall_clock": {
+                    "$ref": "#/$defs/GuestWallClockRequestModel"
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "payload": {
+                  "not": {
+                    "required": [
+                      "guest_wall_clock"
+                    ]
+                  }
                 }
               }
             }
@@ -2543,11 +2563,6 @@
         },
         "payload": {
           "additionalProperties": true,
-          "properties": {
-            "guest_wall_clock": {
-              "$ref": "#/$defs/GuestWallClockRequestModel"
-            }
-          },
           "title": "Payload",
           "type": "object"
         },

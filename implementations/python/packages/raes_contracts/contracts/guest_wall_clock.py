@@ -75,12 +75,16 @@ class GuestWallClockRequestModel(ContractModel):
             raise ValueError("guest wall clock mapping endpoints must match its source and target domains")
 
 
-def guest_wall_clock_fields(payload: Mapping[str, object]) -> tuple[object, object]:
-    """Read the authored binding and resolved request from a node payload."""
+def guest_wall_clock_fields(payload: Mapping[str, object]) -> dict[str, object]:
+    """Return the supplied authored and resolved members, including explicit nulls."""
+    fields = {}
     spec = payload.get("spec")
     node = spec.get("node") if isinstance(spec, Mapping) else None
-    authored = node.get(_FIELD) if isinstance(node, Mapping) else None
-    return authored, payload.get(_FIELD)
+    if isinstance(node, Mapping) and _FIELD in node:
+        fields["authored"] = node[_FIELD]
+    if _FIELD in payload:
+        fields["resolved"] = payload[_FIELD]
+    return fields
 
 
 class _ProvisioningOperation(Protocol):
@@ -93,15 +97,15 @@ def validate_guest_wall_clock_operations(operations: Sequence[_ProvisioningOpera
     """Require live operations to preserve consistent, authored clock requests."""
     clocks: dict[str, GuestWallClockRequestModel] = {}
     for operation in operations:
-        authored, request = guest_wall_clock_fields(operation.payload)
-        if authored is None and _FIELD not in operation.payload:
+        if operation.action == "delete":
+            continue
+        fields = guest_wall_clock_fields(operation.payload)
+        if not fields:
             continue
         if operation.resource_type != "node":
             raise ValueError("guest wall clock binding is only valid on provisioning node operations")
-        if operation.action == "delete":
-            continue
-        binding = GuestWallClockRequestModel.model_validate(request)
-        _require_authored_refs(authored, binding)
+        binding = GuestWallClockRequestModel.model_validate(fields.get("resolved"))
+        _require_authored_refs(fields.get("authored"), binding)
         if clocks.setdefault(binding.clock.address, binding) != binding:
             raise ValueError("provisioning node operations disagree about the same guest wall clock")
 

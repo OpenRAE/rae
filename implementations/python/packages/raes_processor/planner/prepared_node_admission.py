@@ -9,6 +9,7 @@ from raes.infrastructure import InfraNode
 from raes.nodes import Node, NodeType
 from raes_backend_protocols.manifest import BackendManifest
 from raes_contracts.artifact_requirements import ArtifactAvailabilityContext
+from raes_contracts.contracts.guest_wall_clock import guest_wall_clock_fields
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.planning import ChangeAction, ProvisioningPlan, RuntimeDomain
 from raes_contracts.runtime_state import RuntimeSnapshot
@@ -132,7 +133,7 @@ def _validate_added_node(
     except ValueError as exc:
         # The typed shape owners refuse with ValueError or ValidationError (E3).
         raise InvalidInputError("prepared node specification failed typed validation") from exc
-    if node.guest_wall_clock is not None or "guest_wall_clock" in operation.payload:
+    if guest_wall_clock_fields(operation.payload):
         raise InvalidInputError("a node collection cannot grant a guest wall clock binding")
     _require_canonical_identity(resource, node)
     if isinstance(resource, NodeRuntime):

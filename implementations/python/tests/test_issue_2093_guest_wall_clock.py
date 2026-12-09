@@ -429,8 +429,26 @@ def test_published_plan_schema_closes_the_reserved_payload_member(plan_schema):
     assert not plan_schema.is_valid(published)
 
 
+def test_delete_preserves_a_historical_payload_in_both_contracts(plan_schema):
+    manifest = _manifest()
+    initial = plan(compile_scenario_runtime_model(parse_sdl(_UNBOUND)), manifest)
+    snapshot = planned_state_snapshot(initial)
+    entry = snapshot.entries[_ADDRESS]
+    historical = replace(entry, payload={**entry.payload, "guest_wall_clock": None})
+    snapshot = snapshot.with_entries({**snapshot.entries, _ADDRESS: historical})
+    empty = compile_scenario_runtime_model(parse_sdl("name: cleanup\n"))
+    deletion = plan(empty, manifest, snapshot)
+    assert deletion.is_valid, deletion.diagnostics
+    assert _node(deletion.provisioning.operations).action is ChangeAction.DELETE
+    cleanup = provisioning_plan_model(deletion.provisioning)
+    published = cleanup.model_dump(mode="json", exclude_none=True)
+    plan_schema.validate(published)
+    assert _node(_provisioning_plan(cleanup).operations).payload["guest_wall_clock"] is None
+
+
 @pytest.mark.parametrize("authored", [False, True], ids=["resolved", "authored"])
-def test_successful_apply_cannot_add_a_binding_to_an_unbound_node(authored):
+@pytest.mark.parametrize("explicit_null", [False, True], ids=["binding", "null"])
+def test_successful_apply_cannot_add_a_binding_to_an_unbound_node(authored, explicit_null):
     _, request = _unbound_plan_and_request()
 
     class BindingAddingProvisioner(StubProvisioner):
@@ -441,9 +459,9 @@ def test_successful_apply_cannot_add_a_binding_to_an_unbound_node(authored):
             entry = entries[_ADDRESS]
             payload = deepcopy(entry.payload)
             if authored:
-                payload["spec"]["node"]["guest_wall_clock"] = {"clock_ref": "guest"}
+                payload["spec"]["node"]["guest_wall_clock"] = None if explicit_null else {"clock_ref": "guest"}
             else:
-                payload["guest_wall_clock"] = request
+                payload["guest_wall_clock"] = None if explicit_null else request
             entries[_ADDRESS] = replace(entry, payload=payload)
             return replace(result, snapshot=result.snapshot.with_entries(entries))
 

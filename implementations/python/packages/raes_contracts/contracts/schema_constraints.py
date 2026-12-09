@@ -95,13 +95,16 @@ def _attach_guest_wall_clock_request(definitions: dict[str, Any], operation: dic
     request = GuestWallClockRequestModel.model_json_schema()
     definitions.update(request.pop(_DEFS_KEY))
     definitions["GuestWallClockRequestModel"] = request
-    operation["properties"]["payload"]["properties"] = {
-        "guest_wall_clock": {"$ref": "#/$defs/GuestWallClockRequestModel"}
-    }
     operation.setdefault("allOf", []).append(
         {
-            "if": {"properties": {"resource_type": {"not": {"const": "node"}}}},
-            "then": {"properties": {"payload": {"not": {"required": ["guest_wall_clock"]}}}},
+            "if": {"properties": {"action": {"not": {"const": "delete"}}}},
+            "then": {
+                "properties": {
+                    "payload": {"properties": {"guest_wall_clock": {"$ref": "#/$defs/GuestWallClockRequestModel"}}}
+                },
+                "if": {"properties": {"resource_type": {"not": {"const": "node"}}}},
+                "then": {"properties": {"payload": {"not": {"required": ["guest_wall_clock"]}}}},
+            },
         }
     )
 
