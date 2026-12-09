@@ -28,6 +28,13 @@ The `public` flag is for layers.
 It does not bypass Go's `internal` rule.
 The tooling module is a development dependency, not the consumer product API.
 
+The [research instruments design](../decisions/issue-1800-research-instruments-design.md)
+declares a tooling check and a product observation command for development.
+The planned check reads repository evidence. The observation command will use
+the SDL, processor, and contract owners from the candidate build. Formal
+validation and specification coverage use the shared capture owner. Formal
+validation also checks runtime-owned results against an independent trusted pin.
+
 ```mermaid
 flowchart TB
     Consumers[Environment packs / LilRAE / Coldlight]
@@ -241,7 +248,7 @@ Product CI decodes and scans this retained store before running its Go tests.
 | `conformance` | implemented packages | backend, processor, sdl, contract, base |
 | `app` | implemented packages | conformance, runtime, backend, processor, sdl, contract, base |
 | `adapter` | implemented packages | app, runtime, contract, base |
-| `command` | implemented packages | adapter, base |
+| `command` | implemented packages | adapter, base, contract, sdl, processor |
 | `parity` | implemented packages | adapter, conformance, app, base, contract, sdl, processor, runtime |
 | `tooling` | implemented packages | base, contract |
 
@@ -288,6 +295,9 @@ flowchart BT
     L9["command"]
     L9 --> L8
     L9 --> L0
+    L9 --> L1
+    L9 --> L2
+    L9 --> L3
     L10["parity"]
     L10 --> L8
     L10 --> L6
@@ -387,6 +397,8 @@ flowchart BT
 | `implementations/go/runtime/control` | runtime | true | true | implementations/go/backend, implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/runtime, implementations/go/contract/validation, implementations/go/processor, implementations/go/processor/planning, implementations/go/processor/realization, implementations/go/processor/trial, implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/runtime/profile, implementations/go/runtime/provider, implementations/go/runtime/result, implementations/go/sdl |
 | `implementations/go/runtime/store` | runtime | true | true | implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/runtime/profile, implementations/go/runtime/provider |
 | `implementations/go/runtime/provider/providertest` | runtime | true | true | implementations/go/contract/binding, implementations/go/runtime/profile, implementations/go/runtime/provider |
+| `implementations/tooling/go/cmd/researchcheck` | tooling | false | false | implementations/tooling/go/governance |
+| `implementations/go/cmd/researchobserve` | command | false | false | implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/concept, implementations/go/contract/profile, implementations/go/contract/validation, implementations/go/internal/contract/sdlrules, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source, implementations/go/processor, implementations/go/sdl |
 
 | Consumer repository owner | Module |
 | --- | --- |
@@ -462,12 +474,13 @@ flowchart BT
 | `docs/decisions/issue-1785-sdl-operations-design.md` | `f97be70beb7f0e7b3f0ce153c6f76d81057496c504842944ba19c3ab81084819` |
 | `docs/decisions/issue-1787-processor-design.md` | `bc0b7b7d1e8951fb93c2ced49b8ac581626889e302adc9795be48b70795be0c4` |
 | `docs/decisions/issue-1787-processor-semantics-preflight.md` | `0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c` |
-| `docs/decisions/issue-1788-experiments-design.md` | `789e7738c2d0247affb4896f05139130db7eb0d336230b358576f0048244037e` |
+| `docs/decisions/issue-1788-experiments-design.md` | `3a5be6b70e8d829c635df7611b349f3a0acd02dffe372ef54473f10d6a0b3726` |
 | `docs/decisions/issue-1788-experiments-trials-preflight.md` | `42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483` |
 | `docs/decisions/issue-1788-validator-key-decision.md` | `c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af` |
 | `docs/decisions/issue-1789-processor-analysis-design.md` | `de48960ad964b4be49aa0635fbe294b4a658723149786d7b4cc0f6265c65cc49` |
 | `docs/decisions/issue-1790-backend-design.md` | `c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0` |
-| `docs/decisions/issue-1799-go-governance-design.md` | `20bec270f1e518a2d7cdb057c5dc4e7cda27161b34e34e1b78c97bb1ab4ec902` |
+| `docs/decisions/issue-1799-go-governance-design.md` | `e0bf999cbc118a3d6ceb5e6e61f51db3741a5108ace7f5019c5976bcc8a0d94c` |
+| `docs/decisions/issue-1800-research-instruments-design.md` | `bbec8cc55f7c2bd7853d88fc9e5a059b14a44ef15dd9cb4ff8d92ec4c6fd19e3` |
 | `docs/decisions/issue-1825-public-go-api.md` | `54e848fbc2121d7d8947c4e19e15da276ec719638864b3ee2b43f22175a0e541` |
 | `docs/decisions/issue-1859-go-architecture-contract-design.md` | `9ad0996b9e0b6c02a2ec0809f135b464a9f1f6e54760532c13169a4baf64527e` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
@@ -475,18 +488,18 @@ flowchart BT
 | `docs/decisions/issue-2008-sdl-semantic-fixtures-design.md` | `93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base 9c3b6e3283baeb3f56ce6f9b9cc7e050c67956a54ad909f26c4e9be379aaa609 -->
-<!-- go-component contract ddacf6991642d8a3f174beca43ccad6fdf7eba6f03ac7949f22d08b0490a7bd1 -->
-<!-- go-component sdl 3da00e9ba64599e324476cafc600c9c1abc129c7122ee98ef094ba3f722b7abb -->
-<!-- go-component processor 5f32d9764e88829724331824a5d9734ee45572acf60bce6d52fe9246f1cc8f13 -->
-<!-- go-component backend 28df82ea99cc01107db4ef4b74a36f1da6b8d2af17b45fc43323f711e11a4c72 -->
-<!-- go-component runtime 8954e267dc08076a3a3bc1309ab5253013ecd3ff87c1ec55f46a61aee5d6caa6 -->
-<!-- go-component conformance c75607808ecaeed928ab6f4c8df4bb64fd25bc2e36e04dd5a8752fefa01577ea -->
-<!-- go-component app b9597fbd1840e7b3a37f744c382051f69210c20ef5ffca0375a26efbdd53099f -->
-<!-- go-component adapter 6f6c2e1657762a74a92dd7a64088ec888ac2a11c2d6b2206a3925ba18748aabd -->
-<!-- go-component command 360319c3258eced36f29244eb32cf2e2eeae1f4e3f35bf1e78242a3122e43be1 -->
-<!-- go-component parity b83c220f38187a173cfc7659ea1628ed6755ae31e9c0708759bba9b0d62f24ab -->
-<!-- go-component tooling 751eade0639326623574ad99c5692f17c206672bb6892ce917e8b06548e5e644 -->
+<!-- go-component base dad089412003fc081445d3b79f98e8a496cfc908de2809bf44a57247a9c1132c -->
+<!-- go-component contract 03823454d5fb81390f0cc623c186e03eb1c1d5d7914c319ab890523de815280a -->
+<!-- go-component sdl 660c819b32371389c466960b6732056c6a2140ed42aa34d5dcc93cf0e83dc072 -->
+<!-- go-component processor f5eecd9a42499e088803853474230f01e115014ce01f7014cfe74e89e271a820 -->
+<!-- go-component backend f6f2a20ddabc874fee81477db844c706fb3362694371296724cb63b5d5ad90d3 -->
+<!-- go-component runtime ced23a587bb762a610648aa86938f21fcef22298d65ac18e0ae21a3c6279e70e -->
+<!-- go-component conformance fafc4fd87e143871fcd5ddc32d520ac147dfd3299a234e0abaa242feab582f72 -->
+<!-- go-component app 646aca88e744471369d8ee4f5a10a19f667ff41b3e5373a6121c20d886793f57 -->
+<!-- go-component adapter c94d69af887823c00d9507a8d5b4ea13056936f6519a75f0fd06e5d74f947a88 -->
+<!-- go-component command 6a6e5099a36340b81616e5580439335f6da66ce2db79dbca13872ce6810c647a -->
+<!-- go-component parity 04e5ef065fa42e4a7459e7ce08754f42f0029f1bb274edde6bcea35aa8e97b61 -->
+<!-- go-component tooling c07e2fe562015973eedffeafeb2c409c6894ef8df47646e57a21f77aa45d00fa -->
 
 <!-- /go-view -->
 
