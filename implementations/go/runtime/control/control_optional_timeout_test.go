@@ -1,0 +1,234 @@
+package control
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/OpenRAE/rae/implementations/go/backend"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+)
+
+func TestRuntimeOptionalControlTimeoutPreservesCommittedParent(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+	owner.supervision.Admission = time.Second
+	resolver := installTimeoutAdviceFixture(t, owner)
+	release := sync.OnceFunc(func() { close(resolver.release) })
+	defer release()
+
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, component, receipt, "", stateSucceeded, 1, 3)
+	select {
+	case <-resolver.entered:
+	default:
+		t.Fatal("optional monitor never entered its callback")
+	}
+	if owner.adapter.PendingCalls() != 1 {
+		t.Fatal("parent did not settle with its optional provider still running")
+	}
+	store := owner.store
+	before, err := store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, _ := before.Snapshot.ParticipantControlEvaluationHistory.Value()
+	rows := history[governedTestParticipant]
+	if len(rows) != 1 {
+		t.Fatalf("committed %d evaluation rows, want 1", len(rows))
+	}
+	row, err := transportObject(rows[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	loss := controlIndexedRows(row["lost_advice"], keySlotID)["monitor"]
+	results := controlIndexedRows(row["results"], keySlotID)
+	if controlChild(row, "composition")[keyDisposition] != controlEligible || loss[keyReason] != stateFailed ||
+		results["monitor"][keyPayload] != nil || results["rule"][keyStatus] != controlResolved {
+		t.Fatal("timeout did not retain the mandatory decision and unavailable optional result")
+	}
+	records, err := store.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	audit, err := store.ReadAudit(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	release()
+	drained, err := owner.adapter.Drain(t.Context(), time.Second)
+	if err != nil || !drained {
+		t.Fatalf("late provider did not finish: %v", err)
+	}
+	after, err := store.LoadSnapshotState(t.Context())
+	if err != nil || !sameWire(after, before) || component.calls != 1 {
+		t.Fatalf("late optional result changed the committed action or snapshot: %v", err)
+	}
+	checkRefusedGovernedLedger(t, store, records, audit)
+}
+
+type timeoutAdviceFixture struct {
+	*controlStageFixture
+
+	request      map[string]any
+	support      []any
+	entered      chan struct{}
+	release      chan struct{}
+	mu           sync.Mutex
+	resolvedRows map[string][]byte
+	witness      liveControlWitness
+}
+
+func installTimeoutAdviceFixture(t *testing.T, owner *runtimeOwner) *timeoutAdviceFixture {
+	t.Helper()
+	stage, fixture, _ := controlStageReference(t, owner, "optional-failure")
+	context := controlChild(stage.document, keyContext)
+	coordinates := map[string]any{keyParticipantAddress: governedTestParticipant, keyEpisodeID: "episode:governed",
+		keyDirection: ingressDirection, "sink_ref": "action-argument", "phase_ref": context["phase_ref"]}
+	maps.Copy(context, coordinates)
+	context["audience_ref"], context[keyControllerRef] = "audience:red", "controller:red"
+	coordinates[keySubjectKind] = "participant-action-admission"
+	selection := controlChild(stage.document, "selection")
+	for _, row := range stage.bindings {
+		row["applicability"] = []any{coordinates}
+	}
+	selected, err := owner.validator.Validate(controlSelectionV2, marshalControlWitness(selection), snapshotLimits(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, err := commitmentOf(selection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	controlChild(stage.document, "applicability")["selection_digest"] = digest
+	monitor := fixture.results["monitor"]
+	monitor[keyStatus], monitor[keyPayload] = controlResolved, fixture.results["assessment"][keyPayload]
+	resolver := &timeoutAdviceFixture{controlStageFixture: fixture, request: stage.document, support: stage.support,
+		entered: make(chan struct{}), release: make(chan struct{}), resolvedRows: make(map[string][]byte)}
+	stage.installed.Selection, stage.installed.ResolverV2 = selected, resolver
+	stage.installed.ProvidersV2 = map[string]backend.ParticipantControlProviderV2{"influence": resolver, "other": resolver}
+	stage.installed.ContractDigests = map[string]string{controlSelectionV2: controlSelectionV2Digest, controlEvaluationV2: controlEvaluationV2Digest}
+	installed, err := NewParticipantControlBinding(stage.installed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.participantControl, _ = installed.(*participantControlInstallation)
+	return resolver
+}
+
+func (f *timeoutAdviceFixture) Resolve(_ context.Context, runtimeRequest map[string]any) (*ControlResolution, error) {
+	cut, _ := runtimeRequest["crossing"].(CrossingCut)
+	crossing, err := transportObject(cut.Decision)
+	if err != nil {
+		return nil, err
+	}
+	occurrence := controlChild(crossing, "occurrence")
+	context := controlChild(f.request, keyContext)
+	subject := maps.Clone(controlChild(occurrence, keySubject))
+	context[keySubject], context["policy"] = subject, occurrence["policy"]
+	controlChild(context, "state_cut")["cut_ref"] = controlChild(occurrence, "policy")["decision_cut_ref"]
+	context["authority"] = witnessReference("authority", cut.Intent.AuthorityBasisRefs[0], controlWitnessDigest)
+	hash, err := commitmentOf(crossing)
+	if err != nil {
+		return nil, err
+	}
+	context["crossing"] = witnessReference("crossing", crossing["event_id"], hash)
+	if _, ok := subject["subject_revision"]; !ok {
+		subject["subject_revision"] = nil
+	}
+	heads, _ := runtimeRequest["expected_history_head_refs"].([]string)
+	headRefs := make([]any, 0, len(heads))
+	for _, head := range heads {
+		headRefs = append(headRefs, witnessReference("history", head, controlWitnessDigest))
+	}
+	context["expected_history_heads"] = headRefs
+	hash, err = commitmentOf(context)
+	if err != nil {
+		return nil, err
+	}
+	applicability := controlChild(f.request, "applicability")
+	applicability[keyContextDigest] = hash
+	request, err := admission.AdmitFragment(f.validator, admission.ParticipantControlRequest, f.request, snapshotLimits())
+	if err != nil {
+		return nil, err
+	}
+	resolution := &ControlResolution{Request: request, IncumbentGateDisposition: policyPermit, IncumbentGateEvidence: f.projection}
+	witness := admission.ControlResolutionSnapshot{
+		AdmittedRequest: marshalControlWitness(f.request), AdmittedCrossing: marshalControlWitness(context["crossing"]),
+		IncumbentGateDisposition: policyPermit, InstalledBindings: stageWitnessIndex(controlChild(f.request, "selection")["bindings"], keyInstanceID),
+		ResolvedCoverage: stageWitnessIndex(applicability["coverage"], "obligation_id"), ResolvedSupport: make(map[[2]string][]byte),
+	}
+	for _, entry := range f.support {
+		row, _ := entry.(map[string]any)
+		controlChild(row, "effective_support")[keyContextDigest] = hash
+		value, err := admission.AdmitFragment(f.validator, admission.ParticipantControlSupport, row, snapshotLimits())
+		if err != nil {
+			return nil, err
+		}
+		resolution.Support = append(resolution.Support, value)
+		witness.ResolvedSupport[[2]string{controlText(row, "obligation_id"), controlText(row, keyInstanceID)}] = marshalControlWitness(row)
+	}
+	for _, object := range []any{f.request, f.support, f.projection.Document()} {
+		collectControlWitnessRefs(&witness.SafeReferences, object)
+	}
+	for _, ref := range slices.Concat(cut.Intent.RequiredEvidenceRefs, cut.Intent.EvidenceRefs) {
+		witness.SafeReferences = append(witness.SafeReferences, marshalControlWitness(witnessReference("evidence", ref, controlWitnessDigest)))
+	}
+	for _, ref := range cut.Intent.AuthorityBasisRefs {
+		witness.SafeReferences = append(witness.SafeReferences, marshalControlWitness(witnessReference("authority", ref, controlWitnessDigest)))
+	}
+	history, _ := cut.NextSnapshot.ParticipantCrossingHistory.Value()
+	var records [][]byte
+	for _, row := range history[cut.Intent.ParticipantAddress] {
+		records = append(records, marshalControlWitness(row))
+	}
+	f.witness = liveControlWitness{snapshot: witness, crossingHistoryContext: crossingHistoryContext{
+		history: records, subjects: [][]byte{marshalControlWitness(subject)},
+		policies: [][]byte{marshalControlWitness(occurrence["policy"])},
+	}}
+	return resolution, nil
+}
+
+func (f *timeoutAdviceFixture) ResolveStage(ctx context.Context, invocation admission.Fragment) ([]admission.Fragment, error) {
+	call, _ := invocation.Document().(map[string]any)
+	slot, _ := controlList(call["requested_slot_ids"])[0].(string)
+	fixture := f.results[slot]
+	fixture[keyBindingDigest] = call[keyBindingDigest]
+	result, err := f.controlStageFixture.ResolveStage(ctx, invocation)
+	if err != nil {
+		return nil, err
+	}
+	trusted := result[0].Document()
+	if slot == "monitor" {
+		binding := controlIndexedRows(controlChild(f.request, "selection")["bindings"], keyInstanceID)[controlText(call, keyInstanceID)]
+		trusted, err = controlAbsentStage(call, slot, binding, stateFailed)
+		if err != nil {
+			return nil, err
+		}
+	}
+	f.mu.Lock()
+	f.resolvedRows[slot] = marshalControlWitness(trusted)
+	collectControlWitnessRefs(&f.witness.snapshot.SafeReferences, trusted)
+	f.mu.Unlock()
+	if slot == "monitor" {
+		close(f.entered)
+		<-f.release
+	}
+	return result, nil
+}
+
+//nolint:ireturn // Implements the installed control witness protocol.
+func (f *timeoutAdviceFixture) ValidationContext(context.Context, admission.Fragment) (admission.ControlResolutionContext, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	witness := f.witness
+	witness.snapshot.ResolvedResults = maps.Clone(f.resolvedRows)
+	return witness, nil
+}
