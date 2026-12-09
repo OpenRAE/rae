@@ -26,9 +26,11 @@ func TestRuntimeControlInstallationRequiresPinnedProvidersAndStageInputs(t *test
 		name   string
 		modify func(*ControlInstallation)
 	}{
+		{"empty contract pins", func(c *ControlInstallation) { clear(c.ContractDigests) }},
 		{"wrong evaluation contract", func(c *ControlInstallation) { c.ContractDigests[controlEvaluationV2] = controlWitnessDigest }},
 		{"missing stage binding", func(c *ControlInstallation) { delete(c.Stages, "rule") }},
-		{"missing provider", func(c *ControlInstallation) { c.ProvidersV2["other"] = nil }},
+		{"omitted provider entry", func(c *ControlInstallation) { delete(c.ProvidersV2, "other") }},
+		{"nil provider entry", func(c *ControlInstallation) { c.ProvidersV2["other"] = nil }},
 		{"foreign tentative predecessor", func(c *ControlInstallation) {
 			rule := c.Stages["rule"]
 			rule.StatePredecessorSlotID = new("assessment")
