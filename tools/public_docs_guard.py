@@ -1,7 +1,7 @@
 """Sphinx extension that warns when a public page reads a file from outside the source directory.
 
-``docs/public/conf.py`` loads it. Every build that publishes the docs treats warnings as
-errors (``-W`` in nox, ``fail_on_warning`` on Read the Docs), so a warning fails the build.
+The Python release's Sphinx configuration loads it and treats warnings as build
+errors. The legacy boundary tests exercise the same extension.
 The check reads the files Sphinx recorded for each page, so it does not depend on how the
 page wrote the directive or link.
 """

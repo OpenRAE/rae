@@ -1,0 +1,10 @@
+{{ define "main" }}
+  {{ .Content }}
+  {{- $index := slice -}}
+  {{- range sort (where site.Pages "Params.public" true) "Params.route" -}}
+    {{- $index = $index | append (dict "route" .Params.route "title" .Title "text" (.Plain | htmlUnescape)) -}}
+  {{- end -}}
+  {{- with resources.FromString "searchindex.json" ($index | jsonify) -}}
+    {{- .Publish -}}
+  {{- end -}}
+{{ end }}

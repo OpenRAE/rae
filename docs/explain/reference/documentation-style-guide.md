@@ -92,8 +92,8 @@ Vale retains the local sentence-length check for reStructuredText.
 Vale is a style linter. It does not check code accuracy, page purpose, or full
 ASD-STE100 conformance. A reading score does not replace technical review.
 
-The existing `docs` and `docs-local` lanes check root community pages and public
-Markdown. Both also call the shared `docs-prose` stage for selected `.md` and
+The native documentation build checks root community pages and public Markdown.
+The Nox `docs` and `docs-local` sessions also call the shared `docs-prose` stage for selected `.md` and
 `.rst` files across the repository. This includes `docs/explain/` and
 `examples/README.md`. Canonical CI gives this stage its verified base revision.
 The full verification graph forwards the same base to the documentation lane.
@@ -136,7 +136,7 @@ Do not replace it with an unpinned download or a personal installation.
 | STE checker | [ste-cli v0.10.1](https://github.com/TudorAndrei/ste-cli/tree/v0.10.1) | MIT. The artifact lock pins each supported platform. |
 | RAES styles | `styles/RAES/` and `.vale.ini` at the checked-out revision | Repository MIT license. The checkout includes local rules and vocabulary. |
 | docutils | 0.22.4 in `implementations/python/uv.lock` | Public domain with file-specific exceptions in `COPYING.rst`. Use the frozen docs environment. |
-| Sphinx and MyST | 9.1.0 and 5.0.0 in the same lock | BSD-2-Clause and MIT. Use the frozen docs environment. |
+| Hugo | 0.171.2 in `implementations/tooling/artifacts.lock.json` | Apache-2.0. The native build installs the checked binary. |
 
 The package source commit is `97866fad14d7fbb0d6752788ebdc5ae4f235573a`.
 The release archive SHA-256 is
@@ -184,7 +184,7 @@ These commands cover Markdown, reStructuredText, and repository-only prose:
 
 ```shell
 uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- docs/public/index.md
-uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- docs/public/api/index.rst
+uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- docs/public/api/index.md
 uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- docs/explain/reference/documentation-style-guide.md AGENTS.md
 ```
 
@@ -208,23 +208,36 @@ Review their STE meaning manually.
 
 Vale 3.15.2 needs `rst2html` on `PATH` for `.rst` files.
 The [Vale reStructuredText reference](https://docs.vale.sh/formats/restructuredtext)
-gives this dependency. The pinned version cannot check every Sphinx
-extension's generated text. Examine that text at its source and in rendered HTML.
-Do not claim support for features documented only for newer Vale versions.
+gives this dependency. The pinned version checks public Markdown with its native parser.
+Examine the generated API text at its Go source and in rendered HTML.
 
 For `.adoc`, `.txt`, source comments, or another format, examine meaning and
 style directly. Give the format and checks in the PR. Ask the documentation
 maintainer to examine unsupported markup. Do not omit maintained prose.
 Do not add another analyzer to bypass this review.
 
-Full documentation checks run in CI. The existing build remains Sphinx/MyST.
-The `docs-local` lane checks the source boundary, examples, HTML, and output
-inventory. The `docs-links` lane checks external links. Keep local tests targeted
-and pre-commit limited to hygiene and secrets.
+#### Build the Go documentation
+
+Use a Linux Git checkout, the Go toolchain from the tooling module, Make, Bash, and jq.
+Run these commands from the repository root.
+
+```sh
+make -C docs docs-local
+make -C docs docs-links
+```
+
+The first command checks the public sources and writes the site to `docs/_build/html`.
+It checks routes and local links. The second command also checks external links.
+Both commands acquire the reviewed tools before use.
+They need no Python or Nox.
+
+The Nox sessions also check changed repository prose and run the Python examples.
+Full repository checks run in CI.
+Keep local tests targeted and pre-commit limited to hygiene and secrets.
 
 Issue [#1799](https://github.com/OpenRAE/rae/issues/1799) owns the Go documentation guards.
-Issue [#1803](https://github.com/OpenRAE/rae/issues/1803) owns the Go documentation build
-and instruction migration. Keep equivalent changed-path checks at cutover.
+Issue [#2082](https://github.com/OpenRAE/rae/issues/2082) owns the Go documentation build.
+Issue [#1803](https://github.com/OpenRAE/rae/issues/1803) owns the guide migration.
 Issue [#1804](https://github.com/OpenRAE/rae/issues/1804) owns publication.
 Until cutover, published usage gives the behavior of the supported Python release.
 Before you give an SDL, runtime, or backend artifact name, find its source owner.

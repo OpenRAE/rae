@@ -1,22 +1,11 @@
-# Minimal makefile for Sphinx documentation
+.PHONY: docs docs-local docs-links html
 
-SPHINXOPTS    ?=
-SPHINXBUILD   ?= sphinx-build
-SOURCEDIR     = public
-BUILDDIR      = _build
+docs: docs-links
 
-.PHONY: help clean html livehtml
+html: docs-local
 
-help:
-	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS)
+docs-local:
+	bash site/build.sh
 
-clean:
-	rm -rf $(BUILDDIR)
-
-html:
-	@$(SPHINXBUILD) -b html "$(SOURCEDIR)" "$(BUILDDIR)/html" $(SPHINXOPTS)
-	@echo
-	@echo "Build finished. The HTML pages are in $(BUILDDIR)/html."
-
-livehtml:
-	sphinx-autobuild "$(SOURCEDIR)" "$(BUILDDIR)/html" $(SPHINXOPTS)
+docs-links:
+	bash site/build.sh --check-links

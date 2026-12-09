@@ -72,7 +72,7 @@ INTERNAL_RECORD_DIRECTORIES = frozenset({"adrs", "decisions", "development"})
 ADR_FILENAME = re.compile(r"adr-\d{3,}-", re.IGNORECASE)
 # Sphinx copies download and image targets here, even from outside the source root.
 PUBLISHED_ASSET_DIRECTORIES = ("_downloads", "_images")
-# Sphinx never reads this directory as source (exclude_patterns in docs/public/conf.py).
+# The legacy Sphinx build excluded this directory from its sources.
 SPHINX_BUILD_DIRECTORY = "_build"
 
 

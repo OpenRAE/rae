@@ -296,10 +296,7 @@ def test_changed_prose_check_accepts_explicit_paths(prose_check) -> None:
 def test_shared_docs_lane_runs_prose_check(prose_check, monkeypatch: pytest.MonkeyPatch) -> None:
     lanes = prose_check.lanes
     calls = []
-    monkeypatch.setattr(lanes, "DOCS_BUILD_ROOT", prose_check.root / "build")
-    monkeypatch.setattr(lanes, "PUBLIC_DOCS_ROOT", prose_check.root / "docs/public")
     monkeypatch.setattr(lanes, "_sync_project", lambda _session: None)
-    monkeypatch.setattr(lanes, "_run_project_python", lambda *_a, **_k: None)
     monkeypatch.setattr(lanes, "_run", lambda *_a, **_k: None)
     monkeypatch.setattr(lanes, "_run_docs_prose", lambda session, _reporter: calls.append(session.posargs))
     session = SimpleNamespace(posargs=["--base-rev", "verified-base"], log=lambda _text: None)

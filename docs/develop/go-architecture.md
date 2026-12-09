@@ -148,6 +148,7 @@ flowchart LR
 | Secret disclosure | Logical secret references; native credentials stay in the host | ADR-115 and ADR-116; future adapter redaction tests |
 | Audit confusion | Operational logs carry no values and cannot replace evidence or audit | ADR-066 and ADR-116 |
 | Architectural drift | Exact typed API, package graph, design commitments and source-bound view checks | ADR-124; arch and archcheck negative tests |
+| Documentation inputs and network access | Curated static build inputs and bounded public HTTP requests | [Go documentation build](../decisions/issue-2082-go-documentation-build-design.md) and documentation guard cases |
 
 Snapshots prove structural consistency. They do not prove semantic equivalence or service readiness.
 Review checks these trust explanations whenever bound evidence changes.
@@ -489,7 +490,7 @@ flowchart BT
 <!-- go-component adapter 6f6c2e1657762a74a92dd7a64088ec888ac2a11c2d6b2206a3925ba18748aabd -->
 <!-- go-component command 360319c3258eced36f29244eb32cf2e2eeae1f4e3f35bf1e78242a3122e43be1 -->
 <!-- go-component parity b83c220f38187a173cfc7659ea1628ed6755ae31e9c0708759bba9b0d62f24ab -->
-<!-- go-component tooling ce45ab00cc599074771c83931adf832f095f3763e69066c7f21dae9f9f085613 -->
+<!-- go-component tooling 42a3fe251097d70000ebc14d06c2a9b06f90bdb89d9f0ca2c7b0dbcc9cf57964 -->
 
 <!-- /go-view -->
 

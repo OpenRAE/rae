@@ -506,7 +506,7 @@ Correct the named declaration after a validation failure, then repeat validation
 Do not treat the intentional `capture.offer-missing` plan failure as permission to execute.
 Delete your local scenario, `plan.json`, and virtual environment when the exercise is finished.
 No native cleanup is needed because no backend ran.
-Read the [CLI reference](../api/cli.rst) and [artifact concepts](../concepts.md) after completing the exercise.
+Read the [RAES 11.0.2 CLI source](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_cli) and [artifact concepts](../concepts.md) after completing the exercise.
 
 ## Know where RAES stops
 
