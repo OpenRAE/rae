@@ -49,7 +49,9 @@ func newNativeDocSite(r *repository, root, output string, entries []documentatio
 	}
 	pages, _ := publicSourceRoutes(root, sources)
 	site := &nativeDocSite{repo: r, output: output, base: base, pages: pages,
-		assets: map[string]string{}, redirects: map[string]string{}}
+		assets: map[string]string{}, redirects: map[string]string{
+			"genindex.html": nativeHome, "py-modindex.html": "api/index.html",
+		}}
 	for _, entry := range entries {
 		route := strings.TrimPrefix(entry.name, root+"/")
 		if entry.info.Mode().IsRegular() && strings.HasPrefix(route, "_static/") && !nativeHTML(route) {
@@ -87,7 +89,7 @@ func (site *nativeDocSite) check(ctx context.Context, remote bool) []Finding {
 }
 
 func (site *nativeDocSite) inventory() (map[string]bool, []Finding) {
-	required := map[string]bool{nativeSearchIndex: true, nativeSitemap: true, "search.html": true, "genindex.html": true, "py-modindex.html": true}
+	required := map[string]bool{nativeSearchIndex: true, nativeSitemap: true, "search.html": true}
 	for _, route := range site.pages {
 		required[route] = true
 	}
@@ -202,7 +204,7 @@ func (site *nativeDocSite) checkSitemap() []Finding {
 		}
 		if slices.Contains(site.pages, page) {
 			found[page] = true
-		} else if site.redirects[page] == "" && page != "search.html" && page != "genindex.html" && page != "py-modindex.html" {
+		} else if site.redirects[page] == "" && page != "search.html" {
 			results = append(results, finding("public-docs-sitemap-route", "sitemap route has no public source", page))
 		}
 	}

@@ -39,6 +39,13 @@ func TestNativeDocumentationOutput(t *testing.T) {
 			findingPath: "explain/getting-started.html",
 		},
 		{
+			name: "changed module index destination",
+			change: func(files map[string]string) {
+				files["site/py-modindex.html"] = `<meta http-equiv="refresh" content="0; url=index.html">`
+			},
+			findingPath: "py-modindex.html",
+		},
+		{
 			name: "extra asset",
 			change: func(files map[string]string) {
 				files["site/_static/internal.txt"] = "Example private artifact"
@@ -113,8 +120,8 @@ func nativeDocumentationFixture(t *testing.T) map[string]string {
 		t.Fatal(err)
 	}
 	files["site/searchindex.json"] = string(encoded)
-	files["site/genindex.html"] = `<a href="index.html">Index</a>`
-	files["site/py-modindex.html"] = `<a href="index.html">Module index</a>`
+	files["site/genindex.html"] = `<meta http-equiv="refresh" content="0; url=index.html">`
+	files["site/py-modindex.html"] = `<meta http-equiv="refresh" content="0; url=api/index.html">`
 	files["site/search.html"] = `<h1>Search</h1>`
 	files["site/index.html"] = `<a href="/rae/guides/cli.html#guide">CLI guide</a>`
 	return files

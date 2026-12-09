@@ -69,9 +69,10 @@ printf '%s\n' '{"title":"Search","url":"/search.html","layout":"search"}' > "$si
 
 env -i "$hugo" --source "$site" --destination "$work/html" --cacheDir "$work/hugo-cache" --printPathWarnings --panicOnWarning
 output="${work#"$root/"}/html"
-"$work/policycheck" --tool public-docs --output "$output"
+check=public-docs
 if [[ ${1:-} == --check-links ]]; then
-    "$work/policycheck" --tool public-docs-links --output "$output"
+    check=public-docs-links
 fi
+"$work/policycheck" --tool "$check" --output "$output"
 rm -rf -- docs/_build/html
 mv -- "$work/html" docs/_build/html
