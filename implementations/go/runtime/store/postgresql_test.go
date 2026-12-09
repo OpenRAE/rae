@@ -247,9 +247,18 @@ func postgresFixture(t *testing.T, config PostgreSQLConfig) DurableStore {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { removePostgresFixture(t, config) })
-	store, err := NewPostgreSQL(config, fixturePassword)
+	return openPostgresFixture(t, config)
+}
+
+func openPostgresFixture(t *testing.T, config PostgreSQLConfig) *durableLedger {
+	t.Helper()
+	opened, err := NewPostgreSQL(config, fixturePassword)
 	if err != nil {
 		t.Fatal(err)
+	}
+	store, ok := opened.(*durableLedger)
+	if !ok {
+		t.Fatal("PostgreSQL constructor did not expose a durable ledger")
 	}
 	lease, err := store.Acquire(t.Context(), "target:stub")
 	if err != nil {
