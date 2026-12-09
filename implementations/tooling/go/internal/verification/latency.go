@@ -19,6 +19,7 @@ import (
 var errInvalidJSON = errors.New("cohort payload on stdin is not valid JSON")
 var isoWeekDate = regexp.MustCompile(`^([0-9]{4})(-?)W([0-9]{2})(-?[1-7])?`)
 var isoDateTimeSeparator = regexp.MustCompile(`(?s)^([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{8}).`)
+var isoUTCOffset = regexp.MustCompile(`^[+-](?:[0-9]{2}|[0-9]{2}:?[0-9]{2}|[0-9]{6}(?:[.,][0-9]+)?|[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.,][0-9]+)?)$`)
 
 type timingStatistics struct {
 	Count  int      `json:"count"`
@@ -238,23 +239,70 @@ type timestamp struct {
 
 func parseTimestamp(raw json.RawMessage) *timestamp {
 	// Python accepts a single Unicode character between the date and time.
-	text := isoDateTimeSeparator.ReplaceAllString(calendarWeekDate(stringValue(raw)), "${1}T")
-	if t, err := time.Parse(time.RFC3339Nano, text); err == nil {
-		return &timestamp{time: t.Truncate(time.Microsecond), aware: true}
-	}
-	for _, date := range [...]string{time.DateOnly, "20060102"} {
-		if t, err := time.Parse(date, text); err == nil {
-			return &timestamp{time: t}
+	text := calendarWeekDate(strings.ReplaceAll(stringValue(raw), "Z", "+00:00"))
+	date, clock, hasTime := strings.Cut(isoDateTimeSeparator.ReplaceAllString(text, "${1}T"), "T")
+	zone := strings.IndexAny(clock, "+-")
+	var offset time.Duration
+	if zone >= 0 {
+		var ok bool
+		offset, ok = parseUTCOffset(clock[zone:])
+		if !ok {
+			return nil
 		}
-		for _, clock := range [...]string{"T15:04:05", "T150405", "T15:04", "T1504", "T15"} {
-			for _, zone := range [...]string{"", "Z07:00", "Z0700", "Z07", "Z07:00:00", "Z070000"} {
-				if t, err := time.Parse(date+clock+zone, text); err == nil {
-					return &timestamp{time: t.Truncate(time.Microsecond), aware: zone != ""}
-				}
-			}
+		clock = clock[:zone]
+	}
+	parsed, ok := parseLocalTimestamp(date, clock, hasTime)
+	if !ok || parsed.Year() == 0 {
+		return nil
+	}
+	return &timestamp{time: parsed.Truncate(time.Microsecond).Add(-offset), aware: zone >= 0}
+}
+
+func parseLocalTimestamp(date, clock string, hasTime bool) (time.Time, bool) {
+	layout := "20060102"
+	if len(date) == len(time.DateOnly) {
+		layout = time.DateOnly
+	}
+	if !hasTime {
+		parsed, err := time.Parse(layout, date)
+		return parsed, err == nil
+	}
+	// Go accepts one-digit hours in some layouts. The reference requires two.
+	if len(clock) < 2 || clock[1] < '0' || clock[1] > '9' {
+		return time.Time{}, false
+	}
+	for _, clockLayout := range [...]string{"T15:04:05", "T150405", "T15:04", "T1504", "T15"} {
+		if parsed, err := time.Parse(layout+clockLayout, date+"T"+clock); err == nil {
+			return parsed, true
 		}
 	}
-	return nil
+	return time.Time{}, false
+}
+
+func parseUTCOffset(zone string) (time.Duration, bool) {
+	if !isoUTCOffset.MatchString(zone) {
+		return 0, false
+	}
+	digits := strings.ReplaceAll(zone[1:], ":", "")
+	var offset time.Duration
+	if split := strings.IndexAny(digits, ".,"); split >= 0 {
+		fraction := digits[split+1:]
+		if len(fraction) > 6 {
+			fraction = fraction[:6]
+		}
+		microseconds, _ := strconv.Atoi((fraction + "000000")[:6])
+		offset = time.Duration(microseconds) * time.Microsecond
+		digits = digits[:split]
+	}
+	units := [...]time.Duration{time.Hour, time.Minute, time.Second}
+	for index := range len(digits) / 2 {
+		value, _ := strconv.Atoi(digits[2*index : 2*index+2])
+		offset += time.Duration(value) * units[index]
+	}
+	if zone[0] == '-' {
+		offset = -offset
+	}
+	return offset, offset > -24*time.Hour && offset < 24*time.Hour
 }
 
 func calendarWeekDate(text string) string {
@@ -294,7 +342,7 @@ func elapsed(start, end *timestamp) (float64, bool, error) {
 	if end.time.Before(start.time) {
 		return 0, false, nil
 	}
-	seconds := float64(end.time.Unix()-start.time.Unix()) + float64(end.time.Nanosecond()-start.time.Nanosecond())/1e9
+	seconds := float64(end.time.UnixMicro()-start.time.UnixMicro()) / 1e6
 	return seconds, true, nil
 }
 

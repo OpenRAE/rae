@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -154,6 +155,11 @@ func TestLatencyAcceptsISOForms(t *testing.T) {
 		{"week date", "2026-W01-1T10:00:00Z", "2026W011T100002Z", "2025-12-29T10:00:05Z", 2, 3},
 		{"lowercase separator", "2026-01-01t10:00:00Z", "20260101t100002Z", "2026-01-01t10:00:05Z", 2, 3},
 		{"single Unicode separator", "2026-W01-1t10:00:00Z", "2025-12-29W10:00:02Z", "2025-12-29\u00b710:00:05Z", 2, 3},
+		{"fractional offsets", "2026-01-01T10:00:00+05:30:45.125", "2026-01-01T04:29:16.875Z", "2026-01-01T10:00:05+053045,125", 2, 3},
+		{"negative fractional offset", "2026-01-01T10:00:00-000000.1", "2026-01-01T10:00:02.1Z", "2026-01-01T10:00:05.1Z", 2, 3},
+		{"normalized offset fields", "2026-01-01T10:00:00+00:60:99", "2026-01-01T08:58:23Z", "2026-01-01T08:58:26Z", 2, 3},
+		{"fraction crosses a second", "2026-01-01T10:00:00.999999Z", "2026-01-01T10:00:01Z", "2026-01-01T10:00:04Z", 0.000001, 3},
+		{"date with bare Z", "2026-01-01Z", "2026-01-01T00:00:02", "2026-01-01T00:00:05", 2, 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			const template = `[{"run":{"created_at":%q,"run_started_at":%q},"jobs":[{"name":"verify","conclusion":"failure","completed_at":%q}]}]`
@@ -171,6 +177,79 @@ func TestLatencyAcceptsISOForms(t *testing.T) {
 	}
 }
 
+func TestLatencyIgnoresInvalidTimestamps(t *testing.T) {
+	for _, invalid := range []string{
+		"0000-01-02T00:00:00Z",
+		"2026-01-02T2:05:07Z",
+		"2026-01-02T12:05:07+24:00",
+		"2026-01-02T12:05:07+23:59:60",
+		"2026-01-02Z12:05:07",
+	} {
+		if got := parseTimestamp(json.RawMessage(strconv.Quote(invalid))); got != nil {
+			t.Errorf("parseTimestamp(%q) = %+v, want nil", invalid, got)
+		}
+	}
+}
+
+func TestLatencyAttemptEvidence(t *testing.T) {
+	const entry = `[{"run":%s,"jobs":[
+		{"name":"verify","conclusion":"success","completed_at":"2026-01-01T10:00:05Z"},
+		{"name":"sonar","conclusion":"success","completed_at":"2026-01-01T10:00:06Z"},
+		{"name":"fast-feedback","conclusion":"failure","completed_at":"2026-01-01T09:00:00Z"},
+		{"name":"untracked","conclusion":"failure","completed_at":"2026-01-01T10:00:03Z"}]}]`
+	for _, tt := range []struct {
+		name, run       string
+		queue, required int
+		reruns          int
+	}{
+		{"missing attempt", `{"created_at":"2026-01-01T10:00:00Z","run_started_at":"2026-01-01T10:00:02Z"}`, 2, 4, 0},
+		{"explicit first attempt", `{"run_attempt":1,"created_at":"2026-01-01T10:00:00Z","run_started_at":"2026-01-01T10:00:02Z"}`, 2, 4, 0},
+		{"first attempt with no start", `{"created_at":"2026-01-01T10:00:02Z"}`, 0, 4, 0},
+		{"rerun uses own start", `{"run_attempt":3,"created_at":"2026-01-01T09:00:00Z","run_started_at":"2026-01-01T10:00:02Z"}`, -1, 4, 1},
+		{"rerun with no start", `{"run_attempt":3,"created_at":"2026-01-01T09:00:00Z"}`, -1, -1, 1},
+		{"negative elapsed", `{"created_at":"2026-01-01T11:01:00Z","run_started_at":"2026-01-01T11:00:00Z"}`, -1, -1, 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := readLatencyReport(t, fmt.Sprintf(entry, tt.run))
+			checkAttemptReport(t, got, tt.queue, tt.required, tt.reruns)
+		})
+	}
+	for _, invalid := range []string{"0", "-1", `"3"`, "true", "3.0"} {
+		run := fmt.Sprintf(`{"run_attempt":%s,"created_at":"2026-01-01T09:00:00Z","run_started_at":"2026-01-01T10:00:02Z"}`, invalid)
+		checkAttemptReport(t, readLatencyReport(t, fmt.Sprintf(entry, run)), -1, 4, 0)
+	}
+}
+
+func readLatencyReport(t *testing.T, data string) latencySummary {
+	t.Helper()
+	var stdout, stderr bytes.Buffer
+	if code := Run(t.Context(), []string{"latency"}, strings.NewReader(data), &stdout, &stderr); code != 0 {
+		t.Fatalf("latency exited %d: %s", code, &stderr)
+	}
+	var report latencySummary
+	if err := json.Unmarshal(stdout.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	return report
+}
+
+func checkAttemptReport(t *testing.T, got latencySummary, queue, required, reruns int) {
+	t.Helper()
+	if got.Runs != 1 || got.RerunAttempts != reruns || got.FirstFailure.Count != 0 {
+		t.Errorf("unexpected attempt summary: %+v", got)
+	}
+	for _, metric := range []struct {
+		got  timingStatistics
+		want int
+	}{{got.Queue, queue}, {got.FinalRequired, required}, {got.Execution, required}} {
+		if metric.want >= 0 {
+			checkMetric(t, metric.got, 1, float64(metric.want))
+		} else if metric.got.Count != 0 || metric.got.Median != nil || metric.got.P95 != nil {
+			t.Errorf("metric with no samples is %+v", metric.got)
+		}
+	}
+}
+
 func TestLatencyRefusesInvalidInput(t *testing.T) {
 	mixed := "[{\"run\":{\"created_at\":\"2026-01-01T10:00:00Z\",\"run_started_at\":\"2026-01-01T10:00:02\"}}]"
 	for _, raw := range []string{
@@ -184,6 +263,12 @@ func TestLatencyRefusesInvalidInput(t *testing.T) {
 			t.Errorf("invalid cohort with %d bytes: exit=%d, stdout=%q", len(raw), code, &output)
 		}
 	}
+}
+
+func TestLatencyAllowsDifferentOffsetModesAcrossRuns(t *testing.T) {
+	const entry = `{"run":{"created_at":"2026-01-01T10:00:00%[1]s","run_started_at":"2026-01-01T10:01:00%[1]s"}}`
+	got := readLatencyReport(t, "["+fmt.Sprintf(entry, "Z")+","+fmt.Sprintf(entry, "")+"]")
+	checkMetric(t, got.Queue, 2, 60)
 }
 
 func TestShardManifestParity(t *testing.T) {
@@ -252,6 +337,24 @@ func TestShardManifestRefusals(t *testing.T) {
 	for _, raw := range []string{"{", "{\"source_sha\":\"" + string([]byte{0xff}) + "\"}", "{\"shard_count\":" + strings.Repeat("1", 4301) + "}", strings.Repeat("[", 1001) + strings.Repeat("]", 1001)} {
 		if code := Run(t.Context(), []string{"verify-shards"}, strings.NewReader(raw), io.Discard, io.Discard); code != 1 {
 			t.Errorf("malformed evidence exited %d", code)
+		}
+	}
+}
+
+func TestShardAssignmentMatchesReferenceAcrossCounts(t *testing.T) {
+	fixture := shardFixture()
+	for _, tt := range []struct {
+		count  int
+		owners []int
+	}{{1, []int{0, 0, 0}}, {4, []int{3, 3, 3}}, {6, []int{5, 3, 3}}, {64, []int{47, 7, 11}}} {
+		fixture.Count = tt.count
+		if !validScope(fixture) {
+			t.Fatalf("valid count %d rejected", tt.count)
+		}
+		for index, node := range fixture.NodeIDs {
+			if owner := shardOwner(node, tt.count); owner != tt.owners[index] {
+				t.Errorf("count %d assigns %q to %d, want %d", tt.count, node, owner, tt.owners[index])
+			}
 		}
 	}
 }

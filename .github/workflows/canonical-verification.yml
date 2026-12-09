@@ -113,6 +113,21 @@ jobs:
           fi
           echo "Refusing ${REQUESTED_REF}: it is not the triggering commit ${TRIGGER_SHA} or in its history" >&2
           exit 1
+      - name: Require an exact mutation comparison base
+        if: ${{ inputs.exhaustive-mutations }}
+        env:
+          REQUESTED_BASE: ${{ inputs.base-rev }}
+          CANDIDATE: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${REQUESTED_BASE}" =~ ^[0-9a-f]{40}$ ]] ||
+             [ "${REQUESTED_BASE}" = "${CANDIDATE}" ] ||
+             [ "$(git cat-file -t "${REQUESTED_BASE}")" != commit ] ||
+             ! git merge-base --is-ancestor "${REQUESTED_BASE}" "${CANDIDATE}"; then
+            echo "Mutation diagnostics require the full SHA of an earlier candidate ancestor" >&2
+            exit 1
+          fi
+          echo "Mutation comparison base: ${REQUESTED_BASE}"
       - name: Read the admitted Go module paths
         id: go-modules
         env:

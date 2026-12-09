@@ -36,6 +36,13 @@ The product checks require the solver, both oracle files, and the PostgreSQL fix
 The graph stops product test stages if these inputs are missing.
 The current CI package groups and coverage reducer stay authoritative through #1804.
 
+The CI workflow accepts `mutation-base` only on manual dispatch.
+Supply the full commit ID of an earlier commit in the history of the candidate.
+The workflow rejects other comparison bases before it starts the verification jobs.
+It runs the existing changed-line mutation diagnostic with the locked tool and thresholds.
+Normal PR and push events keep mutation diagnostics disabled.
+Issue #1898 owns the scheduled full-module sweep.
+
 ## Data flow and security
 
 ```mermaid
@@ -316,7 +323,32 @@ It accepts a fixture that fails on the base revision and passes on the candidate
 | No full tests, mutation or fuzz outside CI | `TestFullLanesRequireCI` |
 | Complete coverage profiles and a per-module 90% floor, with absent, malformed, empty, nonfinite and low profiles refused | `TestCoverageFloor` |
 | Latency median, p95, required and fast-feedback selector, missing attempt, retry, malformed attempt, stale or missing times, null, empty and large valid cohorts | `TestLatencyReferenceCohort` |
-| Cohort shape, malformed jobs, malformed JSON, invalid UTF-8, mixed offset within one run, independent offset modes across runs, depth and integer length | `TestLatencyRefusesInvalidInput` |
+| Cohort shape, malformed jobs, malformed JSON, invalid UTF-8, mixed offset within one run, depth and integer length | `TestLatencyRefusesInvalidInput` |
+| Independent offset modes across runs | `TestLatencyAllowsDifferentOffsetModesAcrossRuns` |
+
+### Reference cases and gate owners
+
+The source files in this table are under `implementations/python/tests`.
+The native cases are under `implementations/tooling/go/internal/verification` unless the table gives another location.
+The row for each reference case names its native evidence or its retained owner.
+
+| Reference tests | Cases | Native evidence or retained owner |
+| --- | --- | --- |
+| `test_verification_plan.py` | Safe prose, evidence and formal paths, executable and unknown paths, documentation tooling, destructive changes, mixed risks, and prefix boundaries | `plan_for_changes` has no production caller. Native selection never chooses a full lane. `TestFullLanesRequireCI`, `TestUnsafeChangeSelection`, and `TestChangedPathsDoNotEscapeTestScope` check that boundary. Existing docs and contract jobs still run their full scope in CI. |
+| `test_verification_plan.py`, `test_nox_shard_wiring.py` | Direct test selection, current names for lint and tests, no changed test, unavailable classification, and unexpected classification failure | `TestVerifyChangedRunsOnlySelectedTests`, `TestVerifyChangedSelectsTestsPerPackage`, `TestChangedTestSelection`, and `TestUnsafeChangeSelection`. `TestChangeSelectionRejectsPartialStream` checks that an incomplete response starts no test. |
+| `test_verification_plan.py`, `test_issue_1473_nul_path_listings.py` | Renames, deletes, untracked names, spaces, embedded line breaks, invalid base, Git error output, and invalid UTF-8 | `TestParseChanges`, `TestVerifyChangedKeepsRecreatedUntrackedTest`, `TestUnsafeChangeSelection`, and `TestChangeSelectionRejectsPartialStream`. The nox staged, repository-wide, and merge listings remain with their current callers. |
+| `test_verification_plan.py`, `test_nox_support_test_lanes.py`, `test_repo_policy_tools.py` | pytest serial and parallel options, xdist worker coverage, worker cap, distribution, markers, and collection with no matches | The retained Python commands keep these fixtures. `TestCIGraphUsesCompleteModuleLanes` and `TestCIFuzzAndMutationLanes` cover complete Go tests, inputs, and fuzz dispatch. `TestChangedTestSelection` requires a terminal outcome for each selected Go test. |
+| `test_repo_policy_tools.py` | Independent lane failures, declared result order, complete coverage report, and targeted completion | `TestStageOutcomes` checks rejection, operational error, cancellation, skip, and independent success. `TestCoverageFloor` checks the native floor. `TestFullLanesRequireCI` checks dispatch. Nox keeps its concurrency, worker, subprocess, and Python coverage orchestration. |
+| `test_repo_policy_tools.py` | Policy routing, requirement context, working-tree argument splitting, and finding output | `TestCIPolicyUsesResolvedBase`, `TestRequirementFreePolicyUsesNativeContext`, and `TestFileLocalPolicyStageReference`. The governance package runs `TestRepoPolicyReference`, `TestRepoPolicyComponentsReference`, `TestRepositoryPolicyJSONReference`, and the authority-specific parity fixtures. |
+| `test_nox_shard_wiring.py`, `test_repo_policy_tools.py` | Installed hook and container smoke, file-scoped hygiene, secret scanners, large-file exceptions, empty and non-text paths | Existing Python hygiene and hook tests enforce the report and scanner contract. `TestVerifyChangedChecksUntrackedWhitespace`, `TestVerifyChangedChecksTrackedWhitespaceWithoutUpstream`, and `TestUntrackedWhitespaceDoesNotPassOnOutputLimit` cover Go whitespace with the native selector. |
+| `test_nox_support_test_lanes.py`, `test_nox_shard_wiring.py` | Qualification harness, private roots, owner-write cleanup, wrapper delegation, and required reduction environment | The retained qualification and nox wrappers keep these tests. The native CLI takes JSON from stdin for shard evidence and has no pytest coverage environment. |
+| `test_ci_latency_report.py` | Queue and execution split, first failed required or fast-feedback check, stale or absent timestamps, and first attempt default | `TestLatencyReferenceCohort` checks the elapsed values and selection. `TestLatencyAttemptEvidence` checks the first attempt, absent start, invalid or negative input, and default required checks through the CLI. |
+| `test_ci_latency_report.py` | Rerun delay, absent rerun start, invalid attempt values, p95 interpolation, empty and nonempty summaries, and explicit check selectors | `TestLatencyAttemptEvidence`, `TestLatencyReferenceCohort`, and `TestLatencyCommandOutputsReferenceShape`. Each timed rerun uses its own start. |
+| `test_ci_latency_report.py`, `test_issue_1678_sweep_t.py` | Cohort and job shape, unreadable JSON, undecodable UTF-8, depth and integer limits, mixed offset types, and independent offset types across runs | `TestLatencyRefusesInvalidInput` checks refusal with empty stdout. `TestLatencyAllowsDifferentOffsetModesAcrossRuns`, `TestLatencyAcceptsISOForms`, and `TestLatencyIgnoresInvalidTimestamps` check timezone and timestamp behavior. |
+| `test_pytest_shard.py` | Stable partition, input order, complete union, changed count, parametrized IDs, count and index bounds, and empty IDs | `TestShardAssignmentMatchesReferenceAcrossCounts`, `TestShardManifestParity`, and `TestShardManifestRefusals`. The tests compare the same SHA-256 remainder and retained identities. |
+| `test_pytest_shard.py`, `test_issue_1678_sweep_t.py` | Required fields and JSON validation. Missing, duplicate, overlapping or misowned shards, incomplete union, and changes to source, count or algorithm | `TestShardManifestRefusals` checks native stdin and manifest validation. `TestReferenceJSONFieldMatchingIsCaseSensitive` checks exact field names. The pytest disk-writer and plugin tests still cover atomic writes, controller behavior, and xdist workers. |
+| `test_nox_support_test_lanes.py`, `test_issue_1678_sweep_t.py` | Reduction requires a complete inventory, missing or undecodable reports, tool failure, and low coverage | `TestCoverageFloor`, `TestCIGraphFailsWhenModeledModuleIsAbsent`, and `TestStandaloneCILanesRequireCompleteModuleInventory`. The existing reducer tests execute both artifact layouts and reject incomplete data. |
+| `test_issue_1858_go_inventory.py`, `test_release_workflows.py` | Every declared module reaches required jobs, missing consumers, unsafe paths, malformed workflows, weakened matrices, independent architecture check, and scan evidence | The existing tests still enforce each named caller. `TestCIGraphUsesCompleteModuleLanes`, `TestStandaloneCIRefusesModuleFileOutsideCheckout`, and `TestGoCodeQLSourceBoundary` add checks for the new native entry points. |
 
 The Python JSON decoder refuses integer literals longer than 4,300 digits.
 The GitHub export reader keeps that limit.
@@ -434,6 +466,25 @@ The existing scan contexts retain their names and publication route.
 On 2026-12-08, `archcheck -design` passed against base revision `377f9a5c3f`
 and the model with the two intended tooling packages, before the first source edit.
 The checked model SHA-256 is `6b30a55c3efb4c3b9ea59c9ad709271ed1d9f16d1e326d3f630695db19bbcc81`.
+
+To reconstruct that model, start with `implementations/architecture.json` at `377f9a5c3f`.
+Copy the `cmd/goverify` and `internal/verification` package records from `a3778d6128`.
+Insert both records before `cmd/policycheck`, in that order.
+Keep the four imports recorded in the verification package.
+Replace its `api_files` entry with this inline entry.
+
+```json
+"api": {
+  "linux-amd64": [
+    "func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) int",
+    "package verification"
+  ]
+}
+```
+
+Keep the JSON indentation and check the recorded digest before running the design check.
+Use `archcheck` from the base revision.
+Regenerate the architecture view and use the API commitments for this model in the design copy.
 
 The implementation retains the same entry point.
 The full typed API snapshot includes reachable standard library types.

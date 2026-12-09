@@ -1932,6 +1932,24 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     assert gremlins == {"unleash": {"threshold": {"efficacy": 99.99, "mutant-coverage": 99.99}}}
 
 
+def test_go_mutation_diagnostics_require_manual_dispatch_with_an_exact_base() -> None:
+    workflow = _load(CI_PATH)
+    dispatch = workflow["on"]["workflow_dispatch"]["inputs"]["mutation-base"]
+    assert dispatch["type"] == "string"
+    assert dispatch["default"] == ""
+    canonical = workflow["jobs"]["canonical"]["with"]
+    assert (
+        canonical["exhaustive-mutations"]
+        == "${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base != '' }}"
+    )
+    assert canonical["base-rev"].startswith(
+        "${{ (github.event_name == 'workflow_dispatch' && inputs.mutation-base) || "
+    )
+    gate = _named_step(_load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base")
+    assert gate["if"] == "${{ inputs.exhaustive-mutations }}"
+    assert gate["env"] == {"REQUESTED_BASE": "${{ inputs.base-rev }}", "CANDIDATE": "${{ inputs.ref }}"}
+
+
 def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     """Module coverage includes SDK calls, and missing or duplicate packages cannot pass."""
 
@@ -2199,3 +2217,16 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
     )
     assert completed.returncode == exit_code, completed.stderr
     assert message in completed.stdout + completed.stderr
+
+    mutation_script = _named_step(
+        _load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base"
+    )["run"]
+    mutation = subprocess.run(
+        ["bash", "-c", mutation_script],
+        cwd=repository,
+        check=False,
+        capture_output=True,
+        text=True,
+        env={**environment, "REQUESTED_BASE": refs[requested], "CANDIDATE": trigger},
+    )
+    assert mutation.returncode == (0 if requested == "ancestor" else 1), mutation.stderr
