@@ -1136,11 +1136,14 @@ def test_hook_policy_context_skips_only_requirement_free_branches(monkeypatch: p
     assert nox_runner._requirement_aware_policy_args("--staged") == ["--staged"]
 
 
-def test_docs_graph_uses_curated_root_and_reader_style_gate(
+@pytest.mark.parametrize("include_external_links", [True, False], ids=["full", "offline"])
+def test_docs_graph_uses_the_native_build_and_preserves_prose_and_examples(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    include_external_links: bool,
 ) -> None:
     commands: list[tuple[str, ...]] = []
+    prose_sessions: list[str] = []
 
     class FakeSession:
         def log(self, _message: str) -> None:
@@ -1149,88 +1152,33 @@ def test_docs_graph_uses_curated_root_and_reader_style_gate(
         def run(self, *args: str, **_kwargs: Any) -> None:
             commands.append(args)
 
-    fake_vale = tmp_path / "vale"
-    fake_vale.write_text("", encoding="utf-8")
-    monkeypatch.setattr(nox_test_lanes, "ensure_vale", lambda _repo_root: fake_vale)
-    monkeypatch.setattr(nox_test_lanes, "ensure_doc_tools", lambda _repo_root: tmp_path / "doc-tools")
-    monkeypatch.setattr(nox_test_lanes, "sync_doc_tools_styles", lambda *_args: None)
     monkeypatch.setattr(nox_test_lanes, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(nox_test_lanes, "PROJECT_ROOT", tmp_path / "implementations" / "python")
-    public_root = tmp_path / "docs" / "public"
-    monkeypatch.setattr(nox_test_lanes, "PUBLIC_DOCS_ROOT", public_root)
-    monkeypatch.setattr(nox_test_lanes, "DOCS_BUILD_ROOT", tmp_path / "docs" / "_build")
+    monkeypatch.setattr(nox_test_lanes, "ensure_vale", lambda _repo_root: tmp_path / "vale")
+    monkeypatch.setattr(nox_test_lanes, "ensure_doc_tools", lambda _repo_root: tmp_path / "doc-tools")
+    monkeypatch.setattr(nox_test_lanes, "sync_doc_tools_styles", lambda *_args: None)
     monkeypatch.setattr(
         nox_test_lanes,
         "_run_docs_prose",
-        lambda _session, stage_reporter: stage_reporter.skip("docs / Vale changed prose", "isolated selection fixture"),
+        lambda _session, _reporter: prose_sessions.append("changed prose"),
     )
     reporter = nox_runner.SessionReporter(FakeSession(), "docs")
 
-    nox_test_lanes._run_docs(reporter.session, reporter)
+    nox_test_lanes._run_docs(reporter.session, reporter, include_external_links=include_external_links)
 
-    assert [result.name for result in reporter.results] == [
-        "docs / Vale changed prose",
-        "docs / public source boundary",
-        "docs / Vale reader style",
-        "docs / executable quickstart",
-        "docs / Sphinx HTML",
-        "docs / public output inventory",
-        "docs / Sphinx link check",
-    ]
-    sphinx_commands = [command for command in commands if "sphinx-build" in command]
-    assert len(sphinx_commands) == 2
-    assert all(str(public_root) in command for command in sphinx_commands)
-    assert all("-W" in command and "--keep-going" in command for command in sphinx_commands)
-    vale_command = next(command for command in commands if str(fake_vale) in command)
-    assert vale_command[:6] == ("uv", "run", "--project", str(nox_test_lanes.PROJECT_ROOT), "--frozen", str(fake_vale))
-    assert "--config=.vale.ini" in vale_command
-    assert "--glob=*.{md,rst}" in vale_command
-    assert "README.md" in vale_command
-    assert str(public_root) in vale_command
+    assert prose_sessions == ["changed prose"]
     pytest_command = next(command for command in commands if "pytest" in command)
     assert "implementations/python/tests/test_public_guide_examples.py" in pytest_command
     assert (
         "implementations/python/tests/test_public_docs_policy.py::test_checked_in_quickstart_scenario_parses"
         in pytest_command
     )
-
-
-def test_local_docs_graph_excludes_external_link_check(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    commands: list[tuple[str, ...]] = []
-
-    class FakeSession:
-        def log(self, _message: str) -> None:
-            pass
-
-        def run(self, *args: str, **_kwargs: Any) -> None:
-            commands.append(args)
-
-    fake_vale = tmp_path / "vale"
-    fake_vale.write_text("", encoding="utf-8")
-    monkeypatch.setattr(nox_test_lanes, "ensure_vale", lambda _repo_root: fake_vale)
-    monkeypatch.setattr(nox_test_lanes, "ensure_doc_tools", lambda _repo_root: tmp_path / "doc-tools")
-    monkeypatch.setattr(nox_test_lanes, "sync_doc_tools_styles", lambda *_args: None)
-    monkeypatch.setattr(nox_test_lanes, "REPO_ROOT", tmp_path)
-    monkeypatch.setattr(nox_test_lanes, "PROJECT_ROOT", tmp_path / "implementations" / "python")
-    monkeypatch.setattr(nox_test_lanes, "PUBLIC_DOCS_ROOT", tmp_path / "docs" / "public")
-    monkeypatch.setattr(nox_test_lanes, "DOCS_BUILD_ROOT", tmp_path / "docs" / "_build")
-    monkeypatch.setattr(
-        nox_test_lanes,
-        "_run_docs_prose",
-        lambda _session, stage_reporter: stage_reporter.skip("docs / Vale changed prose", "isolated selection fixture"),
-    )
-    reporter = nox_runner.SessionReporter(FakeSession(), "docs-local")
-
-    nox_test_lanes._run_docs(reporter.session, reporter, include_external_links=False)
-
-    assert "docs / Vale changed prose" in [result.name for result in reporter.results]
-    assert "docs / Sphinx link check" not in [result.name for result in reporter.results]
-    sphinx_commands = [command for command in commands if "sphinx-build" in command]
-    assert len(sphinx_commands) == 1
-    assert "html" in sphinx_commands[0]
+    assert all("sphinx-build" not in command for command in commands)
+    targets = {command[-1] for command in commands if Path(command[0]).name == "make"}
+    if include_external_links:
+        assert targets == {"docs"} or targets == {"docs-local", "docs-links"}
+    else:
+        assert targets == {"docs-local"}
 
 
 @pytest.fixture(autouse=True)

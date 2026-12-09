@@ -1,6 +1,7 @@
 package governance
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"os"
@@ -16,6 +17,7 @@ import (
 
 const publicResearchRedirect = "../../research.html"
 const publicDocsRoot = "docs/public"
+const publicDocsLinksCheck = "public-docs-links"
 const publicSourceLimit = 1_000_000
 const publicRedirectLimit = 100_000
 const publicIndexLimit = 5_000_000
@@ -47,7 +49,7 @@ func publicRedirects() [][2]string {
 	}
 }
 
-func (c *checker) publicDocumentation(r *repository) (Report, error) {
+func (c *checker) publicDocumentation(ctx context.Context, r *repository) (Report, error) {
 	root, err := r.resolve(publicDocsRoot)
 	if err != nil {
 		return finish(publicRootFinding()), nil //nolint:nilerr // Unsafe or missing source roots are policy findings.
@@ -63,23 +65,48 @@ func (c *checker) publicDocumentation(r *repository) (Report, error) {
 	sources := documentationSources(entries)
 	findings := publicSourceFindings(r, root, entries, sources)
 	findings = append(findings, publicBoundaryFindings(r, root, entries, sources)...)
-	if len(findings) == 0 && c.request.OutputRoot != "" {
-		output, outputErr := publicOutputPath(r, c.request.OutputRoot)
-		if outputErr != nil {
-			return finish([]Finding{finding("public-docs-output-root", "generated documentation output must stay inside the repository", c.request.OutputRoot)}), nil //nolint:nilerr // Output containment is an evaluated policy rule.
+	if r.file(nativeDocsConfig) {
+		for _, source := range sources {
+			relative := strings.TrimPrefix(source, root+"/")
+			route := strings.TrimSuffix(relative, path.Ext(relative)) + ".html"
+			if !nativePageRoute.MatchString(route) {
+				findings = append(findings, finding(nativeRouteRule, "public source filename must form a safe relative route", source))
+			}
 		}
-		outputFindings, outputErr := publicOutputFindings(r, root, output, c.request.OutputRoot, sources)
-		if outputErr != nil {
-			return Report{}, outputErr
-		}
-		findings = append(findings, outputFindings...)
-		assets, assetErr := publicAssetFindings(r, root, output, entries)
-		if assetErr != nil {
-			return Report{}, assetErr
-		}
-		findings = append(findings, assets...)
 	}
-	return finish(findings), nil
+	if len(findings) != 0 {
+		return finish(findings), nil
+	}
+	if c.request.Tool == publicDocsLinksCheck && (!r.file(nativeDocsConfig) || c.request.OutputRoot == "") {
+		return finish([]Finding{finding("public-docs-output-root", "external link checks require the native site configuration and built output", publicDocsRoot)}), nil
+	}
+	if c.request.OutputRoot == "" {
+		return finish(findings), nil
+	}
+	return c.checkDocumentationOutput(ctx, r, root, entries, sources)
+}
+
+func (c *checker) checkDocumentationOutput(ctx context.Context, r *repository, root string, entries []documentationEntry, sources []string) (Report, error) {
+	output, err := publicOutputPath(r, c.request.OutputRoot)
+	if err != nil {
+		return finish([]Finding{finding("public-docs-output-root", "generated documentation output must stay inside the repository", c.request.OutputRoot)}), nil //nolint:nilerr // Output containment is an evaluated policy rule.
+	}
+	if r.file(nativeDocsConfig) {
+		site, siteErr := newNativeDocSite(r, root, output, entries, sources)
+		if siteErr != nil {
+			return Report{}, siteErr
+		}
+		return finish(site.check(ctx, c.request.Tool == publicDocsLinksCheck)), nil
+	}
+	findings, err := publicOutputFindings(r, root, output, c.request.OutputRoot, sources)
+	if err != nil {
+		return Report{}, err
+	}
+	assets, err := publicAssetFindings(r, root, output, entries)
+	if err != nil {
+		return Report{}, err
+	}
+	return finish(append(findings, assets...)), nil
 }
 
 func publicRootFinding() []Finding {

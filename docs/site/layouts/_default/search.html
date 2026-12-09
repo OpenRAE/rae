@@ -1,0 +1,11 @@
+{{ define "main" }}
+<h1>Search the documentation</h1>
+<form role="search">
+  <label for="query">Search terms</label>
+  <input id="query" type="search" name="q" required>
+  <button type="submit">Search</button>
+</form>
+<p id="status" role="status"></p>
+<ul id="results"></ul>
+<script src="/_static/docsite-search.js" defer></script>
+{{ end }}

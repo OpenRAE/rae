@@ -5,6 +5,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
+	"encoding/hex"
 	"errors"
 	"io"
 	"io/fs"
@@ -114,6 +115,16 @@ func sparse(header *tar.Header) bool {
 	return false
 }
 
+// gitArchiveComment recognizes Git's leading metadata record for the source commit.
+func gitArchiveComment(header *tar.Header) bool {
+	comment := header.PAXRecords["comment"]
+	if header.Name != "pax_global_header" || header.Size != 0 || len(header.PAXRecords) != 1 || len(comment) != 40 {
+		return false
+	}
+	_, err := hex.DecodeString(comment)
+	return err == nil
+}
+
 func extractTarGz(data []byte, want []Want) (map[string][]byte, error) {
 	headers, err := admitSingleTar(data)
 	if err != nil {
@@ -133,34 +144,45 @@ func admitSingleTar(data []byte) (map[string]bool, error) {
 	headers := map[string]bool{}
 	members := newMemberSet()
 	err := walkTar(data, func(header *tar.Header, _ io.Reader) error {
-		name, err := tarName(header)
-		if err != nil {
-			return err
-		}
-		if len(members.seen) >= maxMembers {
-			return ErrMemberLimit
-		}
-		if pathErr := members.admitTarPath(name); pathErr != nil {
-			return pathErr
-		}
-		regular := regularType(header)
-		if !regular && header.Typeflag != tar.TypeDir || sparse(header) {
-			return ErrUnsafeMember
-		}
-		if sizeErr := members.addSize(header.Size); sizeErr != nil {
-			return sizeErr
-		}
-		if regular {
-			members.files[name] = true
-		}
-		members.seen[name] = true
-		headers[name] = regular
-		return nil
+		return members.admitSingleTarMember(header, headers)
 	})
 	if err != nil {
 		return nil, err
 	}
 	return headers, nil
+}
+
+func (s *memberSet) admitSingleTarMember(header *tar.Header, headers map[string]bool) error {
+	if header.Typeflag == tar.TypeXGlobalHeader {
+		if len(s.seen) != 0 || !gitArchiveComment(header) {
+			return ErrUnsafeMember
+		}
+		s.seen[header.Name] = true
+		return nil
+	}
+	name, err := tarName(header)
+	if err != nil {
+		return err
+	}
+	if len(s.seen) >= maxMembers {
+		return ErrMemberLimit
+	}
+	if err := s.admitTarPath(name); err != nil {
+		return err
+	}
+	regular := regularType(header)
+	if !regular && header.Typeflag != tar.TypeDir || sparse(header) {
+		return ErrUnsafeMember
+	}
+	if err := s.addSize(header.Size); err != nil {
+		return err
+	}
+	if regular {
+		s.files[name] = true
+	}
+	s.seen[name] = true
+	headers[name] = regular
+	return nil
 }
 
 // readTarWanted reads each wanted regular member with a one-byte overflow

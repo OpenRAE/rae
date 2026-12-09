@@ -8,6 +8,17 @@ import (
 	"github.com/pelletier/go-toml/v2/unstable"
 )
 
+func nativeDocumentationIdentity(source []byte) (string, string) {
+	var config struct {
+		Title  string
+		Params struct{ Project string }
+	}
+	if err := toml.Unmarshal(source, &config); err != nil {
+		return "", ""
+	}
+	return config.Params.Project, config.Title
+}
+
 func positioningTOMLDescription(source []byte) (string, bool) {
 	masked, valid := positioningTOMLNumbers(source)
 	if !valid {

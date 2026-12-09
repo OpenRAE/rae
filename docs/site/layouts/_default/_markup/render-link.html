@@ -1,0 +1,6 @@
+{{- $target := .Destination -}}
+{{- $url := urls.Parse $target -}}
+{{- if and (not $url.IsAbs) (eq (path.Ext $url.Path) ".md") -}}
+  {{- $target = replaceRE `\.md(\?|#|$)` ".html${1}" $target -}}
+{{- end -}}
+<a href="{{ $target }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>

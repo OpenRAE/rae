@@ -45,7 +45,7 @@ errors as authoring failures. Show the error message to the author. Keep
 semantic checks on unless your workflow has a clear reason to inspect the file
 shape alone.
 
-See the [API reference](../api/sdl.rst) for signatures and model details.
+See the [RAES 11.0.2 Python parser](https://github.com/OpenRAE/rae/blob/v11.0.2/implementations/python/packages/raes/parser.py) for signatures and model details.
 
 ## Admit an import-free experiment family
 
@@ -168,6 +168,6 @@ file transactions, pack layout, persistence, and user-interface behavior.
 
 The examples create in-memory models only. No backend cleanup is needed.
 Remove the downloaded example when you no longer need it.
-Read the [SDL API reference](../api/sdl.rst) for exact signatures.
+Read the [RAES 11.0.2 Python parser](https://github.com/OpenRAE/rae/blob/v11.0.2/implementations/python/packages/raes/parser.py) for exact signatures.
 Read [artifact boundaries](../concepts.md) before treating identity as behavioral equivalence.
 Continue with [compilation and plan inspection](../sdl/validate-compile-plan.md#compile-the-scenario).
