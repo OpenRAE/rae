@@ -128,7 +128,7 @@ func (c *checker) check(ctx context.Context) (Report, error) {
 	case "authority-boundary", "assurance-policy", "repo-policy":
 	case "adr-immutability", "agent-guidance", "contract-requirement-tracing", "requirement-context", "requirement-governance", "project-positioning", "deprecation-lifecycle", "identity-cutover", "concept-authority-governance":
 	case attackVocabularyCheck, atlasVocabularyCheck, nistVocabularyCheck, autonomousVocabularyCheck:
-	case schemaPublicationCheck, jsonArtifactCheck, schemaCoverageCheck, "public-docs-reads", "public-docs":
+	case schemaPublicationCheck, jsonArtifactCheck, schemaCoverageCheck, "public-docs-reads", "public-docs", publicDocsLinksCheck:
 	case toolingPolicyCheck:
 	default:
 		return Report{}, errors.New("governance check is not implemented")
@@ -151,8 +151,8 @@ func (c *checker) checkRepository(ctx context.Context, r *repository) (Report, e
 		return c.assurance(r)
 	case "authority-boundary":
 		return c.authorityBoundary(r)
-	case "public-docs":
-		return c.publicDocumentation(r)
+	case "public-docs", publicDocsLinksCheck:
+		return c.publicDocumentation(ctx, r)
 	case "public-docs-reads":
 		return c.documentationReads(r)
 	case schemaCoverageCheck:

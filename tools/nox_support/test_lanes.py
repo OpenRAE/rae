@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -23,13 +22,10 @@ from tools.documentation_tools import (
 )
 from tools.nox_support.config import (
     DEFAULT_SUITE_EXPRESSION,
-    DOCS_BUILD_ROOT,
     INSTALLATION_QUALIFICATION_HARNESSES,
     OSV_SCAN_TARGETS,
     PROJECT_ROOT,
-    PUBLIC_DOCS_ENTRYPOINTS,
     PUBLIC_DOCS_EXAMPLE_TESTS,
-    PUBLIC_DOCS_ROOT,
     REPO_ROOT,
     SHARD_PLUGIN,
 )
@@ -38,7 +34,6 @@ from tools.nox_support.runner import (
     _chunked,
     _hygiene_flags,
     _run,
-    _run_project_python,
     _run_pytest,
     _sync_project,
     _write_and_check_coverage,
@@ -420,50 +415,6 @@ def _run_docs(
 ) -> None:
     _sync_project(session)
     _run_docs_prose(session, reporter)
-    sync_doc_tools_styles(REPO_ROOT, ensure_vale(REPO_ROOT), ensure_doc_tools(REPO_ROOT))
-    html_dir = DOCS_BUILD_ROOT / "html"
-    linkcheck_dir = DOCS_BUILD_ROOT / "linkcheck"
-
-    def _build(builder: str, output_dir: Path, *, clean: bool = False) -> None:
-        if clean:
-            shutil.rmtree(output_dir, ignore_errors=True)
-        _run(
-            session,
-            "uv",
-            "run",
-            "--project",
-            str(PROJECT_ROOT),
-            "--frozen",
-            "sphinx-build",
-            "-W",
-            "--keep-going",
-            "-b",
-            builder,
-            str(PUBLIC_DOCS_ROOT),
-            str(output_dir),
-        )
-
-    reporter.run(
-        "docs / public source boundary",
-        lambda: _run_project_python(session, "tools/check_public_docs.py"),
-    )
-    reporter.run(
-        "docs / Vale reader style",
-        lambda: _run(
-            session,
-            "uv",
-            "run",
-            "--project",
-            str(PROJECT_ROOT),
-            "--frozen",
-            str(ensure_vale(REPO_ROOT)),
-            "--config=.vale.ini",
-            "--glob=*.{md,rst}",
-            *PUBLIC_DOCS_ENTRYPOINTS,
-            str(PUBLIC_DOCS_ROOT),
-        ),
-        detail="Stripe-inspired RAES style",
-    )
     reporter.run(
         "docs / executable quickstart",
         lambda: _run(
@@ -480,50 +431,12 @@ def _run_docs(
             *PUBLIC_DOCS_EXAMPLE_TESTS,
         ),
     )
-    reporter.run(
-        "docs / Sphinx HTML",
-        lambda: _build("html", html_dir, clean=True),
-        detail=f"{PUBLIC_DOCS_ROOT.relative_to(REPO_ROOT)} -> {html_dir.relative_to(REPO_ROOT)}",
-    )
-    reporter.run(
-        "docs / public output inventory",
-        lambda: _run_project_python(
-            session,
-            "tools/check_public_docs.py",
-            "--output",
-            str(html_dir),
-        ),
-    )
-    if include_external_links:
-        reporter.run(
-            "docs / Sphinx link check",
-            lambda: _build("linkcheck", linkcheck_dir),
-            detail=str(PUBLIC_DOCS_ROOT.relative_to(REPO_ROOT)),
-        )
+    target = "docs" if include_external_links else "docs-local"
+    reporter.run("docs / native build", lambda: _run(session, "make", "-C", "docs", target))
 
 
 def _run_docs_linkcheck(session: nox.Session, reporter: SessionReporter) -> None:
-    _sync_project(session)
-    linkcheck_dir = DOCS_BUILD_ROOT / "linkcheck"
-    reporter.run(
-        "docs / Sphinx external link check",
-        lambda: _run(
-            session,
-            "uv",
-            "run",
-            "--project",
-            str(PROJECT_ROOT),
-            "--frozen",
-            "sphinx-build",
-            "-W",
-            "--keep-going",
-            "-b",
-            "linkcheck",
-            str(PUBLIC_DOCS_ROOT),
-            str(linkcheck_dir),
-        ),
-        detail=str(PUBLIC_DOCS_ROOT.relative_to(REPO_ROOT)),
-    )
+    reporter.run("docs / external links", lambda: _run(session, "make", "-C", "docs", "docs-links"))
 
 
 def _restore_owner_write(root: Path) -> None:

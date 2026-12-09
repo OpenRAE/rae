@@ -469,6 +469,15 @@ jobs:
           RAES_REQUIREMENT_UID: ${{ steps.requirement.outputs.uid }}
         run: |
           uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s contracts -- --base-rev "${{ steps.commit.outputs.base_rev }}"
+      - name: Install the locked Go toolchain for documentation
+        run: |
+          kit="${RUNNER_TEMP}/docs-go-kit"
+          mkdir "${kit}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
+          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
       - name: Run deterministic documentation checks
         env:
           BASE_REV: ${{ steps.commit.outputs.base_rev }}
@@ -603,7 +612,8 @@ jobs:
     name: Go tests (${{ matrix.module }}, ${{ matrix.group }}, ${{ matrix.mode }})
     needs: trust-ref
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Give the parity race lane time to generate its test data and finish cleanup.
+    timeout-minutes: ${{ matrix.group == 'parity' && matrix.mode == 'race' && 30 || 25 }}
     strategy:
       fail-fast: false
       matrix:

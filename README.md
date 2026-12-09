@@ -61,7 +61,8 @@ cite RAES in your work, use the [citation guide](https://openrae.github.io/rae/c
   [quickstart](https://github.com/OpenRAE/env-packs/blob/main/docs/public/quickstart.md).
 - **Python and CLI users:** Use the [Python guide](https://openrae.github.io/rae/guides/python.html), the
   [command-line guide](https://openrae.github.io/rae/guides/cli.html), and the
-  [API reference](https://openrae.github.io/rae/api/). To serve the runtime over HTTP, read
+  [RAES 11.0.2 Python parser source](https://github.com/OpenRAE/rae/blob/v11.0.2/implementations/python/packages/raes/parser.py).
+  To serve the runtime over HTTP, read
   [serve the runtime control plane](https://openrae.github.io/rae/guides/control-plane.html).
 - **Participant control:** Use the
   [participant-control guide](https://openrae.github.io/rae/participant-control.html)
@@ -76,9 +77,9 @@ cite RAES in your work, use the [citation guide](https://openrae.github.io/rae/c
   [LilRAE](https://openrae.github.io/lilrae/).
 - **Researchers:** Review the [research context](https://openrae.github.io/rae/research.html),
   [current limits](https://openrae.github.io/rae/limitations.html), and [citation guide](https://openrae.github.io/rae/citation.html).
-- **Contributors:** Follow
-  [CONTRIBUTING.md](https://github.com/OpenRAE/rae/blob/main/CONTRIBUTING.md),
-  the [governance model](https://github.com/OpenRAE/rae/blob/main/GOVERNANCE.md),
+- **Contributors:** Read the
+  [contribution guide](https://openrae.github.io/rae/contributing.html), the
+  [governance model](https://github.com/OpenRAE/rae/blob/main/GOVERNANCE.md),
   and the
   [developer documentation index](https://github.com/OpenRAE/rae/blob/main/docs/README.md).
 - **Help:** See [get help](https://openrae.github.io/rae/support.html) for issues and private security

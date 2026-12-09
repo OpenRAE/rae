@@ -34,7 +34,6 @@ from tools.policy.common import PolicyFailure
 from tools.public_docs_markup import markdown_link_targets
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-PUBLIC_CONFDIR = REPO_ROOT / "docs" / "public"
 DOCS_LANE_RUN = "nox -f noxfile.py -s docs-local"
 TOOL_LINK = "[Tool](../../tools/internal_tool.py)"
 GRID_CELL = ".. include:: ../development/record.md"
@@ -98,15 +97,33 @@ def _warned_pages(warnings: str, message: str = "") -> set[str]:
     return {match["page"] for match in BUILD_WARNING.finditer(warnings) if message in match["message"]}
 
 
+def _legacy_sphinx_config(guard: Path) -> str:
+    """Keep the original Sphinx guard under test independently of the site build."""
+    return f"""
+import importlib.util
+from sphinx.extension import Extension
+
+extensions = ["myst_parser", "sphinx.ext.autodoc", "sphinx.ext.autosummary"]
+myst_enable_extensions = ["colon_fence", "deflist", "fieldlist", "tasklist"]
+
+def setup(app):
+    spec = importlib.util.spec_from_file_location("public_docs_guard", {str(guard)!r})
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    app.extensions[spec.name] = Extension(spec.name, guard, **guard.setup(app))
+"""
+
+
 @pytest.fixture(scope="module")
 def guarded_builds(tmp_path_factory: pytest.TempPathFactory) -> list[tuple[int, str]]:
-    """Build the pages above with docs/public/conf.py, then rebuild without changes."""
+    """Build the pages with the original Sphinx guard, then rebuild without changes."""
 
     root = tmp_path_factory.mktemp("guarded-docs")
     public = root / "docs" / "public"
     _write(root / "docs" / "development" / "record.md", "Development record.\n")
     _write(root / "docs" / "development" / "data.csv", "a,b\n1,2\n")
     _write(root / "tools" / "internal_tool.py", "print('internal')\n")
+    _write(public / "conf.py", _legacy_sphinx_config(Path(public_docs_guard.__file__)))
     _write(public / "index.md", "# Index\n\n```{toctree}\n:glob:\n\n*\n```\n")
     _write(public / "quickstart.md", "# Quickstart\n")
     for page, markup in {**OUTSIDE_READS, **FILE_URL_READS, **INSIDE_READS}.items():
@@ -115,7 +132,7 @@ def guarded_builds(tmp_path_factory: pytest.TempPathFactory) -> list[tuple[int, 
     builds = []
     for run in (1, 2):
         warning_file = root / f"warnings-{run}.txt"
-        arguments = ["-c", str(PUBLIC_CONFDIR), "-W", "--keep-going", "-q", "-b", "html", "-w", str(warning_file)]
+        arguments = ["-W", "--keep-going", "-q", "-b", "html", "-w", str(warning_file)]
         status = build_main([*arguments, str(public), str(root / "html")])
         builds.append((status, warning_file.read_text(encoding="utf-8")))
     return builds
@@ -157,11 +174,11 @@ def test_build_accepts_files_inside_the_source_and_documented_modules(
 @pytest.mark.parametrize("markup", list(REPOSITORY_IMPORTS.values()), ids=list(REPOSITORY_IMPORTS))
 def test_build_cannot_import_repository_modules(tmp_path: Path, markup: str) -> None:
     public = tmp_path / "docs" / "public"
+    _write(public / "conf.py", _legacy_sphinx_config(Path(public_docs_guard.__file__)))
     _write(public / "index.rst", f"Index\n=====\n\n{markup}\n")
     warning_file = tmp_path / "warnings.txt"
-    arguments = ["-c", str(PUBLIC_CONFDIR), "-W", "--keep-going", "-q", "-b", "html", "-w", str(warning_file)]
-    # -I keeps the working directory and PYTHONPATH off sys.path. The nox and Read the Docs
-    # builds do not put the repository root there either.
+    arguments = ["-W", "--keep-going", "-q", "-b", "html", "-w", str(warning_file)]
+    # -I reproduces the legacy publication build's isolated import path.
     command = [sys.executable, "-I", "-m", "sphinx", *arguments, str(public), str(tmp_path / "html")]
     status = subprocess.run(command, capture_output=True, check=False).returncode
 
@@ -301,12 +318,12 @@ def test_guard_changes_invalidate_cached_pages(tmp_path: Path, initially_enabled
     for directory in ("_static", "_templates"):
         (public / directory).mkdir()
     guard = _write(tmp_path / "tools" / "public_docs_guard.py", Path(public_docs_guard.__file__).read_text())
-    production_config = (PUBLIC_CONFDIR / "conf.py").read_text()
+    legacy_config = _legacy_sphinx_config(guard)
 
     def configure(enabled: bool) -> None:
         _write(
             public / "conf.py",
-            production_config + f"\n_public_setup = setup\ndef setup(app):\n"
+            legacy_config + f"\n_public_setup = setup\ndef setup(app):\n"
             f"    if {enabled!r}:\n        _public_setup(app)\n"
             "    app.connect('doctree-read', lambda app, tree: print('guard-test-read:' + app.env.docname))\n",
         )

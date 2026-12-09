@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -119,23 +121,49 @@ def test_requirement_issue_links_use_current_repository_identity() -> None:
         assert previous_repository not in source, requirement_file.relative_to(REPO_ROOT)
 
 
-def test_publishers_build_only_the_curated_public_source() -> None:
+def test_docs_workflow_builds_the_native_site() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "docs.yml").read_text(encoding="utf-8"))
+    triggers = workflow.get("on", workflow.get(True))
+    steps = workflow["jobs"]["build"]["steps"]
+    assert "go-cutover" in triggers["pull_request"]["branches"]
+    provision = next(step["run"] for step in steps if step.get("name") == "Install the locked Go toolchain")
+    assert "-m tools.bootstrap_profile fetch-inputs" in provision
+    assert "-m tools.bootstrap_profile install-go" in provision
+    assert any(step.get("run", "").strip() == "make -C docs docs" for step in steps)
+
+
+def test_docs_workflow_cannot_publish_generated_go_pages() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "docs.yml").read_text(encoding="utf-8"))
+    assert workflow["permissions"] == {"contents": "read"}
+    for job in workflow["jobs"].values():
+        assert job.get("permissions", workflow["permissions"]) == {"contents": "read"}
+        assert "environment" not in job
+        assert not any(
+            step.get("uses", "").startswith(("actions/upload-pages-artifact@", "actions/deploy-pages@"))
+            for step in job.get("steps", ())
+        )
+
+
+@pytest.mark.parametrize(("version_type", "version"), [("branch", "go-cutover"), ("external", "2082")])
+def test_read_the_docs_cancels_pre_cutover_versions(version_type: str, version: str) -> None:
     rtd = yaml.safe_load((REPO_ROOT / ".readthedocs.yaml").read_text(encoding="utf-8"))
-    assert rtd["sphinx"] == {
-        "configuration": "docs/public/conf.py",
-        "fail_on_warning": True,
-    }
-    assert rtd["python"]["install"][0]["command"] == "sync --frozen"
-
-    docs_workflow = (REPO_ROOT / ".github" / "workflows" / "docs.yml").read_text(encoding="utf-8")
-    assert "uv run --project implementations/tooling/python --frozen --no-default-groups nox" in docs_workflow
-    assert "-s docs" in docs_workflow
-    assert "sphinx-build" not in docs_workflow
-    assert "path: docs/_build/html" in docs_workflow
-
-    makefile = (REPO_ROOT / "docs" / "Makefile").read_text(encoding="utf-8")
-    assert "SOURCEDIR     = public" in makefile
-    assert "BUILDDIR      = _build" in makefile
+    commands = rtd["build"].get("jobs", {}).get("post_checkout", ())
+    assert commands, "Read the Docs needs a cancellation step before it can build or upload Go pages"
+    result = subprocess.run(
+        ["bash", "-ec", "\n".join(commands)],
+        cwd=REPO_ROOT,
+        env={
+            "PATH": "/usr/bin:/bin",
+            "READTHEDOCS_VERSION_TYPE": version_type,
+            "READTHEDOCS_GIT_IDENTIFIER": version,
+            "READTHEDOCS_VERSION": version,
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 183, result.stdout + result.stderr
 
 
 def test_python_support_metadata_and_blocking_job_are_aligned() -> None:

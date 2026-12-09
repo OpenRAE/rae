@@ -48,9 +48,7 @@ Keep this shell and directory open for both lessons.
 
 Copy this complete example into `first-scenario.sdl.yaml` in your working directory:
 
-```{literalinclude} _static/examples/first-scenario.sdl.yaml
-:language: yaml
-```
+{{< first-scenario >}}
 
 Keep the indentation as shown.
 The `nodes` section declares one network and one host.
