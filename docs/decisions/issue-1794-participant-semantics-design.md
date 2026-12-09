@@ -173,6 +173,11 @@ The package graph must preserve the runtime extraction boundary.
 The Go design check must pass for the changed model before source implementation begins.
 The current admission policy comes from the published contracts and the cited decisions.
 
+For PBM-13, refuse any scoped tool affordance in a v1 behavior profile, even when the selector includes the current participant.
+In v2, apply the tool selector after checking the action and observation boundary.
+A missing selector match leaves the action available under its own checks and omits the tool.
+For both forms, keep one surface reference per tool in first-use order and retain the reference on each applicable action.
+
 See [ADR-083](adrs/adr-083-participant-tool-decision-surface-and-exposure-semantics.md), [ADR-095](adrs/adr-095-participant-decision-epoch-state-cut-and-delivery-semantics.md), and the [formal evidence targets](issue-1794-participant-evidence-handoff.md).
 
 ## Reference basis

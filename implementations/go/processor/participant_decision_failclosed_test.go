@@ -48,4 +48,12 @@ func TestParticipantDecisionProjectionRefusesUnavailableOrForeignToolAuthority(t
 	if _, err := ProjectParticipantDecisionSurfaceV2(t.Context(), owner, model, snapshot, request, resolver); err == nil {
 		t.Fatal("projection disclosed an affordance outside its observation boundary")
 	}
+	boundary.ViewRelationTimeline[0].ViewRelation[decisionFixtureTool] = "observable"
+	model.participants.boundaries[decisionFixtureBoundary] = boundary
+	actor := model.participants.behaviors[decisionFixtureParticipant]
+	actor.ActionContractAddresses = nil
+	model.participants.behaviors[decisionFixtureParticipant] = actor
+	if _, err := ProjectParticipantDecisionSurfaceV2(t.Context(), owner, model, snapshot, request, resolver); err == nil {
+		t.Fatal("visible action and tool bypassed the participant's compiled action declarations")
+	}
 }

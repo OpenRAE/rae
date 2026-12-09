@@ -121,6 +121,20 @@ func decisionFixtureModel(shape string) *runtimeModel {
 }
 
 func TestParticipantDecisionSurfaceV1UsesEffectiveExposure(t *testing.T) {
+	request, snapshot, resolver, owner := decisionFixtureV1Projection(t)
+	model := decisionFixtureModel("selection-shapes.scan.v1")
+	got, err := ProjectParticipantDecisionSurfaceV1(t.Context(), owner, model, snapshot, request, resolver)
+	if err != nil || string(rawJSON(got)) != string(rawJSON(request)) {
+		t.Fatalf("v1 exposure differs from the published fixture: %v", err)
+	}
+	delete(resolver.items, decisionFixtureAction)
+	if _, err := ProjectParticipantDecisionSurfaceV1(t.Context(), owner, model, snapshot, request, resolver); err == nil {
+		t.Fatal("a visible action without its recorded authorization was projected")
+	}
+}
+
+func decisionFixtureV1Projection(t *testing.T) (binding.ParticipantDecisionSurfaceV1, binding.RuntimeSnapshotV1, decisionFixtureAuthority, *admission.Validator) {
+	t.Helper()
 	raw, err := os.ReadFile("../../../contracts/fixtures/control-plane/participant-decision-surface-v1/valid/human-candidate.json")
 	if err != nil {
 		t.Fatal(err)
@@ -141,15 +155,7 @@ func TestParticipantDecisionSurfaceV1UsesEffectiveExposure(t *testing.T) {
 	if decodeErr := json.Unmarshal(raw, &snapshot); decodeErr != nil {
 		t.Fatal(decodeErr)
 	}
-	model := decisionFixtureModel("selection-shapes.scan.v1")
-	got, err := ProjectParticipantDecisionSurfaceV1(t.Context(), owner, model, snapshot, request, resolver)
-	if err != nil || string(rawJSON(got)) != string(rawJSON(request)) {
-		t.Fatalf("v1 exposure differs from the published fixture: %v", err)
-	}
-	delete(resolver.items, decisionFixtureAction)
-	if _, err := ProjectParticipantDecisionSurfaceV1(t.Context(), owner, model, snapshot, request, resolver); err == nil {
-		t.Fatal("a visible action without its recorded authorization was projected")
-	}
+	return request, snapshot, resolver, owner
 }
 
 func decisionFixtureV1Exposure(t *testing.T, expected map[string]any) (decisionFixtureAuthority, *admission.Validator) {

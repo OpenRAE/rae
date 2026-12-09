@@ -249,7 +249,7 @@ func (p decisionProjection) projectActions(authority decisionProjectionAuthority
 		entries = append(entries, entry)
 		items[decisionText(entry, "action_contract_address")] = true
 		for _, ref := range refs {
-			if !p.v2 || !slices.Contains(affordances, ref) {
+			if !slices.Contains(affordances, ref) {
 				affordances = append(affordances, ref)
 			}
 			items[ref] = true
