@@ -10,6 +10,48 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
+func TestPostgreSQLRefusesMiskeyedRuntimeDecision(t *testing.T) {
+	config := postgresConfig(t)
+	ctx := t.Context()
+	expectStoreError(t, InitializePostgreSQL(ctx, config, fixturePassword), nil)
+	t.Cleanup(func() { removePostgresFixture(t, config) })
+	fixture, closeFixture := openPostgresNamespace(t, config)
+	decision := batchFixtureDecision(t, "valid-decision", "retained")
+	if wrote, err := fixture.ClaimRuntimeDecision(ctx, decision); err != nil || !wrote {
+		t.Fatalf("claiming the valid decision = %t, %v", wrote, err)
+	}
+	rows, err := fixture.LoadRuntimeDecisions(ctx)
+	if err != nil || len(rows) != 1 || provider.ValidateIdenticalDecision(rows[0], decision) != nil {
+		t.Fatalf("could not read the valid decision under its own key: %v", err)
+	}
+	postgres, ok := fixture.(*durableLedger)
+	if !ok {
+		t.Fatal("fixture did not open a durable ledger")
+	}
+	wrongID := batchFixtureDecision(t, "other-decision", "other").ID()
+	// Copy the sealed cell unchanged so the checksum succeeds under the wrong key.
+	err = postgres.withState(ctx, func(rows cells, _ catalog) error {
+		sealed, found, readErr := rows.get(ctx, cellKey{decisionFamily, decision.ID()})
+		if readErr != nil {
+			return readErr
+		}
+		if !found {
+			return errCorruptStore
+		}
+		return rows.put(ctx, cellKey{decisionFamily, wrongID}, sealed)
+	})
+	expectStoreError(t, err, nil)
+	_, err = fixture.LoadRuntimeDecisions(ctx)
+	expectStoreError(t, err, errCorruptStore)
+	closeFixture()
+	reopened, err := NewPostgreSQL(config, fixturePassword)
+	expectStoreError(t, err, nil)
+	lease, err := reopened.Acquire(ctx, ledgerTestTarget)
+	expectStoreError(t, err, nil)
+	t.Cleanup(func() { expectStoreError(t, errors.Join(reopened.Close(), lease.Close()), nil) })
+	expectStoreError(t, reopened.AdmitRuntime(ctx, ledgerTestTarget, ledgerTestRun), errCorruptStore)
+}
+
 func TestPostgreSQLIsolatesAndReopensLedgerSurfaces(t *testing.T) {
 	leftConfig, rightConfig := postgresConfig(t), postgresConfig(t)
 	for _, config := range []PostgreSQLConfig{leftConfig, rightConfig} {

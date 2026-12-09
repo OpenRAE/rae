@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -61,6 +62,7 @@ type activityAuthorityFixture struct {
 	request               binding.BackendOperationRequestV1
 	control               binding.BackendOperationControlV1
 	requests, settlements int
+	observations          int
 	consumed              bool
 	failure               error
 }
@@ -135,7 +137,8 @@ func TestActivityTimeoutRetainsPhysicalCapacity(t *testing.T) {
 		}
 	})
 	entered, release := make(chan struct{}), make(chan struct{})
-	defer close(release)
+	releaseCallback := sync.OnceFunc(func() { close(release) })
+	defer releaseCallback()
 	done := make(chan error, 1)
 	go func() {
 		_, err := runJob(t.Context(), executor, execution.Effect, 100*time.Millisecond, func(context.Context) (string, error) {
@@ -155,6 +158,21 @@ func TestActivityTimeoutRetainsPhysicalCapacity(t *testing.T) {
 	}
 	if state, err := runJob(t.Context(), executor, execution.Control, time.Second, succeeding); err != nil || state != "succeeded" {
 		t.Fatalf("control lane was blocked: %q, %v", state, err)
+	}
+	releaseCallback()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	ticker := time.NewTicker(5 * time.Millisecond)
+	defer ticker.Stop()
+	for executor.PendingCalls() != 0 {
+		select {
+		case <-ctx.Done():
+			t.Fatal("the exited callback kept its effect slot")
+		case <-ticker.C:
+		}
+	}
+	if state, err := runJob(ctx, executor, execution.Effect, time.Second, succeeding); err != nil || state != "succeeded" {
+		t.Fatalf("the effect slot could not be reused: %q, %v", state, err)
 	}
 }
 
@@ -176,6 +194,13 @@ func TestCancellationGrantBindingDefaults(t *testing.T) {
 	if _, err = activities.supervise(t.Context(), fixture.Starts[1].Payload, fixture.Starts[1].ID); err != nil || component.cancels != 1 {
 		t.Fatalf("equivalent defaulted grant delivered %d times: %v", component.cancels, err)
 	}
+	t.Run("wrong observation action", func(t *testing.T) {
+		operation := fixture.Starts[0]
+		state, observeErr := activities.observe(t.Context(), operation.Payload, operation.ID)
+		if observeErr != nil || state != indeterminateState || authority.observations != 1 || component.cancels != 1 {
+			t.Fatalf("wrong observation grant gave %q, %v, %d grants, %d cancellation calls", state, observeErr, authority.observations, component.cancels)
+		}
+	})
 	bound, _ := fixture.Control.Binding.Value()
 	if err = bound.BackendId.UnmarshalJSON([]byte(`"foreign"`)); err != nil {
 		t.Fatal(err)
@@ -250,6 +275,11 @@ func TestControlGrantExpiresBeforeBackendEntry(t *testing.T) {
 }
 
 func (fixture *activityAuthorityFixture) ClaimControl(context.Context, execution.EngineReference, string) (execution.ControlDeliveryGrant, error) {
+	return execution.ControlDeliveryGrant{Control: fixture.control, RemainingBudget: 500 * time.Millisecond}, nil
+}
+
+func (fixture *activityAuthorityFixture) Observation(context.Context, execution.EngineReference) (execution.ControlDeliveryGrant, error) {
+	fixture.observations++
 	return execution.ControlDeliveryGrant{Control: fixture.control, RemainingBudget: 500 * time.Millisecond}, nil
 }
 

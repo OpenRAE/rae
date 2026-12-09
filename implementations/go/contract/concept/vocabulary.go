@@ -76,9 +76,10 @@ func (a *Authority) ScopeVocabulary(scope string) (Vocabulary, bool) {
 	return a.vocabularies[id].copy(), ok
 }
 
-// Permits reports whether the vocabulary admits the term: a catalog term, or
-// a term that matches the extension pattern of a vocabulary that is not
-// closed. An unknown vocabulary admits no term.
+// Permits reports whether the vocabulary admits the term.
+// A known vocabulary admits a catalog term. A vocabulary that permits
+// extensions also admits terms that match its extension pattern.
+// An unknown vocabulary admits no term.
 func (a *Authority) Permits(vocabularyID, term string) bool {
 	v, ok := a.vocabularies[vocabularyID]
 	if !ok || v.terms[term] {

@@ -353,6 +353,10 @@
           "reason": "Go supplementary IDNA2008 validation for the frozen Python schema-format profile."
         },
         {
+          "path": "golang.org/x/net/html",
+          "reason": "Parse rendered documentation links and anchors with the HTML parser from the existing x/net module."
+        },
+        {
           "path": "golang.org/x/text/unicode/rangetable",
           "reason": "Maintained Unicode assignment tables to keep Python16 character classes and worker integers distinct from the newer Go toolchain."
         },

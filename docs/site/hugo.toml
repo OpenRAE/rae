@@ -1,0 +1,23 @@
+baseURL = "https://openrae.github.io/rae/"
+title = "RAES Documentation"
+locale = "en"
+relativeURLs = true
+disableKinds = ["section", "taxonomy", "term", "rss", "404"]
+
+[params]
+project = "Reproducible Agentic Environments System"
+
+[markup.goldmark.renderer]
+unsafe = false
+
+[security]
+allowContent = ["^text/markdown$"]
+enableInlineShortcodes = false
+[security.exec]
+allow = ["none"]
+osEnv = ["none"]
+[security.funcs]
+getenv = ["none"]
+[security.http]
+methods = ["none"]
+urls = ["none"]

@@ -110,14 +110,16 @@ func positioningMetadata(ctx context.Context, r *repository, findings *[]Finding
 			*findings = append(*findings, finding(positioningMetadataRule, "package description must identify reproducible agentic environments", projectPath))
 		}
 	}
-	const configPath = "docs/public/conf.py"
-	source := positioningText(r, configPath, findings)
-	metadata := pythonLiteralAssignments(ctx, source, "project", "html_title")
-	if metadata["project"] != "Reproducible Agentic Environments System" || metadata["html_title"] != "RAES Documentation" {
-		*findings = append(*findings, finding(positioningMetadataRule, "Sphinx metadata must identify the RAES system and documentation surface", configPath))
+	configPath, project, title := positioningDocsIdentity(ctx, r, findings)
+	if project != "Reproducible Agentic Environments System" || title != "RAES Documentation" {
+		renderer := "Sphinx"
+		if configPath == nativeDocsConfig {
+			renderer = "Hugo"
+		}
+		*findings = append(*findings, finding(positioningMetadataRule, renderer+" metadata must identify the RAES system and documentation surface", configPath))
 	}
 	const catalogPath = "examples/library/catalog.yaml"
-	source = positioningText(r, catalogPath, findings)
+	source := positioningText(r, catalogPath, findings)
 	value, err := yamlValue([]byte(source), false)
 	catalog, _ := value.(*mapping)
 	description, _ := catalog.get("description").(string)
@@ -131,4 +133,15 @@ func positioningMetadata(ctx context.Context, r *repository, findings *[]Finding
 			*findings = append(*findings, finding(positioningMetadataRule, "MCP positioning must distinguish RAES agentic environments from authored RAES SDL scenarios", assignment[0]))
 		}
 	}
+}
+
+func positioningDocsIdentity(ctx context.Context, r *repository, findings *[]Finding) (string, string, string) {
+	if r.file(nativeDocsConfig) {
+		project, title := nativeDocumentationIdentity([]byte(positioningText(r, nativeDocsConfig, findings)))
+		return nativeDocsConfig, project, title
+	}
+	const configPath = "docs/public/conf.py"
+	source := positioningText(r, configPath, findings)
+	metadata := pythonLiteralAssignments(ctx, source, "project", "html_title")
+	return configPath, metadata["project"], metadata["html_title"]
 }

@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; line-height: 1.6; }
+header, main { max-width: 76ch; margin-inline: auto; padding: 1rem 1.5rem; }
+header { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; border-bottom: 1px solid GrayText; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+h1, h2, h3 { line-height: 1.2; }
+img { max-width: 100%; }
+pre { overflow: auto; padding: .8rem; border: 1px solid GrayText; border-radius: .25rem; }
+code { font-family: ui-monospace, monospace; }
+table { border-collapse: collapse; display: block; overflow: auto; }
+td, th { border: 1px solid GrayText; padding: .4rem .6rem; text-align: left; }
+.skip { position: absolute; transform: translateY(-150%); }
+.skip:focus { transform: none; background: Canvas; padding: .35rem; }
