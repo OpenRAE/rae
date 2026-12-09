@@ -73,6 +73,66 @@ func TestParticipantDecisionSurfaceV2PreservesViewForFullProfileSelector(t *test
 	}
 }
 
+func TestParticipantDecisionSurfaceV2FiltersToolsBeforeVisibilityCheck(t *testing.T) {
+	surface, snapshot, resolver := projectedDecisionFixture(t)
+	owner, err := processorAdmissionOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var request binding.ParticipantDecisionSurfaceV2
+	if err := json.Unmarshal(rawJSON(surface), &request); err != nil {
+		t.Fatal(err)
+	}
+	const otherParticipant = "participant.behavior.white-agent"
+	const hiddenTool = decisionFixtureSpec + ".tool-affordance.hidden-scanner"
+	for _, test := range []struct {
+		name, visibleOwner, hiddenOwner string
+		wantProjection                  bool
+	}{
+		{"only the visible tool selects this participant", decisionFixtureParticipant, otherParticipant, true},
+		{"only the hidden tool selects this participant", otherParticipant, decisionFixtureParticipant, false},
+		{"both tools are unscoped", "", "", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			view, _ := request.ParticipantView.Value()
+			entries, _ := view.ActionEntries.Value()
+			model := decisionFixtureModel(fieldValue(entries[0].SelectionShapeRef))
+			spec := model.participants.specifications[decisionFixtureSpec]
+			spec.ParticipantAddresses = append(spec.ParticipantAddresses, otherParticipant)
+			spec.ToolAffordanceAddresses = append(spec.ToolAffordanceAddresses, hiddenTool)
+			model.participants.specifications[decisionFixtureSpec] = spec
+			model.participants.behaviors[otherParticipant] = model.participants.behaviors[decisionFixtureParticipant]
+			tool := model.participants.tools[decisionFixtureTool]
+			model.participants.tools[decisionFixtureTool] = scopedDecisionTool(tool, test.visibleOwner)
+			model.participants.tools[hiddenTool] = scopedDecisionTool(tool, test.hiddenOwner)
+			model.participants.boundaries[decisionFixtureBoundary].ViewRelationTimeline[0].ViewRelation[hiddenTool] = "hidden"
+			got, err := ProjectParticipantDecisionSurfaceV2(t.Context(), owner, model, snapshot, request, resolver)
+			if !test.wantProjection {
+				category, _ := fault.CategoryOf(err)
+				if category != fault.InvalidInput || got.ParticipantView.Present() {
+					t.Fatalf("a selected hidden tool did not prevent projection: %v", err)
+				}
+				return
+			}
+			projected, _ := got.ParticipantView.Value()
+			actions, _ := projected.ActionEntries.Value()
+			want := []string{decisionFixtureTool}
+			if err != nil || len(actions) != 1 || !slices.Equal(fieldValue(projected.AffordanceRefs), want) ||
+				!slices.Equal(fieldValue(actions[0].AffordanceRefs), want) {
+				t.Fatalf("foreign hidden tool changed the expected action and tool: %v", err)
+			}
+		})
+	}
+}
+
+func scopedDecisionTool(tool participantTool, participant string) participantTool {
+	if participant != "" {
+		tool.ParticipantRefs = []string{participant}
+		tool.ParticipantAddresses = []string{participant}
+	}
+	return tool
+}
+
 func checkDecisionToolScope(t *testing.T, role string, selected, want []string) binding.ParticipantDecisionSurfaceV2 {
 	t.Helper()
 	surface, snapshot, resolver := projectedDecisionFixture(t)
