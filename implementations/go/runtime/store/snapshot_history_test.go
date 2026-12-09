@@ -78,6 +78,41 @@ func TestSQLiteHistoryCommitsUseOnlyNewCoordinates(t *testing.T) {
 	})
 }
 
+func TestSQLiteSnapshotReadRefusesExternalHistoryChange(t *testing.T) {
+	directory := t.TempDir()
+	store := sqliteFixture(t, directory)
+	ctx := t.Context()
+	expectStoreError(t, store.AdmitRuntime(ctx, ledgerTestTarget, ledgerTestRun), nil)
+	state, err := store.LoadSnapshotState(ctx)
+	expectStoreError(t, err, nil)
+	setAppendFixtureHistory(t, &state, 1)
+	committed, err := store.SaveSnapshot(ctx, state.Snapshot, state.Revision)
+	expectStoreError(t, err, nil)
+	prior, err := store.LoadSnapshotState(ctx)
+	expectStoreError(t, err, nil)
+	if prior.Revision != committed.Revision {
+		t.Fatal("snapshot changed before the external write")
+	}
+	const stream = "orchestration.workflow.flow"
+	visible, _ := prior.Snapshot.OrchestrationHistory.Value()
+	visible[stream] = nil
+	readback, err := store.LoadSnapshotState(ctx)
+	expectStoreError(t, err, nil)
+	original, err := json.Marshal(committed.Snapshot)
+	expectStoreError(t, err, nil)
+	retained, err := json.Marshal(readback.Snapshot)
+	expectStoreError(t, err, nil)
+	if !bytes.Equal(retained, original) {
+		t.Fatal("changing the returned history changed durable state")
+	}
+	key := historyKey(orchestrationHistory, stream, 0)
+	replacement := sealTestRow(t, `{"event_type":"workflow_started","timestamp":"`+ledgerTestStamp+`","origin":"runtime","invocation_id":"external"}`)
+	sqliteMutation(t, directory, "UPDATE "+ledgerTable+" SET payload=$1, digest=$2 WHERE family=$3 AND coordinate=$4",
+		replacement.data, replacement.hash, key.family, key.id)
+	_, err = store.LoadSnapshotState(ctx)
+	expectStoreError(t, err, errCorruptStore)
+}
+
 func checkSQLiteHistoryCommit(t *testing.T, retained int, appendHistory bool) {
 	t.Helper()
 	store, ok := sqliteFixture(t, t.TempDir()).(*durableLedger)
