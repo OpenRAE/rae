@@ -186,16 +186,7 @@ def _validate_structured_metadata(repo_root: Path, failures: list[PolicyFailure]
                 )
             )
 
-    conf_path, project_name, html_title = _documentation_identity(repo_root, failures)
-    if project_name != "Reproducible Agentic Environments System" or html_title != "RAES Documentation":
-        renderer = "Hugo" if conf_path == NATIVE_DOCS_CONFIG else "Sphinx"
-        failures.append(
-            PolicyFailure(
-                RULE_METADATA,
-                f"{renderer} metadata must identify the RAES system and documentation surface",
-                conf_path,
-            )
-        )
+    _validate_documentation_metadata(repo_root, failures)
 
     catalog_path = "examples/library/catalog.yaml"
     catalog_text = _read_required(repo_root, catalog_path, failures)
@@ -210,6 +201,19 @@ def _validate_structured_metadata(repo_root: Path, failures: list[PolicyFailure]
                 RULE_METADATA,
                 "example catalog description must identify its domain-neutral agentic-environment role",
                 catalog_path,
+            )
+        )
+
+
+def _validate_documentation_metadata(repo_root: Path, failures: list[PolicyFailure]) -> None:
+    conf_path, project_name, html_title = _documentation_identity(repo_root, failures)
+    if project_name != "Reproducible Agentic Environments System" or html_title != "RAES Documentation":
+        renderer = "Hugo" if conf_path == NATIVE_DOCS_CONFIG else "Sphinx"
+        failures.append(
+            PolicyFailure(
+                RULE_METADATA,
+                f"{renderer} metadata must identify the RAES system and documentation surface",
+                conf_path,
             )
         )
 

@@ -94,8 +94,11 @@ func TestNativeDocumentationExternalLinkBudget(t *testing.T) {
 func TestNativeDocumentationPublicIPRanges(t *testing.T) {
 	for address, want := range map[string]bool{
 		"8.8.8.8": true, "2606:4700:4700::1111": true,
-		"127.0.0.1": false, "10.0.0.1": false, "100.64.0.1": false, "192.0.2.1": false,
-		"::1": false, "2001:db8::1": false, "64:ff9b::a00:1": false,
+		"0.1.2.3": false, "127.0.0.1": false, "10.0.0.1": false, "100.64.0.1": false,
+		"192.0.0.1": false, "192.0.2.1": false, "198.18.0.1": false, "198.51.100.1": false,
+		"203.0.113.1": false, "240.0.0.1": false,
+		"::1": false, "::2": false, "64:ff9b::a00:1": false, "64:ff9b:1::1": false,
+		"100::1": false, "2001:db8::1": false, "2002::1": false,
 	} {
 		if got := publicDocumentationIP(netip.MustParseAddr(address)); got != want {
 			t.Errorf("publicDocumentationIP(%s) = %v, want %v", address, got, want)

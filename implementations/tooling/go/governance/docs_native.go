@@ -16,6 +16,8 @@ const nativeDocsConfig = "docs/site/hugo.toml"
 const nativeSearchIndex = "searchindex.json"
 const nativeSitemap = "sitemap.xml"
 const nativeRouteRule = "public-docs-output-route"
+const nativeSearchRule = "public-docs-search-index"
+const nativeSitemapRouteRule = "public-docs-sitemap-route"
 const nativeHome = "index.html"
 
 var nativePageRoute = regexp.MustCompile(`^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\.html$`)
@@ -167,21 +169,21 @@ func (site *nativeDocSite) checkSearch() []Finding {
 		Title string `json:"title"`
 	}
 	if err != nil || json.Unmarshal(data, &records) != nil {
-		return []Finding{finding("public-docs-search-index", "invalid documentation search index", nativeSearchIndex)}
+		return []Finding{finding(nativeSearchRule, "invalid documentation search index", nativeSearchIndex)}
 	}
 	routes := make([]string, 0, len(records))
 	for _, record := range records {
 		if !nativePageRoute.MatchString(record.Route) {
-			return []Finding{finding("public-docs-search-index", "search index contains an unsafe page route", nativeSearchIndex)}
+			return []Finding{finding(nativeSearchRule, "search index contains an unsafe page route", nativeSearchIndex)}
 		}
 		if record.Title == "" {
-			return []Finding{finding("public-docs-search-index", "search index page is missing a title", record.Route)}
+			return []Finding{finding(nativeSearchRule, "search index page is missing a title", record.Route)}
 		}
 		routes = append(routes, record.Route)
 	}
 	slices.Sort(routes)
 	if !slices.Equal(routes, site.pages) {
-		return []Finding{finding("public-docs-search-index", "search index differs from the public page inventory", nativeSearchIndex)}
+		return []Finding{finding(nativeSearchRule, "search index differs from the public page inventory", nativeSearchIndex)}
 	}
 	return nil
 }
@@ -200,23 +202,23 @@ func (site *nativeDocSite) checkSitemap() []Finding {
 	for _, location := range document.elements("*", "loc", true) {
 		target, err := url.Parse(location.text.String())
 		if err != nil || !nativeHTTPURL(target) || target.RawQuery != "" || target.Fragment != "" {
-			results = append(results, finding("public-docs-sitemap-route", "sitemap location is invalid", nativeSitemap))
+			results = append(results, finding(nativeSitemapRouteRule, "sitemap location is invalid", nativeSitemap))
 			continue
 		}
 		page, local := site.localRoute(target)
 		if !local {
-			results = append(results, finding("public-docs-sitemap-route", "sitemap location leaves the documentation site", nativeSitemap))
+			results = append(results, finding(nativeSitemapRouteRule, "sitemap location leaves the documentation site", nativeSitemap))
 			continue
 		}
 		if slices.Contains(site.pages, page) {
 			found[page] = true
 		} else if site.redirects[page] == "" && page != "search.html" {
-			results = append(results, finding("public-docs-sitemap-route", "sitemap route has no public source", page))
+			results = append(results, finding(nativeSitemapRouteRule, "sitemap route has no public source", page))
 		}
 	}
 	for _, route := range site.pages {
 		if !found[route] {
-			results = append(results, finding("public-docs-sitemap-route", "sitemap omits a public page", route))
+			results = append(results, finding(nativeSitemapRouteRule, "sitemap omits a public page", route))
 		}
 	}
 	return results

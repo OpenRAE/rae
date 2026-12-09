@@ -14,6 +14,25 @@ import (
 const nativeRemoteLinkRule = "public-docs-external-link"
 const publicHTTPTimeout = 15 * time.Second
 
+// These special-use networks supplement the standard library's private and
+// global-unicast checks. Construct prefixes once for all DNS results.
+var documentationExcludedNetworks = [...]netip.Prefix{ //nolint:gochecknoglobals // Fixed link policy data.
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{}), 8),                             // This network.
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{100, 64}), 10),                     // Shared address space.
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{192, 0, 0}), 24),                   // IETF protocol assignments.
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{192, 0, 2}), 24),                   // Documentation.
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{198, 18}), 15),                     // Benchmarking.
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{198, 51, 100}), 24),                // Documentation.
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{203, 0, 113}), 24),                 // Documentation.
+	netip.PrefixFrom(netip.AddrFrom4([4]byte{240}), 4),                          // Reserved.
+	netip.PrefixFrom(netip.AddrFrom16([16]byte{}), 96),                          // IPv4-compatible addresses.
+	netip.PrefixFrom(netip.AddrFrom16([16]byte{0, 0x64, 0xff, 0x9b}), 96),       // Address translation.
+	netip.PrefixFrom(netip.AddrFrom16([16]byte{0, 0x64, 0xff, 0x9b, 0, 1}), 48), // Local address translation.
+	netip.PrefixFrom(netip.AddrFrom16([16]byte{1}), 64),                         // Discard-only network.
+	netip.PrefixFrom(netip.AddrFrom16([16]byte{0x20, 1, 0x0d, 0xb8}), 32),       // Documentation.
+	netip.PrefixFrom(netip.AddrFrom16([16]byte{0x20, 2}), 16),                   // 6to4 transition.
+}
+
 func checkPublicHTTPLinks(ctx context.Context, destinations map[string]string) []Finding {
 	if len(destinations) > 512 {
 		return []Finding{finding(nativeRemoteLinkRule, "the external link count exceeds the inspection limit", publicDocsRoot)}
@@ -122,12 +141,8 @@ func publicDocumentationIP(address netip.Addr) bool {
 	if !address.IsGlobalUnicast() || address.IsPrivate() || address.Zone() != "" {
 		return false
 	}
-	for _, block := range []string{
-		"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24",
-		"198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4",
-		"::/96", "64:ff9b::/96", "64:ff9b:1::/48", "100::/64", "2001:db8::/32", "2002::/16",
-	} {
-		if netip.MustParsePrefix(block).Contains(address) {
+	for _, block := range documentationExcludedNetworks {
+		if block.Contains(address) {
 			return false
 		}
 	}

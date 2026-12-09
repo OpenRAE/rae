@@ -152,7 +152,8 @@ def test_native_docs_build_preserves_routes_and_reads_go_comments(tmp_path: Path
     for route, target in REQUIRED_PUBLIC_REDIRECTS.items():
         redirect = output / f"{route}.html"
         content = html.unescape(redirect.read_text(encoding="utf-8"))
-        assert 'http-equiv="refresh"' in content and f"url={target}" in content
+        assert 'http-equiv="refresh"' in content
+        assert f"url={target}" in content
         assert (redirect.parent / target).is_file()
 
     source = (REPO_ROOT / "implementations/go/sdl/scenario.go").read_text(encoding="utf-8")
