@@ -86,6 +86,69 @@ func TestRuntimeParticipantControlStagesRespectReferenceDependencies(t *testing.
 	}
 }
 
+func TestRuntimeControlPredecessorContentChangesParentDecision(t *testing.T) {
+	for _, test := range []struct {
+		name, state, disposition string
+		tokens                   []any
+		calls                    int
+		revision                 int64
+	}{
+		{"empty tokens", stateSucceeded, controlEligible, []any{}, 1, 3},
+		{"worked example", stateFailed, policyDeny, []any{"worked-example"}, 0, 2},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+			owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{retainMonitorResult: true})
+			controlChild(resolver.results["fact"], keyPayload)["tokens"] = test.tokens
+			resolver.beforeProjection = resolver.projectContentDecision
+			close(resolver.release)
+			receipt, err := owner.Submit(t.Context(), identity, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkGovernedCut(t, backend, receipt, "", test.state, test.calls, test.revision)
+			evaluation := committedGovernedEvaluation(t, owner, test.disposition)
+			results := controlIndexedRows(evaluation["results"], keySlotID)
+			if !slices.Equal(resolver.calls, []string{"fact", "assessment", "rule", "monitor"}) ||
+				!sameWire(controlChild(results["fact"], keyPayload)["tokens"], test.tokens) {
+				t.Fatalf("provider calls %v or retained tokens differed from the request", resolver.calls)
+			}
+		})
+	}
+}
+
+func (f *liveAdviceFixture) projectContentDecision(_ admission.Fragment, id string, predecessors []admission.Fragment) error {
+	if id != "assessment" && id != "rule" {
+		return nil
+	}
+	if len(predecessors) != 1 {
+		return invalidCommand()
+	}
+	result, _ := predecessors[0].Document().(map[string]any)
+	input := controlChild(result, keyPayload)
+	output := controlChild(f.results[id], keyPayload)
+	if id == "assessment" {
+		if input[keyKind] != "ifc-fact" {
+			return invalidCommand()
+		}
+		output["assessment"], output["score"] = "positive", json.Number("0")
+		if len(controlList(input["tokens"])) != 0 {
+			output["assessment"], output["score"] = "negative", json.Number("1")
+		}
+		return nil
+	}
+	if input[keyKind] != "advisory" {
+		return invalidCommand()
+	}
+	output[keyDisposition] = policyPermit
+	if input["assessment"] == "negative" {
+		output[keyDisposition] = policyDeny
+	}
+	return nil
+}
+
 func checkRuntimeControlStageCut(t *testing.T, owner *runtimeOwner, stage controlStageCut, resolver *controlStageFixture, cut CrossingCut, expected string) {
 	t.Helper()
 	request, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlRequest, stage.document, snapshotLimits())

@@ -32,6 +32,60 @@ func TestRuntimeControlUnorderedRequiredWritersCannotCommitOrDispatch(t *testing
 	}
 }
 
+func TestRuntimeControlParentRefusalRetainsOnlyEvaluationState(t *testing.T) {
+	for _, disposition := range []string{policyDeny, policyWithhold} {
+		t.Run(disposition, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+			owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{
+				retainMonitorResult: true,
+				stateProposals:      map[string]string{"fact": "state-tentative", "rule": "state-on-release"},
+				configureStages: func(stage *controlStageCut, fixture *controlStageFixture) {
+					rule := stage.installed.Stages["rule"]
+					rule.CommitOn = new("parent-release")
+					stage.installed.Stages["rule"] = rule
+					controlChild(fixture.results["rule"], keyPayload)[keyDisposition] = disposition
+				},
+			})
+			close(resolver.release)
+			receipt, err := owner.Submit(t.Context(), identity, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkGovernedCut(t, backend, receipt, "", stateFailed, 0, 2)
+			evaluation := committedGovernedEvaluation(t, owner, disposition)
+			proposals := controlIndexedRows(evaluation["state_proposals"], keyInvocationID)
+			invocations := controlList(evaluation["invocations"])
+			fact, _ := invocations[0].(map[string]any)
+			proposal := proposals[controlText(fact, keyInvocationID)]
+			rule := controlIndexedRows(evaluation["results"], keySlotID)["rule"]
+			if len(proposals) != 1 || proposal["commit_on"] != evaluationDomain || controlChild(proposal, "after")["ref"] != "state-tentative" ||
+				controlChild(rule, "next_provider_state")["ref"] != "state-on-release" {
+				t.Fatal("parent refusal did not retain only the evaluation-phase state proposal")
+			}
+		})
+	}
+}
+
+func committedGovernedEvaluation(t *testing.T, owner *runtimeOwner, disposition string) map[string]any {
+	t.Helper()
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	rows := history[governedTestParticipant]
+	if len(rows) != 1 {
+		t.Fatalf("committed %d evaluations, want 1", len(rows))
+	}
+	evaluation, err := transportObject(rows[0])
+	if err != nil || controlChild(evaluation, "composition")[keyDisposition] != disposition {
+		t.Fatalf("expected disposition %q, got %v: %v", disposition, controlChild(evaluation, "composition")[keyDisposition], err)
+	}
+	return evaluation
+}
+
 func checkUnorderedStateProposals(t *testing.T, proposals map[string][]byte) {
 	t.Helper()
 	if len(proposals) != 2 {

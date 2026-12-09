@@ -81,6 +81,7 @@ type liveAdviceOptions struct {
 	retainMonitorResult                   bool
 	stateProposals                        map[string]string
 	mutateMonitorInvocation               bool
+	configureStages                       func(*controlStageCut, *controlStageFixture)
 }
 
 type liveAdviceFixture struct {
@@ -88,6 +89,7 @@ type liveAdviceFixture struct {
 
 	request                   map[string]any
 	support                   []any
+	stages                    map[string]ControlStageBinding
 	entered                   chan struct{}
 	release                   chan struct{}
 	mu                        sync.Mutex
@@ -100,6 +102,7 @@ type liveAdviceFixture struct {
 	withholdProposalAuthority bool
 	checkSupport              func(context.Context) (bool, error)
 	monitorBeforeReturn       func(context.Context) error
+	beforeProjection          func(admission.Fragment, string, []admission.Fragment) error
 }
 
 func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdviceOptions) *liveAdviceFixture {
@@ -120,6 +123,15 @@ func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdv
 	for _, row := range stage.bindings {
 		row["applicability"] = []any{coordinates}
 	}
+	for slot, ref := range options.stateProposals {
+		fixture.results[slot]["next_provider_state"] = witnessReference("provider-state", ref, controlWitnessDigest)
+		setting := stage.installed.Stages[slot]
+		setting.CommitOn = new(evaluationDomain)
+		stage.installed.Stages[slot] = setting
+	}
+	if options.configureStages != nil {
+		options.configureStages(&stage, fixture)
+	}
 	selected, err := owner.validator.Validate(controlSelectionV2, marshalControlWitness(selection), snapshotLimits(), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -131,7 +143,7 @@ func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdv
 	controlChild(stage.document, "applicability")["selection_digest"] = digest
 	monitor := fixture.results["monitor"]
 	monitor[keyStatus], monitor[keyPayload] = controlResolved, fixture.results["assessment"][keyPayload]
-	resolver := &liveAdviceFixture{controlStageFixture: fixture, request: stage.document, support: stage.support,
+	resolver := &liveAdviceFixture{controlStageFixture: fixture, request: stage.document, support: stage.support, stages: stage.installed.Stages,
 		resolvedRows: make(map[string][]byte), collision: options.monitorCollides, retainResult: options.retainMonitorResult,
 		mutateCall: options.mutateMonitorInvocation}
 	if options.monitorCollides {
@@ -142,12 +154,6 @@ func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdv
 		stage.installed.Stages["monitor"] = setting
 	} else {
 		resolver.entered, resolver.release = make(chan struct{}), make(chan struct{})
-	}
-	for slot, ref := range options.stateProposals {
-		fixture.results[slot]["next_provider_state"] = witnessReference("provider-state", ref, controlWitnessDigest)
-		setting := stage.installed.Stages[slot]
-		setting.CommitOn = new(evaluationDomain)
-		stage.installed.Stages[slot] = setting
 	}
 	stage.installed.Selection, stage.installed.ResolverV2 = selected, resolver
 	stage.installed.ProvidersV2 = map[string]backend.ParticipantControlProviderV2{"influence": resolver, "other": resolver}
@@ -201,6 +207,7 @@ func (f *liveAdviceFixture) Resolve(_ context.Context, runtimeRequest map[string
 		AdmittedRequest: marshalControlWitness(f.request), AdmittedCrossing: marshalControlWitness(context["crossing"]),
 		IncumbentGateDisposition: policyPermit, InstalledBindings: stageWitnessIndex(controlChild(f.request, "selection")["bindings"], keyInstanceID),
 		ResolvedCoverage: stageWitnessIndex(applicability["coverage"], "obligation_id"), ResolvedSupport: make(map[[2]string][]byte),
+		AuthorizedStateProposals: make(map[string][]byte),
 	}
 	for _, entry := range f.support {
 		row, _ := entry.(map[string]any)
@@ -233,6 +240,16 @@ func (f *liveAdviceFixture) Resolve(_ context.Context, runtimeRequest map[string
 	return resolution, nil
 }
 
+//nolint:ireturn // Implements the installed control projection protocol.
+func (f *liveAdviceFixture) Projection(ctx context.Context, request admission.Fragment, id string, predecessors []admission.Fragment) (admission.Fragment, error) {
+	if f.beforeProjection != nil {
+		if err := f.beforeProjection(request, id, predecessors); err != nil {
+			return nil, err
+		}
+	}
+	return f.controlStageFixture.Projection(ctx, request, id, predecessors)
+}
+
 func (f *liveAdviceFixture) ResolveStage(ctx context.Context, invocation admission.Fragment) ([]admission.Fragment, error) {
 	call, _ := invocation.Document().(map[string]any)
 	slot, _ := controlList(call["requested_slot_ids"])[0].(string)
@@ -252,11 +269,10 @@ func (f *liveAdviceFixture) ResolveStage(ctx context.Context, invocation admissi
 	f.mu.Lock()
 	f.resolvedRows[slot] = marshalControlWitness(trusted)
 	collectControlWitnessRefs(&f.witness.snapshot.SafeReferences, trusted)
-	if trusted["next_provider_state"] != nil {
-		proposal := stateProposalWitness(call, trusted)
-		if f.witness.snapshot.AuthorizedStateProposals == nil {
-			f.witness.snapshot.AuthorizedStateProposals = make(map[string][]byte)
-		}
+	commitOn := f.stages[slot].CommitOn
+	if trusted["next_provider_state"] != nil && commitOn != nil &&
+		(*commitOn == evaluationDomain || controlChild(trusted, keyPayload)[keyDisposition] == policyPermit) {
+		proposal := stateProposalWitness(call, trusted, *commitOn)
 		f.witness.snapshot.AuthorizedStateProposals[controlText(call, keyInvocationID)] = marshalControlWitness(proposal)
 		collectControlWitnessRefs(&f.witness.snapshot.SafeReferences, proposal)
 	}
@@ -292,10 +308,10 @@ func (f *liveAdviceFixture) resultForEditedInvocation(call map[string]any, origi
 	return []admission.Fragment{edited}, nil
 }
 
-func stateProposalWitness(call, result map[string]any) map[string]any {
+func stateProposalWitness(call, result map[string]any, commitOn string) map[string]any {
 	state := controlChild(call, "state_input")
 	return map[string]any{keyInvocationID: call[keyInvocationID], "scope": state["scope"], "before": state["state"],
-		"after": result["next_provider_state"], "commit_on": evaluationDomain, "predecessor_invocation_id": state["predecessor_invocation_id"]}
+		"after": result["next_provider_state"], "commit_on": commitOn, "predecessor_invocation_id": state["predecessor_invocation_id"]}
 }
 
 func (f *liveAdviceFixture) monitorWitness(call, returned map[string]any) (map[string]any, error) {
