@@ -60,7 +60,7 @@ from .provisioning import (
 from .realization_requirements import _compile_realization
 from .software_profiles import compile_software_profiles
 from .stateful_resources import _compile_generated_artifacts, _compile_persistent_volumes
-from .time_model import compile_time_model
+from .time_model import compile_time_model, time_model_contract_model
 from .workflows import _compile_workflows
 
 
@@ -98,7 +98,13 @@ def _compiled_structure_parts(
 
     feature_templates, condition_templates, inject_templates = _compile_templates(scenario)
     entity_specs, agent_specs, relationship_specs = _metadata_specs(scenario)
-    networks, node_deployments = _compile_node_runtimes(scenario, diagnostics, domain_analysis)
+    time_model = compile_time_model(scenario)
+    declaration = (
+        time_model_contract_model(time_model)
+        if any(node.guest_wall_clock for node in scenario.nodes.values())
+        else None
+    )
+    networks, node_deployments = _compile_node_runtimes(scenario, diagnostics, domain_analysis, declaration)
     propositions = _compile_propositions(scenario)
     domain_controller_placements = _compile_domain_controller_placements(scenario, domain_analysis)
     return {
@@ -108,7 +114,7 @@ def _compiled_structure_parts(
         "entity_specs": entity_specs,
         "agent_specs": agent_specs,
         "relationship_specs": relationship_specs,
-        "time_model": compile_time_model(scenario),
+        "time_model": time_model,
         "capability_constraints": _compile_capability_constraints(scenario)
         if isinstance(scenario, InstantiatedScenario)
         else (),

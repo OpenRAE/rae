@@ -275,6 +275,8 @@ def resource_payload(resource: ResolvedResource) -> dict[str, Any]:
     """Convert a compiled resource to a stable planner payload."""
 
     payload = asdict(resource)
+    if isinstance(resource, NodeRuntime) and resource.guest_wall_clock is None:
+        payload.pop("guest_wall_clock")
     if isinstance(resource, (ParticipantBehaviorRuntime, ParticipantBehaviorSpecificationRuntime)):
         if resource.control_context:
             payload["control_context"] = [

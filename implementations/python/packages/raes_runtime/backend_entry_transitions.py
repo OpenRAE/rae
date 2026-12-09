@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import replace
 
+from raes_contracts.contracts.guest_wall_clock import guest_wall_clock_fields
 from raes_contracts.diagnostics import Diagnostic
 from raes_contracts.planning import (
     ChangeAction,
@@ -153,6 +154,11 @@ def _operation_accounting_violation(
     after = result.snapshot.entries.get(operation.address)
     if result.success and not _completed_transition(operation.action, before, after):
         return _invalid(operation.address, "Backend did not complete the authorized resource transition.")
+    if result.success and after is not None and operation.resource_type == "node":
+        expected = guest_wall_clock_fields(operation.payload)
+        actual = guest_wall_clock_fields(after.payload)
+        if (expected != (None, None) or actual != (None, None)) and not snapshot_values_equal(expected, actual):
+            return _invalid(operation.address, "Backend changed the admitted guest wall clock binding.")
     return _change_accounting_violation(operation, result, changed=not _same_resource(before, after))
 
 

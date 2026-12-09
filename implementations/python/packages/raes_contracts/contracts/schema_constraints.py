@@ -25,6 +25,7 @@ from .base import (
     JsonInstancePathString,
     NonEmptyString,
 )
+from .guest_wall_clock import GuestWallClockRequestModel
 from .schema_invariants import _DEFS_KEY
 
 
@@ -86,6 +87,23 @@ def attach_plan_identity_constraints(contract_id: str, json_schema: dict[str, An
         address.setdefault("allOf", []).append({"pattern": rf"^{PLAN_ADDRESS_ROOT_BY_DOMAIN[domain]}\."})
     if isinstance(resource_type, dict):
         resource_type["enum"] = sorted(PLAN_RESOURCE_TYPES_BY_DOMAIN[domain])
+    if contract_id == "provisioning-plan-v1":
+        _attach_guest_wall_clock_request(json_schema[_DEFS_KEY], operation)
+
+
+def _attach_guest_wall_clock_request(definitions: dict[str, Any], operation: dict[str, Any]) -> None:
+    request = GuestWallClockRequestModel.model_json_schema()
+    definitions.update(request.pop(_DEFS_KEY))
+    definitions["GuestWallClockRequestModel"] = request
+    operation["properties"]["payload"]["properties"] = {
+        "guest_wall_clock": {"$ref": "#/$defs/GuestWallClockRequestModel"}
+    }
+    operation.setdefault("allOf", []).append(
+        {
+            "if": {"properties": {"resource_type": {"not": {"const": "node"}}}},
+            "then": {"properties": {"payload": {"not": {"required": ["guest_wall_clock"]}}}},
+        }
+    )
 
 
 _SEMANTIC_PROFILE_PHASE_ALLOWED_BINDING_SCOPES = {

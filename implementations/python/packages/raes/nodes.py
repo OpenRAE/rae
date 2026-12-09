@@ -114,6 +114,7 @@ __all__ = [
     "ContainerImageBuildProvenance",
     "DockerfileInstruction",
     "DockerfileInstructionKind",
+    "GuestWallClockBinding",
     "ImageAttestation",
     "ImageAttestationStatus",
     "ImageAttestationType",
@@ -305,7 +306,15 @@ COMPUTE_ONLY_NODE_FIELDS: tuple[str, ...] = (
     "asset_value",
     "endpoint_persona",
     "runtime",
+    "guest_wall_clock",
 )
+
+
+class GuestWallClockBinding(SDLModel):
+    """Select a clock and optional boot-time mapping for a compute node."""
+
+    clock_ref: str = Field(min_length=1)
+    mapping_ref: str | None = Field(default=None, min_length=1, exclude_if=lambda value: value is None)
 
 
 class Node(LegacyClassificationGuard):
@@ -339,6 +348,7 @@ class Node(LegacyClassificationGuard):
     asset_value: AssetValue | None = None
     endpoint_persona: EndpointPersona | str | None = None
     runtime: RuntimeConfiguration | None = None
+    guest_wall_clock: GuestWallClockBinding | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -427,6 +437,7 @@ class Node(LegacyClassificationGuard):
             "asset_value": self.asset_value is not None,
             "endpoint_persona": self.endpoint_persona is not None,
             "runtime": self.runtime is not None,
+            "guest_wall_clock": self.guest_wall_clock is not None,
         }
         return [field_name for field_name in COMPUTE_ONLY_NODE_FIELDS if fields[field_name]]
 

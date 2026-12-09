@@ -131,6 +131,11 @@ def _rewrite_generated_environment_sources(
 def _rewrite_node(payload: dict[str, Any], symbols: dict[str, dict[str, str] | set[str]]) -> None:
     _rewrite_node_named_mappings(payload, symbols)
     _rewrite_node_role_entities(payload, symbols)
+    guest_wall_clock = payload.get("guest_wall_clock")
+    if isinstance(guest_wall_clock, dict):
+        for field, section in (("clock_ref", "clocks"), ("mapping_ref", "time_domain_mappings")):
+            if field in guest_wall_clock:
+                guest_wall_clock[field] = _maybe_rename(guest_wall_clock[field], symbols[section])
     runtime = payload.get("runtime")
     if isinstance(runtime, dict):
         rewrite_cloud_runtime(runtime, symbols)

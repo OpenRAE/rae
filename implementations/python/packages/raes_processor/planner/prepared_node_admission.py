@@ -132,6 +132,8 @@ def _validate_added_node(
     except ValueError as exc:
         # The typed shape owners refuse with ValueError or ValidationError (E3).
         raise InvalidInputError("prepared node specification failed typed validation") from exc
+    if node.guest_wall_clock is not None or "guest_wall_clock" in operation.payload:
+        raise InvalidInputError("a node collection cannot grant a guest wall clock binding")
     _require_canonical_identity(resource, node)
     if isinstance(resource, NodeRuntime):
         _require_node_runtime_identity(resource, node)

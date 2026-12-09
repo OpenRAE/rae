@@ -43,6 +43,7 @@ from .execution_state import (
     WorkflowExecutionStateModel,
     WorkflowHistoryEventModel,
 )
+from .guest_wall_clock import validate_guest_wall_clock_operations
 from .materialization_attestation import (
     MaterializationArchiveRecord,
     MaterializationPlanModel,
@@ -271,6 +272,7 @@ class ProvisioningPlanModel(MaterializationPlanModel):
     def _validate_operation_addresses(self) -> ProvisioningPlanModel:
         _require_unique_operation_addresses(self.operations)
         _require_operation_identities(self.operations, RuntimeDomain.PROVISIONING)
+        validate_guest_wall_clock_operations(self.operations)
         validate_planned_substrate_targets(
             ((item.address, item.concern) for item in self.realization_constraints),
             (op.address for op in self.operations if op.action != "delete" and op.resource_type == "node"),

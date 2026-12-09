@@ -5,6 +5,7 @@ from math import gcd
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.sdl_model import SDLModel
+from raes_contracts.variable_references import WholeFieldVariableReference
 
 
 class TimeDomainKind(StrEnum):
@@ -184,7 +185,7 @@ class TimeDomainMapping(SDLModel):
     target_domain_ref: str
     mapping_kind: TimeMappingKind
     scale: ExactRatio = Field(default_factory=lambda: ExactRatio(numerator=1, denominator=1))
-    offset_ticks: int = 0
+    offset_ticks: int | WholeFieldVariableReference = 0
     description: str
 
     @field_validator("source_domain_ref", "target_domain_ref", "description")
@@ -199,7 +200,8 @@ class TimeDomainMapping(SDLModel):
         if self.source_domain_ref == self.target_domain_ref:
             raise ValueError("time-domain mappings must connect distinct domains")
         if self.mapping_kind == TimeMappingKind.IDENTITY and (
-            self.scale != ExactRatio(numerator=1, denominator=1) or self.offset_ticks != 0
+            self.scale != ExactRatio(numerator=1, denominator=1)
+            or (isinstance(self.offset_ticks, int) and self.offset_ticks != 0)
         ):
             raise ValueError("identity mappings require scale 1/1 and zero offset")
         return self

@@ -1,7 +1,11 @@
 """Compile authored shared time declarations into canonical runtime metadata."""
 
+from typing import cast
+
+from raes.nodes import GuestWallClockBinding
 from raes.scenario import InstantiatedScenario
 from raes_contracts.addressing import render_compiled_address
+from raes_contracts.contracts.guest_wall_clock import GuestWallClockRequestModel
 from raes_contracts.contracts.time_model import (
     ClockDeclarationModel,
     ExactRatioModel,
@@ -140,7 +144,7 @@ def compile_time_model(scenario: InstantiatedScenario) -> CompiledTimeModel:
             mapping_kind=mapping.mapping_kind.value,
             scale_numerator=mapping.scale.numerator,
             scale_denominator=mapping.scale.denominator,
-            offset_ticks=mapping.offset_ticks,
+            offset_ticks=cast(int, mapping.offset_ticks),
             description=mapping.description,
         )
         for name, mapping in scenario.time_domain_mappings.items()
@@ -281,6 +285,23 @@ def time_model_contract_model(time_model: CompiledTimeModel) -> TimeModelDeclara
             )
             for constraint in time_model.constraints
         },
+    )
+
+
+def guest_wall_clock_request(
+    binding: GuestWallClockBinding,
+    declaration: TimeModelDeclarationModel,
+    policies_by_clock: dict[str, TimeProgressionPolicyDeclarationModel],
+) -> GuestWallClockRequestModel:
+    """Select the portable declarations needed by a provisioner at boot."""
+    clock = declaration.clocks[_address("clock", binding.clock_ref)]
+    mapping = declaration.mappings[_address("mapping", binding.mapping_ref)] if binding.mapping_ref else None
+    return GuestWallClockRequestModel(
+        clock=clock,
+        domain=declaration.domains[clock.time_domain_address],
+        progression_policy=policies_by_clock.get(clock.address),
+        mapping=mapping,
+        source_domain=declaration.domains[mapping.source_domain_address] if mapping else None,
     )
 
 

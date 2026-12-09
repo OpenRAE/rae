@@ -13,6 +13,7 @@ from raes.semantics.domain_topology import (
     DomainTopologyAnalysis,
 )
 from raes_backend_protocols.domain_topology import DomainTopologyBinding
+from raes_contracts.contracts.time_model import TimeModelDeclarationModel
 from raes_contracts.json_pointer import unescape_token
 
 from ..models import (
@@ -34,6 +35,7 @@ from .addresses import (
 )
 from .ref_resolution import _node_dependency_addresses
 from .support import _dedupe, _dump
+from .time_model import guest_wall_clock_request
 
 
 def _compile_templates(
@@ -102,10 +104,14 @@ def _compile_node_runtimes(
     scenario: InstantiatedScenario,
     diagnostics: list[Diagnostic],
     domain_analysis: DomainTopologyAnalysis,
+    time_model: TimeModelDeclarationModel | None,
 ) -> tuple[dict[str, NetworkRuntime], dict[str, NodeRuntime]]:
     networks: dict[str, NetworkRuntime] = {}
     node_deployments: dict[str, NodeRuntime] = {}
     targets = _NodeRuntimeTargets(networks=networks, node_deployments=node_deployments)
+    policies_by_clock = (
+        {policy.clock_address: policy for policy in time_model.progression_policies.values()} if time_model else {}
+    )
     supplied_paths = (
         frozenset(record.model_path for record in scenario.instantiation_provenance.explicitness)
         if isinstance(scenario, InstantiatedScenario)
@@ -149,6 +155,13 @@ def _compile_node_runtimes(
         network_namespace_target = _network_namespace_target(node)
         if network_namespace_target:
             dependency_addresses.append(_node_address(network_namespace_target))
+        guest_wall_clock = (
+            guest_wall_clock_request(node.guest_wall_clock, time_model, policies_by_clock).model_dump(
+                mode="json", exclude_none=True
+            )
+            if node.guest_wall_clock is not None and time_model is not None
+            else None
+        )
         _record_node_runtime(
             node_name=node_name,
             node_spec=node_spec,
@@ -156,6 +169,7 @@ def _compile_node_runtimes(
             dependency_addresses=dependency_addresses,
             network_namespace_target=(_node_address(network_namespace_target) if network_namespace_target else ""),
             domain_topology=compiled_domain_binding,
+            guest_wall_clock=guest_wall_clock,
             targets=targets,
         )
     return networks, node_deployments
@@ -184,6 +198,7 @@ def _record_node_runtime(
     dependency_addresses: list[str],
     network_namespace_target: str,
     domain_topology: DomainTopologyBinding | None,
+    guest_wall_clock: dict[str, Any] | None,
     targets: _NodeRuntimeTargets,
 ) -> None:
     spec = {"node": node_spec, "infrastructure": infra_spec}
@@ -209,6 +224,7 @@ def _record_node_runtime(
         count=infra_spec.get("count"),
         network_namespace_target=network_namespace_target,
         domain_topology=domain_topology,
+        guest_wall_clock=guest_wall_clock,
         spec=spec,
         ordering_dependencies=_dedupe(dependency_addresses),
         refresh_dependencies=_dedupe(dependency_addresses),

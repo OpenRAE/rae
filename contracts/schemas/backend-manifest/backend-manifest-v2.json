@@ -3284,6 +3284,11 @@
           "title": "Supports Generated Artifacts",
           "type": "boolean"
         },
+        "supports_guest_wall_clock": {
+          "default": false,
+          "title": "Supports Guest Wall Clock",
+          "type": "boolean"
+        },
         "supports_persistent_volumes": {
           "default": false,
           "title": "Supports Persistent Volumes",

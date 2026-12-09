@@ -164,10 +164,13 @@ class ProvisionerCapabilities:
     supported_regeneration_scopes: frozenset[GeneratedArtifactRegenerationScope] = frozenset()
     supports_persistent_volumes: bool = False
     constraints: dict[str, str] = field(default_factory=dict)
+    supports_guest_wall_clock: bool = False
 
     def __post_init__(self) -> None:
         if not self.name.strip():
             raise ValueError("ProvisionerCapabilities.name must be non-empty")
+        if type(self.supports_guest_wall_clock) is not bool:
+            raise ValueError("ProvisionerCapabilities.supports_guest_wall_clock must be a boolean")
         _require_string_values("supported_node_types", self.supported_node_types, required=True)
         _require_string_values("supported_os_families", self.supported_os_families, required=True)
         _require_string_values("supported_node_architectures", self.supported_node_architectures)
