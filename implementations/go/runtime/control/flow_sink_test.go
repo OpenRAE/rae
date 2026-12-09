@@ -128,7 +128,7 @@ func captureDurableSinkRefusal(t *testing.T, owner *runtimeOwner, identity Ident
 	t.Helper()
 	ctx := t.Context()
 	audit, err := owner.store.ReadAudit(ctx)
-	if err != nil || len(audit) == 0 || audit[len(audit)-1].Reason != "flow-sink-refused" {
+	if err != nil || len(audit) == 0 || audit[len(audit)-1].Reason != flowSinkDeniedReason {
 		t.Fatalf("no durable final-sink audit: %v", err)
 	}
 	operation := audit[len(audit)-1].OperationID
@@ -282,10 +282,10 @@ func assertFlowRefusalWasRetained(t *testing.T, store *startupStore, intent Cros
 		t.Fatalf("unverified sink published a result with state %q", state)
 	}
 	location, _ := findings[0].Address.Value()
-	if location != "/participant_crossing_history/"+intent.ParticipantAddress {
+	if location != "/"+intent.ParticipantAddress {
 		t.Fatalf("sink refusal diagnostic points to %q", location)
 	}
-	if _, changed := record.DecisionHistoryHeads()["changed-by-sink"]; changed || len(store.events) != 1 || store.events[0].Reason != "flow-sink-refused" {
+	if _, changed := record.DecisionHistoryHeads()["changed-by-sink"]; changed || len(store.events) != 1 || store.events[0].Reason != flowSinkDeniedReason {
 		t.Fatal("sink edit modified the retained refusal")
 	}
 	details := store.events[0].Details

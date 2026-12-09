@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -21,11 +22,16 @@ type controlIngressFlowCase struct {
 }
 
 func TestRuntimeControlIngressRefusesNonPermittingFinalSink(t *testing.T) {
-	template, err := os.ReadFile("../../contract/admission/testdata/flow-resolution.json")
-	if err != nil {
-		t.Fatal(err)
+	template := controlIngressFlowTemplate(t)
+	for _, test := range controlIngressFlowCases() {
+		t.Run(test.name, func(t *testing.T) {
+			checkControlIngressFinalSink(t, template, test)
+		})
 	}
-	for _, test := range []controlIngressFlowCase{
+}
+
+func controlIngressFlowCases() []controlIngressFlowCase {
+	return []controlIngressFlowCase{
 		{name: "matching permit", want: policyPermit},
 		{name: "capability denies", want: policyDeny, capability: policyDeny},
 		{name: "capability unsupported", want: policyUnsupported, capability: policyUnsupported},
@@ -36,35 +42,154 @@ func TestRuntimeControlIngressRefusesNonPermittingFinalSink(t *testing.T) {
 		{name: "invalid typed resolution", want: policyUnresolved, invalidResolution: true},
 		{name: "different crossing decision", want: policyUnresolved, mismatch: "decision"},
 		{name: "different audience", want: policyUnresolved, mismatch: "audience"},
-	} {
+	}
+}
+
+func controlIngressFlowTemplate(t *testing.T) string {
+	t.Helper()
+	template, err := os.ReadFile("../../contract/admission/testdata/flow-resolution.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(template)
+}
+
+func TestRuntimeActionAndStatusRefuseNonPermittingFinalSink(t *testing.T) {
+	template := controlIngressFlowTemplate(t)
+	for _, test := range controlIngressFlowCases()[1:] {
 		t.Run(test.name, func(t *testing.T) {
-			checkControlIngressFinalSink(t, template, test)
+			t.Run("governed action", func(t *testing.T) {
+				checkActionFinalSinkRefusal(t, template, test)
+			})
+			t.Run("status view", func(t *testing.T) {
+				checkStatusFinalSinkRefusal(t, template, test)
+			})
 		})
 	}
 }
 
-func checkControlIngressFinalSink(t *testing.T, template []byte, test controlIngressFlowCase) {
+func checkActionFinalSinkRefusal(t *testing.T, template string, test controlIngressFlowCase) {
+	t.Helper()
+	owner := governedProductionTestOwner(t)
+	identity, request, _, backend := prepareGovernedTestAction(t, owner, "", nil)
+	resolver := &controlIngressFlowResolver{owner: owner, template: template, test: test}
+	owner.flow, owner.requireFlow = resolver, true
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkApplicableFinalSink(t, owner, resolver, "action-argument")
+	checkGovernedCut(t, backend, receipt, policyDeny, stateFailed, 0, 2)
+	operation, _ := receipt.OperationId.Value()
+	assertFinalSinkOperationRefusal(t, owner, identity, test.want, operation, receipt)
+}
+
+func checkStatusFinalSinkRefusal(t *testing.T, template string, test controlIngressFlowCase) {
+	t.Helper()
+	owner := governedProductionTestOwner(t)
+	identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+	owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+	owner.target.manifest = crossingManifest(t, "participant_ingress_admission", "participant_egress_projection", "participant_transformation")
+	resolver := &controlIngressFlowResolver{owner: owner, template: template, test: test}
+	owner.flow, owner.requireFlow = resolver, true
+	service, err := ParticipantServiceFor(owner, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	action, ok := request.Command.(governedParticipantActionCommand)
+	if !ok {
+		t.Fatal("expected the governed action fixture")
+	}
+	view, _, err := service.ReadStatus(t.Context(), identity, identity.participant,
+		ParticipantViewScope{IdempotencyKey: "final-sink-status", Evidence: &action.evidence})
+	if category, _ := fault.CategoryOf(err); category != fault.Authorization || view != nil || backend.calls != 0 {
+		t.Fatalf("the refused status view returned the wrong result or reached the backend: %v", err)
+	}
+	checkApplicableFinalSink(t, owner, resolver, "participant-output")
+	assertFinalSinkOperationRefusal(t, owner, identity, test.want, "", err.Error())
+}
+
+func assertFinalSinkOperationRefusal(t *testing.T, owner *runtimeOwner, identity governedTestIdentity, disposition, expectedID string, public any) {
+	t.Helper()
+	ctx := t.Context()
+	audit, err := owner.store.ReadAudit(ctx)
+	if err != nil || len(audit) == 0 {
+		t.Fatalf("no audit was retained: %v", err)
+	}
+	refused := audit[len(audit)-1]
+	if refused.Allowed || refused.Reason != "flow-sink-denied" || refused.Details["flow_final_disposition"] != disposition ||
+		expectedID != "" && refused.OperationID != expectedID {
+		t.Fatalf("unexpected final-sink audit reason %s and details %v", refused.Reason, refused.Details)
+	}
+	status, err := owner.Operation(ctx, identity, refused.OperationID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertFinalSinkRefusalEvidence(t, owner, identity.participant, refused.OperationID, status, refused, public)
+}
+
+func assertFinalSinkRefusalEvidence(t *testing.T, owner *runtimeOwner, participant, operation string, status binding.OperationStatusV1,
+	audit provider.AuditEvent, public any) {
+	t.Helper()
+	state, _ := status.State.Value()
+	findings, _ := status.Diagnostics.Value()
+	if state != stateFailed || len(findings) != 2 {
+		t.Fatalf("final-sink refusal status = %s with %d findings", state, len(findings))
+	}
+	code, _ := findings[0].Code.Value()
+	address, _ := findings[0].Address.Value()
+	terminalCode, _ := findings[1].Code.Value()
+	if code != "runtime.participant-flow-sink-denied" || address != "/"+participant || terminalCode != "runtime.control-plane.operation-failed" {
+		t.Fatalf("final-sink refusal recorded diagnostic %q at %q", code, address)
+	}
+	ctx := t.Context()
+	records, err := owner.store.LoadRecords(ctx)
+	if err != nil || records[operation] == nil || provider.OperationData(records[operation]).ParticipantResult != nil {
+		t.Fatalf("final-sink refusal lost the operation or retained a payload: %v", err)
+	}
+	cut, err := owner.store.LoadSnapshotState(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	histories, _ := cut.Snapshot.ParticipantCrossingHistory.Value()
+	behavior, _ := cut.Snapshot.ParticipantBehaviorHistory.Value()
+	if len(histories[participant]) != 2 || len(behavior) != 0 {
+		t.Fatal("final-sink refusal recorded a delivery or participant action")
+	}
+	if bytes.Contains(marshalControlWitness([]any{public, status, audit, histories}), []byte(privateControlSinkFailure)) {
+		t.Fatal("the final-sink refusal disclosed private callback details")
+	}
+}
+
+func checkControlIngressFinalSink(t *testing.T, template string, test controlIngressFlowCase) {
 	t.Helper()
 	owner := governedProductionTestOwner(t)
 	actor, proposal, evidence, _ := prepareProposalIngress(t, owner, policyPermit)
-	resolver := &controlIngressFlowResolver{owner: owner, template: string(template), test: test}
+	resolver := &controlIngressFlowResolver{owner: owner, template: template, test: test}
 	owner.flow, owner.requireFlow = resolver, true
 	baseline, err := owner.store.LoadSnapshotState(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	receipt, err := owner.RecordParticipantControl(t.Context(), actor, actor.participant, proposal, evidence, "control-ingress-final-sink")
-	if err != nil || resolver.setupErr != nil || resolver.calls != 1 || resolver.kind != participantCrossingKind {
-		t.Fatalf("control ingress did not reach the configured final sink: %v, fixture error %v, calls %d, kind %s",
-			err, resolver.setupErr, resolver.calls, resolver.kind)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !test.resolverError && !test.invalidResolution {
+	checkApplicableFinalSink(t, owner, resolver, participantCrossingKind)
+	assertControlIngressFlowOutcome(t, owner, actor, receipt, baseline, test.want)
+}
+
+func checkApplicableFinalSink(t *testing.T, owner *runtimeOwner, resolver *controlIngressFlowResolver, kind string) {
+	t.Helper()
+	if resolver.setupErr != nil || resolver.calls != 1 || resolver.kind != kind {
+		t.Fatalf("public entry point did not reach the configured final sink: fixture error %v, calls %d, kind %s", resolver.setupErr, resolver.calls, resolver.kind)
+	}
+	if !resolver.test.resolverError && !resolver.test.invalidResolution {
 		if _, err := owner.validator.Validate("participant-flow-control-relation-v1", marshalControlWitness(resolver.resolution.Relation),
 			snapshotLimits(), resolver.resolution.Context); err != nil {
 			t.Fatalf("test fixture failed independent final-sink admission: %v", err)
 		}
 	}
-	assertControlIngressFlowOutcome(t, owner, actor, receipt, baseline, test.want)
 }
 
 type controlIngressFlowResolver struct {

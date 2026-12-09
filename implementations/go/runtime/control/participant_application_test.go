@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
@@ -65,10 +67,16 @@ func compiledParticipantFixture(t *testing.T, file, name string, editSource ...f
 	}
 	scenario, err := sdl.Parse(raw, sdl.DefaultParseOptions())
 	if err != nil {
+		if findings, ok := errors.AsType[diagnostic.Error](err); ok {
+			t.Fatalf("fixture SDL rejected: %v", findings.Diagnostics())
+		}
 		t.Fatal(err)
 	}
 	compiled, err := processor.Compile(scenario, nil)
 	if err != nil {
+		if findings, ok := errors.AsType[diagnostic.Error](err); ok {
+			t.Fatalf("fixture compilation rejected: %v", findings.Diagnostics())
+		}
 		t.Fatal(err)
 	}
 	return compiled.Model()

@@ -299,6 +299,7 @@ func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, proj
 	data := provider.OperationData(cut.Record)
 	controlReason := cut.Audit.Reason
 	controlDetails := cut.Audit.Details
+	reason := projectionAuditReason(*cut.Disposition, state, controlReason)
 	if err := setField(&data.Status.State, state); err != nil {
 		return CrossingCut{}, err
 	}
@@ -306,7 +307,7 @@ func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, proj
 		return CrossingCut{}, err
 	}
 	if state == stateFailed {
-		findings := []portableDiagnostic{crossingDenialDiagnostic(cut.Intent.ParticipantAddress, controlReason)}
+		findings := []portableDiagnostic{crossingDenialDiagnostic(cut.Intent.ParticipantAddress, reason, controlReason)}
 		if err := setField(&data.Status.Diagnostics, terminalDiagnostics(settlement{state: state, diagnostics: findings})); err != nil {
 			return CrossingCut{}, err
 		}
@@ -331,21 +332,27 @@ func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, proj
 	cut.Audit.Details = maps.Clone(controlDetails)
 	cut.Audit.Timestamp, _ = data.Status.UpdatedAt.Value()
 	cut.Audit.Allowed = state == stateSucceeded
-	cut.Audit.Reason = projectionAuditReason(*cut.Disposition, state, controlReason)
+	cut.Audit.Reason = reason
 	return cut, nil
 }
+
+const flowSinkDeniedReason = "flow-sink-denied"
 
 func projectionAuditReason(disposition, state, controlReason string) string {
 	if controlReason != "" {
 		return controlReason
 	}
 	if state == stateFailed && (disposition == policyPermit || disposition == crossingTransform) {
-		return "flow-sink-refused"
+		return flowSinkDeniedReason
 	}
 	return disposition
 }
 
-func crossingDenialDiagnostic(participant, controlReason string) portableDiagnostic {
+func crossingDenialDiagnostic(participant, reason, controlReason string) portableDiagnostic {
+	if reason == flowSinkDeniedReason {
+		return portableDiagnostic{"runtime.participant-flow-sink-denied", participantDomain, "/" + participant,
+			"Participant flow-control final sink was not permitted.", severityError}
+	}
 	if controlReason != "" {
 		return portableDiagnostic{"runtime.participant-control-not-eligible", participantDomain, "/" + controlEvaluationHistory + "/" + participant,
 			"Participant control composition did not admit this operation.", severityError}
