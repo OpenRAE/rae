@@ -58,6 +58,11 @@ The runtime resolves the source and owner receipts from the run store and suppli
 The continuation grants only newly ready effects that the current budget and trusted authority still permit.
 An interrupted claim remains in the ledger. A replacement claim binds that claim and passes the unresolved-operation barrier.
 
+After an installation changes version, the runtime validates each retained evaluation against its original contract and operation origin.
+If the resolver for its version is absent, the active resolver can supply the historical validation context.
+The history still counts towards shared causal budgets. Validation alone gives no authority to dispatch its effects.
+An unavailable or incomplete historical context prevents the store from reopening.
+
 The evaluation reader and writer apply the same row size limit.
 Before a v1 effect claims work, the runtime checks space for the result in evaluation history.
 Identical requests from v1 result slots give one dispatch. Different requests with the same effect identity remain invalid.

@@ -76,7 +76,7 @@ func (p *runtimeOwner) settledControlOutcomes(ctx context.Context, participant s
 	if len(history) > 4096 {
 		return nil
 	}
-	evaluations, _, err := p.readVerifiedControlHistory(ctx, participant, history, cut.records)
+	evaluations, err := p.readControlDrainHistory(ctx, participant, history, cut.records)
 	if err != nil {
 		return nil
 	}

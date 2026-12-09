@@ -128,7 +128,7 @@ func (p *runtimeOwner) auditControlDrain(ctx context.Context, actor string, allo
 
 func (p *runtimeOwner) retainedControlEffects(ctx context.Context, participant string, history []map[string]json.RawMessage,
 	records map[string]provider.OperationRecord) ([]EffectRealization, error) {
-	evaluations, _, err := p.readVerifiedControlHistory(ctx, participant, history, records)
+	evaluations, err := p.readControlDrainHistory(ctx, participant, history, records)
 	if err != nil {
 		return nil, err
 	}
@@ -200,6 +200,16 @@ func (p *runtimeOwner) readVerifiedControlHistory(ctx context.Context, participa
 		known[evaluation.ID] = evaluation
 	}
 	return evaluations, known, nil
+}
+
+func (p *runtimeOwner) readControlDrainHistory(ctx context.Context, participant string, history []map[string]json.RawMessage,
+	records map[string]provider.OperationRecord) ([]controlEvaluation, error) {
+	evaluations, _, err := p.readVerifiedControlHistory(ctx, participant, history, records)
+	// Historical evaluations still contribute to causal budgets. Without a
+	// resolver for their version, they cannot schedule or resume effects.
+	return slices.DeleteFunc(evaluations, func(evaluation controlEvaluation) bool {
+		return !componentPresent(evaluation.resolver)
+	}), err
 }
 
 func (p *runtimeOwner) verifyLiveControlHistory(ctx context.Context, snapshot binding.RuntimeSnapshotV1) error {
@@ -330,7 +340,7 @@ func (p *runtimeOwner) bindRetainedControlOrigin(evaluation *controlEvaluation, 
 	default:
 		return "", invalidCommand()
 	}
-	if !componentPresent(resolver) || origin == nil {
+	if origin == nil {
 		return "", provider.ErrConflict
 	}
 	owner := origin.AdmissionContext()
@@ -342,8 +352,21 @@ func (p *runtimeOwner) bindRetainedControlOrigin(evaluation *controlEvaluation, 
 }
 
 func (p *runtimeOwner) validateStoredControlEvaluation(ctx context.Context, evaluation controlEvaluation, contract string, raw []byte) error {
+	resolver := evaluation.resolver
+	if !componentPresent(resolver) {
+		// An installation may verify historical evidence in either wire form
+		// through ValidationContext. Keep this resolver out of the effect path.
+		if contract == controlEvaluationV2 {
+			resolver = p.participantControl.input.Resolver
+		} else {
+			resolver = p.participantControl.input.ResolverV2
+		}
+	}
+	if !componentPresent(resolver) {
+		return provider.ErrConflict
+	}
 	_, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(ctx context.Context) (struct{}, error) {
-		witness, witnessErr := evaluation.resolver.ValidationContext(ctx, evaluation.request)
+		witness, witnessErr := resolver.ValidationContext(ctx, evaluation.request)
 		if witnessErr != nil || !componentPresent(witness) {
 			return struct{}{}, provider.ErrConflict
 		}
