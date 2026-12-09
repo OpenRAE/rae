@@ -356,7 +356,10 @@ class Node(LegacyClassificationGuard):
     asset_value: AssetValue | None = None
     endpoint_persona: EndpointPersona | str | None = None
     runtime: RuntimeConfiguration | None = None
-    guest_wall_clock: GuestWallClockBinding | None = Field(default=None, exclude_if=lambda value: value is None)
+    # Retained formal replays include the textual representation of the instantiated scenario.
+    guest_wall_clock: GuestWallClockBinding | None = Field(
+        default=None, repr=False, exclude_if=lambda value: value is None
+    )
 
     @classmethod
     def __get_pydantic_json_schema__(

@@ -17,6 +17,7 @@ from raes_contracts.contracts.time_model import TimeModelDeclarationModel
 from raes_contracts.json_pointer import unescape_token
 
 from ..models import (
+    ClockBoundNodeRuntime,
     CompiledCapabilityConstraint,
     Diagnostic,
     FeatureBinding,
@@ -212,8 +213,9 @@ def _record_node_runtime(
             refresh_dependencies=_dedupe(dependency_addresses),
         )
         return
-    targets.node_deployments[_node_address(node_name)] = NodeRuntime(
-        address=_node_address(node_name),
+    address = _node_address(node_name)
+    deployment = dict(
+        address=address,
         name=node_name,
         node_name=node_name,
         node_kind=node_spec.get("type", ""),
@@ -224,10 +226,14 @@ def _record_node_runtime(
         count=infra_spec.get("count"),
         network_namespace_target=network_namespace_target,
         domain_topology=domain_topology,
-        guest_wall_clock=guest_wall_clock,
         spec=spec,
         ordering_dependencies=_dedupe(dependency_addresses),
         refresh_dependencies=_dedupe(dependency_addresses),
+    )
+    targets.node_deployments[address] = (
+        NodeRuntime(**deployment)
+        if guest_wall_clock is None
+        else ClockBoundNodeRuntime(**deployment, guest_wall_clock=guest_wall_clock)
     )
 
 

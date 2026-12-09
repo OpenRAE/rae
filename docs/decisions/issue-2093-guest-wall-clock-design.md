@@ -177,9 +177,10 @@ Reuse `compiler/time_model.py` for the canonical `time.clock.*`, `time.domain.*`
 Build the lookup from the portable declaration once for bound nodes.
 `compiler/provisioning.py` selects the declared clock, its domain, its policy, and the optional mapping and source.
 
-Store the request on `models/resources.py`'s `NodeRuntime` as a portable payload with an absent default.
+Store the request on `ClockBoundNodeRuntime` in `models/resources.py`.
+Nodes without a binding use `NodeRuntime` and keep their compiled fingerprint.
 Emit the request through `models/runtime_model.py`'s `resource_payload`.
-Use the same JSON-compatible values after deserialization and when an inventory record rebuilds `NodeRuntime`.
+Inventory admission rebuilds the matching node record from its portable payload.
 
 The planner can detect a change to the mapping offset through its existing payload comparison.
 The existing `provisioning_plan_model` projection and `raes_runtime.control_plane_api_models._provisioning_plan` carry the operation payload in both directions.

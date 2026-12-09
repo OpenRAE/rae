@@ -191,6 +191,7 @@ from .participant_exposure_authority_v2 import (
 from .resources import (
     AccountPlacement,
     AssertionRuntime,
+    ClockBoundNodeRuntime,
     ConditionBinding,
     ContentPlacement,
     DomainControllerPlacement,
@@ -268,6 +269,7 @@ __all__ = [
     "InjectBinding",
     "InjectRuntime",
     "NetworkRuntime",
+    "ClockBoundNodeRuntime",
     "NodeRuntime",
     "OPERATION_SCHEMA_VERSION",
     "ObjectiveRuntime",

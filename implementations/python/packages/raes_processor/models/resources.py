@@ -66,7 +66,13 @@ class NodeRuntime(ResolvedResource):
     count: int | str | None = None
     network_namespace_target: str = ""
     domain_topology: DomainTopologyBinding | None = None
-    guest_wall_clock: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class ClockBoundNodeRuntime(NodeRuntime):
+    """Compiled deployment with a resolved guest wall clock request."""
+
+    guest_wall_clock: dict[str, Any]
 
 
 @dataclass(frozen=True)

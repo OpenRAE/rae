@@ -8,7 +8,7 @@ from raes_backend_protocols.capabilities import (
 )
 from raes_contracts.versions import WORKFLOW_DISPATCH_CONTRACTS
 
-from ..models import Diagnostic, PropositionRuntime, RuntimeModel
+from ..models import ClockBoundNodeRuntime, Diagnostic, PropositionRuntime, RuntimeModel
 from .capability_domains import (
     _account_features,
     _resource_count_upper_bound,
@@ -63,7 +63,7 @@ def _validate_node_kind_support(model: RuntimeModel, provisioner: ProvisionerCap
                     message=f"Provisioner does not support node kind '{node.node_kind}'.",
                 )
             )
-        if node.guest_wall_clock is not None:
+        if isinstance(node, ClockBoundNodeRuntime):
             diagnostic = provisioner.guest_wall_clock_diagnostic(node.address)
             if diagnostic is not None:
                 diagnostics.append(diagnostic)
