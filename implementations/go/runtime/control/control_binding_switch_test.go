@@ -28,21 +28,10 @@ func TestRuntimeControlReopensV2BudgetWithV1Binding(t *testing.T) {
 	}
 
 	const peer, episode, audience = "participants.blue.rl", "ep-blue-002", "audience:blue"
-	installLiveControlWitness(t, fixtureOwner, peer, episode, audience)
-	installation := fixtureOwner.participantControl.input
-	legacy, ok := installation.Resolver.(*witnessControlResolver)
-	if !ok {
-		t.Fatal("legacy fixture did not install its witness")
-	}
-	resolver := &bindingSwitchResolver{witnessControlResolver: legacy, history: history.witness}
-	installation.Resolver = resolver
-	counter := &bindingSwitchProvider{witnessControlProvider: witnessControlProvider{legacy}}
-	installation.Providers = map[string]backend.ParticipantControlProvider{"influence": counter}
-	binding, err := NewParticipantControlBinding(installation)
-	if err != nil {
-		t.Fatal(err)
-	}
-	reopened, ledger := openLegacyControlLedger(t, directory, fixtureOwner, binding)
+	installation, resolver, counter := legacyBindingSwitch(t, fixtureOwner, peer, episode, audience, history.witness)
+	policy := &bindingSwitchPolicy{}
+	policy.policy = transformationTestPolicy(t, fixtureOwner)
+	reopened, ledger := openLegacyControlLedger(t, directory, policy, installation)
 	if effects, drainErr := reopened.DispatchParticipantControlEffects(t.Context(), actor, original); drainErr != nil || len(effects) != 0 || resolver.effectCalls != 0 {
 		t.Fatalf("the legacy binding dispatched historical v2 work: %v, %v", effects, drainErr)
 	}
@@ -59,6 +48,70 @@ func TestRuntimeControlReopensV2BudgetWithV1Binding(t *testing.T) {
 	if !sameWire(retained[original], observed[original]) || len(observed[peer]) != 1 ||
 		string(observed[peer][0][keySchemaVersion]) != `"`+controlEvaluationV1Wire+`"` {
 		t.Fatal("reopened v1 did not preserve the exact v2 history and append only its fresh evaluation")
+	}
+	if err := reopened.Close(); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("intervening v1 attempt", func(t *testing.T) {
+		checkInterveningBindingSwitch(t, fixtureOwner, directory, policy, resolver, observed)
+	})
+}
+
+//nolint:ireturn // Reuse the participant control installation accepted by runtime.
+func legacyBindingSwitch(t *testing.T, owner *runtimeOwner, participant, episode, audience string,
+	history liveControlWitness) (ParticipantControlBinding, *bindingSwitchResolver, *bindingSwitchProvider) {
+	t.Helper()
+	installLiveControlWitness(t, owner, participant, episode, audience)
+	installation := owner.participantControl.input
+	legacy, ok := installation.Resolver.(*witnessControlResolver)
+	if !ok {
+		t.Fatal("legacy fixture did not install its witness")
+	}
+	resolver := &bindingSwitchResolver{witnessControlResolver: legacy, history: history}
+	installation.Resolver = resolver
+	counter := &bindingSwitchProvider{witnessControlProvider: witnessControlProvider{legacy}}
+	installation.Providers = map[string]backend.ParticipantControlProvider{"influence": counter}
+	binding, err := NewParticipantControlBinding(installation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return binding, resolver, counter
+}
+
+func checkInterveningBindingSwitch(t *testing.T, fixture *runtimeOwner, directory string, policy *bindingSwitchPolicy,
+	prior *bindingSwitchResolver, expected map[string][]map[string]json.RawMessage) {
+	t.Helper()
+	const participant, episode, audience = "participants.green.rl", "ep-green-003", "audience:blue"
+	installation, resolver, counter := legacyBindingSwitch(t, fixture, participant, episode, audience, prior.history)
+	resolver.retainedV1 = prior.witness
+	reopened, ledger := openLegacyControlLedger(t, directory, policy, installation)
+	identity := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{{participant, audience}}}
+	initializeParticipantProjectionEpisode(t, reopened, identity, participant, episode)
+
+	request, err := transportObject(json.RawMessage(prior.witness.snapshot.AdmittedRequest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cut := controlChild(request, keyContext)
+	legacyContext := controlChild(resolver.request, keyContext)
+	for _, field := range []string{"run", "trigger_root", "attempt", "effects_consumed", "prior_effect_claims", "rule_firings"} {
+		legacyContext[field] = cut[field]
+	}
+	checkRefusedSwitchProjection(t, reopened, identity, participant, "reuse-intervening-attempt", counter)
+	snapshot, err := ledger.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	if !sameWire(history, expected) {
+		t.Fatal("the third participant's refusal changed the retained v2 or v1 evaluation")
+	}
+
+	legacyContext["attempt"] = controlContinuationNumber(controlAttempt(cut) + 1)
+	view, err := switchTestProjection(t, reopened, identity, participant, "after-intervening-attempt")
+	if err != nil || !view.ViewId.Present() || counter.calls != 1 {
+		t.Fatalf("the next shared attempt did not proceed: provider calls %d, audit %q, resolver %v, %v",
+			counter.calls, latestSwitchAuditReason(t, reopened), resolver.lastError, err)
 	}
 }
 
@@ -120,6 +173,7 @@ type bindingSwitchResolver struct {
 	*witnessControlResolver
 
 	history     liveControlWitness
+	retainedV1  liveControlWitness
 	subjects    [][]byte
 	lastError   error
 	effectCalls int
@@ -139,6 +193,9 @@ func (r *bindingSwitchResolver) ValidationContext(ctx context.Context, request a
 	document, _ := request.Document().(map[string]any)
 	if document["applicability"] != nil {
 		return r.history, nil
+	}
+	if sameCarrier(document, json.RawMessage(r.retainedV1.snapshot.AdmittedRequest)) {
+		return r.retainedV1, nil
 	}
 	return r.witnessControlResolver.ValidationContext(ctx, request)
 }
@@ -177,7 +234,7 @@ func (p *bindingSwitchPolicy) ValidationContext(ctx context.Context, snapshot bi
 }
 
 //nolint:ireturn // The test uses the same durable store interface as the runtime.
-func openLegacyControlLedger(t *testing.T, directory string, fixture *runtimeOwner, installation ParticipantControlBinding) (*runtimeOwner, provider.AtomicStore) {
+func openLegacyControlLedger(t *testing.T, directory string, policy *bindingSwitchPolicy, installation ParticipantControlBinding) (*runtimeOwner, provider.AtomicStore) {
 	t.Helper()
 	ledger, err := runtimestore.NewSQLite(directory)
 	if err != nil {
@@ -189,8 +246,6 @@ func openLegacyControlLedger(t *testing.T, directory string, fixture *runtimeOwn
 	}
 	target := &runtimeTarget{name: "stub", manifest: crossingManifest(t, "participant_egress_projection", "participant_transformation",
 		"participant_directed_inject_delivery", "participant_modular_control")}
-	policy := &bindingSwitchPolicy{}
-	policy.policy = transformationTestPolicy(t, fixture)
 	owner, err := newRuntimeOwner(t.Context(), target, Options{
 		Profile: profile.P1, Store: ledger, Lease: lease, Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
 		CrossingPolicy: policy, EnforceFinalSinkFlowControl: new(false), ParticipantControl: installation,
@@ -218,6 +273,14 @@ func switchTestProjection(t *testing.T, owner *runtimeOwner, identity Identity, 
 		t.Fatal(err)
 	}
 	if err := setField(&view.ViewId, "view:binding-switch:"+key); err != nil {
+		t.Fatal(err)
+	}
+	episodes, _ := baseline.Snapshot.ParticipantEpisodeResults.Value()
+	episode, _ := episodes[participant].EpisodeId.Value()
+	if err := setField(&view.ParticipantAddress, participant); err != nil {
+		t.Fatal(err)
+	}
+	if err := setField(&view.EpisodeId, episode); err != nil {
 		t.Fatal(err)
 	}
 	evidence := &CrossingEvidence{AudienceScopeRef: "audience:blue", AuthorizationScope: "scope:blue",

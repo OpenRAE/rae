@@ -3,6 +3,7 @@ package control
 import (
 	"encoding/json"
 	"os"
+	"regexp"
 	"strconv"
 	"testing"
 	"time"
@@ -13,6 +14,8 @@ import (
 )
 
 const referenceTrace = "52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208.json"
+
+var referenceOperationID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
 type referenceOperator struct{ startupIdentity }
 
@@ -152,6 +155,11 @@ func checkReferenceOperation(t *testing.T, name, id string, got any, reference j
 	var expected map[string]json.RawMessage
 	if err := json.Unmarshal(reference, &expected); err != nil {
 		t.Fatal(err)
+	}
+	var recordedID string
+	if err := json.Unmarshal(expected["operation_id"], &recordedID); err != nil ||
+		!referenceOperationID.MatchString(recordedID) || !referenceOperationID.MatchString(id) {
+		t.Fatalf("%s operation IDs must both be UUIDv4, got %q and recorded %q", name, id, recordedID)
 	}
 	// Each runtime mints its own operation ID. The status must carry the receipt's ID.
 	expected["operation_id"] = json.RawMessage(strconv.Quote(id))
