@@ -81,7 +81,7 @@ type options struct {
 }
 
 // Run executes one verification lane and returns the command exit status.
-func Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) int {
+func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		return usageError(stderr, "specify a verification lane")
 	}

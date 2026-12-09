@@ -17,7 +17,10 @@ import (
 	"github.com/OpenRAE/rae/implementations/tooling/go/arch"
 )
 
-const fullPackages = "./..."
+const (
+	fullPackages     = "./..."
+	disableTestCache = "-count=1"
+)
 
 type ciRun struct {
 	runner
@@ -170,7 +173,7 @@ func (c *ciRun) race(ctx context.Context, dir string) stageResult {
 	if !c.productTestsReady(dir) {
 		return refusal(statusError, "product test prerequisites are unavailable", 1)
 	}
-	return runCommand(command(ctx, dir, "go", goTest, "-race", "-count=1", "-p", "1", "-timeout", "20m", fullPackages))
+	return runCommand(command(ctx, dir, "go", goTest, "-race", disableTestCache, "-p", "1", "-timeout", "20m", fullPackages))
 }
 
 func (c *ciRun) buildTools(ctx context.Context) stageResult {
@@ -225,7 +228,7 @@ func (c *ciRun) coverage(ctx context.Context, dir string) stageResult {
 		return refusal(statusError, "coverage directory could not be created", 1)
 	}
 	profile := filepath.Join(output, "profile.out")
-	args := []string{goTest, "-p", "1", "-timeout", "20m", "-count=1", "-covermode=atomic", "-coverpkg=" + fullPackages, "-coverprofile=" + profile, fullPackages}
+	args := []string{goTest, "-p", "1", "-timeout", "20m", disableTestCache, "-covermode=atomic", "-coverpkg=" + fullPackages, "-coverprofile=" + profile, fullPackages}
 	if result := runCommand(command(ctx, dir, "go", args...)); result.ExitCode != 0 {
 		return result
 	}
@@ -359,7 +362,7 @@ func (c *ciRun) consumerTests(ctx context.Context) stageResult {
 	if result.ExitCode != 0 {
 		return result
 	}
-	if result := runCommand(command(ctx, dir, "go", goTest, "-count=1", fullPackages)); result.ExitCode != 0 {
+	if result := runCommand(command(ctx, dir, "go", goTest, disableTestCache, fullPackages)); result.ExitCode != 0 {
 		return result
 	}
 	return consumerClean(ctx, dir)
