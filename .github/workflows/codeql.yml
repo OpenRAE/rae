@@ -97,6 +97,7 @@ jobs:
         with:
           languages: go
           build-mode: manual
+          db-location: ${{ runner.temp }}/codeql-go-databases
       - name: Build both Go modules
         env:
           EXPECTED_SHA: ${{ github.sha }}
@@ -107,14 +108,14 @@ jobs:
             [.modules[].dir] | select(length > 0 and length == (unique | length)) |
             select(all(.[]; test("^[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)+$"))) | .[]' implementations/architecture.json)
           while IFS= read -r root; do
-            go -C "${root}" build -mod=readonly ./...
+            # The Go extractor expects the build subcommand immediately after go.
+            (cd "${root}" && go build -mod=readonly ./...)
           done <<< "${roots}"
           printf '%s\n' "${roots}" > "${RUNNER_TEMP}/codeql-go-module-roots.txt"
           git diff --exit-code "${EXPECTED_SHA}" --
           changes=$(git status --porcelain --untracked-files=all --ignored=matching)
           test -z "${changes}"
       - name: Analyze Go
-        id: go-analysis
         uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
         with:
           category: /language:go
@@ -122,12 +123,9 @@ jobs:
           upload: never
           upload-database: false
       - name: Confirm extraction from both modules
-        if: steps.go-analysis.outcome == 'success'
-        env:
-          GO_DATABASE: ${{ fromJSON(steps.go-analysis.outputs.db-locations).go }}
         run: |
           set -euo pipefail
-          unzip -Z1 "${GO_DATABASE}/src.zip" > "${RUNNER_TEMP}/codeql-go-files.txt"
+          unzip -Z1 "${RUNNER_TEMP}/codeql-go-databases/go/src.zip" > "${RUNNER_TEMP}/codeql-go-files.txt"
           while IFS= read -r root; do
             grep -Eq "(^|/)${root}/.*\\.go$" "${RUNNER_TEMP}/codeql-go-files.txt"
           done < "${RUNNER_TEMP}/codeql-go-module-roots.txt"

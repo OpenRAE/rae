@@ -44,7 +44,11 @@ func TestGoCodeQLSourceBoundary(t *testing.T) {
 	candidate := slices.Index(names, "Checkout the source to analyze")
 	verify := slices.Index(names, "Verify the source revision")
 	init := slices.Index(names, "Initialize Go CodeQL")
-	if bootstrap != 0 || install <= bootstrap || candidate <= install || verify <= candidate || init <= verify {
+	build := slices.Index(names, "Build both Go modules")
+	analyze := slices.Index(names, "Analyze Go")
+	confirm := slices.Index(names, "Confirm extraction from both modules")
+	order := []int{bootstrap, install, candidate, verify, init, build, analyze, confirm}
+	if bootstrap != 0 || !slices.IsSorted(order) {
 		t.Fatalf("source boundary order: %v", names)
 	}
 	ref, _ := job.Steps[bootstrap].With["ref"].(string)
@@ -57,5 +61,18 @@ func TestGoCodeQLSourceBoundary(t *testing.T) {
 	}
 	if !strings.Contains(job.Steps[verify].Run, "git rev-parse HEAD") || !strings.Contains(job.Steps[verify].Run, "git status --porcelain") {
 		t.Fatal("event source is not verified before extraction")
+	}
+	checkGoCodeQLExtraction(t, job.Steps[build].Run, job.Steps[init].With["db-location"], job.Steps[confirm].Run)
+}
+
+func checkGoCodeQLExtraction(t *testing.T, build string, database any, confirm string) {
+	t.Helper()
+	if !strings.Contains(build, `cd "${root}" && go build -mod=readonly ./...`) {
+		t.Fatal("CodeQL must see build as the first Go argument in each module")
+	}
+	databases := "/codeql-go-databases"
+	if database != "$"+"{{ runner.temp }}"+databases ||
+		!strings.Contains(confirm, "${RUNNER_TEMP}"+databases+"/go/src.zip") {
+		t.Fatal("extraction must be confirmed from the database initialized by this job")
 	}
 }
