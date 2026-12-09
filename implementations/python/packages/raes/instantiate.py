@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from pydantic import ConfigDict, Field, ValidationError
+from raes_contracts.canonical import canonical_json_bytes
 from raes_contracts.identifiers import PRIVATE_NAMESPACE_SEGMENT, QualifiedName
 from raes_contracts.variable_references import VARIABLE_TOKEN_RE, extract_variable_name
 
@@ -201,8 +202,17 @@ def _validate_time_mapping_offsets(
     errors = []
     for name, mapping in scenario.time_domain_mappings.items():
         variable = extract_variable_name(mapping.offset_ticks) if isinstance(mapping.offset_ticks, str) else None
-        if variable is not None and variable in variable_values and type(variable_values[variable]) is not int:
-            errors.append(f"time_domain_mappings.{name}.offset_ticks requires an integer from variable '{variable}'.")
+        if variable is None or variable not in variable_values:
+            continue
+        offset = variable_values[variable]
+        field = f"time_domain_mappings.{name}.offset_ticks"
+        if type(offset) is not int:
+            errors.append(f"{field} requires an integer from variable '{variable}'.")
+            continue
+        try:
+            canonical_json_bytes(offset)
+        except ValueError:
+            errors.append(f"{field} from variable '{variable}' exceeds the portable JSON integer range.")
     if errors:
         raise SDLInstantiationError(errors)
 

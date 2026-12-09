@@ -122,6 +122,8 @@ Use `WholeFieldVariableReference` from `raes_contracts.variable_references` with
 Keep existing literal parsing.
 When a token resolves, `raes.instantiate` checks the substituted value before model validation can coerce it.
 Accept an integer and reject a boolean, string, or float.
+The resolved value must fit the portable JSON integer range used by the plan digest.
+
 The existing partial binder preserves imported parameter variation tokens until final instantiation.
 
 Check identity mapping scale during parsing and check its resolved offset after substitution.

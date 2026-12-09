@@ -66,7 +66,9 @@ Set `guest_wall_clock.mapping_ref` to initialize a backend-owned clock from real
 The mapping runs from a Unix wall clock domain to the selected clock's domain.
 The provisioner reads real time in source ticks before the first guest boots.
 It uses the exact affine formula above to determine the initial coordinate.
+
 The signed `offset_ticks` can use a whole-field integer variable.
+The variable value must be within the portable JSON integer range of ±9,007,199,254,740,991.
 All nodes bound to the same clock select the same mapping or all omit it.
 
 The declared authority and any progression policy govern subsequent clock values.

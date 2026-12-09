@@ -11,6 +11,7 @@ from paths import REPO_ROOT
 from pydantic import ValidationError
 from raes import parse_sdl, parse_sdl_file, select_scenario_family
 from raes._errors import SDLInstantiationError, SDLParseError, SDLValidationError
+from raes.language_service import language_completions, language_references
 from raes.scenario import InstantiatedScenario
 from raes_backend_protocols.manifest import (
     backend_manifest_from_v2_model,
@@ -253,6 +254,34 @@ def test_offset_requires_integer_after_substitution(variable_type, offset):
         compile_scenario_runtime_model(scenario, parameters={"guest_offset": offset})
 
 
+def test_variable_offset_must_fit_the_plan_digest_integer_range():
+    scenario = parse_sdl(_YAML)
+    boundary = (1 << 53) - 1
+    compiled = compile_scenario_runtime_model(scenario, parameters={"guest_offset": boundary})
+    assert provisioning_plan_digest(plan(compiled, _manifest(True)).provisioning)
+    for offset in (boundary + 1, -boundary - 1):
+        with pytest.raises(SDLInstantiationError, match=r"offset_ticks.*portable JSON integer range"):
+            compile_scenario_runtime_model(scenario, parameters={"guest_offset": offset})
+
+
+def test_clock_references_only_match_the_node_binding():
+    source = (
+        _LITERAL.replace(
+            _BINDING,
+            _BINDING + "    features: {clock_ref: guest}\n    roles: {guest: attendee}\n",
+        )
+        + "features:\n  clock_ref: {type: Service, source: webapp}\n"
+    )
+    parse_sdl(source)
+    binding_path = "/nodes/workstation/guest_wall_clock/clock_ref"
+    feature_path = "/nodes/workstation/features/clock_ref"
+    assert language_completions(source, cursor_path=binding_path)["context"] == "reference:clocks"
+    assert language_completions(source, cursor_path=feature_path)["context"] != "reference:clocks"
+    paths = {occurrence["path"] for occurrence in language_references(source, "clocks.guest")["occurrences"]}
+    assert binding_path in paths
+    assert feature_path not in paths
+
+
 def test_identity_mapping_requires_zero_resolved_offset():
     scenario = parse_sdl(_YAML.replace("mapping_kind: affine_rational", "mapping_kind: identity"))
 
@@ -358,7 +387,9 @@ def _unbound_plan_and_request():
     }
 
 
-@pytest.mark.parametrize("defect", ["wrong-endpoint", "wrong-authority", "identity-offset", "inconsistent-anchor"])
+@pytest.mark.parametrize(
+    "defect", ["wrong-endpoint", "wrong-authority", "identity-offset", "inconsistent-anchor", "nonportable-offset"]
+)
 def test_relay_admission_validates_boot_authority_and_entire_plan(defect):
     provisioning, request = _unbound_plan_and_request()
     published = provisioning_plan_model(provisioning).model_dump(mode="json", exclude_none=True)
@@ -374,6 +405,8 @@ def test_relay_admission_validates_boot_authority_and_entire_plan(defect):
         request["clock"]["authority_kind"] = "system"
     elif defect == "identity-offset":
         request["mapping"]["mapping_kind"] = "identity"
+    elif defect == "nonportable-offset":
+        request["mapping"]["offset_ticks"] = 1 << 53
     else:
         other = deepcopy(operation)
         other["address"] = "provision.node.peer"

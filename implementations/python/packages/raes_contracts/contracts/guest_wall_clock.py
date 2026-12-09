@@ -6,6 +6,7 @@ from typing import Any, Protocol
 from pydantic import Field, model_validator
 
 from ..addressing import render_compiled_address
+from ..canonical import canonical_json_bytes
 from .base import ContractModel
 from .time_model import (
     ClockDeclarationModel,
@@ -60,6 +61,7 @@ class GuestWallClockRequestModel(ContractModel):
             mappings=mappings,
             progression_policies=policies,
         )
+        canonical_json_bytes(self.model_dump(mode="json", exclude_none=True))
         return self
 
     def _validate_boot_mapping(
