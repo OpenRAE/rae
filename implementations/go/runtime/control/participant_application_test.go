@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"strconv"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
@@ -450,5 +451,21 @@ func TestRuntimeRejectsAmbiguousOrUnboundedLiveControlEvidence(t *testing.T) {
 				t.Fatal("ambiguous or unbounded live authority was admitted")
 			}
 		})
+	}
+}
+
+func TestRuntimeLiveControlCutBoundsAuthorizedScopeReferences(t *testing.T) {
+	scopes := make([]string, 257)
+	for index := range scopes {
+		scopes[index] = "scope:authorized-" + strconv.Itoa(index)
+	}
+	cut := LiveCut{RequestRef: "cut-1", EffectiveOrder: 1, ActiveAuthorityBasisRefs: []string{"authority:one"},
+		AuthorizedScopeRefs: scopes[:256], EvidenceRefs: []string{"evidence:one"}}
+	if !validLiveControlCut(cut) {
+		t.Fatal("the 256-reference authorized scope was refused")
+	}
+	cut.AuthorizedScopeRefs = scopes
+	if validLiveControlCut(cut) {
+		t.Fatal("the 257-reference authorized scope was admitted")
 	}
 }
