@@ -69,9 +69,9 @@ cite RAES in your work, use the [citation guide](citation.md).
   [LilRAE](https://openrae.github.io/lilrae/).
 - **Researchers:** Review the [research context](research.md),
   [current limits](limitations.md), and [citation guide](citation.md).
-- **Contributors:** Follow
-  [CONTRIBUTING.md](https://github.com/OpenRAE/rae/blob/main/CONTRIBUTING.md),
-  the [governance model](https://github.com/OpenRAE/rae/blob/main/GOVERNANCE.md),
+- **Contributors:** Read the
+  [contribution guide](contributing.md), the
+  [governance model](https://github.com/OpenRAE/rae/blob/main/GOVERNANCE.md),
   and the
   [developer documentation index](https://github.com/OpenRAE/rae/blob/main/docs/README.md).
 - **Help:** See [get help](support.md) for issues and private security

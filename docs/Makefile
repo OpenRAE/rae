@@ -7,5 +7,5 @@ html: docs-local
 docs-local:
 	bash site/build.sh
 
-docs-links: docs-local
-	cd .. && go -C implementations/tooling/go run -mod=readonly ./cmd/policycheck --tool public-docs-links --repo-root ../../.. --output docs/_build/html
+docs-links:
+	bash site/build.sh --check-links

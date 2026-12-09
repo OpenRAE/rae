@@ -144,6 +144,7 @@ def test_native_docs_build_preserves_routes_and_reads_go_comments(tmp_path: Path
     expected |= {f"{source}.html" for source in REQUIRED_PUBLIC_REDIRECTS}
     actual = {page.relative_to(output).as_posix() for page in output.rglob("*.html")}
     assert expected <= actual, f"Missing legacy or cutover routes: {sorted(expected - actual)}"
+    assert 'href="contributing.html"' in (output / "index.html").read_text(encoding="utf-8")
     assert (output / "searchindex.json").is_file()
     for route, target in REQUIRED_PUBLIC_REDIRECTS.items():
         redirect = output / f"{route}.html"

@@ -34,10 +34,11 @@ This lets the runtime owner supply its own source at cutover.
 
 `make -C docs docs-local` checks the sources, builds the site, and checks the output.
 It writes the verified site to `docs/_build/html`.
-`make -C docs docs-links` uses that build as a prerequisite and checks external links.
+`make -C docs docs-links` uses the same builder and also checks external links.
 `make -C docs docs` runs the same two steps.
 
-The shared prerequisite builds once per make call, including with parallel make.
+The builder checks links in its own output directory while it holds the build lock.
+It moves the output to the final path after all requested checks pass.
 Nox calls these targets and keeps the existing changed-prose and Python example checks.
 The targets need the repository's supported Go toolchain and reviewed local tools.
 They do not start Python, uv, or Nox.

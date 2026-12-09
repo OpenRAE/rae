@@ -68,6 +68,10 @@ done < "$work/redirects"
 printf '%s\n' '{"title":"Search","url":"/search.html","layout":"search"}' > "$site/content/search.md"
 
 env -i "$hugo" --source "$site" --destination "$work/html" --cacheDir "$work/hugo-cache" --printPathWarnings --panicOnWarning
-"$work/policycheck" --tool public-docs --output "${work#"$root/"}/html"
+output="${work#"$root/"}/html"
+"$work/policycheck" --tool public-docs --output "$output"
+if [[ ${1:-} == --check-links ]]; then
+    "$work/policycheck" --tool public-docs-links --output "$output"
+fi
 rm -rf -- docs/_build/html
 mv -- "$work/html" docs/_build/html
