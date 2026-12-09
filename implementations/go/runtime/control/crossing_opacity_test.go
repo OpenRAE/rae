@@ -30,18 +30,93 @@ func (f *opacityPolicyFixture) Resolve(ctx context.Context, intent CrossingInten
 	return resolution, err
 }
 
+func TestRuntimeFreshIngressUsesTrustedOpacityWhenRouteOmitsClaim(t *testing.T) {
+	for _, test := range []struct {
+		name, routeGate, state, disposition string
+		support                             bool
+		calls                               int
+		revision                            int64
+	}{
+		{"trusted support and permitting route", "", stateFailed, policyDeny, true, 0, 2},
+		{"trusted support and denying route", policyDeny, stateFailed, policyDeny, true, 0, 2},
+		{"claim and trusted support withdrawn", "", stateSucceeded, policyPermit, false, 1, 3},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, policy, backend := prepareGovernedTestAction(t, owner, test.routeGate, nil)
+			actor, request := opacityIngressRequest(t, identity, request)
+			var expected any
+			if test.support {
+				support := exactRuntimeOpacitySupport(t, owner)
+				policy.opacity = []admission.Fragment{support}
+				document, _ := support.Document().(map[string]any)
+				expected = document["binding"]
+			}
+			receipt, err := owner.Submit(t.Context(), actor, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			gate := ""
+			if test.support {
+				gate = policyDeny
+			}
+			checkGovernedCut(t, backend, receipt, gate, test.state, test.calls, test.revision)
+			checkFreshIngressOpacity(t, owner, test.disposition, expected)
+		})
+	}
+}
+
+func opacityIngressRequest(t *testing.T, identity governedTestIdentity, request Request) (admissionBoundaryIdentity, Request) {
+	t.Helper()
+	const audience = "audience:red-operator"
+	action, ok := request.Command.(governedParticipantActionCommand)
+	if !ok {
+		t.Fatal("expected the governed action fixture")
+	}
+	action.evidence.AudienceScopeRef = audience
+	command, err := GovernedParticipantActionCommand(action.action, action.evidence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Command = command
+	return admissionBoundaryIdentity{startupIdentity: identity.startupIdentity, scopes: identity.AuthorizationScopes(),
+		audiences: []ParticipantAudienceBinding{{governedTestParticipant, audience}}}, request
+}
+
+func checkFreshIngressOpacity(t *testing.T, owner *runtimeOwner, disposition string, expected any) {
+	t.Helper()
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	histories, _ := snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	row, err := transportObject(histories[governedTestParticipant][1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	decision := controlChild(row, "occurrence")
+	claim, present := decision["opacity_enforcement"]
+	if decision["stage"] != crossingDecided || decision[keyDisposition] != disposition || (expected != nil) != present ||
+		!sameCarrier(claim, expected) {
+		t.Fatalf("fresh ingress retained the wrong opacity decision: %q, opacity present %t", decision[keyDisposition], present)
+	}
+	if present {
+		want := map[string]any{"caller_authorization": policyPermit, "target_authorization": policyPermit, "backend_support": policyPermit,
+			"participant_authority": policyDeny, "action_admission": policyDeny, "visibility": policyDeny,
+			"marking_authorization": policyDeny, "declassification": policyDeny, "transformation_validity": policyDeny}
+		if !sameWire(controlChild(decision, "gates"), want) {
+			t.Fatal("the contained gates retained information about the underlying route decision")
+		}
+	}
+}
+
 func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	owner, store := emptyOwner(t)
 	const participant, episode, audience = "participant.behavior.red-agent", "ep-blue-002", "audience:red-operator"
 	identity := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{{participant, audience}}}
 	initializeParticipantProjectionEpisode(t, owner, identity, participant, episode)
 	owner.target.manifest = crossingManifest(t, "participant_egress_projection", "participant_transformation", "participant_directed_inject_delivery")
-	var document map[string]any
-	readMaterializationFixture(t, "../../contract/admission/testdata/participant-opacity-runtime-reference.json", &document)
-	support, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, document, snapshotLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
+	support := exactRuntimeOpacitySupport(t, owner)
 	resolver := &opacityPolicyFixture{}
 	resolver.subjects = make(map[string]admission.Fragment)
 	resolver.policy, resolver.opacity = transformationTestPolicy(t, owner), []admission.Fragment{support}
@@ -87,6 +162,18 @@ func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	resolver.opacity = []admission.Fragment{support}
 	resolver.visibility = policyDeny
 	checkOpacityAcrossReset(t, owner, store, identity, view, evidence, decision["gates"])
+}
+
+//nolint:ireturn // Opacity support is sealed by contract admission.
+func exactRuntimeOpacitySupport(t *testing.T, owner *runtimeOwner) admission.Fragment {
+	t.Helper()
+	var document map[string]any
+	readMaterializationFixture(t, "../../contract/admission/testdata/participant-opacity-runtime-reference.json", &document)
+	support, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, document, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return support
 }
 
 func checkRetainedOpacityRetry(t *testing.T, owner *runtimeOwner, actor Identity, view binding.ParticipantStatusViewV1,
