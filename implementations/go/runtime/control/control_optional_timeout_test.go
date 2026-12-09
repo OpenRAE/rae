@@ -16,7 +16,7 @@ func TestRuntimeOptionalControlTimeoutPreservesCommittedParent(t *testing.T) {
 	owner := governedProductionTestOwner(t)
 	identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
 	owner.supervision.Admission = time.Second
-	resolver := installTimeoutAdviceFixture(t, owner)
+	resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{})
 	release := sync.OnceFunc(func() { close(resolver.release) })
 	defer release()
 
@@ -74,7 +74,11 @@ func TestRuntimeOptionalControlTimeoutPreservesCommittedParent(t *testing.T) {
 	checkRefusedGovernedLedger(t, store, records, audit)
 }
 
-type timeoutAdviceFixture struct {
+type liveAdviceOptions struct {
+	monitorCollides, monitorDeclaredFirst bool
+}
+
+type liveAdviceFixture struct {
 	*controlStageFixture
 
 	request      map[string]any
@@ -84,9 +88,10 @@ type timeoutAdviceFixture struct {
 	mu           sync.Mutex
 	resolvedRows map[string][]byte
 	witness      liveControlWitness
+	collision    bool
 }
 
-func installTimeoutAdviceFixture(t *testing.T, owner *runtimeOwner) *timeoutAdviceFixture {
+func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdviceOptions) *liveAdviceFixture {
 	t.Helper()
 	stage, fixture, _ := controlStageReference(t, owner, "optional-failure")
 	context := controlChild(stage.document, keyContext)
@@ -96,6 +101,11 @@ func installTimeoutAdviceFixture(t *testing.T, owner *runtimeOwner) *timeoutAdvi
 	context["audience_ref"], context[keyControllerRef] = "audience:red", "controller:red"
 	coordinates[keySubjectKind] = "participant-action-admission"
 	selection := controlChild(stage.document, "selection")
+	if options.monitorDeclaredFirst {
+		slots := controlList(selection["slots"])
+		last := len(slots) - 1
+		selection["slots"] = append([]any{slots[last]}, slots[:last]...)
+	}
 	for _, row := range stage.bindings {
 		row["applicability"] = []any{coordinates}
 	}
@@ -110,8 +120,17 @@ func installTimeoutAdviceFixture(t *testing.T, owner *runtimeOwner) *timeoutAdvi
 	controlChild(stage.document, "applicability")["selection_digest"] = digest
 	monitor := fixture.results["monitor"]
 	monitor[keyStatus], monitor[keyPayload] = controlResolved, fixture.results["assessment"][keyPayload]
-	resolver := &timeoutAdviceFixture{controlStageFixture: fixture, request: stage.document, support: stage.support,
-		entered: make(chan struct{}), release: make(chan struct{}), resolvedRows: make(map[string][]byte)}
+	resolver := &liveAdviceFixture{controlStageFixture: fixture, request: stage.document, support: stage.support,
+		resolvedRows: make(map[string][]byte), collision: options.monitorCollides}
+	if options.monitorCollides {
+		monitor[keyResultID] = fixture.results["fact"][keyResultID]
+		monitor["next_provider_state"] = witnessReference("provider-state", "state-tentative", controlWitnessDigest)
+		setting := stage.installed.Stages["monitor"]
+		setting.CommitOn = new(evaluationDomain)
+		stage.installed.Stages["monitor"] = setting
+	} else {
+		resolver.entered, resolver.release = make(chan struct{}), make(chan struct{})
+	}
 	stage.installed.Selection, stage.installed.ResolverV2 = selected, resolver
 	stage.installed.ProvidersV2 = map[string]backend.ParticipantControlProviderV2{"influence": resolver, "other": resolver}
 	stage.installed.ContractDigests = map[string]string{controlSelectionV2: controlSelectionV2Digest, controlEvaluationV2: controlEvaluationV2Digest}
@@ -123,7 +142,7 @@ func installTimeoutAdviceFixture(t *testing.T, owner *runtimeOwner) *timeoutAdvi
 	return resolver
 }
 
-func (f *timeoutAdviceFixture) Resolve(_ context.Context, runtimeRequest map[string]any) (*ControlResolution, error) {
+func (f *liveAdviceFixture) Resolve(_ context.Context, runtimeRequest map[string]any) (*ControlResolution, error) {
 	cut, _ := runtimeRequest["crossing"].(CrossingCut)
 	crossing, err := transportObject(cut.Decision)
 	if err != nil {
@@ -196,7 +215,7 @@ func (f *timeoutAdviceFixture) Resolve(_ context.Context, runtimeRequest map[str
 	return resolution, nil
 }
 
-func (f *timeoutAdviceFixture) ResolveStage(ctx context.Context, invocation admission.Fragment) ([]admission.Fragment, error) {
+func (f *liveAdviceFixture) ResolveStage(ctx context.Context, invocation admission.Fragment) ([]admission.Fragment, error) {
 	call, _ := invocation.Document().(map[string]any)
 	slot, _ := controlList(call["requested_slot_ids"])[0].(string)
 	fixture := f.results[slot]
@@ -205,10 +224,9 @@ func (f *timeoutAdviceFixture) ResolveStage(ctx context.Context, invocation admi
 	if err != nil {
 		return nil, err
 	}
-	trusted := result[0].Document()
+	trusted, _ := result[0].Document().(map[string]any)
 	if slot == "monitor" {
-		binding := controlIndexedRows(controlChild(f.request, "selection")["bindings"], keyInstanceID)[controlText(call, keyInstanceID)]
-		trusted, err = controlAbsentStage(call, slot, binding, stateFailed)
+		trusted, err = f.monitorWitness(call, trusted)
 		if err != nil {
 			return nil, err
 		}
@@ -217,15 +235,29 @@ func (f *timeoutAdviceFixture) ResolveStage(ctx context.Context, invocation admi
 	f.resolvedRows[slot] = marshalControlWitness(trusted)
 	collectControlWitnessRefs(&f.witness.snapshot.SafeReferences, trusted)
 	f.mu.Unlock()
-	if slot == "monitor" {
+	if slot == "monitor" && f.release != nil {
 		close(f.entered)
 		<-f.release
 	}
 	return result, nil
 }
 
+func (f *liveAdviceFixture) monitorWitness(call, returned map[string]any) (map[string]any, error) {
+	if !f.collision {
+		binding := controlIndexedRows(controlChild(f.request, "selection")["bindings"], keyInstanceID)[controlText(call, keyInstanceID)]
+		return controlAbsentStage(call, "monitor", binding, stateFailed)
+	}
+	hash, err := commitmentOf(call)
+	if err != nil {
+		return nil, err
+	}
+	returned[keyResultID], returned[keyStatus] = "lost:"+hash+":0", stateFailed
+	returned[keyPayload], returned["next_provider_state"] = nil, nil
+	return returned, nil
+}
+
 //nolint:ireturn // Implements the installed control witness protocol.
-func (f *timeoutAdviceFixture) ValidationContext(context.Context, admission.Fragment) (admission.ControlResolutionContext, error) {
+func (f *liveAdviceFixture) ValidationContext(context.Context, admission.Fragment) (admission.ControlResolutionContext, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	witness := f.witness

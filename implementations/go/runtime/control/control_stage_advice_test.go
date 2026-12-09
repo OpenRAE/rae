@@ -50,3 +50,51 @@ func setupCompetingOptionalWriter(stage *controlStageCut, resolver *controlStage
 	fact.CommitOn, optional.CommitOn = new(evaluationDomain), new(evaluationDomain)
 	stage.installed.Stages["fact"], stage.installed.Stages[monitor] = fact, optional
 }
+
+func TestRuntimeOptionalControlResultCollisionPreservesCommittedParent(t *testing.T) {
+	for _, test := range []struct {
+		name                 string
+		monitorDeclaredFirst bool
+	}{
+		{"monitor declared last", false},
+		{"monitor declared first", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+			installLiveAdviceFixture(t, owner, liveAdviceOptions{monitorCollides: true, monitorDeclaredFirst: test.monitorDeclaredFirst})
+			receipt, err := owner.Submit(t.Context(), identity, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkGovernedCut(t, component, receipt, "", stateSucceeded, 1, 3)
+			checkCommittedOptionalCollision(t, owner)
+		})
+	}
+}
+
+func checkCommittedOptionalCollision(t *testing.T, owner *runtimeOwner) {
+	t.Helper()
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	rows := history[governedTestParticipant]
+	if len(rows) != 1 {
+		t.Fatalf("committed %d evaluation rows, want 1", len(rows))
+	}
+	row, err := transportObject(rows[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	results := controlIndexedRows(row["results"], keySlotID)
+	monitor := results["monitor"]
+	loss := controlIndexedRows(row["lost_advice"], keySlotID)["monitor"]
+	if controlChild(row, "composition")[keyDisposition] != controlEligible ||
+		loss[keyReason] != "malformed" || monitor[keyPayload] != nil || monitor["next_provider_state"] != nil ||
+		results["fact"][keyStatus] != controlResolved || len(controlList(row["state_proposals"])) != 0 ||
+		len(controlIndexedRows(row["results"], keyResultID)) != len(results) {
+		t.Fatal("optional result collision changed the parent outcome, result identities, or provider state")
+	}
+}
