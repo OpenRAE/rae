@@ -143,10 +143,15 @@ New or withdrawn support cannot release a result from an earlier binding.
 
 ## Golden corpus boundary
 
-The participant status, context, episode history, and control occurrence routes have 27, 13, 16, and 20 captured cases, respectively.
-The Go runtime test replays the eight-request episode trace over loopback and compares each response with the Python capture.
+The Go `internal/parity` package owns the replay of 132 standalone participant HTTP cases.
+Each request starts a fresh in-memory runtime with the stub participant backend and the reference clock.
+The replay uses archived requests and trusted test identities with the public Go control APIs.
+It compares status codes, selected headers, and receipt content after validating the generated operation identifier.
+The standalone replay adds no exported Go identifiers.
+
+The Go runtime test also replays the eight-request episode trace over loopback.
+That trace compares changes across requests with the Python capture.
 The production HTTP adapter in #1797 supplies its own route, authentication, and response evidence.
-Core tests exercise participant behavior through participant-scoped entry points.
 
 ## Architecture and policy evidence
 

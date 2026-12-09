@@ -641,7 +641,7 @@ func checkFailedLedgerReads(t *testing.T, store provider.AtomicStore, cut provid
 }
 
 func TestStoreCannotChangeHistoryInAnOperationOnlyCommit(t *testing.T) {
-	store, _ := openTestMemoryLedger(t)
+	store, engine := openTestMemoryLedger(t)
 	ctx := t.Context()
 	const history = `{"orchestration.workflow.flow":[{"event_type":"workflow_started","timestamp":"` + ledgerTestStamp + `","origin":"runtime","invocation_id":"run"}]}`
 	state, err := store.LoadSnapshotState(ctx)
@@ -668,6 +668,17 @@ func TestStoreCannotChangeHistoryInAnOperationOnlyCommit(t *testing.T) {
 	}
 	_, err = store.SaveSnapshot(ctx, binding.RuntimeSnapshotV1{}, state.Revision)
 	expectStoreError(t, err, provider.ErrConflict)
+
+	store.engine = refusingReadStorage{storage: engine, family: historyFamily}
+	settled, err := store.CommitTerminalOperation(ctx, provider.TerminalCommit{
+		Snapshot: state.Snapshot, Record: after, Mode: provider.OperationOnly, ExpectedRevision: state.Revision,
+	})
+	expectStoreError(t, err, nil)
+	if settled.Revision != state.Revision {
+		t.Fatal("an operation-only commit advanced the snapshot")
+	}
+	store.engine = engine
+	assertLedgerCut(t, store, after, state.Revision, 1)
 }
 
 func TestStoreRejectsMalformedSnapshotAndUnprojectedRetainedCredentials(t *testing.T) {

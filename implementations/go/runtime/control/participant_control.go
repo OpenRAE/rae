@@ -82,7 +82,13 @@ func (p *runtimeOwner) RecordParticipantControl(ctx context.Context, identity Id
 	if err := p.authorize(ctx, identity, participantControlKind); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	if !address.Valid(participant) || p.mixed == nil || admission.CheckFragment(intent, admission.ParticipantControlIntent) != nil {
+	if !address.Valid(participant) || admission.CheckFragment(intent, admission.ParticipantControlIntent) != nil {
+		return binding.OperationReceiptV1{}, invalidCommand()
+	}
+	if p.mixed == nil {
+		if !hasParticipantScope(identityScopes(identity), participant) {
+			return binding.OperationReceiptV1{}, fault.New(fault.Authorization, "runtime-participant-controller-forbidden", nil)
+		}
 		return binding.OperationReceiptV1{}, invalidCommand()
 	}
 	input, _ := intent.Document().(map[string]any)

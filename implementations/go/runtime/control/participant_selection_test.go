@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
@@ -36,12 +37,16 @@ type referenceSelectionResolver struct {
 	selection admission.Fragment
 	calls     int
 	change    bool
+	failure   error
 }
 
 //nolint:ireturn // The fixture uses the sealed participant action request.
 func (r *referenceSelectionResolver) ResolveParticipantSelection(_ context.Context, _ binding.ParticipantDecisionSurfaceV2,
 	_ ParticipantDecisionSelection, action runtimecontract.ParticipantActionRequest) (runtimecontract.ParticipantActionRequest, error) {
 	r.calls++
+	if r.failure != nil {
+		return nil, r.failure
+	}
 	input, err := runtimecontract.ParticipantActionInputFor(action)
 	if err != nil {
 		return nil, err
@@ -95,6 +100,7 @@ func TestParticipantServiceAdmitsReferenceDecisionSelectionAtLiveCut(t *testing.
 	checkSelectionReadiness(t, owner, service, identity, request, resolver)
 	checkStaleSelectionRefusesBeforeResolver(t, service, identity, request, resolver)
 	checkSelectionCannotChangeSubmittedAction(t, service, identity, request, resolver)
+	checkSelectionFailureKeepsCallbackDetailsPrivate(t, owner, store, identity, request)
 	receipt, err := service.AdmitSelection(t.Context(), identity, request)
 	if err != nil {
 		t.Fatal(err)
@@ -103,6 +109,33 @@ func TestParticipantServiceAdmitsReferenceDecisionSelectionAtLiveCut(t *testing.
 	state, _ := store.records[id].Status().State.Value()
 	if state != stateSucceeded || resolver.calls != 2 {
 		t.Fatalf("selection state = %s with %d authority calls", state, resolver.calls)
+	}
+}
+
+func checkSelectionFailureKeepsCallbackDetailsPrivate(t *testing.T, owner *runtimeOwner, store *startupStore,
+	identity policyTestIdentity, request ParticipantSelectionRequest) {
+	t.Helper()
+	const private = "synthetic-private-callback-detail"
+	assurance, _ := request.Surface.Assurance.Value()
+	audience, _ := assurance.AudienceScopeRef.Value()
+	request.Evidence = &CrossingEvidence{AudienceScopeRef: audience, AuthorizationScope: "scope:selection"}
+	actor := admissionBoundaryIdentity{startupIdentity: identity.startupIdentity, scopes: identity.AuthorizationScopes(),
+		audiences: []ParticipantAudienceBinding{{identity.participant, audience}}}
+	resolver := &referenceSelectionResolver{failure: errors.New(private)}
+	service, err := ParticipantServiceFor(owner, resolver)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.crossing = &crossingFixture{}
+	defer func() { owner.crossing = nil }()
+	before, records, audit := store.snapshot, len(store.records), len(store.events)
+	receipt, err := service.AdmitSelection(t.Context(), actor, request)
+	category, _ := fault.CategoryOf(err)
+	if category != fault.Conflict || strings.Contains(err.Error(), private) || receipt.OperationId.Present() || resolver.calls != 1 {
+		t.Fatalf("selection did not safely refuse the failed callback: %v", err)
+	}
+	if !sameWire(store.snapshot, before) || len(store.records) != records || len(store.events) != audit {
+		t.Fatal("a failed selection changed the ledger, audit, or crossing history")
 	}
 }
 

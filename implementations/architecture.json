@@ -258,7 +258,8 @@
         "contract",
         "sdl",
         "processor",
-        "runtime"
+        "runtime",
+        "backend"
       ],
       "external": [
         {
@@ -638,6 +639,7 @@
       "public": false,
       "doc": "The golden corpus loader, the runner registry, and the corpus test.",
       "imports": [
+        "implementations/go/backend/stub",
         "implementations/go/base/address",
         "implementations/go/base/canonjson",
         "implementations/go/base/clock",
@@ -645,6 +647,8 @@
         "implementations/go/base/fault",
         "implementations/go/base/ingress",
         "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/runtime",
         "implementations/go/contract/validation",
         "implementations/go/internal/base/domain",
         "implementations/go/internal/base/graph",
@@ -660,6 +664,7 @@
         "implementations/go/internal/sdl/source",
         "implementations/go/internal/adapter/cli",
         "implementations/go/internal/adapter/mcp",
+        "implementations/go/runtime/control",
         "implementations/go/runtime/store"
       ],
       "design": "docs/decisions/issue-1859-go-architecture-contract-design.md",
@@ -15036,7 +15041,7 @@
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0",
     "docs/decisions/issue-1789-processor-analysis-design.md": "de48960ad964b4be49aa0635fbe294b4a658723149786d7b4cc0f6265c65cc49",
-    "docs/decisions/issue-1794-participant-semantics-design.md": "f30c94bc278344d17a7f8cf6a637af4ceca332fa3e191a14a10ddd23bbe84b51"
+    "docs/decisions/issue-1794-participant-semantics-design.md": "3f90a65d230ce10d381cc14976a8a290c10fea375074b714c4f2181777d825d5"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",

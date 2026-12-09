@@ -3,7 +3,10 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 const exampleHistory = "participant_control_history"
@@ -39,16 +42,50 @@ func TestRuntimeSnapshotBatchesRetainedHistoryReads(t *testing.T) {
 }
 
 func TestRuntimeSnapshotAppendReadsOnlyNewCoordinates(t *testing.T) {
-	rows, retained, entries := historyFixture(t)
-	entries = append(entries, json.RawMessage(`{"event_id":"new"}`))
-	change := snapshotChange{document: snapshotDocument{}, history: historyProjection{exampleHistory: {"participant.red": entries}}}
-	meta := catalog{Version: formatVersion, Revision: 5}
-	if _, err := writeSnapshotChange(t.Context(), rows, &meta, retained, change); err != nil {
-		t.Fatal(err)
+	store, engine := openTestMemoryLedger(t)
+	ctx := t.Context()
+	state, err := store.LoadSnapshotState(ctx)
+	expectStoreError(t, err, nil)
+	const retained = 64
+	setAppendFixtureHistory(t, &state, retained)
+	state, err = store.SaveSnapshot(ctx, state.Snapshot, state.Revision)
+	expectStoreError(t, err, nil)
+	expectStoreError(t, store.SaveRecord(ctx, ledgerTestRecord(t, ledgerTestRun, "running", "append")), nil)
+	setAppendFixtureHistory(t, &state, retained+1)
+	measured := &historyAccessStorage{storage: engine}
+	store.engine = measured
+	_, err = store.CommitTerminalOperation(ctx, provider.TerminalCommit{
+		Record:   ledgerTestRecord(t, ledgerTestRun, "succeeded", "append"),
+		Snapshot: state.Snapshot, Mode: provider.SnapshotBearing, ExpectedRevision: state.Revision,
+	})
+	expectStoreError(t, err, nil)
+	if measured.reads.scans != 0 || measured.reads.pointReads != 1 {
+		t.Fatalf("appending one entry took %d scans and %d point reads, want no scans and one point read", measured.reads.scans, measured.reads.pointReads)
 	}
-	if rows.scans != 0 || rows.pointReads != 1 {
-		t.Fatalf("appending one entry took %d scans and %d point reads, want no scans and one point read", rows.scans, rows.pointReads)
+}
+
+type historyAccessStorage struct {
+	storage
+
+	reads historyAccessRecorder
+}
+
+func (s *historyAccessStorage) transact(ctx context.Context, apply func(cells) error) error {
+	return s.storage.transact(ctx, func(rows cells) error {
+		s.reads = historyAccessRecorder{cells: rows}
+		return apply(&s.reads)
+	})
+}
+
+func setAppendFixtureHistory(t *testing.T, state *provider.SnapshotState, count int) {
+	t.Helper()
+	history := make([]json.RawMessage, count)
+	for index := range history {
+		history[index] = json.RawMessage(fmt.Sprintf(`{"event_type":"workflow_started","timestamp":%q,"origin":"runtime","invocation_id":"run-%d"}`, ledgerTestStamp, index))
 	}
+	raw, err := json.Marshal(map[string][]json.RawMessage{"orchestration.workflow.flow": history})
+	expectStoreError(t, err, nil)
+	expectStoreError(t, state.Snapshot.OrchestrationHistory.UnmarshalJSON(raw), nil)
 }
 
 func historyFixture(t *testing.T) (*historyAccessRecorder, storedSnapshot, []json.RawMessage) {
