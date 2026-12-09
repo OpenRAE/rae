@@ -368,11 +368,16 @@ func TestRuntimeParticipantControlEffectSupervisesActiveCancellation(t *testing.
 
 func installActiveCancellationHistory(t *testing.T, store *startupStore, participant, parentID string) {
 	t.Helper()
+	setActiveCancellationHistory(t, &store.snapshot.Snapshot, participant, parentID)
+}
+
+func setActiveCancellationHistory(t *testing.T, snapshot *binding.RuntimeSnapshotV1, participant, parentID string) {
+	t.Helper()
 	var history []map[string]any
 	readMaterializationFixture(t, "../../../../contracts/fixtures/control-plane/participant-behavior-history-event-stream-v1/valid/terminal-observation.json", &history)
 	history[0]["operation_ref"] = parentID
 	history[0]["lifecycle_phase"], history[0]["phase_realization"] = "execution_attempt", "runtime_mediated"
-	if err := setField(&store.snapshot.Snapshot.ParticipantBehaviorHistory, map[string][]map[string]any{participant: history[:1]}); err != nil {
+	if err := setField(&snapshot.ParticipantBehaviorHistory, map[string][]map[string]any{participant: history[:1]}); err != nil {
 		t.Fatal(err)
 	}
 }

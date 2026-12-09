@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
@@ -18,6 +19,34 @@ func (c informationTestContext) InformationSources() []InformationSource    { re
 func (c informationTestContext) InformationHistories() map[string][][]byte  { return c.histories }
 func (c informationTestContext) InformationProofDigests() map[string]string { return c.proofs }
 func (c informationTestContext) InformationDecisionSurfaces() [][]byte      { return c.surfaces }
+
+func TestSharedStateRecordRequiresRevisionOrDigest(t *testing.T) {
+	validator := boundTestOwner(t)
+	for _, row := range []struct {
+		name     string
+		clear    []string
+		accepted bool
+	}{
+		{name: "both present", accepted: true},
+		{name: "revision only", clear: []string{"digest"}, accepted: true},
+		{name: "digest only", clear: []string{"revision"}, accepted: true},
+		{name: "neither present", clear: []string{"revision", "digest"}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			document := fixtureObject(t, "fixtures/participant-runtime/participant-shared-state-record-v1/valid/serialized-service-state-commit.json")
+			for _, name := range row.clear {
+				document[name] = nil
+			}
+			raw := controlJSON(t, document)
+			limits := ingress.Limits{MaxBytes: 64 << 10, MaxDepth: 32}
+			portable := validator.CheckPortable(termParticipantSharedStateRecordV1, raw, limits)
+			_, admitted := validator.Validate(termParticipantSharedStateRecordV1, raw, limits, nil)
+			if (portable == nil) != row.accepted || (admitted == nil) != row.accepted {
+				t.Fatalf("shared-state admission has the wrong verdict: portable %v, full %v", portable, admitted)
+			}
+		})
+	}
+}
 
 func TestInformationStateStrongClaimResolvesExactCut(t *testing.T) {
 	e := boundTestOwner(t)
