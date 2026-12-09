@@ -86,18 +86,19 @@ type liveAdviceOptions struct {
 type liveAdviceFixture struct {
 	*controlStageFixture
 
-	request      map[string]any
-	support      []any
-	entered      chan struct{}
-	release      chan struct{}
-	mu           sync.Mutex
-	resolvedRows map[string][]byte
-	witness      liveControlWitness
-	collision    bool
-	retainResult bool
-	mutateCall   bool
-	editedResult atomic.Bool
-	checkSupport func(context.Context) (bool, error)
+	request                   map[string]any
+	support                   []any
+	entered                   chan struct{}
+	release                   chan struct{}
+	mu                        sync.Mutex
+	resolvedRows              map[string][]byte
+	witness                   liveControlWitness
+	collision                 bool
+	retainResult              bool
+	mutateCall                bool
+	editedResult              atomic.Bool
+	withholdProposalAuthority bool
+	checkSupport              func(context.Context) (bool, error)
 }
 
 func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdviceOptions) *liveAdviceFixture {
@@ -311,6 +312,9 @@ func (f *liveAdviceFixture) ValidationContext(ctx context.Context, _ admission.F
 	defer f.mu.Unlock()
 	witness := f.witness
 	witness.snapshot.ResolvedResults = maps.Clone(f.resolvedRows)
+	if f.withholdProposalAuthority {
+		witness.snapshot.AuthorizedStateProposals = nil
+	}
 	if check := f.checkSupport; check != nil {
 		return liveSupportProbe{ControlResolutionContext: witness, check: func() (bool, error) { return check(ctx) }}, nil
 	}

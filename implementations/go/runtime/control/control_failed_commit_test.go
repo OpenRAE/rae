@@ -74,3 +74,37 @@ func checkRefusedProviderStateWasProposed(t *testing.T, transition provider.Tran
 		t.Fatal("write did not carry the provider's proposed state")
 	}
 }
+
+func TestRuntimeControlStateProposalRequiresIndependentAuthorization(t *testing.T) {
+	tests := []struct {
+		name, state    string
+		withhold       bool
+		calls, records int
+		revision       int64
+	}{
+		{name: "authorized", state: stateSucceeded, calls: 1, records: 1, revision: 3},
+		{name: "authorization withheld", state: stateFailed, withhold: true, revision: 2},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{retainMonitorResult: true, proposeFactState: true})
+			resolver.withholdProposalAuthority = test.withhold
+			close(resolver.release)
+			receipt, err := owner.Submit(t.Context(), identity, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkGovernedCut(t, component, receipt, "", test.state, test.calls, test.revision)
+			snapshot, err := owner.store.LoadSnapshotState(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+			if len(resolver.witness.snapshot.AuthorizedStateProposals) != 1 || len(history[governedTestParticipant]) != test.records {
+				t.Fatalf("proposal at this authorization cut retained %d evaluation records, want %d", len(history[governedTestParticipant]), test.records)
+			}
+		})
+	}
+}
