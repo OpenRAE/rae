@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
@@ -96,6 +97,33 @@ func TestRuntimeParticipantControlHistoryHeadsMatchReference(t *testing.T) {
 	}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("control history references = %q, %v", got, err)
+	}
+}
+
+func TestRuntimeParticipantControlHistoryRefsStayBoundedForLongAddresses(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	const prefix = "participants."
+	seen := make(map[string]bool)
+	for _, length := range []int{16, 200, 224} {
+		address := prefix + strings.Repeat("a", length-len(prefix))
+		heads, err := participantHistoryHeads(binding.RuntimeSnapshotV1{}, address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		refs, err := controlHistoryHeadRefs(heads)
+		if err != nil || len(refs) != 5 {
+			t.Fatalf("participant address of length %d produced %d history references: %v", length, len(refs), err)
+		}
+		for _, ref := range refs {
+			if seen[ref] {
+				t.Fatalf("participant address of length %d reused a history reference", length)
+			}
+			seen[ref] = true
+			if _, err := admission.AdmitFragment(owner.validator, admission.ControlArtifactReference,
+				witnessReference("history", ref, controlWitnessDigest), snapshotLimits()); err != nil {
+				t.Fatalf("participant address of length %d produced an invalid ControlRef: %v", length, err)
+			}
+		}
 	}
 }
 

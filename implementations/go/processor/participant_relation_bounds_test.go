@@ -191,3 +191,55 @@ func TestParticipantArgumentShapeCommitsToAdmittedDomains(t *testing.T) {
 		}
 	}
 }
+
+func TestParticipantToolProfileUsesBoundActionArgumentDomain(t *testing.T) {
+	model := toolSupportModel(t, toolSupportVectors(t).Sources["toolkit"])
+	for _, test := range []struct {
+		binding, action string
+		rate            int
+		accepted        bool
+	}{
+		{"scanner-blue", "scan-active", 50, true},
+		{"scanner-white", "scan-passive", 5, true},
+		{"scanner-white", "scan-passive", 50, false},
+	} {
+		t.Run(fmt.Sprintf("%s rate %d", test.binding, test.rate), func(t *testing.T) {
+			action := toolProfileBoundAction(t, model, test.binding)
+			if action != "participant.action-contract."+test.action {
+				t.Fatalf("tool profile bound the wrong action: %s", action)
+			}
+			shape := participantActionShape(t, model, action)
+			input, err := participantFragment(t, admission.RealizationValue, []byte(fmt.Sprintf(`{"rate":%d}`, test.rate)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			result, err := processor.ResolveParticipantActionArguments(model, action, shape, "proposal:rate", input)
+			if (err == nil) != test.accepted || (result != nil) != test.accepted {
+				t.Fatalf("tool binding returned the wrong disposition for rate %d: %v", test.rate, err)
+			}
+			if test.accepted {
+				document := participantMutableFragmentDocument(t, result)
+				want := json.RawMessage(fmt.Sprintf(`[["rate",%d]]`, test.rate))
+				assertReferenceJSON(t, "normalized rate", requireJSON(t, document["normalized_arguments"]), want)
+			}
+		})
+	}
+}
+
+func toolProfileBoundAction(t *testing.T, model processor.RuntimeModel, name string) string {
+	t.Helper()
+	for _, resource := range model.View().ParticipantResources {
+		if resource.Kind != "tool-affordance" || resource.Name != name {
+			continue
+		}
+		var tool struct {
+			Actions []string `json:"action_contract_addresses"`
+		}
+		if err := json.Unmarshal(resource.Payload.JSON(), &tool); err != nil || len(tool.Actions) != 1 {
+			t.Fatalf("expected one bound action in tool profile %s: %v", name, err)
+		}
+		return tool.Actions[0]
+	}
+	t.Fatalf("compiled model lacks tool profile %s", name)
+	return ""
+}
