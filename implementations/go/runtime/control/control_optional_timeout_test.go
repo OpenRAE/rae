@@ -102,6 +102,7 @@ type liveAdviceFixture struct {
 	withholdProposalAuthority bool
 	checkSupport              func(context.Context) (bool, error)
 	monitorBeforeReturn       func(context.Context) error
+	monitorResult             func([]admission.Fragment) ([]admission.Fragment, error)
 	beforeProjection          func(admission.Fragment, string, []admission.Fragment) error
 	beforeRequestAdmission    func(map[string]any)
 }
@@ -281,17 +282,27 @@ func (f *liveAdviceFixture) ResolveStage(ctx context.Context, invocation admissi
 		collectControlWitnessRefs(&f.witness.snapshot.SafeReferences, proposal)
 	}
 	f.mu.Unlock()
-	if slot == "monitor" && f.release != nil {
+	if slot == "monitor" {
+		return f.finishMonitorStage(ctx, call, result)
+	}
+	return result, nil
+}
+
+func (f *liveAdviceFixture) finishMonitorStage(ctx context.Context, call map[string]any, result []admission.Fragment) ([]admission.Fragment, error) {
+	if f.release != nil {
 		close(f.entered)
 		<-f.release
 	}
-	if slot == "monitor" && f.monitorBeforeReturn != nil {
+	if f.monitorBeforeReturn != nil {
 		if err := f.monitorBeforeReturn(ctx); err != nil {
 			return nil, err
 		}
 	}
-	if slot == "monitor" && f.mutateCall {
+	if f.mutateCall {
 		return f.resultForEditedInvocation(call, result[0])
+	}
+	if f.monitorResult != nil {
+		return f.monitorResult(result)
 	}
 	return result, nil
 }

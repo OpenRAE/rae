@@ -6,6 +6,7 @@ import (
 	"errors"
 	"maps"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
@@ -107,6 +108,44 @@ func TestRuntimeGovernedAuthorizationUsesProductionStore(t *testing.T) {
 	checkGovernedStore(t, owner, "", stateSucceeded, 1, 3, nil)
 }
 
+func TestRuntimeLegacyCrossingDispatchesWithoutFinalSinkAuditFields(t *testing.T) {
+	owner := governedProductionTestOwner(t, func(options *Options) {
+		options.CrossingPolicy = &governedTestPolicy{}
+		options.EnforceFinalSinkFlowControl = new(false)
+	})
+	identity, request, _, backend := prepareGovernedTestAction(t, owner, "", nil)
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, backend, receipt, "", stateSucceeded, 1, 3)
+	operation, _ := receipt.OperationId.Value()
+	audit, err := owner.store.ReadAudit(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkLegacyCrossingAudit(t, audit, operation)
+}
+
+func checkLegacyCrossingAudit(t *testing.T, audit []provider.AuditEvent, operation string) {
+	t.Helper()
+	authorized := false
+	for _, event := range audit {
+		if event.OperationID != operation {
+			continue
+		}
+		authorized = authorized || event.Action == "authorize_participant_action" && event.Allowed
+		for key := range event.Details {
+			if strings.HasPrefix(key, "flow_") {
+				t.Fatalf("legacy crossing recorded an unexpected final-sink audit field %q", key)
+			}
+		}
+	}
+	if !authorized {
+		t.Fatal("the successful legacy crossing had no authorization audit event")
+	}
+}
+
 // Exercise the ingress policy callback that advances the store in issue #972.
 func TestRuntimeGovernedActionRejectsSnapshotChangedByIngressResolver(t *testing.T) {
 	owner := governedProductionTestOwner(t)
@@ -185,11 +224,15 @@ func checkRefusedGovernedLedger(t *testing.T, store provider.AtomicStore, before
 	}
 }
 
-func governedProductionTestOwner(t *testing.T) *runtimeOwner {
+func governedProductionTestOwner(t *testing.T, configure ...func(*Options)) *runtimeOwner {
 	t.Helper()
-	plane, err := New(&runtimeTarget{name: "stub"}, Options{
+	options := Options{
 		Store: runtimestore.NewMemory(), Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
-	})
+	}
+	for _, setup := range configure {
+		setup(&options)
+	}
+	plane, err := New(&runtimeTarget{name: "stub"}, options)
 	if err != nil {
 		t.Fatal(err)
 	}

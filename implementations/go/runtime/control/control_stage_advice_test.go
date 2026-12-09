@@ -1,11 +1,64 @@
 package control
 
 import (
+	"errors"
 	"slices"
+	"sync/atomic"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 )
+
+func TestRuntimeOptionalProviderFailuresPreserveParentDispatch(t *testing.T) {
+	for _, test := range []struct {
+		name, reason  string
+		callbackError bool
+		output        func(*liveAdviceFixture, []admission.Fragment) ([]admission.Fragment, error)
+	}{
+		{"callback error", stateFailed, true, func(_ *liveAdviceFixture, _ []admission.Fragment) ([]admission.Fragment, error) {
+			return nil, errors.New("synthetic optional provider failure")
+		}},
+		{"foreign result profile", stateFailed, false, func(f *liveAdviceFixture, _ []admission.Fragment) ([]admission.Fragment, error) {
+			return []admission.Fragment{f.projection}, nil
+		}},
+		{"missing result", controlMissing, false, func(_ *liveAdviceFixture, _ []admission.Fragment) ([]admission.Fragment, error) {
+			return nil, nil
+		}},
+		{"stale result", stateFailed, false, func(f *liveAdviceFixture, results []admission.Fragment) ([]admission.Fragment, error) {
+			stale, _ := results[0].Document().(map[string]any)
+			if stale[keyContextDigest] == controlWitnessDigest {
+				return nil, errors.New("test did not change the result's context digest")
+			}
+			stale[keyContextDigest] = controlWitnessDigest
+			result, err := admission.AdmitFragment(f.validator, admission.ParticipantControlStageResult, stale, snapshotLimits())
+			return []admission.Fragment{result}, err
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+			owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{})
+			var supplied atomic.Bool
+			resolver.monitorResult = func(results []admission.Fragment) ([]admission.Fragment, error) {
+				rows, err := test.output(resolver, results)
+				supplied.Store(test.callbackError == (err != nil))
+				return rows, err
+			}
+			close(resolver.release)
+			receipt, err := owner.Submit(t.Context(), identity, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !supplied.Load() {
+				t.Fatal("the optional provider did not return the configured output")
+			}
+			checkGovernedCut(t, backend, receipt, "", stateSucceeded, 1, 3)
+			evaluation := committedGovernedEvaluation(t, owner, controlEligible)
+			checkOptionalAdviceFailure(t, evaluation, test.reason, resolver.calls, []string{"fact", "assessment", "rule", "monitor"})
+		})
+	}
+}
 
 func TestRuntimeOptionalProjectionFailurePreservesParentDispatch(t *testing.T) {
 	owner := governedProductionTestOwner(t)
@@ -28,11 +81,16 @@ func TestRuntimeOptionalProjectionFailurePreservesParentDispatch(t *testing.T) {
 	}
 	checkGovernedCut(t, backend, receipt, "", stateSucceeded, 1, 3)
 	evaluation := committedGovernedEvaluation(t, owner, controlEligible)
+	checkOptionalAdviceFailure(t, evaluation, controlMissing, resolver.calls, []string{"fact", "assessment", "rule"})
+}
+
+func checkOptionalAdviceFailure(t *testing.T, evaluation map[string]any, reason string, calls, wantCalls []string) {
+	t.Helper()
 	monitor := controlIndexedRows(evaluation["results"], keySlotID)["monitor"]
 	loss := controlIndexedRows(evaluation["lost_advice"], keySlotID)["monitor"]
-	if !slices.Equal(resolver.calls, []string{"fact", "assessment", "rule"}) || monitor[keyStatus] != stateFailed ||
-		monitor[keyPayload] != nil || monitor["next_provider_state"] != nil || loss[keyReason] != controlMissing {
-		t.Fatalf("optional projection failure changed the parent or reached the optional provider: calls %v", resolver.calls)
+	if !slices.Equal(calls, wantCalls) || monitor[keyStatus] != stateFailed ||
+		monitor[keyPayload] != nil || monitor["next_provider_state"] != nil || loss[keyReason] != reason {
+		t.Fatalf("incorrect optional failure record or provider calls: calls %v, want %v", calls, wantCalls)
 	}
 }
 
