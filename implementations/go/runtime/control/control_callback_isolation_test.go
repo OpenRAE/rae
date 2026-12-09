@@ -1,6 +1,12 @@
 package control
 
-import "testing"
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+)
 
 func TestRuntimeControlProviderCannotRewriteItsRetainedInvocation(t *testing.T) {
 	owner := governedProductionTestOwner(t)
@@ -39,4 +45,57 @@ func TestRuntimeControlProviderCannotRewriteItsRetainedInvocation(t *testing.T) 
 		controlChild(evaluation, "composition")[keyDisposition] != controlEligible {
 		t.Fatal("edited callback input rewrote the retained invocation or authorized its result")
 	}
+}
+
+func TestRuntimeV2StageCannotPublishAgainstRefreshedSnapshot(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+	resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{retainMonitorResult: true})
+	close(resolver.release)
+	store := owner.store
+	ctx := t.Context()
+	before, err := store.LoadSnapshotState(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	records, err := store.LoadRecords(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	audit, err := store.ReadAudit(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := before.Snapshot
+	if decodeErr := next.Metadata.UnmarshalJSON([]byte(`{"supervisor":"retained"}`)); decodeErr != nil {
+		t.Fatal(decodeErr)
+	}
+	readback := make(chan struct{})
+	resolver.monitorBeforeReturn = func(ctx context.Context) error {
+		// Model an independent supervisory write while the stage owns its old invocation.
+		saved, saveErr := store.SaveSnapshot(ctx, next, before.Revision)
+		if saveErr != nil {
+			return saveErr
+		}
+		refreshed, readErr := store.LoadSnapshotState(ctx)
+		if readErr != nil || !sameWire(refreshed, saved) {
+			return errors.New("supervisory snapshot could not be read back")
+		}
+		close(readback)
+		return nil
+	}
+	receipt, err := owner.Submit(ctx, identity, request)
+	if !errors.Is(err, provider.ErrStaleBaseSnapshot) || receipt.OperationId.Present() || component.calls != 0 {
+		t.Fatalf("the old stage result escaped the snapshot guard: %v", err)
+	}
+	select {
+	case <-readback:
+	default:
+		t.Fatal("the v2 stage did not reload the supervisory snapshot")
+	}
+	after, err := store.LoadSnapshotState(ctx)
+	if err != nil || !sameWire(after, provider.SnapshotState{Snapshot: next, Revision: before.Revision + 1}) {
+		t.Fatalf("the stage changed the supervisor's newer snapshot: %v", err)
+	}
+	checkRefusedGovernedLedger(t, store, records, audit)
 }

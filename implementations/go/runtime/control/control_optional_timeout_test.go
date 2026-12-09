@@ -99,6 +99,7 @@ type liveAdviceFixture struct {
 	editedResult              atomic.Bool
 	withholdProposalAuthority bool
 	checkSupport              func(context.Context) (bool, error)
+	monitorBeforeReturn       func(context.Context) error
 }
 
 func installLiveAdviceFixture(t *testing.T, owner *runtimeOwner, options liveAdviceOptions) *liveAdviceFixture {
@@ -260,6 +261,11 @@ func (f *liveAdviceFixture) ResolveStage(ctx context.Context, invocation admissi
 	if slot == "monitor" && f.release != nil {
 		close(f.entered)
 		<-f.release
+	}
+	if slot == "monitor" && f.monitorBeforeReturn != nil {
+		if err := f.monitorBeforeReturn(ctx); err != nil {
+			return nil, err
+		}
 	}
 	if slot == "monitor" && f.mutateCall {
 		return f.resultForEditedInvocation(call, result[0])
