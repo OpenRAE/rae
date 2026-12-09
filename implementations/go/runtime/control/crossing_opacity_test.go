@@ -285,3 +285,38 @@ func TestRuntimeCrossingOpacityRejectsAmbiguousAndDifferentBindings(t *testing.T
 		t.Fatal("a declared binding was treated as proof of support")
 	}
 }
+
+func TestRuntimeStatusRefusesOpacitySupportForAnotherObserver(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	const participant, audience = "participant.behavior.other", "audience:red-operator"
+	actor := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{{participant, audience}}}
+	initializeParticipantProjectionEpisode(t, owner, actor, participant, "ep-other-001")
+	owner.target.manifest = crossingManifest(t, "participant_egress_projection", "participant_transformation")
+	resolver := &crossingFixture{policy: transformationTestPolicy(t, owner),
+		opacity: []admission.Fragment{exactRuntimeOpacitySupport(t, owner)}}
+	owner.crossing = resolver
+	service, err := ParticipantServiceFor(owner, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	before, err := owner.store.LoadSnapshotState(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evidence := &CrossingEvidence{AudienceScopeRef: audience, AuthorizationScope: "scope:red",
+		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
+		RequiredEvidenceRefs: []string{"requirement:crossing-review"}, ObjectMarkingRefs: []string{"marking:red"},
+		LossAndLimitations: []string{"limitation:bounded-reference-runtime"}}
+	view, _, err := service.ReadStatus(ctx, actor, participant, ParticipantViewScope{
+		IdempotencyKey: "foreign-opacity-observer", Evidence: evidence,
+	})
+	category, _ := fault.CategoryOf(err)
+	if category != fault.InvalidInput || view != nil || resolver.calls != 1 {
+		t.Fatalf("valid opacity support for the red observer reached the other participant: %v", err)
+	}
+	after, err := owner.store.LoadSnapshotState(ctx)
+	if err != nil || !sameWire(after, before) {
+		t.Fatalf("opacity support for a different observer altered retained history: %v", err)
+	}
+}

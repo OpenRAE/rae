@@ -43,14 +43,16 @@ func checkOpacitySupportCommitment(t *testing.T, validator *Validator) {
 		{termProfileID, "unrelated-opacity-profile"},
 		{"profile_revision", "rev-retired"},
 		{"carrier_digest", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		{"profile_digest", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		{"observation_inventory_digest", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
 	} {
 		t.Run(test.field, func(t *testing.T) {
 			var support map[string]any
 			readFullReferenceJSON(t, "testdata/participant-opacity-runtime-reference.json", &support)
 			binding := object(support["binding"])
 			binding[test.field] = test.value
-			if err := validator.exactOpacityRuntimeSupport(binding, support); err == nil {
-				t.Fatal("foreign runtime support was admitted")
+			if !opacitySupportShape(validator).holds(support) {
+				t.Fatal("the coordinate change must preserve the support envelope shape")
 			}
 			context := testOpacityCrossingContext{support: [][]byte{controlJSON(t, support)}}
 			if _, err := validator.crossingOpacitySupports(context); err == nil {
