@@ -47,6 +47,76 @@ func TestRuntimeControlBoundedSupportControlsDispatch(t *testing.T) {
 	}
 }
 
+func TestRuntimeControlEmptySubsetRequiresCompleteCoverage(t *testing.T) {
+	for _, test := range []struct {
+		coverage, disposition, state string
+		calls                        int
+		revision                     int64
+	}{
+		{"proven-inapplicable", controlEligible, stateSucceeded, 1, 3},
+		{"unresolved", policyWithhold, stateFailed, 0, 2},
+		{"missing", "", stateFailed, 0, 2},
+	} {
+		t.Run(test.coverage, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, policy, backend := prepareGovernedTestAction(t, owner, "", nil)
+			owner.crossing = &disjointCrossingPolicy{governedTestPolicy: policy}
+			resolver := installLiveAdviceFixture(t, owner, liveAdviceOptions{
+				configureStages: func(stage *controlStageCut, _ *controlStageFixture) {
+					configureEmptySubset(stage, test.coverage)
+				},
+			})
+			close(resolver.release)
+			receipt, err := owner.Submit(t.Context(), identity, request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkGovernedCut(t, backend, receipt, "", test.state, test.calls, test.revision)
+			if len(resolver.calls) != 0 {
+				t.Fatalf("an empty subset invoked a provider: %v", resolver.calls)
+			}
+			checkEmptySubsetRetention(t, owner, test.coverage, test.disposition)
+		})
+	}
+}
+
+func checkEmptySubsetRetention(t *testing.T, owner *runtimeOwner, coverage, disposition string) {
+	t.Helper()
+	if disposition == "" {
+		snapshot, err := owner.store.LoadSnapshotState(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		history, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+		if len(history[governedTestParticipant]) != 0 {
+			t.Fatal("an absent coverage proof left a committed evaluation")
+		}
+		return
+	}
+	evaluation := committedGovernedEvaluation(t, owner, disposition)
+	applicability := controlChild(controlChild(evaluation, keyRequest), "applicability")
+	retained := controlIndexedRows(applicability["coverage"], "obligation_id")
+	if len(controlList(evaluation["invocations"])) != 0 || len(retained) != 2 ||
+		retained["teaching-here"][keyStatus] != coverage || retained["teaching-there"][keyStatus] != coverage {
+		t.Fatal("the retained evaluation did not use the exact empty subset")
+	}
+}
+
+func configureEmptySubset(stage *controlStageCut, coverage string) {
+	controlChild(stage.document, keyContext)["provider_states"] = []any{}
+	applicability := controlChild(stage.document, "applicability")
+	applicability["applicable_slot_ids"], applicability["required_slot_ids"] = []any{}, []any{}
+	stage.support = nil
+	if coverage == "missing" {
+		applicability["coverage"] = []any{}
+		return
+	}
+	for _, raw := range controlList(applicability["coverage"]) {
+		row, _ := raw.(map[string]any)
+		row[keyStatus], row["slot_ids"] = coverage, []any{}
+	}
+}
+
 func configureBoundedSupport(stage *controlStageCut, relation string) {
 	constraint := []any{witnessReference("constraint", "bounded-constraint", controlWitnessDigest)}
 	selection := controlChild(stage.document, "selection")
