@@ -155,7 +155,7 @@ func checkRefusedSwitchProjection(t *testing.T, owner *runtimeOwner, identity Id
 	t.Helper()
 	view, err := switchTestProjection(t, owner, identity, participant, key)
 	reason := latestSwitchAuditReason(t, owner)
-	if err == nil || view.ViewId.Present() || counter.calls != 0 || reason != "control-context-invalid" {
+	if err == nil || view.ViewId.Present() || counter.calls != 0 || reason != "control-exhausted-or-stale-claims" {
 		t.Fatalf("%s escaped the retained budget check: calls %d, audit %q, %v", key, counter.calls, reason, err)
 	}
 }

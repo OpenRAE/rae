@@ -1,0 +1,199 @@
+package control
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"maps"
+	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+)
+
+const v1PrivateCallbackDetail = "synthetic private v1 callback detail"
+
+func TestRuntimeControlV1RefusesMalformedMissingAndDuplicateResults(t *testing.T) {
+	for _, row := range []struct {
+		name       string
+		fact, rule string
+		reply      func(request admission.Fragment, fact []admission.Fragment) []admission.Fragment
+	}{
+		{"wrong fragment contract", stateFailed, stateFailed, func(request admission.Fragment, _ []admission.Fragment) []admission.Fragment {
+			return []admission.Fragment{request}
+		}},
+		{"missing rule", controlResolved, controlMissing, func(_ admission.Fragment, fact []admission.Fragment) []admission.Fragment {
+			return fact
+		}},
+		{"duplicate fact", stateFailed, stateFailed, func(_ admission.Fragment, fact []admission.Fragment) []admission.Fragment {
+			return []admission.Fragment{fact[0], fact[0]}
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+			resolver := v1IngressWitness(t, owner)
+			var calls int
+			callback := v1ProviderCallback(func(ctx context.Context, request admission.Fragment) ([]admission.Fragment, error) {
+				calls++
+				facts, err := (witnessControlProvider{resolver}).Resolve(ctx, request)
+				if err != nil {
+					return nil, err
+				}
+				return row.reply(request, facts), nil
+			})
+			bindLiveV1ControlWitness(t, owner, resolver, controlChild(resolver.request, "selection"), callback)
+			checkV1IngressRefusal(t, owner, identity, request, component, "control-failed")
+			if calls != 1 {
+				t.Fatalf("v1 provider calls = %d, want 1", calls)
+			}
+			checkV1FailedEvaluation(t, owner, row.fact, row.rule)
+		})
+	}
+}
+
+func TestRuntimeControlV1KeepsPrivateCallbackErrorsOutOfRefusal(t *testing.T) {
+	for _, layer := range []string{"provider", "resolver"} {
+		t.Run(layer, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+			original := v1IngressWitness(t, owner)
+			var calls int
+			provider := v1ProviderCallback(func(context.Context, admission.Fragment) ([]admission.Fragment, error) {
+				calls++
+				return nil, errors.New(v1PrivateCallbackDetail)
+			})
+			var resolver ControlResolver = original
+			reason := "control-failed"
+			if layer == "resolver" {
+				resolver = privateV1ResolverError{ControlResolver: original, calls: &calls}
+				reason = "control-unresolved"
+			}
+			bindLiveV1ControlWitness(t, owner, resolver, controlChild(original.request, "selection"), provider)
+			checkV1IngressRefusal(t, owner, identity, request, component, reason)
+			if calls != 1 {
+				t.Fatalf("v1 callback calls = %d, want 1", calls)
+			}
+			if layer == "provider" {
+				checkV1FailedEvaluation(t, owner, stateFailed, stateFailed)
+			} else if len(providerEvaluationHistory(t, owner)[governedTestParticipant]) != 0 {
+				t.Fatal("resolver failure retained an evaluation")
+			}
+		})
+	}
+}
+
+func TestRuntimeControlV1RefusesStaleCutsAndUninstalledSelections(t *testing.T) {
+	for _, row := range []struct {
+		name, reason, disposition string
+		change                    func(map[string]any)
+	}{
+		{"stale heads", "control-stale-cut", controlStale, func(request map[string]any) {
+			controlChild(request, keyContext)["expected_history_heads"] = []any{witnessReference("history", "previous-head", controlWitnessDigest)}
+		}},
+		{"reconstructed crossing", "control-stale-cut", controlStale, func(request map[string]any) {
+			controlChild(controlChild(request, keyContext), "crossing")["ref"] = "reconstructed-crossing"
+		}},
+		{"different selection", "control-unadmitted-selection", policyUnresolved, func(request map[string]any) {
+			controlChild(request, "selection")["selection_id"] = "uninstalled-selection"
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			owner := governedProductionTestOwner(t)
+			identity, request, _, component := prepareGovernedTestAction(t, owner, "", nil)
+			resolver := v1IngressWitness(t, owner)
+			resolver.beforeAdmission = row.change
+			var calls int
+			provider := v1ProviderCallback(func(context.Context, admission.Fragment) ([]admission.Fragment, error) {
+				calls++
+				return nil, errors.New(v1PrivateCallbackDetail)
+			})
+			bindLiveV1ControlWitness(t, owner, resolver, controlChild(resolver.request, "selection"), provider)
+			checkV1IngressRefusal(t, owner, identity, request, component, row.reason)
+			if calls != 0 || len(providerEvaluationHistory(t, owner)[governedTestParticipant]) != 0 {
+				t.Fatal("invalid v1 context invoked a provider or retained an evaluation")
+			}
+			events, err := owner.Audit(t.Context(), identity)
+			if err != nil || len(events) == 0 || events[len(events)-1].Details["control_disposition"] != row.disposition {
+				t.Fatalf("refusal did not retain disposition %q: %v", row.disposition, err)
+			}
+		})
+	}
+}
+
+type v1ProviderCallback func(context.Context, admission.Fragment) ([]admission.Fragment, error)
+
+func (f v1ProviderCallback) Resolve(ctx context.Context, request admission.Fragment) ([]admission.Fragment, error) {
+	return f(ctx, request)
+}
+
+type privateV1ResolverError struct {
+	ControlResolver
+
+	calls *int
+}
+
+func (r privateV1ResolverError) Resolve(context.Context, map[string]any) (*ControlResolution, error) {
+	(*r.calls)++
+	return nil, errors.New(v1PrivateCallbackDetail)
+}
+
+func v1IngressWitness(t *testing.T, owner *runtimeOwner) *witnessControlResolver {
+	t.Helper()
+	owner.target.manifest = crossingManifest(t, "participant_ingress_admission", "participant_modular_control")
+	return newLiveV1ControlWitness(t, owner, func(request, provider map[string]any) {
+		coordinates := map[string]any{keyParticipantAddress: governedTestParticipant, keyEpisodeID: "episode:governed",
+			keyDirection: ingressDirection, "sink_ref": "action-argument"}
+		context := controlChild(request, keyContext)
+		maps.Copy(context, coordinates)
+		context["audience_ref"], context[keyControllerRef] = "audience:red", "controller:red"
+		controlChild(context, "state_cut")["cut_ref"] = "policy-cut:red"
+		coordinates[keySubjectKind], coordinates["phase_ref"] = "participant-action-admission", context["phase_ref"]
+		provider["applicability"] = []any{coordinates}
+	})
+}
+
+func checkV1IngressRefusal(t *testing.T, owner *runtimeOwner, identity governedTestIdentity, request Request, component *governedTestBackend, reason string) {
+	t.Helper()
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, component, receipt, reason, stateFailed, 0, 2)
+	operation, _ := receipt.OperationId.Value()
+	status, err := owner.Operation(t.Context(), identity, operation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, _ := status.State.Value()
+	diagnostics, _ := status.Diagnostics.Value()
+	if state != stateFailed || len(diagnostics) == 0 || bytes.Contains(marshalControlWitness(diagnostics), []byte(v1PrivateCallbackDetail)) {
+		t.Fatal("public action status did not retain a safe refusal")
+	}
+	audit, err := owner.Audit(t.Context(), identity)
+	if err != nil || bytes.Contains(marshalControlWitness(audit), []byte(v1PrivateCallbackDetail)) {
+		t.Fatalf("public audit did not return safe evidence: %v", err)
+	}
+	for _, event := range audit {
+		if event.OperationID == operation && !event.Allowed && event.Reason == reason {
+			return
+		}
+	}
+	t.Fatalf("audit does not retain refusal %q", reason)
+}
+
+func checkV1FailedEvaluation(t *testing.T, owner *runtimeOwner, fact, rule string) {
+	t.Helper()
+	histories := providerEvaluationHistory(t, owner)[governedTestParticipant]
+	if len(histories) != 1 {
+		t.Fatalf("retained v1 evaluations = %d, want 1", len(histories))
+	}
+	evaluation, err := transportObject(histories[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	results := controlIndexedRows(evaluation["results"], keySlotID)
+	if len(results) != 2 || results["fact"][keyStatus] != fact || results["rule"][keyStatus] != rule ||
+		controlChild(evaluation, "composition")[keyDisposition] != stateFailed {
+		t.Fatalf("v1 evaluation did not retain the expected failed composition and slot outcomes: %s %s", fact, rule)
+	}
+}

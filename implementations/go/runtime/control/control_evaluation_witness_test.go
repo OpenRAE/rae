@@ -32,12 +32,13 @@ func (liveControlWitness) ControlSatisfiedSupport(json.RawMessage) (bool, error)
 type witnessControlResolver struct {
 	ControlResolver
 
-	validator      *admission.Validator
-	request        map[string]any
-	support        map[string]any
-	gate           map[string]any
-	providerResult map[string]any
-	witness        liveControlWitness
+	validator       *admission.Validator
+	request         map[string]any
+	support         map[string]any
+	gate            map[string]any
+	providerResult  map[string]any
+	witness         liveControlWitness
+	beforeAdmission func(map[string]any)
 }
 
 func (r *witnessControlResolver) Resolve(_ context.Context, input map[string]any) (*ControlResolution, error) {
@@ -50,6 +51,9 @@ func (r *witnessControlResolver) Resolve(_ context.Context, input map[string]any
 	resolved, _ := r.request["context"].(map[string]any)
 	if coordinateErr := r.setWitnessCoordinates(cut, input, decision, occurrence, resolved); coordinateErr != nil {
 		return nil, coordinateErr
+	}
+	if r.beforeAdmission != nil {
+		r.beforeAdmission(r.request)
 	}
 	request, err := admission.AdmitFragment(r.validator, admission.ParticipantControlRequest, r.request, snapshotLimits())
 	if err != nil {
@@ -66,6 +70,10 @@ func (r *witnessControlResolver) Resolve(_ context.Context, input map[string]any
 func (r *witnessControlResolver) setWitnessCoordinates(cut CrossingCut, input, decision, occurrence, resolved map[string]any) error {
 	subject, _ := occurrence[keySubject].(map[string]any)
 	resolved[keySubject], resolved["policy"] = subject, occurrence["policy"]
+	r.witness.authority = cut.Intent.AuthorityBasisRefs
+	if len(r.witness.authority) > 0 {
+		resolved["authority"] = witnessReference("authority", r.witness.authority[0], controlWitnessDigest)
+	}
 	commitment, err := commitmentOf(decision)
 	if err != nil {
 		return err
@@ -105,6 +113,9 @@ func (r *witnessControlResolver) ValidationContext(_ context.Context, request ad
 	for _, item := range []any{r.request, r.support, r.gate, r.providerResult, witnessReference("evidence", "requirement:crossing-review", controlWitnessDigest),
 		witnessReference("evidence", "evidence:crossing-review", controlWitnessDigest)} {
 		collectControlWitnessRefs(&r.witness.snapshot.SafeReferences, item)
+	}
+	for _, ref := range r.witness.authority {
+		collectControlWitnessRefs(&r.witness.snapshot.SafeReferences, witnessReference("authority", ref, controlWitnessDigest))
 	}
 	return r.witness, nil
 }
@@ -164,6 +175,24 @@ func checkLiveV1ProviderResult(t *testing.T, failed bool) {
 
 func installLiveControlWitness(t *testing.T, owner *runtimeOwner, participant, episode, audience string) {
 	t.Helper()
+	resolver := newLiveV1ControlWitness(t, owner, func(request, provider map[string]any) {
+		selection := controlChild(request, "selection")
+		selection["slots"] = []any{controlWitnessFirst(t, selection["slots"])}
+		coordinates := map[string]any{keyParticipantAddress: participant, keyEpisodeID: episode, keyDirection: "egress", "sink_ref": "participant-output"}
+		applicability := maps.Clone(coordinates)
+		applicability[keySubjectKind], applicability["phase_ref"] = "participant-status-view", "practice"
+		provider["applicability"] = []any{applicability}
+		context := controlChild(request, keyContext)
+		maps.Copy(context, coordinates)
+		context["audience_ref"], context[keyControllerRef] = audience, "runtime.control-plane.participant-retrieval"
+		controlChild(context, "state_cut")["cut_ref"] = "policy-cut:blue"
+		context["authority"] = witnessReference("authority", "runtime.authority:participant-projection", controlWitnessDigest)
+	})
+	bindLiveV1ControlWitness(t, owner, resolver, controlChild(resolver.request, "selection"), witnessControlProvider{resolver})
+}
+
+func newLiveV1ControlWitness(t *testing.T, owner *runtimeOwner, configure func(request, provider map[string]any)) *witnessControlResolver {
+	t.Helper()
 	var raw json.RawMessage
 	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/teaching-inject.json", &raw)
 	evaluation, err := transportObject(raw)
@@ -172,31 +201,26 @@ func installLiveControlWitness(t *testing.T, owner *runtimeOwner, participant, e
 	}
 	request := controlWitnessObject(t, evaluation["request"])
 	selection := controlWitnessObject(t, request["selection"])
-	selection["slots"] = []any{controlWitnessFirst(t, selection["slots"])}
 	provider := controlWitnessFirst(t, selection["bindings"])
-	coordinates := map[string]any{keyParticipantAddress: participant, keyEpisodeID: episode, keyDirection: "egress", "sink_ref": "participant-output"}
-	applicability := maps.Clone(coordinates)
-	applicability[keySubjectKind], applicability["phase_ref"] = "participant-status-view", "practice"
-	provider["applicability"] = []any{applicability}
-	context := controlWitnessObject(t, request["context"])
-	maps.Copy(context, coordinates)
-	context["audience_ref"], context[keyControllerRef] = audience, "runtime.control-plane.participant-retrieval"
-	controlWitnessObject(t, context["state_cut"])["cut_ref"] = "policy-cut:blue"
-	context["authority"] = witnessReference("authority", "runtime.authority:participant-projection", controlWitnessDigest)
+	configure(request, provider)
 	result := controlWitnessFirst(t, evaluation["results"])
 	result["binding_digest"], err = commitmentOf(provider)
 	if err != nil {
 		t.Fatal(err)
 	}
 	composition := controlWitnessObject(t, evaluation["composition"])
-	resolver := &witnessControlResolver{validator: owner.validator, request: request, providerResult: result,
+	return &witnessControlResolver{validator: owner.validator, request: request, providerResult: result,
 		support: controlWitnessFirst(t, evaluation["support"]), gate: controlWitnessObject(t, composition["incumbent_gate_evidence"])}
+}
+
+func bindLiveV1ControlWitness(t *testing.T, owner *runtimeOwner, resolver ControlResolver, selection map[string]any, provider backend.ParticipantControlProvider) {
+	t.Helper()
 	value, err := owner.validator.Validate(controlSelectionV1, marshalControlWitness(selection), snapshotLimits(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	installed, err := NewParticipantControlBinding(ControlInstallation{Selection: value, Resolver: resolver,
-		Providers: map[string]backend.ParticipantControlProvider{"influence": witnessControlProvider{resolver}}})
+		Providers: map[string]backend.ParticipantControlProvider{"influence": provider}})
 	if err != nil {
 		t.Fatal(err)
 	}

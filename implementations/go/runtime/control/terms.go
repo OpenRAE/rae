@@ -152,5 +152,6 @@ const (
 	keyContextDigest         = "context_digest"
 	controlReferenceRevision = "rev1"
 	controlWeakened          = "weakened"
+	controlStale             = "stale"
 	keyDeclarationRef        = "declaration_ref"
 )

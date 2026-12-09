@@ -393,7 +393,7 @@ func controlStageSupportFailure(s *controlStageCut, id string) string {
 		}
 		causes[controlStageSupportCause(s, support, instance)] = true
 	}
-	for _, reason := range []string{"stale", policyUnsupported, controlWeakened, stateFailed} {
+	for _, reason := range []string{controlStale, policyUnsupported, controlWeakened, stateFailed} {
 		if causes[reason] {
 			return reason
 		}
@@ -412,7 +412,7 @@ func controlStageSupportCause(s *controlStageCut, support map[string]any, instan
 		return ""
 	}
 	status := controlText(effective, keyStatus)
-	if slices.Contains([]string{"stale", policyUnsupported, controlWeakened}, status) {
+	if slices.Contains([]string{controlStale, policyUnsupported, controlWeakened}, status) {
 		return status
 	}
 	if effective["effective_level"] == policyUnsupported {

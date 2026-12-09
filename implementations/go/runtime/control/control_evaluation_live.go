@@ -22,8 +22,8 @@ const (
 )
 
 type liveControlEvaluation struct {
-	row                        map[string]json.RawMessage
-	id, selection, disposition string
+	row                                map[string]json.RawMessage
+	id, selection, disposition, reason string
 }
 
 func (p *runtimeOwner) evaluateCrossingControl(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut,
@@ -69,6 +69,9 @@ func (p *runtimeOwner) evaluateCrossingControl(ctx context.Context, baseline pro
 	cut.Audit.Details = mergeControlAuditDetails(cut.Audit.Details, evaluation)
 	if evaluation.disposition == controlEligible {
 		return cut, "", nil
+	}
+	if evaluation.reason != "" {
+		return cut, evaluation.reason, nil
 	}
 	return cut, "control-" + evaluation.disposition, nil
 }
@@ -118,9 +121,17 @@ func (p *runtimeOwner) liveControlV1(ctx context.Context, installed ControlInsta
 	request, _ := resolved.Request.Document().(map[string]any)
 	context, _ := request[keyContext].(map[string]any)
 	selection, err := transportObject(json.RawMessage(installed.Selection.JSON()))
-	if err != nil || !sameWire(selection, request["selection"]) || !requestBindsControlCut(context, cut, sink) ||
-		!liveControlAttemptAvailable(baseline, cut.Intent.ParticipantAddress, context, false) {
-		return liveControlEvaluation{}, provider.ErrConflict
+	if err != nil {
+		return liveControlEvaluation{}, err
+	}
+	if !sameWire(selection, request["selection"]) {
+		return liveControlEvaluation{disposition: policyUnresolved, reason: "control-unadmitted-selection"}, nil
+	}
+	if !requestBindsControlCut(context, cut, sink) {
+		return liveControlEvaluation{disposition: controlStale, reason: "control-stale-cut"}, nil
+	}
+	if !liveControlAttemptAvailable(baseline, cut.Intent.ParticipantAddress, context, false) {
+		return liveControlEvaluation{disposition: controlStale, reason: "control-exhausted-or-stale-claims"}, nil
 	}
 	if normalizeControlContextV1(context) {
 		resolved.Request, err = admission.AdmitFragment(p.validator, admission.ParticipantControlRequest, request, snapshotLimits())
