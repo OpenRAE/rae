@@ -28,35 +28,44 @@ func normalizeAnalysis(input []byte, snapshot string) ([]byte, error) {
 }
 
 func (s evidenceStore) record(ctx context.Context, opts captureOptions) (string, error) {
-	if (opts.snapshot == "") != (opts.analysis == "") {
-		return "", refusal("a fresh capture requires snapshot and analysis together")
-	}
-	if opts.snapshot == "" && (len(opts.artifacts) > 0 || opts.observation != "" || opts.sourceInventory != "" || opts.sourceInventorySHA != "") {
-		return "", refusal("replacement artifacts and Go observations require a fresh snapshot and analysis")
-	}
-	index, err := s.inventory(recordCommand)
+	record, files, err := s.prepareRecord(ctx, opts)
 	if err != nil {
 		return "", err
+	}
+	if err := s.writeCapture(path.Dir(record.path), files); err != nil {
+		return "", err
+	}
+	if err := s.writeRetention(record.path, record.revision, files[manifestFile]); err != nil {
+		return "", err
+	}
+	return record.path, nil
+}
+
+func (s evidenceStore) prepareRecord(ctx context.Context, opts captureOptions) (captureRecord, map[string][]byte, error) {
+	if (opts.snapshot == "") != (opts.analysis == "") {
+		return captureRecord{}, nil, refusal("a fresh capture requires snapshot and analysis together")
+	}
+	if opts.snapshot == "" && (len(opts.artifacts) > 0 || opts.observation != "" || opts.sourceInventory != "" || opts.sourceInventorySHA != "") {
+		return captureRecord{}, nil, refusal("replacement artifacts and Go observations require a fresh snapshot and analysis")
+	}
+	index, err := s.inventory(ctx, recordCommand)
+	if err != nil {
+		return captureRecord{}, nil, err
 	}
 	template, exists := index.records[opts.template]
 	if !exists {
-		return "", refusal("capture template must be an indexed, admitted evidence manifest")
+		return captureRecord{}, nil, refusal("capture template must be an indexed, admitted evidence manifest")
 	}
 	manifest, files, err := s.prepareCapture(ctx, template, opts)
 	if err != nil {
-		return "", err
+		return captureRecord{}, nil, err
 	}
-	target := path.Join(s.captureDir(text(manifest[revisionKey])), manifestFile)
+	revision := text(manifest[revisionKey])
+	target := path.Join(s.captureDir(revision), manifestFile)
 	if err := index.requireRetention(target); err != nil {
-		return "", err
+		return captureRecord{}, nil, err
 	}
-	if err := s.writeCapture(path.Dir(target), files); err != nil {
-		return "", err
-	}
-	if err := s.writeRetention(target, text(manifest[revisionKey]), files[manifestFile]); err != nil {
-		return "", err
-	}
-	return target, nil
+	return captureRecord{path: target, revision: revision, digest: digest(files[manifestFile]), manifest: manifest}, files, nil
 }
 
 func (s evidenceStore) prepareCapture(ctx context.Context, template captureRecord, opts captureOptions) (document, map[string][]byte, error) {

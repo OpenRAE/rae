@@ -212,7 +212,7 @@ func captureCommand(ctx context.Context, path, action string, family family, arg
 }
 
 func (s evidenceStore) read(ctx context.Context, action string, opts captureOptions, out io.Writer) error {
-	catalog, err := s.inventory(action)
+	catalog, err := s.inventory(ctx, action)
 	if err != nil {
 		return err
 	}

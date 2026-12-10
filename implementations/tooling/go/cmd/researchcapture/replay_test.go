@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -13,7 +12,6 @@ import (
 )
 
 const fixtureSource = "implementations/go/fixture.txt"
-const fixtureFindings = "prepared/findings.json"
 const fixtureGoSum = "implementations/go/go.sum"
 const fixtureModuleFile = "example.org/!example@v1.2.3/input.txt"
 
@@ -57,6 +55,12 @@ func TestGoCaptureRequiresApprovedSourceClosure(t *testing.T) {
 	writeCaptureFile(t, files.moduleCache, fixtureModuleFile, []byte("changed module\n"))
 	expectRefusal("Go module source differs from the approved bytes or exceeds the source budget", args...)
 	writeCaptureFile(t, files.moduleCache, fixtureModuleFile, moduleBytes)
+	addedModuleFile := path.Join(path.Dir(fixtureModuleFile), "unlisted.txt")
+	writeCaptureFile(t, files.moduleCache, addedModuleFile, []byte("extra module data\n"))
+	expectRefusal("Go module cache differs from its approved Go checksum", args...)
+	if err := os.Remove(filepath.Join(files.moduleCache, addedModuleFile)); err != nil {
+		t.Fatal(err)
+	}
 
 	snapshotBytes := readCaptureFile(t, root, files.snapshot)
 	runBytes := readCaptureFile(t, root, files.run)
@@ -101,19 +105,14 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 		document{"rule_id": "fixture-missing-join", "path": "fixture/input.json", "message": "A join is missing."},
 		document{"rule_id": "fixture-stale-pin", "path": "fixture/source.json", "message": "The pin is stale."},
 	}
-	if python := os.Getenv(referencePython); python != "" {
-		rows := referenceCapture(t, python, "findings", root, name)
-		if err := json.Unmarshal([]byte(rows), &findings); err != nil || len(findings) < 2 {
-			t.Fatalf("expected at least two Python findings: %v: %s", err, rows)
-		}
-	}
 	files := prepareGoCaptureFixture(t, root, name, template, producerSHA, findings)
 	export := filepath.Join(t.TempDir(), "candidate")
-	candidate := []string{"candidate", name, "--template", template, "--snapshot", files.snapshot,
-		"--analysis", files.analysis, "--observation-run", files.run, "--source-inventory", files.inventory,
-		"--source-inventory-sha256", files.inventorySHA, "--module-cache", files.moduleCache, "--instrument", producer,
-		"--instrument-sha256", producerSHA, "--export-dir", export}
-	target := captureSuccess(t, root, candidate...)
+	record := files.args("record", name, template)
+	candidate := append(files.args("candidate", name, template), "--instrument", producer, "--instrument-sha256", producerSHA, "--export-dir", export)
+	target := checkCandidateRetry(t, root, files, candidate, export)
+	if recorded := captureSuccess(t, root, record...); recorded != target {
+		t.Fatalf("candidate exported %q; record retained %q", target, recorded)
+	}
 	checkCandidateExport(t, root, export, target)
 	options := []string{"--source-profile", goProfile, "--source-inventory-sha256", files.inventorySHA,
 		"--module-cache", files.moduleCache, "--instrument", producer, "--instrument-sha256", producerSHA}
@@ -123,46 +122,85 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 		!equalCaptureJSON(result["findings"], findings) {
 		t.Fatalf("expected one live fixture case and the exact ordered findings: %v: %v", result, err)
 	}
-	reversed := slices.Clone(findings)
-	slices.Reverse(reversed)
-	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, reversed))
-	assertReplayMismatch(t, root, replay)
-	rejectedExport := filepath.Join(t.TempDir(), "rejected")
-	rejected := slices.Clone(candidate)
-	rejected[len(rejected)-1] = rejectedExport
-	assertReplayMismatch(t, root, rejected)
-	if _, err := os.Stat(rejectedExport); !os.IsNotExist(err) {
-		t.Fatalf("changed replay produced a candidate export or a stat error: %v", err)
-	}
-	changed := maps.Clone(object(reversed[0]))
-	changed["message"] = "A different finding."
-	reversed[0] = changed
-	slices.Reverse(reversed)
-	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, reversed))
-	assertReplayMismatch(t, root, replay)
-	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, findings))
-	writeCaptureFile(t, root, fixtureSource, []byte("different\n"))
-	if name == testCoverageFamily {
-		if message := captureRefused(t, root, replay...); message != "Go source inventory differs from the checkout" {
-			t.Fatalf("modified source was refused for the wrong reason: %q", message)
-		}
-	} else {
-		assertReplayMismatch(t, root, replay)
-	}
-	writeCaptureFile(t, root, fixtureSource, []byte("observed\n"))
+	checkRecordedSourceReplay(t, root, name, replay, result)
 
 	captureGit(t, root, "add", ".")
 	captureGit(t, root, "commit", "--quiet", "-m", "Record Go fixture capture")
 	publish := append([]string{"publish", name}, options...)
-	if message := captureRefused(t, root, publish...); message != "Go publication requires source-bound replay without validation findings" {
+	if message := captureRefused(t, root, publish...); message != "Go publication requires passing source-bound validation" {
 		t.Fatalf("publication of findings was refused for the wrong reason: %q", message)
 	}
-	publishPassingFixture(t, root, name, template, files, publish)
+	recordFixtureValidation(t, root, files, record, "2026-03-02T00:00:00Z", "failed")
+	if message := captureRefused(t, root, publish...); message != "Go publication requires passing source-bound validation" {
+		t.Fatalf("publication of a failed case was refused for the wrong reason: %q", message)
+	}
+	target = recordFixtureValidation(t, root, files, record, "2026-03-03T00:00:00Z", "passed")
+	receipt := captureSuccess(t, root, publish...)
+	if got := readCaptureObject(t, root, receipt)["capture_path"]; got != target {
+		t.Fatalf("publication selected %q, want %q", got, target)
+	}
 }
 
-func publishPassingFixture(t *testing.T, root, name, template string, files fixtureInputs, publish []string) {
+func checkRecordedSourceReplay(t *testing.T, root, name string, replay []string, original document) {
 	t.Helper()
-	const collected = "2026-03-02T00:00:00Z"
+	writeCaptureFile(t, root, fixtureSource, []byte("different\n"))
+	defer writeCaptureFile(t, root, fixtureSource, []byte("observed\n"))
+	if name == testCoverageFamily {
+		if message := captureRefused(t, root, replay...); message != "Go source inventory differs from the checkout" {
+			t.Fatalf("modified source was refused for the wrong reason: %q", message)
+		}
+		return
+	}
+	got := captureSuccess(t, root, replay...)
+	actual, err := decodeDocument([]byte(got), documentLimit)
+	if err != nil || !equalCaptureJSON(actual, original) {
+		t.Fatalf("recorded replay did not use the committed source: %s: %v", got, err)
+	}
+}
+
+func checkCandidateRetry(t *testing.T, root string, files fixtureInputs, candidate []string, destination string) string {
+	t.Helper()
+	runBytes := readCaptureFile(t, root, files.run)
+	run := readCaptureObject(t, root, files.run)
+	reversed := values(object(run["replay"])["findings"])
+	slices.Reverse(reversed)
+	writeCaptureFile(t, root, files.run, mustFixtureJSON(t, run))
+	assertReplayMismatch(t, root, candidate)
+	if _, err := os.Stat(destination); !os.IsNotExist(err) {
+		t.Fatalf("changed replay produced a candidate export or a stat error: %v", err)
+	}
+	writeCaptureFile(t, root, files.run, runBytes)
+	if err := os.Mkdir(destination, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if message := captureRefused(t, root, candidate...); message != "candidate export directory could not be published" {
+		t.Fatalf("existing destination was refused for the wrong reason: %q", message)
+	}
+	if err := os.Remove(destination); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(filepath.Dir(destination))
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("candidate failure left a partial export: %v: %v", entries, err)
+	}
+	target := captureSuccess(t, root, candidate...)
+	if changed := captureGit(t, root, "status", "--porcelain", "--", "docs/research"); changed != "" {
+		t.Fatalf("candidate modified the active research index: %s", changed)
+	}
+	return target
+}
+
+func recordFixtureValidation(t *testing.T, root string, files fixtureInputs, record []string, collected, validation string) string {
+	t.Helper()
+	updateFixtureValidation(t, root, files, collected, validation)
+	target := captureSuccess(t, root, record...)
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Record a Go fixture capture")
+	return target
+}
+
+func updateFixtureValidation(t *testing.T, root string, files fixtureInputs, collected, validation string) {
+	t.Helper()
 	snapshot := readCaptureObject(t, root, files.snapshot)
 	snapshot["captured_at"] = collected
 	snapshotBytes := mustFixtureJSON(t, snapshot)
@@ -170,17 +208,40 @@ func publishPassingFixture(t *testing.T, root, name, template string, files fixt
 	run["collected_at"] = collected
 	run["snapshot_sha256"] = testFileDigest(snapshotBytes)
 	object(run["replay"])["findings"] = []any{}
+	object(object(object(run["replay"])["cases"])["fixture"])["validation"] = validation
 	writeCaptureFile(t, root, files.snapshot, snapshotBytes)
 	writeCaptureFile(t, root, files.run, mustFixtureJSON(t, run))
-	writeCaptureFile(t, root, fixtureFindings, []byte("[]"))
-	target := captureSuccess(t, root, "record", name, "--template", template, "--snapshot", files.snapshot,
-		"--analysis", files.analysis, "--observation-run", files.run, "--source-inventory", files.inventory,
-		"--source-inventory-sha256", files.inventorySHA, "--module-cache", files.moduleCache)
-	captureGit(t, root, "add", ".")
-	captureGit(t, root, "commit", "--quiet", "-m", "Record a passing Go fixture capture")
-	receipt := captureSuccess(t, root, publish...)
-	if got := readCaptureObject(t, root, receipt)["capture_path"]; got != target {
-		t.Fatalf("publication selected %q, want %q", got, target)
+}
+
+func TestPrepareGoCaptureActionFixture(t *testing.T) {
+	destination := os.Getenv("RAES_CAPTURE_ACTION_FIXTURE")
+	if !filepath.IsAbs(destination) {
+		t.Skip("the hosted action supplies a fixture destination")
+	}
+	if err := os.Mkdir(destination, 0o700); err != nil { // #nosec G703 -- The workflow supplies a new runner-owned fixture destination.
+		t.Fatal(err)
+	}
+	root, _ := newCaptureTestRoot(t, testCoverageFamily)
+	producer, sha := fixtureInstrument(t)
+	template := path.Join(testCoverageFolder, testCoverageBundle)
+	files := prepareGoCaptureFixture(t, root, testCoverageFamily, template, sha, []any{})
+	updateFixtureValidation(t, root, files, "2026-03-03T00:00:00Z", validationPassed)
+	for location, source := range map[string]string{"checkout": root, "modules": files.moduleCache} {
+		if err := os.CopyFS(filepath.Join(destination, location), os.DirFS(source)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	installed := filepath.Join(destination, "instrument")
+	if err := os.WriteFile(installed, readCaptureFile(t, filepath.Dir(producer), filepath.Base(producer)), 0o500); err != nil { // #nosec G306 G703 -- This writes the fixture executable into the new runner-owned fixture directory.
+		t.Fatal(err)
+	}
+	metadata := mustFixtureJSON(t, document{
+		"revision": captureGit(t, root, "rev-parse", "HEAD"), "family": testCoverageFamily,
+		"template": template, "snapshot": files.snapshot, "analysis": files.analysis, "run": files.run,
+		"inventory": files.inventory, "inventory_sha256": files.inventorySHA, "instrument_sha256": sha,
+	})
+	if err := os.WriteFile(filepath.Join(destination, "fixture.json"), metadata, 0o600); err != nil { // #nosec G703 -- The directory was exclusively created above.
+		t.Fatal(err)
 	}
 }
 
@@ -237,6 +298,12 @@ type fixtureInputs struct {
 	snapshot, analysis, run, inventory, inventorySHA, moduleCache string
 }
 
+func (files fixtureInputs) args(action, family, template string) []string {
+	return []string{action, family, "--template", template, "--snapshot", files.snapshot, "--analysis", files.analysis,
+		"--observation-run", files.run, "--source-inventory", files.inventory,
+		"--source-inventory-sha256", files.inventorySHA, "--module-cache", files.moduleCache}
+}
+
 func prepareGoCaptureFixture(t *testing.T, root, name, template, producerSHA string, findings []any) fixtureInputs {
 	t.Helper()
 	source := []byte("observed\n")
@@ -274,7 +341,7 @@ func prepareGoCaptureFixture(t *testing.T, root, name, template, producerSHA str
 	templateBytes := readCaptureFile(t, root, template)
 	templateRecord := readCaptureObject(t, root, template)
 	reply := document{"version": 1, "findings": findings, "cases": document{
-		"fixture": document{"verdict": "observed", "measures": document{}, "claim_scope": "fixture-only"},
+		"fixture": document{"verdict": "observed", "validation": "failed", "measures": document{}, "claim_scope": "fixture-only"},
 	}}
 	run := document{"version": 1, "family": name, "producer_sha256": producerSHA, "collected_at": collected,
 		"source_state_sha256": stateSHA, "source_inventory_sha256": inventorySHA, "template_path": template,
@@ -286,7 +353,6 @@ func prepareGoCaptureFixture(t *testing.T, root, name, template, producerSHA str
 	writeCaptureFile(t, root, paths.analysis, analysis)
 	writeCaptureFile(t, root, paths.run, mustFixtureJSON(t, run))
 	writeCaptureFile(t, root, paths.inventory, inventory)
-	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, findings))
 	return paths
 }
 
@@ -320,14 +386,25 @@ case "$request" in
     *'"mode":"recorded"'*|*'"mode":"source-bound"'*) ;;
     *) exit 2 ;;
 esac
+test ! -e .git
+test ! -e prepared
+test ! -w /tmp
+test "$(ulimit -t)" = 600
+test "$(ulimit -n)" = 256
 IFS= read -r observed < implementations/go/fixture.txt
-case "$observed" in
-    observed|different) ;;
+test "$observed" = observed
+manifest="$(printf '%s' "$request" | jq -er .manifest_path)"
+snapshot="$(jq -er .snapshot_path "$manifest")"
+case "$(jq -er .captured_at "$snapshot")" in
+    2026-03-01T00:00:00Z)
+        validation=failed
+        findings='[{"rule_id":"fixture-missing-join","path":"fixture/input.json","message":"A join is missing."},{"rule_id":"fixture-stale-pin","path":"fixture/source.json","message":"The pin is stale."}]'
+        ;;
+    2026-03-02T00:00:00Z) validation=failed; findings='[]' ;;
+    2026-03-03T00:00:00Z) validation=passed; findings='[]' ;;
     *) exit 2 ;;
 esac
-printf '{"version":1,"cases":{"fixture":{"verdict":"%s","measures":{},"claim_scope":"fixture-only"}},"findings":' "$observed"
-cat prepared/findings.json
-printf '}\n'
+printf '{"version":1,"cases":{"fixture":{"verdict":"%s","validation":"%s","measures":{},"claim_scope":"fixture-only"}},"findings":%s}\n' "$observed" "$validation" "$findings"
 `)
 	producer := filepath.Join(t.TempDir(), "producer")
 	if err := os.WriteFile(producer, script, 0o500); err != nil { // #nosec G306 -- The private fixture producer is executed in the replay sandbox.

@@ -25,6 +25,8 @@ const (
 	sessionDir   = formalDir + "/isabelle"
 	sessionRoot  = sessionDir + "/ROOT"
 	theoryPath   = sessionDir + "/Participant_Opacity.thy"
+	sessionSHA   = "9b1646b56177b1129fffe9a72d44ebf257b0695e446b215ac3eab06fbebcd87e"
+	theorySHA    = "0d7d268ebabb41ce7f13d167b47e54285ccd10d53f93f0357e4d23f552ee414d"
 )
 
 type proofObject = map[string]any
@@ -301,6 +303,9 @@ func verifySession(repo *os.Root, manifest proofObject) (proofSession, error) {
 	}
 	if err := verifyTheoremInventory(manifest, session.theory); err != nil {
 		return proofSession{}, err
+	}
+	if bytesDigest(session.root) != sessionSHA || bytesDigest(session.theory) != theorySHA {
+		return proofSession{}, refusal("proof session differs from the reviewed Isabelle sources")
 	}
 	return session, nil
 }

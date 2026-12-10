@@ -170,6 +170,7 @@ jobs:
       go-proof-inputs-sha256: ${{ steps.go-proof.outputs.inputs_sha256 }}
       go-proof-qualification-sha256: ${{ steps.go-proof.outputs.qualification_sha256 }}
       go-capture-replay-sha256: ${{ steps.go-proof.outputs.capture_replay_sha256 }}
+      go-capture-tool-sha256: ${{ steps.go-proof.outputs.capture_tool_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -203,7 +204,8 @@ jobs:
           "${go_tool}" -C implementations/tooling/go mod download
           "${go_tool}" -C implementations/tooling/go mod verify
           export GOPROXY=off GOSUMDB=off
-          "${go_tool}" -C implementations/tooling/go build -trimpath -buildvcs=true -o "${proof}/prooftool" ./cmd/prooftool
+          "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/prooftool" ./cmd/prooftool
+          "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/researchcapture" ./cmd/researchcapture
           "${go_tool}" -C implementations/tooling/go test -c -trimpath -o "${proof}/qualification.test" ./install
           "${go_tool}" -C implementations/tooling/go test -c -trimpath -o "${proof}/capture-replay.test" ./cmd/researchcapture
           go_sha="$(jq -er '.artifacts[] | select(.artifact_id == "go") | .platforms[]
@@ -215,6 +217,7 @@ jobs:
             printf 'inputs_sha256=%s\n' "$(sha256sum "${proof}/inputs.json" | cut -d ' ' -f 1)"
             printf 'qualification_sha256=%s\n' "$(sha256sum "${proof}/qualification.test" | cut -d ' ' -f 1)"
             printf 'capture_replay_sha256=%s\n' "$(sha256sum "${proof}/capture-replay.test" | cut -d ' ' -f 1)"
+            printf 'capture_tool_sha256=%s\n' "$(sha256sum "${proof}/researchcapture" | cut -d ' ' -f 1)"
           } >> "${GITHUB_OUTPUT}"
       - name: Carry the Go proof and qualification binaries
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -674,6 +677,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14.7"
@@ -715,6 +719,7 @@ jobs:
           INPUTS_SHA256: ${{ needs.go-proof-build.outputs.go-proof-inputs-sha256 }}
           QUALIFICATION_SHA256: ${{ needs.go-proof-build.outputs.go-proof-qualification-sha256 }}
           CAPTURE_REPLAY_SHA256: ${{ needs.go-proof-build.outputs.go-capture-replay-sha256 }}
+          CAPTURE_TOOL_SHA256: ${{ needs.go-proof-build.outputs.go-capture-tool-sha256 }}
           RAES_CAPTURE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
         run: |
           set -euo pipefail
@@ -722,8 +727,11 @@ jobs:
           test "$(git rev-parse --verify HEAD)" = "${BUILD_REVISION}"
           printf '%s  %s\n' "${BINARY_SHA256}" "${proof}/prooftool" "${INPUTS_SHA256}" "${proof}/inputs.json" \
             "${QUALIFICATION_SHA256}" "${proof}/qualification.test" "${CAPTURE_REPLAY_SHA256}" "${proof}/capture-replay.test" \
+            "${CAPTURE_TOOL_SHA256}" "${proof}/researchcapture" \
             | sha256sum --check --strict
-          chmod u+x "${proof}/prooftool" "${proof}/qualification.test" "${proof}/capture-replay.test"
+          chmod u+x "${proof}/prooftool" "${proof}/qualification.test" "${proof}/capture-replay.test" "${proof}/researchcapture"
+          "${proof}/researchcapture" verify formal-semantic-validation
+          "${proof}/researchcapture" verify specification-coverage
           bwrap --dev-bind / / --unshare-net --die-with-parent "${proof}/prooftool" isabelle acquire \
             --local-input .canonical-tool-inputs/archives/isabelle/Isabelle2025-2_linux.tar.gz
           "${proof}/prooftool" proof check --build-record "${proof}/inputs.json" \
@@ -741,8 +749,56 @@ jobs:
             cd implementations/tooling/go/cmd/researchcapture
             test -x "${RAES_CAPTURE_REFERENCE_PYTHON}"
             RAES_REQUIRE_GO_CAPTURE_REPLAY=1 "${proof}/capture-replay.test" \
-              -test.run '^TestGoCaptureRecordAndReplay$' -test.timeout 4m
+              -test.run '^Test(GoCaptureRecordAndReplay|GoCaptureRequiresApprovedSourceClosure|CaptureLiveReferenceParity)$' -test.timeout 4m
           )
+      - name: Prepare the research capture action fixture
+        id: prepare-capture-fixture
+        env:
+          RAES_CAPTURE_ACTION_FIXTURE: ${{ runner.temp }}/research-capture-fixture
+        run: |
+          set -euo pipefail
+          cd implementations/tooling/go/cmd/researchcapture
+          "${RUNNER_TEMP}/go-proof/capture-replay.test" -test.run '^TestPrepareGoCaptureActionFixture$' -test.timeout 2m
+          jq -er 'to_entries[] | "\(.key)=\(.value)"' "${RAES_CAPTURE_ACTION_FIXTURE}/fixture.json" >> "${GITHUB_OUTPUT}"
+      - name: Replay and stage a fixture with the research capture action script
+        id: stage-capture-fixture
+        env:
+          PRODUCER_CHECKOUT: ${{ runner.temp }}/research-capture-fixture/checkout
+          REVISION: ${{ steps.prepare-capture-fixture.outputs.revision }}
+          CAPTURE_TOOL: ${{ runner.temp }}/go-proof/researchcapture
+          CAPTURE_TOOL_SHA256: ${{ needs.go-proof-build.outputs.go-capture-tool-sha256 }}
+          FAMILY: ${{ steps.prepare-capture-fixture.outputs.family }}
+          TEMPLATE: ${{ steps.prepare-capture-fixture.outputs.template }}
+          SNAPSHOT: ${{ steps.prepare-capture-fixture.outputs.snapshot }}
+          ANALYSIS: ${{ steps.prepare-capture-fixture.outputs.analysis }}
+          OBSERVATION_RUN: ${{ steps.prepare-capture-fixture.outputs.run }}
+          SOURCE_INVENTORY: ${{ steps.prepare-capture-fixture.outputs.inventory }}
+          SOURCE_INVENTORY_SHA256: ${{ steps.prepare-capture-fixture.outputs.inventory_sha256 }}
+          MODULE_CACHE: ${{ runner.temp }}/research-capture-fixture/modules
+          INSTRUMENT: ${{ runner.temp }}/research-capture-fixture/instrument
+          INSTRUMENT_SHA256: ${{ steps.prepare-capture-fixture.outputs.instrument_sha256 }}
+          ARTIFACT_REPLACEMENTS: "[]"
+        run: bash .github/actions/research-capture/candidate.sh
+      - name: Upload the replayed research capture fixture
+        id: capture-fixture
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-research-capture-qualification
+          path: ${{ steps.stage-capture-fixture.outputs.directory }}
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Check the hosted capture artifact receipt
+        env:
+          CAPTURE_PATH: ${{ steps.stage-capture-fixture.outputs.capture-path }}
+          ARTIFACT_ID: ${{ steps.capture-fixture.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.capture-fixture.outputs.artifact-digest }}
+          INVENTORY_SHA256: ${{ steps.stage-capture-fixture.outputs.inventory-sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "${CAPTURE_PATH}" =~ ^docs/research/specification-coverage/captures/capture-[0-9a-f]{64}/manifest\.json$ ]]
+          [[ "${ARTIFACT_ID}" =~ ^[0-9]+$ ]]
+          [[ "${ARTIFACT_DIGEST}" =~ ^[0-9a-f]{64}$ ]]
+          [[ "${INVENTORY_SHA256}" =~ ^[0-9a-f]{64}$ ]]
       - name: Retain the Go proof replay and qualification result
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

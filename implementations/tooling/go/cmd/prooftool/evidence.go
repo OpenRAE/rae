@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -98,7 +97,16 @@ func recordBuildInputs(ctx context.Context, root, goBinary, toolchain string) (b
 		return buildInputRecord{}, err
 	}
 	record.Sources, err = listBuildSources(ctx, root, goBinary, record)
-	return record, err
+	if err != nil {
+		return buildInputRecord{}, err
+	}
+	if err := verifyGitInputs(ctx, root, revision, slices.Concat(record.Checkout, record.Sources)); err != nil {
+		return buildInputRecord{}, err
+	}
+	if err := verifyProofRebuild(ctx, root, goBinary, record.BinarySHA256); err != nil {
+		return buildInputRecord{}, err
+	}
+	return record, nil
 }
 
 var (
@@ -107,16 +115,47 @@ var (
 )
 
 func proofRevision(ctx context.Context, root string) (string, error) {
-	bounded, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(bounded, "/usr/bin/git", "-C", root, "rev-parse", "--verify", "HEAD") // #nosec G204 -- Fixed Git command with a checkout directory.
-	cmd.Env = []string{"PATH=/usr/bin", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_TERMINAL_PROMPT=0"}
-	output, err := cmd.Output()
+	output, err := proofGit(ctx, root, 256, "rev-parse", "--verify", "HEAD")
 	revision := strings.TrimSpace(string(output))
 	if err != nil || !revisionPattern.MatchString(revision) {
 		return "", refusal("proof checkout revision is unavailable")
 	}
+	status, err := proofGit(ctx, root, 4096, "status", "--porcelain", "--untracked-files=no")
+	if err != nil || len(status) != 0 {
+		return "", refusal("proof input verification requires a clean tracked checkout")
+	}
 	return revision, nil
+}
+
+func proofGit(ctx context.Context, root string, limit int64, arguments ...string) ([]byte, error) {
+	bounded, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	prefix := []string{"-C", root, "--no-replace-objects", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"}
+	cmd := exec.CommandContext(bounded, "/usr/bin/git", append(prefix, arguments...)...) // #nosec G204 -- Fixed Git operations and a checkout directory.
+	cmd.Env = []string{"PATH=/usr/bin", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "GIT_OPTIONAL_LOCKS=0"}
+	pipe, err := cmd.StdoutPipe()
+	if err != nil || cmd.Start() != nil {
+		return nil, refusal("proof Git input check could not start")
+	}
+	output, err := readLimited(pipe, limit)
+	if err != nil {
+		_ = cmd.Process.Kill()
+	}
+	return output, errors.Join(err, cmd.Wait())
+}
+
+func verifyGitInputs(ctx context.Context, root, revision string, pins []materialPin) error {
+	for _, pin := range pins {
+		if pin.Repository != proofRepository || pin.Revision != revision {
+			continue
+		}
+		committed, err := proofGit(ctx, root, 8<<20, "show", "--end-of-options", revision+":"+pin.Path)
+		if err != nil || bytesDigest(committed) != pin.SHA256 {
+			return refusal("proof input differs from its committed bytes: " + pin.Path)
+		}
+	}
+	return nil
 }
 
 func ownBuildIdentity(revision string) (buildInputRecord, error) {
@@ -128,9 +167,8 @@ func ownBuildIdentity(revision string) (buildInputRecord, error) {
 	for _, entry := range info.Settings {
 		settings[entry.Key] = entry.Value
 	}
-	if settings["vcs.revision"] != revision || settings["vcs.modified"] != "false" ||
-		settings["CGO_ENABLED"] != "0" || runtime.GOOS != "linux" || runtime.GOARCH != "amd64" {
-		return buildInputRecord{}, refusal("proof binary was not built from the clean Linux amd64 checkout with CGO disabled")
+	if !matchesProofBuildSettings(settings, revision) {
+		return buildInputRecord{}, refusal("proof binary was not built with the approved clean Linux amd64 configuration")
 	}
 	binary, err := os.Executable()
 	if err != nil {
@@ -148,8 +186,43 @@ func ownBuildIdentity(revision string) (buildInputRecord, error) {
 		modules = append(modules, buildModule{Path: dep.Path, Version: dep.Version, Sum: dep.Sum})
 	}
 	return buildInputRecord{Version: 1, Repository: proofRepository, Revision: revision, BinarySHA256: digest,
-		GoVersion: info.GoVersion, Configuration: []string{"GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0", "-mod=readonly", "-trimpath"},
+		GoVersion: info.GoVersion, Configuration: []string{"GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=0", "-mod=readonly", "-trimpath"},
 		Modules: modules}, nil
+}
+
+func matchesProofBuildSettings(settings map[string]string, revision string) bool {
+	return settings["vcs.revision"] == revision && settings["vcs.modified"] == "false" &&
+		settings["CGO_ENABLED"] == "0" && settings["GOOS"] == "linux" && settings["GOARCH"] == "amd64" &&
+		settings["GOAMD64"] == "v1" && settings["-trimpath"] == "true" && settings["-buildmode"] == "exe" &&
+		settings["-compiler"] == "gc" && supportedHost()
+}
+
+func proofGo(ctx context.Context, root, goBinary string, arguments ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, goBinary, arguments...) // #nosec G204 -- The build job supplies the admitted Go executable.
+	cmd.Dir = filepath.Join(root, toolingModule)
+	cmd.Env = append(os.Environ(), "GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=0", "GOTOOLCHAIN=local",
+		"GOPROXY=off", "GOSUMDB=off", "GOWORK=off", "GOENV=off", "GOEXPERIMENT=", "GOFLAGS=-mod=readonly")
+	return cmd
+}
+
+func verifyProofRebuild(ctx context.Context, root, goBinary, expected string) error {
+	stage, err := os.MkdirTemp("", "raes-proof-build-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(stage) }()
+	executable := filepath.Join(stage, "prooftool")
+	bounded, cancel := context.WithTimeout(ctx, 180*time.Second)
+	defer cancel()
+	cmd := proofGo(bounded, root, goBinary, "build", "-mod=readonly", "-trimpath", "-buildvcs=true", "-o", executable, proofPackage)
+	if runErr := cmd.Run(); runErr != nil {
+		return refusal("the proof binary could not be rebuilt with the approved inputs")
+	}
+	actual, err := proofFileDigest(executable, 256<<20)
+	if err != nil || actual != expected {
+		return refusal("the proof binary differs from the build of the approved inputs")
+	}
+	return nil
 }
 
 func proofFileDigest(path string, limit int64) (string, error) {
@@ -238,10 +311,7 @@ type buildPackage struct {
 func listBuildSources(ctx context.Context, root, goBinary string, record buildInputRecord) ([]materialPin, error) {
 	bounded, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(bounded, goBinary, "list", "-mod=readonly", "-deps", "-json", proofPackage) // #nosec G204 -- The build job supplies the admitted Go executable.
-	cmd.Dir = filepath.Join(root, toolingModule)
-	cmd.Env = append(os.Environ(), "GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0", "GOTOOLCHAIN=local",
-		"GOPROXY=off", "GOSUMDB=off", "GOWORK=off", "GOFLAGS=-mod=readonly")
+	cmd := proofGo(bounded, root, goBinary, "list", "-mod=readonly", "-deps", "-json", proofPackage)
 	pipe, err := cmd.StdoutPipe()
 	if err != nil || cmd.Start() != nil {
 		return nil, refusal("Go proof input inventory could not start")
@@ -387,6 +457,9 @@ func validateBuildHandoff(ctx context.Context, root string, repo *os.Root, manif
 	pins, err := proofMaterial(repo, manifest, revision)
 	if err != nil || !slices.Equal(input.Checkout, pins) {
 		return buildInputRecord{}, refusal("proof checkout inputs differ from the build record")
+	}
+	if err := verifyGitInputs(ctx, root, revision, pins); err != nil {
+		return buildInputRecord{}, err
 	}
 	return input, nil
 }

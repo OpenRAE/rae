@@ -80,3 +80,43 @@ func TestProofHandoffRejectsAShortenedSourceList(t *testing.T) {
 		t.Fatalf("shortened build source inventory was not refused at ingress: %v", err)
 	}
 }
+
+func TestProofInputsRejectBytesChangedAfterCommit(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	const source = "input.go"
+	name := filepath.Join(root, source)
+	git := func(args ...string) {
+		t.Helper()
+		if output, err := proofGit(t.Context(), root, 4096, args...); err != nil {
+			t.Fatalf("git %v: %s: %v", args, output, err)
+		}
+	}
+	git("init", "--quiet")
+	if err := os.WriteFile(name, []byte("package original\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	git("add", source)
+	git("-c", "user.name=Proof fixture", "-c", "user.email=proof@example.invalid", "commit", "--quiet", "-m", "Record proof input")
+	revision, err := proofRevision(t.Context(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin := materialPin{Repository: proofRepository, Revision: revision, Path: source, SHA256: bytesDigest([]byte("package original\n"))}
+	if err := verifyGitInputs(t.Context(), root, revision, []materialPin{pin}); err != nil {
+		t.Fatal(err)
+	}
+	modified := []byte("package changed\n")
+	if err := os.WriteFile(name, modified, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := proofRevision(t.Context(), root); err == nil {
+		t.Fatal("dirty checkout was admitted")
+	}
+	git("update-index", "--assume-unchanged", source)
+	pin.SHA256 = bytesDigest(modified)
+	if err := verifyGitInputs(t.Context(), root, revision, []materialPin{pin}); err == nil {
+		t.Fatal("post-build bytes were attributed to the committed revision")
+	}
+}

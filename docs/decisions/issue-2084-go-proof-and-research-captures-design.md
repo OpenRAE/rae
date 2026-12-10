@@ -54,6 +54,7 @@ Use `CheckBehavioralClaim` with taxonomy revision `rev9` and the manifest’s ex
 Use a bounded, strict JSON reader. The manifest limit is 2 MiB.
 
 Check the fixed `ROOT`, theory, `Main` import, and the forbidden proof features.
+Pin the reviewed `ROOT` and theory bytes in the Go checker before replay.
 
 Keep the positive, supporting, and negative theorem checks.
 Before cutover, check the exact ordered Python source paths and readability in the candidate checkout for parity.
@@ -92,7 +93,10 @@ The replay job validates the handoff record and its live proof inputs before it 
 The historical manifest has path bindings for its sources. The Go record adds byte bindings for the new run.
 
 Use `prooftool proof inputs` to record the Go entry point and selected build inputs.
-Record the build flags and the `GOOS`, `GOARCH`, and `CGO_ENABLED` values.
+Check the executable's embedded build settings against the approved configuration.
+Verify checkout inputs against the recorded Git tree.
+Rebuild with the locked compiler and configuration and require the same binary digest.
+
 Enumerate the `GoFiles`, `CgoFiles`, `CFiles`, `HFiles`, `SFiles`, `SysoFiles`, and `EmbedFiles` selected by `go list -deps -json`.
 Include any other selected nonempty compiler input class, or refuse a class the inventory cannot represent.
 Bind the admitted Go archive identity and Go version for standard library inputs.
@@ -206,6 +210,8 @@ Ordinary replay selects the latest recorded cases and reports their recorded and
 Go publication requires a matching live digest and a passing source-bound replay.
 A replay report with validation findings can be retained for diagnosis.
 Require an empty findings list before writing a numbered Go publication receipt.
+Require a passing validation result for each case, alongside its scientific verdict.
+
 Read capture timestamps with the Python reference's ISO date and time forms and microsecond precision.
 Require a UTC offset with a magnitude less than 24 hours and refuse future times.
 
@@ -232,8 +238,10 @@ Verify, replay, and publish fail on an incomplete capture directory or missing r
 After interruption, only `record` can finish a missing receipt for a complete target.
 Derive its identity and expected bytes from the admitted template and supplied inputs.
 Validate the rest of the index and match every file at that target to the expected bytes.
+
 An empty sibling directory without a manifest or receipt does not block recording.
 Refuse partial target directories, extra files, changed receipts, and any second target with missing retention.
+Use reachable Git history to require previously committed capture receipts and their captures.
 
 A crash before the rename can leave a private stage that the index does not select.
 An identical retry after the rename finishes the receipt and returns the same path.
@@ -273,6 +281,7 @@ Reject duplicate rows and require the approved project files to match all snapsh
 Resolve source commits from supplied, read-only checkouts of approved repositories.
 Read external files from the explicitly supplied offline module cache.
 Check their byte pins and require the module checksums in an approved project `go.sum`.
+Check each cached module against its full Go directory checksum before using its selected files.
 Records cannot choose where to fetch sources.
 
 For a modified checkout, keep the exact source bytes for replay and verify them against each row.
@@ -303,16 +312,21 @@ During source-bound replay, run the approved family instrument again for the pin
 
 The workflow binds one local executable to each family and checks its recorded hash before launch.
 The capture record cannot select an executable or supply command arguments.
-Use a read-only bundle root and read-only source roots. The process receives no credentials.
+Stage only pinned evidence and source files in read-only roots.
+Use pinned Git bytes for clean historical sources and retained raw bytes for modified sources.
+Keep Git metadata and unrelated checkout files outside replay.
 
 | Replay interface | Fields and behavior |
 | --- | --- |
 | Request | One JSON object on standard input. Fields are `version` (1), `family`, `mode` (`recorded` or `source-bound`), `bundle_root`, `manifest_path`, and `source_roots` (repository ID to approved local root). |
-| Response | One JSON object on standard output. Fields are `version` (1), `findings` (ordered rule, path, and message records), and `cases` (records keyed by case ID with verdict, measures, and claim scope). |
+| Response | One JSON object on standard output. Fields are `version` (1), `findings` (ordered rule, path, and message records), and `cases` (records keyed by case ID with verdict, validation status, measures, and claim scope). |
 | Failure | Refuse an unavailable instrument, a nonzero process exit, invalid or excess output, duplicate or missing case IDs, changed findings, or changed case results. |
 
 Accept one strict JSON object in each direction and cap each at 2 MiB.
 Use a fixed 600-second wall limit in the replay driver. Bound diagnostics to 64 KiB.
+Limit CPU time, address space, process count, open files, and file size.
+Keep the replay filesystem read-only, including the empty temporary directory.
+
 Apply the instrument's tighter case limits and stop the process group on error or timeout.
 Pass the family fixture responders through the same driver in tests.
 Use the bounded response only after all checks pass.
@@ -403,6 +417,9 @@ Keep the capture files, retention receipt, and pinned family files at their repo
 Use a new private export directory and write its inventory after all files pass their pin checks.
 
 Retain a candidate file inventory with each hosted artifact. It lists paths, lengths, and hashes.
+Prepare and replay the capture in private staging before exporting it.
+Publish the export directory atomically. Use `record` when retaining a capture in the checkout.
+
 Record its workflow run, source revision, artifact identity, and inventory digest in the cutover evidence.
 Use only the reviewed RAE workflow run on the cutover candidate ref approved for rehearsal.
 Run collection and promotion in the same rehearsal while the artifact is available.
@@ -486,7 +503,7 @@ The Go comparison jobs exercise the same Python entry points with shared fixture
 | Capture document, history, receipt, source file count, and aggregate source size limits | `TestCaptureDocumentByteLimit`, `TestCaptureInventoryByteLimits`, `TestCapturePythonSourceLimits`, and `TestCaptureGoSourceLimits` check inputs at and above each limit. |
 | Fresh observation requirements, replacement artifacts, immutable publication, timestamp validation, and source version normalization | `TestCaptureRejectsUnboundPreparedInput`, `TestCapturePinsReplacementArtifact`, `TestCaptureRejectsInvalidReplacementArtifacts`, `TestCapturePublicationRequiresCleanDevAndUsesLiveSource`, `TestCapturePublicationRefusesEqualDatesWithDifferentPins`, `TestCaptureDate`, `TestReleaseSourceDigestRetainsTheVersionDeclaration`, and `TestCaptureLiveReferenceParity`. |
 | Unexpected capture errors | `TestCaptureDoesNotReportOutputFailuresAsRefusals`. |
-| Changed live results, ordered findings, source-bound replay, and candidate artifact inventory | `TestGoCaptureRecordAndReplay` records, replays, and exports both families with a live fixture instrument in Bubblewrap. The hosted Go proof job supplies findings from the locked Python validators. `TestCaptureLiveReferenceParity` checks that the Go report preserves those findings. |
+| Changed reports, ordered findings, source-bound replay, and candidate artifact inventory | `TestGoCaptureRecordAndReplay` records, replays, and exports both families with a live fixture instrument in Bubblewrap. `TestCaptureLiveReferenceParity` compares record and publication behavior with the locked Python tools. |
 
 ## Cutover dependency
 
@@ -495,6 +512,9 @@ A fixture can prove capture and replay mechanics before then.
 Only real Go observations qualify as cutover evidence.
 
 #2084 owns the hosted record and replay lane and tests it with both families in temporary Git checkouts.
+Hosted CI runs the action's candidate script on a modified fixture checkout.
+It uploads the export with the pinned artifact action and checks its receipt.
+
 #1800 supplies the producers and invokes that lane on real observations as soon as the Go instruments are available.
 Their scientific validation, including family-specific baseline and protocol checks, also belongs to #1800.
 #1804 chooses and replays the resulting records before it makes them current.

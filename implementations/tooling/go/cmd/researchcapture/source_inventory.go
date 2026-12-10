@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -11,6 +14,7 @@ import (
 	"strings"
 
 	"golang.org/x/mod/module"
+	"golang.org/x/mod/sumdb/dirhash"
 )
 
 const sourceInventoryFile = "source-inventory.json"
@@ -63,9 +67,8 @@ func (s evidenceStore) checkSourceInventory(ctx context.Context, inventory, stat
 }
 
 func (s evidenceStore) checkModuleSources(ctx context.Context, state document, pins []goSourcePin, rows []any, cache string, remaining int) ([][5]string, error) {
-	tuples := make([][5]string, 0, len(rows))
 	if len(rows) == 0 {
-		return tuples, nil
+		return [][5]string{}, nil
 	}
 	if !filepath.IsAbs(cache) {
 		return nil, refusal("Go module sources require an absolute offline module cache")
@@ -80,7 +83,13 @@ func (s evidenceStore) checkModuleSources(ctx context.Context, state document, p
 	if err != nil {
 		return nil, err
 	}
+	return offline.readModuleSources(locks, rows, remaining)
+}
+
+func (s evidenceStore) readModuleSources(locks map[[3]string]bool, rows []any, remaining int) ([][5]string, error) {
+	tuples := make([][5]string, 0, len(rows))
 	var previous [4]string
+	verified := make(map[[3]string]bool)
 	for _, raw := range rows {
 		row := object(raw)
 		name, version, checksum, file := text(row["module"]), text(row["version"]), text(row["checksum"]), text(row["path"])
@@ -96,16 +105,56 @@ func (s evidenceStore) checkModuleSources(ctx context.Context, state document, p
 		if nameErr != nil || versionErr != nil || module.Check(name, version) != nil {
 			return nil, refusal("Go module source has an invalid module version")
 		}
-		data, err := offline.file(path.Join(escapedName+"@"+escapedVersion, file), documentLimit, true)
+		directory := escapedName + "@" + escapedVersion
+		data, err := s.file(path.Join(directory, file), documentLimit, true)
 		remaining -= len(data)
 		sha := digest(data)
 		if err != nil || remaining < 0 || sha != row["sha256"] {
 			return nil, refusal("Go module source differs from the approved bytes or exceeds the source budget")
 		}
+		if !verified[lock] {
+			if err := s.verifyCachedModule(directory, name+"@"+version, checksum); err != nil {
+				return nil, err
+			}
+			verified[lock] = true
+		}
 		tuples = append(tuples, [5]string{name, version, checksum, file, sha})
 		previous = identity
 	}
 	return tuples, nil
+}
+
+func (s evidenceStore) verifyCachedModule(directory, moduleVersion, expected string) error {
+	var paths []string
+	err := fs.WalkDir(s.repo.FS(), directory, func(name string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil || !safePath(name) {
+			return refusal("Go module cache contains an unreadable or unsafe entry")
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		if !entry.Type().IsRegular() || len(paths) >= sourceCount {
+			return refusal("Go module cache exceeds its file limit or contains an unsafe entry")
+		}
+		paths = append(paths, moduleVersion+strings.TrimPrefix(name, directory))
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	remaining := int64(sourceLimit)
+	actual, err := dirhash.Hash1(paths, func(name string) (io.ReadCloser, error) {
+		data, readErr := s.file(directory+strings.TrimPrefix(name, moduleVersion), remaining, true)
+		remaining -= int64(len(data))
+		if readErr != nil {
+			return nil, readErr
+		}
+		return io.NopCloser(bytes.NewReader(data)), nil
+	})
+	if err != nil || actual != expected {
+		return refusal("Go module cache differs from its approved Go checksum")
+	}
+	return nil
 }
 
 func (s evidenceStore) sourceModuleLocks(ctx context.Context, state document, pins []goSourcePin) (map[[3]string]bool, error) {

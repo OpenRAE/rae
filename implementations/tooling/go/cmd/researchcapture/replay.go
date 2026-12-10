@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -16,6 +17,7 @@ import (
 )
 
 const bundleMount = "/bundle"
+const validationPassed = "passed"
 
 func equalCaptureJSON(left, right any) bool {
 	leftJSON, leftErr := canonical(left, false)
@@ -89,7 +91,11 @@ func (s evidenceStore) replayRecord(ctx context.Context, record captureRecord, o
 	if err != nil {
 		return nil, err
 	}
-	actual, err := s.invokeInstrument(ctx, record.path, mode, opts)
+	return s.compareReplay(ctx, record, opts, mode, nil, expected)
+}
+
+func (s evidenceStore) compareReplay(ctx context.Context, record captureRecord, opts captureOptions, mode string, prepared map[string][]byte, expected document) (document, error) {
+	actual, err := s.invokeInstrument(ctx, record, mode, opts, prepared)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +155,8 @@ func validReplayReport(report document) bool {
 	}
 	for id, item := range cases {
 		row := object(item)
-		if id == "" || !hasKeys(row, "verdict", "measures", "claim_scope") ||
+		if id == "" || !hasKeys(row, "verdict", "validation", "measures", "claim_scope") ||
+			(row["validation"] != validationPassed && row["validation"] != "failed") ||
 			text(row["verdict"]) == "" || text(row["claim_scope"]) == "" || object(row["measures"]) == nil {
 			return false
 		}
@@ -225,11 +232,11 @@ func addLegacyCase(cases document, id, verdict, scope string, measures document)
 	if id == "" || cases[id] != nil || verdict == "" {
 		return refusal("recorded research cases have invalid or duplicate results")
 	}
-	cases[id] = document{"verdict": verdict, "measures": measures, "claim_scope": scope}
+	cases[id] = document{"verdict": verdict, "validation": validationPassed, "measures": measures, "claim_scope": scope}
 	return nil
 }
 
-func (s evidenceStore) invokeInstrument(ctx context.Context, manifest, mode string, opts captureOptions) (document, error) {
+func (s evidenceStore) invokeInstrument(ctx context.Context, record captureRecord, mode string, opts captureOptions, prepared map[string][]byte) (document, error) {
 	stage, err := os.MkdirTemp("", "raes-research-replay-")
 	if err != nil {
 		return nil, err
@@ -239,12 +246,16 @@ func (s evidenceStore) invokeInstrument(ctx context.Context, manifest, mode stri
 	if err != nil {
 		return nil, err
 	}
+	bundle := filepath.Join(stage, "bundle")
+	if stageErr := s.stageReplayBundle(ctx, bundle, record, prepared); stageErr != nil {
+		return nil, stageErr
+	}
 	request, err := canonical(document{"version": 1, "family": s.family.name, "mode": mode, "bundle_root": bundleMount,
-		"manifest_path": manifest, "source_roots": document{referenceRepo: bundleMount}}, false)
+		"manifest_path": record.path, "source_roots": document{referenceRepo: bundleMount}}, false)
 	if err != nil || len(request) > documentLimit {
 		return nil, refusal("research replay request exceeds the verification bound")
 	}
-	child, err := runInstrument(ctx, replaySandbox(s.root, producer), request)
+	child, err := runInstrument(ctx, replaySandbox(bundle, producer), request)
 	if err != nil {
 		return nil, err
 	}
@@ -253,6 +264,69 @@ func (s evidenceStore) invokeInstrument(ctx context.Context, manifest, mode stri
 		return nil, refusal("research replay instrument returned an invalid result")
 	}
 	return report, nil
+}
+
+func (s evidenceStore) replaySourcePins(record captureRecord, prepared map[string][]byte) (document, map[string]string, error) {
+	load := s.captureFileReader(prepared)
+	snapshot, err := loadPinnedJSON(load, text(record.manifest["snapshot_path"]), text(record.manifest["snapshot_sha256"]))
+	if err != nil {
+		return nil, nil, err
+	}
+	state := object(snapshot["source_state"])
+	if state["profile"] != goProfile {
+		return state, nil, nil
+	}
+	name := path.Join(path.Dir(record.path), sourceInventoryFile)
+	inventory, err := loadPinnedJSON(load, name, text(record.manifest["source_inventory"]))
+	if err != nil {
+		return nil, nil, err
+	}
+	pins := make(map[string]string)
+	for _, raw := range values(inventory["project_files"]) {
+		row := object(raw)
+		name := text(row["path"])
+		if !approvedSource(name) {
+			return nil, nil, refusal("replay source path is outside the approved source directories")
+		}
+		pins[name] = text(row["sha256"])
+	}
+	return state, pins, nil
+}
+
+func loadPinnedJSON(load func(string) ([]byte, error), name, sha string) (document, error) {
+	data, err := load(name)
+	if err != nil || digest(data) != sha {
+		return nil, refusal("capture document pin is stale or unsafe")
+	}
+	return decodeDocument(data, documentLimit)
+}
+
+func (s evidenceStore) stageReplayBundle(ctx context.Context, destination string, record captureRecord, prepared map[string][]byte) error {
+	pins, err := s.evidencePins(record)
+	if err != nil {
+		return err
+	}
+	state, sourcePins, err := s.replaySourcePins(record, prepared)
+	if err != nil {
+		return err
+	}
+	maps.Copy(pins, sourcePins)
+	if mkdirErr := os.Mkdir(destination, 0o700); mkdirErr != nil {
+		return mkdirErr
+	}
+	bundle, err := os.OpenRoot(destination)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = bundle.Close() }()
+	load := s.captureFileReader(prepared)
+	_, err = copyPinnedFiles(bundle, pins, func(name string) ([]byte, error) {
+		if _, source := sourcePins[name]; source {
+			return s.goSourceBytes(ctx, state, name, false)
+		}
+		return load(name)
+	})
+	return err
 }
 
 func stageInstrument(stage, executable, expected string) (string, error) {
@@ -284,7 +358,7 @@ func replaySandbox(root, executable string) []string {
 			args = append(args, "--ro-bind", directory, directory)
 		}
 	}
-	return append(args, "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--chdir", bundleMount,
+	return append(args, "--dev", "/dev", "--proc", "/proc", "--dir", "/tmp", "--remount-ro", "/", "--chdir", bundleMount,
 		"--setenv", "LANG", "C.UTF-8", "--setenv", "HOME", "/tmp", "--setenv", "PATH", "/usr/bin", "/instrument")
 }
 
@@ -303,7 +377,8 @@ func (w *limitedOutput) Write(value []byte) (int, error) {
 func runInstrument(ctx context.Context, args []string, request []byte) ([]byte, error) {
 	limited, cancel := context.WithTimeout(ctx, 600*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(limited, "/usr/bin/bwrap", args...) // #nosec G204 -- Fixed sandbox executable with a bound checkout and verified instrument.
+	limits := []string{"--as=4294967296", "--cpu=600", "--nproc=4096", "--nofile=256", "--fsize=67108864", "--core=0", "--", "/usr/bin/bwrap"}
+	cmd := exec.CommandContext(limited, "/usr/bin/prlimit", append(limits, args...)...) // #nosec G204 -- Fixed sandbox and resource limits with a staged bundle and instrument.
 	cmd.Env = []string{}
 	cmd.Stdin = bytes.NewReader(request)
 	output, diagnostic := limitedOutput{limit: documentLimit}, limitedOutput{limit: 64 << 10}

@@ -146,6 +146,7 @@ Set `source_inventory_sha256` to the approved build step's inventory digest.
 Set `module_cache` to the absolute path to the verified offline Go module cache.
 Keep the capture directory, its retention receipt, and all referenced files.
 The existing hosted lane tests recording and replay with fixtures from both families.
+It also runs the candidate script and retains an artifact from a modified fixture checkout.
 
 For a prepared Go observation in CI, call the
 [research capture action](../../.github/actions/research-capture/action.yml)
@@ -157,6 +158,7 @@ Supply replacement artifact pins in `ARTIFACT_ID=PATH` form when the observation
 
 The action records and replays the exact capture and uploads it with an inventory of paths, sizes, and hashes.
 For a modified checkout, the artifact includes the exact project source files from the approved inventory.
+The action leaves the research index in the producer checkout unchanged.
 
 #1800 supplies the Go research instruments for fresh scientific observations.
 Replay the new observations in hosted CI before #1804 makes them current.

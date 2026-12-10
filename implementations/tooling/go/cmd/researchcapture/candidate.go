@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/sys/unix"
 )
 
 const candidateInventoryFile = "capture-inventory.json"
@@ -18,49 +21,61 @@ type candidateFile struct {
 }
 
 func (s evidenceStore) recordCandidate(ctx context.Context, opts captureOptions) (string, error) {
-	target, err := s.record(ctx, opts)
+	record, files, err := s.prepareRecord(ctx, opts)
 	if err != nil {
 		return "", err
 	}
-	index, err := s.inventory(verifyCommand)
+	run, err := decodeDocument(files[runFile], documentLimit)
 	if err != nil {
 		return "", err
 	}
-	if err := index.requireRetention(""); err != nil {
+	prepared := make(map[string][]byte, len(files)+1)
+	for name, data := range files {
+		prepared[path.Join(path.Dir(record.path), name)] = data
+	}
+	if _, replayErr := s.compareReplay(ctx, record, opts, "source-bound", prepared, object(run["replay"])); replayErr != nil {
+		return "", replayErr
+	}
+	receipt := path.Join(s.family.folder(), "capture-records", record.revision+".json")
+	prepared[receipt], err = canonical(document{capturePath: record.path, captureSHA: record.digest}, true)
+	if err != nil {
 		return "", err
 	}
-	record, found := index.records[target]
-	if !found || !record.captured() {
-		return "", refusal("recorded candidate is missing from the capture inventory")
-	}
-	if _, err := s.replayRecord(ctx, record, opts, "source-bound"); err != nil {
+	if err := s.exportCandidate(ctx, record, receipt, prepared, opts.exportDir); err != nil {
 		return "", err
 	}
-	if err := s.exportCandidate(ctx, record, opts.exportDir); err != nil {
-		return "", err
-	}
-	return target, nil
+	return record.path, nil
 }
 
-func (s evidenceStore) exportCandidate(ctx context.Context, record captureRecord, destination string) error {
+func (s evidenceStore) exportCandidate(ctx context.Context, record captureRecord, receipt string, prepared map[string][]byte, destination string) error {
 	revision, err := s.git(ctx, "rev-parse", "--verify", "HEAD")
 	if err != nil || !commitPattern.MatchString(revision) {
 		return refusal("candidate checkout revision is unavailable")
 	}
-	pins, err := s.candidatePins(record)
+	pins, err := s.evidencePins(record)
 	if err != nil {
 		return err
 	}
-	if mkdirErr := os.Mkdir(destination, 0o700); mkdirErr != nil {
-		return refusal("candidate export directory could not be created")
+	pins[receipt] = digest(prepared[receipt])
+	state, project, err := s.replaySourcePins(record, prepared)
+	if err != nil {
+		return err
 	}
-	export, err := os.OpenRoot(destination)
+	if state["checkout_state"] == "modified" {
+		maps.Copy(pins, project)
+	}
+	stage, err := os.MkdirTemp(filepath.Dir(destination), ".research-capture-")
+	if err != nil {
+		return refusal("candidate export staging directory could not be created")
+	}
+	defer func() { _ = os.RemoveAll(stage) }()
+	export, err := os.OpenRoot(stage)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = export.Close() }()
 
-	files, err := s.exportCandidateFiles(export, pins)
+	files, err := copyPinnedFiles(export, pins, s.captureFileReader(prepared))
 	if err != nil {
 		return err
 	}
@@ -69,20 +84,22 @@ func (s evidenceStore) exportCandidate(ctx context.Context, record captureRecord
 	if err != nil {
 		return err
 	}
-	return writeCandidateFile(export, candidateInventoryFile, inventory)
+	if err := writeCandidateFile(export, candidateInventoryFile, inventory); err != nil {
+		return err
+	}
+	if err := unix.Renameat2(unix.AT_FDCWD, stage, unix.AT_FDCWD, destination, unix.RENAME_NOREPLACE); err != nil {
+		return refusal("candidate export directory could not be published")
+	}
+	return nil
 }
 
-func (s evidenceStore) candidatePins(record captureRecord) (map[string]string, error) {
-	receipt := path.Join(s.family.folder(), "capture-records", record.revision+".json")
-	receiptBytes, err := canonical(document{capturePath: record.path, captureSHA: record.digest}, true)
-	if err != nil {
-		return nil, err
-	}
+func (s evidenceStore) evidencePins(record captureRecord) (map[string]string, error) {
 	pins := map[string]string{
 		record.path: record.digest,
-		receipt:     digest(receiptBytes),
-		path.Join(path.Dir(record.path), runFile):             text(record.manifest["observation_run"]),
-		path.Join(path.Dir(record.path), sourceInventoryFile): text(record.manifest["source_inventory"]),
+	}
+	if record.manifest["observation_run"] != nil {
+		pins[path.Join(path.Dir(record.path), runFile)] = text(record.manifest["observation_run"])
+		pins[path.Join(path.Dir(record.path), sourceInventoryFile)] = text(record.manifest["source_inventory"])
 	}
 	for _, field := range []string{"snapshot", "analysis", "protocol", corpusLabel} {
 		if name := text(record.manifest[field+"_path"]); name != "" {
@@ -95,40 +112,22 @@ func (s evidenceStore) candidatePins(record captureRecord) (map[string]string, e
 	}
 	for name := range pins {
 		if !strings.HasPrefix(name, s.family.folder()+"/") {
-			return nil, refusal("candidate evidence path is outside the research family")
+			return nil, refusal("replay evidence path is outside the research family")
 		}
 	}
-	return pins, s.addCandidateSourcePins(record, pins)
+	return pins, nil
 }
 
-func (s evidenceStore) addCandidateSourcePins(record captureRecord, pins map[string]string) error {
-	snapshot, err := s.pinned(record.manifest, "snapshot")
-	if err != nil {
-		return err
-	}
-	doc, err := decodeDocument(snapshot, documentLimit)
-	if err != nil {
-		return err
-	}
-	if object(doc["source_state"])["checkout_state"] != "modified" {
-		return nil
-	}
-	inventory, _, err := s.readSourceInventory(path.Join(path.Dir(record.path), sourceInventoryFile), text(record.manifest["source_inventory"]))
-	if err != nil {
-		return err
-	}
-	for _, raw := range values(inventory["project_files"]) {
-		row := object(raw)
-		name := text(row["path"])
-		if !approvedSource(name) {
-			return refusal("candidate source path is outside the approved source directories")
+func (s evidenceStore) captureFileReader(prepared map[string][]byte) func(string) ([]byte, error) {
+	return func(name string) ([]byte, error) {
+		if data, ok := prepared[name]; ok {
+			return data, nil
 		}
-		pins[name] = text(row["sha256"])
+		return s.file(name, documentLimit, true)
 	}
-	return nil
 }
 
-func (s evidenceStore) exportCandidateFiles(export *os.Root, pins map[string]string) ([]candidateFile, error) {
+func copyPinnedFiles(export *os.Root, pins map[string]string, load func(string) ([]byte, error)) ([]candidateFile, error) {
 	if len(pins) > sourceCount {
 		return nil, refusal("candidate export exceeds the file count limit")
 	}
@@ -138,7 +137,7 @@ func (s evidenceStore) exportCandidateFiles(export *os.Root, pins map[string]str
 		if !safePath(name) || path.Clean(name) != name {
 			return nil, refusal("candidate export path is unsafe")
 		}
-		data, err := s.file(name, documentLimit, true)
+		data, err := load(name)
 		if err != nil || digest(data) != pins[name] {
 			return nil, refusal("candidate file differs from its capture pin")
 		}

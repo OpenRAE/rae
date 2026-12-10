@@ -4,11 +4,46 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 const proofTestCheckout = "../../../../.."
+
+func TestProofSessionRequiresReviewedBytes(t *testing.T) {
+	t.Parallel()
+
+	original, err := os.OpenRoot(proofTestCheckout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = original.Close() }()
+	manifest, err := proofJSON(original, manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	if copyErr := os.CopyFS(filepath.Join(directory, sessionDir), os.DirFS(filepath.Join(proofTestCheckout, sessionDir))); copyErr != nil {
+		t.Fatal(copyErr)
+	}
+	repo, err := os.OpenRoot(directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = repo.Close() }()
+	session, err := verifySession(repo, manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	modified := append(session.theory, '\n')
+	if writeErr := repo.WriteFile(theoryPath, modified, 0o600); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+	if _, sessionErr := verifySession(repo, manifest); !errors.Is(sessionErr, refusal("proof session differs from the reviewed Isabelle sources")) {
+		t.Fatalf("changed theory with the same declarations was not refused: %v", sessionErr)
+	}
+}
 
 func TestProofManifestMatchesReference(t *testing.T) {
 	t.Parallel()

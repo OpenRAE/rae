@@ -247,6 +247,33 @@ func TestCaptureRequiresFormalCorpusPin(t *testing.T) {
 	if err := store.checkPins(captureRecord{path: template, manifest: manifest}); err == nil {
 		t.Fatal("formal capture accepted without the corpus path and digest")
 	}
+	manifest = readCaptureObject(t, root, template)
+	protocol := text(manifest["protocol_path"])
+	bad := []byte("{")
+	writeCaptureFile(t, root, protocol, bad)
+	manifest["protocol_sha256"] = testFileDigest(bad)
+	if err := store.checkPins(captureRecord{path: template, manifest: manifest}); err == nil {
+		t.Fatal("formal capture accepted a matching digest for malformed protocol JSON")
+	}
+}
+
+func TestCaptureRejectsDeletionOfPreviouslyCommittedPair(t *testing.T) {
+	t.Parallel()
+
+	root, _ := newCaptureTestRoot(t, testCoverageFamily)
+	template := path.Join(testCoverageFolder, testCoverageBundle)
+	captureGit(t, root, "init", "--initial-branch=dev", "--quiet")
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Record capture fixtures")
+	target := captureSuccess(t, root, "record", testCoverageFamily, "--template", template)
+	identity := path.Base(path.Dir(target))
+	receipt := path.Join(testCoverageFolder, "capture-records", identity+".json")
+	captureSuccess(t, root, "verify", testCoverageFamily)
+	captureGit(t, root, "rm", "-r", "--", path.Dir(target), receipt)
+	captureGit(t, root, "commit", "--quiet", "-m", "Remove the retained pair in the test checkout")
+	if got := captureRefused(t, root, "verify", testCoverageFamily); got != "previously committed captures and their receipts must be retained" {
+		t.Fatalf("committed pair deletion was refused for the wrong reason: %q", got)
+	}
 }
 
 func TestCapturePinsReplacementArtifact(t *testing.T) {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"io/fs"
 	"maps"
@@ -107,7 +108,7 @@ type evidenceInventory struct {
 	unretained map[string]bool
 }
 
-func (s evidenceStore) inventory(action string) (*evidenceInventory, error) {
+func (s evidenceStore) inventory(ctx context.Context, action string) (*evidenceInventory, error) {
 	paths, err := s.indexPaths(action == recordCommand)
 	if err != nil {
 		return nil, err
@@ -137,7 +138,7 @@ func (s evidenceStore) inventory(action string) (*evidenceInventory, error) {
 			return nil, err
 		}
 	}
-	return index, s.retention(index)
+	return index, s.retention(ctx, index)
 }
 
 func (s evidenceStore) indexPaths(allowEmptyCaptureDirs bool) ([]string, error) {
@@ -306,7 +307,7 @@ func (s evidenceStore) checkAddress(record captureRecord) error {
 	return nil
 }
 
-func (s evidenceStore) retention(index *evidenceInventory) error {
+func (s evidenceStore) retention(ctx context.Context, index *evidenceInventory) error {
 	dir := path.Join(s.family.folder(), "capture-records")
 	entries, err := s.entries(dir, true)
 	if err != nil {
@@ -332,7 +333,7 @@ func (s evidenceStore) retention(index *evidenceInventory) error {
 		}
 		delete(index.unretained, record.path)
 	}
-	return nil
+	return s.retainedHistory(ctx, index)
 }
 
 func (index *evidenceInventory) requireRetention(recoverable string) error {
@@ -344,13 +345,43 @@ func (index *evidenceInventory) requireRetention(recoverable string) error {
 	return nil
 }
 
+func (s evidenceStore) retainedHistory(ctx context.Context, index *evidenceInventory) error {
+	if _, err := s.repo.Lstat(".git"); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	revision, err := s.git(ctx, "rev-parse", "--verify", "--quiet", "HEAD")
+	if err != nil || !commitPattern.MatchString(revision) {
+		return refusal("capture retention history is unavailable")
+	}
+	receipts := path.Join(s.family.folder(), "capture-records")
+	paths, err := s.gitBytes(ctx, "log", "--full-history", "--no-renames", "--diff-filter=A", "--name-only", "--format=", "-z", revision, "--", receipts)
+	if err != nil {
+		return refusal("capture retention history is unavailable")
+	}
+	for name := range strings.SplitSeq(string(paths), "\x00") {
+		identity := strings.TrimSuffix(path.Base(name), ".json")
+		if path.Dir(name) != receipts || !capturePattern.MatchString(identity) {
+			continue
+		}
+		manifest := path.Join(s.captureDir(identity), manifestFile)
+		if _, exists := index.records[manifest]; !exists || index.unretained[manifest] {
+			return refusal("previously committed captures and their receipts must be retained")
+		}
+	}
+	return nil
+}
+
 func (s evidenceStore) checkPins(record captureRecord) error {
 	manifest := record.manifest
 	for _, label := range []string{"snapshot", "analysis", "protocol", corpusLabel} {
 		if _, exists := manifest[label+"_path"]; !exists && label == corpusLabel && s.family.name != formalFamily {
 			continue
 		}
-		if _, err := s.pinned(manifest, label); err != nil {
+		data, err := s.pinned(manifest, label)
+		if err != nil {
+			return err
+		}
+		if _, err := decodeDocument(data, documentLimit); err != nil {
 			return err
 		}
 	}
@@ -360,14 +391,42 @@ func (s evidenceStore) checkPins(record captureRecord) error {
 			return err
 		}
 	}
-	if pin, exists := manifest["observation_run"]; exists {
-		dir := path.Dir(record.path)
-		if err := s.checkDigest(path.Join(dir, runFile), text(pin)); err != nil {
-			return err
-		}
-		return s.checkDigest(path.Join(dir, sourceInventoryFile), text(manifest["source_inventory"]))
+	if manifest["observation_run"] != nil {
+		return s.checkStoredObservation(record)
 	}
 	return nil
+}
+
+func (s evidenceStore) checkStoredObservation(record captureRecord) error {
+	manifest := record.manifest
+	dir := path.Dir(record.path)
+	load := s.captureFileReader(nil)
+	run, err := loadPinnedJSON(load, path.Join(dir, runFile), text(manifest["observation_run"]))
+	if err != nil {
+		return err
+	}
+	snapshot, err := s.pinned(manifest, "snapshot")
+	if err != nil {
+		return err
+	}
+	doc, err := decodeDocument(snapshot, documentLimit)
+	if err != nil {
+		return err
+	}
+	analysis, err := s.pinned(manifest, "analysis")
+	if err != nil {
+		return err
+	}
+	inventory, _, err := s.readSourceInventory(path.Join(dir, sourceInventoryFile), text(manifest["source_inventory"]))
+	if err != nil {
+		return err
+	}
+	state := object(doc["source_state"])
+	if !validGoSourceState(state) || inventory["producer_sha256"] != run["producer_sha256"] ||
+		inventory["source_state_sha256"] != run["source_state_sha256"] {
+		return refusal("Go capture provenance does not bind the recorded producer and sources")
+	}
+	return s.checkObservation(run, text(run["template_path"]), manifest, state, snapshot, analysis)
 }
 
 func (s evidenceStore) pinned(manifest document, label string) ([]byte, error) {

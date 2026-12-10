@@ -14,7 +14,7 @@ func (s evidenceStore) publish(ctx context.Context, opts captureOptions) (string
 	if err := s.cleanDev(ctx); err != nil {
 		return "", err
 	}
-	index, err := s.inventory(publishCommand)
+	index, err := s.inventory(ctx, publishCommand)
 	if err != nil {
 		return "", err
 	}
@@ -37,11 +37,23 @@ func (s evidenceStore) publish(ctx context.Context, opts captureOptions) (string
 		if replayErr != nil {
 			return "", replayErr
 		}
-		if len(values(report["findings"])) != 0 {
-			return "", refusal("Go publication requires source-bound replay without validation findings")
+		if !passingReplay(report) {
+			return "", refusal("Go publication requires passing source-bound validation")
 		}
 	}
 	return s.writePublication(ctx, index, record)
+}
+
+func passingReplay(report document) bool {
+	if len(values(report["findings"])) != 0 {
+		return false
+	}
+	for _, item := range object(report["cases"]) {
+		if object(item)["validation"] != validationPassed {
+			return false
+		}
+	}
+	return true
 }
 
 func (s evidenceStore) cleanDev(ctx context.Context) error {
@@ -64,7 +76,7 @@ func (s evidenceStore) git(ctx context.Context, args ...string) (string, error) 
 func (s evidenceStore) gitBytes(ctx context.Context, args ...string) ([]byte, error) {
 	bounded, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	prefix := []string{"-C", s.root, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"}
+	prefix := []string{"-C", s.root, "--no-replace-objects", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"}
 	command := exec.CommandContext(bounded, "/usr/bin/git", append(prefix, args...)...) // #nosec G204 -- Fixed Git operations and a checkout directory.
 	command.Env = []string{"PATH=/usr/bin", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1",
 		"GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1"}

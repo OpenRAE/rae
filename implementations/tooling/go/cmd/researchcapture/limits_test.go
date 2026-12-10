@@ -54,7 +54,7 @@ func TestCaptureInventoryByteLimits(t *testing.T) {
 					// Bind the synthetic history so a bad digest cannot mask a size regression.
 					store.family.history = testFileDigest(input.data)
 				}
-				if _, err := store.inventory(verifyCommand); !errors.Is(err, input.want) {
+				if _, err := store.inventory(t.Context(), verifyCommand); !errors.Is(err, input.want) {
 					t.Fatalf("inventory at %d bytes returned %v; want %v", len(input.data), err, input.want)
 				}
 			}
