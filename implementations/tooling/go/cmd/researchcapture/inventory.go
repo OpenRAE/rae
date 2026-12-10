@@ -347,7 +347,7 @@ func (index *evidenceInventory) requireRetention(recoverable string) error {
 func (s evidenceStore) checkPins(record captureRecord) error {
 	manifest := record.manifest
 	for _, label := range []string{"snapshot", "analysis", "protocol", corpusLabel} {
-		if _, exists := manifest[label+"_path"]; !exists && label == corpusLabel {
+		if _, exists := manifest[label+"_path"]; !exists && label == corpusLabel && s.family.name != formalFamily {
 			continue
 		}
 		if _, err := s.pinned(manifest, label); err != nil {

@@ -188,6 +188,8 @@ Keep the 10,000 source file and 128 MiB source limits.
 Record takes an admitted template and optional `--snapshot` and `--analysis` as a pair.
 Repeatable `--artifact ID=PATH` values apply to unique template artifact IDs and require the fresh pair.
 A wrapper of old evidence retains its original source identity and exact document bytes.
+Formal semantic validation captures require the corpus path and its digest.
+
 For a Python-profile fresh pair, copy the snapshot bytes and replace the matching analysis path with `@snapshot`.
 Go producers write `@snapshot` from the start. Preserve their exact snapshot and analysis bytes.
 
@@ -202,6 +204,8 @@ Recording a Python-profile capture preserves the reference behavior and byte enc
 
 Ordinary replay selects the latest recorded cases and reports their recorded and replay source.
 Go publication requires a matching live digest and a passing source-bound replay.
+A replay report with validation findings can be retained for diagnosis.
+Require an empty findings list before writing a numbered Go publication receipt.
 Read capture timestamps with the Python reference's ISO date and time forms and microsecond precision.
 Require a UTC offset with a magnitude less than 24 hours and refuse future times.
 
@@ -411,10 +415,14 @@ Keep the existing `dev` receipt rule even when the candidate was built on `go-cu
 
 Use both qualification harnesses as the reference for case IDs, limits, pass order, and failures.
 Cover cold and warm runs, crash checkpoints, lock exclusion, time limits, hostile lock files, storage failures, and retry.
+Inject a partial write and storage error after opening a private staged file.
+Check that the failed write leaves no stage or installed target and that retry installs the pinned bytes.
 
 The proof-input lane also checks archive corruption, hostile archive entries, missing prerequisites, and egress denial.
 Use the built proof command for real preflight and the hosted proof replay.
 Preserve the real closure digest and ordered prerequisite fields.
+Run the missing-prerequisite case with only the proof binary and policy inputs visible in a new root.
+Leave the sandbox, font and locale tools, and proof installation absent from that root.
 
 Keep the local-installation host matrix on Linux amd64, Linux arm64, and macOS arm64.
 Keep the proof-input and prover acceptance lane on Linux x86_64.

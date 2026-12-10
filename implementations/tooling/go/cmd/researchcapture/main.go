@@ -30,9 +30,11 @@ type family struct {
 	name, schema, history string
 }
 
+const formalFamily = "formal-semantic-validation"
+
 func evidenceFamily(name string) (family, bool) {
 	switch name {
-	case "formal-semantic-validation":
+	case formalFamily:
 		return family{name, "formal-semantic-validation-bundle-index/v2", "db52f783eac308e56840346989dbc57adc17b27bfab10d308676b9b849871f17"}, true
 	case "specification-coverage":
 		return family{name, "specification-coverage-bundle-index/v1", "97aed459b5cd547b1b771bd0e80ebbf9ef91705313d59fd388dc1c7a5697de32"}, true

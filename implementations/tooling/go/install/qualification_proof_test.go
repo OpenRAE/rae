@@ -29,9 +29,13 @@ const (
 
 func (run qualificationRun) proofCases(t *testing.T, cases map[string]float64, report map[string]any) {
 	t.Helper()
+	tool := os.Getenv(proofQualificationTool)
+	if !filepath.IsAbs(tool) || !filepath.IsAbs(os.Getenv(proofQualificationRoot)) {
+		t.Fatal("proof qualification requires the absolute proof binary and repository paths")
+	}
 	measureQualification(t, cases, "T13-corrupt-local-input", run.corruptCarrier)
 	measureQualification(t, cases, "T13-malicious-archive", run.unsafeArchive)
-	measureQualification(t, cases, "T13-missing-native-closure", run.missingClosure)
+	measureQualification(t, cases, "T13-missing-native-closure", missingClosure)
 	notRun := map[string]string{}
 	if runtime.GOOS != "linux" || exec.CommandContext(t.Context(), "/usr/bin/bwrap", "--unshare-net",
 		"--dev-bind", "/", "/", "--die-with-parent", "/usr/bin/true").Run() != nil {
@@ -42,9 +46,7 @@ func (run qualificationRun) proofCases(t *testing.T, cases map[string]float64, r
 	report["not_run_cases"] = notRun
 	report["passed_cases"] = qualificationNames(cases)
 	report["tree_lock_timeout_seconds"] = treeLockTimeout.Seconds()
-	if tool := os.Getenv(proofQualificationTool); tool != "" {
-		report["real_proof_closure"] = verifyRealClosure(t, tool)
-	}
+	report["real_proof_closure"] = verifyRealClosure(t, tool)
 }
 
 func (run qualificationRun) corruptCarrier(t *testing.T) {
@@ -134,10 +136,41 @@ func appendArchiveMember(t *testing.T, data []byte, extra *tar.Header) []byte {
 	return output.Bytes()
 }
 
-func (run qualificationRun) missingClosure(t *testing.T) {
+func missingClosure(t *testing.T) {
 	t.Helper()
-	if _, err := run.fixture.require(t.Context(), privateCheckout(t)); !errors.Is(err, errMissing) {
-		t.Fatalf("missing proof tree did not fail without acquisition: %v", err)
+	root := privateCheckout(t)
+	tool := os.Getenv(proofQualificationTool)
+	repo := os.Getenv(proofQualificationRoot)
+	// No host probe or proof executable is available in this filesystem.
+	args := []string{"--unshare-net", "--die-with-parent", "--clearenv", "--bind", root, "/checkout",
+		"--ro-bind", tool, "/prooftool", "--chdir", "/checkout"}
+	for _, name := range []string{
+		"artifacts.lock.json", "profiles/development-profiles.json", "admission-policy.json", "selector-bindings.json",
+		"schemas/artifact-lock.schema.json", "schemas/profiles.schema.json", "schemas/admission-policy.schema.json",
+		"schemas/selector-bindings.schema.json",
+	} {
+		relative := filepath.Join("implementations", "tooling", name)
+		args = append(args, "--ro-bind", filepath.Join(repo, relative), filepath.Join("/checkout", relative))
+	}
+	args = append(args, "/prooftool", "--repo-root", "/checkout", "isabelle", "preflight")
+	cmd := exec.CommandContext(t.Context(), "/usr/bin/bwrap", args...) // #nosec G204 G702 -- Bind only the verified proof binary and reviewed policy inputs.
+	output, err := cmd.Output()
+	exit, failed := errors.AsType[*exec.ExitError](err)
+	if !failed || exit.ExitCode() != 1 || len(exit.Stderr) != 0 {
+		t.Fatalf("isolated proof preflight did not report a prerequisite failure: %v: %s", err, output)
+	}
+	var result struct {
+		Outcome  string   `json:"outcome"`
+		Platform string   `json:"platform_boundary"`
+		Missing  []string `json:"missing"`
+	}
+	expected := []string{"bubblewrap", "fontconfig", "fonts", "locale-c-utf-8", "isabelle-installation"}
+	if err := json.Unmarshal(output, &result); err != nil || result.Outcome != "failed" ||
+		result.Platform != "linux-x86_64" || !slices.Equal(result.Missing, expected) {
+		t.Fatalf("isolated preflight did not report the complete ordered closure: %s: %v", output, err)
+	}
+	if !present(installationRoot(root)) {
+		t.Fatal("isolated preflight did not reach installation admission")
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -447,17 +448,56 @@ func (run qualificationRun) layout(t *testing.T, root string) toolLayout {
 func (run qualificationRun) quota(t *testing.T) {
 	t.Helper()
 	root := privateCheckout(t)
-	_, err := run.fixture.ensure(t.Context(), root, func() error { return unix.ENOSPC })
+	layout := run.layout(t, root)
+	staged := ""
+	err := func() error {
+		previous := stageFileWriter
+		defer func() { stageFileWriter = previous }()
+		stageFileWriter = func(file *os.File) io.Writer {
+			staged = file.Name()
+			return quotaStageWriter{file: file}
+		}
+		_, err := run.fixture.ensure(t.Context(), root, noAcquisitionRecord)
+		return err
+	}()
 	if !errors.Is(err, errStorage) {
 		t.Fatalf("quota failure classification: %v", err)
 	}
-	layout := run.layout(t, root)
+	parent := filepath.Dir(layout.target)
+	rel, err := filepath.Rel(parent, staged)
+	if err != nil || !strings.HasPrefix(rel, ".stage-"+filepath.Base(layout.target)+"-") {
+		t.Fatalf("quota failure did not reach a private staged write: %q: %v", staged, err)
+	}
+	leftovers, err := os.ReadDir(parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range leftovers {
+		if strings.HasPrefix(entry.Name(), ".stage-") {
+			t.Fatalf("quota failure left staging data: %s", entry.Name())
+		}
+	}
 	if present(layout.target) {
 		t.Fatal("quota failure exposed an installed target")
 	}
-	if _, err := run.fixture.ensure(t.Context(), root, noAcquisitionRecord); err != nil {
+	installed, err := run.fixture.ensure(t.Context(), root, noAcquisitionRecord)
+	if err != nil {
 		t.Fatal(err)
 	}
+	data, err := run.fixture.installedBytes(installed)
+	if err != nil || sum(data) != executableEntry(run.fixture.selection()).SHA256 {
+		t.Fatalf("quota recovery did not install the pinned bytes: %v", err)
+	}
+}
+
+type quotaStageWriter struct{ file *os.File }
+
+func (w quotaStageWriter) Write(data []byte) (int, error) {
+	written, err := w.file.Write(data[:min(len(data), 1)])
+	if err != nil {
+		return written, err
+	}
+	return written, unix.ENOSPC
 }
 
 func (run qualificationRun) unsafeLock(t *testing.T) {

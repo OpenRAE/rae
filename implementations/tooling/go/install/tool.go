@@ -497,7 +497,7 @@ func writeFile(name string, payload []byte) error {
 	if err != nil {
 		return err
 	}
-	_, writeErr := io.Copy(file, bytes.NewReader(payload))
+	_, writeErr := io.Copy(stageFileWriter(file), bytes.NewReader(payload))
 	syncErr := file.Sync()
 	closeErr := file.Close()
 	if writeErr != nil {

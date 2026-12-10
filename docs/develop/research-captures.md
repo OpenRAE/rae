@@ -161,5 +161,6 @@ For a modified checkout, the artifact includes the exact project source files fr
 #1800 supplies the Go research instruments for fresh scientific observations.
 Replay the new observations in hosted CI before #1804 makes them current.
 Go publication uses the same instrument options and requires a clean `dev` checkout.
+The source-bound replay must report no validation findings.
 See the [Go capture design](../decisions/issue-2084-go-proof-and-research-captures-design.md)
 for the run record and replay interface.

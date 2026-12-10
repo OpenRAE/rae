@@ -153,7 +153,32 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 
 	captureGit(t, root, "add", ".")
 	captureGit(t, root, "commit", "--quiet", "-m", "Record Go fixture capture")
-	receipt := captureSuccess(t, root, append([]string{"publish", name}, options...)...)
+	publish := append([]string{"publish", name}, options...)
+	if message := captureRefused(t, root, publish...); message != "Go publication requires source-bound replay without validation findings" {
+		t.Fatalf("publication of findings was refused for the wrong reason: %q", message)
+	}
+	publishPassingFixture(t, root, name, template, files, publish)
+}
+
+func publishPassingFixture(t *testing.T, root, name, template string, files fixtureInputs, publish []string) {
+	t.Helper()
+	const collected = "2026-03-02T00:00:00Z"
+	snapshot := readCaptureObject(t, root, files.snapshot)
+	snapshot["captured_at"] = collected
+	snapshotBytes := mustFixtureJSON(t, snapshot)
+	run := readCaptureObject(t, root, files.run)
+	run["collected_at"] = collected
+	run["snapshot_sha256"] = testFileDigest(snapshotBytes)
+	object(run["replay"])["findings"] = []any{}
+	writeCaptureFile(t, root, files.snapshot, snapshotBytes)
+	writeCaptureFile(t, root, files.run, mustFixtureJSON(t, run))
+	writeCaptureFile(t, root, fixtureFindings, []byte("[]"))
+	target := captureSuccess(t, root, "record", name, "--template", template, "--snapshot", files.snapshot,
+		"--analysis", files.analysis, "--observation-run", files.run, "--source-inventory", files.inventory,
+		"--source-inventory-sha256", files.inventorySHA, "--module-cache", files.moduleCache)
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Record a passing Go fixture capture")
+	receipt := captureSuccess(t, root, publish...)
 	if got := readCaptureObject(t, root, receipt)["capture_path"]; got != target {
 		t.Fatalf("publication selected %q, want %q", got, target)
 	}

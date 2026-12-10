@@ -33,8 +33,12 @@ func (s evidenceStore) publish(ctx context.Context, opts captureOptions) (string
 		return "", refusal("integration publication requires a content-addressed capture")
 	}
 	if profile == goProfile {
-		if _, err := s.replayRecord(ctx, record, opts, "source-bound"); err != nil {
-			return "", err
+		report, replayErr := s.replayRecord(ctx, record, opts, "source-bound")
+		if replayErr != nil {
+			return "", replayErr
+		}
+		if len(values(report["findings"])) != 0 {
+			return "", refusal("Go publication requires source-bound replay without validation findings")
 		}
 	}
 	return s.writePublication(ctx, index, record)

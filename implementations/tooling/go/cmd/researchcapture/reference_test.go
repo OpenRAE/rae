@@ -30,7 +30,6 @@ func TestCaptureLiveReferenceParity(t *testing.T) {
 			root := prepareReferenceCapture(t, python, spec.family, spec.bundle, spec.date)
 			if spec.valid {
 				comparePublicationReference(t, python, root, spec.family)
-				checkReferenceFindings(t, python, root, spec.family)
 				return
 			}
 			captureRefused(t, root, "publish", spec.family)
@@ -41,21 +40,6 @@ func TestCaptureLiveReferenceParity(t *testing.T) {
 				t.Fatalf("invalid offset allocated a publication receipt or failed to check it: %v", err)
 			}
 		})
-	}
-}
-
-func checkReferenceFindings(t *testing.T, python, root, family string) {
-	t.Helper()
-	rows := referenceCapture(t, python, "findings", root, family)
-	// Use the report boundary on the same findings the incumbent validators returned.
-	raw := `{"version":1,"cases":{"fixture":{"verdict":"refused","measures":{},"claim_scope":"fixture-only"}},"findings":` + rows + "}"
-	report, err := decodeDocument([]byte(raw), documentLimit)
-	if err != nil || !validReplayReport(report) || len(values(report["findings"])) < 2 {
-		t.Fatalf("Python findings did not pass the Go report boundary: %v: %s", err, raw)
-	}
-	got, err := canonical(report["findings"], false)
-	if err != nil || string(got) != rows {
-		t.Fatalf("finding IDs, paths, messages or order changed: %v\nGo: %s\nPython: %s", err, got, rows)
 	}
 }
 

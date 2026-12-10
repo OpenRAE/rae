@@ -170,7 +170,7 @@ func validReplayReport(report document) bool {
 func legacyReplay(family family, snapshot document) (document, error) {
 	cases := document{}
 	var err error
-	if family.name == "formal-semantic-validation" {
+	if family.name == formalFamily {
 		err = legacyFormalCases(cases, snapshot)
 	} else {
 		err = legacyCoverageCases(cases, snapshot)

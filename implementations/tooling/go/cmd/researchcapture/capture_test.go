@@ -231,6 +231,24 @@ func TestCaptureRejectsUnboundPreparedInput(t *testing.T) {
 	captureRefused(t, root, append(slices.Clone(record), "--snapshot", snapshot, "--analysis", analysis)...)
 }
 
+func TestCaptureRequiresFormalCorpusPin(t *testing.T) {
+	t.Parallel()
+
+	root, _ := newCaptureTestRoot(t, testFormalFamily)
+	store := newCaptureLimitStore(t, root)
+	store.family, _ = evidenceFamily(testFormalFamily)
+	template := path.Join("docs/research", testFormalFamily, testFormalBundle)
+	manifest := readCaptureObject(t, root, template)
+	if err := store.checkPins(captureRecord{path: template, manifest: manifest}); err != nil {
+		t.Fatal(err)
+	}
+	delete(manifest, "corpus_path")
+	delete(manifest, "corpus_sha256")
+	if err := store.checkPins(captureRecord{path: template, manifest: manifest}); err == nil {
+		t.Fatal("formal capture accepted without the corpus path and digest")
+	}
+}
+
 func TestCapturePinsReplacementArtifact(t *testing.T) {
 	t.Parallel()
 
