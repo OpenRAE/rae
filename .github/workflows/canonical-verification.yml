@@ -167,6 +167,7 @@ jobs:
     outputs:
       go-proof-revision: ${{ steps.go-proof.outputs.revision }}
       go-proof-binary-sha256: ${{ steps.go-proof.outputs.binary_sha256 }}
+      go-proof-coverage-binary-sha256: ${{ steps.go-proof.outputs.coverage_binary_sha256 }}
       go-proof-inputs-sha256: ${{ steps.go-proof.outputs.inputs_sha256 }}
       go-proof-qualification-sha256: ${{ steps.go-proof.outputs.qualification_sha256 }}
       go-capture-replay-sha256: ${{ steps.go-proof.outputs.capture_replay_sha256 }}
@@ -205,15 +206,28 @@ jobs:
           "${go_tool}" -C implementations/tooling/go mod verify
           export GOPROXY=off GOSUMDB=off
           "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/prooftool" ./cmd/prooftool
+          "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true \
+            -cover -covermode=atomic -coverpkg=./... -o "${proof}/prooftool-coverage" ./cmd/prooftool
           "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/researchcapture" ./cmd/researchcapture
-          "${go_tool}" -C implementations/tooling/go test -c -trimpath -o "${proof}/qualification.test" ./install
-          "${go_tool}" -C implementations/tooling/go test -c -trimpath -o "${proof}/capture-replay.test" ./cmd/researchcapture
+          "${go_tool}" -C implementations/tooling/go test -c -trimpath -covermode=atomic -coverpkg=./... \
+            -o "${proof}/qualification.test" ./install
+          "${go_tool}" -C implementations/tooling/go test -c -trimpath -covermode=atomic -coverpkg=./... \
+            -o "${proof}/capture-replay.test" ./cmd/researchcapture
           go_sha="$(jq -er '.artifacts[] | select(.artifact_id == "go") | .platforms[]
             | select(.platform_id == "linux-x86_64") | .raw_manifest[0].sha256' implementations/tooling/artifacts.lock.json)"
           "${proof}/prooftool" proof inputs --go-executable "${go_tool}" --go-archive-sha256 "${go_sha}" > "${proof}/inputs.json"
+          # A differently built executable must refuse the admitted proof configuration.
+          mkdir "${proof}/coverage"
+          status=0
+          GOCOVERDIR="${proof}/coverage" "${proof}/prooftool-coverage" proof inputs \
+            --go-executable "${go_tool}" --go-archive-sha256 "${go_sha}" 2>"${RUNNER_TEMP}/coverage-proof-refusal.log" || status=$?
+          test "${status}" -eq 1
+          grep -Fx 'participant-opacity-proof: the proof binary differs from the build of the approved inputs' \
+            "${RUNNER_TEMP}/coverage-proof-refusal.log"
           {
             printf 'revision=%s\n' "$(git rev-parse --verify HEAD)"
             printf 'binary_sha256=%s\n' "$(sha256sum "${proof}/prooftool" | cut -d ' ' -f 1)"
+            printf 'coverage_binary_sha256=%s\n' "$(sha256sum "${proof}/prooftool-coverage" | cut -d ' ' -f 1)"
             printf 'inputs_sha256=%s\n' "$(sha256sum "${proof}/inputs.json" | cut -d ' ' -f 1)"
             printf 'qualification_sha256=%s\n' "$(sha256sum "${proof}/qualification.test" | cut -d ' ' -f 1)"
             printf 'capture_replay_sha256=%s\n' "$(sha256sum "${proof}/capture-replay.test" | cut -d ' ' -f 1)"
@@ -372,15 +386,19 @@ jobs:
       - name: Compare Go and Python model-tool decisions
         env:
           BUILD_REVISION: ${{ needs.go-proof-build.outputs.go-proof-revision }}
-          BINARY_SHA256: ${{ needs.go-proof-build.outputs.go-proof-binary-sha256 }}
+          BINARY_SHA256: ${{ needs.go-proof-build.outputs.go-proof-coverage-binary-sha256 }}
         run: |
           set -euo pipefail
           proof="${RUNNER_TEMP}/go-proof"
+          model_tool="${proof}/prooftool-coverage"
           test "$(git rev-parse --verify HEAD)" = "${BUILD_REVISION}"
-          printf '%s  %s\n' "${BINARY_SHA256}" "${proof}/prooftool" | sha256sum --check --strict
-          chmod u+x "${proof}/prooftool"
+          printf '%s  %s\n' "${BINARY_SHA256}" "${model_tool}" | sha256sum --check --strict
+          chmod u+x "${model_tool}"
+          export GOCOVERDIR="${RUNNER_TEMP}/go-model-coverage"
+          mkdir "${GOCOVERDIR}"
           archive=".canonical-tool-inputs/archives/mcrl2/mcrl2-202607.0_x86_64.deb"
-          "${proof}/prooftool" mcrl2 acquire --local-input "${archive}"
+          "${model_tool}" mcrl2 acquire --local-input "${archive}"
+          "${model_tool}" mcrl2 check-installation
           printf 'des (0, 0, 1)\n' > "${proof}/empty.aut"
           printf 'des (0, 1, 1)\n(0,"crossing.request",0)\n' > "${proof}/visible.aut"
           for right in empty visible; do
@@ -393,9 +411,16 @@ jobs:
           result = compare(Path.cwd(), Path(sys.argv[1]).read_bytes(), Path(sys.argv[2]).read_bytes(), "bisim")
           print(json.dumps({"equivalent": result.equivalent, "formula": None}, sort_keys=True, separators=(",", ":")))
           PY
-            "${proof}/prooftool" mcrl2 compare --mode bisim --left "${proof}/empty.aut" --right "${proof}/${right}.aut" \
+            "${model_tool}" mcrl2 compare --mode bisim --left "${proof}/empty.aut" --right "${proof}/${right}.aut" \
               | cmp "${proof}/python-decision.json" -
           done
+      - name: Carry covered model-tool execution
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-tool-execution-coverage-mcrl2-${{ inputs.ref }}
+          path: ${{ runner.temp }}/go-model-coverage
+          if-no-files-found: error
+          retention-days: 1
 
   # Deterministic concurrent shards of the default-marker suite. Each shard owns a
   # SHA-256 partition of the collected node ids, runs xdist within its shard, and
@@ -732,6 +757,7 @@ jobs:
         env:
           BUILD_REVISION: ${{ needs.go-proof-build.outputs.go-proof-revision }}
           BINARY_SHA256: ${{ needs.go-proof-build.outputs.go-proof-binary-sha256 }}
+          COVERAGE_BINARY_SHA256: ${{ needs.go-proof-build.outputs.go-proof-coverage-binary-sha256 }}
           INPUTS_SHA256: ${{ needs.go-proof-build.outputs.go-proof-inputs-sha256 }}
           QUALIFICATION_SHA256: ${{ needs.go-proof-build.outputs.go-proof-qualification-sha256 }}
           CAPTURE_REPLAY_SHA256: ${{ needs.go-proof-build.outputs.go-capture-replay-sha256 }}
@@ -743,18 +769,37 @@ jobs:
           test "$(git rev-parse --verify HEAD)" = "${BUILD_REVISION}"
           printf '%s  %s\n' "${BINARY_SHA256}" "${proof}/prooftool" "${INPUTS_SHA256}" "${proof}/inputs.json" \
             "${QUALIFICATION_SHA256}" "${proof}/qualification.test" "${CAPTURE_REPLAY_SHA256}" "${proof}/capture-replay.test" \
-            "${CAPTURE_TOOL_SHA256}" "${proof}/researchcapture" \
+            "${CAPTURE_TOOL_SHA256}" "${proof}/researchcapture" "${COVERAGE_BINARY_SHA256}" "${proof}/prooftool-coverage" \
             | sha256sum --check --strict
-          chmod u+x "${proof}/prooftool" "${proof}/qualification.test" "${proof}/capture-replay.test" "${proof}/researchcapture"
+          chmod u+x "${proof}/prooftool" "${proof}/qualification.test" "${proof}/capture-replay.test" \
+            "${proof}/researchcapture" "${proof}/prooftool-coverage"
           "${proof}/researchcapture" verify formal-semantic-validation
           "${proof}/researchcapture" verify specification-coverage
-          bwrap --dev-bind / / --unshare-net --die-with-parent "${proof}/prooftool" isabelle acquire \
-            --local-input .canonical-tool-inputs/archives/isabelle/Isabelle2025-2_linux.tar.gz
+          export GOCOVERDIR="${proof}/coverage"
+          archive=.canonical-tool-inputs/archives/isabelle/Isabelle2025-2_linux.tar.gz
+          bwrap --dev-bind / / --unshare-net --die-with-parent "${proof}/prooftool-coverage" isabelle acquire --local-input "${archive}"
+          bwrap --dev-bind / / --unshare-net --die-with-parent "${proof}/prooftool-coverage" isabelle describe-tree --local-input "${archive}" \
+            | jq -cS . > "${proof}/isabelle-tree.json"
+          jq -cS '.artifacts[] | select(.artifact_id == "isabelle") | .platforms[] |
+            select(.platform_id == "linux-x86_64") | .installed_tree' implementations/tooling/artifacts.lock.json \
+            | cmp "${proof}/isabelle-tree.json" -
           "${proof}/prooftool" proof check --build-record "${proof}/inputs.json" \
             --build-record-sha256 "${INPUTS_SHA256}" --output "${proof}/replay.json"
+          status=0
+          "${proof}/prooftool-coverage" proof check --build-record "${proof}/inputs.json" \
+            --build-record-sha256 "${INPUTS_SHA256}" --output "${proof}/unapproved-replay.json" \
+            2>"${proof}/handoff-refusal.log" || status=$?
+          test "${status}" -eq 1
+          grep -Fx 'participant-opacity-proof: Go proof build identity differs from the verified handoff' "${proof}/handoff-refusal.log"
+          test ! -e "${proof}/unapproved-replay.json"
+          "${proof}/prooftool-coverage" isabelle check-installation
+          "${proof}/prooftool-coverage" isabelle preflight | jq -e '.outcome == "passed"'
+          "${proof}/prooftool-coverage" isabelle qualification-closure
+          "${proof}/prooftool-coverage" isabelle verify | jq -cS . > "${proof}/covered-result.json"
+          jq -cS .result "${proof}/replay.json" | cmp "${proof}/covered-result.json" -
           RAES_GO_PROOF_TOOL="${proof}/prooftool" RAES_GO_PROOF_REPO="${GITHUB_WORKSPACE}" \
             RAES_GO_QUALIFICATION_OUTPUT="${proof}/qualification.json" \
-            "${proof}/qualification.test" -test.run '^TestProofInputQualification$' -test.timeout 4m
+            "${proof}/qualification.test" -test.run '^TestProofInputQualification$' -test.timeout 4m "-test.gocoverdir=${GOCOVERDIR}"
           jq -e '(.not_run_cases | length == 0) and (.real_proof_closure.preflight.outcome == "passed") and
             (.passed_cases | index("T11-egress-denied-admission") != null)' "${proof}/qualification.json"
           stable='{schema,installation_policy,cold_processes,warm_clients,crash_checkpoints,passed_cases,
@@ -765,7 +810,8 @@ jobs:
             cd implementations/tooling/go/cmd/researchcapture
             test -x "${RAES_CAPTURE_REFERENCE_PYTHON}"
             RAES_REQUIRE_GO_CAPTURE_REPLAY=1 "${proof}/capture-replay.test" \
-              -test.run '^Test(GoCaptureRecordAndReplay|GoCaptureRequiresApprovedSourceClosure|CaptureLiveReferenceParity)$' -test.timeout 4m
+              -test.run '^Test(GoCaptureRecordAndReplay|GoCaptureRequiresApprovedSourceClosure|CaptureLiveReferenceParity)$' \
+              -test.timeout 4m "-test.gocoverdir=${GOCOVERDIR}"
           )
       - name: Prepare the research capture action fixture
         id: prepare-capture-fixture
@@ -822,6 +868,12 @@ jobs:
           path: |
             ${{ runner.temp }}/go-proof/replay.json
             ${{ runner.temp }}/go-proof/qualification.json
+          if-no-files-found: error
+      - name: Retain the native Go proof and capture coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-tool-execution-coverage-proof-${{ inputs.ref }}
+          path: ${{ runner.temp }}/go-proof/coverage
           if-no-files-found: error
 
   # Prove the shards form a complete, disjoint partition of a fresh collection,
@@ -1028,7 +1080,7 @@ jobs:
 
   go:
     name: go (${{ matrix.name }}, ${{ matrix.path }})
-    needs: [trust-ref, go-test]
+    needs: [trust-ref, go-test, go-proof, go-model-check]
     runs-on: ubuntu-24.04
     # Tests run in bounded groups; this job retains every module-level gate.
     timeout-minutes: ${{ inputs.exhaustive-mutations && 360 || 25 }}
@@ -1200,10 +1252,18 @@ jobs:
         with:
           pattern: go-test-coverage-${{ matrix.name }}-*-${{ inputs.ref }}
           path: ${{ runner.temp }}/go-shards
+      - name: Collect proof, capture and model-check coverage
+        if: matrix.name == 'tooling'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: go-tool-execution-coverage-*-${{ inputs.ref }}
+          path: ${{ runner.temp }}/go-tool-execution
       - name: Merge complete module coverage and enforce the floor
         working-directory: ${{ matrix.path }}
         env:
           EXPECTED_GROUPS: ${{ matrix.shards }}
+          TOOLING_COVERAGE: ${{ matrix.name == 'tooling' }}
+          COVERAGE_REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -1232,6 +1292,17 @@ jobs:
           go list ./... | LC_ALL=C sort > "${RUNNER_TEMP}/expected-go-packages.txt"
           cat "${package_inventories[@]}" | LC_ALL=C sort > "${RUNNER_TEMP}/tested-go-packages.txt"
           diff -u "${RUNNER_TEMP}/expected-go-packages.txt" "${RUNNER_TEMP}/tested-go-packages.txt"
+          if [ "${TOOLING_COVERAGE}" = true ]; then
+            for exercise in proof mcrl2; do
+              coverage_directory="${RUNNER_TEMP}/go-tool-execution/go-tool-execution-coverage-${exercise}-${COVERAGE_REF}"
+              if ! compgen -G "${coverage_directory}/covmeta.*" > /dev/null ||
+                ! compgen -G "${coverage_directory}/covcounters.*" > /dev/null; then
+                echo "Missing native Go coverage data for ${exercise}" >&2
+                exit 1
+              fi
+              coverage_directories+=("${coverage_directory}")
+            done
+          fi
           coverage_inputs="$(printf '%s,' "${coverage_directories[@]}")"
           coverage_inputs="${coverage_inputs%,}"
           mkdir "${RUNNER_TEMP}/go-merged"

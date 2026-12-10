@@ -2024,7 +2024,18 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
 
 @pytest.mark.parametrize("layout", ["single-root", "single-named", "multiple-named"])
 @pytest.mark.parametrize(
-    "defect", ["none", "extra-group", "duplicate-package", "missing-counters", "missing-statement", "below-floor"]
+    "defect",
+    [
+        "none",
+        "extra-group",
+        "duplicate-package",
+        "missing-counters",
+        "missing-statement",
+        "below-floor",
+        "missing-proof-metadata",
+        "missing-mcrl2-counters",
+        "tooling-coverage",
+    ],
 )
 def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_data(
     tmp_path: Path, layout: str, defect: str
@@ -2055,6 +2066,14 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
     if defect == "extra-group":
         extra = root / "unexpected" / "data" if layout == "single-root" else root / "data"
         extra.mkdir(parents=True)
+    supplemental = defect in {"missing-proof-metadata", "missing-mcrl2-counters", "tooling-coverage"}
+    for exercise in ("proof", "mcrl2"):
+        directory = tmp_path / "go-tool-execution" / f"go-tool-execution-coverage-{exercise}-admitted"
+        directory.mkdir(parents=True)
+        if defect != f"missing-{exercise}-metadata":
+            (directory / "covmeta.test").write_text("metadata", encoding="utf-8")
+        if defect != f"missing-{exercise}-counters":
+            (directory / "covcounters.test").write_text("counters", encoding="utf-8")
     merged = profiles[:-1] if defect == "missing-statement" else profiles
     (tmp_path / "merged.out").write_text("mode: atomic\n" + "".join(merged), encoding="utf-8")
     (tmp_path / "packages.list").write_text("\n".join(packages) + "\n", encoding="utf-8")
@@ -2064,7 +2083,7 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
     go.write_text(
         '#!/bin/sh\nset -eu\ncase "$*" in\n'
         '"list ./...") cat "$RUNNER_TEMP/packages.list" ;;\n'
-        '"tool covdata merge "*) : ;;\n'
+        '"tool covdata merge "*) printf "%s\\n" "$4" > "$RUNNER_TEMP/merge-inputs" ;;\n'
         '"tool covdata textfmt "*) cp "$RUNNER_TEMP/merged.out" cover.out ;;\n'
         '"tool cover -func=cover.out") printf "total: (statements) %s%%\\n" "$TEST_COVERAGE" ;;\n'
         "*) exit 99 ;;\nesac\n",
@@ -2075,15 +2094,42 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
         os.environ,
         RUNNER_TEMP=str(tmp_path),
         EXPECTED_GROUPS=str(groups),
+        TOOLING_COVERAGE="true" if supplemental else "false",
+        COVERAGE_REF="admitted",
         TEST_COVERAGE="89.9" if defect == "below-floor" else "91.0",
     )
     environment["PATH"] = str(binary) + os.pathsep + environment["PATH"]
     result = subprocess.run(
         ["bash", "-c", reducer], cwd=tmp_path, env=environment, capture_output=True, text=True, check=False
     )
-    assert (result.returncode == 0) == (defect == "none"), result.stdout + result.stderr
-    if defect == "none":
+    assert (result.returncode == 0) == (defect in {"none", "tooling-coverage"}), result.stdout + result.stderr
+    if result.returncode == 0:
         assert "Go module statement coverage 91.0%" in result.stdout
+        inputs = (tmp_path / "merge-inputs").read_text(encoding="utf-8")
+        for exercise in ("proof", "mcrl2"):
+            assert (f"go-tool-execution-coverage-{exercise}-admitted" in inputs) == supplemental
+    if defect in {"missing-proof-metadata", "missing-mcrl2-counters"}:
+        assert f"Missing native Go coverage data for {defect.split('-')[1]}" in result.stderr
+
+
+def test_tooling_gate_collects_native_coverage_without_changing_proof_identity() -> None:
+    jobs = _load(CANONICAL_PATH)["jobs"]
+    go = jobs["go"]
+    receive = _named_step(go, "Collect proof, capture and model-check coverage")
+    assert receive["if"] == "matrix.name == 'tooling'"
+    assert receive["with"]["pattern"] == "go-tool-execution-coverage-*-${{ inputs.ref }}"
+    for job, artifact, step in (
+        ("go-proof", "proof", "Retain the native Go proof and capture coverage"),
+        ("go-model-check", "mcrl2", "Carry covered model-tool execution"),
+    ):
+        assert job in go["needs"]
+        upload = _named_step(jobs[job], step)
+        assert upload["with"]["name"] == f"go-tool-execution-coverage-{artifact}-" + "${{ inputs.ref }}"
+        assert upload["with"]["if-no-files-found"] == "error"
+    proof = _named_step(jobs["go-proof"], "Replay the locked Isabelle proof and qualify Go proof input")["run"]
+    assert '"${proof}/prooftool" proof check --build-record' in proof
+    assert '"${proof}/prooftool-coverage" isabelle verify' in proof
+    assert 'jq -cS .result "${proof}/replay.json" | cmp' in proof
 
 
 def test_go_architecture_check_runs_once_from_the_repository_root() -> None:

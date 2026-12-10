@@ -129,7 +129,32 @@ func proofMutations() []proofMutation {
 		{"claim-status", "axis, scope", func(doc proofObject) {
 			object(object(items(doc["positive_theorems"])[0])["claim"])["assurance_status"] = "proved-elsewhere"
 		}},
+		{"missing-required-claim", "resolve against", func(doc proofObject) {
+			delete(object(object(items(doc["positive_theorems"])[0])["claim"]), "subject")
+		}},
+		{"malformed-optional-claim", "resolve against", func(doc proofObject) {
+			object(object(items(doc["positive_theorems"])[0])["claim"])["left_carrier_ref"] = 1
+		}},
+		{"empty-evidence-references", "resolve against", func(doc proofObject) {
+			object(object(items(doc["positive_theorems"])[0])["claim"])["evidence_refs"] = []any{}
+		}},
+		{"unknown-claim-field", "resolve against", func(doc proofObject) {
+			object(object(items(doc["positive_theorems"])[0])["claim"])["unknown"] = "data"
+		}},
+		{"missing-positive-theorem", "positive theorem set", func(doc proofObject) {
+			doc["positive_theorems"] = items(doc["positive_theorems"])[1:]
+		}},
+		{"unrecognized-positive-theorem", "positive theorem set", func(doc proofObject) {
+			object(items(doc["positive_theorems"])[0])["theorem_id"] = "unrecognized"
+		}},
+		{"missing-supporting-theorem", "theorem set", func(doc proofObject) {
+			doc["supporting_theorems"] = items(doc["supporting_theorems"])[1:]
+		}},
 		{"assumption", "assumption statement", func(doc proofObject) { object(items(doc["assumptions"])[0])["statement"] = " " }},
+		{"missing-assumption", "assumption set", func(doc proofObject) { doc["assumptions"] = items(doc["assumptions"])[1:] }},
+		{"unknown-assumption", "assumption set", func(doc proofObject) {
+			object(items(doc["assumptions"])[0])["assumption_id"] = "unrecognized"
+		}},
 		{"source", "unsafe repository path", func(doc proofObject) { object(items(doc["semantic_sources"])[0])["path"] = "../ROOT" }},
 		{"dependency", "dependency set", func(doc proofObject) { object(items(doc["dependencies"])[0])["issue"] = "810" }},
 		{"missing-bound-source", "missing or unsafe repository file", func(doc proofObject) {

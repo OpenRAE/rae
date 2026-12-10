@@ -213,3 +213,31 @@ func prepareModelOutput(t *testing.T, root, output, kind string) {
 		t.Fatal(err)
 	}
 }
+
+func TestMcrl2ComparisonRefusesUnsafeInputsBeforeToolExecution(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	valid := filepath.Join(root, "valid.aut")
+	invalid := filepath.Join(root, "invalid.aut")
+	alias := filepath.Join(root, "alias.aut")
+	if err := os.WriteFile(valid, []byte("des (0, 0, 1)\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(invalid, []byte("not an AUT model\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(valid, alias); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct{ input, want string }{
+		{invalid, "invalid AUT header"},
+		{alias, "missing, unsafe, or oversized AUT input"},
+		{root, "missing, unsafe, or oversized AUT input"},
+	} {
+		status, out, stderr := testProofCommand(t, root, "mcrl2", "compare", "--mode=bisim", "--left", valid, "--right", test.input)
+		if status != 1 || out != "" || !strings.Contains(stderr, test.want) {
+			t.Errorf("compare returned %d and %q, %q; want refusal containing %q", status, out, stderr, test.want)
+		}
+	}
+}

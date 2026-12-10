@@ -112,6 +112,12 @@ Pass the approved inventory digest to `proof check --build-record-sha256`.
 The command refuses a missing or changed inventory before replay.
 The proof job receives executables and the verified record. Source closure resolution stays on the build host.
 
+Build a separate instrumented executable for hosted tool qualification.
+Check that this executable cannot issue a build record for the admitted proof configuration.
+Keep the admitted proof binary and its replay record for proof evidence.
+Collect native Go counters from the instrumented tools and from the hosted capture and qualification tests.
+Merge those counters with the full tooling test group and retain its statement inventory and 90 percent floor.
+
 Isabelle uses `2025-2` and profile `proof-linux-x86_64`.
 mCRL2 uses `202607.0` and profile `model-check-linux-x86_64`.
 Acquire, require, and proof replay require Linux x86_64. Match the complete raw and installed tree identity.
