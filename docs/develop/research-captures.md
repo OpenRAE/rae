@@ -101,3 +101,46 @@ Existing open PRs still using global version filenames must adopt captures when
 they next synchronize. This change prevents new capture-allocation collisions;
 it does not resolve unrelated feature-code conflicts or historical collisions
 already present on other branches.
+
+## Go capture preparation
+
+Use the Python commands above for the active research index until #1804.
+Build the Go capture tool from the checkout root:
+
+```sh
+mkdir -p .cache
+capture_tool="$PWD/.cache/researchcapture"
+go -C implementations/tooling/go build -o "$capture_tool" ./cmd/researchcapture
+```
+
+Use an isolated candidate checkout for new Go captures.
+Run the approved Go research instrument to collect a snapshot and its analysis.
+Keep the run record with their hashes, input pins, and source inventory.
+The inventory identifies each source repository, commit, and path.
+
+Run the tool from your candidate checkout.
+Keep `capture_tool` set to the absolute path of the binary.
+Replace the example paths with your prepared files:
+
+```sh
+"$capture_tool" record formal-semantic-validation \
+  --template docs/research/formal-semantic-validation/bundles/retest-v76.json \
+  --snapshot docs/research/prepared-snapshot.json \
+  --analysis docs/research/prepared-analysis.json \
+  --observation-run docs/research/prepared-run.json
+"$capture_tool" verify formal-semantic-validation
+"$capture_tool" replay formal-semantic-validation \
+  --source-profile go-reference-source/v1 \
+  --instrument /absolute/path/to/approved-instrument \
+  --instrument-sha256 "$instrument_sha256"
+```
+
+Set `instrument_sha256` to the approved SHA-256 of the executable.
+Keep the capture directory, its retention receipt, and all referenced files.
+The existing hosted lane tests recording and replay with fixtures from both families.
+
+#1800 supplies the Go research instruments for fresh scientific observations.
+Replay the new observations in hosted CI before #1804 makes them current.
+Go publication uses the same instrument options and requires a clean `dev` checkout.
+See the [Go capture design](../decisions/issue-2084-go-proof-and-research-captures-design.md)
+for the run record and replay interface.

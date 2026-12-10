@@ -1,0 +1,231 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"maps"
+	"path"
+)
+
+const snapshotReference = "@snapshot"
+
+func normalizeAnalysis(input []byte, snapshot string) ([]byte, error) {
+	analysis, err := decodeDocument(input, documentLimit)
+	if err != nil {
+		return nil, err
+	}
+	claim := object(analysis["claim"])
+	artifacts, ok := claim["evidence_artifacts"].([]any)
+	if !ok {
+		return input, nil
+	}
+	for i, artifact := range artifacts {
+		if artifact == snapshot {
+			artifacts[i] = snapshotReference
+		}
+	}
+	return canonical(analysis, true)
+}
+
+func (s evidenceStore) record(ctx context.Context, opts captureOptions) (string, error) {
+	if (opts.snapshot == "") != (opts.analysis == "") {
+		return "", refusal("a fresh capture requires snapshot and analysis together")
+	}
+	if opts.snapshot == "" && (len(opts.artifacts) > 0 || opts.observation != "") {
+		return "", refusal("replacement artifacts and Go observations require a fresh snapshot and analysis")
+	}
+	index, err := s.inventory()
+	if err != nil {
+		return "", err
+	}
+	template, exists := index.records[opts.template]
+	if !exists {
+		return "", refusal("capture template must be an indexed, admitted evidence manifest")
+	}
+	manifest, files, err := s.prepareCapture(ctx, template, opts)
+	if err != nil {
+		return "", err
+	}
+	target := path.Join(s.captureDir(text(manifest[revisionKey])), manifestFile)
+	if err := index.requireRetention(target); err != nil {
+		return "", err
+	}
+	if err := s.writeCapture(path.Dir(target), files); err != nil {
+		return "", err
+	}
+	if err := s.writeRetention(target, text(manifest[revisionKey]), files[manifestFile]); err != nil {
+		return "", err
+	}
+	return target, nil
+}
+
+func (s evidenceStore) prepareCapture(ctx context.Context, template captureRecord, opts captureOptions) (document, map[string][]byte, error) {
+	manifest := maps.Clone(template.manifest)
+	snapshot, err := s.pinned(manifest, "snapshot")
+	if err != nil {
+		return nil, nil, err
+	}
+	analysis, err := s.pinned(manifest, "analysis")
+	if err != nil {
+		return nil, nil, err
+	}
+	files := map[string][]byte{snapshotFile: snapshot, analysisFile: analysis}
+	if opts.snapshot != "" {
+		if freshErr := s.freshCapture(ctx, template.path, manifest, files, opts); freshErr != nil {
+			return nil, nil, freshErr
+		}
+	} else if manifest["observation_run"] != nil {
+		observation, readErr := s.file(path.Join(path.Dir(template.path), runFile), documentLimit, true)
+		if readErr != nil {
+			return nil, nil, readErr
+		}
+		files[runFile] = observation
+	}
+	id, err := captureIdentity(manifest)
+	if err != nil {
+		return nil, nil, err
+	}
+	manifest[revisionKey] = id
+	manifest["snapshot_path"] = path.Join(s.captureDir(id), snapshotFile)
+	manifest["analysis_path"] = path.Join(s.captureDir(id), analysisFile)
+	files[manifestFile], err = canonical(manifest, true)
+	return manifest, files, err
+}
+
+func (s evidenceStore) freshCapture(ctx context.Context, template string, manifest document, files map[string][]byte, opts captureOptions) error {
+	snapshot, newSnapshot, err := s.json(opts.snapshot, documentLimit)
+	if err != nil {
+		return err
+	}
+	_, analysis, err := s.json(opts.analysis, documentLimit)
+	if err != nil {
+		return err
+	}
+	if artifactErr := s.replaceArtifacts(manifest, opts.artifacts); artifactErr != nil {
+		return artifactErr
+	}
+	state := object(snapshot["source_state"])
+	delete(manifest, "observation_run")
+	if state["profile"] == goProfile {
+		observation, observationErr := s.freshObservation(ctx, template, manifest, state, newSnapshot, analysis, opts.observation)
+		if observationErr != nil {
+			return observationErr
+		}
+		manifest["observation_run"] = digest(observation)
+		files[runFile] = observation
+	} else {
+		if opts.observation != "" {
+			return refusal("a Go observation run requires the Go source profile")
+		}
+		analysis, err = normalizeAnalysis(analysis, opts.snapshot)
+		if err != nil {
+			return err
+		}
+	}
+	files[snapshotFile], files[analysisFile] = newSnapshot, analysis
+	manifest["snapshot_sha256"], manifest["analysis_sha256"] = digest(newSnapshot), digest(analysis)
+	return nil
+}
+
+func (s evidenceStore) replaceArtifacts(manifest document, replacements map[string]string) error {
+	if len(replacements) == 0 {
+		return nil
+	}
+	rows := values(manifest["artifacts"])
+	if len(rows) == 0 {
+		return refusal("capture template has no artifact pins to replace")
+	}
+	result := make([]any, 0, len(rows))
+	seen := map[string]bool{}
+	matches := 0
+	for _, row := range rows {
+		item := object(row)
+		id := text(item["artifact_id"])
+		if id == "" || seen[id] {
+			return refusal("a replacement artifact must name one unique template artifact")
+		}
+		seen[id] = true
+		if name, replace := replacements[id]; replace {
+			data, err := s.file(name, documentLimit, true)
+			if err != nil {
+				return refusal("replacement artifact path is unsafe, missing, or oversized")
+			}
+			item = maps.Clone(item)
+			item["path"], item["sha256"] = name, digest(data)
+			matches++
+		}
+		result = append(result, item)
+	}
+	if matches != len(replacements) {
+		return refusal("a replacement artifact must name one unique template artifact")
+	}
+	manifest["artifacts"] = result
+	return nil
+}
+
+func (s evidenceStore) writeCapture(target string, files map[string][]byte) error {
+	absent, err := s.requireAbsent(target)
+	if err != nil {
+		return err
+	}
+	if !absent {
+		return s.matchCapture(target, files)
+	}
+	if mkdirErr := s.ensureDir(path.Dir(target)); mkdirErr != nil {
+		return mkdirErr
+	}
+	stage, err := s.stage()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = s.repo.RemoveAll(stage) }()
+	for _, name := range sortedPaths(files) {
+		if err := s.createSized(path.Join(stage, name), files[name]); err != nil {
+			return err
+		}
+	}
+	if err := s.syncDir(stage); err != nil {
+		return err
+	}
+	if err := s.repo.Rename(stage, target); err != nil {
+		return err
+	}
+	if err := s.syncDir(path.Dir(target)); err != nil {
+		return err
+	}
+	return s.syncDir(stageRoot)
+}
+
+func (s evidenceStore) matchCapture(target string, files map[string][]byte) error {
+	entries, err := s.entries(target, false)
+	if err != nil || len(entries) != len(files) {
+		return refusal("an immutable capture identity already contains different bytes")
+	}
+	for _, name := range sortedPaths(files) {
+		data, err := s.file(path.Join(target, name), documentLimit, true)
+		if err != nil || !bytes.Equal(data, files[name]) {
+			return refusal("an immutable capture identity already contains different bytes")
+		}
+	}
+	return nil
+}
+
+func (s evidenceStore) writeRetention(target, identity string, manifest []byte) error {
+	name := path.Join(s.family.folder(), "capture-records", identity+".json")
+	data, err := canonical(document{capturePath: target, captureSHA: digest(manifest)}, true)
+	if err != nil {
+		return err
+	}
+	absent, err := s.requireAbsent(name)
+	if err != nil {
+		return err
+	}
+	if absent {
+		return s.exclusiveReceipt(name, data)
+	}
+	existing, err := s.file(name, receiptLimit, true)
+	if err != nil || !bytes.Equal(existing, data) {
+		return refusal("capture retention record differs from its immutable manifest")
+	}
+	return nil
+}

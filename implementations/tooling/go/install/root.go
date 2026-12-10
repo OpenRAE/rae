@@ -155,7 +155,7 @@ func (o *limitedOutput) Write(data []byte) (int, error) {
 func scanAccounts(ctx context.Context, args []string, visit func([]string)) error {
 	run, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	command := exec.CommandContext(run, getentExecutable, args...) // #nosec G204 -- fixed system client and fixed database names.
+	command := exec.CommandContext(run, getentExecutable, args...) // #nosec G204 G702 -- Fixed system client and fixed database names.
 	command.Env = []string{"LC_ALL=C", "PATH=/usr/bin:/bin"}
 	output := &limitedOutput{}
 	command.Stdout = output

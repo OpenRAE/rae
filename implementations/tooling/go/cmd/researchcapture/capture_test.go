@@ -1,0 +1,358 @@
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
+
+const (
+	testCaptureCheckout = "../../../../.."
+	testCoverageFamily  = "specification-coverage"
+	testCoverageFolder  = "docs/research/" + testCoverageFamily
+	testCoverageBundle  = "bundles/raes-standardized-specification-coverage-issue-1366-sync-v75.json"
+	testCoverageRecord  = "capture-c67d8e3146e3f4a1074969de7aa218938eee88b74c4a7e44d43b3e811cf085aa"
+	testFormalFamily    = "formal-semantic-validation"
+	testFormalFolder    = "docs/research/" + testFormalFamily
+	testFormalBundle    = "bundles/retest-v76.json"
+	testFormalRecord    = "capture-065e2d0ebff669ec30fb2b1717c311b4193ec26d4451a1bbf67881aa8ff4989e"
+)
+
+func TestCaptureIdentityMatchesReference(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct{ file, identity string }{
+		{testCoverageFolder + "/" + testCoverageBundle, testCoverageRecord},
+		{testFormalFolder + "/" + testFormalBundle, testFormalRecord},
+	} {
+		t.Run(test.identity, func(t *testing.T) {
+			manifest := readCaptureObject(t, testCaptureCheckout, test.file)
+			manifest["revision"] = "new-location"
+			manifest["snapshot_path"] = "new/snapshot.json"
+			manifest["analysis_path"] = "new/analysis.json"
+			if got, err := captureIdentity(manifest); err != nil || got != test.identity {
+				t.Fatalf("captureIdentity = %q, %v; want %q", got, err, test.identity)
+			}
+			manifest["snapshot_sha256"] = strings.Repeat("0", sha256.Size*2)
+			if got, err := captureIdentity(manifest); err != nil || got == test.identity {
+				t.Fatalf("changed pin gave original identity or error: %q, %v", got, err)
+			}
+		})
+	}
+}
+
+func TestNormalizeAnalysisChangesOnlyExactSnapshotReference(t *testing.T) {
+	t.Parallel()
+
+	input := []byte(`{"claim":{"evidence_artifacts":["prepared.json","other/prepared.json","prepared.json.bak"]},"value":"é"}`)
+	want := "{\n  \"claim\": {\n    \"evidence_artifacts\": [\n      \"@snapshot\",\n      \"other/prepared.json\",\n      \"prepared.json.bak\"\n    ]\n  },\n  \"value\": \"\\u00e9\"\n}\n"
+	got, err := normalizeAnalysis(input, "prepared.json")
+	if err != nil || string(got) != want {
+		t.Fatalf("normalizeAnalysis = %q, %v; want %q", got, err, want)
+	}
+	for _, input := range []string{"[]", `{"claim":{},"claim":{}}`, `{"claim":`} {
+		if _, err := normalizeAnalysis([]byte(input), "prepared.json"); err == nil {
+			t.Errorf("analysis ingress accepted %q", input)
+		}
+	}
+}
+
+func TestRecordPreservesHistoryAndRecoversMissingReceipt(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct{ family, bundle, identity string }{
+		{testCoverageFamily, testCoverageBundle, testCoverageRecord},
+		{testFormalFamily, testFormalBundle, testFormalRecord},
+	} {
+		t.Run(test.family, func(t *testing.T) {
+			root, family := newCaptureTestRoot(t, test.family)
+			folder := "docs/research/" + family
+			template := folder + "/" + test.bundle
+			target := path.Join(folder, "captures", test.identity, "manifest.json")
+			receipt := path.Join(folder, "capture-records", test.identity+".json")
+			before := captureGuardedFiles(t, root, folder, target, receipt)
+			args := []string{"record", family, "--template", template}
+			if got := captureSuccess(t, root, args...); got != target {
+				t.Fatalf("record printed %q, want %q", got, target)
+			}
+
+			if err := os.Remove(filepath.Join(root, filepath.FromSlash(receipt))); err != nil {
+				t.Fatal(err)
+			}
+			captureRefused(t, root, "verify", family)
+			if got := captureSuccess(t, root, args...); got != target {
+				t.Fatalf("retry printed %q, want %q", got, target)
+			}
+			if after := captureGuardedFiles(t, root, folder, target, receipt); !cmp.Equal(before, after) {
+				t.Fatal("record or receipt-only recovery changed the retained bytes")
+			}
+			captureSuccess(t, root, "verify", family)
+		})
+	}
+}
+
+func captureGuardedFiles(t *testing.T, root, folder, target, receipt string) map[string]string {
+	t.Helper()
+
+	captureDirectory := path.Dir(target)
+	paths := []string{
+		path.Join(folder, "bundle-manifest.json"),
+		path.Join(folder, "published-history.json"),
+		target,
+		path.Join(captureDirectory, "snapshot.json"),
+		path.Join(captureDirectory, "analysis.json"),
+		receipt,
+	}
+	pins := make(map[string]string, len(paths))
+	for _, file := range paths {
+		pins[file] = testFileDigest(readCaptureFile(t, root, file))
+	}
+	return pins
+}
+
+func TestCaptureRejectsAlteredInventory(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct{ name, file string }{
+		{"published-history", testCoverageFolder + "/published-history.json"},
+		{"published-manifest", testCoverageFolder + "/" + testCoverageBundle},
+		{"retention-receipt", testCoverageFolder + "/capture-records/" + testCoverageRecord + ".json"},
+		{"capture-manifest", testCoverageFolder + "/captures/" + testCoverageRecord + "/manifest.json"},
+		{"snapshot-pin", testCoverageFolder + "/captures/" + testCoverageRecord + "/snapshot.json"},
+		{"analysis-pin", testCoverageFolder + "/captures/" + testCoverageRecord + "/analysis.json"},
+		{"protocol-pin", testCoverageFolder + "/protocol-v1.json"},
+		{"corpus-pin", testFormalFolder + "/corpus/manifest-v4.json"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			family := testCoverageFamily
+			if strings.HasPrefix(test.file, testFormalFolder+"/") {
+				family = testFormalFamily
+			}
+			root, _ := newCaptureTestRoot(t, family)
+			original := readCaptureFile(t, root, test.file)
+			changed := append(bytes.Clone(original), '\n')
+			if test.name == "retention-receipt" {
+				receipt := readCaptureObject(t, root, test.file)
+				receipt["capture_sha256"] = strings.Repeat("0", sha256.Size*2)
+				var err error
+				changed, err = json.Marshal(receipt)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			writeCaptureFile(t, root, test.file, changed)
+			captureRefused(t, root, "verify", family)
+		})
+	}
+}
+
+func TestCaptureRejectsUnboundPreparedInput(t *testing.T) {
+	t.Parallel()
+
+	root, family := newCaptureTestRoot(t, testCoverageFamily)
+	snapshot := "prepared/snapshot.json"
+	analysis := "prepared/analysis.json"
+	writeCaptureFile(t, root, snapshot, []byte(`{}`))
+	writeCaptureFile(t, root, analysis, []byte(`{}`))
+	template := testCoverageFolder + "/" + testCoverageBundle
+	record := []string{"record", family, "--template", template}
+	captureRefused(t, root, append(slices.Clone(record), "--snapshot", snapshot)...)
+	captureRefused(t, root, append(slices.Clone(record), "--snapshot", "../snapshot.json", "--analysis", analysis)...)
+	captureRefused(t, root, append(slices.Clone(record), "--artifact", "unknown=prepared/snapshot.json")...)
+	writeCaptureFile(t, root, snapshot, []byte(`{"source_state":{"profile":"go-reference-source/v1"}}`))
+	captureRefused(t, root, append(slices.Clone(record), "--snapshot", snapshot, "--analysis", analysis)...)
+}
+
+func TestCapturePublicationRequiresCleanDevAndUsesLiveSource(t *testing.T) {
+	t.Parallel()
+
+	root, family := newCaptureTestRoot(t, testCoverageFamily)
+	digest := writePythonSourceFixture(t, root)
+	captureGit(t, root, "init", "--initial-branch=dev", "--quiet")
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Record capture fixture base")
+	base := captureGit(t, root, "rev-parse", "HEAD")
+
+	target := recordCapturePublicationFixture(t, root, family, digest, base)
+	before := readCaptureFile(t, root, target)
+	captureRefused(t, root, "publish", family)
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Record source-bound fixture")
+
+	captureGit(t, root, "checkout", "--quiet", "-b", "feature")
+	captureRefused(t, root, "publish", family)
+	captureGit(t, root, "checkout", "--quiet", "--detach")
+	captureRefused(t, root, "publish", family)
+	captureGit(t, root, "checkout", "--quiet", "dev")
+
+	want := path.Join(testCoverageFolder, "publications", "v76.json")
+	if got := captureSuccess(t, root, "publish", family); got != want {
+		t.Fatalf("publish printed %q, want %q", got, want)
+	}
+	assertCapturePublication(t, root, want, target, before)
+
+	captureGit(t, root, "add", want)
+	captureGit(t, root, "commit", "--quiet", "-m", "Retain fixture receipt")
+	if got := captureSuccess(t, root, "publish", family); got != want {
+		t.Fatalf("publish retry printed %q, want %q", got, want)
+	}
+	writeCaptureFile(t, root, "implementations/python/packages/fixture.py", []byte("fixture = 2\n"))
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Change input source")
+	captureRefused(t, root, "publish", family)
+	assertCapturePublication(t, root, want, target, before)
+}
+
+func recordCapturePublicationFixture(t *testing.T, root, family, digest, base string) string {
+	t.Helper()
+
+	const snapshotFile = "prepared-snapshot.json"
+	const analysisFile = "prepared-analysis.json"
+	template := testCoverageFolder + "/" + testCoverageBundle
+	record := readCaptureObject(t, root, template)
+	snapshotPath, ok := record["snapshot_path"].(string)
+	if !ok {
+		t.Fatal("snapshot path is missing from fixture template")
+	}
+	analysisPath, ok := record["analysis_path"].(string)
+	if !ok {
+		t.Fatal("analysis path is missing from fixture template")
+	}
+	snapshot := readCaptureObject(t, root, snapshotPath)
+	snapshot["source_state"] = map[string]string{
+		"profile": "python-reference-source/v2", "base_revision": base, "checkout_state": "clean", "implementation_digest": digest,
+	}
+	snapshot["captured_at"] = "2026-03-01T00:00:00Z"
+	raw, err := json.Marshal(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeCaptureFile(t, root, snapshotFile, raw)
+	writeCaptureFile(t, root, analysisFile, readCaptureFile(t, root, analysisPath))
+	return captureSuccess(t, root, "record", family, "--template", template, "--snapshot", snapshotFile, "--analysis", analysisFile)
+}
+
+func assertCapturePublication(t *testing.T, root, receipt, target string, original []byte) {
+	t.Helper()
+
+	want := map[string]any{"revision": "76.0.0", "capture_path": target, "capture_sha256": testFileDigest(original)}
+	if got := readCaptureObject(t, root, receipt); !cmp.Equal(got, want) {
+		t.Fatalf("publication receipt = %v; want %v", got, want)
+	}
+	if !bytes.Equal(original, readCaptureFile(t, root, target)) {
+		t.Fatal("publication changed the capture manifest")
+	}
+}
+
+func writePythonSourceFixture(t *testing.T, root string) string {
+	t.Helper()
+
+	pins := [][2]string{}
+	for _, file := range []struct{ path, contents string }{
+		{"implementations/python/packages/fixture.py", "fixture = 1\n"},
+		{"implementations/python/pyproject.toml", "[project]\nname = \"fixture\"\n"},
+		{"implementations/python/uv.lock", "version = 1\n"},
+	} {
+		data := []byte(file.contents)
+		writeCaptureFile(t, root, file.path, data)
+		pins = append(pins, [2]string{file.path, testFileDigest(data)})
+	}
+	raw, err := json.Marshal(pins)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return testFileDigest(raw)
+}
+
+func captureGit(t *testing.T, root string, args ...string) string {
+	t.Helper()
+
+	options := []string{"-C", root, "-c", "user.name=Capture Test", "-c", "user.email=capture-test@example.invalid",
+		"-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"}
+	command := exec.CommandContext(t.Context(), "/usr/bin/git", append(options, args...)...) // #nosec G204 -- Fixed test Git commands on a temporary checkout.
+	command.Env = []string{"PATH=/usr/bin", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1"}
+	output, err := command.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v: %s", args, err, output)
+	}
+	return strings.TrimSpace(string(output))
+}
+
+func newCaptureTestRoot(t *testing.T, family string) (string, string) {
+	t.Helper()
+
+	root := t.TempDir()
+	folder := filepath.Join("docs", "research", family)
+	if err := os.CopyFS(filepath.Join(root, folder), os.DirFS(filepath.Join(testCaptureCheckout, folder))); err != nil {
+		t.Fatal(err)
+	}
+	writeCaptureFile(t, root, ".gitignore", []byte("/.cache/\n"))
+	return root, family
+}
+
+func readCaptureObject(t *testing.T, root, name string) map[string]any {
+	t.Helper()
+
+	var data map[string]any
+	if err := json.Unmarshal(readCaptureFile(t, root, name), &data); err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func readCaptureFile(t *testing.T, root, name string) []byte {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name))) // #nosec G304 -- Tests read their repository fixtures or temporary checkout.
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func writeCaptureFile(t *testing.T, root, name string, data []byte) {
+	t.Helper()
+
+	location := filepath.Join(root, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(location), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(location, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func testFileDigest(data []byte) string {
+	digest := sha256.Sum256(data)
+	return hex.EncodeToString(digest[:])
+}
+
+func captureSuccess(t *testing.T, root string, args ...string) string {
+	t.Helper()
+
+	var stdout, stderr bytes.Buffer
+	if status := run(t.Context(), append([]string{"--repo-root", root}, args...), &stdout, &stderr); status != 0 {
+		t.Fatalf("%v = %d, stdout %q, stderr %q; want success", args, status, &stdout, &stderr)
+	}
+	return strings.TrimSpace(stdout.String())
+}
+
+func captureRefused(t *testing.T, root string, args ...string) {
+	t.Helper()
+
+	var stdout, stderr bytes.Buffer
+	status := run(t.Context(), append([]string{"--repo-root", root}, args...), &stdout, &stderr)
+	if status != 1 || strings.Contains(stdout.String(), "publications/") {
+		t.Fatalf("%v = %d, stdout %q, stderr %q; want refusal 1", args, status, &stdout, &stderr)
+	}
+}

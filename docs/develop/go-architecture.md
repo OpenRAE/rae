@@ -28,6 +28,11 @@ The `public` flag is for layers.
 It does not bypass Go's `internal` rule.
 The tooling module is a development dependency, not the consumer product API.
 
+The [proof and research capture design](../decisions/issue-2084-go-proof-and-research-captures-design.md)
+adds two planned tooling commands.
+The proof tool uses the reviewed installer and runs Isabelle inside its offline sandbox.
+The capture tool keeps evidence and its receipts in `rae`.
+
 ```mermaid
 flowchart TB
     Consumers[Environment packs / LilRAE / Coldlight]
@@ -349,6 +354,8 @@ flowchart BT
 | `implementations/tooling/go/devtool` | tooling | false | true | implementations/go/base/fault, implementations/tooling/go/acquire, implementations/tooling/go/archive, implementations/tooling/go/governance, implementations/tooling/go/install |
 | `implementations/tooling/go/bootstrap` | tooling | false | true | implementations/go/base/fault, implementations/tooling/go/acquire, implementations/tooling/go/archive, implementations/tooling/go/devtool, implementations/tooling/go/governance, implementations/tooling/go/install |
 | `implementations/tooling/go/cmd/devartifact` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/tooling/go/bootstrap, implementations/tooling/go/devtool, implementations/tooling/go/governance |
+| `implementations/tooling/go/cmd/prooftool` | tooling | false | false | implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/concept, implementations/go/contract/profile, implementations/go/contract/validation, implementations/tooling/go/acquire, implementations/tooling/go/archive, implementations/tooling/go/governance, implementations/tooling/go/install |
+| `implementations/tooling/go/cmd/researchcapture` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/go/base/ingress |
 | `implementations/go/internal/contract/sdlrules` | contract | true | false | implementations/go/base/fault, implementations/go/contract/binding, implementations/go/internal/base/jsonpointer, implementations/go/internal/base/pyrepr |
 | `implementations/go/sdl/module` | sdl | true | true | implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/internal/sdl/source |
 | `implementations/go/sdl` | sdl | true | true | implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/concept, implementations/go/contract/diagnostic, implementations/go/internal/base/jsonpointer, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source, implementations/go/sdl/module, implementations/go/base/canonjson, implementations/go/base/digest |
@@ -473,20 +480,21 @@ flowchart BT
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
 | `docs/decisions/issue-1892-public-go-packages-design.md` | `edef70ce16e60d2d92ea261e00693b513c71d3ff7b47b81d4f85a386b1519547` |
 | `docs/decisions/issue-2008-sdl-semantic-fixtures-design.md` | `93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6` |
+| `docs/decisions/issue-2084-go-proof-and-research-captures-design.md` | `fa6211c19174752de4b2781a03ab392327e0a9e10b56deee97696b0eb991e942` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base 9c3b6e3283baeb3f56ce6f9b9cc7e050c67956a54ad909f26c4e9be379aaa609 -->
-<!-- go-component contract ddacf6991642d8a3f174beca43ccad6fdf7eba6f03ac7949f22d08b0490a7bd1 -->
-<!-- go-component sdl 3da00e9ba64599e324476cafc600c9c1abc129c7122ee98ef094ba3f722b7abb -->
-<!-- go-component processor 5f32d9764e88829724331824a5d9734ee45572acf60bce6d52fe9246f1cc8f13 -->
-<!-- go-component backend 28df82ea99cc01107db4ef4b74a36f1da6b8d2af17b45fc43323f711e11a4c72 -->
-<!-- go-component runtime 8954e267dc08076a3a3bc1309ab5253013ecd3ff87c1ec55f46a61aee5d6caa6 -->
-<!-- go-component conformance c75607808ecaeed928ab6f4c8df4bb64fd25bc2e36e04dd5a8752fefa01577ea -->
-<!-- go-component app b9597fbd1840e7b3a37f744c382051f69210c20ef5ffca0375a26efbdd53099f -->
-<!-- go-component adapter 6f6c2e1657762a74a92dd7a64088ec888ac2a11c2d6b2206a3925ba18748aabd -->
-<!-- go-component command 360319c3258eced36f29244eb32cf2e2eeae1f4e3f35bf1e78242a3122e43be1 -->
-<!-- go-component parity b83c220f38187a173cfc7659ea1628ed6755ae31e9c0708759bba9b0d62f24ab -->
-<!-- go-component tooling 751eade0639326623574ad99c5692f17c206672bb6892ce917e8b06548e5e644 -->
+<!-- go-component base a306b43bcd3a0e37d0eed16593d40ac9b28cb88d759280a2eeb46852731d3959 -->
+<!-- go-component contract 705805e842231ca2b135bc4d4633468c9878a98d360c7d0625d899096ba22b83 -->
+<!-- go-component sdl 5e139e3d1812fc106ff1a69e34d9508f01d7b8568e3ff282ddb65619de0f5661 -->
+<!-- go-component processor efd2243770d0812cf6e20447422a7766b4f5376b21b1af64721e2f360735374b -->
+<!-- go-component backend 8cc49201d39dbe11dc5827d91a29d320e99a5aba0bcd02cf0fa6eeda96c8be6f -->
+<!-- go-component runtime 1b3f226852c02f1cd216bb545001f92331e70ce9999a4102638554149d8ad98e -->
+<!-- go-component conformance 4873ee5ccaf5f14047085ff1f2d61788b9f63b83570e5acf33602464c2c37ec8 -->
+<!-- go-component app 1b4f55f91ed1a81388101654d5cbd8a952fda858e1cda72131ecdde111508cee -->
+<!-- go-component adapter ed7d7e39dfee9d74410adba7cb241a74cde2297097debf396966ded3513cd5c9 -->
+<!-- go-component command 0fa0caa733f846bda014033f740223ec2952a02225400cba3057863ca2e9d575 -->
+<!-- go-component parity 935f02368947282d00e5458f0f6bf282d0dbc8864f07fd3ade445f4a34d105af -->
+<!-- go-component tooling 7c6cf6e0d521171b0d92f5b2aed8e01e8d877659edbcfc1676e4837987f6b585 -->
 
 <!-- /go-view -->
 

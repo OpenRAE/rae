@@ -1,0 +1,187 @@
+// Command researchcapture records, replays, and publishes immutable research
+// captures under the existing evidence inventories.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+)
+
+type refusal string
+
+func (e refusal) Error() string          { return string(e) }
+func (refusal) Category() fault.Category { return fault.InvalidInput }
+
+type usageError string
+
+func (e usageError) Error() string { return string(e) }
+
+type family struct {
+	name, schema, history string
+}
+
+func evidenceFamily(name string) (family, bool) {
+	switch name {
+	case "formal-semantic-validation":
+		return family{name, "formal-semantic-validation-bundle-index/v2", "db52f783eac308e56840346989dbc57adc17b27bfab10d308676b9b849871f17"}, true
+	case "specification-coverage":
+		return family{name, "specification-coverage-bundle-index/v1", "97aed459b5cd547b1b771bd0e80ebbf9ef91705313d59fd388dc1c7a5697de32"}, true
+	default:
+		return family{}, false
+	}
+}
+
+func (f family) folder() string { return "docs/research/" + f.name }
+
+type captureOptions struct {
+	template, snapshot, analysis, observation, instrument, instrumentSHA, sourceProfile string
+	artifacts                                                                           map[string]string
+}
+
+const (
+	recordCommand  = "record"
+	verifyCommand  = "verify"
+	replayCommand  = "replay"
+	publishCommand = "publish"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	status := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
+	stop()
+	os.Exit(status)
+}
+
+func run(ctx context.Context, args []string, out, stderr io.Writer) int {
+	global := flag.NewFlagSet("researchcapture", flag.ContinueOnError)
+	global.SetOutput(stderr)
+	root := global.String("repo-root", ".", "repository root")
+	if err := global.Parse(args); err != nil || global.NArg() < 2 {
+		_, _ = fmt.Fprintln(stderr, "usage: researchcapture [--repo-root DIR] record|verify|replay|publish FAMILY")
+		return 2
+	}
+	action := global.Arg(0)
+	selectedFamily, known := evidenceFamily(global.Arg(1))
+	if !known {
+		_, _ = fmt.Fprintln(stderr, "unknown research evidence family")
+		return 2
+	}
+	result, err := captureCommand(ctx, *root, action, selectedFamily, global.Args()[2:], out)
+	if err == nil && result != "" {
+		_, err = fmt.Fprintln(out, result)
+	}
+	return captureExit(err, stderr)
+}
+
+func captureExit(err error, stderr io.Writer) int {
+	if err == nil {
+		return 0
+	}
+	if _, usage := errors.AsType[usageError](err); usage {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 2
+	}
+	if _, known := fault.CategoryOf(err); known {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 1
+	}
+	_, _ = fmt.Fprintln(stderr, "researchcapture: the operation could not complete")
+	return 70
+}
+
+func parseCaptureOptions(action string, args []string) (captureOptions, error) {
+	flags := flag.NewFlagSet(action, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	options := captureOptions{artifacts: map[string]string{}}
+	switch action {
+	case recordCommand:
+		flags.StringVar(&options.template, "template", "", "admitted manifest")
+		flags.StringVar(&options.snapshot, "snapshot", "", "prepared snapshot")
+		flags.StringVar(&options.analysis, "analysis", "", "prepared analysis")
+		flags.StringVar(&options.observation, "observation-run", "", "Go observation run record")
+		flags.Func("artifact", "replacement ARTIFACT_ID=PATH", options.addArtifact)
+	case publishCommand, replayCommand:
+		flags.StringVar(&options.instrument, "instrument", "", "approved local family instrument executable")
+		flags.StringVar(&options.instrumentSHA, "instrument-sha256", "", "approved instrument binary digest")
+		flags.StringVar(&options.sourceProfile, "source-profile", "", "replay or publication source profile")
+	case verifyCommand:
+	default:
+		return options, usageError("unknown research capture command")
+	}
+	if err := flags.Parse(args); err != nil {
+		return options, usageError(err.Error())
+	}
+	if flags.NArg() != 0 {
+		return options, usageError("unexpected positional argument")
+	}
+	if action == recordCommand && options.template == "" {
+		return options, usageError("record requires --template")
+	}
+	return options, nil
+}
+
+func (options *captureOptions) addArtifact(value string) error {
+	id, path, split := strings.Cut(value, "=")
+	if !split || id == "" || path == "" || options.artifacts[id] != "" {
+		return usageError("--artifact requires one unique ARTIFACT_ID=PATH")
+	}
+	options.artifacts[id] = path
+	return nil
+}
+
+func captureCommand(ctx context.Context, path, action string, family family, args []string, out io.Writer) (string, error) {
+	opts, err := parseCaptureOptions(action, args)
+	if err != nil {
+		return "", err
+	}
+	root, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return "", refusal("research evidence repository is unavailable")
+	}
+	defer func() { _ = repo.Close() }()
+	store := evidenceStore{root: root, repo: repo, family: family, now: time.Now} //nolint:forbidigo // The CLI supplies the system clock to the evidence store.
+	if action == verifyCommand || action == replayCommand {
+		return "", store.read(ctx, action, opts, out)
+	}
+	unlock, err := store.familyLock(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+	if action == recordCommand {
+		return store.record(ctx, opts)
+	}
+	return store.publish(ctx, opts)
+}
+
+func (s evidenceStore) read(ctx context.Context, action string, opts captureOptions, out io.Writer) error {
+	catalog, err := s.inventory()
+	if err != nil {
+		return err
+	}
+	if err := catalog.requireRetention(""); err != nil {
+		return err
+	}
+	if action == replayCommand {
+		return s.replay(ctx, catalog, opts, out)
+	}
+	return nil
+}
