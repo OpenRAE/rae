@@ -18,27 +18,28 @@ var (
 )
 
 func captureDate(raw string, now time.Time) (time.Time, error) {
+	const invalidCaptureTimestamp = "capture date must be an offset-aware timestamp"
 	if len(raw) < 11 {
-		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
+		return time.Time{}, refusal(invalidCaptureTimestamp)
 	}
 	end := captureDateEnd(raw)
 	if !isoCaptureDay.MatchString(raw[:end]) {
-		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
+		return time.Time{}, refusal(invalidCaptureTimestamp)
 	}
 	_, separatorWidth := utf8.DecodeRuneInString(raw[end:])
 	parts := isoCaptureTime.FindStringSubmatch(raw[end+separatorWidth:])
 	if parts == nil {
-		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
+		return time.Time{}, refusal(invalidCaptureTimestamp)
 	}
 	day, validDay := captureCalendarDate(raw[:end])
 	clock, validClock := captureClock(parts[1], false)
 	offset, validOffset := captureClock(parts[3], true)
 	if !validDay || !validClock || !validOffset {
-		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
+		return time.Time{}, refusal(invalidCaptureTimestamp)
 	}
 	local := day.Add(clock)
 	if local.Year() > 9999 {
-		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
+		return time.Time{}, refusal(invalidCaptureTimestamp)
 	}
 	if parts[2] == "-" {
 		offset = -offset

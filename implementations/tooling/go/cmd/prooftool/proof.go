@@ -18,6 +18,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 )
 
+const proofRequirement = "SEM-231"
+
 const (
 	proofLimit   = 2 << 20
 	formalDir    = "specs/formal/participant-semantics"
@@ -112,7 +114,7 @@ func checkProofIdentity(manifest proofObject) error {
 	}
 	if manifest["schema_version"] != "participant-opacity-proof-evidence/repo-v1" ||
 		manifest["evidence_id"] != "participant-opacity-proof:sem-231/rev1" ||
-		!equalProofJSON(manifest["requirements"], texts("ASR-535", "SEM-231")) {
+		!equalProofJSON(manifest["requirements"], texts("ASR-535", proofRequirement)) {
 		return refusal("proof evidence identity or requirements drifted")
 	}
 	if len(items(manifest["limitations"])) == 0 || len(items(manifest["explicit_non_claims"])) == 0 {
@@ -205,7 +207,7 @@ func proofJSON(repo *os.Root, path string) (proofObject, error) {
 }
 
 func verifyBindings(repo *os.Root, manifest proofObject) error {
-	requirements := map[string]bool{"SEM-230": false, "SEM-231": false}
+	requirements := map[string]bool{"SEM-230": false, proofRequirement: false}
 	for _, value := range items(manifest["semantic_sources"]) {
 		entry := object(value)
 		key := text(entry["requirement"])
@@ -218,7 +220,7 @@ func verifyBindings(repo *os.Root, manifest proofObject) error {
 			return err
 		}
 	}
-	if !requirements["SEM-230"] || !requirements["SEM-231"] {
+	if !requirements["SEM-230"] || !requirements[proofRequirement] {
 		return refusal("proof evidence must bind SEM-230 and SEM-231 sources")
 	}
 	return verifyDependencies(repo, manifest["dependencies"])

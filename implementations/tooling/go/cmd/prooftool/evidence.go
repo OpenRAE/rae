@@ -18,6 +18,9 @@ import (
 	"time"
 )
 
+const readOnlyModuleFlag = "-mod=readonly"
+const trimPathFlag = "-trimpath"
+
 const (
 	proofRepository  = "OpenRAE/rae"
 	toolingModule    = "implementations/tooling/go"
@@ -186,14 +189,14 @@ func ownBuildIdentity(revision string) (buildInputRecord, error) {
 		modules = append(modules, buildModule{Path: dep.Path, Version: dep.Version, Sum: dep.Sum})
 	}
 	return buildInputRecord{Version: 1, Repository: proofRepository, Revision: revision, BinarySHA256: digest,
-		GoVersion: info.GoVersion, Configuration: []string{"GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=0", "-mod=readonly", "-trimpath"},
+		GoVersion: info.GoVersion, Configuration: []string{"GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=0", readOnlyModuleFlag, trimPathFlag},
 		Modules: modules}, nil
 }
 
 func matchesProofBuildSettings(settings map[string]string, revision string) bool {
 	return settings["vcs.revision"] == revision && settings["vcs.modified"] == "false" &&
 		settings["CGO_ENABLED"] == "0" && settings["GOOS"] == "linux" && settings["GOARCH"] == "amd64" &&
-		settings["GOAMD64"] == "v1" && settings["-trimpath"] == "true" && settings["-buildmode"] == "exe" &&
+		settings["GOAMD64"] == "v1" && settings[trimPathFlag] == "true" && settings["-buildmode"] == "exe" &&
 		settings["-compiler"] == "gc" && supportedHost()
 }
 
@@ -201,7 +204,7 @@ func proofGo(ctx context.Context, root, goBinary string, arguments ...string) *e
 	cmd := exec.CommandContext(ctx, goBinary, arguments...) // #nosec G204 -- The build job supplies the admitted Go executable.
 	cmd.Dir = filepath.Join(root, toolingModule)
 	cmd.Env = append(os.Environ(), "GOOS=linux", "GOARCH=amd64", "GOAMD64=v1", "CGO_ENABLED=0", "GOTOOLCHAIN=local",
-		"GOPROXY=off", "GOSUMDB=off", "GOWORK=off", "GOENV=off", "GOEXPERIMENT=", "GOFLAGS=-mod=readonly")
+		"GOPROXY=off", "GOSUMDB=off", "GOWORK=off", "GOENV=off", "GOEXPERIMENT=", "GOFLAGS="+readOnlyModuleFlag)
 	return cmd
 }
 
@@ -214,7 +217,7 @@ func verifyProofRebuild(ctx context.Context, root, goBinary, expected string) er
 	executable := filepath.Join(stage, "prooftool")
 	bounded, cancel := context.WithTimeout(ctx, 180*time.Second)
 	defer cancel()
-	cmd := proofGo(bounded, root, goBinary, "build", "-mod=readonly", "-trimpath", "-buildvcs=true", "-o", executable, proofPackage)
+	cmd := proofGo(bounded, root, goBinary, "build", readOnlyModuleFlag, trimPathFlag, "-buildvcs=true", "-o", executable, proofPackage)
 	if runErr := cmd.Run(); runErr != nil {
 		return refusal("the proof binary could not be rebuilt with the approved inputs")
 	}
@@ -249,7 +252,7 @@ func digestReader(file io.Reader, limit int64) (string, error) {
 
 func admittedInputPaths(manifest proofObject) []string {
 	paths := []string{manifestPath, sessionRoot, theoryPath, toolingModule + "/go.mod", toolingModule + "/go.sum",
-		"contracts/" + taxonomyFile, "contracts/" + profileFile,
+		contractPathPrefix + taxonomyFile, contractPathPrefix + profileFile,
 		"implementations/tooling/artifacts.lock.json", "implementations/tooling/admission-policy.json",
 		"implementations/tooling/selector-bindings.json", "implementations/tooling/profiles/development-profiles.json"}
 	for _, name := range []string{"semantic_sources", "dependencies"} {
@@ -311,7 +314,7 @@ type buildPackage struct {
 func listBuildSources(ctx context.Context, root, goBinary string, record buildInputRecord) ([]materialPin, error) {
 	bounded, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
-	cmd := proofGo(bounded, root, goBinary, "list", "-mod=readonly", "-deps", "-json", proofPackage)
+	cmd := proofGo(bounded, root, goBinary, "list", readOnlyModuleFlag, "-deps", "-json", proofPackage)
 	pipe, err := cmd.StdoutPipe()
 	if err != nil || cmd.Start() != nil {
 		return nil, refusal("Go proof input inventory could not start")

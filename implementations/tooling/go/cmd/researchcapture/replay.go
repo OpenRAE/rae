@@ -18,6 +18,8 @@ import (
 
 const bundleMount = "/bundle"
 const validationPassed = "passed"
+const readOnlyBindFlag = "--ro-bind"
+const setEnvFlag = "--setenv"
 
 func equalCaptureJSON(left, right any) bool {
 	leftJSON, leftErr := canonical(left, false)
@@ -219,7 +221,7 @@ func legacyCoverageCases(cases, snapshot document) error {
 	return nil
 }
 
-func admitLegacyFormalCase(cases document, row document) error {
+func admitLegacyFormalCase(cases, row document) error {
 	if row["replayable"] != true {
 		return nil
 	}
@@ -352,14 +354,14 @@ func stageInstrument(stage, executable, expected string) (string, error) {
 
 func replaySandbox(root, executable string) []string {
 	args := []string{"--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--die-with-parent",
-		"--new-session", "--clearenv", "--ro-bind", root, bundleMount, "--ro-bind", executable, "/instrument"}
+		"--new-session", "--clearenv", readOnlyBindFlag, root, bundleMount, readOnlyBindFlag, executable, "/instrument"}
 	for _, directory := range []string{"/usr", "/bin", "/lib", "/lib64", "/etc/ld.so.cache"} {
 		if _, err := os.Stat(directory); err == nil {
-			args = append(args, "--ro-bind", directory, directory)
+			args = append(args, readOnlyBindFlag, directory, directory)
 		}
 	}
 	return append(args, "--dev", "/dev", "--proc", "/proc", "--dir", "/tmp", "--remount-ro", "/", "--chdir", bundleMount,
-		"--setenv", "LANG", "C.UTF-8", "--setenv", "HOME", "/tmp", "--setenv", "PATH", "/usr/bin", "/instrument")
+		setEnvFlag, "LANG", "C.UTF-8", setEnvFlag, "HOME", "/tmp", setEnvFlag, "PATH", "/usr/bin", "/instrument")
 }
 
 type limitedOutput struct {

@@ -12,6 +12,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
+const contractPathPrefix = "contracts/"
+
 const (
 	taxonomyID       = "raes-behavioral-relations"
 	taxonomyRevision = "rev9"
@@ -59,11 +61,11 @@ func verifyClaims(repo *os.Root, manifest proofObject) error {
 }
 
 func verifyAuthorityRefs(manifest proofObject) error {
-	expected := proofObject{"taxonomy_id": taxonomyID, "taxonomy_revision": taxonomyRevision, "path": "contracts/" + taxonomyFile}
+	expected := proofObject{"taxonomy_id": taxonomyID, "taxonomy_revision": taxonomyRevision, "path": contractPathPrefix + taxonomyFile}
 	if !equalProofJSON(expected, manifest["taxonomy"]) {
 		return refusal("proof taxonomy authority is not the declared rev9 authority")
 	}
-	profileRef := proofObject{"profile_id": theoremProfile, "profile_revision": profileRevision, "path": "contracts/" + profileFile}
+	profileRef := proofObject{"profile_id": theoremProfile, "profile_revision": profileRevision, "path": contractPathPrefix + profileFile}
 	if !equalProofJSON([]any{profileRef}, manifest["profiles"]) {
 		return refusal("proof evidence does not bind the exact theorem profile")
 	}
@@ -76,12 +78,12 @@ func checkAuthorityDocuments(repo *os.Root, authority *concept.Authority, profil
 		docs []concept.Document
 	}{{taxonomyFile, authority.Documents()}, {profileFile, profiles.Documents()}} {
 		entry := slices.IndexFunc(expected.docs, func(doc concept.Document) bool { return doc.Path == expected.path })
-		local, err := proofFile(repo, "contracts/"+expected.path)
+		local, err := proofFile(repo, contractPathPrefix+expected.path)
 		if err != nil || entry < 0 || !bytes.Equal(local, expected.docs[entry].JSON) {
 			return refusal("proof authority differs from the admitted contract")
 		}
 	}
-	catalog, err := proofJSON(repo, "contracts/"+taxonomyFile)
+	catalog, err := proofJSON(repo, contractPathPrefix+taxonomyFile)
 	if err != nil {
 		return err
 	}

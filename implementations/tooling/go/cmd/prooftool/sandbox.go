@@ -12,6 +12,9 @@ import (
 	"time"
 )
 
+const readOnlyBindFlag = "--ro-bind"
+const setEnvFlag = "--setenv"
+
 const (
 	bubblewrap = "/usr/bin/bwrap"
 	locale     = "C.UTF-8"
@@ -40,7 +43,7 @@ func sandboxStart(directories ...string) []string {
 func mountRuntime(args []string, paths ...string) []string {
 	for _, path := range paths {
 		if _, err := os.Stat(path); err == nil {
-			args = append(args, "--ro-bind", path, path)
+			args = append(args, readOnlyBindFlag, path, path)
 		}
 	}
 	return args
@@ -50,12 +53,12 @@ func isabelleSandbox(home, session, state string) []string {
 	args := sandboxStart("/opt", "/workspace", "/usr", "/usr/share", "/etc", "/var", "/var/cache")
 	args = mountRuntime(args, "/usr/bin", "/usr/lib", "/usr/lib64", "/usr/share/locale", "/usr/share/fontconfig",
 		"/usr/share/fonts", "/usr/share/zoneinfo", "/lib", "/lib64", "/etc/fonts", "/etc/ld.so.cache", "/var/cache/fontconfig")
-	return append(args, "--ro-bind", home, "/opt/isabelle", "--ro-bind", session, "/workspace/session",
+	return append(args, readOnlyBindFlag, home, "/opt/isabelle", readOnlyBindFlag, session, "/workspace/session",
 		"--bind", state, "/state", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
-		"--chdir", "/workspace", "--setenv", "PATH", "/usr/bin", "--setenv", "HOME", "/state/user",
-		"--setenv", "USER_HOME", "/state/user", "--setenv", "ISABELLE_HOME_USER", "/state/isabelle-user",
-		"--setenv", "TMPDIR", "/tmp", "--setenv", "LANG", locale, "--setenv", "LC_ALL", locale,
-		"--setenv", "TZ", "UTC", "/opt/isabelle/bin/isabelle", "build", "-o", "threads=2", "-o",
+		"--chdir", "/workspace", setEnvFlag, "PATH", "/usr/bin", setEnvFlag, "HOME", "/state/user",
+		setEnvFlag, "USER_HOME", "/state/user", setEnvFlag, "ISABELLE_HOME_USER", "/state/isabelle-user",
+		setEnvFlag, "TMPDIR", "/tmp", setEnvFlag, "LANG", locale, setEnvFlag, "LC_ALL", locale,
+		setEnvFlag, "TZ", "UTC", "/opt/isabelle/bin/isabelle", "build", "-o", "threads=2", "-o",
 		"timeout=300", "-D", "/workspace/session")
 }
 

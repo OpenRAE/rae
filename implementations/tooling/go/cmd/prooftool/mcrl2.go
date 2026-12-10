@@ -99,11 +99,11 @@ func mcrl2Sandbox(tool, inputs, output, mode string, formula bool) ([]string, er
 	args := sandboxStart("/opt", "/usr", "/etc")
 	args = mountRuntime(args, "/usr/lib", "/usr/lib64", "/lib", "/lib64", "/etc/ld.so.cache")
 	args = append(args,
-		"--ro-bind", tool, "/opt/mcrl2",
-		"--ro-bind", inputs, "/input",
+		readOnlyBindFlag, tool, "/opt/mcrl2",
+		readOnlyBindFlag, inputs, "/input",
 		"--bind", output, "/output",
 		"--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
-		"--chdir", "/output", "--setenv", "LC_ALL", "C",
+		"--chdir", "/output", setEnvFlag, "LC_ALL", "C",
 		"/opt/mcrl2/usr/bin/ltscompare", "--equivalence="+mode, "--tau=internal", "--in1=aut", "--in2=aut")
 	if formula {
 		args = append(args, "--counter-example", "--counter-example-file=/output/witness.mcf")
@@ -128,23 +128,24 @@ func parseDecision(stdout []byte) (bool, error) {
 }
 
 func readComparison(stdout []byte, output string, formula bool) (comparison, error) {
+	const unexpectedCheckerOutput = "unexpected checker output"
 	equivalent, err := parseDecision(stdout)
 	if err != nil {
 		return comparison{}, err
 	}
 	entries, err := os.ReadDir(output)
 	if err != nil {
-		return comparison{}, refusal("unexpected checker output")
+		return comparison{}, refusal(unexpectedCheckerOutput)
 	}
 	if !formula || equivalent {
 		if len(entries) != 0 {
-			return comparison{}, refusal("unexpected checker output")
+			return comparison{}, refusal(unexpectedCheckerOutput)
 		}
 		return comparison{Equivalent: equivalent}, nil
 	}
 	const witness = "witness.mcf"
 	if len(entries) != 1 || entries[0].Name() != witness || !entries[0].Type().IsRegular() {
-		return comparison{}, refusal("unexpected checker output")
+		return comparison{}, refusal(unexpectedCheckerOutput)
 	}
 	proof, err := readRegular(filepath.Join(output, witness), modelLimit)
 	if err != nil {

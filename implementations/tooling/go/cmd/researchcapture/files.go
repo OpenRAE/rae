@@ -56,8 +56,9 @@ func safePath(name string) bool {
 }
 
 func (s evidenceStore) file(name string, limit int64, noLinks bool) ([]byte, error) {
+	const unsafeArtifactPrefix = "missing or unsafe repository artifact "
 	if !safePath(name) {
-		return nil, refusal("missing or unsafe repository artifact " + name)
+		return nil, refusal(unsafeArtifactPrefix + name)
 	}
 	flags := os.O_RDONLY | syscall.O_NONBLOCK
 	if noLinks {
@@ -65,12 +66,12 @@ func (s evidenceStore) file(name string, limit int64, noLinks bool) ([]byte, err
 	}
 	file, err := s.repo.OpenFile(name, flags, 0)
 	if err != nil {
-		return nil, refusal("missing or unsafe repository artifact " + name)
+		return nil, refusal(unsafeArtifactPrefix + name)
 	}
 	defer func() { _ = file.Close() }()
 	info, err := file.Stat()
 	if err != nil || !info.Mode().IsRegular() {
-		return nil, refusal("missing or unsafe repository artifact " + name)
+		return nil, refusal(unsafeArtifactPrefix + name)
 	}
 	if info.Size() > limit {
 		return nil, refusal("repository artifact exceeds byte limit")

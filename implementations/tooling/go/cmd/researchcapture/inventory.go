@@ -33,20 +33,21 @@ var (
 type releaseNumber [3]string
 
 func releaseRevision(value string) (releaseNumber, error) {
+	const invalidManifestRevision = "invalid evidence manifest revision"
 	var release releaseNumber
 	parts := strings.Split(value, ".")
 	if len(parts) != len(release) {
-		return release, refusal("invalid evidence manifest revision")
+		return release, refusal(invalidManifestRevision)
 	}
 	for i, part := range parts {
 		if part == "" {
-			return release, refusal("invalid evidence manifest revision")
+			return release, refusal(invalidManifestRevision)
 		}
 		var digits strings.Builder
 		for _, character := range part {
 			number := decimalDigit(character)
 			if number < 0 {
-				return release, refusal("invalid evidence manifest revision")
+				return release, refusal(invalidManifestRevision)
 			}
 			digits.WriteByte("0123456789"[number])
 			if digits.Len() > 4300 {
