@@ -480,21 +480,21 @@ flowchart BT
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
 | `docs/decisions/issue-1892-public-go-packages-design.md` | `edef70ce16e60d2d92ea261e00693b513c71d3ff7b47b81d4f85a386b1519547` |
 | `docs/decisions/issue-2008-sdl-semantic-fixtures-design.md` | `93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6` |
-| `docs/decisions/issue-2084-go-proof-and-research-captures-design.md` | `b5f63aebf98b8ddf2ec61b18176d011c4e9e120f55c17f0f7ddc46f93721530d` |
+| `docs/decisions/issue-2084-go-proof-and-research-captures-design.md` | `ad00b91d5aac19f282b61d576b41bb1f3b3c77374803e1fc5512f2cc7fe82f12` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base f9311b497e63dd5e18deb220620ab3136fca61ed50d4a70c3c112669611e8869 -->
-<!-- go-component contract e036eed491ab3254ca0d07cb0749e5b5592a5236ef472ccbaf4b8e01748ff310 -->
-<!-- go-component sdl 4d7ae599b4e9b48e338432c557b2ee046a45e6c4374016c63371e9a9a4c1fca1 -->
-<!-- go-component processor f6b0497d1b3d0fd41d50ff706934fad4289a512952d402d533b32f1d0d0ab8a1 -->
-<!-- go-component backend bf9d2a89ccacd537338879236050e78ff45306d82565c0831e2f740f0a55339c -->
-<!-- go-component runtime 037452a9e048e65c210c4e9eb6bbdb182deb4bd82ecb5cfe2cccc26fe07c0258 -->
-<!-- go-component conformance 0afaf686035c7d6ce65732b91cb70803af5247ea3fd4722e8fee65b7f9ee6f46 -->
-<!-- go-component app a5deb37aadbaa615817af2ffcbd35377e6d97d88b621d6a7e556c39c614c620a -->
-<!-- go-component adapter afcc851fb65ad64aaad7ea2c20d011d7653a092bf535741a5c8dcada5dd5e0a9 -->
-<!-- go-component command 9aa902ae0c0394385ca51583dd426fae2c8fddbce6004c309848d344630be94f -->
-<!-- go-component parity bcaf39123d79644b73237706d61cb94c3a7701bfcdb9873cd00540e68e689710 -->
-<!-- go-component tooling 8871deb6f98cca8fdc997c404771bf55bcef76ae0d8e2efcc00a2e4a5bef52f0 -->
+<!-- go-component base 49f7fb1fc424ce288c81b6fb976f63d510061d357319ba46494003396391ab7a -->
+<!-- go-component contract 3f76cc14632d5c8c0e07d35023c4c1538df48dc3470ff17bfb5ffe2a7c7ca9d0 -->
+<!-- go-component sdl ba26cd5f1a75300ca9bc0ac2e2cce603af75fcbc3312b6b26ef215291344f1b2 -->
+<!-- go-component processor a0fdd26717458756cd39cf4fd97774e5aeab983aea3f0258d79eff177c910187 -->
+<!-- go-component backend f6ea7a167ea2dce61992e9969d28d358679f3472b12f56a4b2d89678a9987f72 -->
+<!-- go-component runtime aef342ddcd4c9296c01cd4935284f3d34afbafac28b94a96693331ffe8e82024 -->
+<!-- go-component conformance 3102152d4011f05c3e3a349806a4811cfa358ff5bf28f1420baf295ca75b779f -->
+<!-- go-component app 546f041ee50223d1b7636b360a1ebc2609bd1521a7aa8b8f01550ecad5ffff5c -->
+<!-- go-component adapter 3844d2a99b2620e86c50c6c28c1e3226521c2835348a4c950245d261d8aa39c3 -->
+<!-- go-component command 1eef9df4bc276107c8d29ed5918db56ee5f86a3605867ac6dc8bb56c8b515b5a -->
+<!-- go-component parity 7aae176e38214a20f4ab21c010e77bd02a12ee60783c0fe1741b34451427e066 -->
+<!-- go-component tooling e03c12f46aab0564e93c96f904aacd8edcea5ed6427629c15da499523cceb1f6 -->
 
 <!-- /go-view -->
 

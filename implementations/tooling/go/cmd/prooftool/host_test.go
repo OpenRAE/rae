@@ -87,6 +87,29 @@ func TestIsabelleSandboxMountsOnlyReadInputsAndPrivateState(t *testing.T) {
 	}
 }
 
+func TestIsabelleSandboxAppliesAddressSpaceLimit(t *testing.T) {
+	t.Parallel()
+
+	if !supportedHost() {
+		t.Skip("the proof uses Linux prlimit")
+	}
+	// Read the child process's limits after the same launcher and budget used for Isabelle.
+	output, _, err := runSandbox(t.Context(), t.TempDir(), isabelleBudget(),
+		[]string{"/usr/bin/cat", "/proc/self/limits"}, true)
+	if err != nil {
+		t.Fatalf("read sandbox process limits: %v: %s", err, output)
+	}
+	for line := range strings.SplitSeq(string(output), "\n") {
+		if value, ok := strings.CutPrefix(line, "Max address space"); ok {
+			if got := strings.Join(strings.Fields(value), " "); got != "34359738368 34359738368 bytes" {
+				t.Fatalf("address-space limits = %s; want 32 GiB soft and hard limits", got)
+			}
+			return
+		}
+	}
+	t.Fatalf("missing address-space limits in %s", output)
+}
+
 func fixtureHostProbe(t *testing.T, body string) string {
 	t.Helper()
 	name := filepath.Join(t.TempDir(), "probe")

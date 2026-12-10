@@ -199,6 +199,8 @@ Recording a Python-profile capture preserves the reference behavior and byte enc
 
 Ordinary replay selects the latest recorded cases and reports their recorded and replay source.
 Go publication requires a matching live digest and a passing source-bound replay.
+Read capture timestamps with the Python reference's ISO date and time forms and microsecond precision.
+Require a UTC offset with a magnitude less than 24 hours and refuse future times.
 
 ### Commit and recovery rules
 
@@ -442,7 +444,7 @@ The Go comparison jobs exercise the same Python entry points with shared fixture
 | Proof claim, profile, taxonomy, semantic source, dependency, assumption, and theorem joins | `TestProofManifestMatchesReference` and `TestProofManifestRejectsDrift`. |
 | Prover version, archive locator, archive identity, source order, commands, limits, and historical replay fields | `TestProofManifestRejectsDrift`, the installed closure report comparison, and the locked build replay. |
 | Required font directories, native font listing, empty or failed output, and locale aliases and limits | `TestFontconfigRequiresEveryDirectoryAndAnExecutableListing`, `TestFontconfigRequiresASuccessfulNonemptyListing`, and `TestLocaleUsesABoundedFixedProbe`. |
-| Limited mounts, offline execution, kernel rejection, timeout, and incomplete session | `TestIsabelleSandboxMountsOnlyReadInputsAndPrivateState`, `TestIsabelleOutputVerdict`, and the live proof and egress cases. |
+| Limited mounts, offline execution, per-process address-space limit, kernel rejection, timeout, and incomplete session | `TestIsabelleSandboxMountsOnlyReadInputsAndPrivateState`, `TestIsabelleSandboxAppliesAddressSpaceLimit`, `TestIsabelleOutputVerdict`, and the live proof and egress cases. |
 | Exact proof replay result and changed or omitted source inputs | `TestIsabelleReplayResultIdentity`, `TestProofHandoffRejectsAShortenedSourceList`, and the source-bound replay of the locked build. |
 | Model comparison modes, ASCII AUT grammar, byte and state limits, edge counts and endpoints, labels, and duplicates | `TestAUTAdmission`, `TestMcrl2SandboxBoundary`, and the two live comparison controls. |
 | Native Boolean decisions, failed checks, unrequested outputs, witness length, and unsafe witness reads | `TestMcrl2DecisionProtocol`, `TestMcrl2ComparisonOutputAdmission`, and the bound native process tests in `archive`. |
@@ -451,7 +453,7 @@ The Go comparison jobs exercise the same Python entry points with shared fixture
 | Installation raw mismatch, unreviewed tree, warm tampering, stale stage, legacy migration, retention, and APFS sealing | The existing admission and installation tests in `install/tree_test.go` and `install/install_test.go`. |
 | Lock exclusion, cold convergence, warm reads, crash recovery, unsafe locks, and quota failures | `TestLocalInstallationQualification` and `TestProofInputQualification` drive the real installer in separate processes. |
 | Capture identity, snapshots, analyses, protocol, corpus, artifact pins, and independent retention | `TestCaptureIdentityMatchesReference`, `TestRecordPreservesHistoryAndRecoversMissingReceipt`, `TestNormalizeAnalysisChangesOnlyExactSnapshotReference`, and `TestCaptureRejectsAlteredInventory`. |
-| Fresh observation requirements, immutable publication, and source version normalization | `TestCaptureRejectsUnboundPreparedInput`, `TestCapturePublicationRequiresCleanDevAndUsesLiveSource`, `TestReleaseSourceDigestRetainsTheVersionDeclaration`, and `TestCaptureLiveReferenceParity`. |
+| Fresh observation requirements, replacement artifacts, immutable publication, timestamp validation, and source version normalization | `TestCaptureRejectsUnboundPreparedInput`, `TestCapturePinsReplacementArtifact`, `TestCapturePublicationRequiresCleanDevAndUsesLiveSource`, `TestCaptureDate`, `TestReleaseSourceDigestRetainsTheVersionDeclaration`, and `TestCaptureLiveReferenceParity`. |
 | Changed live results and source-bound replay of both families | `TestGoCaptureRecordAndReplay` runs the Go driver and a live fixture instrument in Bubblewrap. |
 
 ## Cutover dependency

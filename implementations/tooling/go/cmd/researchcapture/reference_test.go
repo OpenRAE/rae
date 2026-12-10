@@ -18,14 +18,32 @@ func TestCaptureLiveReferenceParity(t *testing.T) {
 	if python == "" {
 		t.Skip("the locked Python reference is available in the parity job")
 	}
-	for _, spec := range []struct{ family, bundle string }{
-		{testFormalFamily, testFormalBundle}, {testCoverageFamily, testCoverageBundle},
+	for _, spec := range []struct {
+		name, family, bundle, date string
+		valid                      bool
+	}{
+		{"formal", testFormalFamily, testFormalBundle, "2026-03-01T00:00:00Z", true},
+		{"coverage-hour-offset", testCoverageFamily, testCoverageBundle, "2026-03-01T00:00:00+00", true},
+		{"coverage-out-of-range-offset", testCoverageFamily, testCoverageBundle, "2026-03-01T00:00:00+24:00", false},
 	} {
-		t.Run(spec.family, func(t *testing.T) { compareCaptureReference(t, python, spec.family, spec.bundle) })
+		t.Run(spec.name, func(t *testing.T) {
+			root := prepareReferenceCapture(t, python, spec.family, spec.bundle, spec.date)
+			if spec.valid {
+				comparePublicationReference(t, python, root, spec.family)
+				return
+			}
+			captureRefused(t, root, "publish", spec.family)
+			if got := referenceCapture(t, python, "publish-refusal", root, spec.family); got != "capture date must be an offset-aware timestamp" {
+				t.Fatalf("the Python reference did not refuse the invalid offset: %q", got)
+			}
+			if _, err := os.Stat(filepath.Join(root, testCoverageFolder, "publications", "v76.json")); !os.IsNotExist(err) {
+				t.Fatalf("invalid offset allocated a publication receipt or failed to check it: %v", err)
+			}
+		})
 	}
 }
 
-func compareCaptureReference(t *testing.T, python, family, bundle string) {
+func prepareReferenceCapture(t *testing.T, python, family, bundle, date string) string {
 	t.Helper()
 	root, _ := newCaptureTestRoot(t, family)
 	writeCaptureFile(t, root, pythonRelease, []byte("__version__ = \"12.0.0\"  # x-release-please-version\n"))
@@ -40,7 +58,7 @@ func compareCaptureReference(t *testing.T, python, family, bundle string) {
 	snapshot := readCaptureObject(t, root, text(manifest["snapshot_path"]))
 	snapshot["source_state"] = document{"profile": pythonProfile, "base_revision": base, "checkout_state": "clean",
 		"implementation_digest": referenceCapture(t, python, "source", root, family)}
-	snapshot["captured_at"] = "2026-03-01T00:00:00Z"
+	snapshot["captured_at"] = date
 	const preparedSnapshot = "prepared/snapshot.json"
 	const preparedAnalysis = "prepared/analysis.json"
 	writeCaptureFile(t, root, preparedSnapshot, mustFixtureJSON(t, snapshot))
@@ -51,7 +69,7 @@ func compareCaptureReference(t *testing.T, python, family, bundle string) {
 	}
 	captureGit(t, root, "add", ".")
 	captureGit(t, root, "commit", "--quiet", "-m", "Record source-bound capture")
-	comparePublicationReference(t, python, root, family)
+	return root
 }
 
 func comparePublicationReference(t *testing.T, python, root, family string) {
@@ -87,13 +105,18 @@ func referenceCapture(t *testing.T, python, action, root, family string, args ..
 import sys
 from pathlib import Path
 from tools.research_capture import publish_capture, record_capture
-from tools.research_evidence import implementation_digest
+from tools.research_evidence import InvalidInputError, implementation_digest
 action, location, family, *args = sys.argv[1:]
 root = Path(location)
 if action == 'source':
     result = implementation_digest(root)
 elif action == 'record':
     result = record_capture(root, family, args[0], snapshot_path=args[1], analysis_path=args[2])
+elif action == 'publish-refusal':
+    try:
+        result = publish_capture(root, family)
+    except InvalidInputError as exc:
+        result = str(exc)
 else:
     result = publish_capture(root, family)
 print(result)

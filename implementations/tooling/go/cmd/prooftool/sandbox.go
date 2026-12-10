@@ -24,6 +24,10 @@ type commandBudget struct {
 	cpu, memory, files, descriptors int64
 }
 
+func isabelleBudget() commandBudget {
+	return commandBudget{wall: 600 * time.Second, cpu: 600, memory: 32 << 30, files: 4 << 30, descriptors: 256}
+}
+
 func sandboxStart(directories ...string) []string {
 	args := []string{bubblewrap, "--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts",
 		"--die-with-parent", "--new-session", "--clearenv"}
@@ -162,8 +166,7 @@ func replayIsabelle(ctx context.Context, root string, session proofSession) (map
 	if err != nil {
 		return nil, refusal("the private proof state could not be prepared")
 	}
-	budget := commandBudget{wall: 600 * time.Second, cpu: 600, memory: 32 << 30, files: 4 << 30, descriptors: 256}
-	output, _, err := runSandbox(ctx, stage, budget, isabelleSandbox(home, input, state), true)
+	output, _, err := runSandbox(ctx, stage, isabelleBudget(), isabelleSandbox(home, input, state), true)
 	if verifyErr := verifyIsabelleOutput(output, err); verifyErr != nil {
 		return nil, verifyErr
 	}

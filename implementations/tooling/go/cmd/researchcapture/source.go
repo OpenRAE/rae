@@ -166,18 +166,6 @@ func (s evidenceStore) matchesSource(ctx context.Context, state document, profil
 	return state["profile"] != goProfile
 }
 
-func captureDate(raw string, now time.Time) (time.Time, error) {
-	for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05.999999999Z07:00", "2006-01-02T15:04:05.999999999Z0700"} {
-		if observed, err := time.Parse(layout, raw); err == nil {
-			if !observed.After(now) {
-				return observed, nil
-			}
-			return time.Time{}, refusal("capture date must be offset-aware and cannot be in the future")
-		}
-	}
-	return time.Time{}, refusal("capture date must be an offset-aware timestamp")
-}
-
 func mostRecent(candidates []timedRecord, current bool) (captureRecord, error) {
 	if len(candidates) == 0 {
 		if current {

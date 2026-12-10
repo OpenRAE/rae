@@ -173,6 +173,53 @@ func TestCaptureRejectsUnboundPreparedInput(t *testing.T) {
 	captureRefused(t, root, append(slices.Clone(record), "--snapshot", snapshot, "--analysis", analysis)...)
 }
 
+func TestCapturePinsReplacementArtifact(t *testing.T) {
+	t.Parallel()
+
+	const template = testFormalFolder + "/" + testFormalBundle
+	const artifactID = "finite-domain-satisfiable-v2-evidence"
+	const replacement = testFormalFolder + "/evidence/fresh.json"
+	const preparedSnapshot = "prepared-snapshot.json"
+	const preparedAnalysis = "prepared-analysis.json"
+	root, family := newCaptureTestRoot(t, testFormalFamily)
+	original := readCaptureFile(t, root, template)
+	manifest := readCaptureObject(t, root, template)
+	replacementBytes := []byte("{\"fresh\": true}\n")
+	writeCaptureFile(t, root, replacement, replacementBytes)
+	writeCaptureFile(t, root, preparedSnapshot, readCaptureFile(t, root, text(manifest["snapshot_path"])))
+	writeCaptureFile(t, root, preparedAnalysis, readCaptureFile(t, root, text(manifest["analysis_path"])))
+
+	record := []string{"record", family, "--template", template, "--artifact", artifactID + "=" + replacement}
+	captureRefused(t, root, record...)
+	target := captureSuccess(t, root, append(record, "--snapshot", preparedSnapshot, "--analysis", preparedAnalysis)...)
+	captured := readCaptureObject(t, root, target)
+
+	wantArtifacts := values(manifest["artifacts"])
+	pinned := false
+	for _, entry := range wantArtifacts {
+		pin := object(entry)
+		if pin["artifact_id"] == artifactID {
+			pinned = true
+			pin["path"] = replacement
+			pin["sha256"] = testFileDigest(replacementBytes)
+		}
+	}
+	if diff := cmp.Diff(wantArtifacts, values(captured["artifacts"])); !pinned || diff != "" {
+		t.Fatalf("replacement pins differed from expected (-want +got):\n%s", diff)
+	}
+	identity, err := captureIdentity(captured)
+	if err != nil || captured["revision"] != identity || path.Base(path.Dir(target)) != identity {
+		t.Fatalf("replacement manifest has an invalid identity: %q, %v", identity, err)
+	}
+	if !bytes.Equal(original, readCaptureFile(t, root, template)) {
+		t.Fatal("record changed the template bytes")
+	}
+
+	captureSuccess(t, root, "verify", family)
+	writeCaptureFile(t, root, replacement, []byte("{\"fresh\": false}\n"))
+	captureRefused(t, root, "verify", family)
+}
+
 func TestCapturePublicationRequiresCleanDevAndUsesLiveSource(t *testing.T) {
 	t.Parallel()
 
