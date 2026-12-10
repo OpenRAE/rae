@@ -947,12 +947,9 @@ jobs:
     name: Go tests (${{ matrix.module }}, ${{ matrix.group }}, ${{ matrix.mode }})
     needs: trust-ref
     runs-on: ubuntu-24.04
-    # Tooling runs every package serially. Parity also generates its test data.
+    # Race jobs compile and test packages serially, in addition to runner setup.
     # The per-package test timeout below still applies.
-    timeout-minutes: >-
-      ${{ matrix.group == 'tooling' && matrix.mode == 'race' && 35
-       || matrix.group == 'parity' && matrix.mode == 'race' && 30
-       || 25 }}
+    timeout-minutes: ${{ matrix.mode == 'race' && 35 || 25 }}
     strategy:
       fail-fast: false
       matrix:

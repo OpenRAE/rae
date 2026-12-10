@@ -1979,10 +1979,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     go = jobs["go"]
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
-    assert " ".join(tests["timeout-minutes"].split()) == (
-        "${{ matrix.group == 'tooling' && matrix.mode == 'race' && 35 "
-        "|| matrix.group == 'parity' && matrix.mode == 'race' && 30 || 25 }}"
-    )
+    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 35 || 25 }}"
     assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
     groups = tests["strategy"]["matrix"]["include"]
     assert tests["strategy"]["matrix"]["mode"] == ["race", "coverage"]
