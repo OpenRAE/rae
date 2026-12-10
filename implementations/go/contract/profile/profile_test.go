@@ -91,6 +91,21 @@ func packagedCopy(t *testing.T) fstest.MapFS {
 	return files
 }
 
+func TestLoadBoundsPackagedTeachingProfile(t *testing.T) {
+	const path = "profiles/participant-control/teaching-influence-rev1.json"
+	const limit = 16 << 10
+	files := packagedCopy(t)
+	profile := string(files[path].Data)
+	files[path].Data = []byte(profile + strings.Repeat(" ", limit-len(profile)))
+	if _, err := load(files, schemas(t)); err != nil {
+		t.Fatalf("load at %d bytes: %v", limit, err)
+	}
+	files[path].Data = append(files[path].Data, ' ')
+	if _, err := load(files, schemas(t)); err == nil {
+		t.Fatalf("load admitted a teaching profile of %d bytes", len(files[path].Data))
+	}
+}
+
 func TestLoadRefusesDamagedProfiles(t *testing.T) {
 	files := packagedCopy(t)
 	if _, err := load(files, schemas(t)); err != nil {

@@ -28,10 +28,10 @@ type File struct{ ContractID, Path string }
 
 // Read returns the bytes of each file in order.
 func Read(source fs.FS, schemas *validation.Validator, files []File) ([][]byte, error) {
-	limits := ingress.Limits{MaxBytes: MaxBytes, MaxDepth: MaxDepth}
 	result := make([][]byte, 0, len(files))
 	for _, file := range files {
-		data, err := readBounded(source, file.Path)
+		limits := ingress.Limits{MaxBytes: fileByteLimit(file.ContractID), MaxDepth: MaxDepth}
+		data, err := readBounded(source, file.Path, limits.MaxBytes)
 		if err != nil {
 			return nil, err
 		}
@@ -46,14 +46,21 @@ func Read(source fs.FS, schemas *validation.Validator, files []File) ([][]byte, 
 	return result, nil
 }
 
-func readBounded(source fs.FS, path string) ([]byte, error) {
+func fileByteLimit(contractID string) int {
+	if contractID == "participant-control-teaching-profile-v1" {
+		return 16 << 10
+	}
+	return MaxBytes
+}
+
+func readBounded(source fs.FS, path string, limit int) ([]byte, error) {
 	file, err := source.Open(path)
 	if err != nil {
 		return nil, ErrDocument
 	}
-	data, readErr := io.ReadAll(io.LimitReader(file, MaxBytes+1))
+	data, readErr := io.ReadAll(io.LimitReader(file, int64(limit)+1))
 	closeErr := file.Close()
-	if readErr != nil || closeErr != nil || len(data) > MaxBytes {
+	if readErr != nil || closeErr != nil || len(data) > limit {
 		return nil, ErrDocument
 	}
 	return data, nil
