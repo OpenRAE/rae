@@ -42,8 +42,8 @@ github.com/MirrexOne/unqueryvet v1.5.4 h1:38QOxShO7JmMWT+eCdDMbcUgGCOeJphVkzzRgy
 github.com/MirrexOne/unqueryvet v1.5.4/go.mod h1:fs9Zq6eh1LRIhsDIsxf9PONVUjYdFHdtkHIgZdJnyPU=
 github.com/OpenPeeDeeP/depguard/v2 v2.2.1 h1:vckeWVESWp6Qog7UZSARNqfu/cZqvki8zsuj3piCMx4=
 github.com/OpenPeeDeeP/depguard/v2 v2.2.1/go.mod h1:q4DKzC4UcVaAvcfd41CZh0PWpGgzrVxUYBlgKNGquUo=
-github.com/OpenRAE/rae/implementations/go v0.0.0-20261106214428-34a62990a44c h1:4bwRarxC4Q4utPJ0GRGWpZV5sOjA40EdXPW84YFrxd0=
-github.com/OpenRAE/rae/implementations/go v0.0.0-20261106214428-34a62990a44c/go.mod h1:gyH4IJPiG4pczuFGCJDImjxuUMbnkxABpwQwEji3s6w=
+github.com/OpenRAE/rae/implementations/go v0.0.0-20261107025834-4554a4e2554b h1:jH2IlHXctoJ6g985T5S2YKAFMlkF2JHsU2UTbJnjnwc=
+github.com/OpenRAE/rae/implementations/go v0.0.0-20261107025834-4554a4e2554b/go.mod h1:gyH4IJPiG4pczuFGCJDImjxuUMbnkxABpwQwEji3s6w=
 github.com/agnivade/levenshtein v1.2.1 h1:EHBY3UOn1gwdy/VbFwgo4cxecRznFk7fKWN1KOX7eoM=
 github.com/agnivade/levenshtein v1.2.1/go.mod h1:QVVI16kDrtSuwcpd0p1+xMC6Z/VfhtCyDIjcwga4/DU=
 github.com/alecthomas/assert/v2 v2.11.0 h1:2Q9r3ki8+JYXvGsDyBXwH3LcJ+WK5D0gc5E8vS6K3D0=

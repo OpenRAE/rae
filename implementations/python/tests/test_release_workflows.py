@@ -363,12 +363,15 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
     assert set(workflow["jobs"]) == {
         "trust-ref",
         "proof-archive",
+        "go-proof-build",
         "generic-tool-local-inputs",
         "test-shard",
         "integration",
         "checks",
         "proof",
         "model-check",
+        "go-model-check",
+        "go-proof",
         "coverage-reduce",
         "go-test",
         "go",
@@ -446,6 +449,16 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
     assert "test -d /etc/fonts" in sandbox
     assert "test -d /usr/share/fonts" in sandbox
 
+    go_proof = workflow["jobs"]["go-proof"]
+    reference = _named_step(go_proof, "Install the frozen Python capture reference environment")
+    assert reference["run"] == "uv sync --project implementations/python --frozen --no-default-groups"
+    go_replay = _named_step(go_proof, "Replay the locked Isabelle proof and qualify Go proof input")
+    assert go_replay["env"]["RAES_CAPTURE_REFERENCE_PYTHON"] == (
+        "${{ github.workspace }}/implementations/python/.venv/bin/python"
+    )
+    assert 'test -x "${RAES_CAPTURE_REFERENCE_PYTHON}"' in go_replay["run"]
+    assert "RAES_REQUIRE_GO_CAPTURE_REPLAY=1" in go_replay["run"]
+
     # Coverage is combined once after shard completeness and real recorder execution.
     reduce = workflow["jobs"]["coverage-reduce"]
     assert reduce["needs"] == ["test-shard", "integration", "parity-corpus"]
@@ -471,6 +484,8 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "checks",
         "proof",
         "model-check",
+        "go-proof",
+        "go-model-check",
         "coverage-reduce",
         "go-test",
         "go",
@@ -479,6 +494,42 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "governance-parity",
         "parity-corpus",
     }
+
+
+def test_go_model_check_prepares_the_frozen_python_reference() -> None:
+    job = _load(CANONICAL_PATH)["jobs"]["go-model-check"]
+    prepare = _named_step(job, "Prepare the locked Python verification environment")
+    compare = _named_step(job, "Compare Go and Python model-tool decisions")
+    assert job["steps"].index(prepare) < job["steps"].index(compare)
+    assert "uv sync --project implementations/tooling/python --frozen --no-default-groups" in prepare["run"]
+    assert "uv sync --project implementations/python --frozen --all-extras" in prepare["run"]
+    assert 'mcrl2 acquire --local-input "${archive}"' in compare["run"]
+    assert "uv run --offline --no-sync --project implementations/python --frozen python -" in compare["run"]
+
+
+def test_go_research_capture_action_uploads_a_replayed_candidate() -> None:
+    action_dir = REPO_ROOT / ".github" / "actions" / "research-capture"
+    action = _load(action_dir / "action.yml")
+    assert action["runs"]["using"] == "composite"
+    capture, upload = action["runs"]["steps"]
+    assert capture["run"] == 'bash "${GITHUB_ACTION_PATH}/candidate.sh"'
+    script = (action_dir / "candidate.sh").read_text(encoding="utf-8")
+    assert "rev-parse --verify HEAD" in script
+    assert '"${CAPTURE_TOOL_SHA256}"' in script
+    assert 'candidate "${FAMILY}"' in script
+    assert "capture-inventory.json" in script
+    assert upload["with"]["path"] == "${{ steps.capture.outputs.directory }}"
+    assert upload["with"]["if-no-files-found"] == "error"
+    assert action["outputs"]["artifact-digest"]["value"] == "${{ steps.upload.outputs.artifact-digest }}"
+    assert action["outputs"]["inventory-sha256"]["value"] == "${{ steps.capture.outputs.inventory-sha256 }}"
+
+    job = _load(CANONICAL_PATH)["jobs"]["go-proof"]
+    stage_fixture = _named_step(job, "Replay and stage a fixture with the research capture action script")
+    upload_fixture = _named_step(job, "Upload the replayed research capture fixture")
+    assert stage_fixture["run"] == "bash .github/actions/research-capture/candidate.sh"
+    assert set(stage_fixture["env"]) == set(capture["env"])
+    assert upload_fixture["uses"] == upload["uses"]
+    assert upload_fixture["with"]["path"] == "${{ steps.stage-capture-fixture.outputs.directory }}"
 
 
 def test_ci_uses_the_same_canonical_verifier_for_github_sha() -> None:
@@ -1958,9 +2009,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     go = jobs["go"]
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
-    assert tests["timeout-minutes"] == (
-        "${{ matrix.mode == 'race' && (matrix.group == 'parity' || matrix.group == 'runtime') && 30 || 25 }}"
-    )
+    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 35 || 25 }}"
     assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
     groups = tests["strategy"]["matrix"]["include"]
     assert tests["strategy"]["matrix"]["mode"] == ["race", "coverage"]
@@ -1977,6 +2026,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     collector = collection["run"]
     assert "case" in collector
     assert "test_flags=(-race)" in collector
+    assert "-p 1 -timeout 20m" in collector
     assert "test_flags=(-covermode=atomic -coverpkg=./... -coverprofile=cover.out)" in collector
     assert "-coverpkg=./..." in collector
     assert "-test.gocoverdir=" in collector
@@ -2005,7 +2055,18 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
 
 @pytest.mark.parametrize("layout", ["single-root", "single-named", "multiple-named"])
 @pytest.mark.parametrize(
-    "defect", ["none", "extra-group", "duplicate-package", "missing-counters", "missing-statement", "below-floor"]
+    "defect",
+    [
+        "none",
+        "extra-group",
+        "duplicate-package",
+        "missing-counters",
+        "missing-statement",
+        "below-floor",
+        "missing-proof-metadata",
+        "missing-mcrl2-counters",
+        "tooling-coverage",
+    ],
 )
 def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_data(
     tmp_path: Path, layout: str, defect: str
@@ -2036,6 +2097,14 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
     if defect == "extra-group":
         extra = root / "unexpected" / "data" if layout == "single-root" else root / "data"
         extra.mkdir(parents=True)
+    supplemental = defect in {"missing-proof-metadata", "missing-mcrl2-counters", "tooling-coverage"}
+    for exercise in ("proof", "mcrl2"):
+        directory = tmp_path / "go-tool-execution" / f"go-tool-execution-coverage-{exercise}-admitted"
+        directory.mkdir(parents=True)
+        if defect != f"missing-{exercise}-metadata":
+            (directory / "covmeta.test").write_text("metadata", encoding="utf-8")
+        if defect != f"missing-{exercise}-counters":
+            (directory / "covcounters.test").write_text("counters", encoding="utf-8")
     merged = profiles[:-1] if defect == "missing-statement" else profiles
     (tmp_path / "merged.out").write_text("mode: atomic\n" + "".join(merged), encoding="utf-8")
     (tmp_path / "packages.list").write_text("\n".join(packages) + "\n", encoding="utf-8")
@@ -2045,7 +2114,7 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
     go.write_text(
         '#!/bin/sh\nset -eu\ncase "$*" in\n'
         '"list ./...") cat "$RUNNER_TEMP/packages.list" ;;\n'
-        '"tool covdata merge "*) : ;;\n'
+        '"tool covdata merge "*) printf "%s\\n" "$4" > "$RUNNER_TEMP/merge-inputs" ;;\n'
         '"tool covdata textfmt "*) cp "$RUNNER_TEMP/merged.out" cover.out ;;\n'
         '"tool cover -func=cover.out") printf "total: (statements) %s%%\\n" "$TEST_COVERAGE" ;;\n'
         "*) exit 99 ;;\nesac\n",
@@ -2056,15 +2125,42 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
         os.environ,
         RUNNER_TEMP=str(tmp_path),
         EXPECTED_GROUPS=str(groups),
+        TOOLING_COVERAGE="true" if supplemental else "false",
+        COVERAGE_REF="admitted",
         TEST_COVERAGE="89.9" if defect == "below-floor" else "91.0",
     )
     environment["PATH"] = str(binary) + os.pathsep + environment["PATH"]
     result = subprocess.run(
         ["bash", "-c", reducer], cwd=tmp_path, env=environment, capture_output=True, text=True, check=False
     )
-    assert (result.returncode == 0) == (defect == "none"), result.stdout + result.stderr
-    if defect == "none":
+    assert (result.returncode == 0) == (defect in {"none", "tooling-coverage"}), result.stdout + result.stderr
+    if result.returncode == 0:
         assert "Go module statement coverage 91.0%" in result.stdout
+        inputs = (tmp_path / "merge-inputs").read_text(encoding="utf-8")
+        for exercise in ("proof", "mcrl2"):
+            assert (f"go-tool-execution-coverage-{exercise}-admitted" in inputs) == supplemental
+    if defect in {"missing-proof-metadata", "missing-mcrl2-counters"}:
+        assert f"Missing native Go coverage data for {defect.split('-')[1]}" in result.stderr
+
+
+def test_tooling_gate_collects_native_coverage_without_changing_proof_identity() -> None:
+    jobs = _load(CANONICAL_PATH)["jobs"]
+    go = jobs["go"]
+    receive = _named_step(go, "Collect proof, capture and model-check coverage")
+    assert receive["if"] == "matrix.name == 'tooling'"
+    assert receive["with"]["pattern"] == "go-tool-execution-coverage-*-${{ inputs.ref }}"
+    for job, artifact, step in (
+        ("go-proof", "proof", "Retain the native Go proof and capture coverage"),
+        ("go-model-check", "mcrl2", "Carry covered model-tool execution"),
+    ):
+        assert job in go["needs"]
+        upload = _named_step(jobs[job], step)
+        assert upload["with"]["name"] == f"go-tool-execution-coverage-{artifact}-" + "${{ inputs.ref }}"
+        assert upload["with"]["if-no-files-found"] == "error"
+    proof = _named_step(jobs["go-proof"], "Replay the locked Isabelle proof and qualify Go proof input")["run"]
+    assert '"${proof}/prooftool" proof check --build-record' in proof
+    assert '"${proof}/prooftool-coverage" isabelle verify' in proof
+    assert 'jq -cS .result "${proof}/replay.json" | cmp' in proof
 
 
 def test_go_architecture_check_runs_once_from_the_repository_root() -> None:
@@ -2146,6 +2242,8 @@ def test_every_canonical_job_waits_for_the_trusted_ref_gate() -> None:
         )
 
     assert "ref" not in str(jobs["trust-ref"]["steps"][0].get("with", {}))
+    assert "ref" not in jobs["go-proof"]["steps"][0]["with"]
+    assert jobs["go-proof"]["steps"][1]["name"] == "Select the admitted proof commit"
     assert [name for name in jobs if name != "trust-ref" and not reaches_gate(name)] == []
 
 
@@ -2156,6 +2254,7 @@ def _git(repository: Path, *arguments: str) -> str:
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize("phase", ["trust-ref", "go-proof"])
 @pytest.mark.parametrize(
     ("requested", "exit_code", "message"),
     [
@@ -2167,7 +2266,7 @@ def _git(repository: Path, *arguments: str) -> str:
     ],
 )
 def test_trusted_ref_gate_admits_only_the_triggering_history(
-    tmp_path: Path, requested: str, exit_code: int, message: str
+    tmp_path: Path, requested: str, exit_code: int, message: str, phase: str
 ) -> None:
     if shutil.which("bash") is None or shutil.which("git") is None:
         pytest.skip("the trusted-ref gate requires bash and git")
@@ -2204,29 +2303,39 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
         "absent": "f" * 40,
         "uppercase": trigger.upper(),
     }
-    script = _named_step(_load(CANONICAL_PATH)["jobs"]["trust-ref"], "Admit only the triggering commit or its history")[
-        "run"
-    ]
+    job = _load(CANONICAL_PATH)["jobs"][phase]
+    if phase == "go-proof":
+        _git(repository, "switch", "--detach", trigger)
+        step_name = "Select the admitted proof commit"
+    else:
+        step_name = "Admit only the triggering commit or its history"
+    script = _named_step(job, step_name)["run"]
     completed = subprocess.run(
         ["bash", "-c", script],
         cwd=repository,
         check=False,
         capture_output=True,
         text=True,
-        env={**environment, "REQUESTED_REF": refs[requested], "TRIGGER_SHA": trigger},
+        env={**environment, "REQUESTED_REF": refs[requested], "TRIGGER_SHA": trigger, "GITHUB_SHA": trigger},
     )
     assert completed.returncode == exit_code, completed.stderr
-    assert message in completed.stdout + completed.stderr
+    if phase == "go-proof":
+        assert _git(repository, "rev-parse", "HEAD") == (refs[requested] if exit_code == 0 else trigger)
+        if exit_code != 0:
+            assert message in completed.stderr
+    else:
+        assert message in completed.stdout + completed.stderr
 
-    mutation_script = _named_step(
-        _load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base"
-    )["run"]
-    mutation = subprocess.run(
-        ["bash", "-c", mutation_script],
-        cwd=repository,
-        check=False,
-        capture_output=True,
-        text=True,
-        env={**environment, "REQUESTED_BASE": refs[requested], "CANDIDATE": trigger},
-    )
-    assert mutation.returncode == (0 if requested == "ancestor" else 1), mutation.stderr
+    if phase == "trust-ref":
+        mutation_script = _named_step(
+            _load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base"
+        )["run"]
+        mutation = subprocess.run(
+            ["bash", "-c", mutation_script],
+            cwd=repository,
+            check=False,
+            capture_output=True,
+            text=True,
+            env={**environment, "REQUESTED_BASE": refs[requested], "CANDIDATE": trigger},
+        )
+        assert mutation.returncode == (0 if requested == "ancestor" else 1), mutation.stderr

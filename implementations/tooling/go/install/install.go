@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -51,6 +52,8 @@ type TreeLegacy struct {
 }
 
 var safeComponent = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*$`)
+
+var stageFileWriter = func(file *os.File) io.Writer { return file } //nolint:gochecknoglobals // The serial qualification case injects failure after opening a private staged file.
 
 // installationRoot is the per-checkout private installation namespace.
 func installationRoot(root string) string {
