@@ -1981,6 +1981,13 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert "go-test" in go["needs"]
     assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 35 || 25 }}"
     assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
+    temporal = _named_step(tests, "Fetch and verify the Temporal coverage fixture")
+    run_group = _named_step(tests, "Run the package group")
+    assert temporal["if"] == "matrix.group == 'runtime' && matrix.mode == 'coverage'"
+    assert "--artifact-id temporal-cli-runtime-test" in temporal["run"]
+    assert "implementations.tooling.runtime_execution_ci" in temporal["run"]
+    assert tests["steps"].index(temporal) < tests["steps"].index(run_group)
+    assert "export RAES_GO_TEMPORAL_INTEGRATION=1 RAES_TEST_TEMPORAL_ADDRESS=127.0.0.1:7233" in run_group["run"]
     groups = tests["strategy"]["matrix"]["include"]
     assert tests["strategy"]["matrix"]["mode"] == ["race", "coverage"]
     assert set(tests["strategy"]["matrix"]["group"]) == {group["group"] for group in groups}

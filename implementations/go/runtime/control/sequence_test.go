@@ -173,3 +173,32 @@ func verifyReopenedWorkerSequence(t *testing.T, owner *runtimeOwner, store *star
 		t.Fatalf("worker repeated committed provisioning at revision %d: %q, %v", store.snapshot.Revision, state, advanceErr)
 	}
 }
+
+func TestRuntimeSequenceAuthority(t *testing.T) {
+	owner, _, plan := plannerRuntime(t)
+	actor := startupIdentity("operator")
+	worker := sequenceWorker("worker:state")
+	owner.workerID = "worker:operation"
+	if _, err := owner.WorkerAuthority(t.Context(), worker); err == nil {
+		t.Fatal("unbound state worker received authority")
+	}
+	reference, err := owner.BindSequence(t.Context(), actor, SequenceOptions{Kind: runProgramKind, ScopeID: owner.scope, ExecutionID: "state-worker", WorkerID: worker.ActorRef(), StateQueue: "state", Plan: plan})
+	if err != nil {
+		t.Fatal(err)
+	}
+	authority, err := owner.WorkerAuthority(t.Context(), worker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = authority.Request(t.Context(), execution.EngineReference{WorkerID: worker.ActorRef()}); err == nil {
+		t.Fatal("state worker received operation authority")
+	}
+	foreign := reference
+	foreign.EngineID = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if _, err = authority.AdvanceRuntime(t.Context(), foreign); err == nil {
+		t.Fatal("foreign ledger advanced the run")
+	}
+	if state, err := authority.AdvanceRuntime(t.Context(), reference); err != nil || state != stateProgress {
+		t.Fatalf("bound state worker: %q, %v", state, err)
+	}
+}

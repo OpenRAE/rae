@@ -133,6 +133,8 @@ jobs:
   runtime-supervision:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    env:
+      GOTOOLCHAIN: local
     services:
       ledger:
         # Disposable fixture credentials; no production data or identities.
@@ -174,6 +176,46 @@ jobs:
           implementations/python/tests/test_issue_1362_distributed_integration.py
           implementations/python/tests/test_issue_1629_temporal_integration.py
           implementations/python/tests/test_issue_1373_postgresql_history.py -m integration --no-cov
+      - name: Install the locked Go toolchain
+        run: |
+          kit="${RUNNER_TEMP}/go-kit"
+          mkdir "${kit}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
+          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+      - name: Exercise Go Temporal delivery, ledger transactions, and replay
+        env:
+          RAES_GO_TEMPORAL_INTEGRATION: "1"
+          RAES_TEST_PG_HOST: "127.0.0.1"
+          RAES_TEST_TEMPORAL_ADDRESS: "127.0.0.1:7233"
+          RAES_TEMPORAL_CLI: implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
+        run: |
+          "${RAES_TEMPORAL_CLI}" server start-dev --ip 127.0.0.1 --port 7233 --namespace default --headless \
+            --log-level warn > "${RUNNER_TEMP}/temporal-go.log" 2>&1 &
+          temporal_pid=$!
+          stop_temporal() {
+            kill "${temporal_pid}" 2>/dev/null || true
+            wait "${temporal_pid}" 2>/dev/null || true
+          }
+          trap stop_temporal EXIT
+          ready=false
+          for attempt in {1..60}; do
+            if "${RAES_TEMPORAL_CLI}" --address "${RAES_TEST_TEMPORAL_ADDRESS}" operator cluster health >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            kill -0 "${temporal_pid}" 2>/dev/null || break
+            sleep 1
+          done
+          if [[ "${ready}" != true ]]; then
+            cat "${RUNNER_TEMP}/temporal-go.log"
+            exit 1
+          fi
+          go -C implementations/go test ./runtime/temporal -run '^TestTemporalReplay$' -count=1 -timeout=90s
+          go -C implementations/go test ./runtime/control -run '^TestTemporal((Ledger|Sequence)Delivery|OperationProcessLoss)$' -count=1 -timeout=180s
+          go -C implementations/go test ./runtime/store -run '^(TestRuntimeDecisionBatch|TestPostgreSQLCatalogRequiresTheConfiguredSchema|TestPostgreSQLIsolatesAndReopensLedgerSurfaces|TestPostgreSQLRefusesMiskeyedRuntimeDecision)$' -count=1 -timeout=90s
 
   fuzz:
     runs-on: ubuntu-24.04

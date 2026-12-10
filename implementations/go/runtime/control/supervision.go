@@ -13,6 +13,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -206,39 +207,24 @@ func sameSupervisionIntent(control binding.BackendOperationControlV1, identity I
 	scope, _ := control.AuthorizationScope.Value()
 	action, _ := control.Action.Value()
 	return actor == identity.ActorRef() && slices.Equal(scope, identityScopes(identity)) && action == string(proposal.action) &&
-		(proposal.carrier == nil || sameWire(control, *proposal.carrier))
+		(proposal.carrier == nil || sameSupervisionCarrier(control, *proposal.carrier))
+}
+
+func sameSupervisionCarrier(left, right binding.BackendOperationControlV1) bool {
+	expected, err := delivery.ControlDigest(left)
+	actual, actualErr := delivery.ControlDigest(right)
+	return err == nil && actualErr == nil && expected == actual
 }
 
 var supervisionSchemas = sync.OnceValues(func() (*validation.Validator, error) { return validation.New(nil) }) //nolint:gochecknoglobals // The compiled contract schemas are immutable.
 
 func supervisionRequestDigest(request binding.BackendOperationRequestV1) (string, error) {
-	schemas, err := supervisionSchemas()
-	if err != nil {
-		return "", err
-	}
 	raw, err := json.Marshal(request)
 	if err != nil {
 		return "", err
 	}
-	digested, err := schemas.Defaulted("backend-operation-request-v1", raw, snapshotLimits())
-	if err != nil {
-		return "", err
-	}
-	document, ok := digested.(map[string]any)
-	if !ok {
-		return "", invalidCommand()
-	}
-	if document["workflow_step"] == nil {
-		delete(document, "workflow_step")
-	}
-	bound, ok := document["binding"].(map[string]any)
-	if !ok {
-		return "", invalidCommand()
-	}
-	if bound["effect_scope"] == nil {
-		bound["effect_scope"] = map[string]any{keyKind: "target-run", "addresses": []any{}, "independence": nil}
-	}
-	return commitmentOf(document)
+	projection, err := delivery.ProjectRequest(raw)
+	return projection.Digest, err
 }
 
 func (p *runtimeOwner) newSupervisionControl(identity Identity, proposal supervisionProposal, request binding.BackendOperationRequestV1) (binding.BackendOperationControlV1, error) {
@@ -250,8 +236,8 @@ func (p *runtimeOwner) newSupervisionControl(identity Identity, proposal supervi
 	if proposal.carrier != nil {
 		incoming, _ := proposal.carrier.Binding.Value()
 		incomingDigest, _ := proposal.carrier.RequestDigest.Value()
-		expected, bindErr := commitmentOf(bound)
-		actual, carrierErr := commitmentOf(incoming)
+		expected, bindErr := delivery.BindingDigest(bound)
+		actual, carrierErr := delivery.BindingDigest(incoming)
 		if bindErr != nil || carrierErr != nil || expected != actual || incomingDigest != requestDigest ||
 			!sameSupervisionIntent(*proposal.carrier, identity, proposal) {
 			return binding.BackendOperationControlV1{}, supervisionForbidden()

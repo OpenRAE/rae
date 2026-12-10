@@ -9,5 +9,5 @@ import (
 )
 
 func TestAnalyzer(t *testing.T) {
-	analysistest.Run(t, analysistest.TestData(), getprefix.Analyzer, "a")
+	analysistest.Run(t, analysistest.TestData(), getprefix.Analyzer, "a", "github.com/OpenRAE/rae/implementations/go/runtime/temporal")
 }
