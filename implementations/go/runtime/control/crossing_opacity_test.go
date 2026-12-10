@@ -11,7 +11,9 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
 )
 
 type opacityPolicyFixture struct {
@@ -110,6 +112,73 @@ func checkFreshIngressOpacity(t *testing.T, owner *runtimeOwner, disposition str
 	}
 }
 
+func TestRuntimeSQLiteReopenRequiresExactOpacitySupport(t *testing.T) {
+	directory := t.TempDir()
+	first := governedFinalSinkStoreOwner(t, directory)
+	identity, request, policy, backend := prepareGovernedTestAction(t, first, "", nil)
+	actor, request := opacityIngressRequest(t, identity, request)
+	support := exactRuntimeOpacitySupport(t, first)
+	policy.opacity = []admission.Fragment{support}
+	receipt, err := first.Submit(t.Context(), actor, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, backend, receipt, policyDeny, stateFailed, 0, 2)
+	document, _ := support.Document().(map[string]any)
+	checkFreshIngressOpacity(t, first, policyDeny, document["binding"])
+	before, err := first.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := staleRuntimeOpacitySupport(t, first, support)
+	if closeErr := first.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	witness := *policy
+	witness.calls = 0
+	reopened, err := openSQLiteOpacityHistory(t, directory, &witness)
+	if err != nil {
+		t.Fatalf("reopen with exact opacity support: %v", err)
+	}
+	after, readErr := reopened.store.LoadSnapshotState(t.Context())
+	if closeErr := reopened.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if readErr != nil || !sameWire(after, before) || witness.calls != 0 {
+		t.Fatalf("reopen changed the retained opacity decision or called the policy to replace it: %v", readErr)
+	}
+	witness.opacity = []admission.Fragment{stale}
+	rejected, err := openSQLiteOpacityHistory(t, directory, &witness)
+	if rejected != nil {
+		t.Fatal(errors.Join(errors.New("stale opacity support admitted startup"), rejected.Close()))
+	}
+	failure, ok := errors.AsType[*fault.Error](err)
+	if !ok || failure.Category() != fault.EvidenceIntegrity || failure.Code() != "runtime-crossing-history-unverified" || witness.calls != 0 {
+		t.Fatalf("stale support returned the wrong startup outcome: %v", err)
+	}
+}
+
+func openSQLiteOpacityHistory(t *testing.T, directory string, witness *governedTestPolicy) (*runtimeOwner, error) {
+	t.Helper()
+	ledger, err := runtimestore.NewSQLite(directory)
+	if err != nil {
+		return nil, err
+	}
+	lease, err := ledger.Acquire(t.Context(), "target:stub")
+	if err != nil {
+		return nil, errors.Join(err, ledger.Close())
+	}
+	target := &runtimeTarget{name: "stub", manifest: crossingManifest(t, "participant_ingress_admission")}
+	owner, err := newRuntimeOwner(t.Context(), target, Options{
+		Profile: profile.P1, Store: ledger, Lease: lease, Authority: startupAuthority{}, Clock: testStartupClock, Supervision: productionStoreSupervision(),
+		CrossingPolicy: witness, EnforceFinalSinkFlowControl: new(false),
+	})
+	if err != nil {
+		return nil, errors.Join(err, lease.Close(), ledger.Close())
+	}
+	return owner, nil
+}
+
 func TestRuntimeCrossingContainsExactOpacityProfile(t *testing.T) {
 	owner, store := emptyOwner(t)
 	const participant, episode, audience = "participant.behavior.red-agent", "ep-blue-002", "audience:red-operator"
@@ -184,15 +253,8 @@ func checkRetainedOpacityRetry(t *testing.T, owner *runtimeOwner, actor Identity
 	if category, _ := fault.CategoryOf(err); category != fault.Authorization || result.ViewId.Present() {
 		t.Fatalf("unchanged opacity retry did not reuse the refusal: %v", err)
 	}
-	changed, err := transportObject(support.Document())
-	if err != nil {
-		t.Fatal(err)
-	}
-	controlChild(changed, "binding")["enforcement_rule_digest"] = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	updated, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, changed, snapshotLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
+	updated := staleRuntimeOpacitySupport(t, owner, support)
+	changed, _ := updated.Document().(map[string]any)
 	resolver.opacity = []admission.Fragment{support, updated}
 	resolver.selected, err = admission.AdmitFragment(owner.validator, admission.OpacityEnforcement, controlChild(changed, "binding"), snapshotLimits())
 	if err != nil {
@@ -203,6 +265,18 @@ func checkRetainedOpacityRetry(t *testing.T, owner *runtimeOwner, actor Identity
 	if !errors.Is(err, provider.ErrIdempotencyConflict) || result.ViewId.Present() {
 		t.Fatalf("changed opacity binding reused the retained decision: %v", err)
 	}
+}
+
+//nolint:ireturn // Opacity support is sealed by contract admission.
+func staleRuntimeOpacitySupport(t *testing.T, owner *runtimeOwner, support admission.Fragment) admission.Fragment {
+	t.Helper()
+	changed, _ := support.Document().(map[string]any)
+	controlChild(changed, "binding")["enforcement_rule_digest"] = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	updated, err := admission.AdmitFragment(owner.validator, admission.OpacitySupport, changed, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return updated
 }
 
 func checkOpacityAcrossReset(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,
