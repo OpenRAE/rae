@@ -185,6 +185,11 @@ func (f *liveAdviceFixture) expectUnsupportedRule(request admission.Fragment, id
 }
 
 func (f *liveAdviceFixture) recordExpectedAbsentStage(request admission.Fragment, id string, predecessors []admission.Fragment, status string) error {
+	doc, _ := request.Document().(map[string]any)
+	cut := controlChild(doc, keyContext)
+	selection := controlChild(doc, "selection")
+	slot := controlIndexedRows(selection["slots"], keySlotID)[id]
+	dependencies := controlIndexedRows(slot["dependencies"], keySlotID)
 	inputs := make([]any, 0, len(predecessors))
 	for _, fragment := range predecessors {
 		predecessor, _ := fragment.Document().(map[string]any)
@@ -192,13 +197,9 @@ func (f *liveAdviceFixture) recordExpectedAbsentStage(request admission.Fragment
 		if err != nil {
 			return err
 		}
-		inputs = append(inputs, map[string]any{keySlotID: predecessor[keySlotID], keyKind: controlChild(predecessor, keyPayload)[keyKind],
+		inputs = append(inputs, map[string]any{keySlotID: predecessor[keySlotID], keyKind: dependencies[controlText(predecessor, keySlotID)][keyKind],
 			keyResultID: predecessor[keyResultID], "result_digest": hash})
 	}
-	doc, _ := request.Document().(map[string]any)
-	cut := controlChild(doc, keyContext)
-	selection := controlChild(doc, "selection")
-	slot := controlIndexedRows(selection["slots"], keySlotID)[id]
 	instance := controlText(slot, keyInstanceID)
 	binding := controlIndexedRows(selection["bindings"], keyInstanceID)[instance]
 	bindingDigest, err := commitmentOf(binding)
