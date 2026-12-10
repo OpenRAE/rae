@@ -81,6 +81,8 @@ Resolve the selected dependency list with the admitted Go toolchain and the same
 Record the selected source, embed, and lock bytes.
 
 Use repository, commit, and repository-relative path for the checkout and the pinned RAE product module.
+Keep the product module's full Git revision with its pinned Go version.
+Require that version in the verified module list before recording the Git identity.
 Use module path, version, checksum, and module-relative path for third-party inputs.
 The module checksum binds those paths to their locked carrier. It does not assert an upstream VCS identity.
 
@@ -97,6 +99,7 @@ Bind the admitted Go archive identity and Go version for standard library inputs
 
 Verify each other module with its locked checksum before hashing its selected files.
 Include the tooling module lock files, the reviewed lock and profile inputs, and the proof bindings in the final evidence.
+Pin the historical manifest's tool source paths, including the tooling schemas.
 Use deterministic path order and reject duplicate source keys.
 
 Pass the full verified revision, inventory digest, proof binary digest, and qualification binary digest as build job outputs.
@@ -446,7 +449,7 @@ The Go comparison jobs exercise the same Python entry points with shared fixture
 | Prover version, archive locator, archive identity, source order, commands, limits, and historical replay fields | `TestProofManifestRejectsDrift`, the installed closure report comparison, and the locked build replay. |
 | Required font directories, native font listing, empty, blank or failed output, and locale aliases and limits | `TestFontconfigRequiresEveryDirectoryAndAnExecutableListing`, `TestFontconfigRequiresASuccessfulNonemptyListing`, and `TestLocaleUsesABoundedFixedProbe`. |
 | Limited mounts, offline execution, per-process address-space limit, kernel rejection, timeout, and incomplete session | `TestIsabelleSandboxMountsOnlyReadInputsAndPrivateState`, `TestIsabelleSandboxAppliesAddressSpaceLimit`, `TestIsabelleRejectsNonExecutableSandboxBeforeInstallation`, `TestIsabelleOutputVerdict`, and the live proof and egress cases. |
-| Exact proof replay result and changed or omitted source inputs | `TestIsabelleReplayResultIdentity`, `TestProofHandoffRejectsAShortenedSourceList`, and the source-bound replay of the locked build. |
+| Exact proof replay result, source identity, and changed or omitted source inputs | `TestIsabelleReplayResultIdentity`, `TestProofBuildSourceIdentities`, `TestProofMaterialIncludesBoundToolSources`, `TestProofHandoffRejectsAShortenedSourceList`, and the source-bound replay of the locked build. |
 | Model comparison modes, ASCII AUT grammar, byte and state limits, edge counts and endpoints, labels, and duplicates | `TestAUTAdmission`, `TestMcrl2SandboxBoundary`, and the two live comparison controls. |
 | Native Boolean decisions, failed checks, unrequested outputs, witness length, and unsafe witness reads | `TestMcrl2DecisionProtocol`, `TestMcrl2ComparisonOutputAdmission`, and the bound native process tests in `archive`. |
 | Reviewed locator and tool selection, identity, missing local carrier, transfer timeout, cancellation, and invalid bytes | `governance.TestToolingPolicyCases`, `governance.TestToolingPolicyLiveParity`, and the transfer tests in `acquire`. |

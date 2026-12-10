@@ -22,6 +22,9 @@ import (
 const (
 	proofRepository  = "OpenRAE/rae"
 	toolingModule    = "implementations/tooling/go"
+	productModule    = "implementations/go"
+	productVersion   = "v0.0.0-20261107025834-4554a4e2554b"
+	productRevision  = "4554a4e2554bf6bf9a63a5407a6e5ffccf50c9aa"
 	proofPackage     = "./cmd/prooftool"
 	buildRecordLimit = 32 << 20
 )
@@ -181,6 +184,9 @@ func admittedInputPaths(manifest proofObject) []string {
 			paths = append(paths, text(object(raw)["path"]))
 		}
 	}
+	for _, raw := range items(object(manifest["toolchain"])["tool_sources"]) {
+		paths = append(paths, text(object(raw)["path"]))
+	}
 	return paths
 }
 
@@ -320,9 +326,16 @@ func moduleSourceIdentity(module listedModule, record buildInputRecord) (string,
 		return proofRepository, record.Revision, toolingModule
 	}
 	for _, locked := range record.Modules {
-		if locked.Path == module.Path && locked.Version == module.Version {
-			return locked.Path, locked.Version, ""
+		if locked.Path != module.Path || locked.Version != module.Version {
+			continue
 		}
+		if locked.Path == "github.com/"+proofRepository+"/"+productModule {
+			if locked.Version != productVersion {
+				break
+			}
+			return proofRepository, productRevision, productModule
+		}
+		return locked.Path, locked.Version, ""
 	}
 	return "", "", ""
 }

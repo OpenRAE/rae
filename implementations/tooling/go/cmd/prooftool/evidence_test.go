@@ -3,9 +3,68 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestProofBuildSourceIdentities(t *testing.T) {
+	t.Parallel()
+
+	const modulePath = "github.com/OpenRAE/rae/implementations/go"
+	const lockedVersion = "v0.0.0-20261107025834-4554a4e2554b"
+	const revision = "4554a4e2554bf6bf9a63a5407a6e5ffccf50c9aa"
+	const otherVersion = "v0.0.0-20261107025834-0123456789ab"
+	record := buildInputRecord{Revision: strings.Repeat("a", 40), Modules: []buildModule{
+		{Path: modulePath, Version: lockedVersion},
+		{Path: "example.com/fixture", Version: "v1.0.0"},
+	}}
+	for _, spec := range []struct {
+		module listedModule
+		want   [3]string
+	}{
+		{listedModule{Main: true}, [3]string{"OpenRAE/rae", record.Revision, "implementations/tooling/go"}},
+		{listedModule{Path: modulePath, Version: lockedVersion}, [3]string{"OpenRAE/rae", revision, "implementations/go"}},
+		{listedModule{Path: "example.com/fixture", Version: "v1.0.0"}, [3]string{"example.com/fixture", "v1.0.0", ""}},
+		{listedModule{Path: modulePath, Version: otherVersion}, [3]string{}},
+	} {
+		repository, version, prefix := moduleSourceIdentity(spec.module, record)
+		if got := [3]string{repository, version, prefix}; got != spec.want {
+			t.Errorf("source identity for %+v = %q; want %q", spec.module, got, spec.want)
+		}
+	}
+	record.Modules[0].Version = otherVersion
+	if repository, _, _ := moduleSourceIdentity(listedModule{Path: modulePath, Version: otherVersion}, record); repository != "" {
+		t.Fatal("the locked but unidentified product release was admitted")
+	}
+}
+
+func TestProofMaterialIncludesBoundToolSources(t *testing.T) {
+	t.Parallel()
+
+	repo, err := os.OpenRoot(proofTestCheckout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = repo.Close() }()
+	manifest, err := proofJSON(repo, manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision := strings.Repeat("a", 40)
+	pins, err := proofMaterial(repo, manifest, revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range legacyProofSources() {
+		if !slices.ContainsFunc(pins, func(pin materialPin) bool {
+			return pin.Path == name && pin.Repository == "OpenRAE/rae" &&
+				pin.Revision == revision && digestPattern.MatchString(pin.SHA256)
+		}) {
+			t.Errorf("missing bound tool source %q", name)
+		}
+	}
+}
 
 func TestProofHandoffRejectsAShortenedSourceList(t *testing.T) {
 	t.Parallel()
