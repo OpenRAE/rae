@@ -87,6 +87,10 @@ def test_export_cannot_relabel_changed_data_as_an_owned_version(completed_run):
         runtime.experiment_records(experiment, metadata={first: changed})
 
 
+# This case executes a full 16-run study plus a replacement and repeatedly
+# validates the scientific records under coverage and parallel-worker contention.
+# Retain the full fixture; the assertions check accounting and exact versions.
+@pytest.mark.timeout(300)
 def test_completed_replacement_publishes_accounting_and_exact_scientific_versions():
     from contextlib import ExitStack
 
