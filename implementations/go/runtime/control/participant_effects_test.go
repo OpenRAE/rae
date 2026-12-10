@@ -186,6 +186,44 @@ func TestRuntimeParticipantEffectReadbackDeduplicatesByEffectKey(t *testing.T) {
 	checkRetainedEffectConflicts(t, owner, evaluation, completed)
 }
 
+func TestRuntimeParticipantEffectReadbackKeepsReceiptsWithTheirKeys(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	var document map[string]any
+	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json", &document)
+	var first, second controlEvaluation
+	if err := encodeTo(document, &first); err != nil {
+		t.Fatal(err)
+	}
+	document["evaluation_id"] = "evaluation-with-reused-effect-id"
+	result := controlIndexedRows(document["results"], keySlotID)["rule"]
+	key := controlChild(controlChild(result, keyPayload), "key")
+	firstKey, err := commitmentOf(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key["firing_epoch"] = "epoch-2"
+	secondKey, err := commitmentOf(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcome := controlWitnessFirst(t, document["realizations"])
+	outcome[keyDisposition] = stateFailed
+	controlChild(outcome, keyReceipt)[keyReference] = "receipt-2"
+	if err := encodeTo(document, &second); err != nil {
+		t.Fatal(err)
+	}
+	values, order, err := owner.controlHistoryOutcomes([]controlEvaluation{first, second})
+	if err != nil || len(values) != 2 || !slices.Equal(order, []string{firstKey, secondKey}) {
+		t.Fatalf("reused effect ID did not resolve to two keys: %v", err)
+	}
+	applied, failed := values[firstKey], values[secondKey]
+	if applied.EffectID != "effect-1" || failed.EffectID != applied.EffectID ||
+		applied.ReceiptRef != "receipt-1" || applied.Disposition != controlEffectApplied ||
+		failed.ReceiptRef != "receipt-2" || failed.Disposition != stateFailed {
+		t.Fatal("an effect realization changed the other evaluation's receipt or disposition")
+	}
+}
+
 func checkRetainedEffectConflicts(t *testing.T, owner *runtimeOwner, evaluation controlEvaluation, completed map[string]EffectRealization) {
 	t.Helper()
 	for _, row := range []struct {
