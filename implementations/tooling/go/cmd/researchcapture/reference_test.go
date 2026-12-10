@@ -23,7 +23,7 @@ func TestCaptureLiveReferenceParity(t *testing.T) {
 		valid                      bool
 	}{
 		{"formal", testFormalFamily, testFormalBundle, "2026-03-01T00:00:00Z", true},
-		{"coverage-hour-offset", testCoverageFamily, testCoverageBundle, "2026-03-01T00:00:00+00", true},
+		{"coverage-hour-offset", testCoverageFamily, testCoverageBundle, "2026-02-28T24:00:00+00", true},
 		{"coverage-out-of-range-offset", testCoverageFamily, testCoverageBundle, "2026-03-01T00:00:00+24:00", false},
 	} {
 		t.Run(spec.name, func(t *testing.T) {

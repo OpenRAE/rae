@@ -5,35 +5,75 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const isoClock = `(?:\d{2}(?::\d{2}){2}|\d{6})(?:[.,]\d+)?|\d{2}:\d{2}|\d{4}|\d{2}`
 
 // The Python reference uses datetime.fromisoformat. Go's RFC3339 parser
 // accepts some invalid offsets and omits valid basic dates and short offsets.
-var isoCaptureDate = regexp.MustCompile(
-	`^(\d{4}-\d{2}-\d{2}|\d{8}|\d{4}-W\d{2}(?:-\d)?|\d{4}W\d{2}\d?)(?s:.)(` +
-		isoClock + `)(?:Z|([+-])(` + isoClock + `))$`)
+var (
+	isoCaptureDay  = regexp.MustCompile(`^\d{4}(?:-\d{2}-\d{2}|\d{4}|-W\d{2}(?:-\d)?|W\d{2}\d?)$`)
+	isoCaptureTime = regexp.MustCompile(`^(` + isoClock + `)(?:Z|([+-])(` + isoClock + `))$`)
+)
 
 func captureDate(raw string, now time.Time) (time.Time, error) {
-	parts := isoCaptureDate.FindStringSubmatch(raw)
+	if len(raw) < 11 {
+		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
+	}
+	end := captureDateEnd(raw)
+	if !isoCaptureDay.MatchString(raw[:end]) {
+		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
+	}
+	_, separatorWidth := utf8.DecodeRuneInString(raw[end:])
+	parts := isoCaptureTime.FindStringSubmatch(raw[end+separatorWidth:])
 	if parts == nil {
 		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
 	}
-	day, validDay := captureCalendarDate(parts[1])
-	clock, validClock := captureClock(parts[2], false)
-	offset, validOffset := captureClock(parts[4], true)
+	day, validDay := captureCalendarDate(raw[:end])
+	clock, validClock := captureClock(parts[1], false)
+	offset, validOffset := captureClock(parts[3], true)
 	if !validDay || !validClock || !validOffset {
 		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
 	}
-	if parts[3] == "-" {
+	local := day.Add(clock)
+	if local.Year() > 9999 {
+		return time.Time{}, refusal("capture date must be an offset-aware timestamp")
+	}
+	if parts[2] == "-" {
 		offset = -offset
 	}
-	observed := day.Add(clock - offset)
+	observed := local.Add(-offset)
 	if observed.After(now.Truncate(time.Microsecond)) {
 		return time.Time{}, refusal("capture date must be offset-aware and cannot be in the future")
 	}
 	return observed, nil
+}
+
+// Pick the date boundary before parsing the clock. In a basic week date, an
+// optional weekday and a digit separator compete for the same position.
+func captureDateEnd(raw string) int {
+	switch {
+	case raw[4] == '-' && raw[5] != 'W':
+		return 10
+	case raw[4] == '-':
+		if raw[8] == '-' && !captureDigit(raw[10]) {
+			return 10
+		}
+	case raw[4] == 'W':
+		next := 7
+		for next < len(raw) && captureDigit(raw[next]) {
+			next++
+		}
+		if next == 7 || next > 8 && next%2 == 0 {
+			return 7
+		}
+	}
+	return 8
+}
+
+func captureDigit(value byte) bool {
+	return value >= '0' && value <= '9'
 }
 
 func captureCalendarDate(raw string) (time.Time, bool) {
@@ -79,6 +119,9 @@ func captureClock(raw string, offset bool) (time.Duration, bool) {
 	if offset {
 		// Python normalizes the offset components before it checks the total.
 		return value, value < 24*time.Hour
+	}
+	if value == 24*time.Hour && hour == 24 {
+		return value, true // ISO end of day denotes midnight on the next date.
 	}
 	return value, hour < 24 && minute < 60 && second < 60
 }
