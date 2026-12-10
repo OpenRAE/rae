@@ -310,6 +310,10 @@
           "reason": "Validate planned public module paths with the admitted Go module parser."
         },
         {
+          "path": "golang.org/x/mod/sumdb/dirhash",
+          "reason": "Verify cached producer module contents with the standard Go module directory checksum before research replay."
+        },
+        {
           "path": "go.yaml.in/yaml/v3",
           "reason": "Maintained YAML parser for existing policy and workflow syntax; surface adapters retain reference scalar and alias rules."
         },
@@ -5857,6 +5861,46 @@
         "implementations/tooling/go/governance"
       ],
       "design": "docs/decisions/issue-2080-development-artifact-admission-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/cmd/prooftool",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Proof tool admission and offline Isabelle replay.",
+      "imports": [
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/concept",
+        "implementations/go/contract/profile",
+        "implementations/go/contract/validation",
+        "implementations/tooling/go/acquire",
+        "implementations/tooling/go/archive",
+        "implementations/tooling/go/governance",
+        "implementations/tooling/go/install"
+      ],
+      "design": "docs/decisions/issue-2084-go-proof-and-research-captures-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/cmd/researchcapture",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Research capture, replay, and publication command.",
+      "imports": [
+        "implementations/go/base/canonjson",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress"
+      ],
+      "design": "docs/decisions/issue-2084-go-proof-and-research-captures-design.md",
       "api": {
         "linux-amd64": [
           "package main"
@@ -15011,6 +15055,7 @@
   ],
   "overview": "docs/develop/go-architecture.md",
   "sources": {
+    "docs/decisions/issue-2084-go-proof-and-research-captures-design.md": "5f93506adcce213d340703e8c1a8369b0112c8075c7d007225a61c9787bd6079",
     "docs/decisions/adrs/adr-104-runtime-control-plane-architecture.md": "790d2c4119d2c37562aaad3d5cee3ffa4740ac150511f035f3376dd46d28e4b0",
     "docs/decisions/adrs/adr-113-reusable-execution-machinery.md": "6d904befc0d37d44b07ed083d297c7a0e3ba0d520d79f9ddce1999477c78e91d",
     "docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md": "e7994a017f64937bfa48edfb8600b933e2acca330a2d5ebaef8a6ae95fcc91be",

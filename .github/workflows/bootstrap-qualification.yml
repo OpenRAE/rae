@@ -149,6 +149,28 @@ jobs:
           name: bootstrap-${{ matrix.profile }}-${{ github.sha }}
           path: local-installation-qualification.json
           if-no-files-found: error
+      - name: Qualify Go local installation behavior
+        env:
+          GOTOOLCHAIN: local
+          GOWORK: "off"
+          GOFLAGS: -mod=readonly
+        run: |
+          set -euo pipefail
+          kit="${RUNNER_TEMP}/go-kit"
+          go_tool="${kit}/$(jq -er .path "${kit}/go.json")/bin/go"
+          result="${RUNNER_TEMP}/go-local-installation-qualification.json"
+          RAES_GO_QUALIFICATION_OUTPUT="${result}" \
+            "${go_tool}" -C implementations/tooling/go test ./install -run '^TestLocalInstallationQualification$' -count=1 -timeout 4m
+          jq -cS '{schema,installation_policy,cold_processes,warm_clients,crash_checkpoints,passed_cases:(.passed_cases | sort)}' \
+            local-installation-qualification.json > "${RUNNER_TEMP}/python-local-stable.json"
+          jq -cS '{schema,installation_policy,cold_processes,warm_clients,crash_checkpoints,passed_cases:(.passed_cases | sort)}' \
+            "${result}" | cmp "${RUNNER_TEMP}/python-local-stable.json" -
+      - name: Retain Go local installation results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-bootstrap-${{ matrix.profile }}-${{ github.sha }}
+          path: ${{ runner.temp }}/go-local-installation-qualification.json
+          if-no-files-found: error
 
   development-image:
     # The optional image is qualified on demand, never on the PR critical path.

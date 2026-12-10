@@ -62,3 +62,9 @@ These encode the hard rules previously in `AGENTS.md` prose.
   Numbered publication receipts are assigned only on a clean `dev` integration
   checkout via `python -m tools.research_capture publish`. See
   `docs/develop/research-captures.md` for collection and integration instructions.
+
+- For Go cutover preparation, follow the #2084 capture design in
+  `docs/decisions/issue-2084-go-proof-and-research-captures-design.md`.
+  Keep Go candidates outside the active Python evidence index until #1804.
+  Record new source-bound observations and replay them in CI before cutover.
+  The same retention and clean `dev` publication rules apply.
