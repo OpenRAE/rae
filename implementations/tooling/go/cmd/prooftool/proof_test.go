@@ -36,8 +36,8 @@ func TestProofSessionRequiresReviewedBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modified := append(session.theory, '\n')
-	if writeErr := repo.WriteFile(theoryPath, modified, 0o600); writeErr != nil {
+	session.theory = append(session.theory, '\n')
+	if writeErr := repo.WriteFile(theoryPath, session.theory, 0o600); writeErr != nil {
 		t.Fatal(writeErr)
 	}
 	if _, sessionErr := verifySession(repo, manifest); !errors.Is(sessionErr, refusal("proof session differs from the reviewed Isabelle sources")) {
