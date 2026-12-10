@@ -83,6 +83,70 @@ func TestRuntimeControlViewEffectDispatchRefusesReadOnlyAuditor(t *testing.T) {
 	}
 }
 
+func TestRuntimeControlViewEffectDispatchAuditsDenialBeforeReadingEffects(t *testing.T) {
+	owner, ledger, actor := viewEffectDispatchFixture(t)
+	initial := viewEffectLedgerSnapshot(t, ledger)
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	observed := &viewDrainReadObserver{AtomicStore: ledger}
+	owner.store = observed
+	outsider := crossingIdentity{startupIdentity("other-participant"), []ParticipantAudienceBinding{{"participants.green.rl", viewEffectAudience}}}
+	for _, request := range []struct {
+		identity Identity
+		actor    string
+		reason   string
+	}{
+		{nil, "anonymous", "unauthenticated"},
+		{outsider, outsider.ActorRef(), "participant-forbidden"},
+	} {
+		outcomes, dispatchErr := owner.DispatchParticipantControlEffects(t.Context(), request.identity, viewEffectParticipant)
+		if category, _ := fault.CategoryOf(dispatchErr); category != fault.Authorization || len(outcomes) != 0 {
+			t.Fatalf("denied caller %q received %v, %v", request.actor, outcomes, dispatchErr)
+		}
+		checkDeniedViewDrainAudit(t, ledger, request.actor, request.reason, owner.targetRef())
+	}
+	if observed.reads != 0 || !sameWire(initial, checkedDeliveryDispatchState(t, ledger, len(records))) {
+		t.Fatal("denied drain read or changed the pending effect")
+	}
+	owner.store = ledger
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, viewEffectParticipant)
+	if err != nil || len(outcomes) != 1 || outcomes[0].Disposition != controlEffectApplied {
+		t.Fatalf("authorized drain could not apply the original pending effect: %v, %v", outcomes, err)
+	}
+	checkViewEffectDispatchCommit(t, owner, ledger, initial.Revision)
+}
+
+func checkDeniedViewDrainAudit(t *testing.T, ledger provider.AtomicStore, actor, reason, target string) {
+	t.Helper()
+	events, err := ledger.ReadAudit(t.Context())
+	if err != nil || len(events) == 0 {
+		t.Fatalf("read denial audit for %q: %v", actor, err)
+	}
+	event := events[len(events)-1]
+	if event.Action != dispatchControlEffects || event.Allowed || event.Identity != actor || event.Reason != reason ||
+		event.Target != target || event.Details[keyParticipantAddress] != viewEffectParticipant {
+		t.Fatalf("wrong denial audit for %q: %+v", actor, event)
+	}
+}
+
+type viewDrainReadObserver struct {
+	provider.AtomicStore
+
+	reads int
+}
+
+func (s *viewDrainReadObserver) LoadSnapshotState(ctx context.Context) (provider.SnapshotState, error) {
+	s.reads++
+	return s.AtomicStore.LoadSnapshotState(ctx)
+}
+
+func (s *viewDrainReadObserver) LoadRecords(ctx context.Context) (map[string]provider.OperationRecord, error) {
+	s.reads++
+	return s.AtomicStore.LoadRecords(ctx)
+}
+
 func TestRuntimeControlViewEffectDispatchIgnoresAnotherActorsOwnerRecord(t *testing.T) {
 	owner, ledger, actor := viewEffectDispatchFixture(t)
 	initial := viewEffectLedgerSnapshot(t, ledger)

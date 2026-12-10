@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 
@@ -19,6 +20,7 @@ import (
 const (
 	controlEvaluationHistory = "participant_control_evaluation_history"
 	dispatchControlEffects   = "dispatch_participant_control_effects"
+	controlDrainAuthorized   = "authorized"
 )
 
 type controlEvaluation struct {
@@ -72,18 +74,8 @@ type controlEffectRequest struct {
 }
 
 func (p *runtimeOwner) DispatchParticipantControlEffects(ctx context.Context, identity Identity, participant string) ([]EffectRealization, error) {
-	if err := p.authorize(ctx, identity, dispatchControlEffects); err != nil {
+	if err := p.authorizeControlDrain(ctx, identity, participant); err != nil {
 		return nil, err
-	}
-	scopes := identityScopes(identity)
-	validParticipant := address.Valid(participant)
-	allowed := validParticipant && (slices.Contains(scopes, operatorScope) || slices.Contains(scopes, backendScope)) &&
-		(hasParticipantScope(scopes, participant) || hasParticipantAudience(identity, participant))
-	if err := p.auditControlDrain(ctx, identity.ActorRef(), allowed); err != nil {
-		return nil, err
-	}
-	if !allowed {
-		return nil, fault.New(fault.Authorization, "runtime-participant-effects-forbidden", nil)
 	}
 	if p.participantControl == nil {
 		return nil, fault.New(fault.Conflict, "runtime-participant-control-installation-required", nil)
@@ -98,6 +90,45 @@ func (p *runtimeOwner) DispatchParticipantControlEffects(ctx context.Context, id
 		return outcomes, err
 	}
 	return p.drainParticipantControlEffects(ctx, participant)
+}
+
+func (p *runtimeOwner) authorizeControlDrain(ctx context.Context, identity Identity, participant string) error {
+	if err := p.authorize(ctx, identity, dispatchControlEffects); err != nil {
+		return p.auditRejectedControlDrain(ctx, identity, participant, err)
+	}
+	scopes := identityScopes(identity)
+	reason := controlDrainAuthorized
+	switch {
+	case !slices.Contains(scopes, operatorScope) && !slices.Contains(scopes, backendScope):
+		reason = "caller-forbidden"
+	case !address.Valid(participant) || !hasParticipantScope(scopes, participant) && !hasParticipantAudience(identity, participant):
+		reason = "participant-forbidden"
+	}
+	if err := p.auditControlDrain(ctx, identity.ActorRef(), participant, reason); err != nil {
+		return err
+	}
+	if reason != controlDrainAuthorized {
+		return fault.New(fault.Authorization, "runtime-participant-effects-forbidden", nil)
+	}
+	return nil
+}
+
+func (p *runtimeOwner) auditRejectedControlDrain(ctx context.Context, identity Identity, participant string, denial error) error {
+	failure, ok := errors.AsType[*fault.Error](denial)
+	if !ok || failure.Code() != "runtime-identity-invalid" && failure.Code() != "runtime-action-forbidden" {
+		return denial
+	}
+	actor, reason := "anonymous", "unauthenticated"
+	if componentPresent(identity) && validReference(identity.ActorRef()) {
+		actor, reason = identity.ActorRef(), "caller-forbidden"
+		if identity.TargetRef() != p.targetRef() {
+			reason = "target-forbidden"
+		}
+	}
+	if err := p.auditControlDrain(ctx, actor, participant, reason); err != nil {
+		return fault.New(fault.Authorization, failure.Code(), err)
+	}
+	return denial
 }
 
 func (p *runtimeOwner) drainParticipantControlEffects(ctx context.Context, participant string) ([]EffectRealization, error) {
@@ -120,11 +151,11 @@ func (p *runtimeOwner) drainParticipantControlEffects(ctx context.Context, parti
 	return outcomes, err
 }
 
-func (p *runtimeOwner) auditControlDrain(ctx context.Context, actor string, allowed bool) error {
+func (p *runtimeOwner) auditControlDrain(ctx context.Context, actor, participant, reason string) error {
 	event := provider.AuditEvent{Timestamp: referenceTimestamp(clock.Read(p.clock)), Action: dispatchControlEffects,
-		Identity: actor, Target: p.targetRef(), Allowed: allowed, Reason: "participant-forbidden"}
-	if allowed {
-		event.Reason = "authorized"
+		Identity: actor, Target: p.targetRef(), Allowed: reason == controlDrainAuthorized, Reason: reason}
+	if address.Valid(participant) {
+		event.Details = map[string]any{keyParticipantAddress: participant}
 	}
 	_, err := storeCall(ctx, p, func(ctx context.Context) (struct{}, error) {
 		return struct{}{}, p.store.AppendAudit(ctx, event)

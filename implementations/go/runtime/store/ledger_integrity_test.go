@@ -253,6 +253,9 @@ func TestStoreAuditDetailsMatchTheAction(t *testing.T) {
 		{"record_participant_crossing", map[string]any{"flow_final_disposition": "stale", "flow_sink_decision_id": "", "crossing_disposition": "deny"}, true},
 		{"record_participant_crossing", map[string]any{"flow_final_disposition": "permit", "flow_sink_decision_id": ""}, false},
 		{"dispatch_participant_control_effects", map[string]any{"count": 1}, false},
+		{"dispatch_participant_control_effects", map[string]any{"participant_address": "participants.red"}, true},
+		{"dispatch_participant_control_effects", map[string]any{"participant_address": "participants.red..hidden"}, false},
+		{"invoke", map[string]any{"participant_address": "participants.red"}, false},
 	} {
 		event := ledgerTestAudit()
 		event.Action, event.Details = test.action, test.details
@@ -263,8 +266,8 @@ func TestStoreAuditDetailsMatchTheAction(t *testing.T) {
 		expectStoreError(t, store.AppendAudit(t.Context(), event), want)
 	}
 	events, err := store.ReadAudit(t.Context())
-	if err != nil || len(events) != 6 {
-		t.Fatalf("audit count = %d, %v, want six valid events", len(events), err)
+	if err != nil || len(events) != 7 {
+		t.Fatalf("audit count = %d, %v, want seven valid events", len(events), err)
 	}
 }
 
