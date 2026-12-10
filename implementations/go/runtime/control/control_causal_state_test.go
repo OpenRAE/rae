@@ -33,6 +33,41 @@ func TestRuntimeControlCausalBudgetFollowsTheRootAcrossParticipants(t *testing.T
 	checkControlCausalRefusals(t, store, peer, next)
 }
 
+func TestRuntimeControlRetainsCommittedSpendingWithoutClaims(t *testing.T) {
+	owner := governedProductionTestOwner(t)
+	identity, request, _, backend := prepareGovernedTestAction(t, owner, "", nil)
+	resolver := installV1IngressFactOnly(t, owner, policyPermit)
+	controlChild(resolver.request, keyContext)["effects_consumed"] = json.Number("2")
+	receipt, err := owner.Submit(t.Context(), identity, request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkGovernedCut(t, backend, receipt, "", stateSucceeded, 1, 3)
+	checkV1FactOnlyComposition(t, owner, controlEligible)
+
+	snapshot, err := owner.store.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	histories, _ := snapshot.Snapshot.ParticipantControlEvaluationHistory.Value()
+	admitted, err := transportObject(histories[governedTestParticipant][0][keyRequest])
+	if err != nil {
+		t.Fatal(err)
+	}
+	cut, err := controlContinuationCurrent(snapshot, controlChild(admitted, keyContext))
+	if err != nil || len(controlList(cut["prior_effect_claims"])) != 0 || controlInteger(cut["effects_consumed"]) != 2 {
+		t.Fatalf("committed spending did not survive with no claims: %v", err)
+	}
+	cut["attempt"] = json.Number("2")
+	if !liveControlAttemptAvailable(snapshot.Snapshot, governedTestParticipant, cut, false) {
+		t.Fatal("fresh attempt with the full retained spending was refused")
+	}
+	cut["effects_consumed"] = json.Number("0")
+	if liveControlAttemptAvailable(snapshot.Snapshot, governedTestParticipant, cut, false) {
+		t.Fatal("fresh attempt restored already spent capacity")
+	}
+}
+
 func TestRuntimeControlIncompleteEvaluationsConsumeOnlyTheirAttempt(t *testing.T) {
 	owner, store := emptyOwner(t)
 	const participant = "participants.student"
