@@ -14957,6 +14957,7 @@
       "public": true,
       "doc": "Memory, SQLite and PostgreSQL ledgers and offline SQLite maintenance.",
       "imports": [
+        "implementations/go/base/address",
         "implementations/go/base/digest",
         "implementations/go/base/fault",
         "implementations/go/base/ingress",

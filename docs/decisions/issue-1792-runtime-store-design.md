@@ -45,6 +45,9 @@ The stop survives reopen and blocks new effects.
 The scope record binds the format version, target, run, snapshot revision, and execution generation.
 A committed snapshot and its revision come from one database view.
 The store keeps separate rows for operations, audits, runtime decisions, and history entries.
+Audit rows retain the target that owns the ledger.
+Effect-drain audit rows can also carry `participant_address` to identify the requested participant.
+The store validates that detail as a compiled address.
 The claim index binds each nonempty key to an actor and operation kind within the store scope.
 The store checks each lookup against the sealed record.
 

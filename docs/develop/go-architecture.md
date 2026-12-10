@@ -386,7 +386,7 @@ flowchart BT
 | `implementations/go/runtime/provider` | runtime | true | true | implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/runtime/profile |
 | `implementations/go/runtime/result` | runtime | true | true | implementations/go/base/address, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/runtime, implementations/go/contract/validation, implementations/go/processor |
 | `implementations/go/runtime/control` | runtime | true | true | implementations/go/backend, implementations/go/base/address, implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/runtime, implementations/go/contract/validation, implementations/go/processor, implementations/go/processor/planning, implementations/go/processor/realization, implementations/go/processor/trial, implementations/go/runtime/execution, implementations/go/runtime/experiment, implementations/go/runtime/profile, implementations/go/runtime/provider, implementations/go/runtime/result, implementations/go/sdl |
-| `implementations/go/runtime/store` | runtime | true | true | implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/runtime/profile, implementations/go/runtime/provider |
+| `implementations/go/runtime/store` | runtime | true | true | implementations/go/base/address, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/runtime/profile, implementations/go/runtime/provider |
 | `implementations/go/runtime/provider/providertest` | runtime | true | true | implementations/go/contract/binding, implementations/go/runtime/profile, implementations/go/runtime/provider |
 
 | Consumer repository owner | Module |
@@ -482,7 +482,7 @@ flowchart BT
 <!-- go-component sdl 9be0d152dc44cf9eabd714a173a1a0381dee117c27340779d0e24c49a5ca65db -->
 <!-- go-component processor c84ce341776fa0efec2a03478f9d31ec983f6b1701169919515bb6e391395f2f -->
 <!-- go-component backend 0bafe0c33373f0f598322aeb93fc53b8438f5c887603bf2df5617a07ce5ac77c -->
-<!-- go-component runtime 882050d9bb67125e2e9503ac3b88376ab6324379447995090ec064aa4d4088db -->
+<!-- go-component runtime cc8e350f70d97a175749dcd984c43b9bf9a8087645e793d1eff57da6a7ae8b37 -->
 <!-- go-component conformance d6f7c0fe657d36ab579d48e605cd7b409501a27ad5bceac4ace4777cab743016 -->
 <!-- go-component app ff5f1ba51ebb099b0d3ac250e08ede0642bc843b4efc97c05fd09fc759d3e048 -->
 <!-- go-component adapter a9fa5ccecfdf2f05dc0ae9838cb58186352aae69b2db96e3736d768c29cad57b -->
