@@ -25,7 +25,7 @@ func (s evidenceStore) publish(ctx context.Context, opts captureOptions) (string
 	if err != nil {
 		return "", err
 	}
-	record, err := s.selectCapture(ctx, index, profile, true)
+	record, err := s.selectCapture(ctx, index, profile, opts.sourceInventorySHA, true)
 	if err != nil {
 		return "", err
 	}

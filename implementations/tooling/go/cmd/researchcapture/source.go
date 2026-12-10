@@ -111,11 +111,14 @@ type timedRecord struct {
 	at time.Time
 }
 
-func candidates(index *evidenceInventory) []captureRecord {
+func candidates(index *evidenceInventory, profile, inventorySHA string) []captureRecord {
 	records := make([]captureRecord, 0, len(index.records))
 	var latest captureRecord
 	for _, name := range sortedPaths(index.records) {
 		record := index.records[name]
+		if profile == goProfile && record.manifest["source_inventory"] != inventorySHA {
+			continue
+		}
 		if record.captured() {
 			records = append(records, record)
 		} else if latest.path == "" || compareRelease(record.number, latest.number) > 0 {
@@ -128,7 +131,10 @@ func candidates(index *evidenceInventory) []captureRecord {
 	return records
 }
 
-func (s evidenceStore) selectCapture(ctx context.Context, index *evidenceInventory, profile string, current bool) (captureRecord, error) {
+func (s evidenceStore) selectCapture(ctx context.Context, index *evidenceInventory, profile, inventorySHA string, current bool) (captureRecord, error) {
+	if profile == goProfile && !digestPattern.MatchString(inventorySHA) {
+		return captureRecord{}, refusal("Go capture requires the approved source inventory and digest")
+	}
 	var pythonDigest string
 	if current && profile == pythonProfile {
 		var err error
@@ -138,7 +144,7 @@ func (s evidenceStore) selectCapture(ctx context.Context, index *evidenceInvento
 		}
 	}
 	var selected []timedRecord
-	for _, record := range candidates(index) {
+	for _, record := range candidates(index, profile, inventorySHA) {
 		snapshot, _, err := s.json(text(record.manifest["snapshot_path"]), documentLimit)
 		if err != nil {
 			return captureRecord{}, err
@@ -158,7 +164,14 @@ func (s evidenceStore) selectCapture(ctx context.Context, index *evidenceInvento
 
 func (s evidenceStore) matchesSource(ctx context.Context, state document, profile, pythonDigest string, current bool) bool {
 	if profile == goProfile {
-		return state["profile"] == goProfile && (!current || s.verifyGoSources(ctx, state) == nil)
+		if !validGoSourceState(state) {
+			return false
+		}
+		if !current {
+			return true
+		}
+		_, err := s.goSourcePins(ctx, state, true)
+		return err == nil
 	}
 	if current {
 		return state["profile"] == pythonProfile && state["implementation_digest"] == pythonDigest
@@ -201,31 +214,25 @@ func sameObservation(left, right captureRecord) bool {
 	return true
 }
 
-func (s evidenceStore) verifyGoSources(ctx context.Context, state document) error {
-	if !hasKeys(state, "profile", "source_repository", "base_revision", "checkout_state", "implementation_digest", "sources") ||
-		state["profile"] != goProfile || state["source_repository"] != referenceRepo ||
-		!commitPattern.MatchString(text(state["base_revision"])) ||
-		state["checkout_state"] != "clean" && state["checkout_state"] != "modified" {
-		return refusal("capture source identity is invalid or differs from current code")
-	}
-	pins, err := s.goSourcePins(ctx, state)
-	if err != nil {
-		return err
-	}
-	body, err := canonical(pins, false)
-	if err != nil || digest(body) != text(state["implementation_digest"]) {
-		return refusal("capture source identity is invalid or differs from current code")
-	}
-	return nil
+func validGoSourceState(state document) bool {
+	return hasKeys(state, "profile", "source_repository", "base_revision", "checkout_state", "implementation_digest", "sources") &&
+		state["profile"] == goProfile && state["source_repository"] == referenceRepo &&
+		commitPattern.MatchString(text(state["base_revision"])) &&
+		(state["checkout_state"] == "clean" || state["checkout_state"] == "modified")
 }
 
-func (s evidenceStore) goSourcePins(ctx context.Context, state document) ([][3]string, error) {
+type goSourcePin struct {
+	name, sha, rawSHA string
+	size              int
+}
+
+func (s evidenceStore) goSourcePins(ctx context.Context, state document, current bool) ([]goSourcePin, error) {
 	rows := values(state["sources"])
 	if len(rows) == 0 || len(rows) > sourceCount {
 		return nil, refusal("Go source inventory is empty or oversized")
 	}
 	total, previous := 0, ""
-	pins := make([][3]string, 0, len(rows))
+	pins := make([]goSourcePin, 0, len(rows))
 	for _, raw := range rows {
 		row := object(raw)
 		name := text(row["path"])
@@ -233,7 +240,7 @@ func (s evidenceStore) goSourcePins(ctx context.Context, state document) ([][3]s
 			row["commit"] != state["base_revision"] || !approvedSource(name) || name <= previous {
 			return nil, refusal("Go source inventory contains invalid or duplicate inputs")
 		}
-		data, err := s.goSourceBytes(ctx, state, name)
+		data, err := s.goSourceBytes(ctx, state, name, current)
 		total += len(data)
 		if err != nil || total > sourceLimit {
 			return nil, refusal("implementation source budget exceeded or a source file is unavailable")
@@ -242,7 +249,7 @@ func (s evidenceStore) goSourcePins(ctx context.Context, state document) ([][3]s
 		if err != nil || hash != text(row["sha256"]) {
 			return nil, refusal("Go source inventory differs from the checkout")
 		}
-		pins = append(pins, [3]string{referenceRepo, name, hash})
+		pins = append(pins, goSourcePin{name: name, sha: hash, rawSHA: digest(data), size: len(data)})
 		previous = name
 	}
 	return pins, nil
@@ -254,19 +261,19 @@ func approvedSource(name string) bool {
 			strings.HasPrefix(name, "contracts/"))
 }
 
-func (s evidenceStore) goSourceBytes(ctx context.Context, state document, name string) ([]byte, error) {
-	live, err := s.file(name, documentLimit, true)
-	if err != nil {
-		return nil, err
-	}
+func (s evidenceStore) goSourceBytes(ctx context.Context, state document, name string, current bool) ([]byte, error) {
 	if state["checkout_state"] != "clean" {
-		return live, nil
+		return s.file(name, documentLimit, true)
 	}
 	recorded, err := s.gitBytes(ctx, "show", "--end-of-options", text(state["base_revision"])+":"+name)
+	if err != nil || !current {
+		return recorded, err
+	}
+	live, err := s.file(name, documentLimit, true)
 	if err != nil || !equalSourceBytes(name, recorded, live) {
 		return nil, refusal("Go source differs from its clean checkout revision")
 	}
-	return live, nil
+	return recorded, nil
 }
 
 func equalSourceBytes(name string, recorded, live []byte) bool {

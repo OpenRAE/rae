@@ -31,7 +31,7 @@ func (s evidenceStore) record(ctx context.Context, opts captureOptions) (string,
 	if (opts.snapshot == "") != (opts.analysis == "") {
 		return "", refusal("a fresh capture requires snapshot and analysis together")
 	}
-	if opts.snapshot == "" && (len(opts.artifacts) > 0 || opts.observation != "") {
+	if opts.snapshot == "" && (len(opts.artifacts) > 0 || opts.observation != "" || opts.sourceInventory != "" || opts.sourceInventorySHA != "") {
 		return "", refusal("replacement artifacts and Go observations require a fresh snapshot and analysis")
 	}
 	index, err := s.inventory(recordCommand)
@@ -75,11 +75,13 @@ func (s evidenceStore) prepareCapture(ctx context.Context, template captureRecor
 			return nil, nil, freshErr
 		}
 	} else if manifest["observation_run"] != nil {
-		observation, readErr := s.file(path.Join(path.Dir(template.path), runFile), documentLimit, true)
-		if readErr != nil {
-			return nil, nil, readErr
+		for name, field := range map[string]string{runFile: "observation_run", sourceInventoryFile: "source_inventory"} {
+			raw, readErr := s.file(path.Join(path.Dir(template.path), name), documentLimit, true)
+			if readErr != nil || digest(raw) != manifest[field] {
+				return nil, nil, refusal("Go capture provenance pin is stale")
+			}
+			files[name] = raw
 		}
-		files[runFile] = observation
 	}
 	id, err := captureIdentity(manifest)
 	if err != nil {
@@ -104,26 +106,52 @@ func (s evidenceStore) freshCapture(ctx context.Context, template string, manife
 	if artifactErr := s.replaceArtifacts(manifest, opts.artifacts); artifactErr != nil {
 		return artifactErr
 	}
-	state := object(snapshot["source_state"])
 	delete(manifest, "observation_run")
+	delete(manifest, "source_inventory")
+	files[snapshotFile], files[analysisFile] = newSnapshot, analysis
+	state := object(snapshot["source_state"])
 	if state["profile"] == goProfile {
-		observation, observationErr := s.freshObservation(ctx, template, manifest, state, newSnapshot, analysis, opts.observation)
-		if observationErr != nil {
+		if observationErr := s.attachGoObservation(ctx, template, manifest, state, files, opts); observationErr != nil {
 			return observationErr
 		}
-		manifest["observation_run"] = digest(observation)
-		files[runFile] = observation
 	} else {
-		if opts.observation != "" {
-			return refusal("a Go observation run requires the Go source profile")
+		if opts.observation != "" || opts.sourceInventory != "" || opts.sourceInventorySHA != "" {
+			return refusal("Go observation provenance requires the Go source profile")
 		}
 		analysis, err = normalizeAnalysis(analysis, opts.snapshot)
 		if err != nil {
 			return err
 		}
+		files[analysisFile] = analysis
 	}
-	files[snapshotFile], files[analysisFile] = newSnapshot, analysis
 	manifest["snapshot_sha256"], manifest["analysis_sha256"] = digest(newSnapshot), digest(analysis)
+	return nil
+}
+
+func (s evidenceStore) attachGoObservation(ctx context.Context, template string, manifest, state document, files map[string][]byte, opts captureOptions) error {
+	if opts.observation == "" {
+		return refusal("Go capture requires a fresh observation run record")
+	}
+	inventory, rawInventory, err := s.readSourceInventory(opts.sourceInventory, opts.sourceInventorySHA)
+	if err != nil {
+		return err
+	}
+	run, rawRun, err := s.json(opts.observation, documentLimit)
+	if err != nil {
+		return err
+	}
+	if opts.instrumentSHA != "" && run["producer_sha256"] != opts.instrumentSHA {
+		return refusal("Go observation does not bind the selected replay instrument")
+	}
+	manifest["source_inventory"] = opts.sourceInventorySHA
+	if err := s.checkObservation(run, template, manifest, state, files[snapshotFile], files[analysisFile]); err != nil {
+		return err
+	}
+	if err := s.checkSourceInventory(ctx, inventory, state, text(run["producer_sha256"]), opts.moduleCache, true); err != nil {
+		return err
+	}
+	manifest["observation_run"] = digest(rawRun)
+	files[runFile], files[sourceInventoryFile] = rawRun, rawInventory
 	return nil
 }
 

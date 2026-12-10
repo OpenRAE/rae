@@ -81,7 +81,8 @@ func (s evidenceStore) candidatePins(record captureRecord) (map[string]string, e
 	pins := map[string]string{
 		record.path: record.digest,
 		receipt:     digest(receiptBytes),
-		path.Join(path.Dir(record.path), runFile): text(record.manifest["observation_run"]),
+		path.Join(path.Dir(record.path), runFile):             text(record.manifest["observation_run"]),
+		path.Join(path.Dir(record.path), sourceInventoryFile): text(record.manifest["source_inventory"]),
 	}
 	for _, field := range []string{"snapshot", "analysis", "protocol", corpusLabel} {
 		if name := text(record.manifest[field+"_path"]); name != "" {
@@ -92,7 +93,39 @@ func (s evidenceStore) candidatePins(record captureRecord) (map[string]string, e
 		artifact := object(raw)
 		pins[text(artifact["path"])] = text(artifact["sha256"])
 	}
-	return pins, nil
+	for name := range pins {
+		if !strings.HasPrefix(name, s.family.folder()+"/") {
+			return nil, refusal("candidate evidence path is outside the research family")
+		}
+	}
+	return pins, s.addCandidateSourcePins(record, pins)
+}
+
+func (s evidenceStore) addCandidateSourcePins(record captureRecord, pins map[string]string) error {
+	snapshot, err := s.pinned(record.manifest, "snapshot")
+	if err != nil {
+		return err
+	}
+	doc, err := decodeDocument(snapshot, documentLimit)
+	if err != nil {
+		return err
+	}
+	if object(doc["source_state"])["checkout_state"] != "modified" {
+		return nil
+	}
+	inventory, _, err := s.readSourceInventory(path.Join(path.Dir(record.path), sourceInventoryFile), text(record.manifest["source_inventory"]))
+	if err != nil {
+		return err
+	}
+	for _, raw := range values(inventory["project_files"]) {
+		row := object(raw)
+		name := text(row["path"])
+		if !approvedSource(name) {
+			return refusal("candidate source path is outside the approved source directories")
+		}
+		pins[name] = text(row["sha256"])
+	}
+	return nil
 }
 
 func (s evidenceStore) exportCandidateFiles(export *os.Root, pins map[string]string) ([]candidateFile, error) {
@@ -102,8 +135,8 @@ func (s evidenceStore) exportCandidateFiles(export *os.Root, pins map[string]str
 	files := make([]candidateFile, 0, len(pins))
 	total := 0
 	for _, name := range sortedPaths(pins) {
-		if !safePath(name) || path.Clean(name) != name || !strings.HasPrefix(name, s.family.folder()+"/") {
-			return nil, refusal("candidate export path is outside the research family")
+		if !safePath(name) || path.Clean(name) != name {
+			return nil, refusal("candidate export path is unsafe")
 		}
 		data, err := s.file(name, documentLimit, true)
 		if err != nil || digest(data) != pins[name] {

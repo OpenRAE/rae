@@ -114,19 +114,19 @@ func TestCaptureGoSourceLimits(t *testing.T) {
 		rows = append(rows, document{"repository": referenceRepo, "commit": revision, "path": name, "sha256": pin})
 	}
 	state := document{"sources": rows, "base_revision": revision, "checkout_state": "modified"}
-	if _, err := store.goSourcePins(t.Context(), state); err != nil {
+	if _, err := store.goSourcePins(t.Context(), state, true); err != nil {
 		t.Fatalf("Go source at the file-count and byte limits was refused: %v", err)
 	}
 	last := len(names) - 1
 	writeCaptureFile(t, store.root, names[last], []byte("x"))
 	object(rows[last])["sha256"] = testFileDigest([]byte("x"))
-	if _, err := store.goSourcePins(t.Context(), state); !errors.Is(err, refusal("implementation source budget exceeded or a source file is unavailable")) {
+	if _, err := store.goSourcePins(t.Context(), state, true); !errors.Is(err, refusal("implementation source budget exceeded or a source file is unavailable")) {
 		t.Fatalf("Go source one byte over the limit returned %v", err)
 	}
 	extra := fixtureSourcePath(folder, ".go", len(names))
 	writeCaptureFile(t, store.root, extra, nil)
 	state["sources"] = append(rows, document{"repository": referenceRepo, "commit": revision, "path": extra, "sha256": empty})
-	if _, err := store.goSourcePins(t.Context(), state); !errors.Is(err, refusal("Go source inventory is empty or oversized")) {
+	if _, err := store.goSourcePins(t.Context(), state, true); !errors.Is(err, refusal("Go source inventory is empty or oversized")) {
 		t.Fatalf("Go source one file over the limit returned %v", err)
 	}
 }

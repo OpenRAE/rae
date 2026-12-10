@@ -114,9 +114,10 @@ go -C implementations/tooling/go build -o "$capture_tool" ./cmd/researchcapture
 ```
 
 Use an isolated candidate checkout for new Go captures.
+Keep the complete source inventory and its SHA-256 from the approved build step.
+Use `go mod verify` in that step before recording source inputs.
 Run the approved Go research instrument to collect a snapshot and its analysis.
-Keep the run record with their hashes, input pins, and source inventory.
-The inventory identifies each source repository, commit, and path.
+Keep the run record with their hashes, input pins, and source inventory digest.
 
 Run the tool from your candidate checkout.
 Keep `capture_tool` set to the absolute path of the binary.
@@ -127,15 +128,22 @@ Replace the example paths with your prepared files:
   --template docs/research/formal-semantic-validation/bundles/retest-v76.json \
   --snapshot docs/research/prepared-snapshot.json \
   --analysis docs/research/prepared-analysis.json \
-  --observation-run docs/research/prepared-run.json
+  --observation-run docs/research/prepared-run.json \
+  --source-inventory docs/research/prepared-source-inventory.json \
+  --source-inventory-sha256 "$source_inventory_sha256" \
+  --module-cache "$module_cache"
 "$capture_tool" verify formal-semantic-validation
 "$capture_tool" replay formal-semantic-validation \
   --source-profile go-reference-source/v1 \
+  --source-inventory-sha256 "$source_inventory_sha256" \
+  --module-cache "$module_cache" \
   --instrument /absolute/path/to/approved-instrument \
   --instrument-sha256 "$instrument_sha256"
 ```
 
 Set `instrument_sha256` to the approved SHA-256 of the executable.
+Set `source_inventory_sha256` to the approved build step's inventory digest.
+Set `module_cache` to the absolute path to the verified offline Go module cache.
 Keep the capture directory, its retention receipt, and all referenced files.
 The existing hosted lane tests recording and replay with fixtures from both families.
 
@@ -143,9 +151,12 @@ For a prepared Go observation in CI, call the
 [research capture action](../../.github/actions/research-capture/action.yml)
 from the producer job in its isolated candidate checkout.
 Pass the verified Git revision, the Go capture binary built from that revision, and its SHA-256 digest.
-Pass the observation paths, the approved instrument, and its SHA-256 digest.
+Pass the observation paths, source inventory and its digest, and offline module cache.
+Pass the approved instrument and its SHA-256 digest.
 Supply replacement artifact pins in `ARTIFACT_ID=PATH` form when the observation uses fresh artifacts.
+
 The action records and replays the exact capture and uploads it with an inventory of paths, sizes, and hashes.
+For a modified checkout, the artifact includes the exact project source files from the approved inventory.
 
 #1800 supplies the Go research instruments for fresh scientific observations.
 Replay the new observations in hosted CI before #1804 makes them current.

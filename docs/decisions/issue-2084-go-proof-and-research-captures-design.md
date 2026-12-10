@@ -243,24 +243,32 @@ Validate complete captures and locate incomplete directories while holding the s
 
 Use a `go-reference-source/v1` source state for a new Go observation.
 It retains the base commit, checkout state, and implementation digest.
-Add `source_repository` and a `sources` list with the same source identities as the Go proof record.
+Add `source_repository` and a `sources` list of project source identities.
 Keep the existing closed shape for Python source states.
 Normalize only the marked release version in `implementations/go/internal/base/release/release.go`.
 
-The approved producer records its actual source closure and research inputs before execution.
-The same offline build and input checks as the proof lane apply to each producer.
+The approved build step records the producer's actual source closure and research inputs before execution.
+Use the proof lane's offline build and input checks for each producer.
 Check the pins again after execution.
 Include module files and locks, embedded data, and the fixed input set of the instrument.
 
-For project files, sort and deduplicate by repository and path. For module files, use module, version, checksum, and path.
-Hash compact, sorted ASCII JSON of the two ordered lists and each file's content digest.
+Write a version 1 source inventory with `producer_sha256`, `source_state_sha256`, `project_files`, and `module_sources`.
+The source state digest covers the canonical JSON of the complete snapshot source state.
+Sort project files by path and record `path` and raw `sha256` for each.
+Sort module files by `module`, `version`, `checksum`, and `path` and include `sha256` for each.
+
+Hash canonical JSON of the two lists of tuples for the implementation digest.
+Use repository, path, and normalized content digest for project tuples.
+Use module, version, checksum, path, and content digest for module tuples.
 
 The implementation digest omits project commits. The observation record binds the exact commits and source byte hashes separately.
 Only the content digest for the marked version file uses normalized bytes.
-Reject duplicate rows and any difference from the approved closure.
+Pass the inventory digest from the approved build step separately from the producer's observation.
+Reject duplicate rows and require the approved project files to match all snapshot source rows.
 
 Resolve source commits from supplied, read-only checkouts of approved repositories.
-Verify external dependency bytes in the offline module cache against the approved module locks.
+Read external files from the explicitly supplied offline module cache.
+Check their byte pins and require the module checksums in an approved project `go.sum`.
 Records cannot choose where to fetch sources.
 
 For a modified checkout, keep the exact source bytes for replay and verify them against each row.
@@ -270,14 +278,18 @@ Keep Python release normalization and source selection for the historical profil
 
 The Go-only manifest field `observation_run` pins the SHA-256 of `observation-run.json` beside the manifest.
 Supply the run record with `record --observation-run PATH`. The recorder copies its exact bytes to that fixed name.
-The record gives a version, family, producer identity, collection time, and source inventory digest.
+The Go-only manifest field `source_inventory` pins `source-inventory.json` beside the manifest.
+Supply the inventory with `--source-inventory PATH` and its approved digest with `--source-inventory-sha256 SHA`.
+
+The run record gives a version, family, producer identity, collection time, and `source_inventory_sha256`.
 It also pins the input bundle and exact snapshot, analysis, and produced artifact bytes.
 The run record carries the findings and measured cases that replay must reproduce.
 
 The recorder requires the Go analysis to use `@snapshot` for its snapshot reference.
 The producer record, manifest, and replay pin the same unmodified documents.
 Preserve the repository-relative paths of referenced artifacts and modified-source bytes.
-Carry those files with the capture in the same checked inventory and verify their pins before replay or admission.
+Export those files with the capture and the source inventory.
+Check their pins before recording, replay, and candidate export.
 Keep older manifests on their existing closed field sets.
 
 Only an approved CI entry point runs the producer and emits this file for current evidence.
@@ -476,6 +488,7 @@ Only real Go observations qualify as cutover evidence.
 
 #2084 owns the hosted record and replay lane and tests it with both families in temporary Git checkouts.
 #1800 supplies the producers and invokes that lane on real observations as soon as the Go instruments are available.
+Their scientific validation, including family-specific baseline and protocol checks, also belongs to #1800.
 #1804 chooses and replays the resulting records before it makes them current.
 The exact #1800 executable paths and the #1804 archive revision remain to be set in those issues.
 

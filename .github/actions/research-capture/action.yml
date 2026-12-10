@@ -25,6 +25,15 @@ inputs:
   observation-run:
     description: Repository-relative observation run record
     required: true
+  source-inventory:
+    description: Repository-relative source inventory from the approved producer build
+    required: true
+  source-inventory-sha256:
+    description: Approved source inventory digest from the producer build
+    required: true
+  module-cache:
+    description: Absolute path to the verified offline Go module cache
+    required: true
   instrument:
     description: Absolute path to the approved research instrument
     required: true
@@ -65,6 +74,9 @@ runs:
         SNAPSHOT: ${{ inputs.snapshot }}
         ANALYSIS: ${{ inputs.analysis }}
         OBSERVATION_RUN: ${{ inputs.observation-run }}
+        SOURCE_INVENTORY: ${{ inputs.source-inventory }}
+        SOURCE_INVENTORY_SHA256: ${{ inputs.source-inventory-sha256 }}
+        MODULE_CACHE: ${{ inputs.module-cache }}
         INSTRUMENT: ${{ inputs.instrument }}
         INSTRUMENT_SHA256: ${{ inputs.instrument-sha256 }}
         ARTIFACT_REPLACEMENTS: ${{ inputs.artifact-replacements }}
@@ -86,6 +98,8 @@ runs:
         manifest="$("${CAPTURE_TOOL}" --repo-root "${GITHUB_WORKSPACE}" candidate "${FAMILY}" \
           --template "${TEMPLATE}" --snapshot "${SNAPSHOT}" --analysis "${ANALYSIS}" \
           --observation-run "${OBSERVATION_RUN}" --instrument "${INSTRUMENT}" \
+          --source-inventory "${SOURCE_INVENTORY}" --source-inventory-sha256 "${SOURCE_INVENTORY_SHA256}" \
+          --module-cache "${MODULE_CACHE}" \
           --instrument-sha256 "${INSTRUMENT_SHA256}" --export-dir "${candidate}" "${artifact_flags[@]}")"
         inventory="$(sha256sum -- "${candidate}/capture-inventory.json")"
         {
@@ -99,4 +113,5 @@ runs:
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ steps.capture.outputs.directory }}
+        include-hidden-files: true
         if-no-files-found: error

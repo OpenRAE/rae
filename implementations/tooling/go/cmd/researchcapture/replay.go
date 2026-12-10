@@ -23,27 +23,11 @@ func equalCaptureJSON(left, right any) bool {
 	return leftErr == nil && rightErr == nil && bytes.Equal(leftJSON, rightJSON)
 }
 
-func (s evidenceStore) freshObservation(ctx context.Context, template string, manifest, state document, snapshot, analysis []byte, name string) ([]byte, error) {
-	if name == "" {
-		return nil, refusal("Go capture requires a fresh observation run record")
-	}
-	if err := s.verifyGoSources(ctx, state); err != nil {
-		return nil, err
-	}
-	run, exact, err := s.json(name, documentLimit)
-	if err != nil {
-		return nil, err
-	}
-	if err := s.checkObservation(run, template, manifest, state, snapshot, analysis); err != nil {
-		return nil, err
-	}
-	return exact, nil
-}
-
 func (s evidenceStore) checkObservation(run document, template string, manifest, state document, snapshot, analysis []byte) error {
-	if !hasKeys(run, "version", "family", "producer_sha256", "collected_at", "source_state_sha256",
+	if !hasKeys(run, "version", "family", "producer_sha256", "collected_at", "source_state_sha256", "source_inventory_sha256",
 		"template_path", "template_sha256", "snapshot_sha256", "analysis_sha256", "artifacts", "replay") ||
 		run["version"] != json.Number("1") || run["family"] != s.family.name ||
+		run["source_inventory_sha256"] != manifest["source_inventory"] ||
 		!digestPattern.MatchString(text(run["producer_sha256"])) || run["template_path"] != template {
 		return refusal("Go observation run identity is invalid")
 	}
@@ -86,7 +70,7 @@ func (s evidenceStore) replay(ctx context.Context, index *evidenceInventory, opt
 	if err != nil {
 		return err
 	}
-	record, err := s.selectCapture(ctx, index, profile, false)
+	record, err := s.selectCapture(ctx, index, profile, opts.sourceInventorySHA, false)
 	if err != nil {
 		return err
 	}
@@ -101,7 +85,7 @@ func (s evidenceStore) replayRecord(ctx context.Context, record captureRecord, o
 	if opts.instrument == "" || !digestPattern.MatchString(opts.instrumentSHA) {
 		return nil, refusal("replay requires an approved local instrument and digest")
 	}
-	expected, err := s.expectedReplay(ctx, record, opts.instrumentSHA, mode)
+	expected, err := s.expectedReplay(ctx, record, opts, mode)
 	if err != nil {
 		return nil, err
 	}
@@ -115,8 +99,12 @@ func (s evidenceStore) replayRecord(ctx context.Context, record captureRecord, o
 	return actual, nil
 }
 
-func (s evidenceStore) expectedReplay(ctx context.Context, record captureRecord, producerSHA, mode string) (document, error) {
-	snapshot, rawSnapshot, err := s.json(text(record.manifest["snapshot_path"]), documentLimit)
+func (s evidenceStore) expectedReplay(ctx context.Context, record captureRecord, opts captureOptions, mode string) (document, error) {
+	rawSnapshot, err := s.pinned(record.manifest, "snapshot")
+	if err != nil {
+		return nil, err
+	}
+	snapshot, err := decodeDocument(rawSnapshot, documentLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -127,20 +115,25 @@ func (s evidenceStore) expectedReplay(ctx context.Context, record captureRecord,
 		}
 		return legacyReplay(s.family, snapshot)
 	}
-	if mode == "source-bound" {
-		if sourceErr := s.verifyGoSources(ctx, state); sourceErr != nil {
-			return nil, sourceErr
-		}
-	}
 	analysis, err := s.pinned(record.manifest, "analysis")
 	if err != nil {
 		return nil, err
 	}
-	run, _, err := s.json(path.Join(path.Dir(record.path), runFile), documentLimit)
-	if err != nil || run["producer_sha256"] != producerSHA {
+	run, rawRun, err := s.json(path.Join(path.Dir(record.path), runFile), documentLimit)
+	if err != nil || digest(rawRun) != record.manifest["observation_run"] || run["producer_sha256"] != opts.instrumentSHA {
 		return nil, refusal("Go observation does not bind the selected replay instrument")
 	}
-	if err := s.checkObservation(run, text(run["template_path"]), record.manifest, state, rawSnapshot, analysis); err != nil {
+	if observationErr := s.checkObservation(run, text(run["template_path"]), record.manifest, state, rawSnapshot, analysis); observationErr != nil {
+		return nil, observationErr
+	}
+	if record.manifest["source_inventory"] != opts.sourceInventorySHA {
+		return nil, refusal("Go capture requires the approved source inventory and digest")
+	}
+	inventory, _, err := s.readSourceInventory(path.Join(path.Dir(record.path), sourceInventoryFile), opts.sourceInventorySHA)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.checkSourceInventory(ctx, inventory, state, opts.instrumentSHA, opts.moduleCache, mode == "source-bound"); err != nil {
 		return nil, err
 	}
 	return object(run["replay"]), nil

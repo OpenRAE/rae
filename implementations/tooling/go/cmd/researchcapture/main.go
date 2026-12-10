@@ -45,6 +45,7 @@ func (f family) folder() string { return "docs/research/" + f.name }
 
 type captureOptions struct {
 	template, snapshot, analysis, observation, instrument, instrumentSHA, sourceProfile string
+	sourceInventory, sourceInventorySHA, moduleCache                                    string
 	exportDir                                                                           string
 	artifacts                                                                           map[string]string
 }
@@ -115,6 +116,8 @@ func parseCaptureOptions(action string, args []string) (captureOptions, error) {
 		flags.StringVar(&options.snapshot, "snapshot", "", "prepared snapshot")
 		flags.StringVar(&options.analysis, "analysis", "", "prepared analysis")
 		flags.StringVar(&options.observation, "observation-run", "", "Go observation run record")
+		flags.StringVar(&options.sourceInventory, "source-inventory", "", "approved Go source inventory")
+		options.sourceFlags(flags)
 		flags.Func("artifact", "replacement ARTIFACT_ID=PATH", options.addArtifact)
 		if action == candidateCommand {
 			options.instrumentFlags(flags)
@@ -122,6 +125,7 @@ func parseCaptureOptions(action string, args []string) (captureOptions, error) {
 		}
 	case publishCommand, replayCommand:
 		options.instrumentFlags(flags)
+		options.sourceFlags(flags)
 		flags.StringVar(&options.sourceProfile, "source-profile", "", "replay or publication source profile")
 	case verifyCommand:
 	default:
@@ -149,9 +153,14 @@ func (options *captureOptions) instrumentFlags(flags *flag.FlagSet) {
 	flags.StringVar(&options.instrumentSHA, "instrument-sha256", "", "approved instrument binary digest")
 }
 
+func (options *captureOptions) sourceFlags(flags *flag.FlagSet) {
+	flags.StringVar(&options.sourceInventorySHA, "source-inventory-sha256", "", "digest from the approved producer build")
+	flags.StringVar(&options.moduleCache, "module-cache", "", "absolute path to the verified offline Go module cache")
+}
+
 func (options *captureOptions) validateCandidate() error {
-	if options.template == "" || options.snapshot == "" || options.analysis == "" || options.observation == "" {
-		return usageError("candidate requires a template, snapshot, analysis, and Go observation run")
+	if options.template == "" || options.snapshot == "" || options.analysis == "" || options.observation == "" || options.sourceInventory == "" {
+		return usageError("candidate requires a template, snapshot, analysis, Go observation run, and source inventory")
 	}
 	if !filepath.IsAbs(options.instrument) || !digestPattern.MatchString(options.instrumentSHA) || !filepath.IsAbs(options.exportDir) {
 		return usageError("candidate requires an approved absolute instrument, its SHA-256, and an absolute export directory")

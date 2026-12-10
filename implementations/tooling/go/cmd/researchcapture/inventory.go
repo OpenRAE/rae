@@ -289,8 +289,11 @@ func (s evidenceStore) checkAddress(record captureRecord) error {
 		return err
 	}
 	expected := []string{manifestFile, snapshotFile, analysisFile}
+	if (record.manifest["observation_run"] != nil) != (record.manifest["source_inventory"] != nil) {
+		return refusal("Go capture requires both observation and source inventory pins")
+	}
 	if record.manifest["observation_run"] != nil {
-		expected = append(expected, runFile)
+		expected = append(expected, runFile, sourceInventoryFile)
 	}
 	if len(entries) != len(expected) {
 		return refusal("capture directory is incomplete or has unexpected files")
@@ -358,7 +361,11 @@ func (s evidenceStore) checkPins(record captureRecord) error {
 		}
 	}
 	if pin, exists := manifest["observation_run"]; exists {
-		return s.checkDigest(path.Join(path.Dir(record.path), runFile), text(pin))
+		dir := path.Dir(record.path)
+		if err := s.checkDigest(path.Join(dir, runFile), text(pin)); err != nil {
+			return err
+		}
+		return s.checkDigest(path.Join(dir, sourceInventoryFile), text(manifest["source_inventory"]))
 	}
 	return nil
 }
