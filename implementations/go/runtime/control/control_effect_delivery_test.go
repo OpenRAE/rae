@@ -2,10 +2,12 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 	"maps"
 	"slices"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
@@ -15,6 +17,65 @@ type deliveryControlEffectResolver struct{ viewControlEffectResolver }
 
 func (*deliveryControlEffectResolver) Resolve(context.Context, map[string]any) (*ControlResolution, error) {
 	return nil, nil //nolint:nilnil // No additional control selection applies to the dispatched delivery crossing.
+}
+
+func TestRuntimeControlHandoffEffectDispatchRefusesSubstitutedOwnerInput(t *testing.T) {
+	owner, store, actor, intent := participantHandoffFixture(t)
+	const audience = "audience:controller"
+	effect := boundControlEffect{
+		operation: EffectOperation{Kind: HandoffEffect, Intent: intent, CrossingEvidence: &CrossingEvidence{AudienceScopeRef: audience}},
+		scope:     map[string]any{"audience_ref": audience},
+		target: map[string]any{keyKind: string(HandoffEffect), keyParticipantAddress: actor.participant, keyEpisodeID: handoffEpisode,
+			"expected_state_revision": json.Number("0"), "prior_controller_ref": actor.controller,
+			"resulting_controller_ref": "participant.behavior.supervisor-agent",
+			"transition":               witnessReference("control", handoffSpecification+".permitted-transition.take", controlWitnessDigest),
+			"completion_obligation":    witnessReference("evidence", "entities.blue-team", controlWitnessDigest)},
+	}
+	resolver := installV1DispatchEvaluation(t, owner, store, actor, effect)
+	resolver.operation = &effect.operation
+	recordCount := len(store.records)
+	baseline := checkedDeliveryDispatchState(t, store, recordCount)
+	checkDispatchableHandoff(t, owner, store, actor, baseline)
+	for _, scenario := range []struct {
+		name, field string
+		value       any
+	}{
+		{"declaration", keyDeclarationRef, handoffSpecification + ".permitted-transition.override"},
+		{"state revision", "expected_state_revision", json.Number("99")},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			document, _ := intent.Document().(map[string]any)
+			document[scenario.field] = scenario.value
+			changed, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, document, snapshotLimits())
+			if err != nil {
+				t.Fatal(err)
+			}
+			resolver.operation.Intent = changed
+			outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, actor.participant)
+			if err != nil || len(outcomes) != 1 || outcomes[0].Disposition != policyUnsupported {
+				t.Fatalf("dispatch returned %v, %v, want one unsupported handoff", outcomes, err)
+			}
+			if !sameWire(baseline, checkedDeliveryDispatchState(t, store, recordCount)) {
+				t.Fatal("substituted handoff changed the snapshot or its control history")
+			}
+		})
+	}
+}
+
+func checkDispatchableHandoff(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity, baseline provider.SnapshotState) {
+	t.Helper()
+	histories, _ := baseline.Snapshot.ParticipantControlEvaluationHistory.Value()
+	evaluations, err := owner.readControlDrainHistory(t.Context(), actor.participant, histories[actor.participant], store.records)
+	if err != nil || len(evaluations) != 1 {
+		t.Fatalf("read handoff evaluation: %v", err)
+	}
+	requests, err := orderedControlEffects(controlEvaluationRequests(evaluations[0]))
+	if err != nil || len(requests) != 1 {
+		t.Fatalf("read dispatchable handoff: %v", err)
+	}
+	if _, err := owner.bindControlEffect(t.Context(), evaluations[0], actor.participant, requests[0].document); err != nil {
+		t.Fatalf("bind unchanged handoff: %v", err)
+	}
 }
 
 func TestRuntimeControlDispatchRequiresTrustedDeliveryEvidence(t *testing.T) {
@@ -28,7 +89,7 @@ func TestRuntimeControlDispatchRequiresTrustedDeliveryEvidence(t *testing.T) {
 		t.Run(scenario.name, func(t *testing.T) {
 			owner, store, actor, application, delivery := participantScheduledDelivery(t)
 			effect := deliveryEffectApplication(t, application)
-			resolver := installV1DeliveryEvaluation(t, owner, store, actor, effect)
+			resolver := installV1DispatchEvaluation(t, owner, store, actor, effect)
 			ledger := installV1DeliveryLedger(t, owner, store)
 			records := len(store.records)
 			initial := checkedDeliveryDispatchState(t, ledger, records)
@@ -90,7 +151,7 @@ func checkDeliveryDispatch(t *testing.T, owner *runtimeOwner, actor Identity, di
 	return outcomes[0]
 }
 
-func installV1DeliveryEvaluation(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,
+func installV1DispatchEvaluation(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,
 	effect boundControlEffect) *deliveryControlEffectResolver {
 	t.Helper()
 	var document, crossing map[string]any
@@ -123,6 +184,9 @@ func installV1DeliveryEvaluation(t *testing.T, owner *runtimeOwner, store *start
 	controlWitnessFirst(t, document[keySupport])["context_digest"] = contextDigest
 	payload := controlChild(controlIndexedRows(document["results"], keyResultID)["result-rule"], keyPayload)
 	target := controlChild(payload, "target")
+	if effect.target[keyKind] != target[keyKind] {
+		clear(target)
+	}
 	maps.Copy(target, effect.target)
 
 	var decision binding.ParticipantCrossingOccurrenceV1

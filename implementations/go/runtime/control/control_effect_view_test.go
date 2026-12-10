@@ -37,6 +37,52 @@ func (f *viewControlEffectResolver) ValidationContext(context.Context, admission
 
 const viewEffectParticipant, viewEffectAudience = "participants.blue.rl", "audience:blue"
 
+func TestRuntimeControlViewEffectDispatchRefusesForeignLineage(t *testing.T) {
+	owner, ledger, actor := viewEffectDispatchFixture(t)
+	resolver, ok := owner.participantControl.input.Resolver.(*deliveryControlEffectResolver)
+	if !ok {
+		t.Fatal("expected the directed view effect resolver")
+	}
+	if err := setField(&resolver.operation.View.ViewId, "participant-inject-view:other"); err != nil {
+		t.Fatal(err)
+	}
+	initial := viewEffectLedgerSnapshot(t, ledger)
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, viewEffectParticipant)
+	if err != nil || len(outcomes) != 1 || outcomes[0].Disposition != policyUnsupported {
+		t.Fatalf("dispatch returned %v, %v, want one unsupported effect", outcomes, err)
+	}
+	final := checkedDeliveryDispatchState(t, ledger, len(records))
+	crossing, ok := owner.crossing.(*crossingFixture)
+	if !ok || !sameWire(initial, final) || crossing.calls != 0 {
+		t.Fatal("foreign view lineage reached its owner or changed the ledger")
+	}
+}
+
+func TestRuntimeControlViewEffectDispatchRefusesReadOnlyAuditor(t *testing.T) {
+	owner, ledger, actor := viewEffectDispatchFixture(t)
+	auditor := admissionBoundaryIdentity{startupIdentity: "auditor", scopes: []string{auditorScope}, audiences: actor.audiences}
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial := viewEffectLedgerSnapshot(t, ledger)
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), auditor, viewEffectParticipant)
+	failure, ok := errors.AsType[*fault.Error](err)
+	category, _ := fault.CategoryOf(err)
+	if !ok || category != fault.Authorization || failure.Code() != "runtime-participant-effects-forbidden" || len(outcomes) != 0 {
+		t.Fatalf("read-only actor received %v, %v", outcomes, err)
+	}
+	final := checkedDeliveryDispatchState(t, ledger, len(records))
+	crossing, ok := owner.crossing.(*crossingFixture)
+	if !ok || !sameWire(initial, final) || crossing.calls != 0 {
+		t.Fatal("read-only drain reached the view owner or changed the ledger")
+	}
+}
+
 func TestRuntimeControlViewEffectDispatchResumesAfterOwnerOutage(t *testing.T) {
 	owner, ledger, actor := viewEffectDispatchFixture(t)
 	errUnavailable := errors.New("temporary view owner unavailability")
@@ -166,7 +212,7 @@ func viewEffectDispatchFixture(t *testing.T) (*runtimeOwner, provider.AtomicStor
 	owner.crossing = &crossingFixture{policy: transformationTestPolicy(t, owner)}
 	operation, request, effect := viewControlEffectFixture(t, owner, viewEffectParticipant, episode, viewEffectAudience)
 	document, _ := request.Document().(map[string]any)
-	resolver := installV1DeliveryEvaluation(t, owner, store, actor, boundControlEffect{
+	resolver := installV1DispatchEvaluation(t, owner, store, actor, boundControlEffect{
 		operation: operation, scope: controlChild(document, keyContext), target: controlChild(effect, "target"),
 	})
 	resolver.operation = &operation

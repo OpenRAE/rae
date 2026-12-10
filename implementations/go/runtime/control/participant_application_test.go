@@ -113,7 +113,39 @@ func TestRuntimeParticipantControlHandoffRetainsItsCrossingDecision(t *testing.T
 	checkRuntimeParticipantControlKeepsEpisodePolicy(t, true)
 }
 
+const handoffSpecification = "participant.behavior-specification.red-briefing"
+const handoffEpisode = "control-episode-1"
+
 func checkRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T, governed bool) {
+	t.Helper()
+	owner, store, identity, intent := participantHandoffFixture(t)
+	participant := identity.participant
+	checkControlApplicationPreconditions(t, owner, store, identity, intent)
+	checkPolicyBackedEffectHandoff(t, owner, identity, handoffSpecification, handoffEpisode, intent)
+	evidence := handoffCrossingEvidence(t, owner, governed)
+	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, evidence, "handoff")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[id].Status().State.Value()
+	if state != "succeeded" || store.snapshot.Revision != 14 {
+		t.Fatalf("handoff produced %q at revision %d", state, store.snapshot.Revision)
+	}
+	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, evidence, "handoff")
+	if err != nil || !sameCarrier(retained, receipt) || store.snapshot.Revision != 14 {
+		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
+	}
+	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, handoffSpecification)
+	if governed {
+		checkHandoffCrossingReceipt(t, store, participant, id)
+		owner.crossing = nil
+	}
+	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+}
+
+//nolint:ireturn // The test uses an admitted control intent to exercise the runtime owner.
+func participantHandoffFixture(t *testing.T) (*runtimeOwner, *startupStore, policyTestIdentity, admission.Fragment) {
 	t.Helper()
 	model := readCompiledControlFixture(t)
 	owner, store := emptyOwner(t)
@@ -132,11 +164,9 @@ func checkRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T, governed boo
 	}
 	owner.target.components.Participant = component
 	const participant = "participant.behavior.red-agent"
-	const specification = "participant.behavior-specification.red-briefing"
-	const episode = "control-episode-1"
 	identity := policyTestIdentity{startupIdentity("operator"), participant, participant}
 	command, err := ParticipantCommand(ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{
-		ParticipantAddress: participant, EpisodeID: new(episode),
+		ParticipantAddress: participant, EpisodeID: new(handoffEpisode),
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -145,42 +175,21 @@ func checkRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T, governed boo
 		t.Fatal(transitionErr)
 	}
 	policies, err := owner.archivedEpisodePolicies(t.Context(), participant)
-	if err != nil || policies[episode] == nil {
+	if err != nil || policies[handoffEpisode] == nil {
 		t.Fatalf("episode policy not retained: %v", err)
 	}
 	intent, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, map[string]any{
-		"kind": "handoff", "declaration_ref": specification + ".permitted-transition.take", "episode_id": episode,
+		"kind": "handoff", "declaration_ref": handoffSpecification + ".permitted-transition.take", "episode_id": handoffEpisode,
 		"client_correlation_id": "switch-controller", "policy_revision": "1.0.0", "expected_state_revision": json.Number("0"),
 		"provenance_refs": []any{"provenance:test"}, "evidence_refs": []any{"entities.blue-team"},
 		"object_marking_refs": []any{"marking:test"}, "limitation_refs": []any{"limitation:test"}, "completion_evidence_ref": "entities.blue-team",
-		"application": map[string]any{"semantics": reusableControlSemantics, "policy_ref": specification + ".mixed-control-policy",
-			"prior_state_ref": specification + ".controller-state.autonomous", "expected_history_head": json.Number("0"), "effective_order": json.Number("10")},
+		"application": map[string]any{"semantics": reusableControlSemantics, "policy_ref": handoffSpecification + ".mixed-control-policy",
+			"prior_state_ref": handoffSpecification + ".controller-state.autonomous", "expected_history_head": json.Number("0"), "effective_order": json.Number("10")},
 	}, snapshotLimits())
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkControlApplicationPreconditions(t, owner, store, identity, intent)
-	checkPolicyBackedEffectHandoff(t, owner, identity, specification, episode, intent)
-	evidence := handoffCrossingEvidence(t, owner, governed)
-	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, evidence, "handoff")
-	if err != nil {
-		t.Fatal(err)
-	}
-	id, _ := receipt.OperationId.Value()
-	state, _ := store.records[id].Status().State.Value()
-	if state != "succeeded" || store.snapshot.Revision != 14 {
-		t.Fatalf("handoff produced %q at revision %d", state, store.snapshot.Revision)
-	}
-	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, evidence, "handoff")
-	if err != nil || !sameCarrier(retained, receipt) || store.snapshot.Revision != 14 {
-		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
-	}
-	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, specification)
-	if governed {
-		checkHandoffCrossingReceipt(t, store, participant, id)
-		owner.crossing = nil
-	}
-	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+	return owner, store, identity, intent
 }
 
 func checkHandoffCrossingReceipt(t *testing.T, store *startupStore, participant, operation string) {

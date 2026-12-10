@@ -83,11 +83,12 @@ func v1EffectWitness(t *testing.T, document map[string]any, crossing binding.Par
 	}
 	snapshot.AuthorizedEffects = map[string][]byte{digest: marshalControlWitness(request[keyContext])}
 	target := controlChild(effect, "target")
-	delivery := controlChild(target, "delivery_ref")
-	snapshot.InjectOwners = map[string]admission.ControlInjectOwner{controlText(delivery, keyReference): {
-		Digest: controlText(delivery, keyDigest), Coordinates: marshalControlWitness(target),
-		AudienceScopeRef: controlText(controlChild(request, keyContext), "audience_ref"),
-	}}
+	if delivery := controlChild(target, "delivery_ref"); delivery != nil {
+		snapshot.InjectOwners = map[string]admission.ControlInjectOwner{controlText(delivery, keyReference): {
+			Digest: controlText(delivery, keyDigest), Coordinates: marshalControlWitness(target),
+			AudienceScopeRef: controlText(controlChild(request, keyContext), "audience_ref"),
+		}}
+	}
 	return witness
 }
 
