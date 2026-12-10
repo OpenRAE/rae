@@ -1979,7 +1979,10 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     go = jobs["go"]
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
-    assert tests["timeout-minutes"] == "${{ matrix.group == 'parity' && matrix.mode == 'race' && 30 || 25 }}"
+    assert " ".join(tests["timeout-minutes"].split()) == (
+        "${{ matrix.group == 'tooling' && matrix.mode == 'race' && 35 "
+        "|| matrix.group == 'parity' && matrix.mode == 'race' && 30 || 25 }}"
+    )
     assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
     groups = tests["strategy"]["matrix"]["include"]
     assert tests["strategy"]["matrix"]["mode"] == ["race", "coverage"]
@@ -1996,6 +1999,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     collector = collection["run"]
     assert "case" in collector
     assert "test_flags=(-race)" in collector
+    assert "-p 1 -timeout 20m" in collector
     assert "test_flags=(-covermode=atomic -coverpkg=./... -coverprofile=cover.out)" in collector
     assert "-coverpkg=./..." in collector
     assert "-test.gocoverdir=" in collector
