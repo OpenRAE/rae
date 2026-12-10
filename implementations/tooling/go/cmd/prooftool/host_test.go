@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -123,7 +124,7 @@ func TestIsabelleRejectsNonExecutableSandboxBeforeInstallation(t *testing.T) {
 	}
 	// This root has no tool lock or distribution. Resolution would return a different error.
 	home, err := prepareIsabelleHome(t.Context(), root, placeholder)
-	if home != "" || err != refusal("bubblewrap is required to enforce offline proof replay") {
+	if home != "" || !errors.Is(err, refusal("bubblewrap is required to enforce offline proof replay")) {
 		t.Fatalf("prepareIsabelleHome = %q, %v; want sandbox refusal before installation lookup", home, err)
 	}
 }
