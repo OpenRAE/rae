@@ -83,6 +83,66 @@ func TestRuntimeControlViewEffectDispatchRefusesReadOnlyAuditor(t *testing.T) {
 	}
 }
 
+func TestRuntimeControlViewEffectDispatchIgnoresAnotherActorsOwnerRecord(t *testing.T) {
+	owner, ledger, actor := viewEffectDispatchFixture(t)
+	initial := viewEffectLedgerSnapshot(t, ledger)
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	evaluation, pending := retainedDispatchEffect(t, owner, viewEffectParticipant, initial, records)
+	claim, fresh, err := owner.claimControlEffect(t.Context(), evaluation.origin, pending, nil)
+	if err != nil || !fresh {
+		t.Fatalf("retain the pending effect claim: %v", err)
+	}
+	claimID, _ := claim.Receipt().OperationId.Value()
+	key := controlEffectOwnerPrefix + claimID
+	foreign := claim.AdmissionContext()
+	foreign.ActorID = "other-view-owner"
+	foreign.OperationKind = participantCrossingKind
+	foreign.ParentOperationID = &claimID
+	record, err := owner.newClaim(operationClaim{scope: foreign, domain: participantDomain, key: key, fingerprint: foreign.RequestCommitment}, stateSucceeded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedProductionControlRecord(t, ledger, initial, record)
+	retained, err := ledger.FindByIdempotency(t.Context(), key, &foreign)
+	if err != nil || retained == nil || !provider.RecordsEqual(retained, record) {
+		t.Fatalf("the other actor's operation was not retained: %v", err)
+	}
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, viewEffectParticipant)
+	if err != nil || len(outcomes) != 1 || outcomes[0].Disposition != controlEffectApplied || outcomes[0].ReceiptRef != claimID {
+		t.Fatalf("dispatch did not settle the effect with the original claim: %v, %v", outcomes, err)
+	}
+	checkedDeliveryDispatchState(t, ledger, len(records)+3)
+	checkViewEffectDispatchCommit(t, owner, ledger, initial.Revision)
+}
+
+func TestRuntimeControlViewEffectDispatchCannotBorrowTheDrainersAudience(t *testing.T) {
+	origin := policyTestIdentity{startupIdentity("controller"), viewEffectParticipant, "teacher"}
+	owner, ledger, drainer := viewEffectDispatchFixtureWithOrigin(t, origin)
+	initial := viewEffectLedgerSnapshot(t, ledger)
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), drainer, viewEffectParticipant)
+	if err != nil || len(outcomes) != 1 || outcomes[0].Disposition != stateFailed {
+		t.Fatalf("the drainer's audience grant changed the originating principal's refusal: %v, %v", outcomes, err)
+	}
+	final := checkedDeliveryDispatchState(t, ledger, len(records)+1)
+	before, _ := initial.Snapshot.ParticipantCrossingHistory.Value()
+	after, _ := final.Snapshot.ParticipantCrossingHistory.Value()
+	if !sameWire(before, after) {
+		t.Fatal("the originating principal disclosed a view outside its audience")
+	}
+	other := crossingIdentity{startupIdentity("second-view-drainer"), drainer.audiences}
+	retained, err := owner.DispatchParticipantControlEffects(t.Context(), other, viewEffectParticipant)
+	if err != nil || !sameWire(retained, outcomes) || !sameWire(final, viewEffectLedgerSnapshot(t, ledger)) {
+		t.Fatalf("second drainer did not observe the original refusal: %v, %v", retained, err)
+	}
+}
+
 func TestRuntimeControlViewEffectDispatchResumesAfterOwnerOutage(t *testing.T) {
 	owner, ledger, actor := viewEffectDispatchFixture(t)
 	errUnavailable := errors.New("temporary view owner unavailability")
@@ -204,6 +264,13 @@ func (p *observedViewEffectCrossing) Resolve(ctx context.Context, intent Crossin
 //nolint:ireturn // The runtime composes the standard atomic ledger.
 func viewEffectDispatchFixture(t *testing.T) (*runtimeOwner, provider.AtomicStore, crossingIdentity) {
 	t.Helper()
+	actor := crossingIdentity{startupIdentity("view-owner"), []ParticipantAudienceBinding{{viewEffectParticipant, viewEffectAudience}}}
+	return viewEffectDispatchFixtureWithOrigin(t, actor)
+}
+
+//nolint:ireturn // The runtime composes the standard atomic ledger.
+func viewEffectDispatchFixtureWithOrigin(t *testing.T, origin Identity) (*runtimeOwner, provider.AtomicStore, crossingIdentity) {
+	t.Helper()
 	owner, store := emptyOwner(t)
 	const episode = "ep-blue-002"
 	actor := crossingIdentity{startupIdentity("view-owner"), []ParticipantAudienceBinding{{viewEffectParticipant, viewEffectAudience}}}
@@ -212,7 +279,7 @@ func viewEffectDispatchFixture(t *testing.T) (*runtimeOwner, provider.AtomicStor
 	owner.crossing = &crossingFixture{policy: transformationTestPolicy(t, owner)}
 	operation, request, effect := viewControlEffectFixture(t, owner, viewEffectParticipant, episode, viewEffectAudience)
 	document, _ := request.Document().(map[string]any)
-	resolver := installV1DispatchEvaluation(t, owner, store, actor, boundControlEffect{
+	resolver := installV1DispatchEvaluation(t, owner, store, origin, boundControlEffect{
 		operation: operation, scope: controlChild(document, keyContext), target: controlChild(effect, "target"),
 	})
 	resolver.operation = &operation

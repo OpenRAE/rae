@@ -20,22 +20,14 @@ func (*deliveryControlEffectResolver) Resolve(context.Context, map[string]any) (
 }
 
 func TestRuntimeControlHandoffEffectDispatchRefusesSubstitutedOwnerInput(t *testing.T) {
-	owner, store, actor, intent := participantHandoffFixture(t)
-	const audience = "audience:controller"
-	effect := boundControlEffect{
-		operation: EffectOperation{Kind: HandoffEffect, Intent: intent, CrossingEvidence: &CrossingEvidence{AudienceScopeRef: audience}},
-		scope:     map[string]any{"audience_ref": audience},
-		target: map[string]any{keyKind: string(HandoffEffect), keyParticipantAddress: actor.participant, keyEpisodeID: handoffEpisode,
-			"expected_state_revision": json.Number("0"), "prior_controller_ref": actor.controller,
-			"resulting_controller_ref": "participant.behavior.supervisor-agent",
-			"transition":               witnessReference("control", handoffSpecification+".permitted-transition.take", controlWitnessDigest),
-			"completion_obligation":    witnessReference("evidence", "entities.blue-team", controlWitnessDigest)},
-	}
-	resolver := installV1DispatchEvaluation(t, owner, store, actor, effect)
-	resolver.operation = &effect.operation
+	owner, store, actor, resolver := handoffEffectDispatchFixture(t)
+	intent := resolver.operation.Intent
 	recordCount := len(store.records)
 	baseline := checkedDeliveryDispatchState(t, store, recordCount)
-	checkDispatchableHandoff(t, owner, store, actor, baseline)
+	evaluation, request := retainedDispatchEffect(t, owner, actor.participant, baseline, store.records)
+	if _, err := owner.bindControlEffect(t.Context(), evaluation, actor.participant, request.document); err != nil {
+		t.Fatalf("bind unchanged handoff: %v", err)
+	}
 	for _, scenario := range []struct {
 		name, field string
 		value       any
@@ -62,20 +54,64 @@ func TestRuntimeControlHandoffEffectDispatchRefusesSubstitutedOwnerInput(t *test
 	}
 }
 
-func checkDispatchableHandoff(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity, baseline provider.SnapshotState) {
+func TestRuntimeControlHandoffEffectDispatchUsesTheOriginatingPrincipal(t *testing.T) {
+	owner, store, origin, resolver := handoffEffectDispatchFixture(t)
+	participant := origin.participant
+	audience := resolver.operation.CrossingEvidence.AudienceScopeRef
+	drainer := crossingIdentity{startupIdentity("audience-drainer"), []ParticipantAudienceBinding{{participant, audience}}}
+	if hasParticipantScope(identityScopes(drainer), participant) {
+		t.Fatal("drainer has controller authority")
+	}
+	before := len(store.records)
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), drainer, participant)
+	if err != nil || len(outcomes) != 1 || outcomes[0].Disposition != controlEffectApplied {
+		t.Fatalf("audience-only drain returned %v, %v, want one applied effect", outcomes, err)
+	}
+	claim := store.records[outcomes[0].ReceiptRef]
+	if claim == nil || claim.AdmissionContext().ActorID != origin.ActorRef() {
+		t.Fatal("effect claim lost the originating actor")
+	}
+	operation, err := owner.loadControlEffectOwner(t.Context(), claim, participantControlKind, controlEffectOwnerPrefix+outcomes[0].ReceiptRef)
+	if err != nil || operation == nil || operation.AdmissionContext().ActorID != origin.ActorRef() {
+		t.Fatalf("handoff owner did not act as the originating principal: %v", err)
+	}
+	histories, _ := store.snapshot.Snapshot.ParticipantControlHistory.Value()
+	if len(store.records) != before+2 || len(histories[participant]) != 1 {
+		t.Fatal("audience-only drain did not commit exactly one handoff")
+	}
+}
+
+func handoffEffectDispatchFixture(t *testing.T) (*runtimeOwner, *startupStore, policyTestIdentity, *deliveryControlEffectResolver) {
+	t.Helper()
+	owner, store, actor, intent := participantHandoffFixture(t)
+	evidence := handoffCrossingEvidence(t, owner, true)
+	effect := boundControlEffect{
+		operation: EffectOperation{Kind: HandoffEffect, Intent: intent, CrossingEvidence: evidence},
+		scope:     map[string]any{"audience_ref": evidence.AudienceScopeRef},
+		target: map[string]any{keyKind: string(HandoffEffect), keyParticipantAddress: actor.participant, keyEpisodeID: handoffEpisode,
+			"expected_state_revision": json.Number("0"), "prior_controller_ref": actor.controller,
+			"resulting_controller_ref": "participant.behavior.supervisor-agent",
+			"transition":               witnessReference("control", handoffSpecification+".permitted-transition.take", controlWitnessDigest),
+			"completion_obligation":    witnessReference("evidence", "entities.blue-team", controlWitnessDigest)},
+	}
+	resolver := installV1DispatchEvaluation(t, owner, store, actor, effect)
+	resolver.operation = &effect.operation
+	return owner, store, actor, resolver
+}
+
+func retainedDispatchEffect(t *testing.T, owner *runtimeOwner, participant string, baseline provider.SnapshotState,
+	records map[string]provider.OperationRecord) (controlEvaluation, pendingControlEffect) {
 	t.Helper()
 	histories, _ := baseline.Snapshot.ParticipantControlEvaluationHistory.Value()
-	evaluations, err := owner.readControlDrainHistory(t.Context(), actor.participant, histories[actor.participant], store.records)
+	evaluations, err := owner.readControlDrainHistory(t.Context(), participant, histories[participant], records)
 	if err != nil || len(evaluations) != 1 {
-		t.Fatalf("read handoff evaluation: %v", err)
+		t.Fatalf("read effect evaluation: %v", err)
 	}
 	requests, err := orderedControlEffects(controlEvaluationRequests(evaluations[0]))
 	if err != nil || len(requests) != 1 {
-		t.Fatalf("read dispatchable handoff: %v", err)
+		t.Fatalf("read dispatchable effect: %v", err)
 	}
-	if _, err := owner.bindControlEffect(t.Context(), evaluations[0], actor.participant, requests[0].document); err != nil {
-		t.Fatalf("bind unchanged handoff: %v", err)
-	}
+	return evaluations[0], requests[0]
 }
 
 func TestRuntimeControlDispatchRequiresTrustedDeliveryEvidence(t *testing.T) {
