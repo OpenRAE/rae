@@ -60,16 +60,16 @@ func installV1EffectEvaluation(t *testing.T, owner *runtimeOwner, store *startup
 	}
 	installContinuationOrigin(t, store, origin, actor.participant, evaluation.ID, document)
 	operation, _ := origin.Receipt().OperationId.Value()
-	resolver := &controlStageFixture{witness: v1EffectWitness(t, document)}
+	var crossing binding.ParticipantCrossingOccurrenceV1
+	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-crossing.json", &crossing)
+	resolver := &controlStageFixture{witness: v1EffectWitness(t, document, crossing)}
 	owner.participantControl = &participantControlInstallation{input: ControlInstallation{Resolver: resolver}}
 	evaluation.origin, evaluation.resolver, evaluation.request, evaluation.row = store.records[operation], resolver, request, row
 	return evaluation, resolver
 }
 
-func v1EffectWitness(t *testing.T, document map[string]any) liveControlWitness {
+func v1EffectWitness(t *testing.T, document map[string]any, crossing binding.ParticipantCrossingOccurrenceV1) liveControlWitness {
 	t.Helper()
-	var crossing binding.ParticipantCrossingOccurrenceV1
-	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-crossing.json", &crossing)
 	witness := controlStageWitness(t, controlV2Record{document: document}, CrossingCut{Decision: &crossing})
 	request := controlChild(document, keyRequest)
 	snapshot := &witness.snapshot
@@ -82,10 +82,11 @@ func v1EffectWitness(t *testing.T, document map[string]any) liveControlWitness {
 		t.Fatal(err)
 	}
 	snapshot.AuthorizedEffects = map[string][]byte{digest: marshalControlWitness(request[keyContext])}
-	snapshot.InjectOwners = map[string]admission.ControlInjectOwner{"delivery-binding": {
-		Digest: "sha256:a2660d7ebc60e263919883ce760d1b92b531dc292e4579e1f4cb30ad90a27579", ParticipantAddress: "participants.student",
-		InjectRef: "inject-1", EventRef: "event-inject-1", ScriptRef: "script-1", StoryRef: "story-1", SourceItemRef: "reflection-source",
-		ResultItemRef: "reflection-result", DisclosureRef: "disclosure-1", AudienceScopeRef: "student-audience",
+	target := controlChild(effect, "target")
+	delivery := controlChild(target, "delivery_ref")
+	snapshot.InjectOwners = map[string]admission.ControlInjectOwner{controlText(delivery, keyReference): {
+		Digest: controlText(delivery, keyDigest), Coordinates: marshalControlWitness(target),
+		AudienceScopeRef: controlText(controlChild(request, keyContext), "audience_ref"),
 	}}
 	return witness
 }

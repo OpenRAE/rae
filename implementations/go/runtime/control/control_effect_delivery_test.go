@@ -1,11 +1,141 @@
 package control
 
 import (
+	"context"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
 )
+
+type deliveryControlEffectResolver struct{ viewControlEffectResolver }
+
+func (*deliveryControlEffectResolver) Resolve(context.Context, map[string]any) (*ControlResolution, error) {
+	return nil, nil //nolint:nilnil // No additional control selection applies to the dispatched delivery crossing.
+}
+
+func TestRuntimeControlDispatchRequiresTrustedDeliveryEvidence(t *testing.T) {
+	for _, scenario := range []struct {
+		name     string
+		evidence *CrossingEvidence
+	}{
+		{name: "missing"},
+		{name: "wrong audience", evidence: &CrossingEvidence{AudienceScopeRef: "audience:elsewhere"}},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			owner, store, actor, application, delivery := participantScheduledDelivery(t)
+			effect := deliveryEffectApplication(t, application)
+			resolver := installV1DeliveryEvaluation(t, owner, store, actor, effect)
+			ledger := runtimestore.NewMemory()
+			if err := ledger.AdmitRuntime(t.Context(), owner.targetRef(), owner.scope); err != nil {
+				t.Fatal(err)
+			}
+			seedProductionControlHistory(t, ledger, store.snapshot, slices.Collect(maps.Values(store.records))...)
+			owner.store = ledger
+			records := len(store.records)
+			initial := checkedDeliveryDispatchState(t, ledger, records)
+			operation := effect.operation
+			operation.CrossingEvidence = scenario.evidence
+			resolver.operation = &operation
+
+			outcome := checkDeliveryDispatch(t, owner, actor, policyUnsupported)
+			unchanged := checkedDeliveryDispatchState(t, ledger, records)
+			if outcome.ReceiptRef == "" || delivery.calls != 0 ||
+				unchanged.Revision != initial.Revision || !sameWire(unchanged.Snapshot, initial.Snapshot) {
+				t.Fatal("unavailable owner evidence changed the snapshot or reached the delivery owner")
+			}
+
+			resolver.operation = &effect.operation
+			applied := checkDeliveryDispatch(t, owner, actor, controlEffectApplied)
+			replay := checkDeliveryDispatch(t, owner, actor, controlEffectApplied)
+			committed := checkedDeliveryDispatchState(t, ledger, records+2)
+			histories, _ := committed.Snapshot.ParticipantControlEvaluationHistory.Value()
+			if delivery.calls != 1 || applied.ReceiptRef == outcome.ReceiptRef || replay.ReceiptRef != applied.ReceiptRef ||
+				len(histories[directedParticipant]) != 2 || committed.Revision != initial.Revision+2 {
+				t.Fatal("restored owner evidence did not produce exactly one delivery and realization")
+			}
+		})
+	}
+}
+
+func checkedDeliveryDispatchState(t *testing.T, ledger provider.AtomicStore, recordCount int) provider.SnapshotState {
+	t.Helper()
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil || len(records) != recordCount {
+		t.Fatalf("read %d operation records, want %d: %v", len(records), recordCount, err)
+	}
+	snapshot, err := ledger.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return snapshot
+}
+
+func checkDeliveryDispatch(t *testing.T, owner *runtimeOwner, actor Identity, disposition string) EffectRealization {
+	t.Helper()
+	outcomes, err := owner.DispatchParticipantControlEffects(t.Context(), actor, directedParticipant)
+	if err != nil || len(outcomes) != 1 || outcomes[0].Disposition != disposition {
+		t.Fatalf("dispatch returned %d outcomes and %v, want one %s outcome", len(outcomes), err, disposition)
+	}
+	return outcomes[0]
+}
+
+func installV1DeliveryEvaluation(t *testing.T, owner *runtimeOwner, store *startupStore, actor Identity,
+	effect boundControlEffect) *deliveryControlEffectResolver {
+	t.Helper()
+	var document, crossing map[string]any
+	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-v1.json", &document)
+	readMaterializationFixture(t, "../../contract/admission/testdata/control-resolution-crossing.json", &crossing)
+	request := controlChild(document, keyRequest)
+	scope := controlChild(request, keyContext)
+	subject := controlChild(scope, keySubject)
+	bindings := controlIndexedRows(controlChild(request, "selection")["bindings"], keyInstanceID)
+	applicability := controlWitnessFirst(t, bindings["influence"]["applicability"])
+	episode := effect.target[keyEpisodeID]
+	for _, coordinates := range []map[string]any{scope, subject, applicability, crossing} {
+		coordinates[keyParticipantAddress], coordinates[keyEpisodeID] = directedParticipant, episode
+	}
+	scope["audience_ref"] = directedAudience
+	occurrence := controlChild(crossing, "occurrence")
+	occurrence[keySubject], occurrence["audience_scope_ref"] = subject, directedAudience
+	controlChild(scope, "crossing")[keyDigest] = deliveryFixtureCommitment(t, crossing)
+	contextDigest := deliveryFixtureCommitment(t, scope)
+	for _, result := range controlIndexedRows(document["results"], keyResultID) {
+		result["context_digest"] = contextDigest
+		result[keyBindingDigest] = deliveryFixtureCommitment(t, bindings[controlText(result, keyInstanceID)])
+	}
+	controlWitnessFirst(t, document[keySupport])["context_digest"] = contextDigest
+	payload := controlChild(controlIndexedRows(document["results"], keyResultID)["result-rule"], keyPayload)
+	target := controlChild(payload, "target")
+	target[keyParticipantAddress], target[keyEpisodeID], target["delivery_ref"] = directedParticipant, episode, effect.target["delivery_ref"]
+
+	var decision binding.ParticipantCrossingOccurrenceV1
+	if err := encodeTo(crossing, &decision); err != nil {
+		t.Fatal(err)
+	}
+	witness := v1EffectWitness(t, document, decision)
+	origin, err := owner.controlCandidate(actor, directedParticipant, request, nil, "v1-delivery-effect-origin", store.snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	installContinuationOrigin(t, store, origin, directedParticipant, controlText(document, "evaluation_id"), document)
+	resolver := &deliveryControlEffectResolver{}
+	resolver.witness = witness
+	owner.participantControl = &participantControlInstallation{input: ControlInstallation{Resolver: resolver}}
+	return resolver
+}
+
+func deliveryFixtureCommitment(t *testing.T, object map[string]any) string {
+	t.Helper()
+	digest, err := commitmentOf(object)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return digest
+}
 
 func TestRuntimeControlDeliveryEffectUsesItsBoundApplication(t *testing.T) {
 	owner, store, actor, application, _ := participantScheduledDelivery(t)

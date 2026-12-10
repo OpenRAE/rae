@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
@@ -213,28 +214,52 @@ func (*effectChangeOnlyStore) LoadRecords(context.Context) (map[string]provider.
 	return nil, errors.New("drain requested a complete ledger scan")
 }
 
-func seedProductionControlHistory(t *testing.T, ledger provider.AtomicStore, state provider.SnapshotState, parent provider.OperationRecord) {
+func seedProductionControlHistory(t *testing.T, ledger provider.AtomicStore, state provider.SnapshotState, records ...provider.OperationRecord) {
 	t.Helper()
-	for revision := range state.Revision {
+	byRevision := make(map[int64][]provider.OperationRecord)
+	for _, record := range records {
+		revision := state.Revision
+		if inject := provider.OperationData(record).Inject; inject != nil {
+			raw, _ := inject.StoreRevision.Value()
+			pinned, err := strconv.ParseInt(raw, 10, 64)
+			if err != nil || pinned < 0 || pinned > state.Revision {
+				t.Fatalf("seed inject at revision %s: %v", raw, err)
+			}
+			revision = pinned
+		}
+		byRevision[revision] = append(byRevision[revision], record)
+	}
+	for revision := int64(0); revision <= state.Revision; revision++ {
+		for _, record := range byRevision[revision] {
+			seedProductionControlRecord(t, ledger, provider.SnapshotState{Revision: revision, Snapshot: state.Snapshot}, record)
+		}
+		if revision == state.Revision {
+			break
+		}
 		if _, err := ledger.SaveSnapshot(t.Context(), state.Snapshot, revision); err != nil {
 			t.Fatal(err)
 		}
 	}
+}
+
+func seedProductionControlRecord(t *testing.T, ledger provider.AtomicStore, state provider.SnapshotState, parent provider.OperationRecord) {
+	t.Helper()
 	data := provider.OperationData(parent)
 	data.ResultHistoryHeads = nil
+	data.InjectOutcome, data.InjectEvidence = nil, nil
 	if err := setField(&data.Status.State, stateRunning); err != nil {
 		t.Fatal(err)
 	}
 	claim, err := provider.NewOperationRecord(data)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("reconstruct claim %s: %v", data.IdempotencyKey, err)
 	}
 	if err := ledger.SaveRecord(t.Context(), claim); err != nil {
-		t.Fatal(err)
+		t.Fatalf("record claim %s: %v", data.IdempotencyKey, err)
 	}
 	commit := provider.TerminalCommit{Record: parent, Snapshot: state.Snapshot, Mode: provider.OperationOnly, ExpectedRevision: state.Revision}
 	if _, err := ledger.CommitTerminalOperation(t.Context(), commit); err != nil {
-		t.Fatal(err)
+		t.Fatalf("seed terminal record %s: %v", data.IdempotencyKey, err)
 	}
 }
 
