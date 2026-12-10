@@ -1,6 +1,7 @@
 package control
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"testing"
@@ -119,10 +120,38 @@ func TestRuntimeLegacyControlInstallationBindsOnlySelectedProviders(t *testing.T
 		t.Fatal("constructor returned an unexpected binding")
 	}
 	checkLegacyProviderBindings(t, input)
+	t.Run("protocol revision changed after validation", func(t *testing.T) {
+		checkLegacySelectionRevision(t, owner, input)
+	})
 	checkControlInstallationAdmission(t, owner, installed)
 	delete(input.Providers, "influence")
 	if installed.input.Providers["influence"] != service {
 		t.Fatal("caller removed the installed provider through the input map")
+	}
+}
+
+func checkLegacySelectionRevision(t *testing.T, owner *admission.Validator, input ControlInstallation) {
+	t.Helper()
+	const original, changed = "participant-control-provider/v1", "participant-control-provider/v2"
+	projected := input.Selection.JSON()
+	start := bytes.Index(projected, []byte(original))
+	if start < 0 {
+		t.Fatal("the v1 selection did not contain its provider revision")
+	}
+	copy(projected[start:start+len(original)], changed)
+	if bytes.Contains(input.Selection.JSON(), []byte(changed)) {
+		t.Fatal("editing the copy changed the validated selection")
+	}
+	if _, err := NewParticipantControlBinding(input); err != nil {
+		t.Fatalf("editing the copy made the original selection unusable: %v", err)
+	}
+	invalid, err := owner.Validate(controlSelectionV1, projected, snapshotLimits(), nil)
+	if err == nil {
+		t.Fatal("the revised provider protocol was admitted under a v1 selection")
+	}
+	input.Selection = invalid
+	if _, err := NewParticipantControlBinding(input); err == nil {
+		t.Fatal("a mixed provider revision reached installation")
 	}
 }
 
