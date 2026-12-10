@@ -494,6 +494,17 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
     }
 
 
+def test_go_model_check_prepares_the_frozen_python_reference() -> None:
+    job = _load(CANONICAL_PATH)["jobs"]["go-model-check"]
+    prepare = _named_step(job, "Prepare the locked Python verification environment")
+    compare = _named_step(job, "Compare Go and Python model-tool decisions")
+    assert job["steps"].index(prepare) < job["steps"].index(compare)
+    assert "uv sync --project implementations/tooling/python --frozen --no-default-groups" in prepare["run"]
+    assert "uv sync --project implementations/python --frozen --all-extras" in prepare["run"]
+    assert 'mcrl2 acquire --local-input "${archive}"' in compare["run"]
+    assert "uv run --offline --no-sync --project implementations/python --frozen python -" in compare["run"]
+
+
 def test_go_research_capture_action_uploads_a_replayed_candidate() -> None:
     action_dir = REPO_ROOT / ".github" / "actions" / "research-capture"
     action = _load(action_dir / "action.yml")
