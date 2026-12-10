@@ -641,7 +641,7 @@ func (s stageSink) File(name string, content io.Reader, size int64) (string, err
 	if err != nil {
 		return "", err
 	}
-	digest, copyErr := archive.CopyExact(file, content, size)
+	digest, copyErr := archive.CopyExact(stageFileWriter(file), content, size)
 	closeErr := file.Close()
 	if copyErr != nil {
 		return "", copyErr

@@ -8,7 +8,7 @@ tool (
 )
 
 require (
-	github.com/OpenRAE/rae/implementations/go v0.0.0-20261106214428-34a62990a44c
+	github.com/OpenRAE/rae/implementations/go v0.0.0-20261107025834-4554a4e2554b
 	github.com/google/go-cmp v0.7.0
 	github.com/odvcencio/gotreesitter v0.56.0
 	github.com/open-policy-agent/opa v1.15.1

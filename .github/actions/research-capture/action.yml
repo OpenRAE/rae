@@ -1,0 +1,95 @@
+name: Record and replay a Go research capture
+description: Export a source-bound candidate from an isolated checkout.
+inputs:
+  checkout:
+    description: Absolute path to an isolated producer checkout
+    default: ""
+  revision:
+    description: Full verified commit of the producer checkout
+    required: true
+  capture-tool:
+    description: Absolute path to the locked Go researchcapture binary
+    required: true
+  capture-tool-sha256:
+    description: Approved SHA-256 of the capture binary
+    required: true
+  family:
+    description: Research evidence family
+    required: true
+  template:
+    description: Repository-relative template manifest
+    required: true
+  snapshot:
+    description: Repository-relative prepared snapshot
+    required: true
+  analysis:
+    description: Repository-relative prepared analysis
+    required: true
+  observation-run:
+    description: Repository-relative observation run record
+    required: true
+  source-inventory:
+    description: Repository-relative source inventory from the approved producer build
+    required: true
+  source-inventory-sha256:
+    description: Approved source inventory digest from the producer build
+    required: true
+  module-cache:
+    description: Absolute path to the verified offline Go module cache
+    required: true
+  instrument:
+    description: Absolute path to the approved research instrument
+    required: true
+  instrument-sha256:
+    description: Approved SHA-256 of the instrument
+    required: true
+  artifact-replacements:
+    description: JSON array of ARTIFACT_ID=PATH replacements
+    default: "[]"
+  artifact-name:
+    description: Name of the candidate artifact for this workflow run
+    required: true
+outputs:
+  capture-path:
+    description: Repository-relative path to the capture manifest
+    value: ${{ steps.capture.outputs.capture-path }}
+  artifact-id:
+    description: GitHub Actions artifact ID
+    value: ${{ steps.upload.outputs.artifact-id }}
+  artifact-digest:
+    description: GitHub Actions artifact SHA-256
+    value: ${{ steps.upload.outputs.artifact-digest }}
+  inventory-sha256:
+    description: SHA-256 of the exported capture inventory
+    value: ${{ steps.capture.outputs.inventory-sha256 }}
+runs:
+  using: composite
+  steps:
+    - name: Record, replay, and export the candidate
+      id: capture
+      shell: bash
+      env:
+        PRODUCER_CHECKOUT: ${{ inputs.checkout }}
+        REVISION: ${{ inputs.revision }}
+        CAPTURE_TOOL: ${{ inputs.capture-tool }}
+        CAPTURE_TOOL_SHA256: ${{ inputs.capture-tool-sha256 }}
+        FAMILY: ${{ inputs.family }}
+        TEMPLATE: ${{ inputs.template }}
+        SNAPSHOT: ${{ inputs.snapshot }}
+        ANALYSIS: ${{ inputs.analysis }}
+        OBSERVATION_RUN: ${{ inputs.observation-run }}
+        SOURCE_INVENTORY: ${{ inputs.source-inventory }}
+        SOURCE_INVENTORY_SHA256: ${{ inputs.source-inventory-sha256 }}
+        MODULE_CACHE: ${{ inputs.module-cache }}
+        INSTRUMENT: ${{ inputs.instrument }}
+        INSTRUMENT_SHA256: ${{ inputs.instrument-sha256 }}
+        ARTIFACT_REPLACEMENTS: ${{ inputs.artifact-replacements }}
+      run: bash "${GITHUB_ACTION_PATH}/candidate.sh"
+    - name: Upload the replayed candidate
+      id: upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.capture.outputs.directory }}
+        include-hidden-files: true
+        if-no-files-found: error
