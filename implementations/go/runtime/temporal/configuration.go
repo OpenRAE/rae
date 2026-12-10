@@ -90,7 +90,10 @@ type temporalClient struct {
 	closeOnce sync.Once
 }
 
-func (*temporalClient) temporalClient()     {}
+func (*temporalClient) temporalClient() {
+	// This marker reserves Client implementations for this package.
+}
+
 func (c *temporalClient) Namespace() string { return c.namespace }
 func (c *temporalClient) Close() error      { c.closeOnce.Do(c.sdk.Close); return nil }
 

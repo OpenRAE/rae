@@ -53,9 +53,10 @@ func readPythonVectors(t *testing.T) pythonVectors {
 type recordingClient struct {
 	client.Client
 
-	starts   []wireVector
-	failure  error
-	retained json.RawMessage
+	starts       []wireVector
+	failure      error
+	queryFailure error
+	retained     json.RawMessage
 }
 
 //nolint:ireturn // This fixture implements the SDK client interface.
@@ -73,8 +74,8 @@ func (c *recordingClient) ExecuteWorkflow(_ context.Context, options client.Star
 }
 
 //nolint:ireturn // This fixture implements the SDK client interface.
-func (c *recordingClient) QueryWorkflow(_ context.Context, _, _ string, _ string, _ ...any) (converter.EncodedValue, error) {
-	return recordedValue(c.retained), nil
+func (c *recordingClient) QueryWorkflow(_ context.Context, _, _, _ string, _ ...any) (converter.EncodedValue, error) {
+	return recordedValue(c.retained), c.queryFailure
 }
 
 type recordedValue []byte
@@ -127,6 +128,24 @@ func TestTemporalAdapterRejectsStartsAfterClose(t *testing.T) {
 	}
 	if len(engine.starts) != 0 {
 		t.Fatalf("closed adapter sent %d starts", len(engine.starts))
+	}
+}
+
+func TestTemporalReplayDoesNotExposeQueryFailure(t *testing.T) {
+	fixture := readPythonVectors(t)
+	config := DefaultConfiguration()
+	config.WorkerIdentity = "worker-1"
+	engine := &recordingClient{
+		failure:      &serviceerror.WorkflowExecutionAlreadyStarted{},
+		queryFailure: errors.New("private workflow query failure"),
+		retained:     fixture.Starts[0].Payload,
+	}
+	adapter, err := New(&temporalClient{sdk: engine, namespace: config.Namespace}, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id, submitErr := adapter.Submit(t.Context(), fixture.Request); id != "" || submitErr == nil || submitErr.Error() != unavailable().Error() {
+		t.Fatalf("failed replay query returned %q, %v", id, submitErr)
 	}
 }
 

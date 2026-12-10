@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	sdkclient "go.temporal.io/sdk/client"
-
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -18,7 +16,6 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/runtime/store"
-	"github.com/OpenRAE/rae/implementations/go/runtime/temporal"
 )
 
 type temporalExperimentLedger struct {
@@ -32,7 +29,7 @@ func openTemporalExperimentLedger(t *testing.T) temporalExperimentLedger {
 	return temporalExperimentLedger{open: open, live: open()}
 }
 
-func assertExperimentWorkerReplacement(t *testing.T, connection temporal.Client, engine sdkclient.Client, dispatcher temporal.Adapter, config temporal.Configuration) {
+func (fixture temporalSequenceFixture) assertExperimentWorkerReplacement(t *testing.T) {
 	t.Helper()
 	input := experimentRealizationFixture(t)
 	trialStores := make(map[string]temporalExperimentLedger)
@@ -55,8 +52,8 @@ func assertExperimentWorkerReplacement(t *testing.T, connection temporal.Client,
 		t.Fatal(err)
 	}
 	options := SequenceOptions{Kind: "experiment", ScopeID: id, ExecutionID: "temporal-experiment-replacement",
-		WorkerID: worker.ActorRef(), StateQueue: config.WorkflowQueue + ".experiment-replacement", PollInterval: 250 * time.Millisecond}
-	ref := assertSequenceDelivered(t, connection, engine, dispatcher, config, owner, actor, worker, options, "completed")
+		WorkerID: worker.ActorRef(), StateQueue: fixture.config.WorkflowQueue + ".experiment-replacement", PollInterval: 250 * time.Millisecond}
+	ref := fixture.assertSequenceDelivered(t, owner, actor, worker, options, "completed")
 	assertRetainedExperiment(t, owner, actor, worker, ref, trialStores, root)
 }
 
