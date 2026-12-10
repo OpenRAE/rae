@@ -14,8 +14,10 @@ import (
 func TestCommandEnvironmentDropsUnlistedVariables(t *testing.T) {
 	t.Setenv("GOVERIFY_TEST_UNLISTED", "fixture-value")
 	t.Setenv("RAES_TEST_Z3", "/fixture/tool")
+	image := "docker.io/library/ubuntu@sha256:" + strings.Repeat("a", 64)
+	t.Setenv("RAES_GO_TEST_SANDBOX_IMAGE", image)
 	cmd := command(t.Context(), t.TempDir(), "sh", "-c",
-		"test -z \"$GOVERIFY_TEST_UNLISTED\" && test \"$RAES_TEST_Z3\" = /fixture/tool")
+		"test -z \"$GOVERIFY_TEST_UNLISTED\" && test \"$RAES_TEST_Z3\" = /fixture/tool && test \"$RAES_GO_TEST_SANDBOX_IMAGE\" = \"$1\"", "sh", image)
 	if result := runCommand(cmd); result.ExitCode != 0 {
 		t.Fatalf("unexpected environment: %+v", result)
 	}
