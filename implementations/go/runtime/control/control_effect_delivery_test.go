@@ -29,12 +29,7 @@ func TestRuntimeControlDispatchRequiresTrustedDeliveryEvidence(t *testing.T) {
 			owner, store, actor, application, delivery := participantScheduledDelivery(t)
 			effect := deliveryEffectApplication(t, application)
 			resolver := installV1DeliveryEvaluation(t, owner, store, actor, effect)
-			ledger := runtimestore.NewMemory()
-			if err := ledger.AdmitRuntime(t.Context(), owner.targetRef(), owner.scope); err != nil {
-				t.Fatal(err)
-			}
-			seedProductionControlHistory(t, ledger, store.snapshot, slices.Collect(maps.Values(store.records))...)
-			owner.store = ledger
+			ledger := installV1DeliveryLedger(t, owner, store)
 			records := len(store.records)
 			initial := checkedDeliveryDispatchState(t, ledger, records)
 			operation := effect.operation
@@ -59,6 +54,18 @@ func TestRuntimeControlDispatchRequiresTrustedDeliveryEvidence(t *testing.T) {
 			}
 		})
 	}
+}
+
+//nolint:ireturn // Dispatch uses the standard atomic ledger.
+func installV1DeliveryLedger(t *testing.T, owner *runtimeOwner, store *startupStore) provider.AtomicStore {
+	t.Helper()
+	ledger := runtimestore.NewMemory()
+	if err := ledger.AdmitRuntime(t.Context(), owner.targetRef(), owner.scope); err != nil {
+		t.Fatal(err)
+	}
+	seedProductionControlHistory(t, ledger, store.snapshot, slices.Collect(maps.Values(store.records))...)
+	owner.store = ledger
+	return ledger
 }
 
 func checkedDeliveryDispatchState(t *testing.T, ledger provider.AtomicStore, recordCount int) provider.SnapshotState {
@@ -94,13 +101,19 @@ func installV1DeliveryEvaluation(t *testing.T, owner *runtimeOwner, store *start
 	subject := controlChild(scope, keySubject)
 	bindings := controlIndexedRows(controlChild(request, "selection")["bindings"], keyInstanceID)
 	applicability := controlWitnessFirst(t, bindings["influence"]["applicability"])
-	episode := effect.target[keyEpisodeID]
+	participant, episode, audience := controlText(effect.target, keyParticipantAddress), effect.target[keyEpisodeID], effect.scope["audience_ref"]
 	for _, coordinates := range []map[string]any{scope, subject, applicability, crossing} {
-		coordinates[keyParticipantAddress], coordinates[keyEpisodeID] = directedParticipant, episode
+		coordinates[keyParticipantAddress], coordinates[keyEpisodeID] = participant, episode
 	}
-	scope["audience_ref"] = directedAudience
+	scope["audience_ref"] = audience
 	occurrence := controlChild(crossing, "occurrence")
-	occurrence[keySubject], occurrence["audience_scope_ref"] = subject, directedAudience
+	occurrence[keySubject], occurrence["audience_scope_ref"] = subject, audience
+	if effect.operation.View != nil {
+		ref, _ := effect.operation.View.SourceSnapshotRef.Value()
+		controlChild(scope, "state_cut")["cut_ref"] = ref
+		controlChild(scope, "policy")["decision_cut_ref"] = ref
+		controlChild(occurrence, "policy")["decision_cut_ref"] = ref
+	}
 	controlChild(scope, "crossing")[keyDigest] = deliveryFixtureCommitment(t, crossing)
 	contextDigest := deliveryFixtureCommitment(t, scope)
 	for _, result := range controlIndexedRows(document["results"], keyResultID) {
@@ -110,18 +123,18 @@ func installV1DeliveryEvaluation(t *testing.T, owner *runtimeOwner, store *start
 	controlWitnessFirst(t, document[keySupport])["context_digest"] = contextDigest
 	payload := controlChild(controlIndexedRows(document["results"], keyResultID)["result-rule"], keyPayload)
 	target := controlChild(payload, "target")
-	target[keyParticipantAddress], target[keyEpisodeID], target["delivery_ref"] = directedParticipant, episode, effect.target["delivery_ref"]
+	maps.Copy(target, effect.target)
 
 	var decision binding.ParticipantCrossingOccurrenceV1
 	if err := encodeTo(crossing, &decision); err != nil {
 		t.Fatal(err)
 	}
 	witness := v1EffectWitness(t, document, decision)
-	origin, err := owner.controlCandidate(actor, directedParticipant, request, nil, "v1-delivery-effect-origin", store.snapshot)
+	origin, err := owner.controlCandidate(actor, participant, request, nil, "v1-delivery-effect-origin", store.snapshot)
 	if err != nil {
 		t.Fatal(err)
 	}
-	installContinuationOrigin(t, store, origin, directedParticipant, controlText(document, "evaluation_id"), document)
+	installContinuationOrigin(t, store, origin, participant, controlText(document, "evaluation_id"), document)
 	resolver := &deliveryControlEffectResolver{}
 	resolver.witness = witness
 	owner.participantControl = &participantControlInstallation{input: ControlInstallation{Resolver: resolver}}

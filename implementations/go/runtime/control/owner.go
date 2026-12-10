@@ -69,6 +69,7 @@ type runtimeOwner struct {
 	experiments        sync.Map
 	deliveries         sync.Map
 	controlCuts        sync.Map
+	controlDrains      sync.Mutex
 	controlSubmissions sync.RWMutex
 	controlRecords     controlOperationView
 	workerID           string

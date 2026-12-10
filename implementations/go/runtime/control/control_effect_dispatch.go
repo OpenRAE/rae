@@ -356,9 +356,20 @@ func (p *runtimeOwner) observeSubmittedControlEffect(ctx context.Context, identi
 		return "", "", err
 	}
 	if owner == nil {
+		if !operation.v2 && operation.operation.View != nil && operation.operation.InjectApplication == nil && retryableControlViewFailure(submission) {
+			return "", "", fault.New(fault.Operational, "runtime-control-effect-owner-unavailable", nil)
+		}
 		return controlEffectSubmissionRefusal(submission), "", nil
 	}
 	return p.controlOwnerOutcome(ctx, identity, operation, claim, owner)
+}
+
+func retryableControlViewFailure(err error) bool {
+	if err == nil {
+		return false
+	}
+	failure, known := errors.AsType[*fault.Error](err)
+	return !known || failure.Category() == fault.Operational || failure.Code() == crossingPolicyUnavailable
 }
 
 func (p *runtimeOwner) controlOwnerOutcome(ctx context.Context, identity controlEffectIdentity, operation boundControlEffect,

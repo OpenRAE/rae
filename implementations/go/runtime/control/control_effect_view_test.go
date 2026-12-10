@@ -3,10 +3,17 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 type viewControlEffectResolver struct {
@@ -26,6 +33,195 @@ func (f *viewControlEffectResolver) ValidationContext(context.Context, admission
 		return nil, invalidCommand()
 	}
 	return f.witness, nil
+}
+
+const viewEffectParticipant, viewEffectAudience = "participants.blue.rl", "audience:blue"
+
+func TestRuntimeControlViewEffectDispatchResumesAfterOwnerOutage(t *testing.T) {
+	owner, ledger, actor := viewEffectDispatchFixture(t)
+	errUnavailable := errors.New("temporary view owner unavailability")
+	crossing := &observedViewEffectCrossing{CrossingResolver: owner.crossing, firstError: errUnavailable}
+	owner.crossing = crossing
+	initial := viewEffectLedgerSnapshot(t, ledger)
+	out, err := owner.DispatchParticipantControlEffects(t.Context(), actor, viewEffectParticipant)
+	claim := viewEffectClaim(t, ledger)
+	claimID, _ := claim.Receipt().OperationId.Value()
+	state, _ := claim.Status().State.Value()
+	interrupted := viewEffectLedgerSnapshot(t, ledger)
+	failure, ok := errors.AsType[*fault.Error](err)
+	if !ok || failure.Code() != "runtime-control-effect-owner-unavailable" || len(out) != 0 || state != stateRunning || interrupted.Revision != initial.Revision ||
+		!sameWire(interrupted.Snapshot, initial.Snapshot) {
+		t.Fatal("temporary view owner failure published a delivery or settled the effect")
+	}
+
+	out, err = owner.DispatchParticipantControlEffects(t.Context(), actor, viewEffectParticipant)
+	if err != nil || len(out) != 1 || out[0].Disposition != controlEffectApplied || out[0].ReceiptRef != claimID || crossing.calls.Load() != 2 {
+		t.Fatalf("recovery did not settle the original effect: %v", err)
+	}
+	checkViewEffectDispatchCommit(t, owner, ledger, initial.Revision)
+}
+
+func TestRuntimeControlViewEffectDispatchSerializesDrainers(t *testing.T) {
+	owner, ledger, actor := viewEffectDispatchFixture(t)
+	enter, release, second := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(release) })
+	defer unblock()
+	crossing := &observedViewEffectCrossing{CrossingResolver: owner.crossing, enter: enter, release: release}
+	owner.crossing = crossing
+	other := crossingIdentity{startupIdentity("second-drainer"), actor.audiences}
+	owner.store = viewEffectDrainAudit{AtomicStore: ledger, second: second}
+	initial := viewEffectLedgerSnapshot(t, ledger)
+	results := make(chan viewEffectDispatchResult, 2)
+	go drainViewEffect(t.Context(), owner, actor, results)
+	awaitViewEffectSignal(t, enter)
+	go drainViewEffect(t.Context(), owner, other, results)
+	awaitViewEffectSignal(t, second)
+	unblock()
+	first, next := awaitViewEffectResult(t, results), awaitViewEffectResult(t, results)
+	if first.err != nil || next.err != nil || len(first.outcomes) != 1 || first.outcomes[0].Disposition != controlEffectApplied ||
+		!sameWire(first.outcomes, next.outcomes) || crossing.calls.Load() != 1 {
+		t.Fatalf("concurrent drains did not replay one delivery: %v, %v, owner calls %d", first.err, next.err, crossing.calls.Load())
+	}
+	checkViewEffectDispatchCommit(t, owner, ledger, initial.Revision)
+}
+
+type viewEffectDispatchResult struct {
+	outcomes []EffectRealization
+	err      error
+}
+
+func drainViewEffect(ctx context.Context, owner *runtimeOwner, actor Identity, results chan<- viewEffectDispatchResult) {
+	outcomes, err := owner.DispatchParticipantControlEffects(ctx, actor, viewEffectParticipant)
+	results <- viewEffectDispatchResult{outcomes, err}
+}
+
+func awaitViewEffectSignal(t *testing.T, signal <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-signal:
+	case <-time.After(30 * time.Second):
+		t.Fatal("timed out waiting for the concurrent drain")
+	}
+}
+
+func awaitViewEffectResult(t *testing.T, results <-chan viewEffectDispatchResult) viewEffectDispatchResult {
+	t.Helper()
+	select {
+	case result := <-results:
+		return result
+	case <-time.After(30 * time.Second):
+		t.Fatal("timed out waiting for a drain result")
+		return viewEffectDispatchResult{}
+	}
+}
+
+type viewEffectDrainAudit struct {
+	provider.AtomicStore
+
+	second chan struct{}
+}
+
+func (s viewEffectDrainAudit) AppendAudit(ctx context.Context, event provider.AuditEvent) error {
+	if err := s.AtomicStore.AppendAudit(ctx, event); err != nil {
+		return err
+	}
+	if event.Action == dispatchControlEffects && event.Identity == "second-drainer" {
+		close(s.second)
+	}
+	return nil
+}
+
+type observedViewEffectCrossing struct {
+	CrossingResolver
+
+	calls      atomic.Int32
+	firstError error
+	enter      chan struct{}
+	release    <-chan struct{}
+}
+
+func (p *observedViewEffectCrossing) Resolve(ctx context.Context, intent CrossingIntent, snapshot binding.RuntimeSnapshotV1) (CrossingResolution, error) {
+	if p.calls.Add(1) == 1 {
+		if p.firstError != nil {
+			return CrossingResolution{}, p.firstError
+		}
+		close(p.enter)
+		select {
+		case <-p.release:
+		case <-ctx.Done():
+			return CrossingResolution{}, ctx.Err()
+		}
+	}
+	return p.CrossingResolver.Resolve(ctx, intent, snapshot)
+}
+
+//nolint:ireturn // The runtime composes the standard atomic ledger.
+func viewEffectDispatchFixture(t *testing.T) (*runtimeOwner, provider.AtomicStore, crossingIdentity) {
+	t.Helper()
+	owner, store := emptyOwner(t)
+	const episode = "ep-blue-002"
+	actor := crossingIdentity{startupIdentity("view-owner"), []ParticipantAudienceBinding{{viewEffectParticipant, viewEffectAudience}}}
+	initializeParticipantProjectionEpisode(t, owner, actor, viewEffectParticipant, episode)
+	owner.target.manifest = crossingManifest(t, "participant_egress_projection", "participant_transformation", "participant_directed_inject_delivery")
+	owner.crossing = &crossingFixture{policy: transformationTestPolicy(t, owner)}
+	operation, request, effect := viewControlEffectFixture(t, owner, viewEffectParticipant, episode, viewEffectAudience)
+	document, _ := request.Document().(map[string]any)
+	resolver := installV1DeliveryEvaluation(t, owner, store, actor, boundControlEffect{
+		operation: operation, scope: controlChild(document, keyContext), target: controlChild(effect, "target"),
+	})
+	resolver.operation = &operation
+	return owner, installV1DeliveryLedger(t, owner, store), actor
+}
+
+func viewEffectLedgerSnapshot(t *testing.T, ledger provider.AtomicStore) provider.SnapshotState {
+	t.Helper()
+	state, err := ledger.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return state
+}
+
+//nolint:ireturn // The test checks the exact sealed claim.
+func viewEffectClaim(t *testing.T, ledger provider.AtomicStore) provider.OperationRecord {
+	t.Helper()
+	records, err := ledger.LoadRecords(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var claim provider.OperationRecord
+	for _, record := range records {
+		if strings.HasPrefix(record.ClaimIdentity().IdempotencyKey, controlEffectPrefix) {
+			if claim != nil {
+				t.Fatal("the runtime opened more than one effect claim")
+			}
+			claim = record
+		}
+	}
+	if claim == nil {
+		t.Fatal("the runtime did not retain an effect claim")
+	}
+	return claim
+}
+
+func checkViewEffectDispatchCommit(t *testing.T, owner *runtimeOwner, ledger provider.AtomicStore, initialRevision int64) {
+	t.Helper()
+	state := viewEffectLedgerSnapshot(t, ledger)
+	claim := viewEffectClaim(t, ledger)
+	status, _ := claim.Status().State.Value()
+	histories, _ := state.Snapshot.ParticipantControlEvaluationHistory.Value()
+	if state.Revision != initialRevision+2 || status != stateSucceeded || len(histories[viewEffectParticipant]) != 2 {
+		t.Fatalf("dispatch retained revision %d, claim state %s and %d evaluations", state.Revision, status, len(histories[viewEffectParticipant]))
+	}
+	id, _ := claim.Receipt().OperationId.Value()
+	record, err := owner.loadControlEffectOwner(t.Context(), claim, participantCrossingKind, controlEffectOwnerPrefix+id)
+	if err != nil || record == nil {
+		t.Fatalf("dispatch did not retain the bound delivery operation: %v", err)
+	}
+	payload, _, err := projectionResult(record, statusViewContract)
+	if err != nil || len(payload) == 0 {
+		t.Fatalf("dispatch did not retain the delivered view: %v", err)
+	}
 }
 
 func TestRuntimeControlViewEffectRequiresExactContentAndAudience(t *testing.T) {

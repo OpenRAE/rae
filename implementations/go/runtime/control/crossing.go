@@ -20,11 +20,12 @@ import (
 )
 
 const (
-	crossingContract   = "participant-crossing-occurrence-v1"
-	crossingHistory    = "participant_crossing_history"
-	maxCrossingHistory = 16384
-	declassification   = "declassification"
-	admissionOperation = "admission"
+	crossingContract          = "participant-crossing-occurrence-v1"
+	crossingHistory           = "participant_crossing_history"
+	maxCrossingHistory        = 16384
+	declassification          = "declassification"
+	admissionOperation        = "admission"
+	crossingPolicyUnavailable = "runtime-crossing-policy-unavailable"
 )
 
 type participantProjection struct {
@@ -95,7 +96,7 @@ func (p *runtimeOwner) resolveCrossingPolicy(ctx context.Context, snapshot bindi
 		return p.crossing.Resolve(ctx, copyCrossingIntent(intent), detached)
 	})
 	if err != nil || admission.CheckFragment(resolution.Policy, admission.CrossingPolicy) != nil || !validReference(resolution.ReasonCode) {
-		return CrossingResolution{}, fault.New(fault.Conflict, "runtime-crossing-policy-unavailable", nil)
+		return CrossingResolution{}, fault.New(fault.Conflict, crossingPolicyUnavailable, nil)
 	}
 	return resolution, nil
 }

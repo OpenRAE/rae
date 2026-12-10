@@ -88,6 +88,12 @@ func (p *runtimeOwner) DispatchParticipantControlEffects(ctx context.Context, id
 	if p.participantControl == nil {
 		return nil, fault.New(fault.Conflict, "runtime-participant-control-installation-required", nil)
 	}
+	// Serialize readback, owner dispatch, and settlement across drain requests.
+	// Independently admitted controls and the stop gate use their own locks.
+	if !tryLockUntilCanceled(ctx, p.controlDrains.TryLock) {
+		return nil, ctx.Err()
+	}
+	defer p.controlDrains.Unlock()
 	if outcomes, err := p.replaySettledControlDrain(ctx, participant); outcomes != nil || err != nil {
 		return outcomes, err
 	}
