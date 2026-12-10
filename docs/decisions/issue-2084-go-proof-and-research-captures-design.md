@@ -357,14 +357,15 @@ Add a Go workflow beside the existing Python workflows.
 Use the reviewed hosted runners and existing CI artifact channel.
 Use isolated temporary Git checkouts for writes.
 
-Build the proof command and the proof-input test binary in the canonical Ubuntu 24.04 job that provides generic tool inputs.
+Build the proof command and test binaries in the canonical Go proof build job on Ubuntu 24.04.
 Install the admitted Go kit under `public-ubuntu-24.04-x86_64` with the existing bootstrap commands.
 Use `GOTOOLCHAIN=local`, `GOFLAGS=-mod=readonly`, `GOWORK=off`, and `CGO_ENABLED=0` for the portable Linux amd64 binaries.
 After module checksum verification, disable module network lookup for inventory and builds.
 
 Carry the binaries and source record in one dedicated artifact for the same verified ref and workflow run.
 Use the fixed Ubuntu 22.04 proof host to rehash those files, admit the local Isabelle archive, and replay offline.
-Run the Go proof and qualification alongside the incumbent Python stages.
+Run the Go proof and qualification in a separate required job.
+Read the Python qualification report from the same workflow run for comparison.
 The proof job checks that both implementations report the same qualification cases and proof closure pins.
 
 The Python index scans all capture directories. Its readers reject the Go source profile.
