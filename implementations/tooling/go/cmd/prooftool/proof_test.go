@@ -82,6 +82,7 @@ type proofMutation struct {
 }
 
 func proofMutations() []proofMutation {
+	retiredDigest := "sha256:" + strings.Repeat("0", 64)
 	return []proofMutation{
 		{"identity", "identity or requirements", func(doc proofObject) { doc["evidence_id"] = "other" }},
 		{"boundary", "boundaries are incomplete", func(doc proofObject) { doc["limitations"] = []any{} }},
@@ -96,6 +97,18 @@ func proofMutations() []proofMutation {
 		{"assumption", "assumption statement", func(doc proofObject) { object(items(doc["assumptions"])[0])["statement"] = " " }},
 		{"source", "unsafe repository path", func(doc proofObject) { object(items(doc["semantic_sources"])[0])["path"] = "../ROOT" }},
 		{"dependency", "dependency set", func(doc proofObject) { object(items(doc["dependencies"])[0])["issue"] = "810" }},
+		{"missing-bound-source", "missing or unsafe repository file", func(doc proofObject) {
+			object(items(doc["dependencies"])[0])["path"] = "specs/formal/participant-semantics/absent-dependency.json"
+		}},
+		{"retired-taxonomy-digest", "taxonomy authority", func(doc proofObject) { object(doc["taxonomy"])["digest"] = retiredDigest }},
+		{"retired-profile-digest", "exact theorem profile", func(doc proofObject) { object(items(doc["profiles"])[0])["digest"] = retiredDigest }},
+		{"retired-semantic-source-digest", "semantic sources", func(doc proofObject) {
+			object(items(doc["semantic_sources"])[0])["digest"] = retiredDigest
+		}},
+		{"retired-dependency-digest", "dependency set", func(doc proofObject) { object(items(doc["dependencies"])[0])["digest"] = retiredDigest }},
+		{"retired-tool-source-digest", "source set or order", func(doc proofObject) {
+			object(items(object(doc["toolchain"])["tool_sources"])[0])["digest"] = retiredDigest
+		}},
 		{"locator", "outside the reviewed lock", func(doc proofObject) { object(doc["toolchain"])["archive_url"] = "https://example.invalid" }},
 		{"toolchain", "pin or execution posture", func(doc proofObject) { object(doc["toolchain"])["network"] = "enabled" }},
 		{"toolchain-command", "fixed repository command", func(doc proofObject) { object(doc["toolchain"])["replay_command"] = []any{} }},
