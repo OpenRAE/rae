@@ -98,13 +98,23 @@ func (c *toolCase) fetch(context.Context) ([]byte, error) {
 // privateCheckout returns a checkout root whose ancestors pass the guard.
 func privateCheckout(t *testing.T) string {
 	t.Helper()
-	base := t.TempDir()
+	base := physicalTempDir(t)
 	root := filepath.Join(base, "checkout")
 	if err := os.Mkdir(root, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { writable(base) })
 	return root
+}
+
+// physicalTempDir resolves aliases in the test runner's temporary directory.
+func physicalTempDir(t *testing.T) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }
 
 // writable restores owner write permission so the test directory can be removed.
@@ -485,6 +495,35 @@ func TestPrivateRootGuard(t *testing.T) {
 	t.Run("symlinked install root", func(t *testing.T) { checkSymlinkedInstallRoot(t, c) })
 }
 
+func TestPrivateCheckoutResolvesTemporaryDirectoryAlias(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(base, "temporary")
+	if err := os.Mkdir(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(base, "alias")
+	if err := os.Symlink(target, alias); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("aliased TMPDIR", func(t *testing.T) {
+		t.Setenv("TMPDIR", alias)
+		checkout := privateCheckout(t)
+		if err := RequirePrivateDirectory(t.Context(), checkout); err != nil {
+			t.Fatalf("fixture checkout %q failed the unchanged guard: %v", checkout, err)
+		}
+		relative, err := filepath.Rel(target, checkout)
+		if err != nil || !filepath.IsLocal(relative) {
+			t.Fatalf("fixture checkout is outside the physical temporary directory: %q, %v", checkout, err)
+		}
+		if err := RequirePrivateDirectory(t.Context(), filepath.Join(alias, relative)); !errors.Is(err, errUnsafeRoot) {
+			t.Fatalf("the guard accepted the symlink alias: %v", err)
+		}
+	})
+}
+
 // checkOpenInstallRoot refuses an installation root that others can write.
 func checkOpenInstallRoot(t *testing.T, c *toolCase) {
 	t.Helper()
@@ -504,7 +543,7 @@ func checkOpenInstallRoot(t *testing.T, c *toolCase) {
 // checkWritableAncestor refuses a world-writable ancestor unless it is sticky.
 func checkWritableAncestor(t *testing.T, c *toolCase) {
 	t.Helper()
-	base := t.TempDir()
+	base := physicalTempDir(t)
 	t.Cleanup(func() { writable(base) })
 	parent := filepath.Join(base, "shared")
 	root := filepath.Join(parent, "checkout")
