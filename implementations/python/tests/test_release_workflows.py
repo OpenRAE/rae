@@ -2143,6 +2143,8 @@ def test_every_canonical_job_waits_for_the_trusted_ref_gate() -> None:
         )
 
     assert "ref" not in str(jobs["trust-ref"]["steps"][0].get("with", {}))
+    assert "ref" not in jobs["go-proof"]["steps"][0]["with"]
+    assert jobs["go-proof"]["steps"][1]["name"] == "Select the admitted proof commit"
     assert [name for name in jobs if name != "trust-ref" and not reaches_gate(name)] == []
 
 
@@ -2153,6 +2155,7 @@ def _git(repository: Path, *arguments: str) -> str:
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize("phase", ["trust-ref", "go-proof"])
 @pytest.mark.parametrize(
     ("requested", "exit_code", "message"),
     [
@@ -2164,7 +2167,7 @@ def _git(repository: Path, *arguments: str) -> str:
     ],
 )
 def test_trusted_ref_gate_admits_only_the_triggering_history(
-    tmp_path: Path, requested: str, exit_code: int, message: str
+    tmp_path: Path, requested: str, exit_code: int, message: str, phase: str
 ) -> None:
     if shutil.which("bash") is None or shutil.which("git") is None:
         pytest.skip("the trusted-ref gate requires bash and git")
@@ -2201,16 +2204,25 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
         "absent": "f" * 40,
         "uppercase": trigger.upper(),
     }
-    script = _named_step(_load(CANONICAL_PATH)["jobs"]["trust-ref"], "Admit only the triggering commit or its history")[
-        "run"
-    ]
+    job = _load(CANONICAL_PATH)["jobs"][phase]
+    if phase == "go-proof":
+        _git(repository, "switch", "--detach", trigger)
+        step_name = "Select the admitted proof commit"
+    else:
+        step_name = "Admit only the triggering commit or its history"
+    script = _named_step(job, step_name)["run"]
     completed = subprocess.run(
         ["bash", "-c", script],
         cwd=repository,
         check=False,
         capture_output=True,
         text=True,
-        env={**environment, "REQUESTED_REF": refs[requested], "TRIGGER_SHA": trigger},
+        env={**environment, "REQUESTED_REF": refs[requested], "TRIGGER_SHA": trigger, "GITHUB_SHA": trigger},
     )
     assert completed.returncode == exit_code, completed.stderr
-    assert message in completed.stdout + completed.stderr
+    if phase == "go-proof":
+        assert _git(repository, "rev-parse", "HEAD") == (refs[requested] if exit_code == 0 else trigger)
+        if exit_code != 0:
+            assert message in completed.stderr
+    else:
+        assert message in completed.stdout + completed.stderr
