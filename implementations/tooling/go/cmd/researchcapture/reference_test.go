@@ -30,6 +30,7 @@ func TestCaptureLiveReferenceParity(t *testing.T) {
 			root := prepareReferenceCapture(t, python, spec.family, spec.bundle, spec.date)
 			if spec.valid {
 				comparePublicationReference(t, python, root, spec.family)
+				checkReferenceFindings(t, python, root, spec.family)
 				return
 			}
 			captureRefused(t, root, "publish", spec.family)
@@ -40,6 +41,21 @@ func TestCaptureLiveReferenceParity(t *testing.T) {
 				t.Fatalf("invalid offset allocated a publication receipt or failed to check it: %v", err)
 			}
 		})
+	}
+}
+
+func checkReferenceFindings(t *testing.T, python, root, family string) {
+	t.Helper()
+	rows := referenceCapture(t, python, "findings", root, family)
+	// Use the report boundary on the same findings the incumbent validators returned.
+	raw := `{"version":1,"cases":{"fixture":{"verdict":"refused","measures":{},"claim_scope":"fixture-only"}},"findings":` + rows + "}"
+	report, err := decodeDocument([]byte(raw), documentLimit)
+	if err != nil || !validReplayReport(report) || len(values(report["findings"])) < 2 {
+		t.Fatalf("Python findings did not pass the Go report boundary: %v: %s", err, raw)
+	}
+	got, err := canonical(report["findings"], false)
+	if err != nil || string(got) != rows {
+		t.Fatalf("finding IDs, paths, messages or order changed: %v\nGo: %s\nPython: %s", err, got, rows)
 	}
 }
 
@@ -102,6 +118,7 @@ func comparePublicationReference(t *testing.T, python, root, family string) {
 func referenceCapture(t *testing.T, python, action, root, family string, args ...string) string {
 	t.Helper()
 	const driver = `
+import json
 import sys
 from pathlib import Path
 from tools.research_capture import publish_capture, record_capture
@@ -117,6 +134,23 @@ elif action == 'publish-refusal':
         result = publish_capture(root, family)
     except InvalidInputError as exc:
         result = str(exc)
+elif action == 'findings':
+    failures = []
+    malformed = {"unexpected": True}
+    if family == "formal-semantic-validation":
+        from tools.formal_semantic_validation._analysis import _AnalysisContext, _validate_analysis
+        from tools.formal_semantic_validation._protocol import _validate_protocol
+        _validate_protocol(root, malformed, failures, "fixture/protocol.json")
+        _validate_analysis(_AnalysisContext(root, "fixture/analysis.json"), {}, {}, {}, malformed, failures)
+    else:
+        from tools.specification_coverage._analysis import _validate_analysis
+        from tools.specification_coverage._protocol import _validate_protocol
+        _validate_protocol(root, malformed, failures)
+        _validate_analysis({}, {}, malformed, failures, "fixture/analysis.json")
+    result = json.dumps([
+        {"rule_id": failure.rule_id, "path": failure.path, "message": failure.message}
+        for failure in failures
+    ], sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 else:
     result = publish_capture(root, family)
 print(result)

@@ -110,6 +110,24 @@ func TestIsabelleSandboxAppliesAddressSpaceLimit(t *testing.T) {
 	t.Fatalf("missing address-space limits in %s", output)
 }
 
+func TestIsabelleRejectsNonExecutableSandboxBeforeInstallation(t *testing.T) {
+	t.Parallel()
+
+	if !supportedHost() {
+		t.Skip("the proof uses Linux x86_64")
+	}
+	root := t.TempDir()
+	placeholder := filepath.Join(root, "bwrap")
+	if err := os.WriteFile(placeholder, []byte("#!/bin/sh\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// This root has no tool lock or distribution. Resolution would return a different error.
+	home, err := prepareIsabelleHome(t.Context(), root, placeholder)
+	if home != "" || err != refusal("bubblewrap is required to enforce offline proof replay") {
+		t.Fatalf("prepareIsabelleHome = %q, %v; want sandbox refusal before installation lookup", home, err)
+	}
+}
+
 func fixtureHostProbe(t *testing.T, body string) string {
 	t.Helper()
 	name := filepath.Join(t.TempDir(), "probe")

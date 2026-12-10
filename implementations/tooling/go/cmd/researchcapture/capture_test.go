@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path"
@@ -260,6 +261,56 @@ func TestCapturePublicationRequiresCleanDevAndUsesLiveSource(t *testing.T) {
 	assertCapturePublication(t, root, want, target, before)
 }
 
+func TestCapturePublicationRefusesEqualDatesWithDifferentPins(t *testing.T) {
+	t.Parallel()
+
+	root, family := newCaptureTestRoot(t, testCoverageFamily)
+	digest := writePythonSourceFixture(t, root)
+	captureGit(t, root, "init", "--initial-branch=dev", "--quiet")
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Record capture fixture base")
+	base := captureGit(t, root, "rev-parse", "HEAD")
+	recordCapturePublicationFixture(t, root, family, digest, base)
+	recordDifferentAnalysis(t, root, family, testCoverageFolder+"/"+testCoverageBundle, "prepared-snapshot.json", "prepared-analysis.json")
+	if message := captureRefused(t, root, "publish", family); message != "current research capture is ambiguous" {
+		t.Fatalf("publish refused for the wrong reason: %q", message)
+	}
+	if python := os.Getenv(referencePython); python != "" {
+		if message := referenceCapture(t, python, "publish-refusal", root, family); message != "current research capture is ambiguous" {
+			t.Fatalf("Python refused for the wrong reason: %q", message)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(root, testCoverageFolder, "publications", "v76.json")); !os.IsNotExist(err) {
+		t.Fatalf("ambiguous capture allocated a receipt or failed to check it: %v", err)
+	}
+}
+
+func recordDifferentAnalysis(t *testing.T, root, family, template, snapshot, analysis string) {
+	t.Helper()
+	changed := readCaptureObject(t, root, analysis)
+	changed["fixture_note"] = "different analysis pins at the same instant"
+	writeCaptureFile(t, root, analysis, mustFixtureJSON(t, changed))
+	captureSuccess(t, root, "record", family, "--template", template, "--snapshot", snapshot, "--analysis", analysis)
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Record a second observation with the same timestamp")
+}
+
+func TestCaptureDoesNotReportOutputFailuresAsRefusals(t *testing.T) {
+	t.Parallel()
+
+	root, family := newCaptureTestRoot(t, testCoverageFamily)
+	var stderr bytes.Buffer
+	status := run(t.Context(), []string{"--repo-root", root, "record", family,
+		"--template", testCoverageFolder + "/" + testCoverageBundle}, rejectedOutput{}, &stderr)
+	if status != 70 || strings.TrimSpace(stderr.String()) != "researchcapture: the operation could not complete" {
+		t.Fatalf("record returned %d and %q; want an internal failure", status, &stderr)
+	}
+}
+
+type rejectedOutput struct{}
+
+func (rejectedOutput) Write([]byte) (int, error) { return 0, errors.New("seeded output failure") }
+
 func recordCapturePublicationFixture(t *testing.T, root, family, digest, base string) string {
 	t.Helper()
 
@@ -394,7 +445,7 @@ func captureSuccess(t *testing.T, root string, args ...string) string {
 	return strings.TrimSpace(stdout.String())
 }
 
-func captureRefused(t *testing.T, root string, args ...string) {
+func captureRefused(t *testing.T, root string, args ...string) string {
 	t.Helper()
 
 	var stdout, stderr bytes.Buffer
@@ -402,4 +453,5 @@ func captureRefused(t *testing.T, root string, args ...string) {
 	if status != 1 || strings.Contains(stdout.String(), "publications/") {
 		t.Fatalf("%v = %d, stdout %q, stderr %q; want refusal 1", args, status, &stdout, &stderr)
 	}
+	return strings.TrimSpace(stderr.String())
 }

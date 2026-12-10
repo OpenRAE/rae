@@ -2,14 +2,17 @@ package main
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
 const fixtureSource = "implementations/go/fixture.txt"
+const fixtureFindings = "prepared/findings.json"
 
 func TestGoCaptureRecordAndReplay(t *testing.T) {
 	t.Parallel()
@@ -35,18 +38,40 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 	root, _ := newCaptureTestRoot(t, name)
 	producer, producerSHA := fixtureInstrument(t)
 	template := path.Join("docs/research", name, bundle)
-	files := prepareGoCaptureFixture(t, root, name, template, producerSHA)
+	findings := []any{
+		document{"rule_id": "fixture-missing-join", "path": "fixture/input.json", "message": "A join is missing."},
+		document{"rule_id": "fixture-stale-pin", "path": "fixture/source.json", "message": "The pin is stale."},
+	}
+	if python := os.Getenv(referencePython); python != "" {
+		rows := referenceCapture(t, python, "findings", root, name)
+		if err := json.Unmarshal([]byte(rows), &findings); err != nil || len(findings) < 2 {
+			t.Fatalf("expected at least two Python findings: %v: %s", err, rows)
+		}
+	}
+	files := prepareGoCaptureFixture(t, root, name, template, producerSHA, findings)
 	record := []string{"record", name, "--template", template, "--snapshot", files.snapshot,
 		"--analysis", files.analysis, "--observation-run", files.run}
 	target := captureSuccess(t, root, record...)
 	options := []string{"--source-profile", goProfile, "--instrument", producer, "--instrument-sha256", producerSHA}
 	replay := append([]string{"replay", name}, options...)
 	var result map[string]any
-	if err := json.Unmarshal([]byte(captureSuccess(t, root, replay...)), &result); err != nil || len(object(result["cases"])) != 1 {
-		t.Fatalf("expected one live fixture case: %v: %v", result, err)
+	if err := json.Unmarshal([]byte(captureSuccess(t, root, replay...)), &result); err != nil || len(object(result["cases"])) != 1 ||
+		!equalCaptureJSON(result["findings"], findings) {
+		t.Fatalf("expected one live fixture case and the exact ordered findings: %v: %v", result, err)
 	}
+	reversed := slices.Clone(findings)
+	slices.Reverse(reversed)
+	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, reversed))
+	assertReplayMismatch(t, root, replay)
+	changed := maps.Clone(object(reversed[0]))
+	changed["message"] = "A different finding."
+	reversed[0] = changed
+	slices.Reverse(reversed)
+	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, reversed))
+	assertReplayMismatch(t, root, replay)
+	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, findings))
 	writeCaptureFile(t, root, fixtureSource, []byte("different\n"))
-	captureRefused(t, root, replay...)
+	assertReplayMismatch(t, root, replay)
 	writeCaptureFile(t, root, fixtureSource, []byte("observed\n"))
 
 	captureGit(t, root, "add", ".")
@@ -57,11 +82,18 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 	}
 }
 
+func assertReplayMismatch(t *testing.T, root string, replay []string) {
+	t.Helper()
+	if message := captureRefused(t, root, replay...); message != "research replay changed the recorded case results or findings" {
+		t.Fatalf("replay refused for the wrong reason: %q", message)
+	}
+}
+
 type fixtureInputs struct {
 	snapshot, analysis, run string
 }
 
-func prepareGoCaptureFixture(t *testing.T, root, name, template, producerSHA string) fixtureInputs {
+func prepareGoCaptureFixture(t *testing.T, root, name, template, producerSHA string, findings []any) fixtureInputs {
 	t.Helper()
 	source := []byte("observed\n")
 	writeCaptureFile(t, root, fixtureSource, source)
@@ -75,7 +107,7 @@ func prepareGoCaptureFixture(t *testing.T, root, name, template, producerSHA str
 	analysis := []byte(`{"claim":{"evidence_artifacts":["@snapshot"]}}`)
 	templateBytes := readCaptureFile(t, root, template)
 	templateRecord := readCaptureObject(t, root, template)
-	reply := document{"version": 1, "findings": []any{}, "cases": document{
+	reply := document{"version": 1, "findings": findings, "cases": document{
 		"fixture": document{"verdict": "observed", "measures": document{}, "claim_scope": "fixture-only"},
 	}}
 	run := document{"version": 1, "family": name, "producer_sha256": producerSHA, "collected_at": collected,
@@ -86,6 +118,7 @@ func prepareGoCaptureFixture(t *testing.T, root, name, template, producerSHA str
 	writeCaptureFile(t, root, paths.snapshot, snapshot)
 	writeCaptureFile(t, root, paths.analysis, analysis)
 	writeCaptureFile(t, root, paths.run, mustFixtureJSON(t, run))
+	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, findings))
 	return paths
 }
 
@@ -121,7 +154,9 @@ case "$observed" in
     observed|different) ;;
     *) exit 2 ;;
 esac
-printf '{"version":1,"cases":{"fixture":{"verdict":"%s","measures":{},"claim_scope":"fixture-only"}},"findings":[]}\n' "$observed"
+printf '{"version":1,"cases":{"fixture":{"verdict":"%s","measures":{},"claim_scope":"fixture-only"}},"findings":' "$observed"
+cat prepared/findings.json
+printf '}\n'
 `)
 	producer := filepath.Join(t.TempDir(), "producer")
 	if err := os.WriteFile(producer, script, 0o500); err != nil { // #nosec G306 -- The private fixture producer is executed in the replay sandbox.

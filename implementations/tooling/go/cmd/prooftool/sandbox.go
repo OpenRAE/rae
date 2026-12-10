@@ -146,14 +146,18 @@ func prepareIsabelleState(stage string, session proofSession) (string, string, e
 	return state, input, nil
 }
 
-func replayIsabelle(ctx context.Context, root string, session proofSession) (map[string]any, error) {
+func prepareIsabelleHome(ctx context.Context, root, sandbox string) (string, error) {
 	if !supportedHost() {
-		return nil, refusal("unsupported Isabelle proof host")
+		return "", refusal("unsupported Isabelle proof host")
 	}
-	if err := requireHostRuntime(ctx); err != nil {
-		return nil, err
+	if err := requireHostRuntime(ctx, sandbox); err != nil {
+		return "", err
 	}
-	home, err := requireInstallation(ctx, root, isabelleSelection())
+	return requireInstallation(ctx, root, isabelleSelection())
+}
+
+func replayIsabelle(ctx context.Context, root string, session proofSession) (map[string]any, error) {
+	home, err := prepareIsabelleHome(ctx, root, bubblewrap)
 	if err != nil {
 		return nil, err
 	}

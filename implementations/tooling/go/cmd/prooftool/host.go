@@ -68,9 +68,9 @@ func hasLocale(ctx context.Context, listing string) bool {
 	return false
 }
 
-func requireHostRuntime(ctx context.Context) error {
+func requireHostRuntime(ctx context.Context, sandbox string) error {
 	switch {
-	case !executable(bubblewrap):
+	case !executable(sandbox):
 		return refusal("bubblewrap is required to enforce offline proof replay")
 	case !fontconfigAvailable(fontRuntimePaths(), fontCommand) || !hasFonts(ctx, fontCommand):
 		return refusal("fontconfig runtime is required for offline proof replay")
