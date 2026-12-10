@@ -41,6 +41,41 @@ func TestProofManifestRejectsDrift(t *testing.T) {
 	}
 }
 
+func TestTheoremInventoryRejectsUnfinishedProofsAndMissingDeclarations(t *testing.T) {
+	t.Parallel()
+
+	repo, err := os.OpenRoot(proofTestCheckout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = repo.Close() }()
+	manifest, err := proofJSON(repo, manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := readSession(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyTheoremInventory(manifest, session.theory); err != nil {
+		t.Fatalf("fixed theorem inventory: %v", err)
+	}
+	theory := string(session.theory)
+	for _, feature := range []string{"sorry", "oops", "axiomatization"} {
+		t.Run(feature, func(t *testing.T) {
+			unfinished := strings.Replace(theory, "\nend", "\nlemma unfinished: True\n  "+feature+"\nend", 1)
+			if err := verifyTheoremInventory(manifest, []byte(unfinished)); !errors.Is(err, refusal("checked theory contains an unfinished or undeclared proof feature")) {
+				t.Fatalf("theory with %s returned %v; want a feature refusal", feature, err)
+			}
+		})
+	}
+	name := text(object(items(manifest["positive_theorems"])[0])["theorem_id"])
+	renamed := strings.Replace(theory, "theorem "+name+":", "theorem renamed_theorem:", 1)
+	if err := verifyTheoremInventory(manifest, []byte(renamed)); !errors.Is(err, refusal("proof manifest names a theorem absent from the checked theory")) {
+		t.Fatalf("theory with %s renamed returned %v; want a missing theorem refusal", name, err)
+	}
+}
+
 type proofMutation struct {
 	name, reason string
 	alter        func(proofObject)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"os"
@@ -54,7 +55,7 @@ func hostProbe(ctx context.Context, path string, args ...string) []byte {
 }
 
 func hasFonts(ctx context.Context, listing string) bool {
-	return len(hostProbe(ctx, listing, "--format=%{file}\\n")) > 0
+	return len(bytes.Trim(hostProbe(ctx, listing, "--format=%{file}\\n"), " \t\n\r\v\f")) > 0
 }
 
 func hasLocale(ctx context.Context, listing string) bool {

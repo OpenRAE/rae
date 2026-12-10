@@ -442,9 +442,9 @@ The Go comparison jobs exercise the same Python entry points with shared fixture
 | Python reference boundary | Go check |
 | --- | --- |
 | Proof JSON byte limit, UTF-8, closed shape, duplicate members, and unsafe paths | `TestProofCheckRejectsUnsafeManifestInput` and `TestProofManifestRejectsDrift`. |
-| Proof claim, profile, taxonomy, semantic source, dependency, assumption, and theorem joins | `TestProofManifestMatchesReference` and `TestProofManifestRejectsDrift`. |
+| Proof claim, profile, taxonomy, semantic source, dependency, assumption, and theorem joins | `TestProofManifestMatchesReference`, `TestProofManifestRejectsDrift`, and `TestTheoremInventoryRejectsUnfinishedProofsAndMissingDeclarations`. |
 | Prover version, archive locator, archive identity, source order, commands, limits, and historical replay fields | `TestProofManifestRejectsDrift`, the installed closure report comparison, and the locked build replay. |
-| Required font directories, native font listing, empty or failed output, and locale aliases and limits | `TestFontconfigRequiresEveryDirectoryAndAnExecutableListing`, `TestFontconfigRequiresASuccessfulNonemptyListing`, and `TestLocaleUsesABoundedFixedProbe`. |
+| Required font directories, native font listing, empty, blank or failed output, and locale aliases and limits | `TestFontconfigRequiresEveryDirectoryAndAnExecutableListing`, `TestFontconfigRequiresASuccessfulNonemptyListing`, and `TestLocaleUsesABoundedFixedProbe`. |
 | Limited mounts, offline execution, per-process address-space limit, kernel rejection, timeout, and incomplete session | `TestIsabelleSandboxMountsOnlyReadInputsAndPrivateState`, `TestIsabelleSandboxAppliesAddressSpaceLimit`, `TestIsabelleRejectsNonExecutableSandboxBeforeInstallation`, `TestIsabelleOutputVerdict`, and the live proof and egress cases. |
 | Exact proof replay result and changed or omitted source inputs | `TestIsabelleReplayResultIdentity`, `TestProofHandoffRejectsAShortenedSourceList`, and the source-bound replay of the locked build. |
 | Model comparison modes, ASCII AUT grammar, byte and state limits, edge counts and endpoints, labels, and duplicates | `TestAUTAdmission`, `TestMcrl2SandboxBoundary`, and the two live comparison controls. |

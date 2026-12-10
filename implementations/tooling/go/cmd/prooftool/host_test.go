@@ -38,8 +38,10 @@ func TestFontconfigRequiresASuccessfulNonemptyListing(t *testing.T) {
 		ok            bool
 	}{
 		{"empty", "exit 0", false},
+		{"whitespace-only", "printf ' \t\r\n\v\f'", false},
 		{"failed", "printf 'font\\n'; exit 1", false},
 		{"available", "printf 'font\\n'", true},
+		{"non-ASCII path bytes", "printf '\\302\\240\\n'", true},
 		{"oversized", "head -c 65537 /dev/zero", false},
 	} {
 		t.Run(spec.name, func(t *testing.T) {
