@@ -12,10 +12,64 @@ import (
 	sdktemporal "go.temporal.io/sdk/temporal"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 )
+
+func TestRuntimeStateActivityHandlesAuthorityErrors(t *testing.T) {
+	executor, err := execution.NewLocal(1, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := executor.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	fixture := readPythonVectors(t).Starts[2]
+	reference, err := delivery.DecodeSequence(fixture.Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const detail = "synthetic authority detail"
+	for _, row := range []struct {
+		name, state, wantState string
+		authorityErr           error
+		wantFailure            bool
+	}{
+		{name: "lost response", authorityErr: fault.New(fault.Operational, "authority-unavailable", errors.New(detail)), wantState: unavailableState},
+		{name: "refused", authorityErr: fault.New(fault.Authorization, "authority-refused", errors.New(detail)), wantFailure: true},
+		{name: "unexpected failure", authorityErr: errors.New(detail), wantFailure: true},
+		{name: "unrecognized progress", state: detail, wantFailure: true},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			authority := &runtimeActivityAuthorityFixture{state: row.state, err: row.authorityErr}
+			options := RuntimeWorkerOptions{StateQueue: reference.StateQueue, WorkerIdentity: reference.WorkerID, Authority: authority}
+			state, activityErr := advanceRuntimeActivity(t.Context(), executor, options, fixture.Payload, fixture.ID)
+			if state != row.wantState || (activityErr != nil) != row.wantFailure || authority.calls != 1 {
+				t.Fatal("the state activity returned the wrong outcome or skipped authority")
+			}
+			if row.wantFailure {
+				assertTemporalFailureRedacted(t, activityErr)
+			}
+		})
+	}
+}
+
+type runtimeActivityAuthorityFixture struct {
+	execution.WorkerAuthority
+
+	state string
+	err   error
+	calls int
+}
+
+func (fixture *runtimeActivityAuthorityFixture) AdvanceRuntime(context.Context, execution.RuntimeSequenceReference) (string, error) {
+	fixture.calls++
+	return fixture.state, fixture.err
+}
 
 func TestActivityAuthority(t *testing.T) {
 	fixture := readPythonVectors(t)
@@ -238,11 +292,16 @@ func TestCancellationProviderFailureIsRedacted(t *testing.T) {
 	if state != "" || err == nil || component.cancels != 1 {
 		t.Fatalf("cancellation delivered %d times, state %q, error %v", component.cancels, state, err)
 	}
+	assertTemporalFailureRedacted(t, err)
+}
+
+func assertTemporalFailureRedacted(t *testing.T, err error) {
+	t.Helper()
 	serialized := sdktemporal.GetDefaultFailureConverter().ErrorToFailure(err)
 	info := serialized.GetApplicationFailureInfo()
 	if serialized.GetMessage() != "Temporal activity outcome could not be established" || serialized.GetCause() != nil ||
 		info.GetType() != "delivery-failed" || !info.GetNonRetryable() || info.GetDetails() != nil {
-		t.Fatal("Temporal cancellation failure retained provider information")
+		t.Fatal("Temporal activity failure retained private information")
 	}
 }
 

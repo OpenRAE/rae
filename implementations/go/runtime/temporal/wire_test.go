@@ -101,6 +101,35 @@ func TestPythonWireVectors(t *testing.T) {
 	assertWireReplay(t, adapter, engine, vectors)
 }
 
+func TestTemporalAdapterRejectsStartsAfterClose(t *testing.T) {
+	fixture := readPythonVectors(t)
+	config := DefaultConfiguration()
+	config.WorkerIdentity = "worker-1"
+	engine := &recordingClient{}
+	adapter, err := New(&temporalClient{sdk: engine, namespace: config.Namespace}, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sequence, err := decodeSequenceReference(fixture.Starts[2].Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = adapter.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_, operationErr := adapter.Submit(t.Context(), fixture.Request)
+	_, sequenceErr := adapter.SubmitRuntime(t.Context(), sequence)
+	controlErr := adapter.DeliverControl(t.Context(), fixture.Request, fixture.Control)
+	for _, refused := range []error{operationErr, sequenceErr, controlErr} {
+		if refused == nil || refused.Error() != "operational: temporal-delivery-unavailable" {
+			t.Fatalf("closed adapter returned %v", refused)
+		}
+	}
+	if len(engine.starts) != 0 {
+		t.Fatalf("closed adapter sent %d starts", len(engine.starts))
+	}
+}
+
 func TestRuntimeStateQueueIsolation(t *testing.T) {
 	cfg := DefaultConfiguration()
 	cfg.WorkflowQueue, cfg.EffectQueue, cfg.ControlQueue = "custom-workflows", "custom-effects", "custom-controls"

@@ -1,11 +1,49 @@
 package temporal
 
 import (
+	"context"
 	"crypto/tls"
+	"errors"
+	"net"
 	"strings"
 	"testing"
 	"time"
 )
+
+func TestTemporalDialSanitizesTransportFailure(t *testing.T) {
+	var listenerConfig net.ListenConfig
+	listener, err := listenerConfig.Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if closeErr := listener.Close(); closeErr != nil {
+			t.Error(closeErr)
+		}
+	})
+	ctx, cancel := context.WithTimeout(t.Context(), 250*time.Millisecond)
+	defer cancel()
+	// This listener never completes a TLS handshake.
+	client, err := Dial(ctx, ClientOptions{Endpoint: listener.Addr().String(), TLS: &tls.Config{MinVersion: tls.VersionTLS13},
+		Authorization: func(context.Context) (map[string]string, error) { return map[string]string{}, nil }})
+	if client != nil || err == nil || err.Error() != "operational: temporal-delivery-unavailable" || errors.Unwrap(err) != nil {
+		t.Fatal("Temporal dial did not return a fixed transport error")
+	}
+}
+
+func TestTemporalAuthorizationHeadersKeepPrivateFailuresOutOfTransport(t *testing.T) {
+	const key, value = "x-test-authorization", "synthetic-token"
+	headers := authorizationHeaders(func(context.Context) (map[string]string, error) { return map[string]string{key: value}, nil })
+	if got, err := headers.GetHeaders(t.Context()); err != nil || len(got) != 1 || got[key] != value {
+		t.Fatal("the SDK headers provider changed the supplied headers")
+	}
+	headers = authorizationHeaders(func(context.Context) (map[string]string, error) {
+		return map[string]string{key: value}, errors.New("synthetic provider detail")
+	})
+	if got, err := headers.GetHeaders(t.Context()); got != nil || err == nil || err.Error() != "operational: temporal-delivery-unavailable" || errors.Unwrap(err) != nil {
+		t.Fatal("the SDK headers provider exposed a partial result or failure details")
+	}
+}
 
 func TestOperationQueueCharacterLimit(t *testing.T) {
 	reference, err := decodeOperation(readPythonVectors(t).Starts[0].Payload)
