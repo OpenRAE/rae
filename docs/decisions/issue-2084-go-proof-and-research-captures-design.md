@@ -101,6 +101,8 @@ Use deterministic path order and reject duplicate source keys.
 
 Pass the full verified revision, inventory digest, proof binary digest, and qualification binary digest as build job outputs.
 Compare those values to the received revision and files in the proof job before use.
+Pass the approved inventory digest to `proof check --build-record-sha256`.
+The command refuses a missing or changed inventory before replay.
 The proof job receives executables and the verified record. Source closure resolution stays on the build host.
 
 Isabelle uses `2025-2` and profile `proof-linux-x86_64`.
@@ -427,6 +429,30 @@ Both commands accept the existing `--repo-root` option before the command family
 
 Use failing tests for the synchronous CLI verdict, unsafe proof output, invalid AUT, and missing capture pins before implementing the commands.
 Exercise the normal filesystem, Git ref, and native process boundaries in qualification and replay tests.
+
+### Reference cases and Go checks
+
+The Go checks below cover the boundaries that this port owns.
+The retained Python lanes continue to run the incumbent checks.
+The Go comparison jobs exercise the same Python entry points with shared fixtures.
+
+| Python reference boundary | Go check |
+| --- | --- |
+| Proof JSON byte limit, UTF-8, closed shape, duplicate members, and unsafe paths | `TestProofCheckRejectsUnsafeManifestInput` and `TestProofManifestRejectsDrift`. |
+| Proof claim, profile, taxonomy, semantic source, dependency, assumption, and theorem joins | `TestProofManifestMatchesReference` and `TestProofManifestRejectsDrift`. |
+| Prover version, archive locator, archive identity, source order, commands, limits, and historical replay fields | `TestProofManifestRejectsDrift`, the installed closure report comparison, and the locked build replay. |
+| Required font directories, native font listing, empty or failed output, and locale aliases and limits | `TestFontconfigRequiresEveryDirectoryAndAnExecutableListing`, `TestFontconfigRequiresASuccessfulNonemptyListing`, and `TestLocaleUsesABoundedFixedProbe`. |
+| Limited mounts, offline execution, kernel rejection, timeout, and incomplete session | `TestIsabelleSandboxMountsOnlyReadInputsAndPrivateState`, `TestIsabelleOutputVerdict`, and the live proof and egress cases. |
+| Exact proof replay result and changed or omitted source inputs | `TestIsabelleReplayResultIdentity`, `TestProofHandoffRejectsAShortenedSourceList`, and the source-bound replay of the locked build. |
+| Model comparison modes, ASCII AUT grammar, byte and state limits, edge counts and endpoints, labels, and duplicates | `TestAUTAdmission`, `TestMcrl2SandboxBoundary`, and the two live comparison controls. |
+| Native Boolean decisions, failed checks, unrequested outputs, witness length, and unsafe witness reads | `TestMcrl2DecisionProtocol`, `TestMcrl2ComparisonOutputAdmission`, and the bound native process tests in `archive`. |
+| Reviewed locator and tool selection, identity, missing local carrier, transfer timeout, cancellation, and invalid bytes | `governance.TestToolingPolicyCases`, `governance.TestToolingPolicyLiveParity`, and the transfer tests in `acquire`. |
+| Archive shape, links, duplicate paths, special members, decompression bounds, trailer, and native Debian decoder | `archive.TestTreeRefusals`, `archive.TestTreeLimitsAndTrailer`, and `archive.TestDebianTreeUsesTheMaintainedDecoder`. |
+| Installation raw mismatch, unreviewed tree, warm tampering, stale stage, legacy migration, retention, and APFS sealing | The existing admission and installation tests in `install/tree_test.go` and `install/install_test.go`. |
+| Lock exclusion, cold convergence, warm reads, crash recovery, unsafe locks, and quota failures | `TestLocalInstallationQualification` and `TestProofInputQualification` drive the real installer in separate processes. |
+| Capture identity, snapshots, analyses, protocol, corpus, artifact pins, and independent retention | `TestCaptureIdentityMatchesReference`, `TestRecordPreservesHistoryAndRecoversMissingReceipt`, `TestNormalizeAnalysisChangesOnlyExactSnapshotReference`, and `TestCaptureRejectsAlteredInventory`. |
+| Fresh observation requirements, immutable publication, and source version normalization | `TestCaptureRejectsUnboundPreparedInput`, `TestCapturePublicationRequiresCleanDevAndUsesLiveSource`, `TestReleaseSourceDigestRetainsTheVersionDeclaration`, and `TestCaptureLiveReferenceParity`. |
+| Changed live results and source-bound replay of both families | `TestGoCaptureRecordAndReplay` runs the Go driver and a live fixture instrument in Bubblewrap. |
 
 ## Cutover dependency
 

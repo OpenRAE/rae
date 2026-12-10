@@ -313,7 +313,7 @@ func readCaptureObject(t *testing.T, root, name string) map[string]any {
 func readCaptureFile(t *testing.T, root, name string) []byte {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name))) // #nosec G304 -- Tests read their repository fixtures or temporary checkout.
+	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name))) // #nosec G304 G703 -- Tests read their repository fixtures or temporary checkout.
 	if err != nil {
 		t.Fatal(err)
 	}

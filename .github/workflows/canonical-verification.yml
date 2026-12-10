@@ -715,7 +715,8 @@ jobs:
           chmod u+x "${proof}/prooftool" "${proof}/qualification.test" "${proof}/capture-replay.test"
           bwrap --dev-bind / / --unshare-net --die-with-parent "${proof}/prooftool" isabelle acquire \
             --local-input .canonical-tool-inputs/archives/isabelle/Isabelle2025-2_linux.tar.gz
-          "${proof}/prooftool" proof check --build-record "${proof}/inputs.json" --output "${proof}/replay.json"
+          "${proof}/prooftool" proof check --build-record "${proof}/inputs.json" \
+            --build-record-sha256 "${INPUTS_SHA256}" --output "${proof}/replay.json"
           RAES_GO_PROOF_TOOL="${proof}/prooftool" RAES_GO_PROOF_REPO="${GITHUB_WORKSPACE}" \
             RAES_GO_QUALIFICATION_OUTPUT="${proof}/qualification.json" \
             "${proof}/qualification.test" -test.run '^TestProofInputQualification$' -test.timeout 4m
@@ -1605,6 +1606,10 @@ jobs:
         run: |
           go -C implementations/tooling/go test ./governance \
             -run '^(TestReferenceParity|TestLiveReferenceParity|TestToolingPolicyLiveParity)$' -count=1 -v
+      - name: Compare Go and Python research recording and publication
+        env:
+          RAES_CAPTURE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
+        run: go -C implementations/tooling/go test ./cmd/researchcapture -run '^TestCaptureLiveReferenceParity$' -count=1
 
   # Fail-closed aggregate over every required job. A skipped or cancelled producer
   # is distinguished from success, so a missing shard or a skipped reducer fails

@@ -327,26 +327,33 @@ func moduleSourceIdentity(module listedModule, record buildInputRecord) (string,
 	return "", "", ""
 }
 
-func completeProof(ctx context.Context, root string, repo *os.Root, manifest proofObject, session proofSession, build, output string) error {
+type proofRecordOptions struct {
+	build, expectedSHA, output string
+}
+
+func completeProof(ctx context.Context, root string, repo *os.Root, manifest proofObject, session proofSession, opts proofRecordOptions) error {
 	var input buildInputRecord
-	if build != "" {
-		record, err := validateBuildHandoff(ctx, root, repo, manifest, build)
+	if opts.build != "" {
+		record, err := validateBuildHandoff(ctx, root, repo, manifest, opts.build, opts.expectedSHA)
 		if err != nil {
 			return err
 		}
 		input = record
 	}
 	result, err := replayIsabelle(ctx, root, session)
-	if err != nil || output == "" {
+	if err != nil || opts.output == "" {
 		return err
 	}
-	return saveProofRecord(output, input, result)
+	return saveProofRecord(opts.output, input, result)
 }
 
-func validateBuildHandoff(ctx context.Context, root string, repo *os.Root, manifest proofObject, source string) (buildInputRecord, error) {
+func validateBuildHandoff(ctx context.Context, root string, repo *os.Root, manifest proofObject, source, expectedSHA string) (buildInputRecord, error) {
 	data, err := readRegular(source, buildRecordLimit)
 	if err != nil {
 		return buildInputRecord{}, err
+	}
+	if bytesDigest(data) != expectedSHA {
+		return buildInputRecord{}, refusal("Go proof build input record differs from the approved digest")
 	}
 	var input buildInputRecord
 	err = json.Unmarshal(data, &input)

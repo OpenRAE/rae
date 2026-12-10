@@ -22,6 +22,7 @@ func TestProofToolCommandVerdicts(t *testing.T) {
 		{name: "missing-family", want: 2},
 		{name: "unknown-family", args: []string{"unknown"}, want: 2},
 		{name: "unknown-proof-operation", args: []string{"proof", "unknown"}, want: 2},
+		{name: "proof-record-requires-digest", args: []string{"proof", "check", "--build-record", "build.json", "--output", "result.json"}, want: 2},
 		{name: "describe-requires-input", args: []string{"isabelle", "describe-tree"}, want: 2},
 		{name: "missing-mcrl2-installation", args: []string{"mcrl2", "check-installation"}, want: 1},
 		{name: "missing-proof-manifest", args: []string{"proof", "check"}, want: 1},

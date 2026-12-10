@@ -40,7 +40,7 @@ func releaseSourceDigest(name string, data []byte) (string, error) {
 	if !utf8.Valid(data) || bytes.Count(data, []byte("x-release-please-version")) != 1 || !pattern.Match(data) {
 		return "", refusal("release-managed version source must carry exactly one marked version literal")
 	}
-	return digest(pattern.ReplaceAll(data, []byte("1release-managed2"))), nil
+	return digest(pattern.ReplaceAll(data, []byte("${1}release-managed${2}"))), nil
 }
 
 func (s evidenceStore) pythonSourceDigest() (string, error) {
@@ -275,8 +275,20 @@ func (s evidenceStore) goSourceBytes(ctx context.Context, state document, name s
 		return live, nil
 	}
 	recorded, err := s.gitBytes(ctx, "show", "--end-of-options", text(state["base_revision"])+":"+name)
-	if err != nil || !bytes.Equal(recorded, live) {
+	if err != nil || !equalSourceBytes(name, recorded, live) {
 		return nil, refusal("Go source differs from its clean checkout revision")
 	}
 	return live, nil
+}
+
+func equalSourceBytes(name string, recorded, live []byte) bool {
+	if bytes.Equal(recorded, live) {
+		return true
+	}
+	if name != goRelease {
+		return false
+	}
+	recordedSHA, recordedErr := releaseSourceDigest(name, recorded)
+	liveSHA, liveErr := releaseSourceDigest(name, live)
+	return recordedErr == nil && liveErr == nil && recordedSHA == liveSHA
 }

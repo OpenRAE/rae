@@ -41,16 +41,17 @@ func runProof(ctx context.Context, root, operation string, args []string, out io
 		return usageError("unknown proof command")
 	}
 	var only bool
-	var sourceRecord, output string
+	var sourceRecord, sourceSHA, output string
 	if err := options(operation, args, func(flags *flag.FlagSet) {
 		flags.BoolVar(&only, "manifest-only", false, "validate inputs without starting the prover")
 		flags.StringVar(&sourceRecord, "build-record", "", "verified Go build input record")
+		flags.StringVar(&sourceSHA, "build-record-sha256", "", "expected digest from the approved build")
 		flags.StringVar(&output, "output", "", "path for the completed replay record")
 	}); err != nil {
 		return err
 	}
-	if (sourceRecord == "") != (output == "") || only && output != "" {
-		return usageError("use --build-record and --output together with replay")
+	if err := validateRecordOptions(only, sourceRecord, sourceSHA, output); err != nil {
+		return err
 	}
 	repo, err := os.OpenRoot(root)
 	if err != nil {
@@ -66,12 +67,22 @@ func runProof(ctx context.Context, root, operation string, args []string, out io
 		return err
 	}
 	if !only {
-		if replayErr := completeProof(ctx, root, repo, manifest, session, sourceRecord, output); replayErr != nil {
+		if replayErr := completeProof(ctx, root, repo, manifest, session, proofRecordOptions{sourceRecord, sourceSHA, output}); replayErr != nil {
 			return replayErr
 		}
 	}
 	_, err = fmt.Fprintln(out, "participant-opacity-proof: verified")
 	return err
+}
+
+func validateRecordOptions(only bool, source, digest, output string) error {
+	if source == "" && digest == "" && output == "" {
+		return nil
+	}
+	if only || source == "" || output == "" || !digestPattern.MatchString(digest) {
+		return usageError("use --build-record, --build-record-sha256 and --output together with replay")
+	}
+	return nil
 }
 
 func validateProof(root string, repo *os.Root, manifest proofObject) (proofSession, error) {

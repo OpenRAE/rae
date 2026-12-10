@@ -11,21 +11,24 @@ import (
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
-const fontCommand = "/usr/bin/fc-list"
+const (
+	fontCommand   = "/usr/bin/fc-list"
+	localeCommand = "/usr/bin/locale"
+)
 
 func executable(name string) bool {
 	info, err := os.Stat(name)
 	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
 }
 
-func fontconfigAvailable() bool {
-	for _, directory := range []string{"/etc/fonts", "/usr/share/fonts"} {
+func fontconfigAvailable(paths []string, listing string) bool {
+	for _, directory := range paths {
 		info, err := os.Stat(directory)
 		if err != nil || !info.IsDir() {
 			return false
 		}
 	}
-	return executable(fontCommand)
+	return executable(listing)
 }
 
 func hostProbe(ctx context.Context, path string, args ...string) []byte {
@@ -50,12 +53,12 @@ func hostProbe(ctx context.Context, path string, args ...string) []byte {
 	return output
 }
 
-func hasFonts(ctx context.Context) bool {
-	return len(hostProbe(ctx, fontCommand, "--format=%{file}\\n")) > 0
+func hasFonts(ctx context.Context, listing string) bool {
+	return len(hostProbe(ctx, listing, "--format=%{file}\\n")) > 0
 }
 
-func hasLocale(ctx context.Context) bool {
-	list := string(hostProbe(ctx, "/usr/bin/locale", "-a"))
+func hasLocale(ctx context.Context, listing string) bool {
+	list := string(hostProbe(ctx, listing, "-a"))
 	for line := range strings.SplitSeq(list, "\n") {
 		switch strings.ToLower(strings.TrimSpace(line)) {
 		case "c.utf8", "c.utf-8":
@@ -69,14 +72,16 @@ func requireHostRuntime(ctx context.Context) error {
 	switch {
 	case !executable(bubblewrap):
 		return refusal("bubblewrap is required to enforce offline proof replay")
-	case !fontconfigAvailable() || !hasFonts(ctx):
+	case !fontconfigAvailable(fontRuntimePaths(), fontCommand) || !hasFonts(ctx, fontCommand):
 		return refusal("fontconfig runtime is required for offline proof replay")
-	case !hasLocale(ctx):
+	case !hasLocale(ctx, localeCommand):
 		return refusal("C.UTF-8 locale is required for offline proof replay")
 	default:
 		return nil
 	}
 }
+
+func fontRuntimePaths() []string { return []string{"/etc/fonts", "/usr/share/fonts"} }
 
 func proofHostPreflight(ctx context.Context, root string, stdout io.Writer) (int, error) {
 	status, report := classifyHost(ctx, root)
@@ -84,14 +89,14 @@ func proofHostPreflight(ctx context.Context, root string, stdout io.Writer) (int
 }
 
 func classifyHost(ctx context.Context, root string) (int, map[string]any) {
-	fontconfig := fontconfigAvailable()
+	fontconfig := fontconfigAvailable(fontRuntimePaths(), fontCommand)
 	_, installed := requireInstallation(ctx, root, isabelleSelection())
 	checks := []struct {
 		name string
 		pass bool
 	}{
 		{"bubblewrap", executable(bubblewrap)}, {"fontconfig", fontconfig},
-		{"fonts", fontconfig && hasFonts(ctx)}, {"locale-c-utf-8", hasLocale(ctx)},
+		{"fonts", fontconfig && hasFonts(ctx, fontCommand)}, {"locale-c-utf-8", hasLocale(ctx, localeCommand)},
 		{"isabelle-installation", installed == nil},
 	}
 	missing := make([]string, 0, len(checks))
