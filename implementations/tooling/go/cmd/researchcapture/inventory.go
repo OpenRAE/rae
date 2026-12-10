@@ -20,6 +20,7 @@ const (
 	revisionKey  = "revision"
 	capturePath  = "capture_path"
 	captureSHA   = "capture_sha256"
+	corpusLabel  = "corpus"
 )
 
 var (
@@ -342,8 +343,8 @@ func (index *evidenceInventory) requireRetention(recoverable string) error {
 
 func (s evidenceStore) checkPins(record captureRecord) error {
 	manifest := record.manifest
-	for _, label := range []string{"snapshot", "analysis", "protocol", "corpus"} {
-		if _, exists := manifest[label+"_path"]; !exists && label == "corpus" {
+	for _, label := range []string{"snapshot", "analysis", "protocol", corpusLabel} {
+		if _, exists := manifest[label+"_path"]; !exists && label == corpusLabel {
 			continue
 		}
 		if _, err := s.pinned(manifest, label); err != nil {

@@ -122,6 +122,9 @@ func (s evidenceStore) expectedReplay(ctx context.Context, record captureRecord,
 	}
 	state := object(snapshot["source_state"])
 	if state["profile"] != goProfile {
+		if mode == "source-bound" {
+			return nil, refusal("source-bound replay requires a Go capture")
+		}
 		return legacyReplay(s.family, snapshot)
 	}
 	if mode == "source-bound" {

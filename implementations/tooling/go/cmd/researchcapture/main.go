@@ -45,14 +45,16 @@ func (f family) folder() string { return "docs/research/" + f.name }
 
 type captureOptions struct {
 	template, snapshot, analysis, observation, instrument, instrumentSHA, sourceProfile string
+	exportDir                                                                           string
 	artifacts                                                                           map[string]string
 }
 
 const (
-	recordCommand  = "record"
-	verifyCommand  = "verify"
-	replayCommand  = "replay"
-	publishCommand = "publish"
+	recordCommand    = "record"
+	verifyCommand    = "verify"
+	replayCommand    = "replay"
+	publishCommand   = "publish"
+	candidateCommand = "candidate"
 )
 
 func main() {
@@ -67,7 +69,7 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) int {
 	global.SetOutput(stderr)
 	root := global.String("repo-root", ".", "repository root")
 	if err := global.Parse(args); err != nil || global.NArg() < 2 {
-		_, _ = fmt.Fprintln(stderr, "usage: researchcapture [--repo-root DIR] record|verify|replay|publish FAMILY")
+		_, _ = fmt.Fprintln(stderr, "usage: researchcapture [--repo-root DIR] record|verify|replay|publish|candidate FAMILY")
 		return 2
 	}
 	action := global.Arg(0)
@@ -108,15 +110,18 @@ func parseCaptureOptions(action string, args []string) (captureOptions, error) {
 	flags.SetOutput(io.Discard)
 	options := captureOptions{artifacts: map[string]string{}}
 	switch action {
-	case recordCommand:
+	case recordCommand, candidateCommand:
 		flags.StringVar(&options.template, "template", "", "admitted manifest")
 		flags.StringVar(&options.snapshot, "snapshot", "", "prepared snapshot")
 		flags.StringVar(&options.analysis, "analysis", "", "prepared analysis")
 		flags.StringVar(&options.observation, "observation-run", "", "Go observation run record")
 		flags.Func("artifact", "replacement ARTIFACT_ID=PATH", options.addArtifact)
+		if action == candidateCommand {
+			options.instrumentFlags(flags)
+			flags.StringVar(&options.exportDir, "export-dir", "", "new absolute directory for the candidate artifact")
+		}
 	case publishCommand, replayCommand:
-		flags.StringVar(&options.instrument, "instrument", "", "approved local family instrument executable")
-		flags.StringVar(&options.instrumentSHA, "instrument-sha256", "", "approved instrument binary digest")
+		options.instrumentFlags(flags)
 		flags.StringVar(&options.sourceProfile, "source-profile", "", "replay or publication source profile")
 	case verifyCommand:
 	default:
@@ -131,7 +136,27 @@ func parseCaptureOptions(action string, args []string) (captureOptions, error) {
 	if action == recordCommand && options.template == "" {
 		return options, usageError("record requires --template")
 	}
+	if action == candidateCommand {
+		if err := options.validateCandidate(); err != nil {
+			return options, err
+		}
+	}
 	return options, nil
+}
+
+func (options *captureOptions) instrumentFlags(flags *flag.FlagSet) {
+	flags.StringVar(&options.instrument, "instrument", "", "approved local family instrument executable")
+	flags.StringVar(&options.instrumentSHA, "instrument-sha256", "", "approved instrument binary digest")
+}
+
+func (options *captureOptions) validateCandidate() error {
+	if options.template == "" || options.snapshot == "" || options.analysis == "" || options.observation == "" {
+		return usageError("candidate requires a template, snapshot, analysis, and Go observation run")
+	}
+	if !filepath.IsAbs(options.instrument) || !digestPattern.MatchString(options.instrumentSHA) || !filepath.IsAbs(options.exportDir) {
+		return usageError("candidate requires an approved absolute instrument, its SHA-256, and an absolute export directory")
+	}
+	return nil
 }
 
 func (options *captureOptions) addArtifact(value string) error {
@@ -168,6 +193,9 @@ func captureCommand(ctx context.Context, path, action string, family family, arg
 	defer unlock()
 	if action == recordCommand {
 		return store.record(ctx, opts)
+	}
+	if action == candidateCommand {
+		return store.recordCandidate(ctx, opts)
 	}
 	return store.publish(ctx, opts)
 }

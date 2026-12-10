@@ -139,6 +139,14 @@ Set `instrument_sha256` to the approved SHA-256 of the executable.
 Keep the capture directory, its retention receipt, and all referenced files.
 The existing hosted lane tests recording and replay with fixtures from both families.
 
+For a prepared Go observation in CI, call the
+[research capture action](../../.github/actions/research-capture/action.yml)
+from the producer job in its isolated candidate checkout.
+Pass the verified Git revision, the Go capture binary built from that revision, and its SHA-256 digest.
+Pass the observation paths, the approved instrument, and its SHA-256 digest.
+Supply replacement artifact pins in `ARTIFACT_ID=PATH` form when the observation uses fresh artifacts.
+The action records and replays the exact capture and uploads it with an inventory of paths, sizes, and hashes.
+
 #1800 supplies the Go research instruments for fresh scientific observations.
 Replay the new observations in hosted CI before #1804 makes them current.
 Go publication uses the same instrument options and requires a clean `dev` checkout.

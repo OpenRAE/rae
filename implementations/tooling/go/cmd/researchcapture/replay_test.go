@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"maps"
 	"os"
@@ -49,9 +50,12 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 		}
 	}
 	files := prepareGoCaptureFixture(t, root, name, template, producerSHA, findings)
-	record := []string{"record", name, "--template", template, "--snapshot", files.snapshot,
-		"--analysis", files.analysis, "--observation-run", files.run}
-	target := captureSuccess(t, root, record...)
+	export := filepath.Join(t.TempDir(), "candidate")
+	candidate := []string{"candidate", name, "--template", template, "--snapshot", files.snapshot,
+		"--analysis", files.analysis, "--observation-run", files.run, "--instrument", producer,
+		"--instrument-sha256", producerSHA, "--export-dir", export}
+	target := captureSuccess(t, root, candidate...)
+	checkCandidateExport(t, root, export, target)
 	options := []string{"--source-profile", goProfile, "--instrument", producer, "--instrument-sha256", producerSHA}
 	replay := append([]string{"replay", name}, options...)
 	var result map[string]any
@@ -63,6 +67,13 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 	slices.Reverse(reversed)
 	writeCaptureFile(t, root, fixtureFindings, mustFixtureJSON(t, reversed))
 	assertReplayMismatch(t, root, replay)
+	rejectedExport := filepath.Join(t.TempDir(), "rejected")
+	rejected := slices.Clone(candidate)
+	rejected[len(rejected)-1] = rejectedExport
+	assertReplayMismatch(t, root, rejected)
+	if _, err := os.Stat(rejectedExport); !os.IsNotExist(err) {
+		t.Fatalf("changed replay produced a candidate export or a stat error: %v", err)
+	}
 	changed := maps.Clone(object(reversed[0]))
 	changed["message"] = "A different finding."
 	reversed[0] = changed
@@ -79,6 +90,44 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 	receipt := captureSuccess(t, root, append([]string{"publish", name}, options...)...)
 	if got := readCaptureObject(t, root, receipt)["capture_path"]; got != target {
 		t.Fatalf("publication selected %q, want %q", got, target)
+	}
+}
+
+func checkCandidateExport(t *testing.T, root, export, manifest string) {
+	t.Helper()
+	inventory := readCaptureObject(t, export, candidateInventoryFile)
+	head := captureGit(t, root, "rev-parse", "HEAD")
+	if inventory["repository"] != referenceRepo || inventory["revision"] != head || inventory["capture_path"] != manifest {
+		t.Fatalf("candidate inventory does not identify %s at %s: %v", manifest, head, inventory)
+	}
+	identity := path.Base(path.Dir(manifest))
+	receipt := path.Join(path.Dir(path.Dir(path.Dir(manifest))), "capture-records", identity+".json")
+	required := []string{manifest, receipt, path.Join(path.Dir(manifest), runFile)}
+	record := readCaptureObject(t, root, manifest)
+	for _, field := range []string{"snapshot_path", "analysis_path", "protocol_path", "corpus_path"} {
+		if name := text(record[field]); name != "" {
+			required = append(required, name)
+		}
+	}
+	for _, raw := range values(record["artifacts"]) {
+		required = append(required, text(object(raw)["path"]))
+	}
+	slices.Sort(required)
+	required = slices.Compact(required)
+
+	var paths []string
+	for _, raw := range values(inventory["files"]) {
+		pin := object(raw)
+		name := text(pin["path"])
+		data := readCaptureFile(t, export, name)
+		if !bytes.Equal(data, readCaptureFile(t, root, name)) || pin["bytes"] != float64(len(data)) ||
+			pin["sha256"] != testFileDigest(data) {
+			t.Errorf("candidate export changed the bytes or pin for %q", name)
+		}
+		paths = append(paths, name)
+	}
+	if !slices.Equal(paths, required) {
+		t.Fatalf("exported paths = %v; want %v", paths, required)
 	}
 }
 

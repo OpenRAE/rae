@@ -494,6 +494,20 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
     }
 
 
+def test_go_research_capture_action_uploads_a_replayed_candidate() -> None:
+    action = _load(REPO_ROOT / ".github" / "actions" / "research-capture" / "action.yml")
+    assert action["runs"]["using"] == "composite"
+    capture, upload = action["runs"]["steps"]
+    assert "rev-parse --verify HEAD" in capture["run"]
+    assert '"${CAPTURE_TOOL_SHA256}"' in capture["run"]
+    assert 'candidate "${FAMILY}"' in capture["run"]
+    assert "capture-inventory.json" in capture["run"]
+    assert upload["with"]["path"] == "${{ steps.capture.outputs.directory }}"
+    assert upload["with"]["if-no-files-found"] == "error"
+    assert action["outputs"]["artifact-digest"]["value"] == "${{ steps.upload.outputs.artifact-digest }}"
+    assert action["outputs"]["inventory-sha256"]["value"] == "${{ steps.capture.outputs.inventory-sha256 }}"
+
+
 def test_ci_uses_the_same_canonical_verifier_for_github_sha() -> None:
     workflow = _load(CI_PATH)
     assert workflow["permissions"] == {"contents": "read"}

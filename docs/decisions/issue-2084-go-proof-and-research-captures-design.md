@@ -380,6 +380,12 @@ The Python index scans all capture directories. Its readers reject the Go source
 Keep Go candidates in the existing hosted CI artifact channel until #1804.
 Use a candidate checkout with the production relative paths so replay and import preserve the pins.
 
+The producer job calls `.github/actions/research-capture` in its isolated checkout.
+Pass the verified revision, built Go capture tool, approved instrument and digest, and prepared observation paths.
+The action calls `researchcapture candidate` to record and replay the exact new capture against the live sources.
+Keep the capture files, retention receipt, and pinned family files at their repository-relative paths in the artifact.
+Use a new private export directory and write its inventory after all files pass their pin checks.
+
 Retain a candidate file inventory with each hosted artifact. It lists paths, lengths, and hashes.
 Record its workflow run, source revision, artifact identity, and inventory digest in the cutover evidence.
 Use only the reviewed RAE workflow run on the cutover candidate ref approved for rehearsal.
@@ -460,7 +466,7 @@ The Go comparison jobs exercise the same Python entry points with shared fixture
 | Capture document, history, receipt, source file count, and aggregate source size limits | `TestCaptureDocumentByteLimit`, `TestCaptureInventoryByteLimits`, `TestCapturePythonSourceLimits`, and `TestCaptureGoSourceLimits` check inputs at and above each limit. |
 | Fresh observation requirements, replacement artifacts, immutable publication, timestamp validation, and source version normalization | `TestCaptureRejectsUnboundPreparedInput`, `TestCapturePinsReplacementArtifact`, `TestCaptureRejectsInvalidReplacementArtifacts`, `TestCapturePublicationRequiresCleanDevAndUsesLiveSource`, `TestCapturePublicationRefusesEqualDatesWithDifferentPins`, `TestCaptureDate`, `TestReleaseSourceDigestRetainsTheVersionDeclaration`, and `TestCaptureLiveReferenceParity`. |
 | Unexpected capture errors | `TestCaptureDoesNotReportOutputFailuresAsRefusals`. |
-| Changed live results, ordered findings, and source-bound replay of both families | `TestGoCaptureRecordAndReplay` runs a live fixture instrument in Bubblewrap. The hosted Go proof job supplies findings from the locked Python validators. `TestCaptureLiveReferenceParity` checks that the Go report preserves those findings. |
+| Changed live results, ordered findings, source-bound replay, and candidate artifact inventory | `TestGoCaptureRecordAndReplay` records, replays, and exports both families with a live fixture instrument in Bubblewrap. The hosted Go proof job supplies findings from the locked Python validators. `TestCaptureLiveReferenceParity` checks that the Go report preserves those findings. |
 
 ## Cutover dependency
 
