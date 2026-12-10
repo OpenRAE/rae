@@ -674,6 +674,16 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          version: "0.13.4"
+      - name: Install the frozen Python capture reference environment
+        run: uv sync --project implementations/python --frozen --no-default-groups
       - name: Receive locked generic-tool inputs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -705,6 +715,7 @@ jobs:
           INPUTS_SHA256: ${{ needs.go-proof-build.outputs.go-proof-inputs-sha256 }}
           QUALIFICATION_SHA256: ${{ needs.go-proof-build.outputs.go-proof-qualification-sha256 }}
           CAPTURE_REPLAY_SHA256: ${{ needs.go-proof-build.outputs.go-capture-replay-sha256 }}
+          RAES_CAPTURE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
         run: |
           set -euo pipefail
           proof="${RUNNER_TEMP}/go-proof"
@@ -728,6 +739,7 @@ jobs:
           jq -cS "${stable}" "${proof}/qualification.json" | cmp "${proof}/python-cases.json" -
           (
             cd implementations/tooling/go/cmd/researchcapture
+            test -x "${RAES_CAPTURE_REFERENCE_PYTHON}"
             RAES_REQUIRE_GO_CAPTURE_REPLAY=1 "${proof}/capture-replay.test" \
               -test.run '^TestGoCaptureRecordAndReplay$' -test.timeout 4m
           )

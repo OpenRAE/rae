@@ -106,8 +106,8 @@ type evidenceInventory struct {
 	unretained map[string]bool
 }
 
-func (s evidenceStore) inventory() (*evidenceInventory, error) {
-	paths, err := s.indexPaths()
+func (s evidenceStore) inventory(action string) (*evidenceInventory, error) {
+	paths, err := s.indexPaths(action == recordCommand)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +139,7 @@ func (s evidenceStore) inventory() (*evidenceInventory, error) {
 	return index, s.retention(index)
 }
 
-func (s evidenceStore) indexPaths() ([]string, error) {
+func (s evidenceStore) indexPaths(allowEmptyCaptureDirs bool) ([]string, error) {
 	filename := path.Join(s.family.folder(), "bundle-manifest.json")
 	index, _, err := s.json(filename, documentLimit)
 	if err != nil {
@@ -154,22 +154,45 @@ func (s evidenceStore) indexPaths() ([]string, error) {
 		return nil, refusal("evidence index contains an unsafe or missing bundles_directory")
 	}
 	names := jsonPaths(dir, entries)
-	captures := path.Join(path.Dir(dir), "captures")
-	captured, err := s.entries(captures, true)
+	captures, err := s.captureManifestPaths(path.Join(path.Dir(dir), "captures"), allowEmptyCaptureDirs)
 	if err != nil {
 		return nil, err
 	}
-	for _, item := range captured {
-		if !item.IsDir() {
-			return nil, refusal("unsafe or incomplete capture directory")
-		}
-		names = append(names, path.Join(captures, item.Name(), manifestFile))
-	}
+	names = append(names, captures...)
 	if len(names) == 0 {
 		return nil, refusal("evidence index selects no evidence records")
 	}
 	slices.Sort(names)
 	return names, nil
+}
+
+func (s evidenceStore) captureManifestPaths(dir string, allowEmpty bool) ([]string, error) {
+	captures, err := s.entries(dir, true)
+	if err != nil {
+		return nil, err
+	}
+	paths := make([]string, 0, len(captures))
+	for _, item := range captures {
+		if !item.IsDir() {
+			return nil, refusal("unsafe or incomplete capture directory")
+		}
+		capture := path.Join(dir, item.Name())
+		// The receipt and target checks still reject a missing retained or
+		// requested capture even when it has no manifest.
+		if allowEmpty && s.captureDirectoryIsEmpty(capture) {
+			continue
+		}
+		paths = append(paths, path.Join(capture, manifestFile))
+	}
+	return paths, nil
+}
+
+func (s evidenceStore) captureDirectoryIsEmpty(dir string) bool {
+	if _, err := s.repo.Lstat(path.Join(dir, manifestFile)); !errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	entries, err := s.entries(dir, false)
+	return err == nil && len(entries) == 0
 }
 
 func jsonPaths(dir string, entries []fs.DirEntry) []string {

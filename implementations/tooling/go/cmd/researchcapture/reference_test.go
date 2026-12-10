@@ -128,7 +128,14 @@ root = Path(location)
 if action == 'source':
     result = implementation_digest(root)
 elif action == 'record':
-    result = record_capture(root, family, args[0], snapshot_path=args[1], analysis_path=args[2])
+    result = record_capture(root, family, args[0], snapshot_path=args[1] or None, analysis_path=args[2] or None)
+elif action == 'artifact-refusal':
+    artifact_id, relative_path = args[3].split("=", 1)
+    try:
+        result = record_capture(root, family, args[0], snapshot_path=args[1], analysis_path=args[2],
+                                artifact_paths={artifact_id: relative_path})
+    except InvalidInputError as exc:
+        result = str(exc)
 elif action == 'publish-refusal':
     try:
         result = publish_capture(root, family)

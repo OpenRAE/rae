@@ -363,12 +363,15 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
     assert set(workflow["jobs"]) == {
         "trust-ref",
         "proof-archive",
+        "go-proof-build",
         "generic-tool-local-inputs",
         "test-shard",
         "integration",
         "checks",
         "proof",
         "model-check",
+        "go-model-check",
+        "go-proof",
         "coverage-reduce",
         "go-test",
         "go",
@@ -445,6 +448,16 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
     assert "test -d /etc/fonts" in sandbox
     assert "test -d /usr/share/fonts" in sandbox
 
+    go_proof = workflow["jobs"]["go-proof"]
+    reference = _named_step(go_proof, "Install the frozen Python capture reference environment")
+    assert reference["run"] == "uv sync --project implementations/python --frozen --no-default-groups"
+    go_replay = _named_step(go_proof, "Replay the locked Isabelle proof and qualify Go proof input")
+    assert go_replay["env"]["RAES_CAPTURE_REFERENCE_PYTHON"] == (
+        "${{ github.workspace }}/implementations/python/.venv/bin/python"
+    )
+    assert 'test -x "${RAES_CAPTURE_REFERENCE_PYTHON}"' in go_replay["run"]
+    assert "RAES_REQUIRE_GO_CAPTURE_REPLAY=1" in go_replay["run"]
+
     # Coverage is combined once after shard completeness and real recorder execution.
     reduce = workflow["jobs"]["coverage-reduce"]
     assert reduce["needs"] == ["test-shard", "integration", "parity-corpus"]
@@ -470,6 +483,8 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "checks",
         "proof",
         "model-check",
+        "go-proof",
+        "go-model-check",
         "coverage-reduce",
         "go-test",
         "go",

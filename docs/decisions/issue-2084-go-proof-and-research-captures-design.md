@@ -225,6 +225,7 @@ Verify, replay, and publish fail on an incomplete capture directory or missing r
 After interruption, only `record` can finish a missing receipt for a complete target.
 Derive its identity and expected bytes from the admitted template and supplied inputs.
 Validate the rest of the index and match every file at that target to the expected bytes.
+An empty sibling directory without a manifest or receipt does not block recording.
 Refuse partial target directories, extra files, changed receipts, and any second target with missing retention.
 
 A crash before the rename can leave a private stage that the index does not select.
@@ -452,10 +453,10 @@ The Go comparison jobs exercise the same Python entry points with shared fixture
 | Archive shape, links, duplicate paths, special members, decompression bounds, trailer, and native Debian decoder | `archive.TestTreeRefusals`, `archive.TestTreeLimitsAndTrailer`, and `archive.TestDebianTreeUsesTheMaintainedDecoder`. |
 | Installation raw mismatch, unreviewed tree, warm tampering, stale stage, legacy migration, retention, and APFS sealing | The existing admission and installation tests in `install/tree_test.go` and `install/install_test.go`. |
 | Lock exclusion, cold convergence, warm reads, crash recovery, unsafe locks, and quota failures | `TestLocalInstallationQualification` and `TestProofInputQualification` drive the real installer in separate processes. |
-| Capture identity, snapshots, analyses, protocol, corpus, artifact pins, and independent retention | `TestCaptureIdentityMatchesReference`, `TestRecordPreservesHistoryAndRecoversMissingReceipt`, `TestNormalizeAnalysisChangesOnlyExactSnapshotReference`, and `TestCaptureRejectsAlteredInventory`. |
-| Fresh observation requirements, replacement artifacts, immutable publication, timestamp validation, and source version normalization | `TestCaptureRejectsUnboundPreparedInput`, `TestCapturePinsReplacementArtifact`, `TestCapturePublicationRequiresCleanDevAndUsesLiveSource`, `TestCapturePublicationRefusesEqualDatesWithDifferentPins`, `TestCaptureDate`, `TestReleaseSourceDigestRetainsTheVersionDeclaration`, and `TestCaptureLiveReferenceParity`. |
+| Capture identity, snapshots, analyses, protocol, corpus, artifact pins, and independent retention | `TestCaptureIdentityMatchesReference`, `TestRecordPreservesHistoryAndRecoversMissingReceipt`, `TestRecordRetriesWithAnEmptySiblingDirectory`, `TestNormalizeAnalysisChangesOnlyExactSnapshotReference`, and `TestCaptureRejectsAlteredInventory`. |
+| Fresh observation requirements, replacement artifacts, immutable publication, timestamp validation, and source version normalization | `TestCaptureRejectsUnboundPreparedInput`, `TestCapturePinsReplacementArtifact`, `TestCaptureRejectsInvalidReplacementArtifacts`, `TestCapturePublicationRequiresCleanDevAndUsesLiveSource`, `TestCapturePublicationRefusesEqualDatesWithDifferentPins`, `TestCaptureDate`, `TestReleaseSourceDigestRetainsTheVersionDeclaration`, and `TestCaptureLiveReferenceParity`. |
 | Unexpected capture errors | `TestCaptureDoesNotReportOutputFailuresAsRefusals`. |
-| Changed live results, ordered findings, and source-bound replay of both families | `TestGoCaptureRecordAndReplay` runs a live fixture instrument in Bubblewrap. `TestCaptureLiveReferenceParity` checks the same replay boundary with findings from the Python validators. |
+| Changed live results, ordered findings, and source-bound replay of both families | `TestGoCaptureRecordAndReplay` runs a live fixture instrument in Bubblewrap. The hosted Go proof job supplies findings from the locked Python validators. `TestCaptureLiveReferenceParity` checks that the Go report preserves those findings. |
 
 ## Cutover dependency
 

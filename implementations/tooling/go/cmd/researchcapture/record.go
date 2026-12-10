@@ -34,7 +34,7 @@ func (s evidenceStore) record(ctx context.Context, opts captureOptions) (string,
 	if opts.snapshot == "" && (len(opts.artifacts) > 0 || opts.observation != "") {
 		return "", refusal("replacement artifacts and Go observations require a fresh snapshot and analysis")
 	}
-	index, err := s.inventory()
+	index, err := s.inventory(recordCommand)
 	if err != nil {
 		return "", err
 	}

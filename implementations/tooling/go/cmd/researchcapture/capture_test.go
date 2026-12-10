@@ -121,6 +121,63 @@ func captureGuardedFiles(t *testing.T, root, folder, target, receipt string) map
 	return pins
 }
 
+func TestRecordRetriesWithAnEmptySiblingDirectory(t *testing.T) {
+	t.Parallel()
+
+	root, family := newCaptureTestRoot(t, testFormalFamily)
+	template := testFormalFolder + "/" + testFormalBundle
+	target := path.Join(testFormalFolder, "captures", testFormalRecord, manifestFile)
+	receipt := path.Join(testFormalFolder, "capture-records", testFormalRecord+".json")
+	before := captureGuardedFiles(t, root, testFormalFolder, target, receipt)
+	siblingPath := path.Join(testFormalFolder, "captures", "capture-"+strings.Repeat("0", sha256.Size*2))
+	sibling := filepath.Join(root, filepath.FromSlash(siblingPath))
+	if err := os.Mkdir(sibling, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	record := []string{"record", family, "--template", template}
+	if got := captureSuccess(t, root, record...); got != target {
+		t.Fatalf("record returned %q; want %q", got, target)
+	}
+	if python := os.Getenv(referencePython); python != "" {
+		if got := referenceCapture(t, python, "record", root, family, template, "", ""); got != target {
+			t.Fatalf("Python record returned %q; want %q", got, target)
+		}
+	}
+	if diff := cmp.Diff(before, captureGuardedFiles(t, root, testFormalFolder, target, receipt)); diff != "" {
+		t.Fatalf("retry changed retained files (-before +after):\n%s", diff)
+	}
+	if entries, err := os.ReadDir(sibling); err != nil || len(entries) != 0 {
+		t.Fatalf("retry changed the empty directory: %v, %v", entries, err)
+	}
+	captureRefused(t, root, "verify", family)
+
+	// A nonempty partial sibling remains invalid.
+	writeCaptureFile(t, root, path.Join(siblingPath, snapshotFile), []byte("{}"))
+	captureRefused(t, root, record...)
+	if err := os.Remove(filepath.Join(sibling, snapshotFile)); err != nil {
+		t.Fatal(err)
+	}
+
+	// An empty directory at a retained target is still missing required evidence.
+	targetDir := filepath.Join(root, filepath.FromSlash(path.Dir(target)))
+	if err := os.RemoveAll(targetDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(targetDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if got := captureRefused(t, root, record...); got != "capture retention requires every recorded manifest" {
+		t.Fatalf("record refused for the wrong reason: %q", got)
+	}
+	if err := os.Remove(filepath.Join(root, filepath.FromSlash(receipt))); err != nil {
+		t.Fatal(err)
+	}
+	if got := captureRefused(t, root, record...); got != "an immutable capture identity already contains different bytes" {
+		t.Fatalf("record refused for the wrong reason: %q", got)
+	}
+}
+
 func TestCaptureRejectsAlteredInventory(t *testing.T) {
 	t.Parallel()
 
@@ -219,6 +276,36 @@ func TestCapturePinsReplacementArtifact(t *testing.T) {
 	captureSuccess(t, root, "verify", family)
 	writeCaptureFile(t, root, replacement, []byte("{\"fresh\": false}\n"))
 	captureRefused(t, root, "verify", family)
+}
+
+func TestCaptureRejectsInvalidReplacementArtifacts(t *testing.T) {
+	t.Parallel()
+
+	const template = testFormalFolder + "/" + testFormalBundle
+	const artifactID = "finite-domain-satisfiable-v2-evidence"
+	root, family := newCaptureTestRoot(t, testFormalFamily)
+	manifest := readCaptureObject(t, root, template)
+	snapshot, analysis := text(manifest["snapshot_path"]), text(manifest["analysis_path"])
+	artifactPath := text(object(values(manifest["artifacts"])[0])["path"])
+	python := os.Getenv(referencePython)
+	for _, invalid := range []struct{ name, argument, message string }{
+		{"unknown ID", "unknown=" + artifactPath, "a replacement artifact must name one unique template artifact"},
+		{"outside checkout", artifactID + "=../outside.json", "replacement artifact path is unsafe, missing, or oversized"},
+		{"missing file", artifactID + "=" + testFormalFolder + "/evidence/missing.json", "replacement artifact path is unsafe, missing, or oversized"},
+	} {
+		t.Run(invalid.name, func(t *testing.T) {
+			if got := captureRefused(t, root, "record", family, "--template", template,
+				"--snapshot", snapshot, "--analysis", analysis, "--artifact", invalid.argument); got != invalid.message {
+				t.Fatalf("Go refused for the wrong reason: %q", got)
+			}
+			if python != "" {
+				if got := referenceCapture(t, python, "artifact-refusal", root, family,
+					template, snapshot, analysis, invalid.argument); got != invalid.message {
+					t.Fatalf("Python refused for the wrong reason: %q", got)
+				}
+			}
+		})
+	}
 }
 
 func TestCapturePublicationRequiresCleanDevAndUsesLiveSource(t *testing.T) {

@@ -15040,7 +15040,7 @@
   ],
   "overview": "docs/develop/go-architecture.md",
   "sources": {
-    "docs/decisions/issue-2084-go-proof-and-research-captures-design.md": "8f5aa9be10b96bdbb23a75c8281e81523f996775f8a76c7619f56b0ac83da72a",
+    "docs/decisions/issue-2084-go-proof-and-research-captures-design.md": "ce7cff3c4eac25203e4dcdf4d03fc2d3d3e489fb84585edf2617748038744a94",
     "docs/decisions/adrs/adr-104-runtime-control-plane-architecture.md": "790d2c4119d2c37562aaad3d5cee3ffa4740ac150511f035f3376dd46d28e4b0",
     "docs/decisions/adrs/adr-113-reusable-execution-machinery.md": "6d904befc0d37d44b07ed083d297c7a0e3ba0d520d79f9ddce1999477c78e91d",
     "docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md": "e7994a017f64937bfa48edfb8600b933e2acca330a2d5ebaef8a6ae95fcc91be",

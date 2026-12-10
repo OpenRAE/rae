@@ -14,7 +14,7 @@ func (s evidenceStore) publish(ctx context.Context, opts captureOptions) (string
 	if err := s.cleanDev(ctx); err != nil {
 		return "", err
 	}
-	index, err := s.inventory()
+	index, err := s.inventory(publishCommand)
 	if err != nil {
 		return "", err
 	}
