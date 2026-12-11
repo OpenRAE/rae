@@ -13,6 +13,18 @@ import (
 
 type reprState struct{ active map[any]bool }
 
+// PythonJSONValueString returns Python's str of a decoded JSON value.
+func PythonJSONValueString(data []byte) (string, error) {
+	value, err := decodeJSON(data, 0, false)
+	if err != nil {
+		return "", err
+	}
+	if text, ok := value.(string); ok {
+		return text, nil
+	}
+	return pythonRepr(value), nil
+}
+
 func pythonRepr(value any) string { return (&reprState{active: map[any]bool{}}).value(value, 0) }
 
 func (s *reprState) value(value any, depth int) string {

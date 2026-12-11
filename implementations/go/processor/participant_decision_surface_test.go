@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
@@ -130,6 +131,59 @@ func TestParticipantDecisionSurfaceV1UsesEffectiveExposure(t *testing.T) {
 	delete(resolver.items, decisionFixtureAction)
 	if _, err := ProjectParticipantDecisionSurfaceV1(t.Context(), owner, model, snapshot, request, resolver); err == nil {
 		t.Fatal("a visible action without its recorded authorization was projected")
+	}
+}
+
+func TestParticipantDecisionSurfaceRejectsIncompleteObservationCuts(t *testing.T) {
+	request, snapshot, resolver, owner := decisionFixtureV1Projection(t)
+	model := decisionFixtureModel("selection-shapes.scan.v1")
+	for _, row := range []struct {
+		name string
+		edit func(map[string]any)
+	}{
+		{"missing participant", func(v map[string]any) { v["participant_address"] = "" }},
+		{"missing episode", func(v map[string]any) { v["episode_id"] = "" }},
+		{"negative observation", func(v map[string]any) { v["observation_order"] = json.Number("-1") }},
+		{"observation beyond limit", func(v map[string]any) { v["observation_order"] = json.Number("4096") }},
+		{"unretained observation", func(v map[string]any) { v["observation_order"] = json.Number("1") }},
+		{"unknown boundary", func(v map[string]any) { v["observation_boundary_address"] = "participant.observation-boundary.foreign" }},
+		{"hidden context", func(v map[string]any) { v["visible_context_refs"] = []string{"context.private"} }},
+		{"unknown form", func(v map[string]any) { decisionChild(v, "form")["surface_form"] = "unknown" }},
+		{"duplicate form entry", func(v map[string]any) {
+			form := decisionChild(v, "form")
+			ids := decisionStrings(form["candidate_entry_ids"])
+			form["candidate_entry_ids"] = []string{ids[0], ids[0]}
+		}},
+		{"duplicate assessment", func(v map[string]any) {
+			entries, _ := v["action_entries"].([]any)
+			v["action_entries"] = append(entries, entries[0])
+		}},
+		{"too many assessments", func(v map[string]any) {
+			entries, _ := v["action_entries"].([]any)
+			v["action_entries"] = slices.Repeat(entries[:1], 1025)
+		}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			doc, err := decisionObject(rawJSON(request))
+			if err != nil {
+				t.Fatal(err)
+			}
+			row.edit(doc)
+			var changed binding.ParticipantDecisionSurfaceV1
+			if decodeErr := json.Unmarshal(rawJSON(doc), &changed); decodeErr != nil {
+				t.Fatal(decodeErr)
+			}
+			result, projectionErr := ProjectParticipantDecisionSurfaceV1(t.Context(), owner, model, snapshot, changed, resolver)
+			if projectionErr == nil || string(rawJSON(result)) != string(rawJSON(binding.ParticipantDecisionSurfaceV1{})) {
+				t.Fatalf("incomplete observation cut yielded a surface: %v", projectionErr)
+			}
+		})
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if result, err := ProjectParticipantDecisionSurfaceV1(ctx, owner, model, snapshot, request, resolver); err == nil ||
+		string(rawJSON(result)) != string(rawJSON(binding.ParticipantDecisionSurfaceV1{})) {
+		t.Fatalf("cancelled projection yielded a surface: %v", err)
 	}
 }
 

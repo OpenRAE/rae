@@ -288,3 +288,4 @@ adr-116-shared-exceptions-and-operational-logging
 | [122](adr-122-dev-merge-queue.md) | Merge Queue for the Dev Branch | accepted | 2026-11-11 |
 | [123](adr-123-go-engineering-standards.md) | Go Engineering Standards | accepted | 2026-10-31 |
 | [124](adr-124-go-architecture-model.md) | Go architecture model | accepted | 2026-10-31 |
+| [125](adr-125-go-native-verification-graph.md) | Go-native verification graph | proposed | 2026-12-08 |

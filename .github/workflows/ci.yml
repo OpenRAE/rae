@@ -28,14 +28,10 @@ on:
     types: [checks_requested]
   workflow_dispatch:
     inputs:
-      exhaustive-mutations:
-        description: Run changed-line mutation tests on this branch
-        required: false
-        default: false
-        type: boolean
       mutation-base:
-        description: Comparison base commit SHA for changed-line mutation tests
+        description: Run changed-line mutation diagnostics against this exact ancestor commit
         required: false
+        default: ""
         type: string
       refresh-parity-inputs:
         description: Collect new public regression inputs for reviewed corpus promotion
@@ -99,7 +95,7 @@ jobs:
       # through to its own SHA. The canonical graph then uses the parent commit.
       # The queue squashes each pull request into one commit on the group, so
       # the diff-scoped policy checks see only the queued pull request.
-      base-rev: ${{ github.event.pull_request.base.sha || github.event.before || inputs.mutation-base || github.sha }}
+      base-rev: ${{ (github.event_name == 'workflow_dispatch' && inputs.mutation-base) || github.event.pull_request.base.sha || github.event.before || github.sha }}
       requirement-branch: ${{ needs.queued-pull-request.outputs.head-ref || github.head_ref || github.ref_name }}
       sonar-pull-request: ${{ needs.queued-pull-request.outputs.number }}
       sonar-pull-request-branch: ${{ needs.queued-pull-request.outputs.head-ref }}
@@ -108,7 +104,7 @@ jobs:
       # pushes, so the token below is never exposed to fork or Dependabot pull
       # request contexts. Only a user with write access can queue a merge group.
       sonar-enabled: true
-      exhaustive-mutations: ${{ github.event_name == 'workflow_dispatch' && inputs.exhaustive-mutations || false }}
+      exhaustive-mutations: ${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base != '' }}
       refresh-parity-inputs: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh-parity-inputs || false }}
     secrets:
       sonar_token: ${{ secrets.SONAR_TOKEN }}

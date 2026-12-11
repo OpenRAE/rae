@@ -13,6 +13,45 @@ import (
 
 const oldExposureAuthorization = "exposure-authorizations.previous-cut"
 
+func TestDecisionExposureBindsEvidenceFromTheCompleteObservedResult(t *testing.T) {
+	event := participantHistoryEvent{
+		Type: termObservationEmitted, Participant: decisionFixtureParticipant, Episode: "episode:one", Instance: "attempt:one",
+		Boundary: new(decisionFixtureBoundary), Actor: new("operator"),
+		details: participantHistoryDetails{evidence: []string{"evidence:observation"}},
+		Result: &participantActionResult{EvidenceRefs: []string{"evidence:result"},
+			Preconditions: []participantResultPrecondition{{EvidenceRefs: []string{"evidence:precondition"}}},
+			Effects:       []participantResultEffect{{EvidenceRefs: []string{"evidence:effect"}}}},
+		Attributions: []participantAttributionEdge{{Evidence: []string{"evidence:attribution"}}},
+	}
+	projection := decisionProjection{scope: DecisionExposureScope{ObservationOrder: 0}, boundary: decisionFixtureBoundary}
+	ref := "participant-observation:" + decisionFixtureParticipant + ":episode:one:attempt:one"
+	realization := map[string]any{"delivery_order": json.Number("0"), "observation_ref": ref, "occurrence_ref": ref + ":order-0",
+		"provenance_refs": []any{"operator"}}
+	evidence := []any{"evidence:attribution", "evidence:effect", "evidence:precondition", "evidence:result", "evidence:observation"}
+	realization["evidence_refs"] = evidence
+	if !projection.historyBindsExposure(realization, []participantHistoryEvent{event}) {
+		t.Fatal("complete observed evidence did not authenticate the retained delivery")
+	}
+	for i := range evidence {
+		missing := append([]any{}, evidence[:i]...)
+		realization["evidence_refs"] = append(missing, evidence[i+1:]...)
+		if projection.historyBindsExposure(realization, []participantHistoryEvent{event}) {
+			t.Fatalf("omitted evidence %q authenticated the delivery", evidence[i])
+		}
+	}
+	realization["evidence_refs"] = []any{"evidence:foreign"}
+	if projection.historyBindsExposure(realization, []participantHistoryEvent{event}) {
+		t.Fatal("foreign evidence authenticated the observed delivery")
+	}
+	realization["evidence_refs"] = evidence
+	for _, order := range []json.Number{"-1", "1"} {
+		realization["delivery_order"] = order
+		if projection.historyBindsExposure(realization, []participantHistoryEvent{event}) {
+			t.Fatal("unretained delivery order authenticated the observation")
+		}
+	}
+}
+
 type historicalExposureAuthority struct {
 	decisionFixtureAuthority
 

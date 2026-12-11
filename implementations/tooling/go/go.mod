@@ -1,6 +1,6 @@
 module github.com/OpenRAE/rae/implementations/tooling/go
 
-go 1.27.3
+go 1.27.5
 
 tool (
 	github.com/go-gremlins/gremlins/cmd/gremlins
