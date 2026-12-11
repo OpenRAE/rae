@@ -1,6 +1,7 @@
 package governance
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -18,14 +19,18 @@ func TestMutationWorkerRetainsRepositoryEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	// #nosec G204 -- Re-execute this test binary with fixed test names in a private worker directory.
-	cmd := exec.CommandContext(t.Context(), binary, "-test.run=^TestRepoPolicyRepository$", "-test.timeout=1m")
+	cmd := exec.CommandContext(t.Context(), binary, "-test.run=^TestSourceSnapshotSelectionsRepository$/^attack-enterprise-tactics-snapshot$", "-test.timeout=1m", "-test.v")
 	cmd.Dir = filepath.Join(t.TempDir(), "copy", "implementations", "tooling", "go", "governance")
-	if err := os.MkdirAll(cmd.Dir, 0o700); err != nil {
-		t.Fatal(err)
+	if mkdirErr := os.MkdirAll(cmd.Dir, 0o700); mkdirErr != nil {
+		t.Fatal(mkdirErr)
 	}
 	cmd.Env = append(os.Environ(), "RAES_TEST_SOURCE_ROOT="+root)
-	if output, err := cmd.CombinedOutput(); err != nil {
+	output, err := cmd.CombinedOutput()
+	if err != nil {
 		t.Fatalf("repository evidence from mutation worker: %v\n%s", err, output)
+	}
+	if !bytes.Contains(output, []byte("--- PASS: TestSourceSnapshotSelectionsRepository/attack-enterprise-tactics-snapshot (")) {
+		t.Fatalf("mutation worker did not run the required evidence test: %s", output)
 	}
 }
 
