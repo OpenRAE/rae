@@ -107,6 +107,11 @@ func (s *startupStore) ReadAudit(context.Context) ([]provider.AuditEvent, error)
 	return slices.Clone(s.events), nil
 }
 
+func (s *startupStore) AppendAudit(_ context.Context, event provider.AuditEvent) error {
+	s.events = append(s.events, event)
+	return nil
+}
+
 //nolint:ireturn // Store records use the provider-owned sealed interface.
 func (s *startupStore) ClaimRecord(_ context.Context, candidate provider.OperationRecord, options provider.ClaimOptions) (provider.OperationRecord, error) {
 	var records []provider.OperationRecord

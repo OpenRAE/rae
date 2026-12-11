@@ -125,26 +125,11 @@ func TestRuntimeParticipantControlCommitsIngressWithTheProposal(t *testing.T) {
 func checkProposalIngress(t *testing.T, gate string, requireFlow bool, wantReason string) {
 	t.Helper()
 	owner, store := emptyOwner(t)
-	actor := installLegacyControlFixture(t, owner)
-	owner.target.manifest = crossingManifest(t, "participant_ingress_admission")
-	policy, err := admission.AdmitFragment(owner.validator, admission.CrossingPolicy, map[string]any{
-		"policy_id": "policy:proposal", "policy_revision": "1", "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-		"policy_decision_ref": "policy-decision:proposal", "decision_cut_ref": "policy-cut:proposal", "effective_order": json.Number("1"),
-		"valid_from_order": json.Number("1"), "valid_until_order": json.Number("50"),
-	}, snapshotLimits())
-	if err != nil {
-		t.Fatal(err)
-	}
-	resolver := &governedTestPolicy{policy: policy, actionGate: gate}
-	owner.crossing, owner.requireFlow = resolver, requireFlow
-	proposal := legacyControlIntentFixture(t, owner, proposalKind)
+	actor, proposal, evidence, resolver := prepareProposalIngress(t, owner, gate)
+	owner.requireFlow = requireFlow
 	if _, refuseErr := owner.RecordParticipantControl(t.Context(), actor, actor.participant, proposal, nil, "propose"); !errors.Is(refuseErr, provider.ErrConflict) {
 		t.Fatalf("proposal passed ingress without policy evidence: %v", refuseErr)
 	}
-	evidence := &CrossingEvidence{AudienceScopeRef: "audience:controller", AuthorizationScope: "scope:controller",
-		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
-		RequiredEvidenceRefs: []string{"requirement:crossing-review"}, ObjectMarkingRefs: []string{"marking:controller"},
-		LossAndLimitations: []string{"limitation:bounded-proposal"}}
 	receipt, err := owner.RecordParticipantControl(t.Context(), actor, actor.participant, proposal, evidence, "propose")
 	if err != nil {
 		t.Fatal(err)
@@ -161,6 +146,31 @@ func checkProposalIngress(t *testing.T, gate string, requireFlow bool, wantReaso
 		string(state) != wantState || len(store.events) != 1 || store.events[0].Reason != wantReason || store.snapshot.Revision != 13 {
 		t.Fatalf("ingress at revision %d retained state %s with %d control events", store.snapshot.Revision, state, len(control[actor.participant]))
 	}
+	if requireFlow && store.events[0].Details["flow_final_disposition"] != policyUnresolved {
+		t.Fatal("participant control lost the final-sink audit result")
+	}
+}
+
+//nolint:ireturn // Only an admitted control intent can reach public control ingress.
+func prepareProposalIngress(t *testing.T, owner *runtimeOwner, gate string) (policyTestIdentity, admission.Fragment, *CrossingEvidence, *governedTestPolicy) {
+	t.Helper()
+	actor := installLegacyControlFixture(t, owner)
+	owner.target.manifest = crossingManifest(t, "participant_ingress_admission")
+	policy, err := admission.AdmitFragment(owner.validator, admission.CrossingPolicy, map[string]any{
+		"policy_id": "policy:proposal", "policy_revision": "1", "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		"policy_decision_ref": "policy-decision:proposal", "decision_cut_ref": "policy-cut:proposal", "effective_order": json.Number("1"),
+		"valid_from_order": json.Number("1"), "valid_until_order": json.Number("50"),
+	}, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver := &governedTestPolicy{policy: policy, actionGate: gate}
+	owner.crossing = resolver
+	evidence := &CrossingEvidence{AudienceScopeRef: "audience:controller", AuthorizationScope: "scope:controller",
+		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
+		RequiredEvidenceRefs: []string{"requirement:crossing-review"}, ObjectMarkingRefs: []string{"marking:controller"},
+		LossAndLimitations: []string{"limitation:bounded-proposal"}}
+	return actor, legacyControlIntentFixture(t, owner, proposalKind), evidence, resolver
 }
 
 func checkLegacyProposalApproval(t *testing.T, owner *runtimeOwner, store *startupStore, actor policyTestIdentity) {

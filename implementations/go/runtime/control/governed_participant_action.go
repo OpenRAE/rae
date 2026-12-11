@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -61,7 +62,7 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	if expected != nil && !sameWire(expected, candidate.DecisionHistoryHeads()) {
 		return binding.OperationReceiptV1{}, provider.ErrConflict
 	}
-	prior, err := p.providerReplay(ctx, candidate, commitment.exact)
+	prior, err := p.crossingReplay(ctx, baseline.Snapshot, participant, candidate, commitment.exact)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -69,22 +70,42 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 		return prior.Receipt(), nil
 	}
 	effect := effectRequest{kind: participantActionKind, revision: &baseline.Revision, base: base, key: key, commitment: commitment, apply: apply}
-	return p.applyGovernedParticipantAction(ctx, identity, baseline, candidate, intent, effect)
+	return p.applyGovernedParticipantAction(ctx, identity, baseline, candidate, intent, effect, command.action)
 }
 
 func (p *runtimeOwner) applyGovernedParticipantAction(ctx context.Context, identity Identity, baseline provider.SnapshotState,
-	candidate provider.OperationRecord, intent CrossingIntent, effect effectRequest) (binding.OperationReceiptV1, error) {
+	candidate provider.OperationRecord, intent CrossingIntent, effect effectRequest, action runtimecontract.ParticipantActionRequest) (binding.OperationReceiptV1, error) {
 	cut, allowed, err := p.prepareActionCrossing(ctx, identity, baseline, candidate, intent)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
+	}
+	if allowed && !sameWire(intent.Subject.Document(), cut.GovernedSubject.Document()) {
+		effect.apply, err = p.transformCrossingAction(ctx, cut, action)
+		if err != nil {
+			return binding.OperationReceiptV1{}, err
+		}
+	}
+	if allowed {
+		cut, allowed, err = p.finishActionCrossingAdmission(ctx, baseline, cut)
+		if err != nil {
+			return binding.OperationReceiptV1{}, err
+		}
 	}
 	record, _, replay, err := p.claimEffect(ctx, candidate, &effect)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	if replay {
+		if err = p.verifyLiveCrossingReplayOpacity(ctx, intent.ParticipantAddress, record); err != nil {
+			return binding.OperationReceiptV1{}, err
+		}
 		return record.Receipt(), nil
 	}
+	return p.executeGovernedParticipantAction(ctx, baseline, cut, record, effect, allowed)
+}
+
+func (p *runtimeOwner) executeGovernedParticipantAction(ctx context.Context, baseline provider.SnapshotState,
+	cut CrossingCut, record provider.OperationRecord, effect effectRequest, allowed bool) (binding.OperationReceiptV1, error) {
 	defer func() {
 		p.mutation.Lock()
 		p.inFlight = false
@@ -98,11 +119,44 @@ func (p *runtimeOwner) applyGovernedParticipantAction(ctx context.Context, ident
 		outcome := p.executeEffect(ctx, authorized.Snapshot, effect)
 		p.mutation.Lock()
 		defer p.mutation.Unlock()
-		if err := p.finishParticipantTransition(ctx, authorized, cut.Record, intent.ParticipantAddress, behaviorHistory, outcome, nil); err != nil {
+		if err := p.finishParticipantTransition(ctx, authorized, cut.Record, cut.Intent.ParticipantAddress, behaviorHistory, outcome, nil); err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
 	}
 	return record.Receipt(), nil
+}
+
+func (p *runtimeOwner) finishActionCrossingAdmission(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut) (CrossingCut, bool, error) {
+	flow := p.resolveCrossingFlow(ctx, baseline, cut, "action-argument")
+	cut.Audit.Details = flow.details()
+	if !flow.permitted {
+		denial, err := p.finalizeProjectionCut(cut, stateFailed, participantProjection{})
+		return denial, false, err
+	}
+	cut, reason, err := p.evaluateCrossingControl(ctx, baseline, cut, "action-argument")
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
+	if reason != "" {
+		cut.Audit.Reason = reason
+		denial, finalizeErr := p.finalizeProjectionCut(cut, stateFailed, participantProjection{})
+		return denial, false, finalizeErr
+	}
+	data := provider.OperationData(cut.Record)
+	data.ResultHistoryHeads, err = participantHistoryHeads(cut.NextSnapshot, cut.Intent.ParticipantAddress)
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
+	cut.Record, err = provider.NewOperationRecord(data)
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
+	controlDetails := cut.Audit.Details
+	cut.Audit = invocationAudit(p, cut.Record, "authorize_participant_action", cut.Identity.ActorRef())
+	cut.Audit.Details = maps.Clone(controlDetails)
+	cut.Audit.Timestamp, _ = data.Status.UpdatedAt.Value()
+	cut.Audit.Allowed, cut.Audit.Reason = true, "authorized"
+	return cut, true, nil
 }
 
 func actionController(identity Identity, participant, audience string) (string, error) {
@@ -154,7 +208,7 @@ func (p *runtimeOwner) governedActionIntent(snapshot binding.RuntimeSnapshotV1, 
 	if err != nil {
 		return CrossingIntent{}, err
 	}
-	intent.Direction, intent.InteractionKind, intent.RequestedOperation = ingressDirection, "action-proposal", "admission"
+	intent.Direction, intent.InteractionKind, intent.RequestedOperation = ingressDirection, "action-proposal", admissionOperation
 	if input.ValidatedSelection != nil {
 		intent.InteractionKind = "candidate-selection"
 	}
@@ -190,11 +244,11 @@ func (p *runtimeOwner) prepareActionCrossing(ctx context.Context, identity Ident
 	if err != nil {
 		return CrossingCut{}, false, err
 	}
-	events, err := p.crossingEvents(intent, policy, identity.ActorRef())
+	stages, err := p.crossingStages(ctx, baseline, intent, policy, identity.ActorRef())
 	if err != nil {
 		return CrossingCut{}, false, err
 	}
-	next, err := p.appendCrossing(ctx, baseline.Snapshot, intent.ParticipantAddress, events[:]...)
+	next, err := p.appendCrossing(ctx, baseline.Snapshot, intent.ParticipantAddress, stages.rows...)
 	if err != nil {
 		return CrossingCut{}, false, err
 	}
@@ -202,24 +256,12 @@ func (p *runtimeOwner) prepareActionCrossing(ctx context.Context, identity Ident
 		return CrossingCut{}, false, provider.ErrConflict
 	}
 	cut := CrossingCut{Intent: intent, Identity: identity, NextSnapshot: next, ExpectedHistoryHeads: candidate.DecisionHistoryHeads(),
-		Record: candidate, Decision: &events[1], Disposition: &policy.disposition, GovernedSubject: intent.Subject}
-	allowed := policy.disposition == policyPermit && p.crossingFlowPermits(ctx, baseline, cut, "action-argument")
+		Record: candidate, Decision: &stages.decision, Disposition: &stages.disposition, GovernedSubject: stages.subject}
+	allowed := stages.disposition == policyPermit
 	if !allowed {
 		denial, settleErr := p.finalizeProjectionCut(cut, stateFailed, participantProjection{})
 		return denial, false, settleErr
 	}
-	data := provider.OperationData(candidate)
-	data.ResultHistoryHeads, err = participantHistoryHeads(next, intent.ParticipantAddress)
-	if err != nil {
-		return CrossingCut{}, false, err
-	}
-	cut.Record, err = provider.NewOperationRecord(data)
-	if err != nil {
-		return CrossingCut{}, false, err
-	}
-	cut.Audit = invocationAudit(p, cut.Record, "authorize_participant_action", identity.ActorRef())
-	cut.Audit.Timestamp, _ = data.Status.UpdatedAt.Value()
-	cut.Audit.Allowed, cut.Audit.Reason = true, "authorized"
 	return cut, true, nil
 }
 

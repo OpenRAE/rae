@@ -59,6 +59,16 @@ func TestParticipantDeliveryRefusesUnverifiedContentAndRecovers(t *testing.T) {
 
 func participantScheduledDelivery(t *testing.T) (*runtimeOwner, *startupStore, crossingIdentity, binding.ParticipantInjectApplicationV1, *directedDeliveryFixture) {
 	t.Helper()
+	owner, store, plan := participantDeliveryPlannerFixture(t)
+	actor := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{{directedParticipant, directedAudience}}}
+	world := submitDirectedWorldFixture(t, owner, store, plan, actor)
+	application, _, resolver := installScheduledDeliveryFixture(t, owner, store, plan, actor, world)
+	return owner, store, actor, application, resolver
+}
+
+//nolint:ireturn // Planner fixtures use the sealed execution plan.
+func participantDeliveryPlannerFixture(t *testing.T) (*runtimeOwner, *startupStore, planning.ExecutionPlan) {
+	t.Helper()
 	source, err := os.ReadFile("../../../../contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -67,13 +77,9 @@ func participantScheduledDelivery(t *testing.T) (*runtimeOwner, *startupStore, c
 		"    environment: [set-exercise-banner]", "    source: {name: operator-notice, version: \"*\"}",
 		"    resources: {ram: 1 gib, cpu: 1}", "    resources: {ram: 1 gib, cpu: 1}\n    roles: {operator: {username: operator}}\n    injects: {briefing-inject: operator}",
 	).Replace(string(source))
-	owner, store, plan := plannerRuntimeConfigured(t, authored, func(manifest *binding.BackendManifestV2, components *Components, _ *planning.Options) {
+	return plannerRuntimeConfigured(t, authored, func(manifest *binding.BackendManifestV2, components *Components, _ *planning.Options) {
 		configureDirectedDeliveryPlanner(t, manifest, components)
 	})
-	actor := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{{directedParticipant, directedAudience}}}
-	world := submitDirectedWorldFixture(t, owner, store, plan, actor)
-	application, _, resolver := installScheduledDeliveryFixture(t, owner, store, plan, actor, world)
-	return owner, store, actor, application, resolver
 }
 
 func checkDeliveryBeforeResolver(t *testing.T, owner *runtimeOwner, store *startupStore, actor crossingIdentity, application binding.ParticipantInjectApplicationV1) {

@@ -1,5 +1,8 @@
 package admission
 
+// maxFlowPolicyProfileBytes matches the trusted profile loader's ingress bound.
+const maxFlowPolicyProfileBytes = 256 * 1024
+
 func (e *Validator) flowProfileDocument(id string, root any) error {
 	v, err := e.defaulted(id, root)
 	if err != nil {

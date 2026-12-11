@@ -91,6 +91,35 @@ func packagedCopy(t *testing.T) fstest.MapFS {
 	return files
 }
 
+func TestLoadBoundsPackagedTeachingProfile(t *testing.T) {
+	const path = "profiles/participant-control/teaching-influence-rev1.json"
+	const limit = 16 << 10
+	files := packagedCopy(t)
+	profile := string(files[path].Data)
+	files[path].Data = []byte(profile + strings.Repeat(" ", limit-len(profile)))
+	if _, err := load(files, schemas(t)); err != nil {
+		t.Fatalf("load at %d bytes: %v", limit, err)
+	}
+	files[path].Data = append(files[path].Data, ' ')
+	if _, err := load(files, schemas(t)); err == nil {
+		t.Fatalf("load admitted a teaching profile of %d bytes", len(files[path].Data))
+	}
+}
+
+func TestLoadRefusesDuplicateTeachingProfileMemberWithoutValue(t *testing.T) {
+	const path = "profiles/participant-control/teaching-influence-rev1.json"
+	const privateValue = "private teaching-profile value"
+	files := packagedCopy(t)
+	profile := string(files[path].Data)
+	// A decoder that keeps the last value would silently accept the published profile.
+	files[path].Data = []byte(strings.Replace(profile, "{", `{"release":"`+privateValue+`",`, 1))
+	loaded, err := load(files, schemas(t))
+	category, code := faultCode(err)
+	if loaded != nil || category != fault.Operational || code != "profile-authority-invalid" || strings.Contains(err.Error(), privateValue) {
+		t.Fatal("duplicate profile member did not return the safe installation error")
+	}
+}
+
 func TestLoadRefusesDamagedProfiles(t *testing.T) {
 	files := packagedCopy(t)
 	if _, err := load(files, schemas(t)); err != nil {

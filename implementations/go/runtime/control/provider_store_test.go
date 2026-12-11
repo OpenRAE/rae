@@ -201,8 +201,8 @@ func openProductionControl(t *testing.T, ledger provider.AtomicStore, lease prov
 
 func productionStoreSupervision() Supervision {
 	budget := DefaultSupervision()
-	// These tests check persisted state. Allow for cold schema loading under the race detector.
-	budget.Commit = 15 * time.Second
+	// Allow for cold schema loading and durable ledger readback under the race detector.
+	budget.Commit, budget.Drain = 15*time.Second, 15*time.Second
 	return budget
 }
 

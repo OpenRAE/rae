@@ -145,13 +145,7 @@ func configureDirectedDeliveryPlanner(t *testing.T, manifest *binding.BackendMan
 
 func submitDirectedWorldFixture(t *testing.T, owner *runtimeOwner, store *startupStore, plan planning.ExecutionPlan, actor Identity) string {
 	t.Helper()
-	fixture, command := prepareReleaseFixture(t, owner, plan)
-	content := map[string]string{"binding": "orchestration.inject-binding.web.briefing-inject", "node": "provision.node.web",
-		"instance": "web-1", "revision": "realization-r1"}
-	setDirectedSchedule(t, &command, content)
-	rows, _ := fixture.outcome["bindings"].([]any)
-	row, _ := rows[0].(map[string]any)
-	row["binding"] = content
+	fixture, command := prepareDirectedReleaseFixture(t, owner, plan)
 	installReleaseFixture(t, owner, store, fixture)
 	receipt, err := owner.SubmitInject(t.Context(), actor, command)
 	if err != nil {
@@ -160,6 +154,18 @@ func submitDirectedWorldFixture(t *testing.T, owner *runtimeOwner, store *startu
 	checkReleaseReadback(t, owner, store, actor, receipt)
 	id, _ := receipt.OperationId.Value()
 	return id
+}
+
+func prepareDirectedReleaseFixture(t *testing.T, owner *runtimeOwner, plan planning.ExecutionPlan) (*releaseResolverFixture, binding.InjectTriggerRequestV1) {
+	t.Helper()
+	fixture, command := prepareReleaseFixture(t, owner, plan)
+	content := map[string]string{"binding": "orchestration.inject-binding.web.briefing-inject", "node": "provision.node.web",
+		"instance": "web-1", "revision": "realization-r1"}
+	setDirectedSchedule(t, &command, content)
+	rows, _ := fixture.outcome["bindings"].([]any)
+	row, _ := rows[0].(map[string]any)
+	row["binding"] = content
+	return fixture, command
 }
 
 func setDirectedSchedule(t *testing.T, request *binding.InjectTriggerRequestV1, content map[string]string) {

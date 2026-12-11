@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -131,10 +134,106 @@ func TestParticipantControlRejectsConflictingJournalGuards(t *testing.T) {
 
 func TestParticipantControlHistoryRejectsUnboundedOrMalformedRecords(t *testing.T) {
 	const participant = "participant.alice"
-	if records, err := readControlHistory(participant, make([]json.RawMessage, 4097)); !errors.Is(err, provider.ErrConflict) || records != nil {
+	entry := json.RawMessage(`{"event_id":"retained-control","participant_address":"participant.alice"}`)
+	if records, err := readControlHistory(participant, slices.Repeat([]json.RawMessage{entry}, 4097)); err != nil || len(records) != 4097 {
+		t.Fatalf("the occurrence reader refused records below its count limit: %v", err)
+	}
+	if records, err := readControlHistory(participant, make([]json.RawMessage, admission.MaxParticipantControlOccurrences+1)); !errors.Is(err, provider.ErrConflict) || records != nil {
 		t.Fatalf("oversized history yielded records: %v", err)
 	}
 	if records, err := readControlHistory(participant, []json.RawMessage{json.RawMessage(`{"participant_address":"participant.alice"}`)}); records != nil || err == nil {
 		t.Fatalf("history without occurrence identity yielded records: %v", err)
+	}
+}
+
+func TestRuntimeControlApplicationRejectsFullOccurrenceStream(t *testing.T) {
+	const participant = "participant.alice"
+	var snapshot binding.RuntimeSnapshotV1
+	over := make([]json.RawMessage, admission.MaxParticipantControlOccurrences)
+	if err := setField(&snapshot.ParticipantControlHistory, map[string][]json.RawMessage{participant: over}); err != nil {
+		t.Fatal(err)
+	}
+	owner := &runtimeOwner{}
+	plan := controlApplicationPlan{spec: controlSpecification{Participant: participant}}
+	_, reason, err := owner.applyControlApplication(t.Context(), snapshot, plan)
+	if !errors.Is(err, provider.ErrConflict) || reason != "" {
+		t.Fatalf("the application did not stop at one million retained occurrences: %v", err)
+	}
+	if admission.CheckPreparedSnapshot(snapshot) == nil {
+		t.Fatal("the snapshot budget admitted a document larger than its aggregate limits")
+	}
+}
+
+func TestRuntimeCompiledControlPolicyRetainsFiniteScriptCoordinates(t *testing.T) {
+	owner, _ := emptyOwner(t)
+	model := readCompiledControlFixture(t)
+	var spec controlSpecification
+	for _, row := range controlChild(model.Document(), "behavior_specifications") {
+		if err := encodeTo(row, &spec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var policy controlPolicy
+	if err := json.Unmarshal(spec.Policy, &policy); err != nil {
+		t.Fatal(err)
+	}
+	policy.Form = "finite-script"
+	policy.Steps = []controlScriptStep{
+		{Address: "control.script.first", Transition: policy.Transitions[0].Address, Expected: new(int64(0)), From: new(int64(1)), Until: new(int64(20))},
+		{Address: "control.script.second", Transition: policy.Transitions[0].Address, Expected: new(int64(1)), From: new(int64(2)), Until: new(int64(21)),
+			TargetKind: "control", TargetStep: "control.script.first"},
+	}
+	spec.Policy = marshalControlWitness(policy)
+	fragment, _, err := owner.compiledControlPolicy(spec, "episode:script")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, _ := fragment.Document().(map[string]any)
+	steps := controlList(doc["script_steps"])
+	if len(steps) != 2 {
+		t.Fatal("compiled policy changed the finite script length")
+	}
+	first, _ := steps[0].(map[string]any)
+	second, _ := steps[1].(map[string]any)
+	if controlChild(doc, "pin")["form"] != "finite-script" || doc[keyEpisodeID] != "episode:script" ||
+		first["step_ref"] != "control.script.first" || controlInteger(first["expected_state_revision"]) != 0 ||
+		controlInteger(first[keyValidFromOrder]) != 1 || controlInteger(first[keyValidUntilOrder]) != 20 ||
+		second["target_kind"] != "control" || second["target_step_ref"] != "control.script.first" ||
+		controlInteger(second["expected_state_revision"]) != 1 {
+		t.Fatal("compiled policy changed the finite script coordinates")
+	}
+	for _, raw := range []json.RawMessage{json.RawMessage(`{`), json.RawMessage(`[]`), json.RawMessage(`{"address":""}`)} {
+		spec.Policy = raw
+		if refused, _, compileErr := owner.compiledControlPolicy(spec, "episode:script"); compileErr == nil || refused != nil {
+			t.Fatal("malformed compiled policy yielded admitted authority")
+		}
+	}
+}
+
+func TestRuntimeRetainedEpisodePolicyRejectsMalformedProofs(t *testing.T) {
+	cut := LiveCut{RequestRef: "episode:admission", EvidenceRefs: []string{"evidence:admission"}}
+	for _, row := range []struct {
+		name   string
+		policy json.RawMessage
+		cut    LiveCut
+	}{
+		{"unreadable policy", json.RawMessage(`[]`), cut},
+		{"missing participant", json.RawMessage(`{"episode_id":"episode:one"}`), cut},
+		{"invalid episode", json.RawMessage(`{"participant_address":"participant.alice","episode_id":false}`), cut},
+		{"unverified cut", json.RawMessage(`{"participant_address":"participant.alice","episode_id":"episode:one"}`), LiveCut{}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			proof := episodePolicyAdmission{Policy: row.policy, Cut: row.cut}
+			raw := marshalControlWitness(participantProjection{Contract: episodeControlAdmission, Payload: marshalControlWitness(proof)})
+			if policy, participant, episode, err := retainedEpisodePolicy(raw); err == nil || policy != nil || participant != "" || episode != "" {
+				t.Fatalf("unverified archive exposed episode authority: %v", err)
+			}
+		})
+	}
+	owner, _ := emptyOwner(t)
+	for _, policy := range [][]byte{[]byte(`{`), []byte(`{"semantics":"foreign-policy"}`)} {
+		if fragment, err := owner.admitArchivedEpisodePolicy(policy); err == nil || fragment != nil {
+			t.Fatalf("unverified archived policy was admitted: %v", err)
+		}
 	}
 }

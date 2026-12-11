@@ -2,8 +2,10 @@ package admission
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
@@ -27,6 +29,37 @@ func TestOpacityCarrierAndEvidence(t *testing.T) {
 			alterOpacityCountOrDigest(v)
 			if err := rule.check(validation.Invocation{Instance: v}); err == nil {
 				t.Error("accepted inconsistent counts or checker digest")
+			}
+		})
+	}
+}
+
+func TestOpacityEvidenceBoundsDiagnostics(t *testing.T) {
+	owner := boundTestOwner(t)
+	limits := ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64}
+	for _, test := range []struct{ id, fixture, unsupportedProfile string }{
+		{"participant-opacity-analysis-evidence-v1", "bounded-counterexample", "raes-participant-opacity-unsupported/v1"},
+		{"participant-opacity-model-check-evidence-v1", "opaque-transition-model", "raes-participant-opacity-model-check-unsupported/v1"},
+	} {
+		t.Run(test.id, func(t *testing.T) {
+			evidence := fixtureObject(t, "fixtures/formal-analysis/"+test.id+"/valid/"+test.fixture+".json")
+			diagnostic := map[string]string{
+				"code": "opacity.test.diagnostic", "domain": "participant", "address": "/participant/test",
+				"message": "A diagnostic from the reference check.",
+			}
+			evidence["outcome"], evidence["counterexample"] = "unsupported", nil
+			evidence["unsupported"] = map[string]any{"profile": test.unsupportedProfile, "reason_codes": []string{diagnostic["code"]}}
+			for _, count := range []int{64, 65} {
+				evidence["diagnostics"] = slices.Repeat([]map[string]string{diagnostic}, count)
+				raw, err := json.Marshal(evidence)
+				if err != nil {
+					t.Fatal(err)
+				}
+				portableErr := owner.CheckPortable(test.id, raw, limits)
+				_, fullErr := owner.Validate(test.id, raw, limits, nil)
+				if want := count == 64; (portableErr == nil) != want || (fullErr == nil) != want {
+					t.Fatalf("diagnostic count %d: portable %v, full %v", count, portableErr, fullErr)
+				}
 			}
 		})
 	}

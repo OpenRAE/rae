@@ -140,6 +140,18 @@ func NewWithSchemas(base *validation.Validator) (*Validator, error) {
 	return e, nil
 }
 
+func (e *Validator) prepare(id string, data []byte, limits ingress.Limits) ([]byte, error) {
+	switch id {
+	case termParticipantBoundaryFlowPolicyV1, termParticipantOwnerFlowPolicyV1:
+		if len(data) > maxFlowPolicyProfileBytes {
+			return nil, invalid()
+		}
+	case termExperimentAuthoringInputV1:
+		return e.prepareFactorial(data, limits)
+	}
+	return data, nil
+}
+
 // Validate checks the complete invariant set, including contextual rules.
 func (e *Validator) Validate(id string, data []byte, limits ingress.Limits, context any) (validation.Value, error) {
 	data, err := e.prepare(id, data, limits)

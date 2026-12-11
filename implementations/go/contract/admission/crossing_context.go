@@ -49,6 +49,9 @@ func (e *Validator) crossingContext(i validation.Invocation) error {
 			return err
 		}
 	}
+	if err := e.crossingOpacityHistory(index.records, context); err != nil {
+		return err
+	}
 	return index.transformations()
 }
 

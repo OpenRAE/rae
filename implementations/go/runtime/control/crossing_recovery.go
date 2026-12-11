@@ -82,11 +82,12 @@ func restoredCrossingStream[T any](p *runtimeOwner, participant string, rows []T
 	for _, row := range raw[:prefix] {
 		var envelope struct {
 			Occurrence struct {
-				OpacityEnforcement *json.RawMessage `json:"opacity_enforcement"`
+				OpacityEnforcement *struct {
+					ProfileID string `json:"profile_id"`
+				} `json:"opacity_enforcement"`
 			} `json:"occurrence"`
 		}
-		// The runtime does not admit the exact finite opacity profile yet.
-		if json.Unmarshal(row, &envelope) != nil || envelope.Occurrence.OpacityEnforcement != nil {
+		if json.Unmarshal(row, &envelope) != nil || envelope.Occurrence.OpacityEnforcement != nil && envelope.Occurrence.OpacityEnforcement.ProfileID != runtimeOpacityProfile {
 			return nil, crossingHistoryUnverified()
 		}
 	}

@@ -1419,12 +1419,22 @@ jobs:
         id: base
         env:
           REQUESTED_BASE_SHA: ${{ inputs.base-rev }}
+          EXHAUSTIVE_MUTATIONS: ${{ inputs.exhaustive-mutations }}
         run: |
           base="${REQUESTED_BASE_SHA}"
           if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            if [[ "${EXHAUSTIVE_MUTATIONS}" == 'true' ]]; then
+              echo "Specify a comparison base commit for the mutation test run." >&2
+              exit 1
+            fi
             base="$(git rev-parse HEAD^)"
           fi
-          echo "merge_base=$(git merge-base "${base}" HEAD)" >> "${GITHUB_OUTPUT}"
+          merge_base="$(git merge-base "${base}" HEAD)"
+          if [[ "${EXHAUSTIVE_MUTATIONS}" == 'true' && "${merge_base}" == "$(git rev-parse HEAD)" ]]; then
+            echo "The mutation test range has no changes. Specify an earlier comparison base commit." >&2
+            exit 1
+          fi
+          echo "merge_base=${merge_base}" >> "${GITHUB_OUTPUT}"
       - name: Test the mutations of the changed lines
         if: ${{ inputs.exhaustive-mutations }}
         working-directory: ${{ matrix.path }}
@@ -1472,7 +1482,7 @@ jobs:
       - name: Checkout the reviewed toolchain bootstrap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 377f9a5c3f21e6cf6d0145cdea5d68d82c3e51de
+          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
           path: bootstrap
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

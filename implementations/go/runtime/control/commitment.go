@@ -132,6 +132,9 @@ func (p *runtimeOwner) bindClaim(identity Identity, kind, key string, commitment
 		ActorID: identity.ActorRef(), AuthorizationScope: identityScopes(identity),
 		TargetScope: p.targetRef(), RunScope: p.scope, OperationKind: kind, RequestCommitment: commitment.valueFree,
 	}
+	if principal, ok := identity.(controlEffectIdentity); ok && principal.parent != "" {
+		scope.ParentOperationID = new(principal.parent)
+	}
 	if _, err := provider.IdempotencyClaimIdentity(scope, key); err != nil {
 		return operationClaim{}, err
 	}

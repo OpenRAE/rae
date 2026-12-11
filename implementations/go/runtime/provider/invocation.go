@@ -50,23 +50,24 @@ func validateOptionalCarriers(owner *admission.Validator, input operationWire, c
 	} else if input.InjectOutcome != nil {
 		return invalidRecord()
 	}
-	if input.ParticipantResult != nil && !validParticipantResult(owner, input, context.OperationKind) {
+	if input.ParticipantResult != nil && !validParticipantResult(owner, input, context) {
 		return invalidRecord()
 	}
 	return nil
 }
 
-func validParticipantResult(owner *admission.Validator, input operationWire, kind string) bool {
+func validParticipantResult(owner *admission.Validator, input operationWire, context OperationAdmissionContext) bool {
 	var projection struct {
 		Contract string          `json:"contract_id"`
 		Payload  json.RawMessage `json:"payload"`
 	}
 	state, _ := input.Status.State.Value()
+	kind := context.OperationKind
 	if len(input.ParticipantResult) > 8<<20 || decodeDecisionFields(input.ParticipantResult, &projection) != nil {
 		return false
 	}
 	switch projection.Contract {
-	case "participant-status-view-v1", "participant-inject-delivery-v1":
+	case "participant-status-view-v1", "participant-context-view-v1", "participant-history-view-v1", "participant-inject-delivery-v1":
 		return kind == "participant-crossing" && state == stateSucceeded && owner.CheckPortable(projection.Contract, projection.Payload, recordLimits()) == nil
 	case "mixed-control-episode-admission-v1":
 		var proof struct {
@@ -91,9 +92,26 @@ func validParticipantResult(owner *admission.Validator, input operationWire, kin
 		return err == nil
 	case participantCancellationContract:
 		return kind == participantControlKind && validCancellationLink(input.ResultHistoryHeads, string(state), projection.Payload)
+	case "participant-control-effect-realization":
+		return kind == participantControlKind && context.ParentOperationID != nil && strings.HasPrefix(input.IdempotencyKey, "control-effect:") &&
+			validControlEffectRealization(owner, projection.Payload, string(state))
 	default:
 		return false
 	}
+}
+
+func validControlEffectRealization(owner *admission.Validator, raw json.RawMessage, state string) bool {
+	value, err := ingress.Parse(raw, recordLimits(), ingress.Object)
+	if err != nil {
+		return false
+	}
+	fields, _ := value.(map[string]any)
+	if state != stateSucceeded && state != stateFailed || state == stateSucceeded && fields["disposition"] != "applied" ||
+		state == stateFailed && fields["disposition"] != stateFailed {
+		return false
+	}
+	_, err = admission.AdmitFragment(owner, admission.ControlRealizationBinding, fields, recordLimits())
+	return err == nil
 }
 
 type participantCancellationLink struct {
@@ -597,15 +615,22 @@ func recordEvidenceExtends(scope OperationAdmissionContext, before, after Operat
 	return invocationExtends(before.Invocation, after.Invocation) && workflowExtends(before.Workflow, after.Workflow) &&
 		sameWire(before.Inject, after.Inject) && (before.InjectOutcome == nil || sameWire(before.InjectOutcome, after.InjectOutcome)) &&
 		(before.InjectEvidence == nil || sameWire(before.InjectEvidence, after.InjectEvidence)) &&
-		(claimCancellationLink(scope, before) == nil || validCancellationClaimTransition(before, after, audit))
+		(claimCancellationLink(scope, before) == nil || validCancellationClaimTransition(scope, before, after, audit))
 }
 
-func validCancellationClaimTransition(before, after OperationRecordData, audit AuditEvent) bool {
+func validCancellationClaimTransition(scope OperationAdmissionContext, before, after OperationRecordData, audit AuditEvent) bool {
 	prior, _ := before.Status.State.Value()
 	if prior != stateRunning || sameWire(before.ParticipantResult, after.ParticipantResult) {
 		return true
 	}
 	state, _ := after.Status.State.Value()
+	if scope.ParentOperationID != nil && strings.HasPrefix(before.IdempotencyKey, "control-effect:") &&
+		audit.Action == "record_participant_control_realization" && (state == stateSucceeded || state == stateFailed) {
+		var projection struct {
+			Contract string `json:"contract_id"`
+		}
+		return json.Unmarshal(after.ParticipantResult, &projection) == nil && projection.Contract == "participant-control-effect-realization"
+	}
 	return state == stateCancelled && audit.Action == participantControlKind+"_terminal" && after.ParticipantResult == nil
 }
 
@@ -627,7 +652,7 @@ func advancesCrossingHead(before, after map[string]*string) bool {
 	if len(before) != len(after) {
 		return false
 	}
-	advanced := false
+	changed := map[string]string{}
 	for key, next := range after {
 		previous, known := before[key]
 		if !known {
@@ -636,13 +661,17 @@ func advancesCrossingHead(before, after map[string]*string) bool {
 		if sameOptional(previous, next) {
 			continue
 		}
-		participant, crossing := strings.CutPrefix(key, "participant_crossing_history:")
-		if advanced || !crossing || participant == "" || next == nil {
+		history, participant, found := strings.Cut(key, ":")
+		if !found || participant == "" || next == nil || changed[history] != "" {
 			return false
 		}
-		advanced = true
+		if history != "participant_crossing_history" && history != "participant_control_evaluation_history" {
+			return false
+		}
+		changed[history] = participant
 	}
-	return advanced
+	crossing, evaluation := changed["participant_crossing_history"], changed["participant_control_evaluation_history"]
+	return crossing != "" && (evaluation == "" || evaluation == crossing)
 }
 
 func validAuditedOperationProgress(before, after OperationRecordData, action string) bool {

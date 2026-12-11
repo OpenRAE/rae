@@ -237,8 +237,13 @@ func TestRuntimeChecksAuthorityBeforeInspectingRestrictedRequests(t *testing.T) 
 		})
 	}
 	if store.snapshot.Revision != revision || len(store.records) != 0 ||
-		len(store.decisions) != decisions || len(store.events) != events {
+		len(store.decisions) != decisions || len(store.events) != events+1 {
 		t.Fatal("refusing the requests changed the ledger")
+	}
+	denial := store.events[events]
+	if denial.Action != dispatchControlEffects || denial.Allowed || denial.Identity != identity.ActorRef() ||
+		denial.Target != owner.targetRef() || denial.Reason != "caller-forbidden" || denial.OperationID != "" || len(denial.Details) != 0 {
+		t.Fatalf("restricted requests retained an unexpected audit event: %+v", denial)
 	}
 }
 

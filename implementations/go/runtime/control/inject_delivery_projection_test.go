@@ -122,7 +122,7 @@ func prepareCrossingDeliveryFixture(t *testing.T, owner *runtimeOwner, baseline 
 	if err != nil {
 		t.Fatal(err)
 	}
-	return crossingDeliveryFixture{intent, participantProjection{injectDeliveryContract, raw}}
+	return crossingDeliveryFixture{intent, participantProjection{Contract: injectDeliveryContract, Payload: raw}}
 }
 
 func deliveryProjectionCoordinates(t *testing.T, content binding.ParticipantInjectDeliveryV1) (

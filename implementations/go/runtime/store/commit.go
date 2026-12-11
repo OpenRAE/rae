@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"math"
 	"strings"
 
@@ -118,7 +119,16 @@ func validateCut(ctx context.Context, rows cells, index historyIndex, previous p
 	if err := matchHeads(ctx, rows, index, cut.heads); err != nil {
 		return err
 	}
-	if cut.event.Action == "authorize_participant_action" {
+	switch cut.event.Action {
+	case "authorize_participant_action":
+		return provider.ValidateInvocationTransition(previous, cut.record, cut.event)
+	case "record_participant_control_realization":
+		// A bound cancellation claim can become a realization only with its
+		// actual audit event. Retain the immutable claim checks for this path.
+		if previous == nil || !cut.event.Allowed || previous.LegacyRequestCommitment() != cut.record.LegacyRequestCommitment() ||
+			!maps.EqualFunc(previous.DecisionHistoryHeads(), cut.record.DecisionHistoryHeads(), sameHead) {
+			return provider.ErrConflict
+		}
 		return provider.ValidateInvocationTransition(previous, cut.record, cut.event)
 	}
 	return provider.ValidateOperationTransition(previous, cut.record)

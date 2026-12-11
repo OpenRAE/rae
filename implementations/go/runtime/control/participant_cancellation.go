@@ -27,10 +27,88 @@ type cancellationLink struct {
 }
 
 func boundCancellationClaim(raw []byte) bool {
+	_, bound := decodeBoundCancellation(raw)
+	return bound
+}
+
+func decodeBoundCancellation(raw []byte) (cancellationLink, bool) {
 	var wrapped participantProjection
 	var link cancellationLink
-	return json.Unmarshal(raw, &wrapped) == nil && wrapped.Contract == controlCancellationContract &&
+	bound := json.Unmarshal(raw, &wrapped) == nil && wrapped.Contract == controlCancellationContract &&
 		json.Unmarshal(wrapped.Payload, &link) == nil && link.Disposition == stateAccepted && link.TargetOperation != nil
+	return link, bound
+}
+
+func (p *runtimeOwner) activeParticipantCancellation(ctx context.Context, record provider.OperationRecord) (bool, error) {
+	link, bound := decodeBoundCancellation(provider.OperationData(record).ParticipantResult)
+	if !bound {
+		return false, nil
+	}
+	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	if err != nil {
+		return false, err
+	}
+	return activeCancellationTarget(records, link), nil
+}
+
+func activeCancellationTarget(records map[string]provider.OperationRecord, link cancellationLink) bool {
+	if link.TargetOperation == nil {
+		return false
+	}
+	target := retainedOperationAt(records, *link.TargetOperation)
+	if target == nil {
+		return false
+	}
+	invocation := provider.OperationData(target).Invocation
+	state, _ := target.Status().State.Value()
+	return invocation != nil && invocation.Reserved && (state == stateRunning || state == stateAccepted)
+}
+
+//nolint:ireturn // The cancellation claim stays bound to its exact invocation.
+func (p *runtimeOwner) bindEffectCancellationClaim(ctx context.Context, candidate provider.OperationRecord,
+	operation *boundControlEffect) (provider.OperationRecord, bool, error) {
+	if operation == nil || !operation.v2 || operation.operation.Kind != InterruptEffect {
+		return candidate, false, nil
+	}
+	link, bound, err := p.activeEffectCancellation(ctx, candidate, *operation)
+	if err != nil || !bound {
+		return candidate, bound, err
+	}
+	payload, err := json.Marshal(link)
+	if err != nil {
+		return nil, false, err
+	}
+	data := provider.OperationData(candidate)
+	data.ParticipantResult, err = json.Marshal(participantProjection{Contract: controlCancellationContract, Payload: payload})
+	if err != nil {
+		return nil, false, err
+	}
+	candidate, err = provider.NewOperationRecord(data)
+	return candidate, err == nil, err
+}
+
+func (p *runtimeOwner) activeEffectCancellation(ctx context.Context, candidate provider.OperationRecord, operation boundControlEffect) (cancellationLink, bool, error) {
+	id, _ := candidate.Receipt().OperationId.Value()
+	intent, _ := operation.operation.Intent.Document().(map[string]any)
+	participant := controlText(operation.scope, keyParticipantAddress)
+	if !controlCancellationMatches(operation, intent, participant) {
+		return cancellationLink{}, false, provider.ErrConflict
+	}
+	link := cancellationLink{Participant: participant, Episode: controlText(intent, keyEpisodeID), Occurrence: id,
+		Disposition: stateAccepted, TargetKind: attemptKind, TargetRef: controlText(intent, "target_ref"),
+		TargetRevision: json.Number(controlText(operation.target, "expected_revision"))}
+	baseline, err := p.loadSnapshot(ctx)
+	if err != nil {
+		return cancellationLink{}, false, err
+	}
+	records, err := storeCall(ctx, p, p.store.LoadRecords)
+	if err != nil {
+		return cancellationLink{}, false, err
+	}
+	if err := p.bindCancellationTarget(baseline, records, &link); err != nil {
+		return cancellationLink{}, false, err
+	}
+	return link, activeCancellationTarget(records, link), nil
 }
 
 func (p *runtimeOwner) sealCancellation(ctx context.Context, baseline provider.SnapshotState, next binding.RuntimeSnapshotV1,
@@ -62,7 +140,7 @@ func (p *runtimeOwner) sealCancellation(ctx context.Context, baseline provider.S
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(participantProjection{controlCancellationContract, payload})
+	return json.Marshal(participantProjection{Contract: controlCancellationContract, Payload: payload})
 }
 
 func (p *runtimeOwner) bindCancellationTarget(baseline provider.SnapshotState, records map[string]provider.OperationRecord, link *cancellationLink) error {
@@ -340,7 +418,7 @@ func applyRetainedCessation(status *ParticipantCancellationStatus, state string,
 		status.CancellationEffect = new("prevented")
 	case effects.Effect == "partial" && effects.Residual != nil && len(effects.Scope) > 0:
 		status.CancellationEffect = new("partial-limitation")
-	case effects.Effect == "complete" || state == stateSucceeded:
+	case effects.Effect == stateComplete || state == stateSucceeded:
 		status.CancellationEffect = new("too-late")
 	}
 	if status.CancellationEffect != nil {

@@ -271,6 +271,15 @@ func sealRecord(input operationWire) (OperationRecord, error) {
 	if err != nil {
 		return nil, invalidRecord()
 	}
+	// A restored record reads its participant result from the canonical JSON.
+	// Use the same representation for newly constructed records.
+	var participantResult json.RawMessage
+	if input.ParticipantResult != nil {
+		participantResult, err = canonjson.Sorted(input.ParticipantResult, false)
+		if err != nil {
+			return nil, invalidRecord()
+		}
+	}
 	var retained []RetainedObservation
 	if input.Observation != nil {
 		retained = input.Observation.Values
@@ -282,7 +291,7 @@ func sealRecord(input operationWire) (OperationRecord, error) {
 		Observation: obs, RetainedObservations: retained, Inject: input.Inject, InjectOutcome: input.InjectOutcome,
 		InjectEvidence:    input.InjectEvidence,
 		TrialObservation:  input.TrialObservation,
-		ParticipantResult: input.ParticipantResult,
+		ParticipantResult: participantResult,
 	}}, nil
 }
 

@@ -2,6 +2,8 @@ package processor_test
 
 import (
 	"encoding/json"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
@@ -64,6 +66,29 @@ func TestParticipantBehaviorHistoriesMatchPureReference(t *testing.T) {
 			}
 			assertReferenceJSON(t, "history violations", requireJSON(t, participantHistoryPairs(findings)), test.Expected)
 		})
+	}
+}
+
+func TestParticipantBehaviorHistoryRefusesHiddenServiceAliasesInSupportAndTargets(t *testing.T) {
+	vectors := participantHistoryReference(t)
+	test := participantTransportFixture(t, vectors, "alias-result-hidden-nodes-web")
+	const authoredNode, authoredService = `"nodes.web"`, `"nodes.web.services.http"`
+	source := strings.ReplaceAll(vectors.Sources[test.Source], authoredNode, authoredService)
+	input := strings.ReplaceAll(string(test.Input), authoredNode, authoredService)
+	model := toolSupportModel(t, toolSupportSource{Text: source})
+	history, err := participantFragment(t, admission.RealizationValue, []byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	findings, err := processor.ParticipantBehaviorHistoryViolations(model, test.Participant, history, participantHistoryEpisodeInput(t, test.Episodes))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"support_ref", "target_ref"} {
+		expected := field + " 'nodes.web.services.http' is not participant-visible"
+		if !slices.ContainsFunc(findings, func(finding diagnostic.Diagnostic) bool { return strings.Contains(finding.Message, expected) }) {
+			t.Errorf("history validation lacks %q in %v", expected, participantFindings(findings))
+		}
 	}
 }
 func TestParticipantJointActionsMatchPureReference(t *testing.T) {

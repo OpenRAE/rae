@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -209,6 +210,71 @@ func TestAdmitNativeResultPreservesRetainedHistoriesAndBudgetEvents(t *testing.T
 			t.Fatal("native result erased retained budget events")
 		}
 	})
+}
+
+func TestAdmitNativeResultProtectsSharedState(t *testing.T) {
+	const stateAddress = "hosts.web01.service.http"
+	var record map[string]any
+	readResponseFixture(t, "../participant-runtime/participant-shared-state-record-v1/valid/serialized-service-state-commit.json", &record)
+	validator, err := admission.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	empty := backendResultSnapshot(t, nil)
+	t.Run("reserved metadata", func(t *testing.T) {
+		candidate := backendResultSnapshot(t, map[string]any{
+			"metadata": map[string]any{"shared_state_records": map[string]any{stateAddress: record}},
+		})
+		checkSharedStateResultRefusal(t, validator, empty, candidate, stateAddress)
+	})
+	t.Run("history rewrite", func(t *testing.T) {
+		original := backendResultSnapshot(t, map[string]any{
+			"shared_state_records": map[string]any{stateAddress: record},
+			"shared_state_history": map[string]any{stateAddress: []any{record}},
+		})
+		rewritten := maps.Clone(record)
+		rewritten["revision"] = "rev9"
+		candidate := backendResultSnapshot(t, map[string]any{
+			"shared_state_records": map[string]any{stateAddress: rewritten},
+			"shared_state_history": map[string]any{stateAddress: []any{rewritten}},
+		})
+		for _, snapshot := range []binding.RuntimeSnapshotV1{original, candidate} {
+			owner := result.Context{Validator: validator, Predecessor: empty}
+			if _, err := result.AdmitApplyResult(owner, runtimecontract.ApplyResult{Success: true, Snapshot: snapshot}); err != nil {
+				t.Fatalf("standalone shared-state snapshot was refused: %v", err)
+			}
+		}
+		checkSharedStateResultRefusal(t, validator, original, candidate, stateAddress)
+	})
+}
+
+func backendResultSnapshot(t *testing.T, fields map[string]any) binding.RuntimeSnapshotV1 {
+	t.Helper()
+	document := map[string]any{"schema_version": "runtime-snapshot/v1", "entries": map[string]any{}}
+	maps.Copy(document, fields)
+	raw, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var snapshot binding.RuntimeSnapshotV1
+	if err := json.Unmarshal(raw, &snapshot); err != nil {
+		t.Fatal(err)
+	}
+	return snapshot
+}
+
+func checkSharedStateResultRefusal(t *testing.T, validator *admission.Validator,
+	baseline, candidate binding.RuntimeSnapshotV1, stateAddress string) {
+	t.Helper()
+	owner := result.Context{Validator: validator, Predecessor: baseline}
+	out, err := result.AdmitApplyResult(owner, runtimecontract.ApplyResult{
+		Success: true, Snapshot: candidate, ChangedAddresses: []string{stateAddress},
+	})
+	failure, ok := errors.AsType[*fault.Error](err)
+	if !ok || failure.Category() != fault.EvidenceIntegrity || failure.Code() != "runtime-result-invalid" ||
+		out.Success || out.Snapshot.SchemaVersion.Present() || len(out.ChangedAddresses) != 0 {
+		t.Fatalf("backend shared-state result was not rejected before publication: %v", err)
+	}
 }
 
 func TestAdmitNativeResultRequiresCompiledResultContracts(t *testing.T) {
