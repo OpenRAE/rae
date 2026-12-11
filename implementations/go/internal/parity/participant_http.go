@@ -173,8 +173,11 @@ func openParticipantFixture(identity participantHTTPIdentity) (participantHTTPFi
 	if err != nil {
 		return participantHTTPFixture{}, err
 	}
+	supervision := control.DefaultSupervision()
+	// Allow race-instrumented ledger commits and cleanup while corpus cases run concurrently.
+	supervision.Commit, supervision.Drain = 15*time.Second, 15*time.Second
 	plane, err := control.New(target, control.Options{
-		Store: store.NewMemory(), Clock: participantFixtureClock, Authority: participantFixtureAuthority{},
+		Store: store.NewMemory(), Clock: participantFixtureClock, Authority: participantFixtureAuthority{}, Supervision: supervision,
 	})
 	if err != nil {
 		return participantHTTPFixture{}, err
