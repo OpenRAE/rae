@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
+	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -178,6 +180,14 @@ func checkUnverifiedTrialRun(t *testing.T, store *trialStoreFixture) {
 
 func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runtimeOwner, *startupStore) {
 	t.Helper()
+	store := pendingStore(t, stateRunning)
+	clear(store.records)
+	store.target = "target:" + input.BackendKey.ComponentName
+	return experimentOwnerWithLedger(t, input, store, &ownerLease{}), store
+}
+
+func experimentOwnerWithLedger(t *testing.T, input trial.RealizationInputs, ledger provider.AtomicStore, lease provider.OwnerLease) *runtimeOwner {
+	t.Helper()
 	validator, err := contractOwner()
 	if err != nil {
 		t.Fatal(err)
@@ -186,13 +196,10 @@ func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runti
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := pendingStore(t, stateRunning)
-	clear(store.records)
 	name := input.BackendKey.ComponentName
-	store.target = "target:" + name
 	target := &runtimeTarget{name: name, manifest: manifest}
 	owner, err := newRuntimeOwner(t.Context(), target, Options{
-		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+		Profile: profile.P1, Store: ledger, Lease: lease, Authority: startupAuthority{}, Clock: testStartupClock,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -202,7 +209,7 @@ func experimentRuntimeOwner(t *testing.T, input trial.RealizationInputs) (*runti
 			t.Error(err)
 		}
 	})
-	return owner, store
+	return owner
 }
 
 type experimentRealizationSource struct {
@@ -292,3 +299,57 @@ func experimentRealizationInputs(t *testing.T, plan binding.AdmittedTrialPlanV1,
 	}
 	return input
 }
+
+func TestRuntimeExperimentSequenceUsesTheAdmittedActor(t *testing.T) {
+	input := experimentRealizationFixture(t)
+	owner, store := experimentRuntimeOwner(t, input)
+	actor := experimentTestActor{startupIdentity("operator&reviewer"), owner.targetRef()}
+	worker := experimentSequenceWorker{sequenceWorker("worker:state"), owner.targetRef()}
+	id, err := owner.AdmitExperiment(t.Context(), actor, ExperimentRequest{Inputs: input, Services: &experimentAdmissionFixture{}, StoreFactory: func(context.Context, string) (provider.AtomicStore, error) {
+		return nil, errors.New("cancelled experiment must not mount a run")
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = owner.CancelExperiment(t.Context(), actor, id); err != nil {
+		t.Fatal(err)
+	}
+	reference, err := owner.BindSequence(t.Context(), actor, SequenceOptions{Kind: "experiment", ScopeID: id, ExecutionID: "once", WorkerID: worker.ActorRef(), StateQueue: "state"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(store.decisions) != 3 {
+		t.Fatalf("expected experiment, cancellation, and binding decisions, got %d", len(store.decisions))
+	}
+	assertCanonicalExperimentDigest(t, store, reference.RequestDigest)
+	if authority, err := owner.WorkerAuthority(t.Context(), worker); err != nil {
+		t.Fatal(err)
+	} else if state, err := authority.AdvanceRuntime(t.Context(), reference); err != nil || state != "cancelled" {
+		t.Fatalf("experiment sequence: %q, %v", state, err)
+	}
+}
+
+func assertCanonicalExperimentDigest(t *testing.T, ledger *startupStore, got string) {
+	t.Helper()
+	for _, record := range ledger.decisions {
+		if record.SchemaVersion() != "runtime-experiment/v1" {
+			continue
+		}
+		raw := record.JSON()
+		canonical, err := canonjson.JCS(raw)
+		if err != nil || !bytes.Contains(canonical, []byte("operator&reviewer")) ||
+			got != digest.SHA256(canonical) || got == digest.SHA256(raw) {
+			t.Fatalf("experiment sequence digest did not commit to canonical JSON: %v", err)
+		}
+		return
+	}
+	t.Fatal("admitted experiment decision is missing")
+}
+
+type experimentSequenceWorker struct {
+	sequenceWorker
+
+	target string
+}
+
+func (worker experimentSequenceWorker) TargetRef() string { return worker.target }

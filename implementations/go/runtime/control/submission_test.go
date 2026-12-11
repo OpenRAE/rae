@@ -142,6 +142,16 @@ func plannerRuntimeSource(t *testing.T, source string) (*runtimeOwner, *startupS
 //nolint:ireturn // The fixture supplies the planner-owned sealed plan.
 func plannerRuntimeConfigured(t *testing.T, source string, configure func(*binding.BackendManifestV2, *Components, *planning.Options)) (*runtimeOwner, *startupStore, planning.ExecutionPlan) {
 	t.Helper()
+	store := pendingStore(t, "running")
+	clear(store.records)
+	owner, plan := plannerRuntimeWithLedger(t, source, configure, store, &ownerLease{})
+	return owner, store, plan
+}
+
+//nolint:ireturn // The fixture supplies the planner-owned sealed plan.
+func plannerRuntimeWithLedger(t *testing.T, source string, configure func(*binding.BackendManifestV2, *Components, *planning.Options),
+	ledger provider.AtomicStore, lease provider.OwnerLease) (*runtimeOwner, planning.ExecutionPlan) {
+	t.Helper()
 	scenario, err := sdl.Parse([]byte(source), sdl.DefaultParseOptions())
 	if err != nil {
 		t.Fatalf("parse scenario: %v", err)
@@ -177,10 +187,8 @@ func plannerRuntimeConfigured(t *testing.T, source string, configure func(*bindi
 	if err != nil {
 		t.Fatalf("compose runtime target: %v", err)
 	}
-	store := pendingStore(t, "running")
-	clear(store.records)
 	owner, err := newRuntimeOwner(t.Context(), target, Options{
-		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+		Profile: profile.P1, Store: ledger, Lease: lease, Authority: startupAuthority{}, Clock: testStartupClock,
 	})
 	if err != nil {
 		t.Fatalf("open runtime owner: %v", err)
@@ -190,12 +198,16 @@ func plannerRuntimeConfigured(t *testing.T, source string, configure func(*bindi
 			t.Error(closeErr)
 		}
 	})
-	options.Snapshot = &store.snapshot.Snapshot
+	initial, err := ledger.LoadSnapshotState(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	options.Snapshot = &initial.Snapshot
 	planned, err := planning.PlanWithManifest(compiled, target.Manifest(), options)
 	if err != nil || !planned.Plan.Valid() {
 		t.Fatalf("plan = %+v, error %v", planned.Diagnostics, err)
 	}
-	return owner, store, planned.Plan
+	return owner, planned.Plan
 }
 
 func TestRuntimeSubmitsARegisteredPlannerArtifact(t *testing.T) {

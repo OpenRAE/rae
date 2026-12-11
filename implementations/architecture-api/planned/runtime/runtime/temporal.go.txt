@@ -30,11 +30,11 @@ type Client interface {
 	temporalClient()
 }
 
-func Dial(context.Context, ClientOptions) (Client, error)
+func Dial(ctx context.Context, options ClientOptions) (Client, error)
 
 type Adapter interface{ execution.Dispatcher }
 type Worker interface {
-	Run(context.Context) error
+	Run(ctx context.Context) error
 	Close() error
 }
 
@@ -53,4 +53,4 @@ type RuntimeWorkerOptions struct {
 	Capacity                   int
 }
 
-func NewRuntimeWorker(client Client, options RuntimeWorkerOptions) (Worker, error)
+func NewRuntimeWorker(client Client, config Configuration, options RuntimeWorkerOptions) (Worker, error)

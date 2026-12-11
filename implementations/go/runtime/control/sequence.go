@@ -5,11 +5,15 @@ import (
 	"slices"
 	"time"
 
+	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
+
+const experimentSequenceKind = "experiment"
 
 type liveSequence struct {
 	decision provider.RuntimeDecision
@@ -17,14 +21,19 @@ type liveSequence struct {
 	plan     planning.ExecutionPlan
 }
 
+// Dispatchers can admit engine-specific queues without changing the execution port.
+type stateQueueValidator interface {
+	ValidateStateQueue(queue string) error
+}
+
 func (p *runtimeOwner) BindSequence(ctx context.Context, identity Identity, options SequenceOptions) (execution.RuntimeSequenceReference, error) {
 	if err := p.authorize(ctx, identity, "bind_sequence"); err != nil {
 		return execution.RuntimeSequenceReference{}, err
 	}
-	if options.Kind != runProgramKind || options.ScopeID != p.scope || !validReference(options.WorkerID) || !validReference(options.StateQueue) {
-		return execution.RuntimeSequenceReference{}, invalidCommand()
+	if err := p.validateSequenceWorker(options); err != nil {
+		return execution.RuntimeSequenceReference{}, err
 	}
-	program, err := p.bindPlanProgram(ctx, identity, options.Plan, options.ExecutionID)
+	commitment, err := p.sequenceCommitment(ctx, identity, options)
 	if err != nil {
 		return execution.RuntimeSequenceReference{}, err
 	}
@@ -41,7 +50,7 @@ func (p *runtimeOwner) BindSequence(ctx context.Context, identity Identity, opti
 	}
 	reference := execution.RuntimeSequenceReference{
 		SchemaVersion: "raes-runtime-sequence/v1", EngineID: engineID, Kind: options.Kind, ExecutionID: options.ExecutionID,
-		ScopeID: options.ScopeID, RequestDigest: program.digest, WorkerID: options.WorkerID, StateQueue: options.StateQueue,
+		ScopeID: options.ScopeID, RequestDigest: commitment, WorkerID: options.WorkerID, StateQueue: options.StateQueue,
 		ActivityBudget: activity, PollInterval: poll,
 	}
 	decision, err := provider.NewSequenceDecision(provider.SequenceDecision{
@@ -57,6 +66,57 @@ func (p *runtimeOwner) BindSequence(ctx context.Context, identity Identity, opti
 	return reference, nil
 }
 
+func (p *runtimeOwner) validateSequenceWorker(options SequenceOptions) error {
+	if !validReference(options.WorkerID) || !validReference(options.StateQueue) {
+		return invalidCommand()
+	}
+	if dispatcher, ok := p.distributed.(stateQueueValidator); ok && componentPresent(dispatcher) {
+		return dispatcher.ValidateStateQueue(options.StateQueue)
+	}
+	return nil
+}
+
+func (p *runtimeOwner) sequenceCommitment(ctx context.Context, identity Identity, options SequenceOptions) (string, error) {
+	switch options.Kind {
+	case runProgramKind:
+		if options.ScopeID != p.scope {
+			return "", invalidCommand()
+		}
+		program, err := p.bindPlanProgram(ctx, identity, options.Plan, options.ExecutionID)
+		return program.digest, err
+	case experimentSequenceKind:
+		session, err := p.admittedExperiment(ctx, identity, options.ScopeID, "bind_sequence")
+		if err != nil {
+			return "", err
+		}
+		return p.experimentSequenceCommitment(ctx, session)
+	default:
+		return "", invalidCommand()
+	}
+}
+
+func (p *runtimeOwner) experimentSequenceCommitment(ctx context.Context, session installedExperiment) (string, error) {
+	const schema = "runtime-experiment/v1"
+	id, err := commitmentOf([]string{schema, session.id})
+	if err != nil {
+		return "", err
+	}
+	records, err := storeCall(ctx, p, p.store.LoadRuntimeDecisions)
+	if err != nil {
+		return "", err
+	}
+	for _, record := range records {
+		if record != nil && record.ID() == id && record.SchemaVersion() == schema {
+			canonical, err := canonjson.JCS(record.JSON())
+			if err != nil {
+				return "", invalidJournalRecord()
+			}
+			return digest.SHA256(canonical), nil
+		}
+	}
+	return "", invalidJournalRecord()
+}
+
 func (p *runtimeOwner) runtimeStoreID(ctx context.Context) (string, error) {
 	return storeCall(ctx, p, func(context.Context) (string, error) {
 		return provider.RuntimeStoreDigest(p.store.Identity())
@@ -69,7 +129,7 @@ func (p *runtimeOwner) AdvanceSequence(ctx context.Context, identity Identity, r
 	}
 	refused := fault.New(fault.Authorization, "runtime-sequence-forbidden", nil)
 	if identity.ActorRef() != reference.WorkerID || !slices.Contains(identityScopes(identity), backendScope) ||
-		reference.Kind != runProgramKind || reference.ScopeID != p.scope {
+		!p.sequenceScopeMatches(reference) {
 		return "", refused
 	}
 	engineID, err := p.runtimeStoreID(ctx)
@@ -97,6 +157,31 @@ func (p *runtimeOwner) AdvanceSequence(ctx context.Context, identity Identity, r
 	}
 	limited, cancel := context.WithTimeout(ctx, reference.ActivityBudget)
 	defer cancel()
+	if reference.Kind == experimentSequenceKind {
+		progress, advanceErr := p.AdvanceExperiment(limited, binding.identity, reference.ScopeID)
+		return progress.State, advanceErr
+	}
 	progress, err := p.advancePlan(limited, binding.identity, binding.plan, reference.ExecutionID)
 	return progress.State, err
+}
+
+func (p *runtimeOwner) sequenceScopeMatches(reference execution.RuntimeSequenceReference) bool {
+	switch reference.Kind {
+	case runProgramKind:
+		return reference.ScopeID == p.scope
+	case experimentSequenceKind:
+		return p.directory.root == p && validReference(reference.ScopeID)
+	default:
+		return false
+	}
+}
+
+func (p *runtimeOwner) hasSequenceWorker(worker string) bool {
+	found := false
+	p.sequences.Range(func(_, value any) bool {
+		binding, valid := value.(liveSequence)
+		found = valid && binding.decision.Sequence().Reference.WorkerID == worker
+		return !found
+	})
+	return found
 }

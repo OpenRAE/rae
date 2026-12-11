@@ -991,7 +991,7 @@ jobs:
           - {module: product, group: parity, path: implementations/go, packages: './internal/parity/...'}
           - {module: product, group: processor, path: implementations/go, packages: './processor ./processor/analysis/... ./processor/comparison/... ./processor/planning/... ./processor/realization/... ./sdl/...'}
           - {module: product, group: trial, path: implementations/go, packages: './processor/trial/...'}
-          - {module: product, group: runtime, path: implementations/go, packages: './runtime/...'}
+          - {module: product, group: runtime, path: implementations/go, packages: './runtime/... ./internal/runtime/...'}
           - {module: tooling, group: tooling, path: implementations/tooling/go, packages: './...'}
     env:
       GOTOOLCHAIN: local
@@ -1041,6 +1041,16 @@ jobs:
           uv run --project implementations/python --frozen --no-default-groups python \
             tools/parity_format_bytes.py --output "${RUNNER_TEMP}/sdl-format-bytes.json"
           echo "RAES_FORMAT_BYTE_ORACLE=${RUNNER_TEMP}/sdl-format-bytes.json" >> "${GITHUB_ENV}"
+      - name: Fetch and verify the Temporal coverage fixture
+        if: matrix.group == 'runtime' && matrix.mode == 'coverage'
+        run: |
+          fixture="${RUNNER_TEMP}/go-runtime-temporal"
+          mkdir "${fixture}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.bootstrap_profile fetch-inputs \
+            public-ubuntu-24.04-x86_64 "${fixture}" --artifact-id temporal-cli-runtime-test
+          uv run --project implementations/tooling/python --frozen --no-default-groups python -m implementations.tooling.runtime_execution_ci \
+            "${fixture}/archives/temporal-cli-runtime-test/temporal_cli_1.9.1_linux_amd64.tar.gz" "${fixture}/bin/temporal"
+          echo "RAES_TEMPORAL_CLI=${fixture}/bin/temporal" >> "${GITHUB_ENV}"
       - name: Run the package group
         working-directory: ${{ matrix.path }}
         env:
@@ -1049,11 +1059,22 @@ jobs:
           RAES_TEST_PG_HOST: ${{ matrix.group == 'runtime' && '127.0.0.1' || '' }}
         run: |
           set -euo pipefail
+          ledger_container=''
+          temporal_pid=''
+          stop_test_fixtures() {
+            if [ -n "${temporal_pid}" ]; then
+              kill "${temporal_pid}" 2>/dev/null || true
+              wait "${temporal_pid}" 2>/dev/null || true
+            fi
+            if [ -n "${ledger_container}" ]; then
+              docker rm --force "${ledger_container}" >/dev/null
+            fi
+          }
+          trap stop_test_fixtures EXIT
           if [ -n "${RAES_TEST_PG_HOST}" ]; then
             ledger_container="$(docker run --detach --rm --publish 127.0.0.1:5432:5432 \
               --env POSTGRES_DB=rae_ledger --env POSTGRES_USER=rae_ledger --env POSTGRES_PASSWORD=integration-only \
               docker.io/library/postgres@sha256:66aafa11cf15800a3c94763f7e11d1e7b2e37e5e84bc4ce027cb6e1e4bfaf4df)"
-            trap 'docker rm --force "${ledger_container}" >/dev/null' EXIT
             ledger_ready=false
             for ((attempt=0; attempt<30; attempt++)); do
               if docker exec "${ledger_container}" pg_isready -h 127.0.0.1 -U rae_ledger -d rae_ledger >/dev/null 2>&1; then
@@ -1064,6 +1085,25 @@ jobs:
             done
             if [ "${ledger_ready}" != true ]; then
               echo "The PostgreSQL test fixture did not become ready" >&2
+              exit 1
+            fi
+          fi
+          if [ -n "${RAES_TEMPORAL_CLI:-}" ]; then
+            export RAES_GO_TEMPORAL_INTEGRATION=1 RAES_TEST_TEMPORAL_ADDRESS=127.0.0.1:7233
+            "${RAES_TEMPORAL_CLI}" server start-dev --ip 127.0.0.1 --port 7233 --namespace default --headless \
+              --log-level warn > "${RUNNER_TEMP}/temporal-go-coverage.log" 2>&1 &
+            temporal_pid=$!
+            temporal_ready=false
+            for attempt in {1..60}; do
+              if "${RAES_TEMPORAL_CLI}" --address "${RAES_TEST_TEMPORAL_ADDRESS}" operator cluster health >/dev/null 2>&1; then
+                temporal_ready=true
+                break
+              fi
+              kill -0 "${temporal_pid}" 2>/dev/null || break
+              sleep 1
+            done
+            if [ "${temporal_ready}" != true ]; then
+              cat "${RUNNER_TEMP}/temporal-go-coverage.log"
               exit 1
             fi
           fi

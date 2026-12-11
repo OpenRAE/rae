@@ -1,4 +1,5 @@
 [
+  "func github.com/OpenRAE/rae/implementations/go/runtime/store.ClaimRuntimeDecisions(ctx context.Context, ledger github.com/OpenRAE/rae/implementations/go/runtime/provider.AtomicStore, candidates []github.com/OpenRAE/rae/implementations/go/runtime/provider.RuntimeDecision, expectedIDs []string) (bool, error)",
   "func github.com/OpenRAE/rae/implementations/go/runtime/store.InitializePostgreSQL(ctx context.Context, config github.com/OpenRAE/rae/implementations/go/runtime/store.PostgreSQLConfig, password string) error",
   "func github.com/OpenRAE/rae/implementations/go/runtime/store.NewMemory() github.com/OpenRAE/rae/implementations/go/runtime/provider.AtomicStore",
   "func github.com/OpenRAE/rae/implementations/go/runtime/store.NewPostgreSQL(config github.com/OpenRAE/rae/implementations/go/runtime/store.PostgreSQLConfig, password string) (github.com/OpenRAE/rae/implementations/go/runtime/store.DurableStore, error)",

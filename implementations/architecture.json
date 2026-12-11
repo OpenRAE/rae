@@ -170,6 +170,14 @@
         {
           "path": "modernc.org/sqlite",
           "reason": "Pure Go SQLite driver with WAL, cancellation, and consistent database backup."
+        },
+        {
+          "path": "go.temporal.io/api",
+          "reason": "Temporal protocol status, workflow identity policies, and replay history types."
+        },
+        {
+          "path": "go.temporal.io/sdk",
+          "reason": "Official Temporal client, workers, deterministic workflows, and replay tests."
         }
       ]
     },
@@ -14940,6 +14948,7 @@
         "implementations/go/contract/binding",
         "implementations/go/runtime/execution",
         "implementations/go/runtime/experiment",
+        "implementations/go/internal/runtime/delivery",
         "implementations/go/runtime/profile"
       ],
       "design": "docs/decisions/issue-1791-runtime-control-design.md",
@@ -15000,6 +15009,7 @@
         "implementations/go/processor/trial",
         "implementations/go/runtime/execution",
         "implementations/go/runtime/experiment",
+        "implementations/go/internal/runtime/delivery",
         "implementations/go/runtime/profile",
         "implementations/go/runtime/provider",
         "implementations/go/runtime/result",
@@ -15063,6 +15073,49 @@
           "implementations/architecture-api/runtime-store-shared-linux-amd64-04.json",
           "implementations/architecture-api/runtime-store-shared-linux-amd64-05.json",
           "implementations/architecture-api/runtime-provider-providertest-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/runtime/delivery",
+      "layer": "runtime",
+      "public": false,
+      "doc": "Shared private request projection and sequence wire codec.",
+      "imports": [
+        "implementations/go/base/canonjson",
+        "implementations/go/base/digest",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/validation",
+        "implementations/go/runtime/execution"
+      ],
+      "design": "docs/decisions/issue-1793-temporal-execution-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime-delivery-linux-amd64-1793.json"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/runtime/temporal",
+      "layer": "runtime",
+      "public": true,
+      "doc": "Reference-only Temporal delivery, workflows, and bounded workers.",
+      "imports": [
+        "implementations/go/backend",
+        "implementations/go/base/clock",
+        "implementations/go/base/digest",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/internal/runtime/delivery",
+        "implementations/go/runtime/execution"
+      ],
+      "design": "docs/decisions/issue-1793-temporal-execution-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/runtime-temporal-linux-amd64-1793.json"
         ]
       }
     }
@@ -16399,7 +16452,7 @@
           "coldlight"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/temporal.go.txt",
-        "declarations_sha256": "effab6e075090dd68d45d43937cf87c0a97f5f16bfacc3d584c2e8663e562cff"
+        "declarations_sha256": "6c852e23336d74a8d3e04d3f8248eb5110dffc95cb68e4b15d880e330608f132"
       },
       {
         "owner": "runtime",
@@ -16603,6 +16656,7 @@
           "NewSQLite",
           "NewPostgreSQL",
           "InitializePostgreSQL",
+          "ClaimRuntimeDecisions",
           "RunMaintenance",
           "DurableStore.MatchesOwner"
         ],
@@ -16617,7 +16671,7 @@
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/store.go.txt",
-        "declarations_sha256": "1bf85934e2dcb634f995113dbbc13d6b048040fc1f06894d6ad03b5ddf0aa71f"
+        "declarations_sha256": "8bbf2404ee43fbb5dc6c7df2365aa9fd30694e22bf701ba801b7a9792d5054ed"
       },
       {
         "owner": "runtime",
