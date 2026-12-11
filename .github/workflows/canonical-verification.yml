@@ -1033,7 +1033,7 @@ jobs:
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
       - name: Install the locked analysis solver
-        if: matrix.group == 'processor' || matrix.group == 'parity'
+        if: matrix.group == 'processor' || matrix.group == 'parity' || matrix.group == 'authoring'
         run: |
           solver_path=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
