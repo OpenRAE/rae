@@ -270,7 +270,7 @@ It uses the same compiler, lineage and selection checks as archive admission.
 `JointActionConflict` classifies joint action access conflicts for model admission and for the #2079 runtime-snapshot rules.
 `Parser.TransformContext` applies a transformation with caller cancellation. `Parser.Transform` uses a background context.
 
-<!-- go-api implementations/go/contract/admission a3d4f90281327e18d4f173e4f0237d037b95d710e6b1fcb0bac28ab190dcb23d -->
+<!-- go-api implementations/go/contract/admission 55d05f5471cf78dea2da98f26c1bbd0d578968c444653526bf5ba05de6297707 -->
 <!-- go-api implementations/go/internal/sdl/authoring 4324fa2973cf76e6169b13391a6f05aa81d9363e3c4c8a654a030873263d3282 -->
 <!-- go-api implementations/go/sdl ec51c7e22544b4cf42006b37d12dce96f7769b0aca2bd1f939ac56949cd8ca4b -->
 <!-- go-api implementations/go/processor/trial cff2870a5253b514e0df3afaae8827898d203f9e75baad26aaa71cb9cf264f31 -->

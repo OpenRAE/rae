@@ -3,13 +3,16 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
+	"strconv"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
@@ -50,7 +53,37 @@ func readCompiledControlFixture(t *testing.T) processor.RuntimeModel {
 }
 
 //nolint:ireturn // The fixture supplies the compiler-owned sealed model.
-func compiledParticipantFixture(t *testing.T, file, name string) processor.RuntimeModel {
+func compiledParticipantFixture(t *testing.T, file, name string, editSource ...func(map[string]any)) processor.RuntimeModel {
+	t.Helper()
+	raw := compiledParticipantFixtureSource(t, file, name)
+	if len(editSource) != 0 {
+		source, err := transportObject(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, edit := range editSource {
+			edit(source)
+		}
+		raw = marshalControlWitness(source)
+	}
+	scenario, err := sdl.Parse(raw, sdl.DefaultParseOptions())
+	if err != nil {
+		if findings, ok := errors.AsType[diagnostic.Error](err); ok {
+			t.Fatalf("fixture SDL rejected: %v", findings.Diagnostics())
+		}
+		t.Fatal(err)
+	}
+	compiled, err := processor.Compile(scenario, nil)
+	if err != nil {
+		if findings, ok := errors.AsType[diagnostic.Error](err); ok {
+			t.Fatalf("fixture compilation rejected: %v", findings.Diagnostics())
+		}
+		t.Fatal(err)
+	}
+	return compiled.Model()
+}
+
+func compiledParticipantFixtureSource(t *testing.T, file, name string) json.RawMessage {
 	t.Helper()
 	raw, err := os.ReadFile("../../processor/testdata/" + file) // #nosec G304 -- Tests select fixed fixtures.
 	if err != nil {
@@ -64,24 +97,56 @@ func compiledParticipantFixture(t *testing.T, file, name string) processor.Runti
 		t.Fatal(err)
 	}
 	for _, row := range cases {
-		if row.Name != name {
-			continue
+		if row.Name == name {
+			return row.Source
 		}
-		scenario, err := sdl.Parse(row.Source, sdl.DefaultParseOptions())
-		if err != nil {
-			t.Fatal(err)
-		}
-		compiled, err := processor.Compile(scenario, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return compiled.Model()
 	}
 	t.Fatal("compiled control fixture unavailable")
 	return nil
 }
 
 func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
+	checkRuntimeParticipantControlKeepsEpisodePolicy(t, false)
+}
+
+func TestRuntimeParticipantControlHandoffRetainsItsCrossingDecision(t *testing.T) {
+	checkRuntimeParticipantControlKeepsEpisodePolicy(t, true)
+}
+
+const handoffSpecification = "participant.behavior-specification.red-briefing"
+const handoffEpisode = "control-episode-1"
+
+func checkRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T, governed bool) {
+	t.Helper()
+	owner, store, identity, intent := participantHandoffFixture(t)
+	participant := identity.participant
+	checkControlApplicationPreconditions(t, owner, store, identity, intent)
+	checkPolicyBackedEffectHandoff(t, owner, identity, handoffSpecification, handoffEpisode, intent)
+	evidence := handoffCrossingEvidence(t, owner, governed)
+	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, evidence, "handoff")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	state, _ := store.records[id].Status().State.Value()
+	if state != "succeeded" || store.snapshot.Revision != 14 {
+		t.Fatalf("handoff produced %q at revision %d", state, store.snapshot.Revision)
+	}
+	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, evidence, "handoff")
+	if err != nil || !sameCarrier(retained, receipt) || store.snapshot.Revision != 14 {
+		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
+	}
+	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, handoffSpecification)
+	if governed {
+		checkHandoffCrossingReceipt(t, store, participant, id)
+		owner.crossing = nil
+	}
+	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+}
+
+//nolint:ireturn // The test uses an admitted control intent to exercise the runtime owner.
+func participantHandoffFixture(t *testing.T) (*runtimeOwner, *startupStore, policyTestIdentity, admission.Fragment) {
+	t.Helper()
 	model := readCompiledControlFixture(t)
 	owner, store := emptyOwner(t)
 	configured, err := NewMixedControlBinding(model, controlCutFixture{}, nil)
@@ -99,11 +164,9 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 	}
 	owner.target.components.Participant = component
 	const participant = "participant.behavior.red-agent"
-	const specification = "participant.behavior-specification.red-briefing"
-	const episode = "control-episode-1"
 	identity := policyTestIdentity{startupIdentity("operator"), participant, participant}
 	command, err := ParticipantCommand(ParticipantCommandInput{Initialize: &runtimecontract.EpisodeInitializeRequest{
-		ParticipantAddress: participant, EpisodeID: new(episode),
+		ParticipantAddress: participant, EpisodeID: new(handoffEpisode),
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -112,36 +175,62 @@ func TestRuntimeParticipantControlKeepsEpisodePolicy(t *testing.T) {
 		t.Fatal(transitionErr)
 	}
 	policies, err := owner.archivedEpisodePolicies(t.Context(), participant)
-	if err != nil || policies[episode] == nil {
+	if err != nil || policies[handoffEpisode] == nil {
 		t.Fatalf("episode policy not retained: %v", err)
 	}
 	intent, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, map[string]any{
-		"kind": "handoff", "declaration_ref": specification + ".permitted-transition.take", "episode_id": episode,
+		"kind": "handoff", "declaration_ref": handoffSpecification + ".permitted-transition.take", "episode_id": handoffEpisode,
 		"client_correlation_id": "switch-controller", "policy_revision": "1.0.0", "expected_state_revision": json.Number("0"),
 		"provenance_refs": []any{"provenance:test"}, "evidence_refs": []any{"entities.blue-team"},
 		"object_marking_refs": []any{"marking:test"}, "limitation_refs": []any{"limitation:test"}, "completion_evidence_ref": "entities.blue-team",
-		"application": map[string]any{"semantics": reusableControlSemantics, "policy_ref": specification + ".mixed-control-policy",
-			"prior_state_ref": specification + ".controller-state.autonomous", "expected_history_head": json.Number("0"), "effective_order": json.Number("10")},
+		"application": map[string]any{"semantics": reusableControlSemantics, "policy_ref": handoffSpecification + ".mixed-control-policy",
+			"prior_state_ref": handoffSpecification + ".controller-state.autonomous", "expected_history_head": json.Number("0"), "effective_order": json.Number("10")},
 	}, snapshotLimits())
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkControlApplicationPreconditions(t, owner, store, identity, intent)
-	receipt, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
-	if err != nil {
-		t.Fatal(err)
+	return owner, store, identity, intent
+}
+
+func checkHandoffCrossingReceipt(t *testing.T, store *startupStore, participant, operation string) {
+	t.Helper()
+	histories, _ := store.snapshot.Snapshot.ParticipantCrossingHistory.Value()
+	if len(histories[participant]) != 2 || store.records[operation].ResultHistoryHeads()[crossingHistory+":"+participant] == nil {
+		t.Fatal("handoff did not bind the exact crossing decision to its receipt")
 	}
-	id, _ := receipt.OperationId.Value()
-	state, _ := store.records[id].Status().State.Value()
-	if state != "succeeded" || store.snapshot.Revision != 14 {
-		t.Fatalf("handoff produced %q at revision %d", state, store.snapshot.Revision)
+}
+
+func handoffCrossingEvidence(t *testing.T, owner *runtimeOwner, governed bool) *CrossingEvidence {
+	t.Helper()
+	if !governed {
+		return nil
 	}
-	retained, err := owner.RecordParticipantControl(t.Context(), identity, participant, intent, nil, "handoff")
-	if err != nil || !sameCarrier(retained, receipt) || store.snapshot.Revision != 14 {
-		t.Fatalf("handoff retry did not reuse the committed receipt: %v", err)
+	owner.target.manifest = crossingManifest(t, "participant_ingress_admission", "participant_intervention")
+	policy := &governedTestPolicy{}
+	policy.policy = transformationTestPolicy(t, owner)
+	owner.crossing = policy
+	return &CrossingEvidence{AudienceScopeRef: "audience:controller", AuthorizationScope: "scope:controller",
+		ProvenanceRefs: []string{"provenance:crossing-review"}, EvidenceRefs: []string{"evidence:crossing-review"},
+		RequiredEvidenceRefs: []string{"requirement:crossing-review"}, ObjectMarkingRefs: []string{"marking:controller"},
+		LossAndLimitations: []string{"limitation:bounded-handoff"}}
+}
+
+func checkPolicyBackedEffectHandoff(t *testing.T, owner *runtimeOwner, actor policyTestIdentity, specification, episode string, intent admission.Fragment) {
+	t.Helper()
+	principal := controlEffectIdentity{actor: actor.ActorRef(), target: actor.TargetRef(), scopes: identityScopes(actor)}
+	effect := boundControlEffect{v2: true, operation: EffectOperation{Kind: HandoffEffect, Intent: intent},
+		scope: map[string]any{keyParticipantAddress: actor.participant, keyEpisodeID: episode},
+		target: map[string]any{keyParticipantAddress: actor.participant, keyEpisodeID: episode, "expected_state_revision": json.Number("0"),
+			"transition":            map[string]any{keyReference: specification + ".permitted-transition.take"},
+			"completion_obligation": map[string]any{keyReference: "entities.blue-team"},
+			"prior_controller_ref":  actor.controller, "resulting_controller_ref": "participant.behavior.supervisor-agent"}}
+	if !owner.controlInterventionMatches(t.Context(), effect, principal) {
+		t.Fatal("effect binder refused the compiled policy handoff")
 	}
-	checkCompiledDeliveryAuthority(t, owner, store.snapshot.Snapshot, identity, specification)
-	checkControlRejectsStaleEpisodeAuthority(t, owner, store, identity, intent)
+	effect.target["resulting_controller_ref"] = actor.controller
+	if owner.controlInterventionMatches(t.Context(), effect, principal) {
+		t.Fatal("effect binder accepted the wrong resulting controller")
+	}
 }
 
 type unavailableControlCut struct{}
@@ -371,5 +460,21 @@ func TestRuntimeRejectsAmbiguousOrUnboundedLiveControlEvidence(t *testing.T) {
 				t.Fatal("ambiguous or unbounded live authority was admitted")
 			}
 		})
+	}
+}
+
+func TestRuntimeLiveControlCutBoundsAuthorizedScopeReferences(t *testing.T) {
+	scopes := make([]string, 257)
+	for index := range scopes {
+		scopes[index] = "scope:authorized-" + strconv.Itoa(index)
+	}
+	cut := LiveCut{RequestRef: "cut-1", EffectiveOrder: 1, ActiveAuthorityBasisRefs: []string{"authority:one"},
+		AuthorizedScopeRefs: scopes[:256], EvidenceRefs: []string{"evidence:one"}}
+	if !validLiveControlCut(cut) {
+		t.Fatal("the 256-reference authorized scope was refused")
+	}
+	cut.AuthorizedScopeRefs = scopes
+	if validLiveControlCut(cut) {
+		t.Fatal("the 257-reference authorized scope was admitted")
 	}
 }

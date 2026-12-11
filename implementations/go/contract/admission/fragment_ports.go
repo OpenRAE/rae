@@ -312,7 +312,7 @@ func opacitySurface(v any) bool {
 	shape := nativeShape{
 		required: map[string]nativeCheck{
 			"profile_channel":      oneOfTerms("participant-state", "payload", "decision", "action-availability", "delivery", "retry", "latency", "order", "policy-release"),
-			"disposition":          oneOfTerms("mediated", "unreachable", statusUnsupported),
+			fieldDisposition:       oneOfTerms("mediated", "unreachable", statusUnsupported),
 			"occurrence_treatment": oneOfTerms("observable", "hidden", "not-applicable"),
 			"content_treatment":    oneOfTerms("projected", "hidden", "not-applicable"),
 		},
@@ -328,7 +328,7 @@ func opacitySurface(v any) bool {
 	if !shape.holds(v) || present("opportunity_basis_ref") != present("opportunity_basis_revision") || present("timing_bucket_ref") != present("timing_bucket_revision") {
 		return false
 	}
-	return stringAt(v, "disposition") != statusUnsupported || present("limitation_ref")
+	return stringAt(v, fieldDisposition) != statusUnsupported || present("limitation_ref")
 }
 
 // opacitySupport joins the inventory to its durable binding and requires
@@ -336,6 +336,14 @@ func opacitySurface(v any) bool {
 // inventory with its defaults.
 func opacitySupport(v any) error {
 	inventory, binding := at(v, "observation_inventory"), at(v, "binding")
+	digest, err := jsonDigest(defaultedOpacityInventory(inventory))
+	if err != nil || !equal(at(inventory, "inventory_ref"), at(binding, "observation_inventory_ref")) || !equal(at(inventory, "inventory_revision"), at(binding, "observation_inventory_revision")) || digest != stringAt(binding, "observation_inventory_digest") {
+		return invalid()
+	}
+	return require(!equal(at(v, "predicate_positive_case_ref"), at(v, "predicate_negative_case_ref")))
+}
+
+func defaultedOpacityInventory(inventory any) map[string]any {
 	defaulted := maps.Clone(object(inventory))
 	surfaces := make([]any, 0, len(array(at(inventory, "surfaces"))))
 	for _, surface := range array(at(inventory, "surfaces")) {
@@ -344,11 +352,7 @@ func opacitySupport(v any) error {
 		surfaces = append(surfaces, row)
 	}
 	defaulted["surfaces"] = surfaces
-	digest, err := jsonDigest(defaulted)
-	if err != nil || !equal(at(inventory, "inventory_ref"), at(binding, "observation_inventory_ref")) || !equal(at(inventory, "inventory_revision"), at(binding, "observation_inventory_revision")) || digest != stringAt(binding, "observation_inventory_digest") {
-		return invalid()
-	}
-	return require(!equal(at(v, "predicate_positive_case_ref"), at(v, "predicate_negative_case_ref")))
+	return defaulted
 }
 
 // compiledRequirementShape ports CompiledRealizationRequirement.

@@ -69,6 +69,9 @@ type runtimeOwner struct {
 	experiments        sync.Map
 	deliveries         sync.Map
 	controlCuts        sync.Map
+	controlDrains      sync.Mutex
+	controlSubmissions sync.RWMutex
+	controlRecords     controlOperationView
 	workerID           string
 	mutation           sync.Mutex
 	inFlight           bool
@@ -373,6 +376,9 @@ func (p *runtimeOwner) recoverLedger(ctx context.Context) error {
 		if historyErr := p.validateRestoredCrossings(ctx, snapshot.Snapshot, records); historyErr != nil {
 			return historyErr
 		}
+	}
+	if historyErr := p.verifyControlHistories(ctx, snapshot.Snapshot, records); historyErr != nil {
+		return historyErr
 	}
 	if bindErr := p.bindRunGuarantees(ctx); bindErr != nil {
 		return bindErr

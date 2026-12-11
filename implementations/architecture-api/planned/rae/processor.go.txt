@@ -1,6 +1,7 @@
 package processor
 
 import (
+	"context"
 	"encoding/json"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -8,6 +9,37 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/processor/realization"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
+
+type DecisionExposureScope struct {
+	ParticipantAddress, EpisodeID, ObservationPoint, AudienceScopeRef string
+	ImplementationSelectionRef, DecisionControlMode string
+	ProjectionPolicyRef, ProjectionPolicyRevision, ProjectionPolicyDecisionRef, ExposurePolicyRef, DecisionCutRef string
+	ObservationOrder, DecisionEpoch int64
+}
+type DecisionExposurePolicy struct {
+	Implementation admission.Fragment
+	ImplementationSelectionRef, ProjectionPolicyRef, ProjectionPolicyRevision, ProjectionPolicyDecisionRef, DecisionCutRef string
+	EffectiveFromOrder int64
+	EffectiveThroughOrder *int64
+	EvidenceRefs, ProvenanceRefs, Limitations []string
+}
+type DecisionExposureQuery struct {
+	Scope DecisionExposureScope
+	ItemRef, AuthorizationRecordRef, OccurrenceRef string
+}
+type DecisionExposureAuthorization struct {
+	Binding json.RawMessage
+	ImplementationSelectionRef, BackendSupportRef string
+	EffectiveFromOrder int64
+	EffectiveThroughOrder *int64
+}
+type DecisionExposureResolver interface {
+	ResolveDecisionExposurePolicy(ctx context.Context, scope DecisionExposureScope) (DecisionExposurePolicy,error)
+	ResolveDecisionExposure(ctx context.Context, query DecisionExposureQuery) (DecisionExposureAuthorization,error)
+}
+func ProjectParticipantDecisionSurfaceV1(ctx context.Context, validator *admission.Validator, model RuntimeModel, snapshot binding.RuntimeSnapshotV1, request binding.ParticipantDecisionSurfaceV1, resolver DecisionExposureResolver) (binding.ParticipantDecisionSurfaceV1,error)
+func ProjectParticipantDecisionSurfaceV2(ctx context.Context, validator *admission.Validator, model RuntimeModel, snapshot binding.RuntimeSnapshotV1, request binding.ParticipantDecisionSurfaceV2, resolver DecisionExposureResolver) (binding.ParticipantDecisionSurfaceV2,error)
+func ParticipantDecisionAnchorOrder(snapshot binding.RuntimeSnapshotV1, participant string, anchor json.RawMessage, epoch int64) (int,error)
 
 type RuntimeModel interface {
 	Document() map[string]any

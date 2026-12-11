@@ -519,7 +519,7 @@ Issue #2079 adds the behavior-history entry points that the conformance fixture 
 `ParticipantSnapshotHistoryViolations` reads action contracts and observation boundaries from snapshot entries.
 `ParticipantHistoryViolations` and `CheckParticipantHistoryEvent` check a history stream and one event.
 
-<!-- go-api implementations/go/processor 099c96193857385d4c8eb50f794e3eabce1f00fbe44f01c1ae6691c1fc958e6e -->
+<!-- go-api implementations/go/processor 432697f49ed7015e5b54ad9dc2a99141500da1c284ab75ea1fbd8e9b5fd7d1b2 -->
 
 <!-- go-api implementations/go/processor/realization 221eb6dcce12c91448327698c337c009d8da99af1ca923bae1e30024c0bfcd65 -->
 

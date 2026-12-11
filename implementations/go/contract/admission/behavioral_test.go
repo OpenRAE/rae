@@ -99,6 +99,59 @@ func TestBehavioralCatalogAndCompletenessFixture(t *testing.T) {
 	}
 }
 
+func TestBehavioralCatalogRetainsOpacityAssuranceAcrossRevisions(t *testing.T) {
+	owner := boundTestOwner(t)
+	if revision := owner.authority.CurrentRelationCatalog().TaxonomyRevision; revision != "rev14" {
+		t.Fatalf("current behavioral catalog revision = %s", revision)
+	}
+	revisions := map[string]string{
+		"concept-authority/behavioral-relations-v1.json":               "rev14",
+		"concept-authority/history/behavioral-relations-v1-rev10.json": "rev10",
+		"concept-authority/history/behavioral-relations-v1-rev12.json": "rev12",
+	}
+	for _, document := range owner.authority.Documents() {
+		revision, selected := revisions[document.Path]
+		if !selected {
+			continue
+		}
+		delete(revisions, document.Path)
+		t.Run(revision, func(t *testing.T) {
+			catalog, err := parseCatalog(document.JSON)
+			if err != nil || stringAt(catalog, fieldTaxonomyRevision) != revision {
+				t.Fatalf("loaded the wrong behavioral catalog revision: %v", err)
+			}
+			if err := behavioralCatalog(validation.Invocation{Instance: catalog}); err != nil {
+				t.Fatal(err)
+			}
+			checkPackagedOpacityAssurance(t, catalog, revision)
+		})
+	}
+	if len(revisions) != 0 {
+		t.Fatalf("packaged behavioral catalog lacks %v", revisions)
+	}
+}
+
+func checkPackagedOpacityAssurance(t *testing.T, catalog map[string]any, revision string) {
+	t.Helper()
+	want := map[string]string{"backend_realization_status": "not-realized"}
+	switch revision {
+	case "rev12":
+		want["backend_realization_status"] = "partial"
+	case "rev14":
+		want["runtime_enforcement_status"] = "partial"
+		want["model_check_status"] = "model-checked"
+		want["proof_status"] = "proved"
+		want["backend_declaration_status"] = "not-declared"
+		want["backend_conformance_status"] = "not-tested"
+	}
+	assurance := at(catalog, "relations", "participant-predicate-opacity", "assurance")
+	for field, expected := range want {
+		if got := stringAt(assurance, field); got != expected {
+			t.Errorf("%s = %q, want %q", field, got, expected)
+		}
+	}
+}
+
 type testCompletenessContext struct{ taxonomy []byte }
 
 func (c testCompletenessContext) CompletenessTaxonomy() []byte { return c.taxonomy }

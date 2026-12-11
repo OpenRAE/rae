@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/OpenRAE/rae/implementations/go/base/address"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -144,7 +145,7 @@ func safeAuditText(text string) bool {
 func auditKeyAllowed(action, key string) bool {
 	switch action {
 	case "dispatch_participant_control_effects":
-		return false
+		return key == "participant_address"
 	case "record_participant_control_realization":
 		return controlAuditKey(key)
 	case "record_participant_control":
@@ -196,6 +197,8 @@ func validAuditValue(key string, value any, details map[string]any) bool {
 
 func validAuditEnumOrIdentifier(key, text string, details map[string]any) bool {
 	switch key {
+	case "participant_address":
+		return address.Valid(text)
 	case auditState:
 		return slices.Contains([]string{"accepted", "running", "succeeded", dispositionFailed, "cancelled", "indeterminate"}, text)
 	case "kind":

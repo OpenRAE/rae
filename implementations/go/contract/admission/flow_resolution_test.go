@@ -1,6 +1,7 @@
 package admission
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"testing"
@@ -8,6 +9,31 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
+
+func TestFlowResolvedContextEnforcesTrustedProfileByteLimit(t *testing.T) {
+	const referenceLimit = 256 * 1024
+	owner := boundTestOwner(t)
+	relation, context := flowContextFixture(t, owner)
+	limits := ingress.Limits{MaxBytes: 8 * 1048576, MaxDepth: 64}
+	profile := context.snapshot.Profile
+	if len(profile) >= referenceLimit {
+		t.Fatal("the reference profile does not fit below the byte limit")
+	}
+	context.snapshot.Profile = append(bytes.Clone(profile), bytes.Repeat([]byte(" "), referenceLimit-len(profile))...)
+	if _, err := owner.Validate(termParticipantFlowControlRelationV1, relation, limits, context); err != nil {
+		t.Fatalf("refused the trusted profile at the exact limit: %v", err)
+	}
+	if err := owner.CheckPortable(termParticipantBoundaryFlowPolicyV1, context.snapshot.Profile, limits); err != nil {
+		t.Fatalf("refused the standalone profile at the exact limit: %v", err)
+	}
+	context.snapshot.Profile = append(context.snapshot.Profile, ' ')
+	if _, err := owner.Validate(termParticipantFlowControlRelationV1, relation, limits, context); err == nil {
+		t.Fatal("accepted the trusted profile one byte over the limit")
+	}
+	if err := owner.CheckPortable(termParticipantBoundaryFlowPolicyV1, context.snapshot.Profile, limits); err == nil {
+		t.Fatal("accepted the standalone profile one byte over the limit")
+	}
+}
 
 type flowReferenceFixture struct {
 	OwnerReleaseAuthorities []FlowOwnerReleaseAuthority `json:"OwnerReleaseAuthorities"`

@@ -77,7 +77,10 @@ func persistRecord(ctx context.Context, rows cells, meta catalog, record provide
 	if err := putClaim(ctx, rows, meta, record.ClaimIdentity(), id); err != nil {
 		return err
 	}
-	return putEncoded(ctx, rows, cellKey{recordFamily, id}, record.JSON())
+	if err := putEncoded(ctx, rows, cellKey{recordFamily, id}, record.JSON()); err != nil {
+		return err
+	}
+	return appendOperationChange(ctx, rows, id)
 }
 
 func putClaim(ctx context.Context, rows cells, meta catalog, claim provider.ClaimIdentity, id string) error {

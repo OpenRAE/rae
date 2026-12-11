@@ -1,0 +1,499 @@
+{
+  "snapshot": {
+    "schema_version": "runtime-snapshot/v1",
+    "entries": {},
+    "participant_episode_results": {
+      "participant.behavior.red-agent": {
+        "state_schema_version": "participant-episode-state/v1",
+        "participant_address": "participant.behavior.red-agent",
+        "episode_id": "episode-1",
+        "sequence_number": 0,
+        "status": "running",
+        "terminal_reason": null,
+        "initialized_at": "2026-12-07T01:03:28.429696Z",
+        "updated_at": "2026-12-07T01:03:28.429696Z",
+        "terminated_at": null,
+        "last_control_action": "initialize",
+        "previous_episode_id": null
+      }
+    },
+    "participant_episode_history": {
+      "participant.behavior.red-agent": [
+        {
+          "event_type": "episode_initialized",
+          "timestamp": "2026-12-07T01:03:28.429696Z",
+          "participant_address": "participant.behavior.red-agent",
+          "episode_id": "episode-1",
+          "sequence_number": 0,
+          "terminal_reason": null,
+          "control_action": "initialize",
+          "details": {}
+        },
+        {
+          "event_type": "episode_running",
+          "timestamp": "2026-12-07T01:03:28.429696Z",
+          "participant_address": "participant.behavior.red-agent",
+          "episode_id": "episode-1",
+          "sequence_number": 0,
+          "terminal_reason": null,
+          "control_action": null,
+          "details": {}
+        }
+      ]
+    }
+  },
+  "surface": {
+    "schema_version": "participant-decision-surface/v2",
+    "surface_state": "delivered",
+    "participant_view": {
+      "surface_id": "decision-surfaces.red.episode-1.epoch-0",
+      "participant_address": "participant.behavior.red-agent",
+      "episode_id": "episode-1",
+      "decision_epoch": 0,
+      "information_state_ref": "information-states.red.episode-1.epoch-0",
+      "context_view_ref": "context-views.red.episode-1.epoch-0",
+      "decision_control_mode": "autonomous",
+      "visible_context_refs": [
+        "context.public"
+      ],
+      "action_entries": [
+        {
+          "entry_id": "decision-surface-entries.scan",
+          "action_contract_address": "participant.action-contract.scan",
+          "presentation_basis_ref": "projection-policy.red.v1",
+          "visibility": "observable",
+          "eligibility": "eligible",
+          "eligibility_reason_refs": [],
+          "constraint_refs": [
+            "participant.action-contract.scan.preconditions"
+          ],
+          "selection_shape_ref": "participant.action-contract.scan.argument-shape.sha256-1111111111111111111111111111111111111111111111111111111111111111",
+          "support": "supported",
+          "support_refs": [
+            "participant-implementation.reference"
+          ],
+          "affordance_refs": [
+            "participant.behavior-specification.red-surface.tool-affordance.scanner"
+          ],
+          "realization_refs": [
+            "realization.reference"
+          ]
+        }
+      ],
+      "affordance_refs": [
+        "participant.behavior-specification.red-surface.tool-affordance.scanner"
+      ],
+      "form": {
+        "surface_form": "candidate_action_set",
+        "selection_meaning_ref": "selection-meaning.candidate.v2",
+        "candidate_entry_ids": [
+          "decision-surface-entries.scan"
+        ],
+        "open_extension_binding_ref": null
+      },
+      "marking_definition_refs": [
+        "markings.participant-visible.v2"
+      ],
+      "redaction_policy_ref": "redaction.red.v2",
+      "semantic_limitations": [
+        "Projection is not delivery, selection, admission, execution, or outcome"
+      ]
+    },
+    "assurance": {
+      "participant_address": "participant.behavior.red-agent",
+      "episode_id": "episode-1",
+      "decision_epoch": 0,
+      "behavior_specification_address": "participant.behavior-specification.red-surface",
+      "observation_boundary_address": "participant.observation-boundary.red-view",
+      "implementation_selection_ref": "participant-selections.red.agent.v2",
+      "audience_scope_ref": "audience.participant.red-agent",
+      "projection_policy_ref": "projection-policy.red.v2",
+      "projection_policy_revision": "2",
+      "projection_policy_decision_ref": "projection-policy-decisions.red.epoch-0",
+      "exposure_policy_ref": "exposure-policy.red.v2",
+      "visibility_projection_ref": "visibility-projection.red.epoch-0",
+      "participant_memory_scope": "persistent_across_episodes",
+      "memory_reset_authority_ref": null,
+      "participant_view_digest": "sha256:dcec091deb15065a8aa5b35fde04c2e3083d58cf06ee329beaf28a9320efd763",
+      "derivation_anchor": {
+        "participant_address": "participant.behavior.red-agent",
+        "episode_id": "episode-1",
+        "decision_epoch": 0,
+        "event_ref": "participant-episode-event:sha256:239be411a3e9bb18d7f46090bc3c6b596c3219c6acbb9737f75e8200029969ea",
+        "state_cut": {
+          "cut_kind": "sequence_prefix",
+          "cut_ref": "participant-state-cut-event:sha256:de19ec9517e11ae1c8fb01825f5d8bb1f950eb541aab611d02b3b6fe98e5be44",
+          "history_domain": "participant_episode_lifecycle",
+          "order_model": "control_plane_order",
+          "anchor_event_ref": "participant-episode-event:sha256:239be411a3e9bb18d7f46090bc3c6b596c3219c6acbb9737f75e8200029969ea",
+          "anchor_order": 1,
+          "history_prefix_length": 2,
+          "predecessor_event_refs": [
+            "participant-episode-event:sha256:c3a734c2a6d64157fa37245ce59531749f331661002d0d37b710c3110c1fb444"
+          ]
+        },
+        "evidence_refs": [
+          "evidence.episode-running"
+        ],
+        "provenance_refs": [
+          "provenance.runtime-control-plane",
+          "participant-episode-event:sha256:239be411a3e9bb18d7f46090bc3c6b596c3219c6acbb9737f75e8200029969ea"
+        ],
+        "anchor_kind": "episode_readiness",
+        "event_type": "episode_running",
+        "episode_sequence_number": 0
+      },
+      "exposure_bindings": [
+        {
+          "item_ref": "context.public",
+          "authorization_record_ref": "exposure-authorizations.v2.context.public.epoch-0",
+          "source_ref": "context.public",
+          "source_layer_ref": "source-layers.context.public",
+          "participant_address": "participant.behavior.red-agent",
+          "episode_id": "episode-1",
+          "audience_scope_ref": "audience.participant.red-agent",
+          "decision_epoch": 0,
+          "decision_cut_ref": "participant-state-cut-event:sha256:de19ec9517e11ae1c8fb01825f5d8bb1f950eb541aab611d02b3b6fe98e5be44",
+          "visibility_basis_ref": "visibility-bases.context.public",
+          "projection_policy_ref": "projection-policy.red.v2",
+          "projection_policy_revision": "2",
+          "projection_policy_decision_ref": "projection-policy-decisions.red.epoch-0",
+          "exposure_policy_ref": "exposure-policy.red.v2",
+          "exposure_policy_version": "2",
+          "exposure_policy_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "operation": "disclosure",
+          "operation_basis_ref": "disclosures.context.public.v2",
+          "actor_ref": "actors.runtime-projector",
+          "controller_ref": "controllers.red-agent",
+          "authority_basis_ref": "authorities.red-agent.v2",
+          "source_marking_definition_refs": [
+            "markings.participant-visible.v2"
+          ],
+          "result_marking_definition_refs": [
+            "markings.participant-visible.v2"
+          ],
+          "source_provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "result_provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "declassification_basis_ref": null,
+          "redaction_policy_ref": null,
+          "transformation_rule_ref": null,
+          "evidence_refs": [
+            "evidence.surface.v2"
+          ],
+          "provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "loss_and_limitations": [
+            "No known projection loss"
+          ]
+        },
+        {
+          "item_ref": "participant.action-contract.scan",
+          "authorization_record_ref": "exposure-authorizations.v2.participant.action-contract.scan.epoch-0",
+          "source_ref": "participant.action-contract.scan",
+          "source_layer_ref": "source-layers.participant.action-contract.scan",
+          "participant_address": "participant.behavior.red-agent",
+          "episode_id": "episode-1",
+          "audience_scope_ref": "audience.participant.red-agent",
+          "decision_epoch": 0,
+          "decision_cut_ref": "participant-state-cut-event:sha256:de19ec9517e11ae1c8fb01825f5d8bb1f950eb541aab611d02b3b6fe98e5be44",
+          "visibility_basis_ref": "visibility-bases.participant.action-contract.scan",
+          "projection_policy_ref": "projection-policy.red.v2",
+          "projection_policy_revision": "2",
+          "projection_policy_decision_ref": "projection-policy-decisions.red.epoch-0",
+          "exposure_policy_ref": "exposure-policy.red.v2",
+          "exposure_policy_version": "2",
+          "exposure_policy_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "operation": "disclosure",
+          "operation_basis_ref": "disclosures.participant.action-contract.scan.v2",
+          "actor_ref": "actors.runtime-projector",
+          "controller_ref": "controllers.red-agent",
+          "authority_basis_ref": "authorities.red-agent.v2",
+          "source_marking_definition_refs": [
+            "markings.participant-visible.v2"
+          ],
+          "result_marking_definition_refs": [
+            "markings.participant-visible.v2"
+          ],
+          "source_provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "result_provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "declassification_basis_ref": null,
+          "redaction_policy_ref": null,
+          "transformation_rule_ref": null,
+          "evidence_refs": [
+            "evidence.surface.v2"
+          ],
+          "provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "loss_and_limitations": [
+            "No known projection loss"
+          ]
+        },
+        {
+          "item_ref": "participant.behavior-specification.red-surface.tool-affordance.scanner",
+          "authorization_record_ref": "exposure-authorizations.v2.participant.behavior-specification.red-surface.tool-affordance.scanner.epoch-0",
+          "source_ref": "participant.behavior-specification.red-surface.tool-affordance.scanner",
+          "source_layer_ref": "source-layers.participant.behavior-specification.red-surface.tool-affordance.scanner",
+          "participant_address": "participant.behavior.red-agent",
+          "episode_id": "episode-1",
+          "audience_scope_ref": "audience.participant.red-agent",
+          "decision_epoch": 0,
+          "decision_cut_ref": "participant-state-cut-event:sha256:de19ec9517e11ae1c8fb01825f5d8bb1f950eb541aab611d02b3b6fe98e5be44",
+          "visibility_basis_ref": "visibility-bases.participant.behavior-specification.red-surface.tool-affordance.scanner",
+          "projection_policy_ref": "projection-policy.red.v2",
+          "projection_policy_revision": "2",
+          "projection_policy_decision_ref": "projection-policy-decisions.red.epoch-0",
+          "exposure_policy_ref": "exposure-policy.red.v2",
+          "exposure_policy_version": "2",
+          "exposure_policy_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+          "operation": "disclosure",
+          "operation_basis_ref": "disclosures.participant.behavior-specification.red-surface.tool-affordance.scanner.v2",
+          "actor_ref": "actors.runtime-projector",
+          "controller_ref": "controllers.red-agent",
+          "authority_basis_ref": "authorities.red-agent.v2",
+          "source_marking_definition_refs": [
+            "markings.participant-visible.v2"
+          ],
+          "result_marking_definition_refs": [
+            "markings.participant-visible.v2"
+          ],
+          "source_provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "result_provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "declassification_basis_ref": null,
+          "redaction_policy_ref": null,
+          "transformation_rule_ref": null,
+          "evidence_refs": [
+            "evidence.surface.v2"
+          ],
+          "provenance_refs": [
+            "provenance.surface.v2"
+          ],
+          "loss_and_limitations": [
+            "No known projection loss"
+          ]
+        }
+      ],
+      "evidence_refs": [
+        "evidence.episode-running",
+        "evidence.policy.v2",
+        "evidence.surface.v2"
+      ],
+      "provenance_refs": [
+        "provenance.runtime-control-plane",
+        "participant-episode-event:sha256:239be411a3e9bb18d7f46090bc3c6b596c3219c6acbb9737f75e8200029969ea",
+        "provenance.policy.v2",
+        "provenance.surface.v2"
+      ]
+    },
+    "delivery": {
+      "delivery_ref": "decision-surface-deliveries.decision-surfaces.red.episode-1.epoch-0",
+      "surface_id": "decision-surfaces.red.episode-1.epoch-0",
+      "participant_address": "participant.behavior.red-agent",
+      "episode_id": "episode-1",
+      "decision_epoch": 0,
+      "participant_view_digest": "sha256:dcec091deb15065a8aa5b35fde04c2e3083d58cf06ee329beaf28a9320efd763",
+      "delivery_basis": "emission_is_delivery",
+      "delivery_cut_ref": "participant-state-cut-event:sha256:de19ec9517e11ae1c8fb01825f5d8bb1f950eb541aab611d02b3b6fe98e5be44",
+      "delivery_authorization_ref": "delivery-authorizations.epoch-0",
+      "delivery_policy_decision_ref": "delivery-policy-decisions.epoch-0",
+      "observation_ref": "participant-view-observations.epoch-0",
+      "evidence_refs": [
+        "evidence.surface-delivery.v2"
+      ],
+      "provenance_refs": [
+        "provenance.surface-delivery.v2"
+      ],
+      "limitations": [
+        "Synchronous reference-runtime delivery"
+      ]
+    }
+  },
+  "selection": {
+    "surface_id": "decision-surfaces.red.episode-1.epoch-0",
+    "decision_epoch": 0,
+    "participant_view_digest": "sha256:dcec091deb15065a8aa5b35fde04c2e3083d58cf06ee329beaf28a9320efd763",
+    "delivery_ref": "decision-surface-deliveries.decision-surfaces.red.episode-1.epoch-0",
+    "action_contract_address": "participant.action-contract.scan",
+    "argument_shape_ref": "participant.action-contract.scan.argument-shape.sha256-1111111111111111111111111111111111111111111111111111111111111111",
+    "proposal_ref": "proposals.scan.v2.episode-1",
+    "arguments": {}
+  },
+  "resolved_selection": {
+    "action_contract_address": "participant.action-contract.scan",
+    "argument_shape_ref": "participant.action-contract.scan.argument-shape.sha256-1111111111111111111111111111111111111111111111111111111111111111",
+    "proposal_ref": "proposals.scan.v2.episode-1",
+    "normalized_arguments": [],
+    "defaulted_argument_names": [],
+    "omitted_argument_names": [],
+    "normalization_disclosure_refs": [],
+    "omission_disclosure_refs": [],
+    "default_disclosure_refs": [],
+    "loss_disclosure_refs": []
+  },
+  "manifest": {
+    "schema_version": "participant-implementation-manifest/v1",
+    "identity": {
+      "name": "reference-red-agent",
+      "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "supported_contract_versions": [
+      "participant-implementation-manifest-v1",
+      "participant-implementation-provenance-v1",
+      "experiment-binding-descriptors-v1",
+      "participant-configuration-result-v1",
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+    ],
+    "compatibility": {
+      "participant_runtimes": [
+        "stub-participant-runtime"
+      ],
+      "processors": [
+        "raes-reference-processor"
+      ],
+      "backends": [
+        "stub"
+      ]
+    },
+    "concept_bindings": [
+      {
+        "scope": "implementation_kind",
+        "family": "apparatus-declarations"
+      },
+      {
+        "scope": "capabilities.supported_participant_contracts",
+        "family": "apparatus-declarations"
+      },
+      {
+        "scope": "capabilities.supported_decision_surface_modes",
+        "family": "apparatus-declarations"
+      },
+      {
+        "scope": "capabilities.tool_affordance_expectations",
+        "family": "tools-and-artifacts"
+      },
+      {
+        "scope": "capabilities.exposure_policy_kinds",
+        "family": "provenance-and-evidence"
+      }
+    ],
+    "constraints": {
+      "max_parallel_episodes": "1"
+    },
+    "capabilities": {
+      "supported_participant_contracts": [
+        "participant-episode-state-envelope-v1",
+        "participant-episode-history-event-stream-v1",
+        "participant-behavior-history-event-stream-v1",
+        "participant-decision-surface-v2"
+      ],
+      "supported_decision_surface_modes": [
+        "autonomous",
+        "policy-directed"
+      ],
+      "tool_affordance_expectations": [
+        "shell",
+        "http-api"
+      ],
+      "exposure_policy_kinds": [
+        "task-statement",
+        "observation-stream"
+      ]
+    },
+    "configuration_registry": {
+      "owner": {
+        "contract_id": "participant-configuration-result-v1",
+        "contract_version": "1",
+        "validator_id": "reference-participant-configuration",
+        "validator_version": "1"
+      },
+      "targets": {
+        "policy.temperature": {
+          "target_id": "policy.temperature",
+          "value_type": "number",
+          "aliases": [
+            "temperature"
+          ],
+          "allowed_value_kinds": [
+            "literal"
+          ],
+          "sensitivity": "public",
+          "default": {
+            "kind": "literal",
+            "value": 0.25
+          }
+        },
+        "policy.mode": {
+          "target_id": "policy.mode",
+          "value_type": "string",
+          "aliases": [
+            "mode"
+          ],
+          "allowed_value_kinds": [
+            "literal"
+          ],
+          "sensitivity": "internal"
+        },
+        "credentials.api": {
+          "target_id": "credentials.api",
+          "value_type": "string",
+          "aliases": [],
+          "allowed_value_kinds": [
+            "secret-reference"
+          ],
+          "sensitivity": "secret"
+        }
+      }
+    }
+  },
+  "implementation": {
+    "participant_address": "participant.behavior.red-agent",
+    "implementation_identity": {
+      "name": "reference-red-agent",
+      "version": "1.0.0"
+    },
+    "manifest_ref": "participant-implementation-manifests.reference.v1",
+    "manifest_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "configuration_ref": null,
+    "configuration_digest": null,
+    "selected_decision_surface_mode": "autonomous",
+    "participant_contract_versions": [
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+    ],
+    "exposure_policy": {
+      "policy_id": "exposure-policy.red.v2",
+      "policy_version": "2",
+      "policy_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "exposure_policy_kinds": [
+        "task-statement"
+      ],
+      "disclosed_refs": [
+        "context.public",
+        "participant.action-contract.scan",
+        "participant.behavior-specification.red-surface.tool-affordance.scanner"
+      ],
+      "withheld_refs": [],
+      "tool_affordance_refs": [],
+      "visibility_scope_refs": [],
+      "constraints": {}
+    }
+  },
+  "action_instance_id": "scan-1"
+}

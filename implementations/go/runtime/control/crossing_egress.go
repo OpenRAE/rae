@@ -54,7 +54,11 @@ func (p *runtimeOwner) DeliverParticipantDirectedView(ctx context.Context, ident
 	if err != nil {
 		return binding.ParticipantStatusViewV1{}, err
 	}
-	retained, _, err := p.deliverCrossingProjection(ctx, identity, baseline, intent, candidate, participantProjection{"participant-status-view-v1", raw}, nil)
+	intent.Subject, err = p.directedProjectionSubject(subject)
+	if err != nil {
+		return binding.ParticipantStatusViewV1{}, err
+	}
+	retained, _, err := p.deliverCrossingProjection(ctx, identity, baseline, intent, candidate, participantProjection{Contract: statusViewContract, Payload: raw}, nil)
 	if err != nil {
 		return binding.ParticipantStatusViewV1{}, err
 	}
@@ -65,16 +69,23 @@ func (p *runtimeOwner) DeliverParticipantDirectedView(ctx context.Context, ident
 	return output, nil
 }
 
+//nolint:ireturn // Only an admitted subject can identify evidence in crossing history.
+func (p *runtimeOwner) directedProjectionSubject(subject admission.Fragment) (admission.Fragment, error) {
+	document, _ := subject.Document().(map[string]any)
+	contentDigest, _ := document[keySubjectDigest].(string)
+	document[keySubjectRef] = participantViewSubjectRef(contentDigest)
+	return admission.AdmitFragment(p.validator, admission.CrossingSubject, document, snapshotLimits())
+}
+
 //nolint:ireturn // Only the admission package mints the sealed fragment.
 func (p *runtimeOwner) directedViewSubject(view binding.ParticipantStatusViewV1, baseline provider.SnapshotState,
 	participant string) (admission.Fragment, string, string, error) {
-	const contract = "participant-status-view-v1"
 	doc, err := transportObject(view)
 	if err != nil {
 		return nil, "", "", err
 	}
 	raw, err := json.Marshal(doc)
-	if err != nil || p.validator.CheckPortable(contract, raw, snapshotLimits()) != nil {
+	if err != nil || p.validator.CheckPortable(statusViewContract, raw, snapshotLimits()) != nil {
 		return nil, "", "", invalidCommand()
 	}
 	projection, _ := view.VisibilityProjectionRef.Value()
@@ -86,7 +97,7 @@ func (p *runtimeOwner) directedViewSubject(view binding.ParticipantStatusViewV1,
 	if doc[keyParticipantAddress] != participant || !validReference(episode) || doc[keyEpisodeID] != episode || !validReference(ref) {
 		return nil, "", "", provider.ErrStaleBaseSnapshot
 	}
-	subject, err := crossingSubject(p, contract, viewID, participant, episode, doc)
+	subject, err := crossingSubject(p, statusViewContract, viewID, participant, episode, doc)
 	return subject, episode, projection, err
 }
 
@@ -135,7 +146,7 @@ func (p *runtimeOwner) projectionCandidate(claim operationClaim, baseline provid
 
 func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity Identity, baseline provider.SnapshotState,
 	intent CrossingIntent, candidate provider.OperationRecord, projection participantProjection, pin *injectDeliverySpec) ([]byte, binding.OperationReceiptV1, error) {
-	if prior, err := p.providerReplay(ctx, candidate, ""); err != nil || prior != nil {
+	if prior, err := p.crossingReplay(ctx, baseline.Snapshot, intent.ParticipantAddress, candidate, ""); err != nil || prior != nil {
 		if err != nil {
 			return nil, binding.OperationReceiptV1{}, err
 		}
@@ -144,7 +155,7 @@ func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity I
 	var carrier struct {
 		SourceSnapshot string `json:"source_snapshot_ref"`
 	}
-	if json.Unmarshal(projection.Payload, &carrier) != nil || carrier.SourceSnapshot != "runtime.snapshot.revision."+strconv.FormatInt(baseline.Revision, 10) {
+	if json.Unmarshal(projection.Payload, &carrier) != nil || carrier.SourceSnapshot != snapshotRevisionPrefix+strconv.FormatInt(baseline.Revision, 10) {
 		return nil, binding.OperationReceiptV1{}, provider.ErrStaleBaseSnapshot
 	}
 	policy, err := p.resolveCrossing(ctx, baseline, intent)
@@ -153,7 +164,7 @@ func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity I
 	}
 	if pin != nil {
 		document, _ := policy.resolution.Policy.Document().(map[string]any)
-		if document["policy_id"] != pin.Policy || document["policy_revision"] != pin.PolicyRevision {
+		if document["policy_id"] != pin.Policy || document[keyPolicyRevision] != pin.PolicyRevision {
 			return nil, binding.OperationReceiptV1{}, provider.ErrConflict
 		}
 	}
@@ -161,14 +172,29 @@ func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity I
 	if err != nil {
 		return nil, binding.OperationReceiptV1{}, err
 	}
-	transition := provider.Transition{ParticipantAddress: intent.ParticipantAddress,
-		ExpectedHead: cut.ExpectedHistoryHeads[crossingHistory+":"+intent.ParticipantAddress], ExpectedHistoryHeads: cut.ExpectedHistoryHeads,
-		ExpectedRevision: baseline.Revision, Snapshot: cut.NextSnapshot, Record: cut.Record, Audit: cut.Audit}
-	committed, err := p.commitParticipantWrite(ctx, baseline, transition)
+	committed, err := p.commitProjectionCut(ctx, baseline, cut)
 	if err != nil {
 		return nil, binding.OperationReceiptV1{}, err
 	}
 	return projectionResult(committed, projection.Contract)
+}
+
+//nolint:ireturn // Only the committed provider record can supply the disclosed projection.
+func (p *runtimeOwner) commitProjectionCut(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut) (provider.OperationRecord, error) {
+	participant := cut.Intent.ParticipantAddress
+	transition := provider.Transition{ParticipantAddress: participant,
+		ExpectedHead: cut.ExpectedHistoryHeads[crossingHistory+":"+participant], ExpectedHistoryHeads: cut.ExpectedHistoryHeads,
+		ExpectedRevision: baseline.Revision, Snapshot: cut.NextSnapshot, Record: cut.Record, Audit: cut.Audit}
+	committed, err := p.commitParticipantWrite(ctx, baseline, transition)
+	if err != nil {
+		return nil, err
+	}
+	if !provider.RecordsEqual(committed, cut.Record) {
+		if err = p.verifyLiveCrossingReplayOpacity(ctx, participant, committed); err != nil {
+			return nil, err
+		}
+	}
+	return committed, nil
 }
 
 func (p *runtimeOwner) projectionClaim(identity Identity, intent CrossingIntent, key string) (operationClaim, error) {
@@ -191,33 +217,36 @@ func (p *runtimeOwner) projectionClaim(identity Identity, intent CrossingIntent,
 
 func (p *runtimeOwner) prepareProjectionCut(ctx context.Context, identity Identity, baseline provider.SnapshotState, intent CrossingIntent,
 	record provider.OperationRecord, policy crossingPolicyCut, projection participantProjection) (CrossingCut, error) {
-	events, err := p.crossingEvents(intent, policy, identity.ActorRef())
+	stages, err := p.crossingStages(ctx, baseline, intent, policy, identity.ActorRef())
 	if err != nil {
 		return CrossingCut{}, err
 	}
 	heads := record.DecisionHistoryHeads()
-	next, err := p.appendCrossing(ctx, baseline.Snapshot, intent.ParticipantAddress, events[:]...)
+	next, err := p.appendCrossing(ctx, baseline.Snapshot, intent.ParticipantAddress, stages.rows...)
 	if err != nil {
 		return CrossingCut{}, err
 	}
 	state := stateFailed
-	if policy.disposition == policyPermit {
+	if stages.disposition == policyPermit || stages.disposition == crossingTransform {
 		state = stateSucceeded
 	}
-	disposition := policy.disposition
+	disposition := stages.disposition
 	cut := CrossingCut{Intent: intent, Identity: identity, NextSnapshot: next, ExpectedHistoryHeads: heads,
-		Record: record, Decision: &events[1], Disposition: &disposition, GovernedSubject: intent.Subject}
-	if state == stateSucceeded {
-		if !p.crossingFlowPermits(ctx, baseline, cut, "participant-output") {
-			state = stateFailed
-		}
-	}
-	if projection.Contract == "participant-inject-delivery-v1" && (state == stateSucceeded || disposition == policyDeny) {
-		following, err := crossingDeliveryEvents(events[1], state == stateSucceeded)
+		Record: record, Decision: &stages.decision, Disposition: &disposition, GovernedSubject: stages.subject}
+	if disposition == crossingTransform {
+		projection, err = p.transformCrossingView(ctx, cut, projection)
 		if err != nil {
 			return CrossingCut{}, err
 		}
-		cut.NextSnapshot, err = p.appendCrossing(ctx, baseline.Snapshot, intent.ParticipantAddress, append(events[:], following...)...)
+	}
+	if state == stateSucceeded {
+		cut, state, err = p.evaluateProjectionControl(ctx, baseline, cut)
+		if err != nil {
+			return CrossingCut{}, err
+		}
+	}
+	if projection.Contract == injectDeliveryContract || policy.resolution.OpacityEnforcement != nil {
+		cut, err = p.appendProjectionDelivery(ctx, baseline.Snapshot, cut, stages, state)
 		if err != nil {
 			return CrossingCut{}, err
 		}
@@ -225,8 +254,52 @@ func (p *runtimeOwner) prepareProjectionCut(ctx context.Context, identity Identi
 	return p.finalizeProjectionCut(cut, state, projection)
 }
 
+func (p *runtimeOwner) evaluateProjectionControl(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut) (CrossingCut, string, error) {
+	const sink = "participant-output"
+	flow := p.resolveCrossingFlow(ctx, baseline, cut, sink)
+	cut.Audit.Details = flow.details()
+	if !flow.permitted {
+		return cut, stateFailed, nil
+	}
+	evaluated, reason, err := p.evaluateCrossingControl(ctx, baseline, cut, sink)
+	if err != nil {
+		return CrossingCut{}, "", err
+	}
+	if reason != "" {
+		evaluated.Audit.Reason = reason
+		return evaluated, stateFailed, nil
+	}
+	return evaluated, stateSucceeded, nil
+}
+
+func (p *runtimeOwner) appendProjectionDelivery(ctx context.Context, baseline binding.RuntimeSnapshotV1, cut CrossingCut,
+	stages crossingSequence, state string) (CrossingCut, error) {
+	if state != stateSucceeded && stages.disposition != policyDeny {
+		return cut, nil
+	}
+	next, err := p.appendCrossingDelivery(ctx, baseline, cut.Intent.ParticipantAddress, stages, state == stateSucceeded)
+	if err != nil {
+		return CrossingCut{}, err
+	}
+	next.ParticipantControlEvaluationHistory = cut.NextSnapshot.ParticipantControlEvaluationHistory
+	cut.NextSnapshot = next
+	return cut, nil
+}
+
+func (p *runtimeOwner) appendCrossingDelivery(ctx context.Context, baseline binding.RuntimeSnapshotV1, participant string,
+	stages crossingSequence, delivered bool) (binding.RuntimeSnapshotV1, error) {
+	following, err := crossingDeliveryEvents(stages.decision, stages.transformed, delivered)
+	if err != nil {
+		return binding.RuntimeSnapshotV1{}, err
+	}
+	return p.appendCrossing(ctx, baseline, participant, append(stages.rows, following...)...)
+}
+
 func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, projection participantProjection) (CrossingCut, error) {
 	data := provider.OperationData(cut.Record)
+	controlReason := cut.Audit.Reason
+	controlDetails := cut.Audit.Details
+	reason := projectionAuditReason(*cut.Disposition, state, controlReason)
 	if err := setField(&data.Status.State, state); err != nil {
 		return CrossingCut{}, err
 	}
@@ -234,8 +307,7 @@ func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, proj
 		return CrossingCut{}, err
 	}
 	if state == stateFailed {
-		findings := []portableDiagnostic{{"runtime.participant-crossing-denied", participantDomain, "/" + crossingHistory + "/" + cut.Intent.ParticipantAddress,
-			"Participant crossing was refused by the governed decision.", severityError}}
+		findings := []portableDiagnostic{crossingDenialDiagnostic(cut.Intent.ParticipantAddress, reason, controlReason)}
 		if err := setField(&data.Status.Diagnostics, terminalDiagnostics(settlement{state: state, diagnostics: findings})); err != nil {
 			return CrossingCut{}, err
 		}
@@ -257,33 +329,72 @@ func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, proj
 		return CrossingCut{}, err
 	}
 	cut.Audit = invocationAudit(p, cut.Record, "record_participant_crossing", cut.Identity.ActorRef())
+	cut.Audit.Details = maps.Clone(controlDetails)
 	cut.Audit.Timestamp, _ = data.Status.UpdatedAt.Value()
 	cut.Audit.Allowed = state == stateSucceeded
-	cut.Audit.Reason = *cut.Disposition
-	if state == stateFailed && *cut.Disposition == policyPermit {
-		cut.Audit.Reason = "flow-sink-refused"
-	}
+	cut.Audit.Reason = reason
 	return cut, nil
 }
 
-func (p *runtimeOwner) crossingFlowPermits(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut, sink string) bool {
-	if !p.requireFlow {
-		return true
+const flowSinkDeniedReason = "flow-sink-denied"
+
+func projectionAuditReason(disposition, state, controlReason string) string {
+	if controlReason != "" {
+		return controlReason
 	}
+	if state == stateFailed && (disposition == policyPermit || disposition == crossingTransform) {
+		return flowSinkDeniedReason
+	}
+	return disposition
+}
+
+func crossingDenialDiagnostic(participant, reason, controlReason string) portableDiagnostic {
+	if reason == flowSinkDeniedReason {
+		return portableDiagnostic{"runtime.participant-flow-sink-denied", participantDomain, "/" + participant,
+			"Participant flow-control final sink was not permitted.", severityError}
+	}
+	if controlReason != "" {
+		return portableDiagnostic{"runtime.participant-control-not-eligible", participantDomain, "/" + controlEvaluationHistory + "/" + participant,
+			"Participant control composition did not admit this operation.", severityError}
+	}
+	return portableDiagnostic{"runtime.participant-crossing-denied", participantDomain, "/" + crossingHistory + "/" + participant,
+		"Participant crossing was refused by the governed decision.", severityError}
+}
+
+type crossingFlowDecision struct {
+	permitted                                 bool
+	decision, document, revision, disposition string
+}
+
+func (d crossingFlowDecision) details() map[string]any {
+	if d.disposition == "" {
+		return nil
+	}
+	return map[string]any{"flow_sink_decision_id": d.decision, "flow_relation_document_id": d.document,
+		"flow_relation_document_revision": d.revision, "flow_final_disposition": d.disposition}
+}
+
+func (p *runtimeOwner) resolveCrossingFlow(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut, sink string) crossingFlowDecision {
+	if !p.requireFlow {
+		return crossingFlowDecision{permitted: true}
+	}
+	unresolved := crossingFlowDecision{disposition: policyUnresolved}
 	if !componentPresent(p.flow) {
-		return false
+		return unresolved
 	}
 	keys := crossingHeadRefs(cut.ExpectedHistoryHeads)
-	if cut.Decision == nil {
-		return false
+	if cut.Decision == nil || cut.Disposition == nil ||
+		admission.CheckFragment(cut.Intent.Subject, admission.CrossingSubject) != nil ||
+		admission.CheckFragment(cut.GovernedSubject, admission.CrossingSubject) != nil {
+		return unresolved
 	}
 	snapshot, err := isolatedSnapshot(baseline.Snapshot)
 	if err != nil {
-		return false
+		return unresolved
 	}
 	decisionBytes, err := json.Marshal(cut.Decision)
 	if err != nil {
-		return false
+		return unresolved
 	}
 	var decision struct {
 		Occurrence struct {
@@ -291,7 +402,7 @@ func (p *runtimeOwner) crossingFlowPermits(ctx context.Context, baseline provide
 		} `json:"occurrence"`
 	}
 	if json.Unmarshal(decisionBytes, &decision) != nil || decision.Occurrence.ID == "" {
-		return false
+		return unresolved
 	}
 	resolved, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(ctx context.Context) (FlowSinkResolution, error) {
 		isolated, copyErr := isolateFlowCrossing(cut, decisionBytes)
@@ -302,25 +413,47 @@ func (p *runtimeOwner) crossingFlowPermits(ctx context.Context, baseline provide
 			Snapshot: snapshot, Intent: copyCrossingIntent(cut.Intent), Crossing: isolated, SinkKind: sink, ExpectedHistoryHeadRefs: slices.Clone(keys),
 		})
 	})
-	if err != nil || !componentPresent(resolved.Context) || admission.CheckTransport(resolved.Relation, snapshotLimits()) != nil {
-		return false
+	if err != nil {
+		return unresolved
+	}
+	relation, err := p.admitFlowSinkRelation(ctx, resolved)
+	if err != nil {
+		return unresolved
+	}
+	governed, _ := cut.GovernedSubject.Document().(map[string]any)
+	var governedRef string
+	if !sameWire(cut.Intent.Subject.Document(), governed) {
+		governedRef, _ = governed[keySubjectRef].(string)
+	}
+	return boundCrossingFlowDecision(relation, cut.Intent, sink, decision.Occurrence.ID, governedRef, keys)
+}
+
+func (p *runtimeOwner) admitFlowSinkRelation(ctx context.Context, resolved FlowSinkResolution) (binding.ParticipantFlowControlRelationV1, error) {
+	var relation binding.ParticipantFlowControlRelationV1
+	if !componentPresent(resolved.Context) || admission.CheckTransport(resolved.Relation, snapshotLimits()) != nil {
+		return relation, invalidCommand()
 	}
 	raw, err := json.Marshal(resolved.Relation)
 	if err != nil {
-		return false
+		return relation, err
 	}
 	if _, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(context.Context) (struct{}, error) {
 		_, err := p.validator.Validate("participant-flow-control-relation-v1", raw, snapshotLimits(), resolved.Context)
 		return struct{}{}, err
 	}); err != nil {
-		return false
+		return relation, err
 	}
-	return matchesFinalSinkDecision(resolved.Relation, cut.Intent, sink, decision.Occurrence.ID, keys)
+	if err := json.Unmarshal(raw, &relation); err != nil {
+		return relation, err
+	}
+	return relation, nil
 }
 
-func matchesFinalSinkDecision(relation binding.ParticipantFlowControlRelationV1, intent CrossingIntent, sink, decision string, heads []string) bool {
+func boundCrossingFlowDecision(relation binding.ParticipantFlowControlRelationV1, intent CrossingIntent, sink, decision, governedRef string, heads []string) crossingFlowDecision {
 	sinks, _ := relation.SinkDecisions.Value()
-	matched := false
+	unresolved := crossingFlowDecision{disposition: policyUnresolved}
+	matched := unresolved
+	found := false
 	for _, row := range sinks {
 		crossingID, _ := row.Api423DecisionRef.Value()
 		if crossingID != decision {
@@ -332,13 +465,18 @@ func matchesFinalSinkDecision(relation binding.ParticipantFlowControlRelationV1,
 		subject, _ := row.Subject.Value()
 		participant, _ := subject.ParticipantAddress.Value()
 		episode, _ := subject.EpisodeId.Value()
+		subjectRef, _ := subject.SubjectRef.Value()
 		final, _ := row.FinalDisposition.Value()
 		expectedHeads, _ := row.ExpectedHistoryHeadRefs.Value()
-		if matched || final != policyPermit || string(kind) != sink || participant != intent.ParticipantAddress ||
-			episode != intent.EpisodeID || audience != intent.AudienceScopeRef || !slices.Equal(expectedHeads, heads) {
-			return false
+		if found || string(kind) != sink || participant != intent.ParticipantAddress ||
+			episode != intent.EpisodeID || audience != intent.AudienceScopeRef || governedRef != "" && subjectRef != governedRef || !slices.Equal(expectedHeads, heads) {
+			return unresolved
 		}
-		matched = true
+		id, _ := row.DecisionId.Value()
+		document, _ := relation.DocumentId.Value()
+		revision, _ := relation.DocumentRevision.Value()
+		matched = crossingFlowDecision{permitted: final == policyPermit, decision: id, document: document, revision: revision, disposition: string(final)}
+		found = true
 	}
 	return matched
 }

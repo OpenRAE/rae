@@ -253,6 +253,9 @@ func TestStoreAuditDetailsMatchTheAction(t *testing.T) {
 		{"record_participant_crossing", map[string]any{"flow_final_disposition": "stale", "flow_sink_decision_id": "", "crossing_disposition": "deny"}, true},
 		{"record_participant_crossing", map[string]any{"flow_final_disposition": "permit", "flow_sink_decision_id": ""}, false},
 		{"dispatch_participant_control_effects", map[string]any{"count": 1}, false},
+		{"dispatch_participant_control_effects", map[string]any{"participant_address": "participants.red"}, true},
+		{"dispatch_participant_control_effects", map[string]any{"participant_address": "participants.red..hidden"}, false},
+		{"invoke", map[string]any{"participant_address": "participants.red"}, false},
 	} {
 		event := ledgerTestAudit()
 		event.Action, event.Details = test.action, test.details
@@ -263,8 +266,8 @@ func TestStoreAuditDetailsMatchTheAction(t *testing.T) {
 		expectStoreError(t, store.AppendAudit(t.Context(), event), want)
 	}
 	events, err := store.ReadAudit(t.Context())
-	if err != nil || len(events) != 6 {
-		t.Fatalf("audit count = %d, %v, want six valid events", len(events), err)
+	if err != nil || len(events) != 7 {
+		t.Fatalf("audit count = %d, %v, want seven valid events", len(events), err)
 	}
 }
 
@@ -402,12 +405,14 @@ func (rows refusingWriteCells) put(ctx context.Context, key cellKey, row cell) e
 }
 
 func TestStoreTerminalTransactionRollsBackAfterEachWriteFailure(t *testing.T) {
-	for _, family := range []string{historyFamily, snapshotFamily, recordFamily, auditFamily, metaFamily} {
+	for _, family := range []string{historyFamily, snapshotFamily, recordFamily, operationChangeFamily, auditFamily, metaFamily} {
 		t.Run(family, func(t *testing.T) {
 			store, engine := openTestMemoryLedger(t)
 			before := ledgerTestRecord(t, ledgerTestRun, "running", "commit")
 			after := ledgerTestRecord(t, ledgerTestRun, "succeeded", "commit")
 			expectStoreError(t, store.SaveRecord(t.Context(), before), nil)
+			changes, err := store.LoadOperationChanges(t.Context(), nil)
+			expectStoreError(t, err, nil)
 			state, err := store.LoadSnapshotState(t.Context())
 			expectStoreError(t, err, nil)
 			const event = `{"event_type":"workflow_started","timestamp":"` + ledgerTestStamp + `","origin":"runtime","invocation_id":"run"}`
@@ -417,6 +422,10 @@ func TestStoreTerminalTransactionRollsBackAfterEachWriteFailure(t *testing.T) {
 			_, err = store.CommitTerminalOperation(t.Context(), input)
 			expectStoreError(t, err, errFixtureWrite)
 			assertLedgerCut(t, store, before, 0, 0)
+			rolledBack, err := store.LoadOperationChanges(t.Context(), &changes.Cursor)
+			if err != nil || rolledBack.Cursor != changes.Cursor || len(rolledBack.Records) != 0 {
+				t.Fatalf("uncommitted write appeared in the operation changes: %+v, %v", rolledBack, err)
+			}
 			store.engine = engine
 			_, err = store.CommitTerminalOperation(t.Context(), input)
 			expectStoreError(t, err, nil)
@@ -650,7 +659,7 @@ func checkFailedLedgerReads(t *testing.T, store provider.AtomicStore, cut provid
 }
 
 func TestStoreCannotChangeHistoryInAnOperationOnlyCommit(t *testing.T) {
-	store, _ := openTestMemoryLedger(t)
+	store, engine := openTestMemoryLedger(t)
 	ctx := t.Context()
 	const history = `{"orchestration.workflow.flow":[{"event_type":"workflow_started","timestamp":"` + ledgerTestStamp + `","origin":"runtime","invocation_id":"run"}]}`
 	state, err := store.LoadSnapshotState(ctx)
@@ -677,6 +686,17 @@ func TestStoreCannotChangeHistoryInAnOperationOnlyCommit(t *testing.T) {
 	}
 	_, err = store.SaveSnapshot(ctx, binding.RuntimeSnapshotV1{}, state.Revision)
 	expectStoreError(t, err, provider.ErrConflict)
+
+	store.engine = refusingReadStorage{storage: engine, family: historyFamily}
+	settled, err := store.CommitTerminalOperation(ctx, provider.TerminalCommit{
+		Snapshot: state.Snapshot, Record: after, Mode: provider.OperationOnly, ExpectedRevision: state.Revision,
+	})
+	expectStoreError(t, err, nil)
+	if settled.Revision != state.Revision {
+		t.Fatal("an operation-only commit advanced the snapshot")
+	}
+	store.engine = engine
+	assertLedgerCut(t, store, after, state.Revision, 1)
 }
 
 func TestStoreRejectsMalformedSnapshotAndUnprojectedRetainedCredentials(t *testing.T) {

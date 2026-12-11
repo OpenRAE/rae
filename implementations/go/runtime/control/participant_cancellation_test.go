@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
@@ -37,7 +38,7 @@ func TestRuntimeCancellationReadbackRequiresRetainedControlOccurrence(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := owner.publishControlDecision(t.Context(), baseline, next, candidate, participant, "", proof)
+	receipt, err := owner.publishControlDecision(t.Context(), baseline, CrossingCut{NextSnapshot: next}, candidate, participant, "", proof)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,6 +199,7 @@ func checkCancellationClaimBinding(t *testing.T, baseline provider.SnapshotState
 	if json.Unmarshal(data.ParticipantResult, &wrapped) != nil || json.Unmarshal(wrapped.Payload, &link) != nil {
 		t.Fatal("the running claim lost its cancellation binding")
 	}
+	checkReorderedCancellationProjection(t, claim, published, link)
 	link.BindingDigest = new(digest.SHA256([]byte("different invocation binding")))
 	wrapped.Payload, err = json.Marshal(link)
 	if err != nil {
@@ -214,6 +216,32 @@ func checkCancellationClaimBinding(t *testing.T, baseline provider.SnapshotState
 	state := provider.ClaimState{Snapshot: baseline, Records: []provider.OperationRecord{parent}}
 	if err := provider.ValidateNewClaim(foreign, state, provider.ClaimOptions{}); !errors.Is(err, provider.ErrConflict) {
 		t.Fatalf("cancellation for a different invocation bypassed the reservation: %v", err)
+	}
+}
+
+func checkReorderedCancellationProjection(t *testing.T, claim, published provider.OperationRecord, link cancellationLink) {
+	t.Helper()
+	data := provider.OperationData(published)
+	canonical := data.ParticipantResult
+	// Struct encoding writes the link fields in their declaration order.
+	payload, err := json.Marshal(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data.ParticipantResult, err = json.Marshal(participantProjection{Contract: controlCancellationContract, Payload: payload})
+	if err != nil || string(canonical) == string(data.ParticipantResult) {
+		t.Fatalf("the test projection must use a different JSON field order: %v", err)
+	}
+	reordered, err := provider.NewOperationRecord(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := provider.DecodeOperationRecord(claim.JSON())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !provider.RecordsEqual(published, reordered) || provider.ValidateOperationTransition(restored, reordered) != nil {
+		t.Fatal("reordering JSON fields changed the retained cancellation binding")
 	}
 }
 
@@ -297,6 +325,11 @@ func pendingCancellationInvocation(t *testing.T, owner *runtimeOwner, baseline p
 
 func retainAttemptCancellation(t *testing.T, owner *runtimeOwner, actor Identity, baseline provider.SnapshotState, link cancellationLink) string {
 	t.Helper()
+	return retainAttemptCancellationAtKey(t, owner, actor, baseline, link, "cancel-attempt")
+}
+
+func retainAttemptCancellationAtKey(t *testing.T, owner *runtimeOwner, actor Identity, baseline provider.SnapshotState, link cancellationLink, key string) string {
+	t.Helper()
 	var event map[string]any
 	readMaterializationFixture(t, "../../../../contracts/fixtures/participant-runtime/participant-control-occurrence-v2/valid/accepted-handoff.json", &event)
 	event[keyParticipantAddress], event[keyEpisodeID], event["event_id"] = link.Participant, link.Episode, link.Occurrence
@@ -312,16 +345,152 @@ func retainAttemptCancellation(t *testing.T, owner *runtimeOwner, actor Identity
 	if err != nil {
 		t.Fatal(err)
 	}
-	candidate, err := owner.controlCandidate(actor, link.Participant, detail, nil, "cancel-attempt", baseline)
+	candidate, err := owner.controlCandidate(actor, link.Participant, detail, nil, key, baseline)
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := owner.publishControlDecision(t.Context(), baseline, next, candidate, link.Participant, "", proof)
+	receipt, err := owner.publishControlDecision(t.Context(), baseline, CrossingCut{NextSnapshot: next}, candidate, link.Participant, "", proof)
 	if err != nil {
 		t.Fatal(err)
 	}
 	id, _ := receipt.OperationId.Value()
 	return id
+}
+
+func TestRuntimeParticipantControlEffectSupervisesActiveCancellation(t *testing.T) {
+	owner, store := emptyOwner(t)
+	const participant, episode = "participant.alice", "ep-0001"
+	actor := policyTestIdentity{startupIdentity("operator"), participant, participant}
+	parent := runningCancellationInvocation(t, pendingCancellationInvocation(t, owner, store.snapshot, actor))
+	parentID, _ := parent.Receipt().OperationId.Value()
+	store.records[parentID] = parent
+	installActiveCancellationHistory(t, store, participant, parentID)
+
+	origin, err := owner.controlCandidate(actor, participant, map[string]any{"fixture": "interrupt-origin"}, nil, "interrupt-origin", store.snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	originID, _ := origin.Receipt().OperationId.Value()
+	store.records[originID] = origin
+	effect := activeCancellationFixture(t, owner, participant, episode, parentID)
+	intent := pendingControlEffect{document: map[string]any{"target": effect.target}, key: controlWitnessDigest}
+	owner.inFlight = true
+	defer func() { owner.inFlight = false }()
+	effect.target["expected_revision"] = "2"
+	if _, _, staleErr := owner.claimControlEffect(t.Context(), origin, intent, &effect); !errors.Is(staleErr, provider.ErrConflict) {
+		t.Fatalf("cancellation effect acquired an in-flight claim for the wrong invocation revision: %v", staleErr)
+	}
+	effect.target["expected_revision"] = "1"
+	store.stopped = true
+	if _, _, stoppedErr := owner.claimControlEffect(t.Context(), origin, intent, &effect); !errors.Is(stoppedErr, provider.ErrAdmissionStopped) {
+		t.Fatalf("active cancellation bypassed the durable admission stop: %v", stoppedErr)
+	}
+	store.stopped = false
+	claim, fresh, err := owner.claimControlEffect(t.Context(), origin, intent, &effect)
+	if err != nil || !fresh {
+		t.Fatalf("active cancellation effect claim was refused: %v", err)
+	}
+	checkActiveCancellationEffectSupervision(t, owner, store, claim, effect, parentID, episode)
+}
+
+func installActiveCancellationHistory(t *testing.T, store *startupStore, participant, parentID string) {
+	t.Helper()
+	setActiveCancellationHistory(t, &store.snapshot.Snapshot, participant, parentID)
+}
+
+func setActiveCancellationHistory(t *testing.T, snapshot *binding.RuntimeSnapshotV1, participant, parentID string) {
+	t.Helper()
+	var history []map[string]any
+	readMaterializationFixture(t, "../../../../contracts/fixtures/control-plane/participant-behavior-history-event-stream-v1/valid/terminal-observation.json", &history)
+	history[0]["operation_ref"] = parentID
+	history[0]["lifecycle_phase"], history[0]["phase_realization"] = "execution_attempt", "runtime_mediated"
+	if err := setField(&snapshot.ParticipantBehaviorHistory, map[string][]map[string]any{participant: history[:1]}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func activeCancellationFixture(t *testing.T, owner *runtimeOwner, participant, episode, parent string) boundControlEffect {
+	t.Helper()
+	const policy = "fixture.control-policy"
+	intent, err := admission.AdmitFragment(owner.validator, admission.ParticipantControlIntent, map[string]any{
+		keyKind: cancellationAction, keyDeclarationRef: "fixture.cancel-edge", keyEpisodeID: episode,
+		"client_correlation_id": "cancel-active-effect", keyPolicyRevision: "1.0.0", "expected_state_revision": json.Number("0"),
+		keyProvenanceRefs: []any{"fixture.provenance"}, keyEvidenceRefs: []any{"fixture.evidence"},
+		keyObjectMarkingRefs: []any{"fixture.marking"}, "limitation_refs": []any{"fixture.limitation"},
+		"target_kind": attemptKind, "target_ref": parent, "target_revision": json.Number("1"),
+		keyControlApplication: map[string]any{"semantics": reusableControlSemantics, "policy_ref": policy, "prior_state_ref": "fixture.state",
+			"expected_history_head": json.Number("0"), "effective_order": json.Number("10")},
+	}, snapshotLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return boundControlEffect{v2: true, operation: EffectOperation{Kind: InterruptEffect, Intent: intent, ParticipantAddress: &participant},
+		scope: map[string]any{keyParticipantAddress: participant, keyEpisodeID: episode},
+		target: map[string]any{keyKind: string(InterruptEffect), "operation": string(Cancel), "target_kind": "execution",
+			"target_ref": parent, "expected_revision": "1", "lifecycle_authority": map[string]any{keyReference: policy}}}
+}
+
+func checkActiveCancellationEffectSupervision(t *testing.T, owner *runtimeOwner, store *startupStore, claim provider.OperationRecord,
+	effect boundControlEffect, parent, episode string) {
+	t.Helper()
+	participant := *effect.operation.ParticipantAddress
+	claimID, _ := claim.Receipt().OperationId.Value()
+	principal := controlEffectPrincipal(claim.AdmissionContext(), participant, claimID)
+	link := cancellationLink{Participant: participant, Episode: episode, Occurrence: "cancel-active-effect", Disposition: stateAccepted,
+		TargetKind: attemptKind, TargetRef: parent, TargetRevision: json.Number("1")}
+	before := store.snapshot
+	cancellationID := retainAttemptCancellationAtKey(t, owner, principal, store.snapshot, link, controlEffectOwnerPrefix+claimID)
+	calls := 0
+	owner.target.components.Operations = supervisedBackend{cancel: func(control binding.BackendOperationControlV1) (binding.BackendOperationResponseV1, error) {
+		calls++
+		return supervisedCancellationResponse(store, control, true)
+	}}
+	disposition, observed, err := owner.observeControlEffect(t.Context(), participant, effect, claim)
+	state, _ := store.records[parent].Status().State.Value()
+	if err != nil || disposition != stateIndeterminate || observed != cancellationID || calls != 1 || state != stateRunning || !owner.inFlight {
+		t.Fatalf("active operation did not receive one cancellation before settlement: %q, %q, %d calls, %v", disposition, observed, calls, err)
+	}
+	if admitted, applied := owner.controlParentState(t.Context(), participant, store.records[cancellationID]); !admitted || applied {
+		t.Fatal("an accepted cancellation enabled success-dependent effects before cessation")
+	}
+	settleObservedCancellationAt(t, owner, store, parent, before)
+	disposition, observed, err = owner.observeControlEffect(t.Context(), participant, effect, claim)
+	if err != nil || disposition != controlEffectApplied || observed != cancellationID || calls != 1 {
+		t.Fatalf("replay did not preserve the evidenced result of the same cancellation: %q, %q, %d calls, %v", disposition, observed, calls, err)
+	}
+	if admitted, applied := owner.controlParentState(t.Context(), participant, store.records[cancellationID]); !admitted || !applied {
+		t.Fatal("evidenced cessation did not allow success-dependent effects")
+	}
+	realization, err := owner.controlEffectRealization(pendingControlEffect{
+		request:  controlEffectRequest{ID: "cancel-effect"},
+		document: map[string]any{"evidence": []any{witnessReference("evidence", "cancel-evidence", controlWitnessDigest)}},
+	}, disposition, cancellationID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if commitErr := owner.retainControlEffectOutcome(t.Context(), participant, controlEvaluation{Version: controlEvaluationV2Wire}, claim, realization); commitErr != nil {
+		t.Fatalf("settle the bound cancellation claim: %v", commitErr)
+	}
+	if retainedEffectOutcomeRef(store.records[claimID]) != cancellationID {
+		t.Fatal("cancellation claim lost its exact realization")
+	}
+	checkCancellationRealizationWithProductionStore(t, participant, claim, realization)
+}
+
+func checkCancellationRealizationWithProductionStore(t *testing.T, participant string, claim provider.OperationRecord, realization EffectRealization) {
+	t.Helper()
+	ledger, lease := newLocalControlStore(t)
+	owner := openProductionControl(t, ledger, lease)
+	if err := ledger.SaveRecord(t.Context(), claim); err != nil {
+		t.Fatal(err)
+	}
+	if err := owner.retainControlEffectOutcome(t.Context(), participant, controlEvaluation{Version: controlEvaluationV2Wire}, claim, realization); err != nil {
+		t.Fatalf("production store refused the admitted cancellation result: %v", err)
+	}
+	settled, err := owner.currentControlEffectClaim(t.Context(), claim)
+	if err != nil || retainedEffectOutcomeRef(settled) != realization.ReceiptRef {
+		t.Fatalf("production store lost the cancellation realization: %v", err)
+	}
 }
 
 func testCancelUnconsumedInvocation(t *testing.T, owner *runtimeOwner, actor Identity, controlID string, link cancellationLink) {
@@ -393,6 +562,11 @@ func runningCancellationInvocation(t *testing.T, record provider.OperationRecord
 
 func settleObservedCancellation(t *testing.T, owner *runtimeOwner, store *startupStore, id string) {
 	t.Helper()
+	settleObservedCancellationAt(t, owner, store, id, store.snapshot)
+}
+
+func settleObservedCancellationAt(t *testing.T, owner *runtimeOwner, store *startupStore, id string, original provider.SnapshotState) {
+	t.Helper()
 	current := store.records[id]
 	data := provider.OperationData(current)
 	effects := map[string]any{"effect": "absent", "cessation_established": true,
@@ -410,7 +584,7 @@ func settleObservedCancellation(t *testing.T, owner *runtimeOwner, store *startu
 		t.Fatalf("commit the cancellation outcome: %v", err)
 	}
 	owner.evidence = providerExecutionEvidence{}
-	attempt := providerAttempt{request: data.Invocation.Request, baseline: store.snapshot,
+	attempt := providerAttempt{request: data.Invocation.Request, baseline: original,
 		remaining: beginProviderBudget(owner.supervision.Execution)}
 	outcome := owner.admitProviderOutcome(t.Context(), effectRequest{}, attempt, response)
 	if outcome.state != stateCancelled || outcome.release == nil {

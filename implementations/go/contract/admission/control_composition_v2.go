@@ -3,17 +3,25 @@ package admission
 import "slices"
 
 func controlCompositionV2(v any) error {
+	derived, err := deriveControlCompositionV2(v)
+	if err != nil {
+		return err
+	}
+	return require(equal(at(v, "composition"), derived))
+}
+
+func deriveControlCompositionV2(v any) (map[string]any, error) {
 	request, results, support := at(v, "request"), array(at(v, "results")), array(at(v, "support"))
 	lost := array(at(v, "lost_advice"))
 	if len(rowSet(results, "slot_id")) != len(results) || len(rowTupleSet(support, "obligation_id", "instance_id")) != len(support) || len(rowSet(lost, "slot_id")) != len(lost) {
-		return invalid()
+		return nil, invalid()
 	}
 	if err := controlSupportBindingsV2(request, support); err != nil {
-		return err
+		return nil, err
 	}
 	failedOptional, err := controlLostAdvice(request, results, lost)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	blockers, causes := controlCompositionCausesV2(request, results, support, at(v, "effect_plan"))
 	disposition := termEligible
@@ -25,8 +33,8 @@ func controlCompositionV2(v any) error {
 	}
 	contributors := rowIDs(results, "result_id")
 	slices.Sort(contributors)
-	composition := at(v, "composition")
-	return require(stringAt(composition, "disposition") == disposition && sortedUnique(stringsOf(at(composition, "blockers"))) && equalSet(set(at(composition, "blockers")), blockers) && equal(stringsOf(at(composition, "contributing_result_ids")), contributors) && sortedUnique(stringsOf(at(composition, "lost_advice_slot_ids"))) && equalSet(set(at(composition, "lost_advice_slot_ids")), failedOptional))
+	return map[string]any{"rule_revision": "participant-control-applicability/rev1", fieldDisposition: disposition, "blockers": sortedBoolKeys(blockers),
+		"contributing_result_ids": contributors, "lost_advice_slot_ids": sortedBoolKeys(failedOptional)}, nil
 }
 
 func controlLostAdvice(request any, results, lost []any) (map[string]bool, error) {
@@ -61,7 +69,7 @@ func controlCompositionCausesV2(request any, results, support []any, plan any) (
 	index := controlRows(results, "slot_id")
 	for _, id := range stringsOf(at(request, "applicability", "required_slot_ids")) {
 		result := index[id]
-		refusal := stringAt(result, "status") == termResolved && stringAt(result, "payload", termKind) == termDecision && (stringAt(result, "payload", "disposition") == termDeny || stringAt(result, "payload", "disposition") == termWithhold)
+		refusal := stringAt(result, "status") == termResolved && stringAt(result, "payload", termKind) == termDecision && (stringAt(result, "payload", fieldDisposition) == termDeny || stringAt(result, "payload", fieldDisposition) == termWithhold)
 		if controlResultSatisfiedV2(result) || refusal {
 			continue
 		}
@@ -92,8 +100,8 @@ func controlRequiredResultCause(v any) string {
 		}
 		return stringAt(v, "payload", "sink_disposition")
 	}
-	if stringAt(v, "payload", termKind) == termDecision && stringAt(v, "payload", "disposition") != "abstain" {
-		return stringAt(v, "payload", "disposition")
+	if stringAt(v, "payload", termKind) == termDecision && stringAt(v, "payload", fieldDisposition) != "abstain" {
+		return stringAt(v, "payload", fieldDisposition)
 	}
 	return outcomeFailed
 }
@@ -110,7 +118,7 @@ func controlParentRelease(v any) error {
 	if err := controlCompositionV2(v); err != nil {
 		return err
 	}
-	if stringAt(v, "composition", "disposition") == termEligible && stringAt(plan, "parent_disposition") == termPermit {
+	if stringAt(v, "composition", fieldDisposition) == termEligible && stringAt(plan, "parent_disposition") == termPermit {
 		return nil
 	}
 	return require(!boolean(at(plan, "parent_applied")) && at(plan, "parent_admission_receipt") == nil && at(plan, "parent_application_receipt") == nil && (stringAt(commit, "status") != termCommitted || !parentRelease))

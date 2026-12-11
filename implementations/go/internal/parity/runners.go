@@ -66,6 +66,9 @@ func runners() map[string]Runner {
 	for _, name := range mcpToolNames {
 		registered["mcp "+name] = mcpRunner(name)
 	}
+	for pattern, route := range participantHTTPRoutes() {
+		registered["http "+pattern] = participantHTTPRunner(pattern, route)
+	}
 	return registered
 }
 

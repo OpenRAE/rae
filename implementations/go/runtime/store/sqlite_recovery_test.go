@@ -219,7 +219,7 @@ func initializeClosedSQLite(t *testing.T, dir string) {
 	}
 }
 
-func sqliteMutation(t *testing.T, dir, statement string) {
+func sqliteMutation(t *testing.T, dir, statement string, args ...any) {
 	t.Helper()
 	store, err := openSQLite(t.Context(), filepath.Join(dir, databaseName), "rw")
 	if err != nil {
@@ -230,7 +230,7 @@ func sqliteMutation(t *testing.T, dir, statement string) {
 			t.Error(closeErr)
 		}
 	}()
-	if _, err := store.connection.ExecContext(t.Context(), statement); err != nil {
+	if _, err := store.connection.ExecContext(t.Context(), statement, args...); err != nil {
 		t.Fatal(err)
 	}
 }

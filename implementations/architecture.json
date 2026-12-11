@@ -274,7 +274,8 @@
         "contract",
         "sdl",
         "processor",
-        "runtime"
+        "runtime",
+        "backend"
       ],
       "external": [
         {
@@ -670,6 +671,7 @@
       "public": false,
       "doc": "The golden corpus loader, the runner registry, and the corpus test.",
       "imports": [
+        "implementations/go/backend/stub",
         "implementations/go/base/address",
         "implementations/go/base/canonjson",
         "implementations/go/base/clock",
@@ -677,6 +679,8 @@
         "implementations/go/base/fault",
         "implementations/go/base/ingress",
         "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/runtime",
         "implementations/go/contract/validation",
         "implementations/go/internal/base/domain",
         "implementations/go/internal/base/graph",
@@ -692,6 +696,7 @@
         "implementations/go/internal/sdl/source",
         "implementations/go/internal/adapter/cli",
         "implementations/go/internal/adapter/mcp",
+        "implementations/go/runtime/control",
         "implementations/go/runtime/store"
       ],
       "design": "docs/decisions/issue-1859-go-architecture-contract-design.md",
@@ -5485,7 +5490,9 @@
           "implementations/architecture-api/contract-admission-linux-amd64-01.json",
           "implementations/architecture-api/contract-admission-linux-amd64-02.json",
           "implementations/architecture-api/contract-admission-linux-amd64-03.json",
-          "implementations/architecture-api/contract-admission-linux-amd64-04.json"
+          "implementations/architecture-api/contract-admission-linux-amd64-04.json",
+          "implementations/architecture-api/contract-admission-linux-amd64-05.json",
+          "implementations/architecture-api/contract-admission-linux-amd64-06.json"
         ]
       }
     },
@@ -6213,7 +6220,9 @@
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/processor-linux-amd64-01.json",
-          "implementations/architecture-api/processor-linux-amd64-02.json"
+          "implementations/architecture-api/processor-linux-amd64-02.json",
+          "implementations/architecture-api/processor-linux-amd64-03.json",
+          "implementations/architecture-api/processor-linux-amd64-04.json"
         ]
       }
     },
@@ -14997,7 +15006,7 @@
         "implementations/go/runtime/result",
         "implementations/go/sdl"
       ],
-      "design": "docs/decisions/issue-1791-runtime-control-design.md",
+      "design": "docs/decisions/issue-1794-participant-semantics-design.md",
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/runtime-control-linux-amd64-01.json",
@@ -15006,7 +15015,8 @@
           "implementations/architecture-api/runtime-control-linux-amd64-04.json",
           "implementations/architecture-api/runtime-control-linux-amd64-05.json",
           "implementations/architecture-api/runtime-control-linux-amd64-06.json",
-          "implementations/architecture-api/runtime-control-linux-amd64-07.json"
+          "implementations/architecture-api/runtime-control-linux-amd64-07.json",
+          "implementations/architecture-api/runtime-control-linux-amd64-08.json"
         ]
       }
     },
@@ -15016,6 +15026,7 @@
       "public": true,
       "doc": "Memory, SQLite and PostgreSQL ledgers and offline SQLite maintenance.",
       "imports": [
+        "implementations/go/base/address",
         "implementations/go/base/digest",
         "implementations/go/base/fault",
         "implementations/go/base/ingress",
@@ -15239,15 +15250,16 @@
     "docs/decisions/issue-1785-sdl-operations-design.md": "f97be70beb7f0e7b3f0ce153c6f76d81057496c504842944ba19c3ab81084819",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d",
     "docs/decisions/issue-2008-sdl-semantic-fixtures-design.md": "93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6",
-    "docs/decisions/issue-1787-processor-design.md": "bc0b7b7d1e8951fb93c2ced49b8ac581626889e302adc9795be48b70795be0c4",
+    "docs/decisions/issue-1787-processor-design.md": "989df418499b0e12e30052a58360e35d188e227c575a7967664c0c72836f5378",
     "docs/decisions/issue-1787-processor-semantics-preflight.md": "0b5dba13afc68f5d82fc0b922828e3fad39ccf6d8b18ca623d6529c77d07d54c",
     "docs/decisions/issue-1781-concept-profile-design.md": "b7913998e3ef92a4c18f8f6fd43acd808dd8853845353d172590ce79b8dfd068",
-    "docs/decisions/issue-1788-experiments-design.md": "035d9b8e029c2f0a8a89f9bbeb2d1da90ffc566adb17ce1c9c6fb4ccd972b702",
+    "docs/decisions/issue-1788-experiments-design.md": "a785176b5b0b3d068272a8a352d35f3c1c854f7cb14dd937262f01a633ba8ee5",
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "42f84802fc0ca48c9b8551d31c07808e40ee1e5ae66710617384ca47784be483",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0",
     "docs/decisions/issue-1789-processor-analysis-design.md": "850a223e9015adb63a57ba57acd460e437764bed9b6c9c8832a0ff2077b781fd",
-    "docs/decisions/issue-1800-research-instruments-design.md": "c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8"
+    "docs/decisions/issue-1800-research-instruments-design.md": "c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8",
+    "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",
@@ -15472,6 +15484,7 @@
           "CheckEvidenceRequirementRelations",
           "CheckFragment",
           "CheckFragmentBudget",
+          "MaxParticipantControlOccurrences",
           "CheckPlanProfileAuthority",
           "CheckPlanProfileSelection",
           "CheckPortableNodeInventory",
@@ -15574,7 +15587,10 @@
           "Validator",
           "Validator.CheckPortable",
           "Validator.Validate",
-          "ValueFreeAccountPlacement"
+          "ValueFreeAccountPlacement",
+          "DeriveControlComposition",
+          "ParticipantControlEffectRequest",
+          "ParticipantControlEffectRequestV2"
         ],
         "uses": [
           "rae:base/ingress",
@@ -15588,7 +15604,8 @@
           1788,
           1892,
           1963,
-          1790
+          1790,
+          1794
         ],
         "consumers": [
           "environment-packs",
@@ -15597,9 +15614,9 @@
           "runtime"
         ],
         "existing": "implementations/go/contract/admission",
-        "existing_api_sha256": "a3d4f90281327e18d4f173e4f0237d037b95d710e6b1fcb0bac28ab190dcb23d",
+        "existing_api_sha256": "55d05f5471cf78dea2da98f26c1bbd0d578968c444653526bf5ba05de6297707",
         "declarations": "implementations/architecture-api/planned/rae/contract/admission.go.txt",
-        "declarations_sha256": "da468e001d0b031bedf426cee28433f283d51ae57159fce7f577504bdd92a6ed"
+        "declarations_sha256": "9c71fe4dd92c3227563c0c435aac3ef45021ccd8b7ff4d674a00ca78d97f80e1"
       },
       {
         "owner": "rae",
@@ -15928,7 +15945,15 @@
           "GeneratedArtifactConsumers",
           "CaptureInputs",
           "CompileCaptureDemands",
-          "PreparedResourceContext"
+          "PreparedResourceContext",
+          "DecisionExposureScope",
+          "DecisionExposurePolicy",
+          "DecisionExposureQuery",
+          "DecisionExposureAuthorization",
+          "DecisionExposureResolver",
+          "ProjectParticipantDecisionSurfaceV1",
+          "ProjectParticipantDecisionSurfaceV2",
+          "ParticipantDecisionAnchorOrder"
         ],
         "uses": [
           "rae:contract/binding",
@@ -15938,7 +15963,8 @@
           "rae:processor/realization"
         ],
         "issues": [
-          1787
+          1787,
+          1794
         ],
         "consumers": [
           "environment-packs",
@@ -15946,7 +15972,7 @@
           "runtime"
         ],
         "declarations": "implementations/architecture-api/planned/rae/processor.go.txt",
-        "declarations_sha256": "ca0248f6756794c552d8c90d72b34f29a2f2b318a2b4544c32afebd8ca99dfaf"
+        "declarations_sha256": "46d4199f8a1f7c6de75d21ec4604e23cbefa89b0ef98d2649caafafc42cc63f8"
       },
       {
         "owner": "rae",
@@ -16380,7 +16406,20 @@
           "ObservationReader",
           "TimeAction",
           "TimeRequest",
-          "TimeControl"
+          "TimeControl",
+          "CrossingView",
+          "ParticipantViewScope",
+          "ParticipantContextRequest",
+          "ParticipantDecisionSelection",
+          "ParticipantSelectionRequest",
+          "CrossingActionTransformer",
+          "CrossingControlTransformer",
+          "CrossingViewTransformer",
+          "ParticipantDecisionResolver",
+          "ParticipantService",
+          "ParticipantServiceFor",
+          "ParticipantControlSubmission",
+          "RecordParticipantControls"
         ],
         "uses": [
           "rae:backend",
@@ -16400,14 +16439,15 @@
           "runtime:runtime/result"
         ],
         "issues": [
-          1791
+          1791,
+          1794
         ],
         "consumers": [
           "coldlight",
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/control.go.txt",
-        "declarations_sha256": "e8148eebbb2c03338afd734cdb3c0ed05d5df88df6163eb48c68da987df316ce"
+        "declarations_sha256": "10cceb2d0cac52ddd03e26d4ad6e1b60777babf512a36621092c9f3f367a4fcf"
       },
       {
         "owner": "runtime",
@@ -16416,6 +16456,8 @@
         "symbols": [
           "Store",
           "AtomicStore",
+          "OperationChangeReader",
+          "OperationChanges",
           "LeaseProvider",
           "OwnerLease",
           "Capabilities",
@@ -16464,14 +16506,15 @@
         ],
         "issues": [
           1791,
-          1792
+          1792,
+          1794
         ],
         "consumers": [
           "coldlight",
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/provider.go.txt",
-        "declarations_sha256": "14e97daa78fd9b269a01408ea2bd9d6756ec2729e67e905fd14322b84d4782d8"
+        "declarations_sha256": "1ff16ccd5b17168cc517a867e5fd6251915d74115e86db36215eef8e898505f4"
       },
       {
         "owner": "runtime",

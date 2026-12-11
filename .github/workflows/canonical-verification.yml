@@ -1419,12 +1419,22 @@ jobs:
         id: base
         env:
           REQUESTED_BASE_SHA: ${{ inputs.base-rev }}
+          EXHAUSTIVE_MUTATIONS: ${{ inputs.exhaustive-mutations }}
         run: |
           base="${REQUESTED_BASE_SHA}"
           if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            if [[ "${EXHAUSTIVE_MUTATIONS}" == 'true' ]]; then
+              echo "Specify a comparison base commit for the mutation test run." >&2
+              exit 1
+            fi
             base="$(git rev-parse HEAD^)"
           fi
-          echo "merge_base=$(git merge-base "${base}" HEAD)" >> "${GITHUB_OUTPUT}"
+          merge_base="$(git merge-base "${base}" HEAD)"
+          if [[ "${EXHAUSTIVE_MUTATIONS}" == 'true' && "${merge_base}" == "$(git rev-parse HEAD)" ]]; then
+            echo "The mutation test range has no changes. Specify an earlier comparison base commit." >&2
+            exit 1
+          fi
+          echo "merge_base=${merge_base}" >> "${GITHUB_OUTPUT}"
       - name: Test the mutations of the changed lines
         if: ${{ inputs.exhaustive-mutations }}
         working-directory: ${{ matrix.path }}

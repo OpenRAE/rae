@@ -12,6 +12,17 @@ import (
 // nonce of a new immutable version directory. Validate that coordinate before
 // projecting the nonce out of both observations. The runner never sees the oracle.
 func compareCaseResults(c Case, want, got json.RawMessage) (string, error) {
+	if c.Surface == "http" && strings.HasPrefix(c.Command, "POST "+participantPath+"/episodes/") {
+		expected, err := participantHTTPComparison(want)
+		if err != nil {
+			return "", err
+		}
+		actual, err := participantHTTPComparison(got)
+		if err != nil {
+			return "", err
+		}
+		return compareResults(expected, actual)
+	}
 	if c.Key() == keySatisfiability {
 		expected, err := solverIdentityComparison(want, false)
 		if err != nil {

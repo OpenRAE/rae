@@ -12,6 +12,7 @@ import (
 
 func CheckTransport(document any, limits ingress.Limits) error
 func CheckTransportTree(document any, limits ingress.Limits) error
+func DeriveControlComposition(evaluation []byte, limits ingress.Limits) ([]byte, error)
 func ProjectProcessIdentity(v *Validator, input Fragment) (Fragment, error)
 func ProjectProcessResourceLimit(v *Validator, input Fragment) (Fragment, error)
 func ProcessResourceLimitCapabilityAdmits(v *Validator, capability Fragment, resource, scope string, soft, hard Fragment) (bool, error)
@@ -50,6 +51,8 @@ const (
 	StochasticControl                  FragmentProfile = "stochastic-control"
 	ParticipantControlRequest          FragmentProfile = "participant-control-request"
 	ParticipantControlResult           FragmentProfile = "participant-control-result"
+	ParticipantControlEffectRequest   FragmentProfile = "participant-control-effect-request"
+	ParticipantControlEffectRequestV2 FragmentProfile = "participant-control-effect-request-v2"
 	ParticipantControlInvocation       FragmentProfile = "participant-control-invocation"
 	ParticipantControlStageResult      FragmentProfile = "participant-control-stage-result"
 	ParticipantControlSupport          FragmentProfile = "participant-control-support"
@@ -90,6 +93,7 @@ func DefaultConstraintLimits() ConstraintLimits
 func (limits ConstraintLimits) Validate() error
 func EvaluateRealizationConstraint(constraint, actual Fragment, limits ConstraintLimits) (Fragment, error)
 func CheckFragment(input Fragment, profile FragmentProfile) error
+const MaxParticipantControlOccurrences = 1_000_000
 
 type RealizationClosure struct{ Posture, Universe, Profile string }
 type RealizationScope struct {

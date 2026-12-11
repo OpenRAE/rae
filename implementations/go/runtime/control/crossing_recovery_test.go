@@ -48,6 +48,65 @@ func TestRuntimeStartupReadmitsRetainedCrossingEvidence(t *testing.T) {
 	}
 }
 
+func TestRuntimeCrossingExtensionPreservesTheCommittedPrefix(t *testing.T) {
+	request, participant, witness := restoredCrossingRequest(t)
+	owner, store := emptyOwner(t)
+	putCrossingRecoveryHistory(t, store, participant, request)
+	baseline := store.snapshot.Snapshot
+	var golden flowSinkEvidenceFixture
+	readMaterializationFixture(t, "../../contract/admission/testdata/flow-resolution.json", &golden)
+	var decision binding.ParticipantCrossingOccurrenceV1
+	if err := json.Unmarshal(golden.Crossings[1], &decision); err != nil {
+		t.Fatal(err)
+	}
+	wrongPredecessor := decision
+	occurrence, _ := decision.Occurrence.Value()
+	fields, err := transportObject(occurrence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields["request_ref"] = "crossing-request.other"
+	if err := setField(&wrongPredecessor.Occurrence, fields); err != nil {
+		t.Fatal(err)
+	}
+	checkCrossingExtension(t, owner, store, witness, participant, wrongPredecessor, false)
+	missingEvidence := witness
+	missingEvidence.KnownEvidenceRefs = nil
+	checkCrossingExtension(t, owner, store, missingEvidence, participant, decision, false)
+	checkCrossingExtension(t, owner, store, witness, participant, decision, true)
+	if !sameWire(store.snapshot.Snapshot, baseline) {
+		t.Fatal("validating a candidate changed the stored prefix")
+	}
+}
+
+func checkCrossingExtension(t *testing.T, owner *runtimeOwner, store *startupStore, witness CrossingValidation,
+	participant string, decision binding.ParticipantCrossingOccurrenceV1, permitted bool) {
+	t.Helper()
+	owner.crossing = &restoredCrossingFixture{context: witness}
+	baseline := store.snapshot.Snapshot
+	updated, err := owner.appendCrossing(t.Context(), baseline, participant, decision)
+	if !permitted {
+		if err == nil {
+			t.Fatal("invalid extension changed the crossing history")
+		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, _ := baseline.ParticipantCrossingHistory.Value()
+	after, _ := updated.ParticipantCrossingHistory.Value()
+	rows := after[participant]
+	if len(rows) != 2 || !sameWire(rows[0], before[participant][0]) {
+		t.Fatal("the extension did not preserve the exact predecessor")
+	}
+	got, gotErr := commitmentOf(rows[1])
+	want, wantErr := commitmentOf(decision)
+	if gotErr != nil || wantErr != nil || got != want {
+		t.Fatal("the extension did not preserve the exact decision")
+	}
+}
+
 func checkRestoredCrossingEvidence(t *testing.T, request binding.ParticipantCrossingOccurrenceV1, stream string, witness CrossingValidation, valid bool) {
 	t.Helper()
 	store, target, observations := crossingRecoveryStore(t, provisioningDomain)
