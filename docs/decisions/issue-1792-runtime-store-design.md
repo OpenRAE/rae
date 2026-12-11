@@ -188,6 +188,6 @@ It uses the same pinned PostgreSQL image as the runtime-supervision job.
 
 ### Typed API commitments
 
-<!-- go-api implementations/go/runtime/store 13c6b072495125a57ae39629b3f9acf6f54680cc35a1697a49e41d59a5b4135d -->
+<!-- go-api implementations/go/runtime/store e375cacdcc377de30130bc7978eb295d0b283dd5978eafcbfe6ad15b0f096d01 -->
 
 <!-- go-api implementations/go/runtime/provider/providertest bc06aba85e631e4ab8c51ed905024f16f41bcf830e22034cccbf09eea973a371 -->

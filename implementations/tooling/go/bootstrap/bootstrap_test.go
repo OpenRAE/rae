@@ -201,13 +201,16 @@ func TestInstallGoExtractsWithTheDataFilter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Path != "go/go1.27.3" {
+	if got.Path != "go/go1.27.5" {
 		t.Errorf("InstallGo() = %+v", got)
 	}
 	for name, want := range map[string]os.FileMode{"bin/tool": 0o755, "lib/data": 0o644} {
-		info, statErr := os.Lstat(filepath.Join(kit, "go", "go1.27.3", name))
-		if statErr != nil || info.Mode().Perm() != want || info.Mode()&os.ModeSetuid != 0 {
-			t.Errorf("%s mode = %v, %v; want %v", name, info.Mode(), statErr, want)
+		info, statErr := os.Lstat(filepath.Join(kit, "go", "go1.27.5", name))
+		if statErr != nil {
+			t.Fatalf("%s: %v", name, statErr)
+		}
+		if info.Mode().Perm() != want || info.Mode()&os.ModeSetuid != 0 {
+			t.Errorf("%s mode = %v; want %v", name, info.Mode(), want)
 		}
 	}
 	_, err = InstallGo(t.Context(), root, ubuntu, kit, "go")
@@ -237,7 +240,7 @@ func TestInstallRefusesUnsafeArchives(t *testing.T) {
 			kitArchive(t, kit, "go", rawName(t, "go"), tc.archive)
 			_, err := InstallGo(t.Context(), root, ubuntu, kit, "go")
 			wantError(t, err, tc.want)
-			if _, statErr := os.Lstat(filepath.Join(kit, "go", "go1.27.3")); statErr == nil {
+			if _, statErr := os.Lstat(filepath.Join(kit, "go", "go1.27.5")); statErr == nil {
 				t.Error("a refused archive left a destination")
 			}
 		})
@@ -603,7 +606,7 @@ func TestArchiveTraversalLimits(t *testing.T) {
 			kitArchive(t, kit, "go", rawName(t, "go"), archiveData)
 			_, err := InstallGo(t.Context(), root, ubuntu, kit, "go")
 			wantError(t, err, "bootstrap Go archive could not be extracted safely")
-			if _, statErr := os.Lstat(filepath.Join(kit, "go", "go1.27.3")); statErr == nil {
+			if _, statErr := os.Lstat(filepath.Join(kit, "go", "go1.27.5")); statErr == nil {
 				t.Error("an over-budget archive was published")
 			}
 		})

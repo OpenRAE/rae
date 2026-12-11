@@ -22,8 +22,8 @@ type trialStoreFixture struct {
 }
 
 //nolint:ireturn // The store returns the provider-owned lease interface.
-func (store *trialStoreFixture) Acquire(_ context.Context, scope string) (provider.OwnerLease, error) {
-	if scope != store.run {
+func (store *trialStoreFixture) Acquire(_ context.Context, target string) (provider.OwnerLease, error) {
+	if target != store.target {
 		return nil, provider.ErrConflict
 	}
 	store.leaseCalls++

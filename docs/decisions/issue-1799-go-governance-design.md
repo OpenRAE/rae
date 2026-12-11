@@ -422,6 +422,12 @@ The curl adapter and the local-input reader move to the `acquire` package.
 `ResearchRequest` for the native research checks. The research command uses the
 existing report and rooted repository reader.
 
-<!-- go-api implementations/tooling/go/governance fac49b791c6cbd745cad4efebaa94e0b585687c45731ff5e4a948421570afd5b -->
+## Verification report compatibility
+
+The Go latency report uses `PythonJSONValueString` for job names.
+This function uses the existing JSON decoder and Python value formatting.
+It preserves the reference's required-check selection for numeric and other JSON names.
+
+<!-- go-api implementations/tooling/go/governance 17fd9795e7e04c1957e091fa07172fa53dd67bce47c642c36b5ee236edcb3e8f -->
 
 <!-- go-api implementations/tooling/go/cmd/policycheck dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->

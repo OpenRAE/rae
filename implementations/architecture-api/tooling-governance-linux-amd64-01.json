@@ -10,6 +10,7 @@
   "func github.com/OpenRAE/rae/implementations/tooling/go/governance.ContainerHostProfiles(root string, platformID string) ([]string, error)",
   "func github.com/OpenRAE/rae/implementations/tooling/go/governance.LockedVersion(root string, artifactID string) (string, error)",
   "func github.com/OpenRAE/rae/implementations/tooling/go/governance.LockedVersions(root string, artifactID string) ([]string, error)",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/governance.PythonJSONValueString(data []byte) (string, error)",
   "func github.com/OpenRAE/rae/implementations/tooling/go/governance.PythonSpacedJSON(compact []byte) []byte",
   "func github.com/OpenRAE/rae/implementations/tooling/go/governance.SelectArtifact(root string, request github.com/OpenRAE/rae/implementations/tooling/go/governance.ArtifactRequest) (github.com/OpenRAE/rae/implementations/tooling/go/governance.Selection, error)",
   "func github.com/OpenRAE/rae/implementations/tooling/go/governance.SelectHost(root string, hostProfileID string) (github.com/OpenRAE/rae/implementations/tooling/go/governance.HostSelection, error)",

@@ -9,8 +9,6 @@ import (
 )
 
 func TestFontconfigRequiresEveryDirectoryAndAnExecutableListing(t *testing.T) {
-	t.Parallel()
-
 	root := t.TempDir()
 	config := filepath.Join(root, "etc")
 	fonts := filepath.Join(root, "fonts")
@@ -31,8 +29,6 @@ func TestFontconfigRequiresEveryDirectoryAndAnExecutableListing(t *testing.T) {
 }
 
 func TestFontconfigRequiresASuccessfulNonemptyListing(t *testing.T) {
-	t.Parallel()
-
 	for _, spec := range []struct {
 		name, command string
 		ok            bool
@@ -54,8 +50,6 @@ func TestFontconfigRequiresASuccessfulNonemptyListing(t *testing.T) {
 }
 
 func TestLocaleUsesABoundedFixedProbe(t *testing.T) {
-	t.Parallel()
-
 	const expected = `[ "$1" = -a ] && [ "$LC_ALL" = C ] && [ "$LANG" = C ]`
 	for _, spec := range []struct {
 		name, command string
@@ -131,6 +125,8 @@ func TestIsabelleRejectsNonExecutableSandboxBeforeInstallation(t *testing.T) {
 	}
 }
 
+// Keep tests using this fixture sequential. A concurrent fork can inherit the
+// open script writer until exec and make the probe fail with ETXTBSY.
 func fixtureHostProbe(t *testing.T, body string) string {
 	t.Helper()
 	name := filepath.Join(t.TempDir(), "probe")

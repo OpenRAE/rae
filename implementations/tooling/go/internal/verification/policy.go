@@ -1,0 +1,79 @@
+package verification
+
+import (
+	"context"
+
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
+	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
+)
+
+func (r runner) localPolicy(ctx context.Context, state *localRun, tool string) stageResult {
+	if !state.available {
+		return skip(needCI)
+	}
+	paths := make([]string, 0, len(state.changes))
+	for _, entry := range state.changes {
+		if entry.Kind != "D" {
+			paths = append(paths, entry.Path)
+		}
+	}
+	return r.checkPolicy(ctx, governance.Request{
+		Tool: tool, Paths: paths, CheckSet: "file-local", BaseRevision: state.base, BaseRevisionSet: true,
+	})
+}
+
+func (r runner) policySteps(base func() (string, bool)) []step {
+	tools := []string{
+		"tooling-artifact-policy", policyRepo, policyRequirements,
+		"adr-immutability", "authority-boundary", "assurance-policy", "schema-publication",
+		"schema-coverage", "json-artifacts", "concept-authority-governance", "contract-requirement-tracing",
+		"identity-cutover", "deprecation-lifecycle", "agent-guidance", "project-positioning", "public-docs",
+		"attack-tactic-vocabulary", "atlas-tactic-vocabulary", "nist-csf-defensive-vocabulary",
+		"autonomous-behavior-vocabularies",
+	}
+	steps := make([]step, 0, len(tools))
+	for _, tool := range tools {
+		steps = append(steps, step{tool, func(ctx context.Context) stageResult {
+			req := governance.Request{Tool: tool}
+			if tool == policyRepo || tool == policyRequirements || tool == "adr-immutability" {
+				revision, ok := base()
+				if !ok {
+					return refusal(statusError, "policy comparison base is unavailable", 1)
+				}
+				req.BaseRevision, req.BaseRevisionSet = revision, revision != ""
+			}
+			return r.checkPolicy(ctx, req)
+		}})
+	}
+	return steps
+}
+
+func (r runner) checkPolicy(ctx context.Context, request governance.Request) stageResult {
+	request.Root = r.dir
+	request.RequirementUID = r.requirement
+	if request.Tool == policyRequirements && request.RequirementUID == "" {
+		contextRequest := request
+		contextRequest.Tool = "requirement-context"
+		resolved, err := governance.Check(ctx, contextRequest)
+		if err == nil && resolved.Text == "\n" {
+			return skip("no requirement context in this checkout")
+		}
+	}
+	report, err := governance.Check(ctx, request)
+	if err != nil {
+		category, known := fault.CategoryOf(err)
+		reason := "policy could not be evaluated"
+		if known {
+			reason += ": " + category.String()
+		}
+		return refusal(statusError, reason, 1)
+	}
+	result := pass()
+	result.PolicyStatus = report.Status
+	result.Findings = report.Findings
+	if report.ExitCode != 0 {
+		result.Status = statusFailed
+		result.ExitCode = report.ExitCode
+	}
+	return result
+}

@@ -10,6 +10,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
 )
 
 func validateRecordCarriers(input operationWire, context OperationAdmissionContext) error {
@@ -273,8 +274,8 @@ func validInvocationAuthority(input operationWire) bool {
 }
 
 func validInvocationDelivery(inv *InvocationState) bool {
-	delivery := inv.Delivery
-	if !validText(delivery.Namespace, 256) || !validText(delivery.WorkflowQueue, 256) || !validText(delivery.WorkflowID, 256) ||
+	boundDelivery := inv.Delivery
+	if !validText(boundDelivery.Namespace, 256) || !validText(boundDelivery.WorkflowQueue, 256) || !validText(boundDelivery.WorkflowID, 256) ||
 		len(inv.Responses) == 0 {
 		return false
 	}
@@ -293,31 +294,26 @@ func validInvocationDelivery(inv *InvocationState) bool {
 	budget, _ := inv.Request.Budget.Value()
 	remaining, _ := budget.RemainingMs.Value()
 	remainingMS, budgetErr := remaining.Int64()
-	ref := delivery.Reference
+	ref := boundDelivery.Reference
 	return ownerErr == nil && generationErr == nil && budgetErr == nil &&
 		ref.SchemaVersion == "raes-engine-operation/v1" && ref.OperationID == id && ref.InvocationID == invocation &&
 		ref.DeploymentID == deployment && ref.WorkerID == worker && ref.OwnerGeneration == ownerGeneration &&
 		ref.ExecutionGeneration == executionGeneration && ref.RequestDigest == digest &&
 		ref.ExecutionBudget.Milliseconds() == remainingMS && validWorkerBudget(ref.ExecutionBudget) &&
-		validWorkerBudget(ref.ControlBudget) && validWorkerQueue(ref.EffectQueue) && validWorkerQueue(ref.ControlQueue)
+		validWorkerBudget(ref.ControlBudget) && delivery.ValidOperationQueue(ref.EffectQueue) && delivery.ValidOperationQueue(ref.ControlQueue)
 }
 
 func validWorkerBudget(budget time.Duration) bool {
 	return budget >= time.Millisecond && budget <= (1<<31-1)*time.Millisecond && budget%time.Millisecond == 0
 }
 
-func validWorkerQueue(queue string) bool {
-	return len(queue) <= 128 && validText(queue, 256) && !strings.ContainsAny(queue, " \t\r\n")
-}
-
 func indexControls(owner *admission.Validator, inv *InvocationState) (map[string]binding.BackendOperationControlV1, error) {
 	controls := make(map[string]binding.BackendOperationControlV1, len(inv.Controls))
-	binding, _ := inv.Request.Binding.Value()
+	requestBinding, _ := inv.Request.Binding.Value()
 	for _, control := range inv.Controls {
 		id, _ := control.ControlId.Value()
 		bound, _ := control.Binding.Value()
-		if _, exists := controls[id]; exists || !sameWire(binding, bound) ||
-			localCarrier(owner, "backend-operation-control-v1", control) != nil {
+		if _, exists := controls[id]; exists || !sameOperationBinding(requestBinding, bound) || localCarrier(owner, "backend-operation-control-v1", control) != nil {
 			return nil, invalidRecord()
 		}
 		controls[id] = control
@@ -327,6 +323,15 @@ func indexControls(owner *admission.Validator, inv *InvocationState) (map[string
 		return nil, invalidRecord()
 	}
 	return controls, nil
+}
+
+func sameOperationBinding(left, right any) bool {
+	if sameWire(left, right) {
+		return true
+	}
+	expected, err := delivery.BindingDigest(left)
+	actual, actualErr := delivery.BindingDigest(right)
+	return err == nil && actualErr == nil && expected == actual
 }
 
 func validControlIDs(controls map[string]binding.BackendOperationControlV1, ids []string) bool {

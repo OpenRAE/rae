@@ -20,8 +20,11 @@ type workerAuthority struct {
 
 //nolint:ireturn // The approved runtime API exposes this interface.
 func (p *runtimeOwner) WorkerAuthority(ctx context.Context, identity Identity) (execution.WorkerAuthority, error) {
-	if err := p.authorizeWorker(ctx, identity); err != nil {
+	if err := p.authorizeBackendWorker(ctx, identity); err != nil {
 		return nil, err
+	}
+	if p.workerID != identity.ActorRef() && !p.hasSequenceWorker(identity.ActorRef()) {
+		return nil, workerForbidden()
 	}
 	return &workerAuthority{p, identity}, nil
 }
@@ -29,10 +32,20 @@ func (p *runtimeOwner) WorkerAuthority(ctx context.Context, identity Identity) (
 func workerForbidden() error { return fault.New(fault.Authorization, "runtime-worker-forbidden", nil) }
 
 func (p *runtimeOwner) authorizeWorker(ctx context.Context, identity Identity) error {
+	if err := p.authorizeBackendWorker(ctx, identity); err != nil {
+		return err
+	}
+	if p.workerID == "" || p.workerID != identity.ActorRef() {
+		return workerForbidden()
+	}
+	return nil
+}
+
+func (p *runtimeOwner) authorizeBackendWorker(ctx context.Context, identity Identity) error {
 	if err := p.authorize(ctx, identity, "worker_authority"); err != nil {
 		return err
 	}
-	if p.workerID == "" || p.workerID != identity.ActorRef() || !slices.Contains(identityScopes(identity), backendScope) {
+	if !slices.Contains(identityScopes(identity), backendScope) {
 		return workerForbidden()
 	}
 	return nil
@@ -45,8 +58,7 @@ func (w *workerAuthority) invocation(ctx context.Context, reference execution.En
 	if err := p.authorizeWorker(ctx, w.identity); err != nil {
 		return nil, nil, err
 	}
-	if !validReference(reference.OperationID) || reference.WorkerID != p.workerID ||
-		reference.OwnerGeneration != p.generation || reference.DeploymentID != p.deployment {
+	if !validReference(reference.OperationID) || reference.WorkerID != p.workerID {
 		return nil, nil, workerForbidden()
 	}
 	return w.retainedInvocation(ctx, reference)
@@ -87,6 +99,9 @@ func (w *workerAuthority) Claim(ctx context.Context, reference execution.EngineR
 	record, invocation, err := w.invocation(ctx, reference)
 	if err != nil {
 		return execution.InvocationGrant{}, err
+	}
+	if reference.OwnerGeneration != p.generation || reference.DeploymentID != p.deployment {
+		return execution.InvocationGrant{}, provider.ErrConflict
 	}
 	value, ok := p.deliveries.Load(reference.OperationID)
 	pending, valid := value.(providerDelivery)
@@ -219,7 +234,8 @@ func (w *workerAuthority) Indeterminate(ctx context.Context, reference execution
 	if err != nil {
 		return binding.OperationStatusV1{}, err
 	}
-	if !invocation.Consumed {
+	state, _ := record.Status().State.Value()
+	if !invocation.Consumed && state != stateAccepted && state != stateCancelled {
 		return binding.OperationStatusV1{}, provider.ErrConflict
 	}
 	if value, live := p.deliveries.Load(reference.OperationID); live {

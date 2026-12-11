@@ -375,6 +375,7 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "coverage-reduce",
         "go-test",
         "go",
+        "go-regression",
         "go-architecture",
         "governance-parity",
         "native-research-capture",
@@ -489,6 +490,7 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "coverage-reduce",
         "go-test",
         "go",
+        "go-regression",
         "go-architecture",
         "governance-parity",
         "native-research-capture",
@@ -1939,6 +1941,7 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     jobs = _load(CANONICAL_PATH)["jobs"]
     go = jobs["go"]
     tests = jobs["go-test"]
+    regression = jobs["go-regression"]
     assert go["env"] == {"GOTOOLCHAIN": "local", "GOFLAGS": "-mod=readonly", "GOWORK": "off"}
     assert tests["env"] == {"GOTOOLCHAIN": "local", "GOFLAGS": "-mod=readonly", "GOWORK": "off"}
     assert [entry["path"] for entry in go["strategy"]["matrix"]["include"]] == [
@@ -1962,15 +1965,29 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
         "go test -list '^Fuzz' \"${packages[@]}\"",
         '-fuzztime 20s "${package}" || exit 1',
         'gremlins unleash --workers 2 --config "${GITHUB_WORKSPACE}/implementations/.gremlins.yaml" --diff "${MERGE_BASE}"',
-        'regressiontest -base "${MERGE_BASE}"',
     ):
         assert command in scripts, command
+    assert regression["needs"] == "trust-ref"
+    assert regression["strategy"]["matrix"]["path"] == "${{ fromJSON(needs.trust-ref.outputs.go-modules) }}"
+    replay = _named_step(regression, "Build the base verifier and replay the candidate tests")["run"]
+    assert 'git worktree add --detach "${verifier_root}" "${merge_base}"' in replay
+    assert '"${RUNNER_TEMP}/replay-bin/go" --probe' in replay
+    assert '"${RUNNER_TEMP}/regressiontest" -base "${merge_base}"' in replay
+    assert (
+        '"go-regression:${GO_REGRESSION_RESULT}"' in _named_step(jobs["gate"], "Aggregate required job results")["run"]
+    )
     mutation = next(step for step in go["steps"] if "gremlins unleash" in step.get("run", ""))
+    sandbox = _named_step(go, "Prepare the pinned test sandbox for mutation coverage")
+    assert sandbox["if"] == "${{ inputs.exhaustive-mutations }}"
+    assert sandbox["run"].strip() == 'docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"'
+    assert go["steps"].index(sandbox) < go["steps"].index(mutation)
+    assert mutation["env"]["RAES_TEST_SOURCE_ROOT"] == "${{ github.workspace }}"
     assert mutation["env"]["GIT_CONFIG_KEY_0"] == "diff.relative"
     assert mutation["env"]["GIT_CONFIG_VALUE_0"] == "true"
     # The job runs pull request code, so it must not receive a secret.
     assert "secrets." not in json.dumps(go)
     assert "secrets." not in json.dumps(tests)
+    assert "secrets." not in json.dumps(regression)
     prepare = _named_step(go, "Prepare pinned product dependencies for offline consumer API tests")
     assert prepare["if"] == "matrix.name == 'tooling'"
     assert prepare["run"] == "go -C implementations/go mod download"
@@ -1980,6 +1997,24 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     # Gremlins ignores a threshold flag, so the thresholds are numbers in its configuration file.
     gremlins = yaml.safe_load((REPO_ROOT / "implementations" / ".gremlins.yaml").read_text(encoding="utf-8"))
     assert gremlins == {"unleash": {"threshold": {"efficacy": 99.99, "mutant-coverage": 99.99}}}
+
+
+def test_go_mutation_diagnostics_require_manual_dispatch_with_an_exact_base() -> None:
+    workflow = _load(CI_PATH)
+    dispatch = workflow["on"]["workflow_dispatch"]["inputs"]["mutation-base"]
+    assert dispatch["type"] == "string"
+    assert dispatch["default"] == ""
+    canonical = workflow["jobs"]["canonical"]["with"]
+    assert (
+        canonical["exhaustive-mutations"]
+        == "${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base != '' }}"
+    )
+    assert canonical["base-rev"].startswith(
+        "${{ (github.event_name == 'workflow_dispatch' && inputs.mutation-base) || "
+    )
+    gate = _named_step(_load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base")
+    assert gate["if"] == "${{ inputs.exhaustive-mutations }}"
+    assert gate["env"] == {"REQUESTED_BASE": "${{ inputs.base-rev }}", "CANDIDATE": "${{ inputs.ref }}"}
 
 
 def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
@@ -2313,6 +2348,20 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
             assert message in completed.stderr
     else:
         assert message in completed.stdout + completed.stderr
+
+    if phase == "trust-ref":
+        mutation_script = _named_step(
+            _load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base"
+        )["run"]
+        mutation = subprocess.run(
+            ["bash", "-c", mutation_script],
+            cwd=repository,
+            check=False,
+            capture_output=True,
+            text=True,
+            env={**environment, "REQUESTED_BASE": refs[requested], "CANDIDATE": trigger},
+        )
+        assert mutation.returncode == (0 if requested == "ancestor" else 1), mutation.stderr
 
 
 def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> None:
