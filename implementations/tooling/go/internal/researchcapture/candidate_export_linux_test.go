@@ -24,6 +24,13 @@ func TestCandidateDirectoryPublicationNeverReplacesExistingEvidence(t *testing.T
 	if raw := readCaptureFile(t, destination, "retained.txt"); string(raw) != "retained evidence" {
 		t.Fatalf("existing evidence changed: %q", raw)
 	}
+	empty := filepath.Join(root, "empty")
+	if err := os.Mkdir(empty, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := publishCandidateDirectory(stage, empty); err == nil {
+		t.Fatal("an existing empty destination was replaced")
+	}
 	fresh := filepath.Join(root, "fresh")
 	if err := publishCandidateDirectory(stage, fresh); err != nil {
 		t.Fatal(err)
