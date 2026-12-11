@@ -57,10 +57,10 @@ func readSDLCatalogReferences(ctx context.Context, observer *researchObserver) (
 	return facts, nil
 }
 
-func (facts sdlCatalogReferencesFacts) check(repo *repository, text string, top []sdlCatalogTop, schema *mapping) []Finding {
+func (facts sdlCatalogReferencesFacts) check(ctx context.Context, repo *repository, observer *researchObserver, text string, top []sdlCatalogTop) ([]Finding, error) {
 	rows, err := sdlCatalogTable(text, sdlCatalogReferenceHeading, "reference edge", 5)
 	if err != nil {
-		return []Finding{sdlCatalogFinding(sdlCatalogReferences, "reference-parse", err.Error())}
+		return []Finding{sdlCatalogFinding(sdlCatalogReferences, "reference-parse", err.Error())}, nil
 	}
 	actual := map[string]sdlCatalogEdge{}
 	references := make([]sdlCatalogReference, 0, len(rows))
@@ -72,20 +72,24 @@ func (facts sdlCatalogReferencesFacts) check(repo *repository, text string, top 
 		actual[source] = edge
 		references = append(references, sdlCatalogReference{source: source, owner: row.cells[4], edge: edge})
 	}
+	paths, err := readSDLCatalogModelPaths(ctx, observer, references)
+	if err != nil {
+		return nil, err
+	}
 	var findings []Finding
 	if differing := sdlCatalogDiffering(actual, facts.edges); len(differing) > 0 {
 		message := "reference-edge contract differs for: " + pythonRepr(differing)
 		findings = append(findings, sdlCatalogFinding(sdlCatalogReferences, "reference-row", message))
 	}
 	findings = append(findings, facts.checkCompletionTargets(references)...)
-	findings = append(findings, facts.checkReferenceRows(repo, references, schema)...)
+	findings = append(findings, facts.checkReferenceRows(repo, references, paths)...)
 	for _, source := range facts.edgeOrder {
 		if strings.HasPrefix(source, "behavior_specifications.*.") && facts.edges[source] != actual[source] {
 			findings = append(findings, sdlCatalogFinding(sdlCatalogReferences, "behavior-edge", source+" must match its behavior reference contract"))
 		}
 	}
 	findings = append(findings, sdlCatalogReferenceCoverage(references, top)...)
-	return findings
+	return findings, nil
 }
 
 func sdlCatalogDiffering[T comparable](left, right map[string]T) []string {
@@ -140,12 +144,10 @@ func (facts sdlCatalogReferencesFacts) checkCompletionTargets(rows []sdlCatalogR
 	return findings
 }
 
-func (facts sdlCatalogReferencesFacts) checkReferenceRows(repo *repository, rows []sdlCatalogReference, schema *mapping) []Finding {
+func (facts sdlCatalogReferencesFacts) checkReferenceRows(repo *repository, rows []sdlCatalogReference, paths map[string]bool) []Finding {
 	var findings []Finding
 	for _, row := range rows {
-		// Known paths come from the observer registry. Other paths must still
-		// traverse the typed model before they can be compared with the registry.
-		if _, known := facts.edges[row.source]; !known && !sdlCatalogSchemaPath(schema, row.source) {
+		if !paths[row.source] {
 			findings = append(findings, sdlCatalogFinding(sdlCatalogReferences, "reference-path", pythonRepr(row.source)+" does not traverse the typed SDL model"))
 		}
 		if !sdlCatalogNormativeOwner(repo, row.owner) {
@@ -153,72 +155,6 @@ func (facts sdlCatalogReferencesFacts) checkReferenceRows(repo *repository, rows
 		}
 	}
 	return findings
-}
-
-func sdlCatalogSchemaPath(schema *mapping, path string) bool {
-	segments := strings.Split(path, ".")
-	nodes := []*mapping{schema}
-	for index, segment := range segments {
-		if segment == "$key" {
-			return index == len(segments)-1 && index > 0 && segments[index-1] == "*"
-		}
-		nodes = sdlCatalogSchemaMembers(schema, nodes, segment)
-		if len(nodes) == 0 {
-			return false
-		}
-	}
-	return true
-}
-
-func sdlCatalogSchemaMembers(root *mapping, nodes []*mapping, segment string) []*mapping {
-	var next []*mapping
-	visited := map[*mapping]bool{}
-	for len(nodes) > 0 {
-		node := nodes[len(nodes)-1]
-		nodes = nodes[:len(nodes)-1]
-		if node == nil || visited[node] {
-			continue
-		}
-		visited[node] = true
-		nodes = append(nodes, sdlCatalogSchemaAlternatives(root, node)...)
-		next = sdlCatalogAppendSchemaMember(next, root, node, segment)
-	}
-	return next
-}
-
-func sdlCatalogSchemaAlternatives(root, node *mapping) []*mapping {
-	var branches []*mapping
-	if pointer := scientificString(node, "$ref"); strings.HasPrefix(pointer, "#/") {
-		value, _ := coveragePointer(root, pointer)
-		branches = append(branches, object(value))
-	}
-	for _, key := range []string{"anyOf", "allOf", "oneOf"} {
-		rows, _ := scientificRows(node.get(key))
-		branches = append(branches, rows...)
-	}
-	return branches
-}
-
-func sdlCatalogAppendSchemaMember(next []*mapping, root, node *mapping, segment string) []*mapping {
-	if segment == "*" {
-		for _, name := range []string{researchAdditionalProperties, "items"} {
-			if child := object(node.get(name)); child != nil {
-				next = append(next, child)
-			}
-		}
-		return next
-	}
-	name := strings.TrimSuffix(segment, "[]")
-	child := object(object(node.get(researchPropertiesField)).get(name))
-	if child == nil {
-		return next
-	}
-	if name == segment {
-		next = append(next, child)
-	} else {
-		next = append(next, sdlCatalogSchemaMembers(root, []*mapping{child}, "*")...)
-	}
-	return next
 }
 
 func sdlCatalogReferenceCoverage(references []sdlCatalogReference, top []sdlCatalogTop) []Finding {

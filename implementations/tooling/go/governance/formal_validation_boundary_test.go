@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture"
 )
 
 const formalValidationTestDir = "docs/research/formal-semantic-validation/"
@@ -319,17 +321,25 @@ func TestFormalValidationPortableReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = observer.file.Close() })
-	corpus, err := readFormalBundleObject(repo, formalValidationTestCorpus)
+	inventory, err := researchcapture.Inspect(t.Context(), root, "formal-semantic-validation")
 	if err != nil {
 		t.Fatal(err)
 	}
-	recorded, err := readFormalBundleObject(repo, formalValidationTestDir+"execution-snapshot-v74.json")
+	release, err := loadFormalRelease(repo, inventory.Selected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	corpus, err := readFormalBundleObject(repo, scientificString(release.manifest, "corpus_path"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded, err := readFormalBundleObject(repo, scientificString(release.manifest, "snapshot_path"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	historical := dslByID(dslRows(recorded.get("observations")), "case_id")
 	cases := dslByID(dslRows(corpus.get("cases")), "case_id")
-	for _, id := range []string{"schema-valid-control", "schema-unknown-field", "compile-repeatability-control", "compile-non-vacuity-control"} {
+	for _, id := range []string{"schema-valid-control", "schema-unknown-field", "semantic-resolved-objective", "semantic-dangling-assertion", "semantic-ambiguous-reference", "semantic-feature-cycle", "workflow-reachable-control", "workflow-unreachable-step", "compile-repeatability-control", "compile-non-vacuity-control"} {
 		t.Run(id, func(t *testing.T) {
 			declared := cases[id]
 			result, err := replayFormalPortableCase(t.Context(), repo, observer, declared)
@@ -342,8 +352,11 @@ func TestFormalValidationPortableReplay(t *testing.T) {
 			if result.outcome == "rejected" && result.refusal == nil || result.outcome != "rejected" && !relatedWorkSHA.MatchString(result.digest) {
 				t.Errorf("observation did not include its diagnostic or native digest for %q", result.outcome)
 			}
-			if id == "schema-valid-control" && !dslMatches(historical[id].get(formalResultDigestField), result.digest) {
-				t.Errorf("accepted parse fingerprint = %q, want %s", result.digest, pythonRepr(historical[id].get(formalResultDigestField)))
+			if !dslMatches(historical[id].get(formalResultDigestField), result.digest) {
+				t.Errorf("formal fingerprint = %q, want %s", result.digest, pythonRepr(historical[id].get(formalResultDigestField)))
+			}
+			if result.refusal != nil && !dslMatches(historical[id].get("diagnostic_kind"), result.refusal.code) {
+				t.Errorf("diagnostic kind = %q, want %s", result.refusal.code, pythonRepr(historical[id].get("diagnostic_kind")))
 			}
 		})
 	}

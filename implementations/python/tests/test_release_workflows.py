@@ -377,6 +377,7 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "go",
         "go-architecture",
         "governance-parity",
+        "native-research-capture",
         "parity-corpus",
         "parity-inputs",
         "sonar",
@@ -490,6 +491,7 @@ def test_canonical_verifier_preserves_proof_install_and_full_verify_graph() -> N
         "go",
         "go-architecture",
         "governance-parity",
+        "native-research-capture",
         "parity-corpus",
     }
 
@@ -525,7 +527,16 @@ def test_go_research_capture_action_uploads_a_replayed_candidate() -> None:
     stage_fixture = _named_step(job, "Replay and stage a fixture with the research capture action script")
     upload_fixture = _named_step(job, "Upload the replayed research capture fixture")
     assert stage_fixture["run"] == "bash .github/actions/research-capture/candidate.sh"
-    assert set(stage_fixture["env"]) == set(capture["env"])
+    # The version 1 fixture omits the optional version 2 tool and data handoff.
+    optional_replay_inputs = {
+        "OBSERVER",
+        "OBSERVER_SHA256",
+        "SOLVER",
+        "SOLVER_SHA256",
+        "REPLAY_INPUTS",
+        "REPLAY_INPUTS_SHA256",
+    }
+    assert set(stage_fixture["env"]) == set(capture["env"]) - optional_replay_inputs
     assert upload_fixture["uses"] == upload["uses"]
     assert upload_fixture["with"]["path"] == "${{ steps.stage-capture-fixture.outputs.directory }}"
 
@@ -1981,6 +1992,13 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert "go-test" in go["needs"]
     assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 35 || 25 }}"
     assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
+    temporal = _named_step(tests, "Fetch and verify the Temporal coverage fixture")
+    run_group = _named_step(tests, "Run the package group")
+    assert temporal["if"] == "matrix.group == 'runtime' && matrix.mode == 'coverage'"
+    assert "--artifact-id temporal-cli-runtime-test" in temporal["run"]
+    assert "implementations.tooling.runtime_execution_ci" in temporal["run"]
+    assert tests["steps"].index(temporal) < tests["steps"].index(run_group)
+    assert "export RAES_GO_TEMPORAL_INTEGRATION=1 RAES_TEST_TEMPORAL_ADDRESS=127.0.0.1:7233" in run_group["run"]
     groups = tests["strategy"]["matrix"]["include"]
     assert tests["strategy"]["matrix"]["mode"] == ["race", "coverage"]
     assert set(tests["strategy"]["matrix"]["group"]) == {group["group"] for group in groups}
@@ -2295,3 +2313,32 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
             assert message in completed.stderr
     else:
         assert message in completed.stdout + completed.stderr
+
+
+def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> None:
+    workflow = _load(CANONICAL_PATH)
+    job = workflow["jobs"]["native-research-capture"]
+    assert job["needs"] == "trust-ref"
+    assert set(job["strategy"]["matrix"]["family"]) == {"formal-semantic-validation", "specification-coverage"}
+    build = _named_step(job, "Build and independently pin the native producer inputs")
+    collect = _named_step(job, "Collect native observations from the pinned build")
+    replay = _named_step(job, "Replay and export the source-bound native candidate")
+    assert job["steps"].index(build) < job["steps"].index(collect) < job["steps"].index(replay)
+    assert "sha256sum" in build["run"] and "SHA256SUMS" in build["run"]
+    sandbox = _named_step(job, "Install and verify the research replay sandbox")
+    assert job["steps"].index(sandbox) < job["steps"].index(collect)
+    assert "bwrap --unshare-net --unshare-pid" in sandbox["run"]
+    assert "sysctl" not in sandbox["run"]
+    assert replay["run"] == "bash .github/actions/research-capture/candidate.sh"
+    upload = _named_step(job, "Upload the replayed native candidate")
+    assert upload["with"]["path"] == "${{ steps.native-capture.outputs.directory }}"
+    assert upload["with"]["if-no-files-found"] == "error"
+    assert "go list" not in collect["run"]  # The collection step consumes the separately pinned build closure.
+    for key in ("instrument", "observer", "solver", "source-inventory", "replay-inputs"):
+        assert replay["env"][key.upper().replace("-", "_") + "_SHA256"].startswith("${{ steps.")
+    for key in ("OBSERVER_CLOSURE_SHA256", "INSTRUMENT_CLOSURE_SHA256"):
+        assert collect["env"][key].startswith("${{ steps.build.outputs.")
+        assert key in collect["run"]
+    gate = workflow["jobs"]["gate"]
+    assert "native-research-capture" in gate["needs"]
+    assert gate["steps"][0]["env"]["NATIVE_RESEARCH_RESULT"] == "${{ needs.native-research-capture.result }}"

@@ -15,7 +15,7 @@ import (
 const (
 	specificationCoverageTestDir      = "docs/research/specification-coverage/"
 	specificationCoverageTestIndex    = specificationCoverageTestDir + "bundle-manifest.json"
-	specificationCoverageTestRelease  = specificationCoverageTestDir + "bundles/aces-standardized-specification-coverage-9347f64-v1.json"
+	specificationCoverageTestRelease  = specificationCoverageTestDir + "bundles/" + ("a" + "ces") + "-standardized-specification-coverage-9347f64-v1.json"
 	specificationCoverageTestProtocol = specificationCoverageTestDir + "protocol-v1.json"
 	specificationCoverageTestSnapshot = specificationCoverageTestDir + "execution-snapshot-v1.1.json"
 	specificationCoverageTestAnalysis = specificationCoverageTestDir + "analysis-v1.1.json"

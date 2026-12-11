@@ -271,7 +271,7 @@ It uses the same compiler, lineage and selection checks as archive admission.
 `Parser.TransformContext` applies a transformation with caller cancellation. `Parser.Transform` uses a background context.
 
 <!-- go-api implementations/go/contract/admission a3d4f90281327e18d4f173e4f0237d037b95d710e6b1fcb0bac28ab190dcb23d -->
-<!-- go-api implementations/go/internal/sdl/authoring 89f3c5118cdf1ed586523d6d3a733c6d5a31a709cf4a44b6f111c37a4a0907f8 -->
+<!-- go-api implementations/go/internal/sdl/authoring 4324fa2973cf76e6169b13391a6f05aa81d9363e3c4c8a654a030873263d3282 -->
 <!-- go-api implementations/go/sdl ec51c7e22544b4cf42006b37d12dce96f7769b0aca2bd1f939ac56949cd8ca4b -->
 <!-- go-api implementations/go/processor/trial cff2870a5253b514e0df3afaae8827898d203f9e75baad26aaa71cb9cf264f31 -->
 <!-- go-api implementations/go/runtime/experiment bde07dbad0faf616add22de2b39186f6cc9a97ac05561067b0bfd30d64a54a5c -->
@@ -446,3 +446,7 @@ It preserves repeated declarations, which still fail that comparison. Existing
 file, count, path, and aggregate byte bounds stay in force. Each package's full
 canonical declaration list and design digest remain unchanged. A targeted
 loader test checks shared fragments, altered declarations, and duplicates.
+
+The internal authoring owner supplies `Parser.ResearchModelPath(path string) bool`
+for the research observer. It checks paths against its current construction
+schemas and native model-name projections, independently of reference registries.

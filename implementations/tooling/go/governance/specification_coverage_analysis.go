@@ -64,7 +64,7 @@ func (b *specificationBundle) analysisOutcomes(digest string) map[string]any {
 		}
 	}
 	status := researchDemonstrated
-	if summary[researchMissing] > 0 || summary["failed"] > 0 || len(leakage) > 0 {
+	if summary[researchMissing] > 0 || summary[researchFailed] > 0 || len(leakage) > 0 {
 		status = researchRefuted
 	} else if partial {
 		status = researchPartial
@@ -102,7 +102,7 @@ func specificationObservedClasses(rows []any) (map[string]int, []map[string]any)
 }
 
 func specificationLoadBearing(concepts, results map[string]*mapping) map[string]int {
-	out := map[string]int{"total": 0, researchPassed: 0, "failed": 0, researchMissing: 0}
+	out := map[string]int{"total": 0, researchPassed: 0, researchFailed: 0, researchMissing: 0}
 	for id, concept := range concepts {
 		if concept.get("load_bearing") != true {
 			continue
@@ -113,7 +113,7 @@ func specificationLoadBearing(concepts, results map[string]*mapping) map[string]
 		case observed.get("classification") == researchMissing:
 			out[researchMissing]++
 		case specificationResultFailed(concept, observed):
-			out["failed"]++
+			out[researchFailed]++
 		default:
 			out[researchPassed]++
 		}

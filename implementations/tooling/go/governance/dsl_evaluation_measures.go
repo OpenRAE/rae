@@ -13,7 +13,7 @@ type dslMeasureTally struct {
 	aggregation              string
 	withdrawn, opportunities int
 	outcomes                 map[string]int
-	values                   []float64
+	values                   []any
 	observationIDs           []string
 	err                      error
 }
@@ -190,13 +190,16 @@ func (t *dslMeasureTally) record(measure string, row *mapping, withdrawn bool) {
 	t.outcomes[scientificString(row, "outcome")]++
 	if raw := row.get("value"); raw != nil {
 		number, valid := dslNumber(raw)
+		if _, integer := raw.(json.Number); integer && t.aggregation == "count" {
+			valid = true // The admitted decoder retains arbitrary-size integer values.
+		}
 		switch {
 		case !valid:
 			t.noteError(fmt.Errorf("%s: observation values must be numeric or null", measure))
 		case t.aggregation == "proportion" && number != 0 && number != 1:
 			t.noteError(fmt.Errorf("%s: proportion observations must be 0 or 1", measure))
 		default:
-			t.values = append(t.values, number)
+			t.values = append(t.values, raw)
 		}
 	}
 }
@@ -217,19 +220,12 @@ func (t *dslMeasureTally) result(id string) map[string]any {
 	case len(t.values) != denominator:
 		status = "incomplete"
 	case t.aggregation == "median":
-		slices.Sort(t.values)
-		middle := len(t.values) / 2
-		value = t.values[middle]
-		if len(t.values)%2 == 0 {
-			value = (t.values[middle-1] + t.values[middle]) / 2
-		}
+		value = dslMeasureMedian(t.values)
 	default:
-		var sum float64
-		for _, sample := range t.values {
-			sum += sample
-		}
-		numerator, value = sum, sum
+		numerator = dslMeasureSum(t.values)
+		value = numerator
 		if t.aggregation == "proportion" {
+			sum, _ := dslNumber(numerator)
 			value = sum / float64(denominator)
 		}
 	}
@@ -262,27 +258,6 @@ func dslMatches(actual, expected any) bool {
 	return err == nil && dslSame(actual, decoded)
 }
 
-func dslSame(a, b any) bool {
-	if left, number := dslNumber(a); number {
-		right, valid := dslNumber(b)
-		return valid && left == right
-	}
-	switch left := a.(type) {
-	case []any:
-		right, valid := b.([]any)
-		return valid && slices.EqualFunc(left, right, dslSame)
-	case *mapping:
-		right := object(b)
-		if left.size() != right.size() || right == nil {
-			return false
-		}
-		for _, key := range left.keys {
-			if !right.has(key) || !dslSame(left.get(key), right.get(key)) {
-				return false
-			}
-		}
-		return true
-	default:
-		return relatedWorkEqual(a, b)
-	}
-}
+// Decoded research evidence uses the same exact int/float and nested-container
+// equality as publication records. Integer values never pass through float64.
+func dslSame(a, b any) bool { return publicationEqual(a, b) }

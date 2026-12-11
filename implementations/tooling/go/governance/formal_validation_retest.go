@@ -15,6 +15,10 @@ func (r *formalRelease) validateRetest(snapshot, protocol, corpus *mapping, case
 	if !site.shape(snapshot, keys, "snapshot-shape", "retest snapshot") {
 		return
 	}
+	if sourceBound {
+		r.validateFormalSourceIdentity(snapshot, site)
+	}
+	r.validateRetainedCorpus(cases)
 	site.retestHeader(snapshot, protocol, corpus)
 	commands := site.retestCommands(snapshot, protocol)
 	archive := formalArchive{

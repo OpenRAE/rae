@@ -316,6 +316,8 @@ func assertSpecificationCoveragePortableRefusal(t *testing.T, repo *repository, 
 	const fixture = "contracts/fixtures/experiment-core/experiment-task-v1/valid/reference.json"
 	want := []Finding{
 		specificationCoverageTestFinding(bundle.snapshotPath, "baseline-drift", "current source deviations do not join the exact historical baseline"),
+		finding("research-evidence-source-state", "capture source identity is invalid or differs from current code", bundle.snapshotPath),
+		finding("research-evidence-source-state", "base revision must join source identity", bundle.snapshotPath),
 		specificationCoverageTestFinding(fixture, "artifact-digest", "artifact digest is invalid"),
 		specificationCoverageTestFinding(fixture, "typed-evidence", "'task' stage 'contract' does not resolve its declared pointer"),
 	}

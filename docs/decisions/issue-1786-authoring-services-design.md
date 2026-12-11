@@ -277,7 +277,7 @@ The architecture model holds the reviewed API snapshots.
 
 <!-- go-api implementations/go/internal/app/resources 9ea7c7e7b7df04513e1959c0e6b3f3318dffd7b67266b31e62ffc23d709c9bf4 -->
 
-<!-- go-api implementations/go/internal/sdl/language 7ade4fd41c60c008d9cfc587829792a0a1f5190e41c241ce9f7569b0d34f662d -->
+<!-- go-api implementations/go/internal/sdl/language 798984e0fa40ff9f333aec9ff4c2c0494bbb759c13eadf9f3ea1d999814541c2 -->
 
 <!-- go-api implementations/go/sdl/language c54e5983f784d4926907c9357e574b33687691a45ef3ce052a98f27769070a6f -->
 
@@ -286,3 +286,7 @@ The architecture model holds the reviewed API snapshots.
 <!-- go-api implementations/go/internal/app/semantic c4fa2e4eb23a8faba06549b67dbb86182dd323b9488f0456555305bff5f34e7a -->
 
 <!-- go-api implementations/go/internal/app/authoring 4cb8a382898a0519711b6a6dc0d58e8e5bef6c1952fcf4aadf004157326265f5 -->
+
+The language service API includes its constructor parameter type, `authoring.Parser`.
+Its declared reachable API includes `ResearchModelPath` from the authoring owner.
+The research observer uses that operation to check native model membership.

@@ -17,7 +17,9 @@ They add no product API or dependency on the runtime repository.
 | `tooling/go/install` | Targeted Go test harnesses run the two qualification lanes with real installer processes and private fault injection. |
 | `tooling/go/cmd/researchcapture` | `record FAMILY`, `verify FAMILY`, `replay FAMILY`, and `publish FAMILY` read the evidence index and act on its records. |
 
-Both commands have only a `main` package surface.
+The proof command has only a `main` package surface.
+The [research instrument integration](issue-1800-research-instruments-design.md) moves the capture owner into tooling `internal/researchcapture`.
+The capture command delegates to its `Run` entry point. Governance reuses `Inspect` for the admitted release inventory.
 Take the checkout root explicitly. Resolve source and evidence paths under that root.
 
 Proof admission uses the Go `governance.Bind`, `acquire.File`, `archive.Describe`, and `install.Tree` and `RequireTree` from [#2080](issue-2080-development-artifact-admission-design.md).
@@ -479,7 +481,7 @@ Both commands accept the existing `--repo-root` option before the command family
 | Owner | Private test surface |
 | --- | --- |
 | `cmd/prooftool` | `validateAUT([]byte) error` checks the fixed input format. `parseDecision([]byte) (bool, error)` checks the native protocol. `mcrl2Sandbox(tool, inputs, output, mode string, formula bool) ([]string, error)` builds the fixed command. `readComparison(stdout []byte, output string, formula bool) (comparison, error)` admits result bytes. |
-| `cmd/researchcapture` | `captureIdentity(map[string]any) (string, error)` binds the manifest fields. `normalizeAnalysis([]byte, string) ([]byte, error)` rewrites only the matching snapshot reference. Use CLI operations and inspect exact files for inventory, replay, and publication tests. |
+| `internal/researchcapture` | `captureIdentity(map[string]any) (string, error)` binds the manifest fields. `normalizeAnalysis([]byte, string) ([]byte, error)` rewrites only the matching snapshot reference. Use CLI operations and inspect exact files for inventory, replay, and publication tests. |
 | `tooling/go/install` | `TestLocalInstallationQualification` and `TestProofInputQualification` drive the same installer entry points as callers. Add narrowly scoped private fault injection for crash and storage cases if existing seams are insufficient. |
 
 Use failing tests for the synchronous CLI verdict, unsafe proof output, invalid AUT, and missing capture pins before implementing the commands.

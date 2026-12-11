@@ -10,7 +10,6 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring"
 	"github.com/OpenRAE/rae/implementations/go/internal/sdl/source"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
@@ -25,64 +24,37 @@ func observePortableSDL(ctx context.Context, request observationInput) (observat
 	}
 	scenario, err := sdl.ParseSourceWithContext(ctx, tree, options)
 	if err != nil {
-		out.Refusal = modelRefusal(err, sdlExampleMessage(err, request.sources[request.entry]))
-		for _, row := range source.Diagnostics(err) {
-			out.Refusal.Diagnostics = append(out.Refusal.Diagnostics, observationDiagnostic{Code: row.Code, Pointer: row.Pointer})
-		}
-		return out, ctx.Err()
+		out.Refusal, err = portableSDLRefusal(err, request)
+		return out, errors.Join(err, ctx.Err())
 	}
+
 	value := scenario.Document()
 	if request.kind == "parse" && request.caseID != "" {
-		if err := fillPortableSDLDefaults(value); err != nil {
+		value, err = formalParsedModel(scenario)
+		if err != nil {
 			return out, err
 		}
 	}
+
 	stages := map[string]any{"authored": value, "semantic": value}
 	if request.kind == "compile" {
-		if refusal := observePortableCompilation(scenario, stages); refusal != nil {
+		if refusal := observePortableCompilation(scenario, stages, request.caseID != ""); refusal != nil {
 			out.Refusal = refusal
 			return out, ctx.Err()
+		}
+		if request.caseID != "" {
+			compiled, valid := stages["compiled"].(map[string]any)
+			if !valid {
+				return out, errors.New("formal compilation lacks a document")
+			}
+			legacyFormalCompilation(compiled)
 		}
 	}
 	out.Result = stages
 	return out, ctx.Err()
 }
 
-// The retained parse fingerprint includes the normalized model's defaulted
-// root fields. Their values come from the packaged authoring model.
-func fillPortableSDLDefaults(document map[string]any) error {
-	parser, err := authoring.New(source.DefaultLimits())
-	if err != nil {
-		return err
-	}
-	catalog, err := parser.ResearchCatalog()
-	if err != nil {
-		return err
-	}
-	for _, field := range catalog.Fields {
-		value, present := document[field.Name]
-		if omitPortableDefault(field.Name, value) {
-			delete(document, field.Name)
-		} else if !present && field.HasDefault {
-			document[field.Name] = field.Default
-		}
-	}
-	return nil
-}
-
-func omitPortableDefault(name string, value any) bool {
-	switch name {
-	case "trial_parallelism", "semantic_revision", "safe_state", "execution_policy", "augmentation_scope":
-		return value == nil
-	case "control_context_assets":
-		assets, ok := value.(map[string]any)
-		return value == nil || ok && len(assets) == 0
-	default:
-		return false
-	}
-}
-
-func observePortableCompilation(scenario sdl.Scenario, stages map[string]any) *observationRefusal {
+func observePortableCompilation(scenario sdl.Scenario, stages map[string]any, formal bool) *observationRefusal {
 	instance, err := sdl.Instantiate(scenario, nil)
 	if err != nil {
 		return modelRefusal(err, err.Error())
@@ -104,6 +76,12 @@ func observePortableCompilation(scenario sdl.Scenario, stages map[string]any) *o
 	if len(refusal.Diagnostics) != 0 {
 		return refusal
 	}
+	if formal {
+		if err := formalCompiledProjection(instance, result); err != nil {
+			return modelRefusal(err, err.Error())
+		}
+	}
+
 	stages["instantiated"] = instance.Document()
 	stages["compiled"] = result
 	return nil
@@ -153,4 +131,64 @@ func historicalPortableSDL(request observationInput) bool {
 	}[selection{request.caseID, strings.TrimPrefix(request.entry, directory)}]
 	sum := sha256.Sum256(request.sources[request.entry])
 	return want != "" && hex.EncodeToString(sum[:]) == want
+}
+
+func formalParsedModel(scenario sdl.Scenario) (map[string]any, error) {
+	raw, err := sdl.ModelBytes(scenario)
+	if err != nil {
+		return nil, err
+	}
+	value, err := formalDecodeModel(raw)
+	if err != nil {
+		return nil, err
+	}
+	return formalFillModel("Scenario", value)
+}
+func portableSDLRefusal(parseErr error, request observationInput) (*observationRefusal, error) {
+	refusal := modelRefusal(parseErr, sdlExampleMessage(parseErr, request.sources[request.entry]))
+	if request.caseID != "" {
+		kind, payload, err := formalDiagnosticProjection(parseErr, request)
+		if err != nil {
+			return nil, err
+		}
+		refusal.Code, refusal.Message = kind, payload
+	}
+	for _, row := range source.Diagnostics(parseErr) {
+		refusal.Diagnostics = append(refusal.Diagnostics, observationDiagnostic{Code: row.Code, Pointer: row.Pointer})
+	}
+	return refusal, nil
+}
+func formalCompiledProjection(instance sdl.InstantiatedScenario, result map[string]any) error {
+	raw, err := sdl.ModelBytes(instance)
+	if err != nil {
+		return err
+	}
+	model, err := formalDecodeModel(raw)
+	if err != nil {
+		return err
+	}
+	text, err := formalModelString("InstantiatedScenario", model)
+	if err != nil {
+		return err
+	}
+	result["realization_instance"], result["materialization_description"] = text, nil
+	for _, value := range formalArray(result["realization_requirements"]) {
+		if err = formalRequirementProjection(formalObject(value)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+func formalRequirementProjection(row map[string]any) error {
+	for field, name := range map[string]string{"value_domain": "ExactDomain", "constraint_document": "RealizationConstraintDocument"} {
+		if row[field] == nil {
+			continue
+		}
+		text, err := formalModelString(name, row[field])
+		if err != nil {
+			return err
+		}
+		row[field] = text
+	}
+	return nil
 }

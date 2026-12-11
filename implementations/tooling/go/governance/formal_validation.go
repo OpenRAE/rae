@@ -18,6 +18,7 @@ type formalRelease struct {
 	documents map[string]researchBundleDocument
 	pins      map[string]*mapping
 	findings  []Finding
+	observed  map[string]researchReplayCase
 }
 
 type formalFindingSite struct {

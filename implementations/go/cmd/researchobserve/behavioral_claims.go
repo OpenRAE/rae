@@ -42,6 +42,12 @@ func observe(ctx context.Context, request observationInput) (observationOutput, 
 		return observationOutput{}, err
 	}
 	switch request.operation {
+	case referencePathsOp:
+		return observeReferencePaths(ctx, request.referencePaths)
+	case formalParticipantOp:
+		return observeFormalParticipant(ctx, request.formalParticipant)
+	case formalAnalysisOp:
+		return observeFormalAnalysis(ctx, request.formalAnalysis)
 	case familiesOp:
 		return observationOutput{Version: 1, Operation: request.operation, Result: observeRuntimeFamilies()}, nil
 	case portableSDLOp:

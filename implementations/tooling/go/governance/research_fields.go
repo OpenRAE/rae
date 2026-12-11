@@ -73,3 +73,10 @@ const (
 	exampleValidationField            = "validation"
 	researchWithdrawn                 = "withdrawn"
 )
+
+const (
+	formalValidationTool      = "formal-semantic-validation"
+	specificationCoverageTool = "specification-coverage"
+	researchCaptureReplayMode = "capture-replay"
+	researchFailed            = "failed"
+)

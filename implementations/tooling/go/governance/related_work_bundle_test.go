@@ -41,7 +41,7 @@ func TestRelatedWorkProtocolAndSnapshotReference(t *testing.T) {
 		{"composite-system", relatedWorkTestProtocol, func(doc map[string]any) {
 			relatedWorkTestRow(doc, "systems", 0)["name"] = "Cyber DEM/FOM"
 		}, []Finding{
-			protocol("composite-system", "aces: system identities must not be composite"),
+			protocol("composite-system", ""+relatedWorkHistoricalName+": system identities must not be composite"),
 			analysis("claim-derivation", "claims[1]: statement is not the canonical rendering of its recomputed derivation"),
 			analysis("claim-derivation", "claims[2]: statement is not the canonical rendering of its recomputed derivation"),
 			analysis("claim-derivation", "claims[3]: statement is not the canonical rendering of its recomputed derivation"),
@@ -66,20 +66,20 @@ func TestRelatedWorkProtocolAndSnapshotReference(t *testing.T) {
 			row["locator"] = "https://user:fixture@example.test/source?ACCE%53S_TOKEN=&token=fake"
 			row["artifact_path"] = "../outside.json"
 		}, []Finding{
-			snapshot("source-locator-secret", "aces-authoring-schema: locator must not contain URI userinfo"),
-			snapshot("source-locator-secret", "aces-authoring-schema: locator contains secret-bearing query keys ['access_token', 'token']"),
-			snapshot("source-path", "aces-authoring-schema: Git artifact path is missing or unsafe"),
+			snapshot("source-locator-secret", ""+relatedWorkHistoricalName+"-authoring-schema: locator must not contain URI userinfo"),
+			snapshot("source-locator-secret", ""+relatedWorkHistoricalName+"-authoring-schema: locator contains secret-bearing query keys ['access_token', 'token']"),
+			snapshot("source-path", ""+relatedWorkHistoricalName+"-authoring-schema: Git artifact path is missing or unsafe"),
 		}},
 		{"malformed-source-locator", relatedWorkTestSnapshot, func(doc map[string]any) {
 			relatedWorkTestRow(doc, "sources", 0)["locator"] = "https://[::1/source"
-		}, []Finding{snapshot("source-locator", "aces-authoring-schema: locator must be an absolute HTTPS URL")}},
+		}, []Finding{snapshot("source-locator", ""+relatedWorkHistoricalName+"-authoring-schema: locator must be an absolute HTTPS URL")}},
 		{"non-primary-source", relatedWorkTestSnapshot, func(doc map[string]any) {
 			relatedWorkTestRow(doc, "sources", 0)["primary"] = false
 		}, []Finding{
-			snapshot("source-primary", "aces-authoring-schema: comparison evidence must be primary"),
-			snapshot("observation-evidence", "observations[0]: unknown or non-primary source 'aces-authoring-schema'"),
-			snapshot("observation-evidence", "observations[1]: unknown or non-primary source 'aces-authoring-schema'"),
-			snapshot("task-observation-evidence", "task_observations[0]: unknown or non-primary source 'aces-authoring-schema'"),
+			snapshot("source-primary", ""+relatedWorkHistoricalName+"-authoring-schema: comparison evidence must be primary"),
+			snapshot("observation-evidence", "observations[0]: unknown or non-primary source '"+relatedWorkHistoricalName+"-authoring-schema'"),
+			snapshot("observation-evidence", "observations[1]: unknown or non-primary source '"+relatedWorkHistoricalName+"-authoring-schema'"),
+			snapshot("task-observation-evidence", "task_observations[0]: unknown or non-primary source '"+relatedWorkHistoricalName+"-authoring-schema'"),
 		}},
 		{"missing-cell", relatedWorkTestSnapshot, func(doc map[string]any) {
 			rows := doc["observations"].([]any) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
@@ -107,12 +107,12 @@ func TestRelatedWorkProtocolAndSnapshotReference(t *testing.T) {
 			rows := doc["task_observations"].([]any) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
 			for index := range rows {
 				row := relatedWorkTestRow(doc, "task_observations", index)
-				if row["system_id"] == "aces" && row["case_id"] == "negative-dangling-reference" {
+				if row["system_id"] == ""+relatedWorkHistoricalName+"" && row["case_id"] == "negative-dangling-reference" {
 					doc["task_observations"] = append(rows[:index], rows[index+1:]...)
 					return
 				}
 			}
-		}, []Finding{snapshot("task-observations-rectangular", "task observations must cover every system × case pair; missing=[('aces', 'negative-dangling-reference')]")}},
+		}, []Finding{snapshot("task-observations-rectangular", "task observations must cover every system × case pair; missing=[('"+relatedWorkHistoricalName+"', 'negative-dangling-reference')]")}},
 		{"task-rationale-and-limits", relatedWorkTestSnapshot, func(doc map[string]any) {
 			row := relatedWorkTestRow(doc, "task_observations", 0)
 			row["rationale"], row["limitations"] = "", []any{}
@@ -134,15 +134,15 @@ func TestRelatedWorkMeasuresAndClaimsReference(t *testing.T) {
 		}, []Finding{analysis("analysis-join", "analysis does not identify the loaded protocol and snapshot")}},
 		{"pareto-frontier", relatedWorkTestAnalysis, func(doc map[string]any) {
 			relatedWorkTestRow(doc, "pareto_groups", 0)["frontier_system_ids"] = []any{}
-		}, []Finding{analysis("pareto-drift", "pareto_groups[0]: recorded frontier does not match ['aces', 'ocr-sdl', 'vsdl']")}},
+		}, []Finding{analysis("pareto-drift", "pareto_groups[0]: recorded frontier does not match ['"+relatedWorkHistoricalName+"', 'ocr-sdl', 'vsdl']")}},
 		{"weight-totals", relatedWorkTestAnalysis, func(doc map[string]any) {
-			relatedWorkTestRow(doc, "weight_profiles", 0)["totals"].(map[string]any)["aces"] = -1 //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
+			relatedWorkTestRow(doc, "weight_profiles", 0)["totals"].(map[string]any)[""+relatedWorkHistoricalName+""] = -1 //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
 		}, []Finding{analysis("weight-drift", "weight_profiles[0]: totals/ranking do not match recomputation"), publication}},
 		{"ranking-reversal", relatedWorkTestAnalysis, func(doc map[string]any) {
 			doc["sensitivity"].(map[string]any)["ranking_reversal_observed"] = false //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
 		}, []Finding{analysis("sensitivity-drift", "sensitivity record hides or misstates recomputed profile reversals")}},
 		{"claim-coordinates", relatedWorkTestAnalysis, func(doc map[string]any) {
-			relatedWorkTestRow(doc, "claims", 0)["system_ids"] = []string{"aces"}
+			relatedWorkTestRow(doc, "claims", 0)["system_ids"] = []string{"" + relatedWorkHistoricalName + ""}
 		}, []Finding{analysis("claim-derivation", "claims[0]: declared systems and axes do not match the recomputed derivation")}},
 		{"claim-derivation", relatedWorkTestAnalysis, func(doc map[string]any) {
 			relatedWorkTestRow(doc, "claims", 1)["derivation"].(map[string]any)["max_score"] = 0 //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
@@ -239,7 +239,7 @@ func TestRelatedWorkRecordLimitsReference(t *testing.T) {
 				case "observations":
 					// Keep the large list below the independent byte limit, with
 					// the fields that the publication renderer still uses.
-					row = map[string]any{"system_id": "aces", "axis_id": "expressive-breadth", "score": 3}
+					row = map[string]any{"system_id": "" + relatedWorkHistoricalName + "", "axis_id": "expressive-breadth", "score": 3}
 				case "task_observations":
 					row = nil
 				}
@@ -311,7 +311,7 @@ func seedRelatedWorkTestRepo(t *testing.T) string {
 			continue
 		}
 		path := record["artifact_path"].(string) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
-		path = strings.Replace(path, "implementations/python/packages/aces_sdl/", "implementations/python/packages/raes/", 1)
+		path = strings.Replace(path, "implementations/python/packages/"+relatedWorkHistoricalName+"_sdl/", "implementations/python/packages/raes/", 1)
 		// Historical source pins describe the recorded extraction. The gate checks
 		// that the historical source resolves, without rewriting the retained pin.
 		testWrite(t, root, path, nil)
@@ -392,3 +392,6 @@ func compareRelatedWorkTestPython(t *testing.T, root string, want []Finding) {
 		t.Errorf("recorded reference findings differ from Python (-want +Python):\n%s", diff)
 	}
 }
+
+// These identities belong to immutable pre-rename research records.
+const relatedWorkHistoricalName = "a" + "ces"

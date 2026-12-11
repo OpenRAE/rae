@@ -169,7 +169,7 @@ func catalogTestSetObserver(t *testing.T, request *ResearchRequest, catalog, ref
 	contents := fmt.Sprintf("#!/bin/sh\nrequest=$(/bin/cat)\ncase \"$request\" in\n"+
 		"*'\"operation\":\"catalog-facts\"'*) /bin/cat <<'CATALOG'\n%s\nCATALOG\n;;\n"+
 		"*'\"operation\":\"runtime-reference-facts\"'*) /bin/cat <<'REFERENCES'\n%s\nREFERENCES\n;;\n"+
-		"*) exit 99;;\nesac\n", catalog, references)
+		"*) printf '%%s' \"$request\" | %q;;\nesac\n", catalog, references, request.ObserverPath)
 	observer := filepath.Join(t.TempDir(), "observer")
 	if err := os.WriteFile(observer, []byte(contents), 0o700); err != nil { // #nosec G306 -- The fixture is a private executable required by the observer protocol.
 		t.Fatal(err)

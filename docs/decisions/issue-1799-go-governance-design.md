@@ -422,6 +422,6 @@ The curl adapter and the local-input reader move to the `acquire` package.
 `ResearchRequest` for the native research checks. The research command uses the
 existing report and rooted repository reader.
 
-<!-- go-api implementations/tooling/go/governance 1330c4251814756dfc5458edbafb9d3c8dd3b2dc754289407b1b184d641e291f -->
+<!-- go-api implementations/tooling/go/governance fac49b791c6cbd745cad4efebaa94e0b585687c45731ff5e4a948421570afd5b -->
 
 <!-- go-api implementations/tooling/go/cmd/policycheck dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->

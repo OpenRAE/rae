@@ -132,7 +132,7 @@ func (site dslFindingSite) observationValue(row *mapping, measure, id string) {
 			expected = 1
 		}
 		valid = numeric && number == expected
-	case outcome == "completed" || outcome == "failed":
+	case outcome == "completed" || outcome == researchFailed:
 		valid = numeric
 	}
 	if !valid {

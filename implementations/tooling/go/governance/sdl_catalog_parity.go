@@ -69,14 +69,18 @@ func checkSDLCatalog(ctx context.Context, repo *repository, request ResearchRequ
 	}
 	prose := map[string]string{}
 	for _, path := range sdlCatalogProse() {
-		text, err := researchText(repo, path)
-		if err != nil {
-			return Report{}, err
+		text, readErr := researchText(repo, path)
+		if readErr != nil {
+			return Report{}, readErr
 		}
 		prose[path] = text
 	}
 	findings, top := facts.checkTop(prose[sdlCatalogSections], schema)
-	findings = append(findings, references.check(repo, prose[sdlCatalogReferences], top, schema)...)
+	referenceFindings, err := references.check(ctx, repo, observer, prose[sdlCatalogReferences], top)
+	if err != nil {
+		return Report{}, err
+	}
+	findings = append(findings, referenceFindings...)
 	findings = append(findings, references.checkRuntime(prose[sdlCatalogRuntime])...)
 	findings = append(findings, facts.checkPhases(prose[sdlCatalogPhases])...)
 	findings = append(findings, sdlCatalogNormativeProse(prose[sdlCatalogDiagnostics])...)

@@ -22,7 +22,7 @@ its report. `governance.CheckResearch(ctx, request)` returns the existing
 
 The caller supplies `ObserverPath` and `ObserverSHA256` for checks
 that use the product observer. Formal replay also uses `SolverPath`,
-`RuntimeEvidencePath`, and `RuntimeEvidenceSHA256`. Reject unknown tools and
+`ManifestPath`, and `SolverSHA256`. Reject unknown tools and
 modes. A check must finish before it can
 return a success verdict. Cancellation returns an error.
 
@@ -89,6 +89,7 @@ Any timeout, truncated result, or invalid response fails the check.
 | `catalog-facts` | Empty object | `fields` has ordered rows with `name`, `required`, `has_default`, `default`, `identity`, and `kind`. A row without a default has `has_default` false and `default` null. `mapping_sections` and `module_sections` list names. `phase_fields` maps each phase and field to required, optional, or forbidden. |
 | `runtime-families` | Empty object | `runtime_families` has ordered records with `collection`, `identity`, and `children`. SDL lineage uses these facts to check the current subjects. |
 | `runtime-reference-facts` | Empty object | `runtime_families` has ordered records with `collection`, `identity`, and `children`. `reference_edges` has `source`, `target`, `phase`, `owner`, and `failure`. `completion_domains` maps source paths to target lists. |
+| `observe-reference-paths` | `paths` lists up to 512 unique model paths within the existing request byte limit. | `paths` maps every requested path to its native model traversal result. |
 | `admit-sdl-example` | `entry` names the root input. `sources` maps each allowed relative path to its Base64 bytes. `kind` selects scenario, fragment, or template. | `document` holds the admitted SDL projection or decoded fragment. `authored_fields` lists the root keys before composition. `diagnostics` carries advisory records, in order. |
 | `admit-experiment-example` | `entry` and `sources` carry the exact input and its allowed local files. | `document` holds the admitted experiment input. |
 | `check-relation-catalog` | `document` is the checkout catalog's Base64 bytes. | Empty object after admission. |
@@ -97,11 +98,15 @@ Any timeout, truncated result, or invalid response fails the check.
 | `check-contract-fixture` | `contract_id`, `kind`, and `document` carry the fixture selector and Base64 bytes. | Empty object after sealing and validation. |
 | `observe-portable-sdl` | `entry` and `sources` carry the fixed local source map. `kind` selects `parse` or `compile`. Optional `case_id` can select an exact historical migration pin. | `authored` and `semantic` contain the validated source projection. Compilation also returns `instantiated` and `compiled`. |
 | `observe-coverage-contract` | `kind` selects a task, apparatus context, or backend profile. `document` contains the Base64 bytes. | `contract` or `profile-manifest` contains the admitted JSON. |
+| `observe-formal-analysis` | `entry`, `kind`, and `sources` carry one fixed satisfiability or path control. `evidence` carries its archived JSON bytes. `solver_path` and `solver_sha256` come from the trusted caller. | `direct`, `replay`, and `cli` carry native evidence from the three production paths. `historical` preserves the admitted archived bytes. |
+| `observe-formal-participant` | `obligation_id`, `positive_test_ref`, and `negative_test_ref` select one fixed reference pair. | `positive_outcome`, `negative_outcome`, and `claim_scope` report the executed bounded probes. Unknown references fail closed. |
 
 Each operation requires its listed members. Source paths and contract selectors
 use the reference's allowed shapes. The observer uses only the supplied source
 map for SDL and experiment input files. Its other authorities are the packaged
-schemas and model facts. Reject remote imports or registry lookup in the source
+schemas and model facts.
+
+Reject remote imports or registry lookup in the source
 map path.
 
 Formal replay adds fixed observer operations for SDL parse and compile, direct
@@ -169,11 +174,33 @@ For the production CLI observation, keep the 120-second deadline.
 Cap the leaf stdout at 512 KiB and stderr at 16 KiB while reading.
 Require successful exit, empty stderr, and one admitted JSON object.
 Start the observer offline in the staged directory with a cleared environment.
-For the solver operation, set only `RAES_Z3` to the approved absolute path.
+For the solver operation, set `RAES_Z3` to the approved absolute path.
+Use a private `XDG_CACHE_HOME` for the fixed command adapter.
+
+The scripted realization adapter supplies both the backend manifest and its
+independent realization envelope to the native planner. It implements the
+existing conformance processor interface for this fixed fixture pair.
+The generic reference processor has no envelope input.
 
 The observer calls the fixed leaf through `command/authoring.Commands`.
 Use the leaf's own context and bounded streams.
 Keep other replay limits specific to the reference operation.
+
+Retained compile fingerprints include Python model strings. Use a fixed
+formatting descriptor for the model classes exercised by these controls.
+Record each descriptor's Python source digest. It supplies field order,
+representation flags, container types, and enum spellings only.
+Every rendered value comes from the admitted native model or compiled result.
+Unknown model shapes fail closed.
+
+Do not store expected result digests in
+this adapter. Read parse defaults through the existing `sdl.ModelBytes` owner.
+
+The native solver has a distinct package and solver profile identity.
+Verify the archived configuration digest before projecting this declared
+identity change. Preserve all remaining evidence fields. Re-admit the native
+projection and compare direct, replay, and command evidence exactly.
+Keep archived bytes and their original configuration identity unchanged.
 
 For satisfiability, CI supplies Z3 from the existing reviewed tool lock.
 Pass the approved absolute path to the product command.
@@ -181,6 +208,51 @@ Use `analysis.OpenSolver` for direct analysis and replay.
 Use the same pinned solver through the production adapter.
 Apply the original deadlines, size limits, exit status, and cancellation rules.
 A missing or invalid tool fails the observation.
+
+Native version 2 replay has a private 128 MiB memory filesystem at `/tmp`.
+The command adapter uses it for bounded temporary inputs and its empty cache.
+The evidence root, host tools, and source mounts remain read-only.
+Version 1 replay retains its existing read-only temporary path.
+
+### Native capture preparation
+
+`researchcapture inputs FAMILY --output PATH` pins the family data, contracts,
+examples, formal specifications, inert reference tests and package sources, and
+supporting prose.
+The caller can narrow this list with explicit `--input-root` options.
+The data allowlist, regular-file rules, and aggregate limits apply before reads.
+
+`researchcapture prepare FAMILY` uses an indexed template and the independently
+pinned native instrument, observer, and solver. The trusted build supplies
+pinned `go list -deps -json` streams for both native commands.
+The capture owner reads the selected Go files, assembly files, and embedded
+resources from those streams. It adds both module manifests and lock files.
+It checks external source bytes against their locked Go module checksums.
+
+Use the standard Go module ZIP checker and checksum implementation for cached
+module archives. Preserve its 500 MiB archive ceiling. Compare each compiled
+input with the corresponding authenticated archive entry. The smaller source
+closure still uses the existing 128 MiB and 10,000-file limits.
+
+It rejects local dependency replacements and incomplete command selections.
+The streams and all outputs have fixed byte and file-count limits.
+
+The owner runs the native instrument before it writes prepared inputs.
+It emits a Go source state, source inventory, snapshot, analysis, and observation
+run. The source state binds the exact project and dependency closure.
+
+The snapshot profile is `go-research-observations/v1`. It records the collection
+time, source state, pinned historical template, and actual native replay report.
+The analysis profile is `go-research-analysis/v1`. It binds `@snapshot`, the
+historical template, and the canonical native report digest.
+These records do not copy Python runtime version labels into native evidence.
+
+For Go capture replay, the instrument validates these closed records and the
+pinned template. It reruns the original family check on that template and compares
+the complete native report. The lifecycle owner validates observation-run and
+source-inventory provenance. Candidate export then repeats source-bound replay.
+Keep these candidates outside the active Python evidence index until cutover.
+Use the existing GitHub Actions artifact destination for CI evidence.
 
 ## Instrument contracts
 
@@ -285,34 +357,26 @@ Map retained Python test references to fixed native case identifiers.
 The historical files keep their original names and bytes.
 Run language, processor, and contract cases in `rae`.
 
-Issue #1894 owns the shared-state snapshot and realization-honesty harness
-observations after the split. The `shared-state-effects` positive case admits a
-constructed snapshot, checks the joint-action and time-context values, and
-validates its schema. It gives no live publication result. Keep its negative
-unordered-write case in `rae` as a portable contract check.
+The shared-state positive reference validates a constructed snapshot and its schema.
+It checks joint-action and time-context values. It makes no live publication claim.
+The negative reference refuses unordered conflicting writes.
+Replay both through the existing contract admission owner.
 
-For `realization-profile-honesty`, the positive case needs both probe kinds,
-the hermetic execution basis, envelope and probe-set digest checks, and the
-absence of a native claim. Preserve its claim carrier checks. The negative
-case needs both hermetic rejection and native-basis success from the scripted
-harness, with the corresponding native-conformance flags. Keep the portable
-claim rules in `rae` and require both harness results from the runtime owner.
+The realization-honesty references use a scripted harness.
+Replay both probe kinds with the native realization and report owners.
+Keep the hermetic basis, envelope and probe-set digest checks, and claim carrier checks.
+The negative reference checks hermetic rejection and native-basis acceptance with that scripted harness.
+The selected basis does not establish a live deployment observation.
+Keep the same native-conformance flags and the same finite claim boundary.
 
-The protocol keeps the original Python references. The obligation ID and
-polarity identify each check. Map each retained test node ID to its native case
-and require every assertion before counting the case as passed.
+The private observer owns these fixed reference adapters before extraction.
+Identify its runtime-specific harness files for #1894 when the extraction inventory freezes.
+Issue #1894 moves completed producers. It is not a publication prerequisite for this port.
 
-The approved integration caller supplies an independent expected digest.
-It gets that digest from the runtime-owned build and replay or a published pin.
-The candidate repository supplies neither the pin nor the publisher identity.
-
-Accept one complete, closed runtime result set. Bind it to the runtime repository,
-commit, executable digest, and selected protocol and case-set digests.
-Each record binds an obligation and polarity to its fixture digest and outcome.
-Reject missing, duplicate, stale, unexpected, or mismatched cases.
-
-Verify the independently supplied digest before admitting the result set.
-A recomputed digest inside the result set grants no trust.
+The trusted build supplies the observer executable digest independently of checked fixtures.
+Each response binds a fixed obligation ID and polarity to the native assertions it executes.
+Unknown, missing, duplicate, or mismatched case IDs fail replay.
+No external runtime bundle is needed for these scripted reference cases.
 
 The verifier reads evidence. The capture owner records and publishes it.
 Use the [approved capture process][captures] for any saved Go observation.
@@ -332,8 +396,7 @@ flowchart LR
     Rules -->|Fixed operation and admitted bytes| Native[Native observation command]
     Native -->|Fresh observations| Rules
     Host[Trusted integration caller] -->|Build identity and locked solver| Native
-    Host -->|Independent runtime pin| Evidence
-    Runtime[Runtime owner] -->|Bound replay result| Evidence
+    Harness[Scripted reference harness] -->|Fixed probe outcomes| Native
     Rules --> Report[Ordered findings and verdict]
     Native -->|Deliberate fresh run| Capture[Approved capture process]
 ```
@@ -341,7 +404,7 @@ flowchart LR
 The caller selects the repository root and the trusted tool and integration inputs.
 The checked files supply data. They grant no authority to open unrelated files
 or run recorded commands. The native owners supply execution results.
-The runtime input carries no trust before its independent digest matches.
+The observer executable carries no trust before its independent build digest matches.
 
 The capture process supplies and checks the provenance of saved observations.
 
@@ -408,18 +471,57 @@ report paths. A partially implemented check must fail if called. The full
 comparison requires all ten checks and both oracles. Keep the existing Python
 gates and the same acceptance proof for the complete issue.
 
-Specification coverage and formal validation need the native #2084 discovery,
-retention, selection, and source-binding interface for their normal entry points.
-Use the capture owner's actual interface when it lands. Record the resulting
-package dependency and pass `archcheck -design` again before wiring it. Test
-single-bundle rules with explicit fixtures. Do not copy the shared release reader
-or let a selected fixture bypass release checks in the command.
+## Capture owner and replay handoff
 
-Formal validation also needs the #1894 runtime evidence producer. Before wiring
-that replay, map both runtime-owned observations to the producer's exact native
-probe IDs and identify its trusted digest source. Check the producer and consumer together
-against the selected protocol. A missing input fails the check. The current model
-has no import from `rae` to the runtime repository.
+The tooling module owns `internal/researchcapture`.
+Move the existing capture implementation and its tests there without changing its rules.
+
+Its `Run` function keeps the existing command behavior.
+`cmd/researchcapture` remains the thin executable entry point.
+Its `Inspect` function returns the admitted records and selected recorded release.
+`Inventory` holds `Records` and `Selected`. Each `Record` holds `Path`, `SHA256`, and `Revision`.
+
+Governance uses this owner for discovery, pins, retention, and recorded selection.
+It does not copy those rules or maintain another index.
+`RecordedSourceValid` checks the historical source identity shape for both instruments.
+It grants no claim that recorded sources are current.
+
+The normal research entry point validates every release before replaying the selected record.
+Historical records keep archive validation. The selected record uses native replay.
+
+`ResearchRequest.ManifestPath` selects one admitted bundle only in capture replay mode.
+That mode emits the existing versioned cases and findings report.
+The capture owner admits the whole inventory before it starts this mode.
+A single-bundle report alone is not a normal repository check or a publication receipt.
+
+Keep the version 1 capture request for instruments without external tools.
+Version 2 adds the closed `tools` object for the native observer and optional solver.
+Each tool record has exactly `path` and `sha256`.
+
+The caller supplies executable paths and independent expected digests through explicit capture options.
+The capture owner copies verified regular executable bytes into private staging.
+It mounts them read-only at fixed `/tools/observer` and `/tools/solver` paths.
+Candidate records cannot select these tools or their pins.
+
+The caller can also supply `--replay-inputs` and its independent SHA-256.
+This closed version 1 input inventory lists repository-relative `path` and `sha256` records.
+The capture owner stages only those exact regular-file bytes under the bounded bundle root.
+Allow only `contracts`, `specs`, `examples`, `docs`, and inert Python reference paths under `implementations`.
+Reject links, parent traversal, secret paths, duplicate names, and conflicting pins.
+
+Keep all existing isolation, environment, process cleanup, and resource limits.
+The native observer receives solver access only through this explicit trusted handoff.
+
+The research command reads one bounded capture request from standard input when invoked without arguments.
+It validates the version, family, mode, manifest path, source-root map, and tool records before replay.
+Requests with arguments keep the existing command flags and output rules.
+Malformed requests, absent required tools, invalid responses, and execution failures fail the check.
+
+CI builds verifier and observer from the same immutable candidate revision.
+It passes their separately calculated executable digests through the trusted job outputs.
+The existing capture owner binds saved results to those builds and their source inventories.
+Historical observations keep their original bytes and identities.
+Go candidates stay outside the active Python evidence index until #1804.
 
 [architecture]: adrs/adr-124-go-architecture-model.md
 [captures]: ../develop/research-captures.md
@@ -430,3 +532,20 @@ has no import from `rae` to the runtime repository.
 <!-- go-api implementations/tooling/go/cmd/researchcheck dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
 
 <!-- go-api implementations/go/cmd/researchobserve dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
+
+<!-- go-api implementations/tooling/go/internal/researchcapture 1a4b8bb34960f5df65db45615fd724b44fcbfe048725ea2a39e79442a00e0162 -->
+
+## Review corrections
+
+The authoring owner exposes `Parser.ResearchModelPath(path string) bool`.
+It traverses the native construction schemas and model-name projections.
+It checks field aliases, union members, map values, sequence elements, and terminal keys.
+A field absent from its native construction schema fails traversal.
+The observer applies this operation to every source path in the checked catalog.
+The reference registry supplies expected edges only; it grants no model membership.
+
+Compare decoded evidence with the existing Python-compatible publication equality.
+Preserve arbitrary-size integers and exact binary floating-point comparisons.
+
+Count aggregation retains integer observations and sums before floating-point promotion.
+Stored aggregate comparisons preserve one-unit differences above `2^53`.

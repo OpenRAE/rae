@@ -13,6 +13,7 @@ func (b *specificationBundle) replaySpecificationArtifacts(ctx context.Context, 
 		return errors.New("specification coverage requires an admitted product observer")
 	}
 	b.validateSourceDeviations()
+	b.validateSourceIdentity()
 	site := specificationSite{b, b.snapshotPath}
 	records := site.list(b.snapshot.get("artifacts"), "artifacts", "artifacts")
 	stages := map[string]*mapping{}

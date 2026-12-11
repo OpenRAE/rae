@@ -212,7 +212,7 @@ jobs:
           "${go_tool}" -C implementations/tooling/go test -c -trimpath -covermode=atomic -coverpkg=./... \
             -o "${proof}/qualification.test" ./install
           "${go_tool}" -C implementations/tooling/go test -c -trimpath -covermode=atomic -coverpkg=./... \
-            -o "${proof}/capture-replay.test" ./cmd/researchcapture
+            -o "${proof}/capture-replay.test" ./internal/researchcapture
           go_sha="$(jq -er '.artifacts[] | select(.artifact_id == "go") | .platforms[]
             | select(.platform_id == "linux-x86_64") | .raw_manifest[0].sha256' implementations/tooling/artifacts.lock.json)"
           "${proof}/prooftool" proof inputs --go-executable "${go_tool}" --go-archive-sha256 "${go_sha}" > "${proof}/inputs.json"
@@ -807,7 +807,7 @@ jobs:
           jq -cS "${stable}" "${RUNNER_TEMP}/python-proof/proof-input-qualification.json" > "${proof}/python-cases.json"
           jq -cS "${stable}" "${proof}/qualification.json" | cmp "${proof}/python-cases.json" -
           (
-            cd implementations/tooling/go/cmd/researchcapture
+            cd implementations/tooling/go/internal/researchcapture
             test -x "${RAES_CAPTURE_REFERENCE_PYTHON}"
             RAES_REQUIRE_GO_CAPTURE_REPLAY=1 "${proof}/capture-replay.test" \
               -test.run '^Test(GoCaptureRecordAndReplay|GoCaptureRequiresApprovedSourceClosure|CaptureLiveReferenceParity)$' \
@@ -819,7 +819,7 @@ jobs:
           RAES_CAPTURE_ACTION_FIXTURE: ${{ runner.temp }}/research-capture-fixture
         run: |
           set -euo pipefail
-          cd implementations/tooling/go/cmd/researchcapture
+          cd implementations/tooling/go/internal/researchcapture
           "${RUNNER_TEMP}/go-proof/capture-replay.test" -test.run '^TestPrepareGoCaptureActionFixture$' -test.timeout 2m
           jq -er 'to_entries[] | "\(.key)=\(.value)"' "${RAES_CAPTURE_ACTION_FIXTURE}/fixture.json" >> "${GITHUB_OUTPUT}"
       - name: Replay and stage a fixture with the research capture action script
@@ -962,7 +962,7 @@ jobs:
           - {module: product, group: parity, path: implementations/go, packages: './internal/parity/...'}
           - {module: product, group: processor, path: implementations/go, packages: './processor ./processor/analysis/... ./processor/comparison/... ./processor/planning/... ./processor/realization/... ./sdl/...'}
           - {module: product, group: trial, path: implementations/go, packages: './processor/trial/...'}
-          - {module: product, group: runtime, path: implementations/go, packages: './runtime/...'}
+          - {module: product, group: runtime, path: implementations/go, packages: './runtime/... ./internal/runtime/...'}
           - {module: tooling, group: tooling, path: implementations/tooling/go, packages: './...'}
     env:
       GOTOOLCHAIN: local
@@ -1009,6 +1009,16 @@ jobs:
           uv run --project implementations/python --frozen --no-default-groups python \
             tools/parity_format_bytes.py --output "${RUNNER_TEMP}/sdl-format-bytes.json"
           echo "RAES_FORMAT_BYTE_ORACLE=${RUNNER_TEMP}/sdl-format-bytes.json" >> "${GITHUB_ENV}"
+      - name: Fetch and verify the Temporal coverage fixture
+        if: matrix.group == 'runtime' && matrix.mode == 'coverage'
+        run: |
+          fixture="${RUNNER_TEMP}/go-runtime-temporal"
+          mkdir "${fixture}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.bootstrap_profile fetch-inputs \
+            public-ubuntu-24.04-x86_64 "${fixture}" --artifact-id temporal-cli-runtime-test
+          uv run --project implementations/tooling/python --frozen --no-default-groups python -m implementations.tooling.runtime_execution_ci \
+            "${fixture}/archives/temporal-cli-runtime-test/temporal_cli_1.9.1_linux_amd64.tar.gz" "${fixture}/bin/temporal"
+          echo "RAES_TEMPORAL_CLI=${fixture}/bin/temporal" >> "${GITHUB_ENV}"
       - name: Run the package group
         working-directory: ${{ matrix.path }}
         env:
@@ -1017,11 +1027,22 @@ jobs:
           RAES_TEST_PG_HOST: ${{ matrix.group == 'runtime' && '127.0.0.1' || '' }}
         run: |
           set -euo pipefail
+          ledger_container=''
+          temporal_pid=''
+          stop_test_fixtures() {
+            if [ -n "${temporal_pid}" ]; then
+              kill "${temporal_pid}" 2>/dev/null || true
+              wait "${temporal_pid}" 2>/dev/null || true
+            fi
+            if [ -n "${ledger_container}" ]; then
+              docker rm --force "${ledger_container}" >/dev/null
+            fi
+          }
+          trap stop_test_fixtures EXIT
           if [ -n "${RAES_TEST_PG_HOST}" ]; then
             ledger_container="$(docker run --detach --rm --publish 127.0.0.1:5432:5432 \
               --env POSTGRES_DB=rae_ledger --env POSTGRES_USER=rae_ledger --env POSTGRES_PASSWORD=integration-only \
               docker.io/library/postgres@sha256:66aafa11cf15800a3c94763f7e11d1e7b2e37e5e84bc4ce027cb6e1e4bfaf4df)"
-            trap 'docker rm --force "${ledger_container}" >/dev/null' EXIT
             ledger_ready=false
             for ((attempt=0; attempt<30; attempt++)); do
               if docker exec "${ledger_container}" pg_isready -h 127.0.0.1 -U rae_ledger -d rae_ledger >/dev/null 2>&1; then
@@ -1032,6 +1053,25 @@ jobs:
             done
             if [ "${ledger_ready}" != true ]; then
               echo "The PostgreSQL test fixture did not become ready" >&2
+              exit 1
+            fi
+          fi
+          if [ -n "${RAES_TEMPORAL_CLI:-}" ]; then
+            export RAES_GO_TEMPORAL_INTEGRATION=1 RAES_TEST_TEMPORAL_ADDRESS=127.0.0.1:7233
+            "${RAES_TEMPORAL_CLI}" server start-dev --ip 127.0.0.1 --port 7233 --namespace default --headless \
+              --log-level warn > "${RUNNER_TEMP}/temporal-go-coverage.log" 2>&1 &
+            temporal_pid=$!
+            temporal_ready=false
+            for attempt in {1..60}; do
+              if "${RAES_TEMPORAL_CLI}" --address "${RAES_TEST_TEMPORAL_ADDRESS}" operator cluster health >/dev/null 2>&1; then
+                temporal_ready=true
+                break
+              fi
+              kill -0 "${temporal_pid}" 2>/dev/null || break
+              sleep 1
+            done
+            if [ "${temporal_ready}" != true ]; then
+              cat "${RUNNER_TEMP}/temporal-go-coverage.log"
               exit 1
             fi
           fi
@@ -1754,6 +1794,9 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
+          echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
       - name: Compare native governance with the retained Python tools
         id: compare-governance
         env:
@@ -1765,13 +1808,152 @@ jobs:
       - name: Compare Go and Python research recording and publication
         env:
           RAES_CAPTURE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
-        run: go -C implementations/tooling/go test ./cmd/researchcapture -run '^TestCaptureLiveReferenceParity$' -count=1
+        run: go -C implementations/tooling/go test ./internal/researchcapture -run '^TestCaptureLiveReferenceParity$' -count=1
+      - name: Compare native research commands with the frozen Python instruments
+        env:
+          GOWORK: "off"
+          GOVERNANCE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
+        run: |
+          test -x "${GOVERNANCE_REFERENCE_PYTHON}"
+          go -C implementations/go mod download
+          go -C implementations/tooling/go test ./cmd/researchcheck \
+            -run '^Test(SemanticCoverageCLILiveReference|SDLCatalogParityCLILiveReference|BehavioralClaimsCLILiveReference|DSLLanguageEvaluationCLIReference|RelatedWorkCLIReference|RelatedWorkCLIReadOnlyRender|ExampleLibraryCLIReference|ExampleLibraryCLIReferenceRegressions|SDLLineageCLIReference|ScientificCompletenessCLIReference|ResearchCaptureCLIFrozenReference)$' -count=1 -v
+
+  native-research-capture:
+    needs: trust-ref
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [formal-semantic-validation, specification-coverage]
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          version: "0.13.4"
+      - name: Install and verify the research replay sandbox
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux
+          bwrap --unshare-net --unshare-pid --unshare-ipc --unshare-uts --die-with-parent \
+            --ro-bind / / --dev /dev --proc /proc /usr/bin/true
+      - name: Install the locked Go toolchain and analysis solver
+        run: |
+          kit="${RUNNER_TEMP}/go-kit"
+          mkdir "${kit}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
+          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
+          echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
+      - name: Build and independently pin the native producer inputs
+        id: build
+        run: |
+          build="${RUNNER_TEMP}/native-research-build"
+          mkdir -m 700 "${build}"
+          go -C implementations/go build -trimpath -o "${build}/researchobserve" ./cmd/researchobserve
+          go -C implementations/tooling/go build -trimpath -o "${build}/researchcheck" ./cmd/researchcheck
+          go -C implementations/tooling/go build -trimpath -o "${build}/researchcapture" ./cmd/researchcapture
+          go -C implementations/go list -deps -json ./cmd/researchobserve > "${build}/observer-closure.json"
+          go -C implementations/tooling/go list -deps -json ./cmd/researchcheck > "${build}/instrument-closure.json"
+          for name in researchobserve researchcheck researchcapture observer-closure.json instrument-closure.json; do
+            identity="$(sha256sum -- "${build}/${name}")"
+            printf '%s_sha256=%s\n' "${name//./_}" "${identity%% *}" >> "${GITHUB_OUTPUT}"
+          done
+          solver_identity="$(sha256sum -- "${RAES_TEST_Z3}")"
+          printf 'solver_sha256=%s\n' "${solver_identity%% *}" >> "${GITHUB_OUTPUT}"
+          printf 'module_cache=%s\n' "$(go env GOMODCACHE)" >> "${GITHUB_OUTPUT}"
+          printf 'revision=%s\n' "$(git rev-parse --verify HEAD)" >> "${GITHUB_OUTPUT}"
+          sha256sum -- "${build}/researchobserve" "${build}/researchcheck" "${build}/researchcapture" \
+            "${build}/observer-closure.json" "${build}/instrument-closure.json" "${RAES_TEST_Z3}" > "${build}/SHA256SUMS"
+          git rev-parse --verify HEAD > "${build}/revision.txt"
+      - name: Collect native observations from the pinned build
+        id: prepare
+        env:
+          FAMILY: ${{ matrix.family }}
+          INSTRUMENT_SHA256: ${{ steps.build.outputs.researchcheck_sha256 }}
+          OBSERVER_SHA256: ${{ steps.build.outputs.researchobserve_sha256 }}
+          SOLVER_SHA256: ${{ steps.build.outputs.solver_sha256 }}
+          OBSERVER_CLOSURE_SHA256: ${{ steps.build.outputs.observer-closure_json_sha256 }}
+          INSTRUMENT_CLOSURE_SHA256: ${{ steps.build.outputs.instrument-closure_json_sha256 }}
+          MODULE_CACHE: ${{ steps.build.outputs.module_cache }}
+        run: |
+          build="${RUNNER_TEMP}/native-research-build"
+          inventory=".cache/native-research/${FAMILY}/replay-inputs.json"
+          "${build}/researchcapture" inputs "${FAMILY}" --output "${inventory}" > "${build}/inputs.json"
+          input_identity="$(jq -er .sha256 "${build}/inputs.json")"
+          "${build}/researchcapture" prepare "${FAMILY}" \
+            --output-dir ".cache/native-research/${FAMILY}/prepared" --module-cache "${MODULE_CACHE}" \
+            --build-closure "${build}/observer-closure.json=${OBSERVER_CLOSURE_SHA256}" \
+            --build-closure "${build}/instrument-closure.json=${INSTRUMENT_CLOSURE_SHA256}" \
+            --instrument "${build}/researchcheck" --instrument-sha256 "${INSTRUMENT_SHA256}" \
+            --observer "${build}/researchobserve" --observer-sha256 "${OBSERVER_SHA256}" \
+            --solver "${RAES_TEST_Z3}" --solver-sha256 "${SOLVER_SHA256}" \
+            --replay-inputs "${inventory}" --replay-inputs-sha256 "${input_identity}" > "${build}/prepared.json"
+          jq -er 'to_entries[] | "\(.key)=\(.value)"' "${build}/prepared.json" >> "${GITHUB_OUTPUT}"
+          printf 'replay_inputs=%s\nreplay_inputs_sha256=%s\n' "${inventory}" "${input_identity}" >> "${GITHUB_OUTPUT}"
+      - name: Replay and export the source-bound native candidate
+        id: native-capture
+        env:
+          PRODUCER_CHECKOUT: ${{ github.workspace }}
+          ARTIFACT_REPLACEMENTS: "[]"
+          REVISION: ${{ steps.build.outputs.revision }}
+          CAPTURE_TOOL: ${{ runner.temp }}/native-research-build/researchcapture
+          CAPTURE_TOOL_SHA256: ${{ steps.build.outputs.researchcapture_sha256 }}
+          FAMILY: ${{ matrix.family }}
+          TEMPLATE: ${{ steps.prepare.outputs.template }}
+          SNAPSHOT: ${{ steps.prepare.outputs.snapshot }}
+          ANALYSIS: ${{ steps.prepare.outputs.analysis }}
+          OBSERVATION_RUN: ${{ steps.prepare.outputs.observation_run }}
+          SOURCE_INVENTORY: ${{ steps.prepare.outputs.source_inventory }}
+          SOURCE_INVENTORY_SHA256: ${{ steps.prepare.outputs.source_inventory_sha256 }}
+          MODULE_CACHE: ${{ steps.build.outputs.module_cache }}
+          INSTRUMENT: ${{ runner.temp }}/native-research-build/researchcheck
+          INSTRUMENT_SHA256: ${{ steps.build.outputs.researchcheck_sha256 }}
+          OBSERVER: ${{ runner.temp }}/native-research-build/researchobserve
+          OBSERVER_SHA256: ${{ steps.build.outputs.researchobserve_sha256 }}
+          SOLVER: ${{ env.RAES_TEST_Z3 }}
+          SOLVER_SHA256: ${{ steps.build.outputs.solver_sha256 }}
+          REPLAY_INPUTS: ${{ steps.prepare.outputs.replay_inputs }}
+          REPLAY_INPUTS_SHA256: ${{ steps.prepare.outputs.replay_inputs_sha256 }}
+        run: bash .github/actions/research-capture/candidate.sh
+      - name: Upload the replayed native candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-research-${{ matrix.family }}-${{ steps.build.outputs.revision }}
+          path: ${{ steps.native-capture.outputs.directory }}
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Retain the independent producer build evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-research-build-${{ matrix.family }}-${{ steps.build.outputs.revision }}
+          path: ${{ runner.temp }}/native-research-build
+          if-no-files-found: error
 
   # Fail-closed aggregate over every required job. A skipped or cancelled producer
   # is distinguished from success, so a missing shard or a skipped reducer fails
   # the gate rather than silently passing.
   gate:
-    needs: [test-shard, integration, checks, proof, model-check, go-proof, go-model-check, coverage-reduce, go-test, go, go-architecture, parity-corpus, governance-parity]
+    needs: [test-shard, integration, checks, proof, model-check, go-proof, go-model-check, coverage-reduce, go-test, go, go-architecture, parity-corpus, governance-parity, native-research-capture]
     if: always()
     runs-on: ubuntu-24.04
     outputs:
@@ -1793,6 +1975,7 @@ jobs:
           GO_ARCHITECTURE_RESULT: ${{ needs.go-architecture.result }}
           PARITY_CORPUS_RESULT: ${{ needs.parity-corpus.result }}
           GOVERNANCE_PARITY_RESULT: ${{ needs.governance-parity.result }}
+          NATIVE_RESEARCH_RESULT: ${{ needs.native-research-capture.result }}
         run: |
           set -euo pipefail
           failed=""
@@ -1809,7 +1992,8 @@ jobs:
             "go:${GO_RESULT}" \
             "go-architecture:${GO_ARCHITECTURE_RESULT}" \
             "parity-corpus:${PARITY_CORPUS_RESULT}" \
-            "governance-parity:${GOVERNANCE_PARITY_RESULT}"; do
+            "governance-parity:${GOVERNANCE_PARITY_RESULT}" \
+            "native-research-capture:${NATIVE_RESEARCH_RESULT}"; do
             name="${pair%%:*}"
             result="${pair#*:}"
             if [ "${result}" != "success" ]; then

@@ -25,7 +25,7 @@ func replayFormalPortableCase(ctx context.Context, repo *repository, observer *r
 			return formalPortableObservation{}, err
 		}
 		if refusal != nil {
-			return formalPortableObservation{outcome: "rejected", refusal: refusal}, nil
+			return formalPortableObservation{outcome: "rejected", refusal: refusal, digest: researchValueDigest(refusal.message)}, nil
 		}
 		return formalPortableObservation{outcome: formalAccepted, digest: researchValueDigest(result.get("authored"))}, nil
 	case "compile-stability", formalCompileDistinguish:

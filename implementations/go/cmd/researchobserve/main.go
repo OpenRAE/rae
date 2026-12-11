@@ -23,6 +23,7 @@ const (
 	familiesOp         = "runtime-families"
 	catalogFactsOp     = "catalog-facts"
 	referenceFactsOp   = "runtime-reference-facts"
+	referencePathsOp   = "observe-reference-paths"
 	sdlExampleOp       = "admit-sdl-example"
 	expExampleOp       = "admit-experiment-example"
 	portableSDLOp      = "observe-portable-sdl"
@@ -30,13 +31,16 @@ const (
 )
 
 type observationInput struct {
-	operation string
-	data      []byte
-	contract  string
-	kind      string
-	entry     string
-	caseID    string
-	sources   map[string][]byte
+	operation         string
+	data              []byte
+	contract          string
+	kind              string
+	entry             string
+	caseID            string
+	formalParticipant *formalParticipantInput
+	formalAnalysis    *formalAnalysisInput
+	referencePaths    []string
+	sources           map[string][]byte
 }
 
 type observationDiagnostic struct {
@@ -101,6 +105,18 @@ func readObservation(input io.Reader) (observationInput, error) {
 
 func (request observationInput) parseInput(fields map[string]json.RawMessage) (observationInput, error) {
 	switch request.operation {
+	case referencePathsOp:
+		paths, err := parseReferencePaths(fields)
+		request.referencePaths = paths
+		return request, err
+	case formalParticipantOp:
+		input, err := parseFormalParticipant(fields)
+		request.formalParticipant = input
+		return request, err
+	case formalAnalysisOp:
+		input, err := parseFormalAnalysis(fields)
+		request.formalAnalysis = input
+		return request, err
 	case catalogOp, claimOp:
 		if len(fields) != 1 {
 			return observationInput{}, errors.New("request requires a document input")

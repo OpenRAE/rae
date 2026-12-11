@@ -9,13 +9,28 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
-func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	var status int
+	if len(os.Args) == 1 {
+		status = runCaptureReplay(ctx, os.Stdin, os.Stdout, os.Stderr)
+	} else {
+		status = runContext(ctx, os.Args[1:], os.Stdout, os.Stderr)
+	}
+	stop()
+	os.Exit(status)
+}
 
 func run(args []string, stdout, stderr io.Writer) int {
+	return runContext(context.Background(), args, stdout, stderr)
+}
+
+func runContext(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	request, asJSON, err := researchFlags(args, stderr)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
@@ -23,7 +38,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return 2
 	}
-	report, err := governance.CheckResearch(context.Background(), request)
+	report, err := governance.CheckResearch(ctx, request)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "%s: %v\n", request.Tool, err)
 		return 1
@@ -43,6 +58,8 @@ func researchFlags(args []string, stderr io.Writer) (governance.ResearchRequest,
 	flags.StringVar(&request.NotePath, "note-path", "", "repository-relative coverage note")
 	flags.StringVar(&request.ObserverPath, "observer-path", "", "absolute path to the admitted Go observer")
 	flags.StringVar(&request.ObserverSHA256, "observer-sha256", "", "SHA-256 of the admitted Go observer")
+	flags.StringVar(&request.SolverPath, "solver-path", "", "absolute path to the admitted analysis solver")
+	flags.StringVar(&request.SolverSHA256, "solver-sha256", "", "independent SHA-256 of the admitted analysis solver")
 	report := flags.Bool("report", false, "print the read-only semantic coverage inventory")
 	render := flags.Bool("render-publication", false, "print the read-only related-work publication block")
 	asJSON := flags.Bool("json", false, "emit machine-readable findings")
@@ -75,7 +92,7 @@ func renderResearch(report governance.Report, asJSON bool, tool string, stdout, 
 	}
 	if asJSON {
 		switch tool {
-		case relatedWorkTool, dslEvaluationTool:
+		case relatedWorkTool, dslEvaluationTool, specificationCoverageTool:
 			return encodeResearch(stdout, sortedResearchFindings(report.Findings, tool == relatedWorkTool))
 		case lineageTool:
 			return encodeResearch(stdout, lineageResearchFindings(report.Findings))
@@ -89,7 +106,7 @@ func renderResearch(report governance.Report, asJSON bool, tool string, stdout, 
 	}
 	output := stderr
 	switch tool {
-	case claimsTool, "scientific-scenario-completeness", lineageTool, relatedWorkTool, dslEvaluationTool:
+	case claimsTool, "scientific-scenario-completeness", lineageTool, relatedWorkTool, dslEvaluationTool, specificationCoverageTool:
 		output = stdout
 	}
 	return printResearchFindings(output, report.Findings)

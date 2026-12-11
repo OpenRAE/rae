@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"math"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -22,15 +23,15 @@ var errResearchInputLimit = errors.New("research input exceeds its byte limit")
 // ResearchRequest selects a research instrument and its explicit inputs.
 // Tool and evidence paths come from the caller, never from candidate records.
 type ResearchRequest struct {
-	Tool                  string
-	Root                  string
-	Mode                  string
-	NotePath              string
-	ObserverPath          string
-	ObserverSHA256        string
-	SolverPath            string
-	RuntimeEvidencePath   string
-	RuntimeEvidenceSHA256 string
+	Tool           string
+	Root           string
+	Mode           string
+	NotePath       string
+	ObserverPath   string
+	ObserverSHA256 string
+	SolverPath     string
+	SolverSHA256   string
+	ManifestPath   string
 }
 
 // CheckResearch evaluates one native research instrument against a repository.
@@ -39,11 +40,7 @@ func CheckResearch(ctx context.Context, request ResearchRequest) (Report, error)
 		return Report{}, err
 	}
 	switch request.Tool {
-	case "specification-coverage":
-		return Report{}, errors.New("specification coverage requires native capture discovery and source binding from #2084")
-	case "formal-semantic-validation":
-		return Report{}, errors.New("formal semantic validation requires native capture discovery from #2084 and pinned runtime evidence from #1894")
-	case semanticCoverageTool, behavioralClaimsTool, scientificCompletenessTool, sdlLineageTool, exampleLibraryTool, sdlCatalogTool, relatedWorkTool, dslEvaluationTool:
+	case formalValidationTool, specificationCoverageTool, semanticCoverageTool, behavioralClaimsTool, scientificCompletenessTool, sdlLineageTool, exampleLibraryTool, sdlCatalogTool, relatedWorkTool, dslEvaluationTool:
 	default:
 		return Report{}, errors.New("unknown research instrument")
 	}
@@ -55,7 +52,23 @@ func CheckResearch(ctx context.Context, request ResearchRequest) (Report, error)
 		return Report{}, err
 	}
 	defer func() { _ = repo.root.Close() }()
+	if request.Mode == researchCaptureReplayMode {
+		report, native, err := replayNativeResearchCapture(ctx, repo, request)
+		if err != nil || native {
+			return report, err
+		}
+	}
 	switch request.Tool {
+	case formalValidationTool:
+		if request.Mode == researchCaptureReplayMode {
+			return replayFormalCapture(ctx, repo, request)
+		}
+		return checkFormalValidation(ctx, repo, request)
+	case specificationCoverageTool:
+		if request.Mode == researchCaptureReplayMode {
+			return replaySpecificationCoverage(ctx, repo, request)
+		}
+		return checkSpecificationCoverage(ctx, repo, request)
 	case behavioralClaimsTool:
 		return checkBehavioralClaims(ctx, repo, request)
 	case scientificCompletenessTool:
@@ -76,6 +89,9 @@ func CheckResearch(ctx context.Context, request ResearchRequest) (Report, error)
 }
 
 func validateResearchMode(request ResearchRequest) error {
+	if request.ManifestPath != "" && request.Mode != researchCaptureReplayMode {
+		return errors.New("an explicit manifest requires capture replay mode")
+	}
 	switch request.Mode {
 	case "":
 		return nil
@@ -85,6 +101,12 @@ func validateResearchMode(request ResearchRequest) error {
 		}
 	case relatedWorkMode:
 		if request.Tool == relatedWorkTool {
+			return nil
+		}
+	case researchCaptureReplayMode:
+		if (request.Tool == specificationCoverageTool || request.Tool == formalValidationTool) &&
+			filepath.IsLocal(request.ManifestPath) && path.Clean(request.ManifestPath) == request.ManifestPath &&
+			strings.HasPrefix(request.ManifestPath, "docs/research/"+request.Tool+"/") {
 			return nil
 		}
 	}
