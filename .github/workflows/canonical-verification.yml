@@ -982,7 +982,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [shared, conformance, authoring, parity, processor, trial, runtime, tooling]
+        group: [shared, conformance, authoring, parity, processor, trial, runtime, governance, tooling]
         mode: [race, coverage]
         include:
           - {module: product, group: shared, path: implementations/go, packages: './backend/... ./base/... ./contract/... ./internal/base/... ./internal/contract/... ./internal/sdl/source/...'}
@@ -992,7 +992,8 @@ jobs:
           - {module: product, group: processor, path: implementations/go, packages: './processor ./processor/analysis/... ./processor/comparison/... ./processor/planning/... ./processor/realization/... ./sdl/...'}
           - {module: product, group: trial, path: implementations/go, packages: './processor/trial/...'}
           - {module: product, group: runtime, path: implementations/go, packages: './runtime/... ./internal/runtime/...'}
-          - {module: tooling, group: tooling, path: implementations/tooling/go, packages: './...'}
+          - {module: tooling, group: governance, path: implementations/tooling/go, packages: './governance/...'}
+          - {module: tooling, group: tooling, path: implementations/tooling/go, packages: './acquire/... ./arch/... ./archive/... ./bootstrap/... ./cmd/... ./contractgen/... ./devtool/... ./install/... ./internal/... ./lint/...'}
     env:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
@@ -1162,7 +1163,7 @@ jobs:
       matrix:
         include:
           - {name: product, path: implementations/go, shards: 7}
-          - {name: tooling, path: implementations/tooling/go, shards: 1}
+          - {name: tooling, path: implementations/tooling/go, shards: 2}
     env:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
