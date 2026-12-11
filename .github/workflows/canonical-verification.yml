@@ -1988,6 +1988,7 @@ jobs:
           bwrap --unshare-net --unshare-pid --unshare-ipc --unshare-uts --die-with-parent \
             --ro-bind / / --dev /dev --proc /proc /usr/bin/true
       - name: Install the locked Go toolchain and analysis solver
+        working-directory: workflow-source
         run: |
           kit="${RUNNER_TEMP}/go-kit"
           mkdir "${kit}"
@@ -2006,7 +2007,7 @@ jobs:
           mkdir -m 700 "${build}"
           go -C implementations/go build -trimpath -o "${build}/researchobserve" ./cmd/researchobserve
           go -C implementations/tooling/go build -trimpath -o "${build}/researchcheck" ./cmd/researchcheck
-          go -C implementations/tooling/go build -trimpath -o "${build}/researchcapture" ./cmd/researchcapture
+          go -C "${GITHUB_WORKSPACE}/workflow-source/implementations/tooling/go" build -trimpath -o "${build}/researchcapture" ./cmd/researchcapture
           go -C implementations/go list -deps -json ./cmd/researchobserve > "${build}/observer-closure.json"
           go -C implementations/tooling/go list -deps -json ./cmd/researchcheck > "${build}/instrument-closure.json"
           for name in researchobserve researchcheck researchcapture observer-closure.json instrument-closure.json; do
@@ -2020,6 +2021,7 @@ jobs:
           sha256sum -- "${build}/researchobserve" "${build}/researchcheck" "${build}/researchcapture" \
             "${build}/observer-closure.json" "${build}/instrument-closure.json" "${RAES_TEST_Z3}" > "${build}/SHA256SUMS"
           git rev-parse --verify HEAD > "${build}/revision.txt"
+          git -C "${GITHUB_WORKSPACE}/workflow-source" rev-parse --verify HEAD > "${build}/workflow-revision.txt"
       - name: Collect native observations from the pinned build
         id: prepare
         env:
@@ -2047,6 +2049,7 @@ jobs:
           printf 'replay_inputs=%s\nreplay_inputs_sha256=%s\n' "${inventory}" "${input_identity}" >> "${GITHUB_OUTPUT}"
       - name: Replay and export the source-bound native candidate
         id: native-capture
+        working-directory: workflow-source
         env:
           PRODUCER_CHECKOUT: ${{ github.workspace }}/candidate
           ARTIFACT_REPLACEMENTS: "[]"

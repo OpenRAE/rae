@@ -2389,6 +2389,11 @@ def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> 
     assert launcher["with"]["ref"] == "${{ github.workflow_sha }}"
     assert launcher["with"]["path"] == "workflow-source"
     assert replay["env"]["PRODUCER_CHECKOUT"] == "${{ github.workspace }}/candidate"
+    assert replay["working-directory"] == "workflow-source"
+    install = _named_step(job, "Install the locked Go toolchain and analysis solver")
+    assert install["working-directory"] == "workflow-source"
+    assert 'go -C "${GITHUB_WORKSPACE}/workflow-source/implementations/tooling/go" build' in build["run"]
+    assert "workflow-revision.txt" in build["run"]
     upload = _named_step(job, "Upload the replayed native candidate")
     assert upload["with"]["path"] == "${{ steps.native-capture.outputs.directory }}"
     assert upload["with"]["if-no-files-found"] == "error"

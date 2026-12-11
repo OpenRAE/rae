@@ -521,8 +521,10 @@ It validates the version, family, mode, manifest path, source-root map, and tool
 Requests with arguments keep the existing command flags and output rules.
 Malformed requests, absent required tools, invalid responses, and execution failures fail the check.
 
-The CI launcher comes from `github.workflow_sha` in a separate workflow checkout.
+The CI launcher, tool bootstrap, and capture control binary come from `github.workflow_sha`.
+They use a separate workflow checkout. Record that revision beside the candidate revision.
 The candidate checkout supplies research source and evidence inputs.
+Candidate-built observers and checkers execute inside the replay sandbox.
 
 CI builds verifier and observer from the same immutable candidate revision.
 It passes their separately calculated executable digests through the trusted job outputs.
