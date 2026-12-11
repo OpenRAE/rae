@@ -1,0 +1,2703 @@
+{
+  "models": {
+    "Assertion": [
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "proposition",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "role",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "invariant": "INVARIANT",
+            "postcondition": "POSTCONDITION",
+            "precondition": "PRECONDITION"
+          },
+          "name": "AssertionRole"
+        }
+      },
+      {
+        "default": "positive",
+        "has_default": true,
+        "name": "polarity",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "negative": "NEGATIVE",
+            "positive": "POSITIVE"
+          },
+          "name": "AssertionPolarity"
+        }
+      }
+    ],
+    "BooleanPredicate": [
+      {
+        "default": "boolean",
+        "has_default": true,
+        "name": "kind",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "property",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "semantic_ref",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "equals",
+        "has_default": true,
+        "name": "operator",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "expected",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "Entity": [
+      {
+        "default": "",
+        "has_default": true,
+        "name": "name",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "role",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "blue": "BLUE",
+            "green": "GREEN",
+            "red": "RED",
+            "white": "WHITE"
+          },
+          "name": "ExerciseRole"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "mission",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "facts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "events",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "entities",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      }
+    ],
+    "ExactDomain": [
+      {
+        "default": "exact",
+        "has_default": true,
+        "name": "kind",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "value",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "ExplicitnessProvenanceRecord": [
+      {
+        "name": "model_path",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "classification",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "constrained": "CONSTRAINED",
+            "exact": "EXACT",
+            "open": "OPEN"
+          },
+          "name": "ExplicitnessClass"
+        }
+      },
+      {
+        "default": "author-declared",
+        "has_default": true,
+        "name": "provenance",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "author-declared": "AUTHOR_DECLARED",
+            "backend-realized": "BACKEND_REALIZED",
+            "processor-derived": "PROCESSOR_DERIVED"
+          },
+          "name": "ExplicitnessProvenance"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "reason",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "parameters",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "tuple"
+        }
+      }
+    ],
+    "InfraNode": [
+      {
+        "default": 1,
+        "has_default": true,
+        "name": "count",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "links",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "dependencies",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "properties",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "acls",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "InstantiatedScenario": [
+      {
+        "name": "name",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "*",
+        "has_default": true,
+        "name": "version",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "trial_parallelism",
+        "repr": false,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "semantic_revision",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "nodes",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "Node"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "infrastructure",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "InfraNode"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "features",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "conditions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "propositions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "assertions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "entities",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "injects",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "events",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "scripts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "stories",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "content",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "generated_artifacts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "persistent_volumes",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "accounts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "identity_domains",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "identity_forests",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "identity_facades",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "deployment_tenants",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "deployment_cells",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "relationships",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "forwarding_agents",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "control_context_assets",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "agents",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "action_contracts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "observation_boundaries",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "outcome_interpretation_rules",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "behavior_specifications",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "evidence_requirements",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "safe_state",
+        "repr": false,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "execution_policy",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "augmentation_scope",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "time_domains",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "clocks",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "time_domain_mappings",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "time_progression_policies",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "temporal_constraints",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "objectives",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "workflows",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "name": "instantiation_provenance",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "model",
+          "name": "InstantiationProvenance"
+        }
+      }
+    ],
+    "InstantiationProvenance": [
+      {
+        "name": "authored_digest",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "model",
+          "name": "SemanticDigest"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "selected_profile",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "bindings",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "imports",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "capability_constraints",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "parameter_derivations",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "explicitness",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "ExplicitnessProvenanceRecord"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "realization_designations",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "RealizationDesignationRecord"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "realization_constraints",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "RealizationConstraintRecord"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "trial",
+        "repr": false,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "Node": [
+      {
+        "name": "type",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "compute": "COMPUTE",
+            "switch": "SWITCH"
+          },
+          "name": "NodeType"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "source",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "resources",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "model",
+          "name": "Resources"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "os",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "freebsd": "FREEBSD",
+            "linux": "LINUX",
+            "macos": "MACOS",
+            "other": "OTHER",
+            "windows": "WINDOWS"
+          },
+          "name": "OSFamily"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "os_distribution",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "os_version",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "architecture",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "features",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "conditions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "injects",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "roles",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "services",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "asset_value",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "endpoint_persona",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "runtime",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "Objective": [
+      {
+        "default": "",
+        "has_default": true,
+        "name": "name",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "owner",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "assigned_participant",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "actions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "targets",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "name": "success",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "model",
+          "name": "ObjectiveSuccess"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "window",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "depends_on",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      }
+    ],
+    "ObjectiveSuccess": [
+      {
+        "default": "all_of",
+        "has_default": true,
+        "name": "mode",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "all_of": "ALL_OF",
+            "any_of": "ANY_OF",
+            "at_least": "AT_LEAST"
+          },
+          "name": "TruthCompositionMode"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "assertions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "threshold",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "Proposition": [
+      {
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "subjects",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "name": "basis",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "declared_state": "DECLARED_STATE",
+            "observed_state": "OBSERVED_STATE"
+          },
+          "name": "PropositionBasis"
+        }
+      },
+      {
+        "name": "predicate",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "model",
+          "name": "BooleanPredicate"
+        }
+      },
+      {
+        "default": "all",
+        "has_default": true,
+        "name": "quantifier",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "all": "ALL",
+            "any": "ANY",
+            "at_least": "AT_LEAST"
+          },
+          "name": "SubjectQuantifier"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "threshold",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "evidence_requirements",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      }
+    ],
+    "RealizationClosure": [
+      {
+        "default": "undefined",
+        "has_default": true,
+        "name": "posture",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "closed": "CLOSED",
+            "open": "OPEN",
+            "undefined": "UNDEFINED"
+          },
+          "name": "RealizationClosurePosture"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "universe",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "profile",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "RealizationConstraintDocument": [
+      {
+        "default": "recursive-realization-constraint-v1",
+        "has_default": true,
+        "name": "contract_id",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "semantic_profile",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "default_closure",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "model",
+          "name": "RealizationClosure"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "scopes",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "name": "root",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "model",
+          "name": "RealizationLiteral"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "definitions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      }
+    ],
+    "RealizationConstraintRecord": [
+      {
+        "default": [],
+        "has_default": true,
+        "name": "namespace",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "name": "field_pointer",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "concern",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "compute-substrate": "COMPUTE_SUBSTRATE"
+          },
+          "name": "ComputeRealizationConcern"
+        }
+      },
+      {
+        "name": "posture",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "constrained": "CONSTRAINED",
+            "exact": "EXACT",
+            "open": "OPEN"
+          },
+          "name": "RealizationConstraintPosture"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "domain",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "model",
+          "name": "ExactDomain"
+        }
+      },
+      {
+        "default": "author-declared",
+        "has_default": true,
+        "name": "provenance",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "RealizationDesignationRecord": [
+      {
+        "default": [],
+        "has_default": true,
+        "name": "namespace",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "tuple"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "field_pointer",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "posture",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "closed": "CLOSED",
+            "open": "OPEN",
+            "unspecified": "UNSPECIFIED"
+          },
+          "name": "AuthorRealizationPosture"
+        }
+      }
+    ],
+    "RealizationLiteral": [
+      {
+        "default": "required",
+        "has_default": true,
+        "name": "presence",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "forbidden": "FORBIDDEN",
+            "optional": "OPTIONAL",
+            "required": "REQUIRED"
+          },
+          "name": "RealizationPresence"
+        }
+      },
+      {
+        "default": "author",
+        "has_default": true,
+        "name": "origin",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "author": "AUTHOR",
+            "backend": "BACKEND",
+            "default": "DEFAULT",
+            "observation": "OBSERVATION",
+            "processor": "PROCESSOR"
+          },
+          "name": "RealizationOrigin"
+        }
+      },
+      {
+        "name": "kind",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "value",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "Resources": [
+      {
+        "name": "ram",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "cpu",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "Scenario": [
+      {
+        "name": "name",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "*",
+        "has_default": true,
+        "name": "version",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "trial_parallelism",
+        "repr": false,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "semantic_revision",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "nodes",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "Node"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "infrastructure",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "features",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "conditions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "propositions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "Proposition"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "assertions",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "Assertion"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "entities",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "Entity"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "injects",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "events",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "scripts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "stories",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "content",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "generated_artifacts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "persistent_volumes",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "accounts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "identity_domains",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "identity_forests",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "identity_facades",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "deployment_tenants",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "deployment_cells",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "relationships",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "forwarding_agents",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "control_context_assets",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "agents",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "action_contracts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "observation_boundaries",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "outcome_interpretation_rules",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "behavior_specifications",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "evidence_requirements",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "safe_state",
+        "repr": false,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "execution_policy",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "augmentation_scope",
+        "repr": true,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "time_domains",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "clocks",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "time_domain_mappings",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "time_progression_policies",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "temporal_constraints",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "objectives",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "Objective"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "workflows",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "Workflow"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "module",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "imports",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "realization",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "variables",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      },
+      {
+        "default": {},
+        "has_default": true,
+        "name": "variation_points",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "dict"
+        }
+      }
+    ],
+    "SemanticDigest": [
+      {
+        "name": "profile",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "algorithm",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "value",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ],
+    "Workflow": [
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "start",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "timeout",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "compensation",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "name": "steps",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "model",
+            "name": "WorkflowStep"
+          },
+          "kind": "dict"
+        }
+      }
+    ],
+    "WorkflowStep": [
+      {
+        "name": "type",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "call": "CALL",
+            "decision": "DECISION",
+            "end": "END",
+            "join": "JOIN",
+            "objective": "OBJECTIVE",
+            "parallel": "PARALLEL",
+            "retry": "RETRY",
+            "switch": "SWITCH"
+          },
+          "name": "WorkflowStepType"
+        }
+      },
+      {
+        "default": "scripted",
+        "has_default": true,
+        "name": "execution_mode",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "enum",
+          "members": {
+            "objective": "OBJECTIVE",
+            "scaffolded": "SCAFFOLDED",
+            "scripted": "SCRIPTED"
+          },
+          "name": "WorkflowStepExecutionMode"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "objective",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "procedure_ref",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "scaffold_refs",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "allowed_action_families",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "tool_affordance_refs",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "capability_refs",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "fact_binding_refs",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "next",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "on_success",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "on_failure",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "on_exhausted",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "when",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "then_step",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "else_step",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "cases",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "default_step",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": [],
+        "has_default": true,
+        "name": "branches",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "item": {
+            "kind": "scalar"
+          },
+          "kind": "list"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "join",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "workflow",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "compensate_with",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "max_attempts",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      },
+      {
+        "default": "",
+        "has_default": true,
+        "name": "description",
+        "repr": true,
+        "serialized": true,
+        "shape": {
+          "kind": "scalar"
+        }
+      }
+    ]
+  },
+  "sources": {
+    "implementations/python/packages/raes/entities.py": "f9d81185be1a6160c2f4381219e74bafa9e9bdea34a7d55e995da1352e930b96",
+    "implementations/python/packages/raes/infrastructure.py": "6a0ddbdff75dc33f65f0393b671a5f04002a4ef8f787909964a99ffda517246d",
+    "implementations/python/packages/raes/nodes.py": "da9aec723a3d591262f5ae386125bb774c690496ddca8db629de53a45d11f4eb",
+    "implementations/python/packages/raes/objectives.py": "dc9f4d32fc055a52c7582757b4dfaa330351e29ebd8040d9a1efa604777b1015",
+    "implementations/python/packages/raes/orchestration/_steps.py": "877f12873d8d65a5fa52cd4f9cfdfefa7e58831f125c058b49a20109c66b644a",
+    "implementations/python/packages/raes/orchestration/_workflow.py": "2e17bf7039bd8afcf8843e0e8d6e914d9788d2dea5c3e3d12dfd24a2b3082593",
+    "implementations/python/packages/raes/phase_contracts.py": "cbca68a99063a48ebfa35028aa6df9767cb82a3578590b0d50309f780737aa9b",
+    "implementations/python/packages/raes/realization_designation.py": "cf0034611ac90d48f15757a44f99cfc3ad193edbca138ef027d17d90ced8c449",
+    "implementations/python/packages/raes/scenario.py": "2d6c1d48b0feacf69bb627961b88512bfed4785daff768a00e40a55436b9cb5b",
+    "implementations/python/packages/raes_contracts/bounded_domains.py": "72fdb024533c0a0be11f5507c6e23a2f8d7e36a121c2ad9490ce291fdc363e78",
+    "implementations/python/packages/raes_contracts/explicitness.py": "8bf0e80dc590be821211d794258327ec7a474391fe49c33fe329527bc047faec",
+    "implementations/python/packages/raes_contracts/propositions.py": "ae28a47aa67da1ab1e0b20328343675337e0c82f1ea67be48675ea6d22bd0e3f",
+    "implementations/python/packages/raes_contracts/realization_structure/_models.py": "ef418e6aa48a377d505ebfd23910615dde60f40d9aeb61ba3f32418c709a1d06"
+  },
+  "version": 1
+}
