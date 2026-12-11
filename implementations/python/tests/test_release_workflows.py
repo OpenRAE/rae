@@ -2380,7 +2380,15 @@ def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> 
     assert "apparmor-profiles" in sandbox["run"]
     assert "sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict" in sandbox["run"]
     assert "sysctl" not in sandbox["run"]
-    assert replay["run"] == "bash .github/actions/research-capture/candidate.sh"
+    assert replay["run"] == 'bash "${GITHUB_WORKSPACE}/workflow-source/.github/actions/research-capture/candidate.sh"'
+    assert job["defaults"]["run"]["working-directory"] == "candidate"
+    candidate = _named_step(job, "Checkout the candidate research sources")
+    launcher = _named_step(job, "Checkout the reviewed research launcher")
+    assert candidate["with"]["ref"] == "${{ inputs.ref }}"
+    assert candidate["with"]["path"] == "candidate"
+    assert launcher["with"]["ref"] == "${{ github.workflow_sha }}"
+    assert launcher["with"]["path"] == "workflow-source"
+    assert replay["env"]["PRODUCER_CHECKOUT"] == "${{ github.workspace }}/candidate"
     upload = _named_step(job, "Upload the replayed native candidate")
     assert upload["with"]["path"] == "${{ steps.native-capture.outputs.directory }}"
     assert upload["with"]["if-no-files-found"] == "error"

@@ -1472,7 +1472,7 @@ jobs:
       - name: Checkout the reviewed toolchain bootstrap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 377f9a5c3f21e6cf6d0145cdea5d68d82c3e51de
+          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
           path: bootstrap
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -1951,17 +1951,28 @@ jobs:
       fail-fast: false
       matrix:
         family: [formal-semantic-validation, specification-coverage]
+    defaults:
+      run:
+        working-directory: candidate
     env:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
       GOWORK: "off"
       CGO_ENABLED: "0"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Checkout the candidate research sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ inputs.ref }}
+          path: candidate
+      - name: Checkout the reviewed research launcher
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.workflow_sha }}
+          path: workflow-source
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14.7"
@@ -2037,7 +2048,7 @@ jobs:
       - name: Replay and export the source-bound native candidate
         id: native-capture
         env:
-          PRODUCER_CHECKOUT: ${{ github.workspace }}
+          PRODUCER_CHECKOUT: ${{ github.workspace }}/candidate
           ARTIFACT_REPLACEMENTS: "[]"
           REVISION: ${{ steps.build.outputs.revision }}
           CAPTURE_TOOL: ${{ runner.temp }}/native-research-build/researchcapture
@@ -2058,7 +2069,7 @@ jobs:
           SOLVER_SHA256: ${{ steps.build.outputs.solver_sha256 }}
           REPLAY_INPUTS: ${{ steps.prepare.outputs.replay_inputs }}
           REPLAY_INPUTS_SHA256: ${{ steps.prepare.outputs.replay_inputs_sha256 }}
-        run: bash .github/actions/research-capture/candidate.sh
+        run: bash "${GITHUB_WORKSPACE}/workflow-source/.github/actions/research-capture/candidate.sh"
       - name: Upload the replayed native candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
