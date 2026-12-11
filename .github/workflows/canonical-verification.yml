@@ -1482,7 +1482,7 @@ jobs:
       - name: Checkout the reviewed toolchain bootstrap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 377f9a5c3f21e6cf6d0145cdea5d68d82c3e51de
+          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
           path: bootstrap
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
