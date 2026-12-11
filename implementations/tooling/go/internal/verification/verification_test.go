@@ -171,6 +171,8 @@ func fixture(t *testing.T) string {
 	t.Helper()
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	// Mutation coverage supplies diff.relative to its own Git calls, not the fixture.
+	t.Setenv("GIT_CONFIG_COUNT", "")
 	root := t.TempDir()
 	git(t, root, "init", "-q", "-b", "work")
 	git(t, root, "config", "user.email", "tests@example.invalid")

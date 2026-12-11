@@ -1966,6 +1966,10 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
         '"go-regression:${GO_REGRESSION_RESULT}"' in _named_step(jobs["gate"], "Aggregate required job results")["run"]
     )
     mutation = next(step for step in go["steps"] if "gremlins unleash" in step.get("run", ""))
+    sandbox = _named_step(go, "Prepare the pinned test sandbox for mutation coverage")
+    assert sandbox["if"] == "${{ inputs.exhaustive-mutations }}"
+    assert sandbox["run"].strip() == 'docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"'
+    assert go["steps"].index(sandbox) < go["steps"].index(mutation)
     assert mutation["env"]["GIT_CONFIG_KEY_0"] == "diff.relative"
     assert mutation["env"]["GIT_CONFIG_VALUE_0"] == "true"
     # The job runs pull request code, so it must not receive a secret.

@@ -106,3 +106,23 @@ func TestCommandRejectsInheritedGitRepository(t *testing.T) {
 		t.Errorf("inherited Git directory gave exit %d", got.ExitCode)
 	}
 }
+
+func TestGitFixtureIgnoresMutationDiffConfiguration(t *testing.T) {
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "diff.relative")
+	t.Setenv("GIT_CONFIG_VALUE_0", "true")
+	root := fixture(t)
+	expectStage(t, invoke(t, root), "change-selection", statusPassed)
+}
+
+func TestCommandRejectsInheritedGitConfiguration(t *testing.T) {
+	root := fixture(t)
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "diff.relative")
+	t.Setenv("GIT_CONFIG_VALUE_0", "true")
+	got := invoke(t, root)
+	expectStage(t, got, "initialization", statusError)
+	if got.ExitCode != 1 {
+		t.Errorf("inherited Git configuration gave exit %d", got.ExitCode)
+	}
+}

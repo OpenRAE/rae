@@ -1162,6 +1162,9 @@ jobs:
             github.com/golangci/golangci-lint/v2/cmd/golangci-lint \
             ./cmd/raesvet
           echo "${RUNNER_TEMP}/go-tools" >> "${GITHUB_PATH}"
+      - name: Prepare the pinned test sandbox for mutation coverage
+        if: ${{ inputs.exhaustive-mutations }}
+        run: docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
       - name: Build the locked mutation tool for explicit diagnostics
         if: ${{ inputs.exhaustive-mutations }}
         run: |
