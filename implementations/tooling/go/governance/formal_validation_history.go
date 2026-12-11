@@ -5,6 +5,8 @@ import (
 	"slices"
 )
 
+const formalRetestJoinMessage = "every retained case must join uniquely to baseline and retest observations"
+
 const formalHistoryRoot = "docs/research/formal-semantic-validation/historical-artifacts/"
 const formalBaselineSelection = "baseline-selection"
 const formalBaselineDrift = "baseline-drift"
@@ -108,12 +110,12 @@ func (site formalFindingSite) retestBaselineSnapshot(snapshot, baseline, manifes
 	const historicalCorpus = "docs/research/formal-semantic-validation/corpus/manifest-v1.json"
 	history, err := readFormalBundleObject(repo, historicalCorpus)
 	if err != nil {
-		site.add(formalBaselineDrift, "every retained case must join uniquely to baseline and retest observations")
+		site.add(formalBaselineDrift, formalRetestJoinMessage)
 		return
 	}
 	retained, unique := formalStableIDs(dslRows(history.get("cases")), "case_id")
 	if !unique || len(retained) == 0 {
-		site.add(formalBaselineDrift, "every retained case must join uniquely to baseline and retest observations")
+		site.add(formalBaselineDrift, formalRetestJoinMessage)
 		return
 	}
 	site.retestDrift(previous, snapshot, retained)
@@ -123,7 +125,7 @@ func (site formalFindingSite) retestDrift(previous, snapshot *mapping, retained 
 	before := formalRetainedObservations(previous, retained)
 	after := formalRetainedObservations(snapshot, retained)
 	if before == nil || after == nil {
-		site.add(formalBaselineDrift, "every retained case must join uniquely to baseline and retest observations")
+		site.add(formalBaselineDrift, formalRetestJoinMessage)
 		return
 	}
 	rows, typed := snapshot.get("deviations").([]any)

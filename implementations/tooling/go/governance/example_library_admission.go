@@ -9,19 +9,26 @@ import (
 	"strings"
 )
 
-func (check *exampleLibraryCheck) scenario(ctx context.Context, name, entryPath, kind, subject string, entry *mapping, data []byte, localFiles bool) ([]Finding, error) {
-	sources := map[string][]byte{entryPath: data}
-	if localFiles {
-		if err := check.exampleImports(ctx, entryPath, sources); err != nil {
+type exampleScenarioInput struct {
+	name, entryPath, kind, subject string
+	entry                          *mapping
+	data                           []byte
+	localFiles                     bool
+}
+
+func (check *exampleLibraryCheck) scenario(ctx context.Context, input exampleScenarioInput) ([]Finding, error) {
+	sources := map[string][]byte{input.entryPath: input.data}
+	if input.localFiles {
+		if err := check.exampleImports(ctx, input.entryPath, sources); err != nil {
 			return nil, err
 		}
 	}
-	result, refusal, err := check.observe(ctx, exampleSDLObserve, exampleSourceInput{Entry: entryPath, Sources: sources, Kind: "scenario"})
+	result, refusal, err := check.observe(ctx, exampleSDLObserve, exampleSourceInput{Entry: input.entryPath, Sources: sources, Kind: "scenario"})
 	if err != nil {
 		return nil, err
 	}
 	if refusal != nil {
-		return []Finding{exampleFinding(kind+"-body", subject+" is not valid SDL: "+refusal.message, name)}, nil
+		return []Finding{exampleFinding(input.kind+"-body", input.subject+" is not valid SDL: "+refusal.message, input.name)}, nil
 	}
 	authored, valid := stringList(result.get("authored_fields"), true)
 	diagnostics, validDiagnostics := scientificRows(result.get("diagnostics"))
@@ -37,9 +44,9 @@ func (check *exampleLibraryCheck) scenario(ctx context.Context, name, entryPath,
 			}
 			messages = append(messages, message)
 		}
-		return []Finding{exampleFinding(kind+"-advisory", subject+" produced advisories: "+strings.Join(messages, "; "), name)}, nil
+		return []Finding{exampleFinding(input.kind+"-advisory", input.subject+" produced advisories: "+strings.Join(messages, "; "), input.name)}, nil
 	}
-	return check.declaredSections(entry, authored, name), nil
+	return check.declaredSections(input.entry, authored, input.name), nil
 }
 
 func (check *exampleLibraryCheck) declaredSections(entry *mapping, authored []string, name string) []Finding {
@@ -55,7 +62,7 @@ func (check *exampleLibraryCheck) declaredSections(entry *mapping, authored []st
 	}
 	slices.Sort(absent)
 	message := "sdl_sections of entry " + pythonRepr(entry.get("id")) + " lists sections absent from the validated SDL: " + pythonRepr(slices.Compact(absent))
-	return []Finding{exampleFinding("entry-sections", message, name)}
+	return []Finding{exampleFinding(exampleEntrySectionsRule, message, name)}
 }
 
 func (check *exampleLibraryCheck) exampleImports(ctx context.Context, entry string, sources map[string][]byte) error {

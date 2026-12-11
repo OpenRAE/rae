@@ -40,7 +40,7 @@ func TestExampleLibraryCLIReference(t *testing.T) {
 		{name: "rejected-json", root: t.TempDir(), option: "--json", rule: "example-library-missing", path: exampleCLICatalog, text: missing},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			exampleCheckCLI(t, base, repoRoot, interpreter, test.root, test.option, test.rule, test.path, test.text, 1)
+			exampleCheckCLI(t, base, repoRoot, interpreter, test.root, test.option, exampleCLIExpectation{test.rule, test.path, test.text, 1})
 		})
 	}
 }
@@ -95,7 +95,7 @@ func TestExampleLibraryCLIReferenceRegressions(t *testing.T) {
 				reference = interpreter
 			}
 			// The fixture deliberately leaves five surfaces and two entry lists empty.
-			exampleCheckCLI(t, base, repoRoot, reference, root, "--json", "example-library-"+test.rule, exampleCLIFindingPath(test.name, test.path), test.message, 8)
+			exampleCheckCLI(t, base, repoRoot, reference, root, "--json", exampleCLIExpectation{"example-library-" + test.rule, exampleCLIFindingPath(test.name, test.path), test.message, 8})
 		})
 	}
 }
@@ -174,7 +174,16 @@ func exampleMutateCLIFile(t *testing.T, root, path, old, replacement string) {
 	semanticCLISeed(t, root, path, strings.Replace(string(original), old, replacement, 1))
 }
 
-func exampleCheckCLI(t *testing.T, base []string, repoRoot, interpreter, root, option, rule, path, message string, findingCount int) {
+type exampleCLIExpectation struct {
+	rule, path, message string
+	findingCount        int
+}
+type exampleCLIExecution struct {
+	code           int
+	stdout, stderr string
+}
+
+func exampleCheckCLI(t *testing.T, base []string, repoRoot, interpreter, root, option string, expected exampleCLIExpectation) {
 	t.Helper()
 	args := append(append([]string{}, base...), "--repo-root", root)
 	var options []string
@@ -184,9 +193,9 @@ func exampleCheckCLI(t *testing.T, base []string, repoRoot, interpreter, root, o
 	var stdout, stderr bytes.Buffer
 	code := run(append(args, options...), &stdout, &stderr)
 	if interpreter != "" {
-		exampleCompareCLIReference(t, repoRoot, interpreter, root, options, code, stdout.String(), stderr.String())
+		exampleCompareCLIReference(t, repoRoot, interpreter, root, options, exampleCLIExecution{code, stdout.String(), stderr.String()})
 	}
-	if rule == "" {
+	if expected.rule == "" {
 		if code != 0 || stdout.Len() != 0 || stderr.Len() != 0 {
 			t.Errorf("exit %d, stdout %q, stderr %q, want exit 0 and silence", code, stdout.String(), stderr.String())
 		}
@@ -196,7 +205,7 @@ func exampleCheckCLI(t *testing.T, base []string, repoRoot, interpreter, root, o
 		t.Errorf("exit %d, want exit 1", code)
 	}
 	if option == "" {
-		want := "[" + rule + "] " + path + ": " + message + "\n"
+		want := "[" + expected.rule + "] " + expected.path + ": " + expected.message + "\n"
 		if stdout.Len() != 0 || stderr.String() != want {
 			t.Errorf("stdout %q, stderr %q, want empty stdout and stderr %q", stdout.String(), stderr.String(), want)
 		}
@@ -205,7 +214,7 @@ func exampleCheckCLI(t *testing.T, base []string, repoRoot, interpreter, root, o
 	if stderr.Len() != 0 {
 		t.Errorf("stderr %q, want silence", stderr.String())
 	}
-	exampleCheckJSONFinding(t, stdout.Bytes(), rule, path, message, findingCount)
+	exampleCheckJSONFinding(t, stdout.Bytes(), expected.rule, expected.path, expected.message, expected.findingCount)
 }
 
 func exampleCheckJSONFinding(t *testing.T, stdout []byte, rule, path, message string, findingCount int) {
@@ -226,16 +235,16 @@ func exampleCheckJSONFinding(t *testing.T, stdout []byte, rule, path, message st
 	}
 }
 
-func exampleCompareCLIReference(t *testing.T, repoRoot, interpreter, root string, options []string, code int, stdout, stderr string) {
+func exampleCompareCLIReference(t *testing.T, repoRoot, interpreter, root string, options []string, observed exampleCLIExecution) {
 	t.Helper()
 	script := filepath.Join(repoRoot, "tools/check_example_library.py")
 	wantCode, wantOut, wantErr := semanticRunPython(t, interpreter, script, root, options)
-	if code != wantCode || stderr != wantErr {
-		t.Errorf("Go exit %d and stderr %q, Python exit %d and stderr %q", code, stderr, wantCode, wantErr)
+	if observed.code != wantCode || observed.stderr != wantErr {
+		t.Errorf("Go exit %d and stderr %q, Python exit %d and stderr %q", observed.code, observed.stderr, wantCode, wantErr)
 	}
 	if len(options) != 0 && wantOut != "" {
-		semanticCompareJSON(t, stdout, wantOut)
-	} else if stdout != wantOut {
-		t.Errorf("Go stdout %q, Python stdout %q", stdout, wantOut)
+		semanticCompareJSON(t, observed.stdout, wantOut)
+	} else if observed.stdout != wantOut {
+		t.Errorf("Go stdout %q, Python stdout %q", observed.stdout, wantOut)
 	}
 }

@@ -9,10 +9,14 @@ import (
 	"slices"
 )
 
-const relatedWorkAnalysisFields = "analysis_id protocol_revision snapshot_id generated_at score_method pareto_groups weight_profiles sensitivity claims"
+const (
+	relatedWorkWeightShapeRule = "weight-shape"
+	relatedWorkParetoShapeRule = "pareto-shape"
+	relatedWorkAnalysisFields  = "analysis_id protocol_revision snapshot_id generated_at score_method pareto_groups weight_profiles sensitivity claims"
+)
 
 func (b *relatedWorkBundle) validateAnalysis() {
-	if !b.shape(b.analysis, relatedWorkAnalysisFields, relatedWorkAnalysis, "analysis-shape", researchAnalysisField) {
+	if !b.shape(b.analysis, relatedWorkAnalysisFields, relatedWorkAnalysis, dslAnalysisShapeRule, researchAnalysisField) {
 		return
 	}
 	if !relatedWorkEqual(b.analysis.get("protocol_revision"), b.protocol.get("revision")) ||
@@ -25,10 +29,10 @@ func (b *relatedWorkBundle) validateAnalysis() {
 }
 
 func (b *relatedWorkBundle) validatePareto() {
-	rows := b.list(b.analysis.get("pareto_groups"), 32, relatedWorkAnalysis, "pareto-shape", "pareto_groups")
+	rows := b.list(b.analysis.get("pareto_groups"), 32, relatedWorkAnalysis, relatedWorkParetoShapeRule, "pareto_groups")
 	for index, raw := range rows {
 		label := relatedWorkIndex("pareto_groups", index)
-		if !b.shape(raw, "group_id scope_stratum system_ids axis_ids frontier_system_ids", relatedWorkAnalysis, "pareto-shape", label) {
+		if !b.shape(raw, "group_id scope_stratum system_ids axis_ids frontier_system_ids", relatedWorkAnalysis, relatedWorkParetoShapeRule, label) {
 			continue
 		}
 		b.validateParetoRow(object(raw), label)
@@ -39,12 +43,12 @@ func (b *relatedWorkBundle) validateParetoRow(group *mapping, label string) {
 	systems, systemsOK := stringList(group.get("system_ids"), false)
 	axes, axesOK := stringList(group.get("axis_ids"), false)
 	if !systemsOK || !axesOK {
-		b.add(relatedWorkAnalysis, "pareto-shape", label+": ids must be lists")
+		b.add(relatedWorkAnalysis, relatedWorkParetoShapeRule, label+": ids must be lists")
 		return
 	}
 	if slices.ContainsFunc(systems, func(id string) bool { return b.systemByID[id] == nil }) ||
 		slices.ContainsFunc(axes, func(id string) bool { return !b.axes[id] }) {
-		b.add(relatedWorkAnalysis, "pareto-shape", label+": unknown system or axis")
+		b.add(relatedWorkAnalysis, relatedWorkParetoShapeRule, label+": unknown system or axis")
 		return
 	}
 	if slices.ContainsFunc(systems, func(id string) bool {
@@ -91,12 +95,12 @@ func (b *relatedWorkBundle) dominates(challenger, candidate string, axes []strin
 }
 
 func (b *relatedWorkBundle) validateWeights() map[string]string {
-	profiles := b.list(b.analysis.get("weight_profiles"), 64, relatedWorkAnalysis, "weight-shape", "weight_profiles")
+	profiles := b.list(b.analysis.get("weight_profiles"), 64, relatedWorkAnalysis, relatedWorkWeightShapeRule, "weight_profiles")
 	ids, winners := []string{}, map[string]string{}
 	allWinners := map[string]bool{}
 	for i, raw := range profiles {
 		label := relatedWorkIndex("weight_profiles", i)
-		if !b.shape(raw, "profile_id scope_stratum weights totals ranking", relatedWorkAnalysis, "weight-shape", label) {
+		if !b.shape(raw, "profile_id scope_stratum weights totals ranking", relatedWorkAnalysis, relatedWorkWeightShapeRule, label) {
 			continue
 		}
 		profile := object(raw)
@@ -132,11 +136,11 @@ func (b *relatedWorkBundle) validateWeightRow(profile *mapping, label string) st
 		}
 	}
 	if rawWeights.size() != len(weights) || len(sdlCatalogSymmetric(sdlCatalogMapKeys(weights), b.axes)) != 0 {
-		b.add(relatedWorkAnalysis, "weight-shape", label+": weights must cover all axes with bounded non-negative integers")
+		b.add(relatedWorkAnalysis, relatedWorkWeightShapeRule, label+": weights must cover all axes with bounded non-negative integers")
 		return ""
 	}
 	if !anyPositive {
-		b.add(relatedWorkAnalysis, "weight-shape", label+": at least one weight is required")
+		b.add(relatedWorkAnalysis, relatedWorkWeightShapeRule, label+": at least one weight is required")
 		return ""
 	}
 	totals := b.weightedTotals(weights, profile.get("scope_stratum"))

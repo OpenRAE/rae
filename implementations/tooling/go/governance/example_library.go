@@ -10,6 +10,11 @@ import (
 )
 
 const (
+	exampleEntrySectionsRule = "entry-sections"
+	exampleSurfacePrefix     = "surfaces."
+)
+
+const (
 	exampleLibraryTool = "example-library"
 	exampleCatalogPath = "examples/library/catalog.yaml"
 	exampleLibraryName = "raes-example-pattern-library"
@@ -61,7 +66,7 @@ func checkExampleLibrary(ctx context.Context, repo *repository, request Research
 	for _, name := range exampleSurfaces() {
 		surface := object(surfaces.get(name))
 		if surface == nil {
-			failures = append(failures, exampleCatalogFinding("surface", "surfaces."+name+" must be a mapping"))
+			failures = append(failures, exampleCatalogFinding("surface", exampleSurfacePrefix+name+" must be a mapping"))
 			continue
 		}
 		rows, err := check.surface(ctx, name, surface)
@@ -117,7 +122,7 @@ func checkExampleCatalog(catalog *mapping) []Finding {
 		}
 	}
 	if name := catalog.get("library"); catalog.has("library") && name != exampleLibraryName {
-		failures = append(failures, exampleCatalogFinding("name", "library must be "+pythonRepr(exampleLibraryName)+"; got "+pythonRepr(name)))
+		failures = append(failures, exampleCatalogFinding("name", "library must be "+pythonRepr(exampleLibraryName)+researchActualValueSeparator+pythonRepr(name)))
 	}
 	if catalog.has(keyVersion) && !examplePositiveVersion(catalog.get(keyVersion)) {
 		failures = append(failures, exampleCatalogFinding(keyVersion, "version must be a positive integer"))
@@ -150,14 +155,14 @@ func (check *exampleLibraryCheck) surface(ctx context.Context, name string, surf
 	var failures []Finding
 	for _, field := range []string{exampleSummaryField, exampleWorked, exampleTemplates, examplePatterns} {
 		if !surface.has(field) {
-			failures = append(failures, exampleCatalogFinding("surface-field", "surfaces."+name+" missing "+field))
+			failures = append(failures, exampleCatalogFinding("surface-field", exampleSurfacePrefix+name+" missing "+field))
 		}
 	}
 	if !exampleSubstantive(surface.get(exampleSummaryField)) {
-		failures = append(failures, exampleCatalogFinding("surface-summary", "surfaces."+name+".summary must be substantive"))
+		failures = append(failures, exampleCatalogFinding("surface-summary", exampleSurfacePrefix+name+".summary must be substantive"))
 	}
 	for _, field := range []string{exampleWorked, exampleTemplates, examplePatterns} {
-		prefix := "surfaces." + name + "." + field
+		prefix := exampleSurfacePrefix + name + "." + field
 		entries, _ := surface.get(field).([]any)
 		if len(entries) == 0 {
 			failures = append(failures, exampleCatalogFinding("surface-entry", prefix+" must be a non-empty list"))
@@ -225,7 +230,7 @@ func (check *exampleLibraryCheck) metadata(surface, field, owner string, entry *
 	}
 	text, _ := status.(string)
 	if !slices.Contains(statuses, text) {
-		message := owner + ".validation_status must be one of " + pythonRepr(statuses) + "; got " + pythonRepr(status)
+		message := owner + ".validation_status must be one of " + pythonRepr(statuses) + researchActualValueSeparator + pythonRepr(status)
 		failures = append(failures, exampleCatalogFinding("entry-status", message))
 	}
 	if limits, _ := stringList(entry.get("limits"), true); len(limits) == 0 {
@@ -238,7 +243,7 @@ func (check *exampleLibraryCheck) metadata(surface, field, owner string, entry *
 	raw := exampleBodyContract(entry)
 	contract, _ := raw.(string)
 	if !slices.Contains(contracts, contract) {
-		message := owner + ".contract must be one of " + pythonRepr(contracts) + "; got " + pythonRepr(raw)
+		message := owner + ".contract must be one of " + pythonRepr(contracts) + researchActualValueSeparator + pythonRepr(raw)
 		return append(failures, exampleCatalogFinding("entry-contract", message))
 	}
 	user := "sdl-author"
@@ -266,14 +271,14 @@ func (check *exampleLibraryCheck) isSection(name string) bool {
 func (check *exampleLibraryCheck) metadataSections(owner, contract string, entry *mapping) []Finding {
 	if contract != exampleSDL {
 		if entry.has("sdl_sections") {
-			return []Finding{exampleCatalogFinding("entry-sections", owner+".sdl_sections must be absent for "+contract)}
+			return []Finding{exampleCatalogFinding(exampleEntrySectionsRule, owner+".sdl_sections must be absent for "+contract)}
 		}
 		return nil
 	}
 	sections, _ := stringList(entry.get("sdl_sections"), true)
 	slices.Sort(sections)
 	if len(sections) == 0 || len(slices.Compact(slices.Clone(sections))) != len(sections) {
-		return []Finding{exampleCatalogFinding("entry-sections", owner+".sdl_sections must be a non-empty list of distinct names")}
+		return []Finding{exampleCatalogFinding(exampleEntrySectionsRule, owner+".sdl_sections must be a non-empty list of distinct names")}
 	}
 	var unknown []string
 	for _, section := range sections {
@@ -283,7 +288,7 @@ func (check *exampleLibraryCheck) metadataSections(owner, contract string, entry
 	}
 	if len(unknown) > 0 {
 		message := owner + ".sdl_sections names values that are not SDL sections: " + pythonRepr(unknown)
-		return []Finding{exampleCatalogFinding("entry-sections", message)}
+		return []Finding{exampleCatalogFinding(exampleEntrySectionsRule, message)}
 	}
 	return nil
 }

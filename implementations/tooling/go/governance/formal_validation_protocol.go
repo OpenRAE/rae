@@ -8,9 +8,11 @@ import (
 	"strings"
 )
 
+const formalCasePathRule = "case-path"
+
 func (r *formalRelease) validateProtocol() {
 	protocol, site := r.document(researchProtocolField)
-	if !site.shape(protocol, formalProtocolKeys, "protocol-shape", researchProtocolField) {
+	if !site.shape(protocol, formalProtocolKeys, researchProtocolShapeRule, researchProtocolField) {
 		return
 	}
 	expected := map[string]int{formalBaseRevision: 168, formalRetestRevision: 828}
@@ -19,7 +21,7 @@ func (r *formalRelease) validateProtocol() {
 		site.add("protocol-scope", "protocol must bind a supported revision to its issue and ASR-530")
 	}
 	if statuses, typed := stringList(protocol.get("evidence_status_values"), true); !typed || !maps.Equal(sdlCatalogSet(statuses), sdlCatalogSet(strings.Fields(formalEvidenceStatuses))) {
-		site.add("evidence-status", "protocol must use the ADR-021 evidence statuses")
+		site.add(dslEvidenceStatusRule, "protocol must use the ADR-021 evidence statuses")
 	}
 	site.shape(protocol.get("analysis_rules"), formalAnalysisRuleKeys, "analysis-rules", "analysis_rules")
 	site.protocolClaimClasses(dslRows(protocol.get("claim_classes")))
@@ -32,13 +34,13 @@ func (site formalFindingSite) protocolClaimClasses(rows []any) {
 		site.add("claim-coverage", "protocol must contain each required claim class exactly once")
 	}
 	for _, raw := range rows {
-		if !site.shape(raw, formalClaimClassKeys, "claim-shape", "claim class") {
+		if !site.shape(raw, formalClaimClassKeys, relatedWorkClaimShapeRule, "claim class") {
 			continue
 		}
 		row := object(raw)
 		id := pythonRepr(row.get("claim_class_id"))
 		if !dslOptions(row.get("expected_evidence_status"), formalEvidenceStatuses) {
-			site.add("evidence-status", "invalid expected status for "+id)
+			site.add(dslEvidenceStatusRule, "invalid expected status for "+id)
 		}
 		for _, key := range []string{"allowed_evidence", "disallowed_evidence"} {
 			if !formalStringList(row.get(key)) {
@@ -160,13 +162,13 @@ func (site formalFindingSite) caseFixtures(row *mapping) {
 func (site formalFindingSite) replayableCaseFixtures(row *mapping, id string) {
 	repo := site.release.repo
 	if _, present := researchRegularPath(repo, scientificString(row, "fixture_path")); !present {
-		site.add("case-path", "case "+id+" has a missing or unsafe fixture")
+		site.add(formalCasePathRule, "case "+id+" has a missing or unsafe fixture")
 	}
 	if row.get("replay_mode") == formalCompileDistinguish {
 		if _, present := researchRegularPath(repo, scientificString(row, "comparison_fixture_path")); !present {
-			site.add("case-path", "case "+id+" has a missing or unsafe comparison fixture")
+			site.add(formalCasePathRule, "case "+id+" has a missing or unsafe comparison fixture")
 		}
 	} else if row.get("comparison_fixture_path") != nil {
-		site.add("case-path", "case "+id+" has an unexpected comparison fixture")
+		site.add(formalCasePathRule, "case "+id+" has an unexpected comparison fixture")
 	}
 }

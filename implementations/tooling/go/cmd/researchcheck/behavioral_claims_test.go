@@ -155,15 +155,17 @@ func TestBehavioralClaimsCLILiveReference(t *testing.T) {
 			semanticCLISeed(t, root, claimCLIEvidence, tc.evidence)
 			semanticCLISeed(t, root, claimCLIGuide, tc.prose)
 			semanticCLISeed(t, root, claimCLIExceptions, "exceptions: []\n")
-			compareClaimCLIReference(t, interpreter, repoRoot, root, observer, digest, true, tc.wantCode)
+			compareClaimCLIReference(t, interpreter, repoRoot, root, claimCLIObserver{observer, digest}, true, tc.wantCode)
 			if tc.name == "unbound" {
-				compareClaimCLIReference(t, interpreter, repoRoot, root, observer, digest, false, tc.wantCode)
+				compareClaimCLIReference(t, interpreter, repoRoot, root, claimCLIObserver{observer, digest}, false, tc.wantCode)
 			}
 		})
 	}
 }
 
-func compareClaimCLIReference(t *testing.T, interpreter, repoRoot, root, observer, digest string, asJSON bool, expectedCode int) {
+type claimCLIObserver struct{ path, digest string }
+
+func compareClaimCLIReference(t *testing.T, interpreter, repoRoot, root string, observer claimCLIObserver, asJSON bool, expectedCode int) {
 	t.Helper()
 	var options []string
 	if asJSON {
@@ -185,7 +187,7 @@ func compareClaimCLIReference(t *testing.T, interpreter, repoRoot, root, observe
 	if wantCode != expectedCode || wantErr.Len() > 0 {
 		t.Fatalf("reference fixture exit %d and stderr %q, want exit %d with no stderr", wantCode, wantErr.String(), expectedCode)
 	}
-	code, stdout, stderr := claimCLIRun(root, observer, digest, options...)
+	code, stdout, stderr := claimCLIRun(root, observer.path, observer.digest, options...)
 	if code != wantCode || stderr != wantErr.String() {
 		t.Errorf("Go exit %d and stderr %q, Python exit %d and stderr %q", code, stderr, wantCode, wantErr.String())
 	}

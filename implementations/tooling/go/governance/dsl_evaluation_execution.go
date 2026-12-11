@@ -6,6 +6,8 @@ import (
 	"slices"
 )
 
+const dslAttemptJoinRule = "attempt-join"
+
 func (site dslFindingSite) validateAttempts(exec dslExecution) {
 	s := site.study
 	for _, raw := range s.execution[researchAttemptsField] {
@@ -21,7 +23,7 @@ func (site dslFindingSite) validateAttempts(exec dslExecution) {
 			site.add("attempt-outcome", id+": invalid outcome")
 		}
 		if task == nil || subject == nil {
-			site.add("attempt-join", id+": unknown task or subject")
+			site.add(dslAttemptJoinRule, id+": unknown task or subject")
 			continue
 		}
 		site.attemptJoins(row, task, subject, id, taskID)
@@ -48,11 +50,11 @@ func (site dslFindingSite) attemptJoins(row, task, subject *mapping, id, taskID 
 	persona, variant := scientificString(row, researchPersonaID), scientificString(row, "variant_id")
 	if persona != scientificString(subject, researchPersonaID) || !dslValueSet(task, researchPersonaIDs)[persona] ||
 		!dslValueSet(task, researchToolingConditionIDs)[scientificString(row, "tooling_condition_id")] || !dslValueSet(task, researchVariantIDs)[variant] {
-		site.add("attempt-join", id+": subject, persona, task, condition, or variant mismatch")
+		site.add(dslAttemptJoinRule, id+": subject, persona, task, condition, or variant mismatch")
 	}
 	namedVariant := site.study.catalogs["variants"][variant]
 	if namedVariant == nil || scientificString(namedVariant, "task_id") != taskID {
-		site.add("attempt-join", id+": variant belongs to another task")
+		site.add(dslAttemptJoinRule, id+": variant belongs to another task")
 	}
 }
 

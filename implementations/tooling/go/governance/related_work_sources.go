@@ -92,36 +92,36 @@ func (b *relatedWorkBundle) validateSourcePin(prefix, kind string, source *mappi
 	switch kind {
 	case researchSourceGit, researchRepositorySource:
 		if !relatedWorkGitRevision.MatchString(revision) {
-			b.add(relatedWorkSnapshot, "source-pin", prefix+"Git evidence requires a full 40-hex commit")
+			b.add(relatedWorkSnapshot, researchSourcePinRule, prefix+"Git evidence requires a full 40-hex commit")
 		}
 	case "standard", relatedWorkPublicationField:
 		if strings.TrimFunc(revision, pythonWhitespace) == "" || slices.Contains([]string{"current", "head", "latest", pythonMainBranch, "master"}, cases.Fold().String(revision)) {
-			b.add(relatedWorkSnapshot, "source-pin", prefix+"standard/publication evidence requires an exact immutable revision")
+			b.add(relatedWorkSnapshot, researchSourcePinRule, prefix+"standard/publication evidence requires an exact immutable revision")
 		}
 	}
 	digest := source.get("content_sha256")
 	if digest != nil && !relatedWorkSHA.MatchString(scientificString(source, "content_sha256")) {
-		b.add(relatedWorkSnapshot, "source-pin", prefix+"invalid SHA-256 digest")
+		b.add(relatedWorkSnapshot, researchSourcePinRule, prefix+"invalid SHA-256 digest")
 	}
 	if _, dated := source.get("retrieved_at").(string); kind == "official-doc" && (!dated || digest == nil) {
-		b.add(relatedWorkSnapshot, "source-pin", prefix+"mutable official documentation requires retrieval date and digest")
+		b.add(relatedWorkSnapshot, researchSourcePinRule, prefix+"mutable official documentation requires retrieval date and digest")
 	}
 }
 
 func (b *relatedWorkBundle) validateSourcePath(prefix, kind string, raw any) {
 	if kind != researchSourceGit && kind != researchRepositorySource {
 		if raw != nil {
-			b.add(relatedWorkSnapshot, "source-path", prefix+"non-Git source must not claim a repository artifact path")
+			b.add(relatedWorkSnapshot, researchSourcePathRule, prefix+"non-Git source must not claim a repository artifact path")
 		}
 		return
 	}
 	name, valid := raw.(string)
 	if !valid || name == "" || path.IsAbs(name) || slices.Contains(strings.Split(name, "/"), "..") {
-		b.add(relatedWorkSnapshot, "source-path", prefix+"Git artifact path is missing or unsafe")
+		b.add(relatedWorkSnapshot, researchSourcePathRule, prefix+"Git artifact path is missing or unsafe")
 		return
 	}
 	if kind == researchRepositorySource && !b.artifactExists(name) {
-		b.add(name, "source-path", prefix+"internal artifact path does not exist")
+		b.add(name, researchSourcePathRule, prefix+"internal artifact path does not exist")
 	}
 }
 

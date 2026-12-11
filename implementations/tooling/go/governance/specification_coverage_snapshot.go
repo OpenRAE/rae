@@ -7,7 +7,7 @@ import (
 )
 
 func (b *specificationBundle) validateSnapshot() {
-	const rule = "snapshot-shape"
+	const rule = researchSnapshotShapeRule
 	site := specificationSite{b, b.snapshotPath}
 	fields := specificationSnapshotKeys
 	if b.snapshot.has("source_state") {
@@ -55,7 +55,7 @@ func (site specificationSite) snapshotHeader() {
 		revisionField = "raes_revision"
 	}
 	if !relatedWorkGitRevision.MatchString(scientificString(b.snapshot, revisionField)) {
-		site.add("snapshot-shape", "historical revision is invalid")
+		site.add(researchSnapshotShapeRule, "historical revision is invalid")
 	}
 }
 

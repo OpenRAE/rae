@@ -10,7 +10,10 @@ import (
 	"strings"
 )
 
-const scientificWitnessInvalid = "scientific-completeness-witness-invalid"
+const (
+	scientificConcernLabel   = "concern "
+	scientificWitnessInvalid = "scientific-completeness-witness-invalid"
+)
 
 type scientificObservationKey struct {
 	contract string
@@ -33,7 +36,7 @@ func scientificEvidence(ctx context.Context, repo *repository, observer *researc
 		for _, record := range evidence {
 			path := scientificString(record, researchPathField)
 			if !repo.file(path) {
-				findings = append(findings, finding("scientific-completeness-evidence-missing", "concern "+id+" evidence path is missing or escapes the repository", path))
+				findings = append(findings, finding("scientific-completeness-evidence-missing", scientificConcernLabel+id+" evidence path is missing or escapes the repository", path))
 			}
 		}
 		witnesses, err := check.witnesses(ctx, id, object(concern.get("satisfiability_witness_refs")))
@@ -67,7 +70,7 @@ func (check scientificEvidenceCheck) witnesses(ctx context.Context, id string, r
 func (check scientificEvidenceCheck) witness(ctx context.Context, id, contract, path string) (Finding, error) {
 	resolved, present := scientificWitnessPath(check.repo, path)
 	if !present {
-		return finding("scientific-completeness-witness-missing", "concern "+id+" satisfiability witness is missing or escapes the repository", path), nil
+		return finding("scientific-completeness-witness-missing", scientificConcernLabel+id+" satisfiability witness is missing or escapes the repository", path), nil
 	}
 	document, err := researchText(check.repo, resolved)
 	if err == nil {
@@ -113,13 +116,13 @@ func scientificWitnessPath(repo *repository, path string) (string, bool) {
 }
 
 func scientificWitnessInputFailure(id, contract, path string, err error) Finding {
-	prefix := "concern " + id + " witness for " + pythonRepr(contract) + " is not "
+	prefix := scientificConcernLabel + id + " witness for " + pythonRepr(contract) + " is not "
 	if _, depth := errors.AsType[jsonDepthError](err); depth || errors.Is(err, errNotUTF8) ||
 		err.Error() == researchIntegerLimitMessage {
 		return finding(scientificWitnessInvalid, prefix+"UTF-8 JSON within the decoder limits", path)
 	}
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, errUnsafePath) {
-		return finding("scientific-completeness-witness-missing", "concern "+id+" satisfiability witness is missing or escapes the repository", path)
+		return finding("scientific-completeness-witness-missing", scientificConcernLabel+id+" satisfiability witness is missing or escapes the repository", path)
 	}
 	return finding(scientificWitnessInvalid, prefix+"valid JSON: "+err.Error(), path)
 }

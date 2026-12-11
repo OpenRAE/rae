@@ -6,7 +6,7 @@ import (
 
 func (r *formalRelease) validateAnalysis() {
 	analysis, site := r.document(researchAnalysisField)
-	if !site.shape(analysis, formalAnalysisKeys, "analysis-shape", researchAnalysisField) {
+	if !site.shape(analysis, formalAnalysisKeys, dslAnalysisShapeRule, researchAnalysisField) {
 		return
 	}
 	protocol, _ := r.document(researchProtocolField)

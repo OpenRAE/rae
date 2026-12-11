@@ -11,9 +11,11 @@ import (
 	"golang.org/x/text/cases"
 )
 
+const specificationConceptLabel = "concept "
+
 func (b *specificationBundle) validateProtocol() {
 	site := specificationSite{b, specificationCoverageProtocol}
-	if !site.shape(b.protocol, specificationProtocolKeys, "protocol-shape", researchProtocolField) {
+	if !site.shape(b.protocol, specificationProtocolKeys, researchProtocolShapeRule, researchProtocolField) {
 		return
 	}
 	site.protocolHeader()
@@ -21,7 +23,7 @@ func (b *specificationBundle) validateProtocol() {
 	expected := strings.Fields(specificationExpectedStrata)
 	actual := slices.Sorted(maps.Keys(b.ids["coverage_strata"]))
 	if !slices.Equal(expected, actual) {
-		site.add("strata", "coverage strata must be exactly "+pythonRepr(expected)+"; got "+pythonRepr(actual))
+		site.add("strata", "coverage strata must be exactly "+pythonRepr(expected)+researchActualValueSeparator+pythonRepr(actual))
 	}
 	site.catalog("artifact_stages", "stage_id", specificationStageKeys, "stage-catalog", nil)
 	sources := site.catalog(researchSourcesField, "source_id", specificationSourceKeys, researchSourcesField, site.protocolSource)
@@ -40,7 +42,7 @@ func (site specificationSite) protocolHeader() {
 	protocol := site.bundle.protocol
 	for _, field := range []string{"protocol_id", "revision", "registered_at", "title", "claim", "research_question", "objective_pass_criteria", "objective_fail_criteria"} {
 		if !researchBoundedText(protocol.get(field), 6000) {
-			site.add("protocol-shape", field+" is invalid")
+			site.add(researchProtocolShapeRule, field+" is invalid")
 		}
 	}
 	if !researchFields(object(protocol.get("classification_rules")), specificationExpectedClassifications) {
@@ -100,7 +102,7 @@ func (site specificationSite) protocolSource(row *mapping) {
 	path := scientificString(row, "artifact_path")
 	resolved, exists := researchRegularPath(b.repo, path)
 	if !exists {
-		site.add("source-path", "source path is unsafe or missing")
+		site.add(researchSourcePathRule, "source path is unsafe or missing")
 	} else if validPin {
 		raw, err := researchBytes(b.repo, resolved)
 		if err != nil || researchDigest(raw) != pin {
@@ -169,7 +171,7 @@ func (site specificationSite) protocolConcept(row *mapping) {
 	b := site.bundle
 	id := pythonRepr(row.get("concept_id"))
 	if row.get("atomic") != true {
-		site.add("concept-atomicity", "concept "+id+" must be explicitly atomic")
+		site.add("concept-atomicity", specificationConceptLabel+id+" must be explicitly atomic")
 	}
 	if !b.ids["requests"][scientificString(row, "request_id")] {
 		site.add("concepts", "concept has unknown request")
@@ -196,11 +198,11 @@ func (site specificationSite) protocolClassification(row, carrier *mapping, id s
 	}
 	switch {
 	case !dslOptions(classification, specificationExpectedClassifications):
-		site.add(rule, "concept "+id+" has an invalid expected classification")
+		site.add(rule, specificationConceptLabel+id+" has an invalid expected classification")
 	case !dslOptions(classification, allowed[scientificString(carrier, researchKindField)]):
-		site.add(rule, "concept "+id+" classification is incompatible with its carrier")
+		site.add(rule, specificationConceptLabel+id+" classification is incompatible with its carrier")
 	case classification == "deliberately-backend-specific" && carrier.get("portable") != false:
-		site.add(rule, "concept "+id+" marks a portable carrier as backend-specific")
+		site.add(rule, specificationConceptLabel+id+" marks a portable carrier as backend-specific")
 	}
 	if row.get("load_bearing") == true && !dslOptions(classification, "directly-expressible profile-or-manifest-constraint") {
 		site.add(rule, "load-bearing concept "+id+" must preregister typed coverage")

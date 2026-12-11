@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-//nolint:gocognit // This test checks the complete reference comparison in one fixture.
 func TestDSLLanguageEvaluationBoundStrataReference(t *testing.T) {
 	interpreter := languageEvaluationExecutionInterpreter(t)
 	for _, tc := range []struct {
@@ -35,20 +34,7 @@ func TestDSLLanguageEvaluationBoundStrataReference(t *testing.T) {
 			languageEvaluationWrite(t, root, languageEvaluationTestAnalysis, bundle.analysis)
 			languageEvaluationRunFixture(t, interpreter, languageEvaluationRefreshExecution, root, "demonstrated")
 			analysis := languageEvaluationObject(t, root, languageEvaluationTestAnalysis)
-			if tc.failingStratum != "" {
-				stratum := languageEvaluationFind(analysis, "stratum_results", "stratum_id", tc.failingStratum)
-				if stratum == nil || languageEvaluationFind(stratum, "dimension_results", "threshold_result", "fail") == nil {
-					t.Errorf("expected a failed dimension threshold in stratum %q", tc.failingStratum)
-				}
-			}
-			if tc.name == "gating-failure-under-passing-pool" {
-				for _, record := range analysis["dimension_results"].([]any) { //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
-					result := record.(map[string]any) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
-					if result["threshold_result"] != "pass" {
-						t.Errorf("pooled threshold for %v is %v, want pass", result["dimension_id"], result["threshold_result"])
-					}
-				}
-			}
+			checkLanguageEvaluationStrata(t, analysis, tc.failingStratum, tc.name == "gating-failure-under-passing-pool")
 			languageEvaluationCompareEvidence(t, root, tc.path, tc.rules)
 		})
 	}
@@ -139,6 +125,24 @@ func languageEvaluationFailAttempts(b languageEvaluationExecution, key string, a
 			observation["outcome"] = "failed"
 			if observation["measure_id"] == "task-completion" {
 				observation["value"] = 0
+			}
+		}
+	}
+}
+
+func checkLanguageEvaluationStrata(t *testing.T, analysis map[string]any, failingStratum string, pooledPass bool) {
+	t.Helper()
+	if failingStratum != "" {
+		stratum := languageEvaluationFind(analysis, "stratum_results", "stratum_id", failingStratum)
+		if stratum == nil || languageEvaluationFind(stratum, "dimension_results", "threshold_result", "fail") == nil {
+			t.Errorf("expected a failed dimension threshold in stratum %q", failingStratum)
+		}
+	}
+	if pooledPass {
+		for _, record := range analysis["dimension_results"].([]any) { //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
+			result := record.(map[string]any) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
+			if result["threshold_result"] != "pass" {
+				t.Errorf("pooled threshold for %v is %v, want pass", result["dimension_id"], result["threshold_result"])
 			}
 		}
 	}

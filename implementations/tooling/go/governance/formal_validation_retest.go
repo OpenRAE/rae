@@ -12,7 +12,7 @@ func (r *formalRelease) validateRetest(snapshot, protocol, corpus *mapping, case
 	if sourceBound {
 		keys += " source_state"
 	}
-	if !site.shape(snapshot, keys, "snapshot-shape", "retest snapshot") {
+	if !site.shape(snapshot, keys, researchSnapshotShapeRule, "retest snapshot") {
 		return
 	}
 	if sourceBound {

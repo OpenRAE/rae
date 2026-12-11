@@ -23,7 +23,6 @@ reference.REPO_ROOT = Path(sys.argv.pop(1))
 raise SystemExit(reference.main())
 `
 
-//nolint:gocognit // This test checks the complete reference comparison in one fixture.
 func TestDSLLanguageEvaluationCLIReference(t *testing.T) {
 	repoRoot, err := filepath.Abs("../../../../..")
 	if err != nil {
@@ -43,30 +42,8 @@ func TestDSLLanguageEvaluationCLIReference(t *testing.T) {
 		{"duplicate-key", duplicateRoot, "duplicate JSON key 'revision'"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			wantCode, wantText := 0, ""
-			wantFindings := []map[string]any{}
-			if tc.message != "" {
-				wantCode = 1
-				wantText = "[" + languageEvaluationCLIInvalid + "] " + languageEvaluationCLIManifest + ": " + tc.message + "\n"
-				wantFindings = append(wantFindings, map[string]any{
-					"rule_id": languageEvaluationCLIInvalid, "path": languageEvaluationCLIManifest, "message": tc.message,
-				})
-			}
 			for _, option := range []string{"", "--json"} {
-				var stdout, stderr bytes.Buffer
-				args := languageEvaluationCLIArgs([]string{"--tool", languageEvaluationCLITool, "--repo-root", tc.root}, option)
-				code := run(args, &stdout, &stderr)
-				if code != wantCode || stderr.Len() != 0 {
-					t.Errorf("Go %q exit %d and stderr %q, want exit %d and empty stderr", option, code, stderr.String(), wantCode)
-				}
-				if option == "--json" {
-					compareLanguageEvaluationCLIJSON(t, stdout.Bytes(), wantFindings)
-				} else if stdout.String() != wantText {
-					t.Errorf("Go stdout %q, want %q", stdout.String(), wantText)
-				}
-				if interpreter != "" {
-					compareLanguageEvaluationCLIReference(t, interpreter, repoRoot, tc.root, option, stdout.Bytes(), wantCode)
-				}
+				checkLanguageEvaluationCLI(t, interpreter, repoRoot, tc.root, option, tc.message)
 			}
 		})
 	}
@@ -117,5 +94,33 @@ func compareLanguageEvaluationCLIReference(t *testing.T, interpreter, repoRoot, 
 		compareLanguageEvaluationCLIJSON(t, goOutput, reference)
 	} else if !bytes.Equal(goOutput, stdout.Bytes()) {
 		t.Errorf("Go stdout %q, Python stdout %q", goOutput, stdout.Bytes())
+	}
+}
+
+func checkLanguageEvaluationCLI(t *testing.T, interpreter, repoRoot, root, option, message string) {
+	t.Helper()
+	wantCode, wantText := 0, ""
+	wantFindings := []map[string]any{}
+	if message != "" {
+		wantCode = 1
+		wantText = "[" + languageEvaluationCLIInvalid + "] " + languageEvaluationCLIManifest + ": " + message + "\n"
+		wantFindings = append(wantFindings, map[string]any{
+			"rule_id": languageEvaluationCLIInvalid, "path": languageEvaluationCLIManifest, "message": message,
+		})
+	}
+
+	var stdout, stderr bytes.Buffer
+	args := languageEvaluationCLIArgs([]string{"--tool", languageEvaluationCLITool, "--repo-root", root}, option)
+	code := run(args, &stdout, &stderr)
+	if code != wantCode || stderr.Len() != 0 {
+		t.Errorf("Go %q exit %d and stderr %q, want exit %d and empty stderr", option, code, stderr.String(), wantCode)
+	}
+	if option == "--json" {
+		compareLanguageEvaluationCLIJSON(t, stdout.Bytes(), wantFindings)
+	} else if stdout.String() != wantText {
+		t.Errorf("Go stdout %q, want %q", stdout.String(), wantText)
+	}
+	if interpreter != "" {
+		compareLanguageEvaluationCLIReference(t, interpreter, repoRoot, root, option, stdout.Bytes(), wantCode)
 	}
 }

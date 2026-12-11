@@ -7,6 +7,11 @@ import (
 	"strings"
 )
 
+const (
+	dslClaimStrataRule = "claim-strata"
+	dslClaimScopeRule  = "claim-scope"
+)
+
 func dslScopeFields() [][2]string {
 	return [][2]string{
 		{researchPersonaIDs, researchPersonaIDs}, {researchTaskIDs, researchTaskIDs}, {researchToolingConditionIDs, "condition_ids"},
@@ -19,7 +24,7 @@ func (s *dslStudy) validateScope() {
 	s.scope = map[string]map[string]bool{}
 	claim := object(s.analysis.get("claim"))
 	rawScope := claim.get("scope")
-	validShape := site.shape(rawScope, dslClaimScopeKeys, "claim-scope", "claim scope")
+	validShape := site.shape(rawScope, dslClaimScopeKeys, dslClaimScopeRule, "claim scope")
 	for _, field := range dslScopeFields() {
 		known := s.catalogIDs[field[1]]
 		if !validShape {
@@ -29,7 +34,7 @@ func (s *dslStudy) validateScope() {
 		value := object(rawScope).get(field[0])
 		ids, _ := stringList(value, true)
 		if !dslIDSubset(value, known) {
-			site.add("claim-scope", "claim scope "+field[0]+" must be a non-empty unique subset of the protocol catalog")
+			site.add(dslClaimScopeRule, "claim scope "+field[0]+" must be a non-empty unique subset of the protocol catalog")
 		}
 		s.scope[field[0]] = dslIntersect(sdlCatalogSet(ids), known)
 	}
@@ -50,19 +55,19 @@ func (site dslFindingSite) scopeJoins() {
 		task := s.catalogs["tasks"][id]
 		for _, field := range []string{researchPersonaIDs, researchToolingConditionIDs, researchVariantIDs, researchArtifactStageIDs} {
 			if !dslIntersects(dslValueSet(task, field), scope[field]) {
-				site.add("claim-scope", id+": claim scope must retain an eligible persona, condition, variant, and stage")
+				site.add(dslClaimScopeRule, id+": claim scope must retain an eligible persona, condition, variant, and stage")
 				break
 			}
 		}
 		if !s.scopeHasTaskMeasure(id) {
-			site.add("claim-scope", id+": claim scope has no applicable measure")
+			site.add(dslClaimScopeRule, id+": claim scope has no applicable measure")
 		}
 	}
 	thresholds := s.thresholds()
 	for _, id := range slices.Sorted(maps.Keys(scope[researchDimensionIDs])) {
 		required := dslThresholdMeasures(thresholds[id])
 		if len(required) == 0 || len(sdlCatalogDifference(required, scope[researchMeasureIDs])) > 0 {
-			site.add("claim-scope", id+": claim scope must include every threshold measure")
+			site.add(dslClaimScopeRule, id+": claim scope must include every threshold measure")
 		}
 	}
 }
@@ -97,7 +102,7 @@ func (site dslFindingSite) validateBinding(claim, binding *mapping) {
 }
 
 func (site dslFindingSite) expandStrata(raw any) {
-	const rule = "claim-strata"
+	const rule = dslClaimStrataRule
 	rows := site.list(raw, 16, rule, "claim binding strata")
 	groupIDs := site.ids(rows, "group_id", rule, "claim stratum group")
 	seen := map[string]bool{}
@@ -129,7 +134,7 @@ func (site dslFindingSite) expandStrata(raw any) {
 }
 
 func (site dslFindingSite) expandStratumGroup(group *mapping) []dslStratum {
-	const rule = "claim-strata"
+	const rule = dslClaimStrataRule
 	scope := site.study.scope
 	id, role := scientificString(group, "group_id"), scientificString(group, "role")
 	axes, validAxes := stringList(group.get("partition_by"), true)
@@ -154,7 +159,7 @@ func (site dslFindingSite) expandStratumGroup(group *mapping) []dslStratum {
 }
 
 func (site dslFindingSite) expandStratumAxes(id, role string, axes []string, values [][]string) []dslStratum {
-	const rule = "claim-strata"
+	const rule = dslClaimStrataRule
 	personas := dslPartition(values[0], slices.Contains(axes, researchPersonaID))
 	bands := dslPartition(values[1], slices.Contains(axes, "experience_band"))
 	conditions := dslPartition(values[2], slices.Contains(axes, "tooling_condition_id"))

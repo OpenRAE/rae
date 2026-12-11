@@ -9,8 +9,10 @@ import (
 	"strings"
 )
 
+const dslMeasureJoinRule = "measure-join"
+
 func (site dslFindingSite) validatePlans(rows map[string][]any) {
-	const rule = "protocol-shape"
+	const rule = researchProtocolShapeRule
 	site.validateMeasures(rows["measures"])
 	site.validateThresholds(rows["thresholds"])
 	site.validateSampling(rows[researchPersonasField])
@@ -29,7 +31,7 @@ func (site dslFindingSite) validateMeasures(rows []any) {
 	ids := site.study.catalogIDs
 	for i, raw := range rows {
 		label := dslIndex("measures", i)
-		if !site.shape(raw, dslMeasureKeys, "protocol-shape", label) {
+		if !site.shape(raw, dslMeasureKeys, researchProtocolShapeRule, label) {
 			continue
 		}
 		measure := object(raw)
@@ -37,12 +39,12 @@ func (site dslFindingSite) validateMeasures(rows []any) {
 		dimensions, validDimensions := dslNonemptyStrings(measure.get(researchDimensionIDs))
 		tasks, validTasks := dslNonemptyStrings(measure.get(researchTaskIDs))
 		if !validDimensions || len(sdlCatalogDifference(sdlCatalogSet(dimensions), ids[researchDimensionIDs])) > 0 {
-			site.add("measure-join", id+": invalid dimension ids")
+			site.add(dslMeasureJoinRule, id+": invalid dimension ids")
 		}
 		if !validTasks || len(sdlCatalogDifference(sdlCatalogSet(tasks), ids[researchTaskIDs])) > 0 {
-			site.add("measure-join", id+": invalid task ids")
+			site.add(dslMeasureJoinRule, id+": invalid task ids")
 		} else if site.measureDimensionMismatch(tasks, dimensions) {
-			site.add("measure-join", id+": task applicability must share a measured dimension")
+			site.add(dslMeasureJoinRule, id+": task applicability must share a measured dimension")
 		}
 		site.validateMeasureStages(measure, tasks, label, id)
 	}
@@ -102,7 +104,7 @@ func (site dslFindingSite) validateThresholds(rows []any) {
 	thresholds := site.ids(rows, researchDimensionID, "threshold-id", "threshold")
 	for i, raw := range rows {
 		label := dslIndex("thresholds", i)
-		if !site.shape(raw, dslThresholdKeys, "protocol-shape", label) {
+		if !site.shape(raw, dslThresholdKeys, researchProtocolShapeRule, label) {
 			continue
 		}
 		row := object(raw)
@@ -134,7 +136,7 @@ func (site dslFindingSite) validateThresholdConditions(conditions []any, label, 
 
 func (site dslFindingSite) validateSampling(personas []any) {
 	raw := site.study.protocol.get("sampling_plan")
-	if !site.shape(raw, dslSamplingKeys, "protocol-shape", "sampling_plan") {
+	if !site.shape(raw, dslSamplingKeys, researchProtocolShapeRule, "sampling_plan") {
 		return
 	}
 	sampling := object(raw)
@@ -160,7 +162,7 @@ func (site dslFindingSite) validateWorkloadPlan() {
 	const requirements = label + ".subject_task_requirements"
 	const rule = "subject-workload-plan"
 	raw := site.study.protocol.get(label)
-	if !site.shape(raw, dslExecutionPlanKeys, "protocol-shape", label) {
+	if !site.shape(raw, dslExecutionPlanKeys, researchProtocolShapeRule, label) {
 		return
 	}
 	rows := site.list(object(raw).get("subject_task_requirements"), 16, rule, requirements)

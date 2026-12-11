@@ -84,17 +84,17 @@ func (check *exampleLibraryCheck) entryFile(ctx context.Context, surface, field,
 	if err != nil {
 		return nil, err
 	}
-	return check.scenario(ctx, name, nameToRead, "worked-example", "worked example", entry, data, true)
+	return check.scenario(ctx, exampleScenarioInput{name: name, entryPath: nameToRead, kind: "worked-example", subject: "worked example", entry: entry, data: data, localFiles: true})
 }
 
 func exampleArtifactCommon(raw *mapping, name, kind, surface string, catalogID any) []Finding {
 	var failures []Finding
 	if id := raw.get("id"); !relatedWorkEqual(id, catalogID) {
-		message := kind + " id must match catalog id " + pythonRepr(catalogID) + "; got " + pythonRepr(id)
+		message := kind + " id must match catalog id " + pythonRepr(catalogID) + researchActualValueSeparator + pythonRepr(id)
 		failures = append(failures, exampleFinding(kind+"-id", message, name))
 	}
 	if actual := raw.get("surface"); actual != surface {
-		message := kind + " surface must match catalog surface " + pythonRepr(surface) + "; got " + pythonRepr(actual)
+		message := kind + " surface must match catalog surface " + pythonRepr(surface) + researchActualValueSeparator + pythonRepr(actual)
 		failures = append(failures, exampleFinding(kind+"-surface", message, name))
 	}
 	if raw.has(keyVersion) && !examplePositiveVersion(raw.get(keyVersion)) {
@@ -182,7 +182,7 @@ func (check *exampleLibraryCheck) template(ctx context.Context, name, surface st
 			return nil, err
 		}
 		data = escapeExampleSDLScalars(data)
-		rows, err := check.scenario(ctx, name, path.Base(name), exampleTemplateKind, "template body", entry, data, false)
+		rows, err := check.scenario(ctx, exampleScenarioInput{name: name, entryPath: path.Base(name), kind: exampleTemplateKind, subject: "template body", entry: entry, data: data})
 		if err != nil {
 			return nil, err
 		}

@@ -5,7 +5,7 @@ import (
 )
 
 func (b *specificationBundle) validateAnalysis() {
-	const rule = "analysis-shape"
+	const rule = dslAnalysisShapeRule
 	site := specificationSite{b, b.analysisPath}
 	if !site.shape(b.analysis, specificationAnalysisKeys, rule, researchAnalysisField) {
 		return
@@ -29,7 +29,7 @@ func (b *specificationBundle) validateAnalysis() {
 }
 
 func (site specificationSite) analysisShape() {
-	const rule = "analysis-shape"
+	const rule = dslAnalysisShapeRule
 	b := site.bundle
 	for _, field := range []struct{ name, keys string }{
 		{"classification_counts", specificationExpectedClassifications},

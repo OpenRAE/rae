@@ -389,11 +389,8 @@ func oraclePlanCapture(producer oracleProducer, demands []oracleDemand, supporte
 	if !step.experimental && !step.operational {
 		return step, nil
 	}
-	for _, demand := range demands {
-		if oraclePathPrefix(producer.key.path, demand.scope) &&
-			(step.experimental && demand.forbidExperimental || slices.Contains(demand.forbidden, producer.key.stream)) {
-			return oracleCaptureStep{}, errors.New("policy-conflict")
-		}
+	if oracleCaptureForbidden(producer, step, demands) {
+		return oracleCaptureStep{}, errors.New("policy-conflict")
 	}
 	if step.experimental && !slices.ContainsFunc(supported, producer.key.equal) {
 		return oracleCaptureStep{}, errors.New("unsupported-capture")
@@ -527,4 +524,14 @@ func oracleAbstractRun(schedule []oracleAction, limit int, recordTrace bool) (ma
 		}
 	}
 	return map[string]int{"a": model.values[0], "b": model.values[1]}, trace, nil
+}
+
+func oracleCaptureForbidden(producer oracleProducer, step oracleCaptureStep, demands []oracleDemand) bool {
+	for _, demand := range demands {
+		if oraclePathPrefix(producer.key.path, demand.scope) &&
+			(step.experimental && demand.forbidExperimental || slices.Contains(demand.forbidden, producer.key.stream)) {
+			return true
+		}
+	}
+	return false
 }

@@ -5,6 +5,8 @@ import (
 	"strings"
 )
 
+const formalParticipantObligationLabel = "participant obligation "
+
 func (r *formalRelease) validateSnapshot(cases map[string]*mapping) {
 	snapshot, site := r.document(researchSnapshotField)
 	protocol, _ := r.document(researchProtocolField)
@@ -13,7 +15,7 @@ func (r *formalRelease) validateSnapshot(cases map[string]*mapping) {
 		r.validateRetest(snapshot, protocol, corpus, cases, site)
 		return
 	}
-	if !site.shape(snapshot, formalSnapshotKeys, "snapshot-shape", researchSnapshotField) {
+	if !site.shape(snapshot, formalSnapshotKeys, researchSnapshotShapeRule, researchSnapshotField) {
 		return
 	}
 	if !dslSame(snapshot.get("protocol_revision"), protocol.get("revision")) || !dslSame(snapshot.get("corpus_revision"), corpus.get("revision")) {
@@ -99,14 +101,14 @@ func (site formalFindingSite) snapshotObservation(row, snapshot, declared *mappi
 		return
 	}
 	if !dslSame(row.get("execution_id"), snapshot.get("execution_id")) || !dslSame(row.get("configuration_id"), snapshot.get("configuration_id")) {
-		site.add("observation-join", "observation "+id+" must bind the snapshot execution and configuration")
+		site.add("observation-join", researchObservationLabel+id+" must bind the snapshot execution and configuration")
 	}
 	replayable := declared.get("replay_mode") != researchUnsupported
 	if row.get("replayable") != replayable {
-		site.add("observation-replayable", "observation "+id+" misstates replayability")
+		site.add("observation-replayable", researchObservationLabel+id+" misstates replayability")
 	}
 	if !formalStringList(row.get("evidence_refs")) || !formalStringList(row.get("limitations")) {
-		site.add("observation-evidence", "observation "+id+" needs evidence refs and limitations")
+		site.add("observation-evidence", researchObservationLabel+id+" needs evidence refs and limitations")
 	}
 	if !replayable && (row.get("actual_outcome") != researchUnsupported || row.get("diagnostic_kind") != nil || row.get("result_digest") != nil) {
 		site.add("unsupported-observation", "unsupported observation "+id+" must not synthesize diagnostics or results")
@@ -149,12 +151,12 @@ func (site formalFindingSite) snapshotParticipant(row, snapshot, obligation *map
 		site.add("participant-observation-join", "participant observation must bind the snapshot execution")
 	}
 	if !dslMatches(row.get("evidence_refs"), expected) {
-		site.add(rule, "participant obligation "+id+" must bind its declared positive and negative refs")
+		site.add(rule, formalParticipantObligationLabel+id+" must bind its declared positive and negative refs")
 	}
 	if row.get("positive_outcome") != researchPassed || row.get("negative_outcome") != researchPassed {
-		site.add("participant-result", "participant obligation "+id+" did not preserve passing fixtures")
+		site.add("participant-result", formalParticipantObligationLabel+id+" did not preserve passing fixtures")
 	}
 	if !formalStringList(row.get("evidence_refs")) || len(dslRows(row.get("evidence_refs"))) != 2 || !formalStringList(row.get("limitations")) {
-		site.add(rule, "participant obligation "+id+" needs two evidence refs and limitations")
+		site.add(rule, formalParticipantObligationLabel+id+" needs two evidence refs and limitations")
 	}
 }

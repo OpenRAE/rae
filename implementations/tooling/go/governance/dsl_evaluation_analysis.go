@@ -6,20 +6,27 @@ import (
 	"slices"
 )
 
+const (
+	dslStratumDriftRule   = "stratum-drift"
+	dslEvidenceStatusRule = "evidence-status"
+	dslAnalysisIDRule     = "analysis-id"
+	dslAnalysisShapeRule  = "analysis-shape"
+)
+
 type dslDimensions struct {
 	rows  map[string]map[string]any
 	order []string
 }
 
 func (s *dslStudy) validateAnalysis() {
-	const rule = "analysis-shape"
+	const rule = dslAnalysisShapeRule
 	site := dslFindingSite{s, s.analysisPath}
 	if !site.shape(s.analysis, dslAnalysisKeys, rule, researchAnalysisField) {
 		return
 	}
 	site.analysisHeader()
 	storedMeasures := site.list(s.analysis.get("measure_results"), dslCatalogLimit, rule, "measure_results")
-	measureIDs := site.ids(storedMeasures, researchMeasureID, "analysis-id", "measure result")
+	measureIDs := site.ids(storedMeasures, researchMeasureID, dslAnalysisIDRule, "measure result")
 	if !maps.Equal(measureIDs, s.scope[researchMeasureIDs]) {
 		site.add("analysis-measure-coverage", "analysis must contain one result for every claim-scoped measure")
 	}
@@ -33,7 +40,7 @@ func (s *dslStudy) validateAnalysis() {
 		site.add("threshold-evaluation", err.Error())
 	}
 	storedDimensions := site.list(s.analysis.get("dimension_results"), dslCatalogLimit, rule, "dimension_results")
-	dimensionIDs := site.ids(storedDimensions, researchDimensionID, "analysis-id", "dimension result")
+	dimensionIDs := site.ids(storedDimensions, researchDimensionID, dslAnalysisIDRule, "dimension result")
 	if !maps.Equal(dimensionIDs, s.scope[researchDimensionIDs]) {
 		site.add("analysis-dimension-coverage", "analysis must contain one result for every claim-scoped dimension")
 	}
@@ -63,7 +70,7 @@ func (site dslFindingSite) analysisHeader() {
 		}
 	}
 	if !dslOptions(s.analysis.get(researchEvidenceStatusField), dslEvidenceStatuses) {
-		site.add("evidence-status", "invalid evidence status")
+		site.add(dslEvidenceStatusRule, "invalid evidence status")
 	}
 }
 
@@ -73,7 +80,7 @@ func (site dslFindingSite) compareAnalysisRows(rows []any, expected map[string]m
 		keys, explanation = dslDimensionResultKeys, "stored threshold result does not match recomputed measures"
 	}
 	for index, raw := range rows {
-		if !site.shape(raw, keys, "analysis-shape", dslIndex(kind+"_results", index)) {
+		if !site.shape(raw, keys, dslAnalysisShapeRule, dslIndex(kind+"_results", index)) {
 			continue
 		}
 		row := object(raw)
@@ -197,33 +204,33 @@ func dslUnevaluatedDimension(id string) map[string]any {
 
 func (site dslFindingSite) validateStoredStrata() []map[string]any {
 	s := site.study
-	rows := site.list(s.analysis.get("stratum_results"), dslCatalogLimit, "analysis-shape", "stratum_results")
+	rows := site.list(s.analysis.get("stratum_results"), dslCatalogLimit, dslAnalysisShapeRule, "stratum_results")
 	if s.snapshot.get("execution_status") == researchNotStarted {
 		if len(rows) > 0 {
-			site.add("stratum-drift", "not-started analysis cannot persist derived stratum results")
+			site.add(dslStratumDriftRule, "not-started analysis cannot persist derived stratum results")
 		}
 		return nil
 	}
 	expected, err := s.recomputeStrata()
 	if err != nil {
-		site.add("stratum-drift", err.Error())
+		site.add(dslStratumDriftRule, err.Error())
 	}
 	byID := map[string]map[string]any{}
 	for _, row := range expected {
 		id, _ := row["stratum_id"].(string)
 		byID[id] = row
 	}
-	ids := site.ids(rows, "stratum_id", "analysis-id", "stratum result")
+	ids := site.ids(rows, "stratum_id", dslAnalysisIDRule, "stratum result")
 	if !maps.Equal(ids, sdlCatalogMapKeys(byID)) {
 		site.add("stratum-coverage", "analysis must persist one independently recomputed result for every bound stratum")
 	}
 	for index, raw := range rows {
-		if !site.shape(raw, dslStratumResultKeys, "analysis-shape", dslIndex("stratum_results", index)) {
+		if !site.shape(raw, dslStratumResultKeys, dslAnalysisShapeRule, dslIndex("stratum_results", index)) {
 			continue
 		}
 		id := pythonStr(object(raw).get("stratum_id"))
 		if result := byID[id]; result == nil || !dslMatches(raw, result) {
-			site.add("stratum-drift", id+": stored stratum result does not match frozen observations")
+			site.add(dslStratumDriftRule, id+": stored stratum result does not match frozen observations")
 		}
 	}
 	return expected
@@ -258,7 +265,7 @@ func dslOrderedResults(order []string, byID map[string]map[string]any) []map[str
 
 func (site dslFindingSite) analysisEvidence() {
 	raw := site.study.analysis.get("claim")
-	if !site.shape(raw, dslClaimKeys, "analysis-shape", "claim") {
+	if !site.shape(raw, dslClaimKeys, dslAnalysisShapeRule, "claim") {
 		return
 	}
 	refs := dslRows(object(raw).get("evidence_artifacts"))
@@ -278,7 +285,7 @@ func (site dslFindingSite) analysisEvidence() {
 
 func (site dslFindingSite) unstartedAnalysis(results []any) {
 	if site.study.analysis.get(researchEvidenceStatusField) != researchUntested {
-		site.add("evidence-status", "not-started execution must remain untested")
+		site.add(dslEvidenceStatusRule, "not-started execution must remain untested")
 	}
 	for _, raw := range results {
 		row := object(raw)
@@ -307,13 +314,13 @@ func (site dslFindingSite) validateEvidenceStatus(strata []map[string]any) {
 		func(field string) bool { return len(dslRows(s.snapshot.get(field))) > 0 })
 	switch status := s.analysis.get(researchEvidenceStatusField); {
 	case status == researchDemonstrated && !demonstrated:
-		site.add("evidence-status", "demonstrated requires every bound gating stratum to pass without unresolved critical disagreement or invalidating deviation")
+		site.add(dslEvidenceStatusRule, "demonstrated requires every bound gating stratum to pass without unresolved critical disagreement or invalidating deviation")
 	case status == researchRefuted && !refuted:
-		site.add("evidence-status", "refuted requires a complete execution with at least one gating-stratum dimension failure")
+		site.add(dslEvidenceStatusRule, "refuted requires a complete execution with at least one gating-stratum dimension failure")
 	case status == researchPartial && (execution == researchNotStarted || !records || demonstrated || refuted):
-		site.add("evidence-status", "partial requires relevant execution evidence that is not yet a demonstrated or refuted result")
+		site.add(dslEvidenceStatusRule, "partial requires relevant execution evidence that is not yet a demonstrated or refuted result")
 	case status == researchUntested && execution != researchNotStarted:
-		site.add("evidence-status", "untested is reserved for a not-started execution without evidence records")
+		site.add(dslEvidenceStatusRule, "untested is reserved for a not-started execution without evidence records")
 	}
 }
 

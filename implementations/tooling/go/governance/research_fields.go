@@ -80,3 +80,13 @@ const (
 	researchCaptureReplayMode = "capture-replay"
 	researchFailed            = "failed"
 )
+
+// Diagnostic labels shared by the retained research protocols.
+const (
+	researchProtocolShapeRule    = "protocol-shape"
+	researchSnapshotShapeRule    = "snapshot-shape"
+	researchSourcePinRule        = "source-pin"
+	researchSourcePathRule       = "source-path"
+	researchObservationLabel     = "observation "
+	researchActualValueSeparator = "; got "
+)

@@ -107,19 +107,19 @@ func (b *relatedWorkBundle) ids(rows []any, field, label string) map[string]bool
 }
 
 func (b *relatedWorkBundle) validate() error {
-	if !b.shape(b.protocol, relatedWorkProtocolFields, relatedWorkProtocol, "protocol-shape", researchProtocolField) {
+	if !b.shape(b.protocol, relatedWorkProtocolFields, relatedWorkProtocol, researchProtocolShapeRule, researchProtocolField) {
 		return nil
 	}
 	b.validateProtocol()
-	if !b.shape(b.snapshot, relatedWorkSnapshotFields, relatedWorkSnapshot, "snapshot-shape", "snapshot") {
+	if !b.shape(b.snapshot, relatedWorkSnapshotFields, relatedWorkSnapshot, researchSnapshotShapeRule, "snapshot") {
 		return nil
 	}
 	if !relatedWorkEqual(b.snapshot.get("protocol_revision"), b.protocol.get("revision")) {
 		b.add(relatedWorkSnapshot, "snapshot-join", "snapshot protocol revision mismatch")
 	}
-	sources := b.list(b.snapshot.get(researchSourcesField), 512, relatedWorkSnapshot, "snapshot-shape", researchSourcesField)
-	observations := b.list(b.snapshot.get(researchObservationsField), 4096, relatedWorkSnapshot, "snapshot-shape", researchObservationsField)
-	tasks := b.list(b.snapshot.get("task_observations"), 4096, relatedWorkSnapshot, "snapshot-shape", "task_observations")
+	sources := b.list(b.snapshot.get(researchSourcesField), 512, relatedWorkSnapshot, researchSnapshotShapeRule, researchSourcesField)
+	observations := b.list(b.snapshot.get(researchObservationsField), 4096, relatedWorkSnapshot, researchSnapshotShapeRule, researchObservationsField)
+	tasks := b.list(b.snapshot.get("task_observations"), 4096, relatedWorkSnapshot, researchSnapshotShapeRule, "task_observations")
 	b.validateSources(sources)
 	b.validateObservations(observations)
 	b.validateTasks(tasks)
@@ -141,7 +141,7 @@ func (b *relatedWorkBundle) validate() error {
 }
 
 func (b *relatedWorkBundle) validateProtocol() {
-	const shape = "protocol-shape"
+	const shape = researchProtocolShapeRule
 	strata := b.list(b.protocol.get("scope_strata"), 32, relatedWorkProtocol, shape, "scope_strata")
 	systems := b.list(b.protocol.get("systems"), 32, relatedWorkProtocol, shape, "systems")
 	axes := b.list(b.protocol.get("axes"), 32, relatedWorkProtocol, shape, "axes")
@@ -152,7 +152,7 @@ func (b *relatedWorkBundle) validateProtocol() {
 	b.cases = b.ids(cases, "case_id", "case")
 	expected := strings.Fields("composition-versioning concrete-syntax-soundness experiment-design expressive-breadth formal-analyzability governance-community implementation-maturity interoperability participant-modeling provenance-evidence semantic-precision usability")
 	if actual := slices.Sorted(maps.Keys(b.axes)); !slices.Equal(expected, actual) {
-		b.add(relatedWorkProtocol, "axis-set", "protocol axes must exactly match "+pythonRepr(expected)+"; got "+pythonRepr(actual))
+		b.add(relatedWorkProtocol, "axis-set", "protocol axes must exactly match "+pythonRepr(expected)+researchActualValueSeparator+pythonRepr(actual))
 	}
 	for i, row := range strata {
 		b.shape(row, "stratum_id label description", relatedWorkProtocol, shape, relatedWorkIndex("scope_strata", i))
@@ -187,7 +187,7 @@ func (b *relatedWorkBundle) validateProtocol() {
 func (b *relatedWorkBundle) validateSystems(rows []any) {
 	b.systemByID = map[string]*mapping{}
 	for i, row := range rows {
-		if !b.shape(row, "system_id name version_label scope_stratum inclusion_rationale exclusion_rationale", relatedWorkProtocol, "protocol-shape", relatedWorkIndex("systems", i)) {
+		if !b.shape(row, "system_id name version_label scope_stratum inclusion_rationale exclusion_rationale", relatedWorkProtocol, researchProtocolShapeRule, relatedWorkIndex("systems", i)) {
 			continue
 		}
 		system := object(row)

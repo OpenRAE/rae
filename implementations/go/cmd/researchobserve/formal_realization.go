@@ -15,6 +15,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
 
+const formalSHA256Prefix = "sha256:"
+
 const (
 	formalTopology       = "topology"
 	formalDriverReported = "driver-reported"
@@ -28,7 +30,7 @@ func (h *formalScriptedHarness) Execute(ctx context.Context, request realization
 		return realization.Evidence{}, err
 	}
 	h.calls = append(h.calls, request)
-	evidence := realization.Evidence{Accepted: !request.Negative, CleanupVerified: true, PortableBefore: "sha256:" + strings.Repeat("0", 64), PortableAfter: "sha256:" + strings.Repeat("0", 64), NativeBefore: "sha256:" + strings.Repeat("2", 64), NativeAfter: "sha256:" + strings.Repeat("2", 64)}
+	evidence := realization.Evidence{Accepted: !request.Negative, CleanupVerified: true, PortableBefore: formalSHA256Prefix + strings.Repeat("0", 64), PortableAfter: formalSHA256Prefix + strings.Repeat("0", 64), NativeBefore: formalSHA256Prefix + strings.Repeat("2", 64), NativeAfter: formalSHA256Prefix + strings.Repeat("2", 64)}
 	if request.Negative {
 		return evidence, nil
 	}
@@ -61,8 +63,8 @@ func (h *formalScriptedHarness) Execute(ctx context.Context, request realization
 	}
 	evidence.DriverInvoked, evidence.NativeMutated = true, true
 	evidence.BaselineSequence = 1
-	evidence.PortableAfter = "sha256:" + strings.Repeat("1", 64)
-	evidence.NativeAfter = "sha256:" + strings.Repeat("3", 64)
+	evidence.PortableAfter = formalSHA256Prefix + strings.Repeat("1", 64)
+	evidence.NativeAfter = formalSHA256Prefix + strings.Repeat("3", 64)
 	return evidence, nil
 }
 

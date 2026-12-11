@@ -26,10 +26,10 @@ func (r *formalRelease) validateScopeSupplement() {
 	}
 	snapshot, snapshotSite := r.supplementDocument(snapshotPin)
 	analysis, analysisSite := r.supplementDocument(analysisPin)
-	if !analysisSite.shape(analysis, formalSatisfiabilityAnalysisKeys, "analysis-shape", "satisfiability analysis") {
+	if !analysisSite.shape(analysis, formalSatisfiabilityAnalysisKeys, dslAnalysisShapeRule, "satisfiability analysis") {
 		return
 	}
-	snapshotValid := snapshotSite.shape(snapshot, formalSatisfiabilitySnapshotKeys, "snapshot-shape", "satisfiability execution snapshot")
+	snapshotValid := snapshotSite.shape(snapshot, formalSatisfiabilitySnapshotKeys, researchSnapshotShapeRule, "satisfiability execution snapshot")
 	analysisSite.scope(analysis)
 	if !snapshotValid {
 		return
@@ -130,7 +130,7 @@ func (site formalSupplementSite) observations(snapshot *mapping, cases map[strin
 			out[scientificString(row, "case_id")] = row
 			if row.get("evidence_profile") != "scenario-satisfiability-evidence/v1" || row.get("replayable") != true ||
 				!formalStringList([]any{row.get("limitation")}) {
-				site.add("snapshot-disclosure", "observation "+pythonRepr(row.get("case_id"))+" lacks replay or limitation disclosure")
+				site.add("snapshot-disclosure", researchObservationLabel+pythonRepr(row.get("case_id"))+" lacks replay or limitation disclosure")
 			}
 		}
 	}
@@ -145,7 +145,7 @@ func (site formalSupplementSite) control(row *mapping, observations map[string]*
 	}
 	fixture, err := researchReadPinnedArtifact(site.release.repo, scientificString(row, "fixture_path"), formalFileLimit)
 	if err != nil {
-		site.add("case-path", "case "+id+" has a missing or unsafe fixture")
+		site.add(formalCasePathRule, "case "+id+" has a missing or unsafe fixture")
 		return
 	}
 	if !formalStringList([]any{row.get("limitation")}) {

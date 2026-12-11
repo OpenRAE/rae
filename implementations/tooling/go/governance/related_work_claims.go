@@ -12,6 +12,12 @@ import (
 )
 
 const (
+	relatedWorkOCRSDL         = "ocr-sdl"
+	relatedWorkCACAOV2        = "cacao-v2"
+	relatedWorkClaimShapeRule = "claim-shape"
+)
+
+const (
 	relatedWorkNoWinner    = "no-overall-winner"
 	relatedWorkBreadth     = "scope-qualified-breadth"
 	relatedWorkMaturity    = "maturity-governance"
@@ -27,31 +33,31 @@ type relatedWorkClaim struct {
 }
 
 func (b *relatedWorkBundle) validateClaims(winners map[string]string) {
-	rows := b.list(b.analysis.get("claims"), 64, relatedWorkAnalysis, "claim-shape", "claims")
+	rows := b.list(b.analysis.get("claims"), 64, relatedWorkAnalysis, relatedWorkClaimShapeRule, "claims")
 	expected := b.expectedClaims(winners)
 	kinds, ids := map[string]bool{}, map[string]bool{}
 	for i, raw := range rows {
 		label := relatedWorkIndex("claims", i)
-		if !b.shape(raw, "claim_id kind statement system_ids axis_ids evidence_status threats_to_validity falsification derivation", relatedWorkAnalysis, "claim-shape", label) {
+		if !b.shape(raw, "claim_id kind statement system_ids axis_ids evidence_status threats_to_validity falsification derivation", relatedWorkAnalysis, relatedWorkClaimShapeRule, label) {
 			continue
 		}
 		row := object(raw)
 		id := scientificString(row, "claim_id")
 		if !researchHasID(id) || ids[id] {
-			b.add(relatedWorkAnalysis, "claim-shape", label+": claim_id must be unique and use the closed id grammar")
+			b.add(relatedWorkAnalysis, relatedWorkClaimShapeRule, label+": claim_id must be unique and use the closed id grammar")
 		} else {
 			ids[id] = true
 		}
 		kind := scientificString(row, researchKindField)
 		derivation, exists := expected[kind]
 		if !exists {
-			b.add(relatedWorkAnalysis, "claim-shape", label+": unknown claim kind "+pythonRepr(row.get(researchKindField)))
+			b.add(relatedWorkAnalysis, relatedWorkClaimShapeRule, label+": unknown claim kind "+pythonRepr(row.get(researchKindField)))
 			continue
 		}
 		kinds[kind] = true
 		statement, typed := row.get("statement").(string)
 		if !typed {
-			b.add(relatedWorkAnalysis, "claim-shape", label+": statement must be text")
+			b.add(relatedWorkAnalysis, relatedWorkClaimShapeRule, label+": statement must be text")
 			continue
 		}
 		b.validateClaimEvidence(row, label)
@@ -214,7 +220,7 @@ func (b *relatedWorkBundle) maturityClaim() relatedWorkClaim {
 	const governance, maturity = "governance-community", "implementation-maturity"
 	comparisons := make([]map[string]any, 0, 4)
 	systems := map[string]bool{relatedWorkRAES: true}
-	for _, row := range []relatedWorkPair{{"cacao-v2", governance}, {"cyber-fom", governance}, {"cyborg", maturity}, {"ocr-sdl", maturity}} {
+	for _, row := range []relatedWorkPair{{relatedWorkCACAOV2, governance}, {"cyber-fom", governance}, {"cyborg", maturity}, {relatedWorkOCRSDL, maturity}} {
 		comparisons = append(comparisons, map[string]any{
 			"axis_id": row.second, "left_system_id": row.first, "left_score": b.scores[row],
 			researchOperatorField: "greater-than", "right_system_id": relatedWorkRAES, "right_score": b.scores[relatedWorkPair{relatedWorkRAES, row.second}],
@@ -223,9 +229,9 @@ func (b *relatedWorkBundle) maturityClaim() relatedWorkClaim {
 	}
 	statement := fmt.Sprintf("Against %s's recorded level %s, %s and %s each record level %s for governance and community, while %s records level %s and %s level %s for implementation maturity. These are axis-specific evidence comparisons, not cross-scope overall rankings or adoption claims.",
 		b.systemName(relatedWorkRAES), relatedWorkClaimScore(b.scores[relatedWorkPair{relatedWorkRAES, governance}]),
-		b.systemName("cacao-v2"), b.systemName("cyber-fom"), relatedWorkClaimScore(b.scores[relatedWorkPair{"cacao-v2", governance}]),
+		b.systemName(relatedWorkCACAOV2), b.systemName("cyber-fom"), relatedWorkClaimScore(b.scores[relatedWorkPair{relatedWorkCACAOV2, governance}]),
 		b.systemName("cyborg"), relatedWorkClaimScore(b.scores[relatedWorkPair{"cyborg", maturity}]),
-		b.systemName("ocr-sdl"), relatedWorkClaimScore(b.scores[relatedWorkPair{"ocr-sdl", maturity}]))
+		b.systemName(relatedWorkOCRSDL), relatedWorkClaimScore(b.scores[relatedWorkPair{relatedWorkOCRSDL, maturity}]))
 	return relatedWorkClaim{
 		facts:   map[string]any{researchKindField: "cell-comparisons", "comparisons": comparisons},
 		systems: systems, axes: map[string]bool{governance: true, maturity: true}, statement: statement,

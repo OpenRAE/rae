@@ -29,14 +29,14 @@ func dslProtocolCatalogs() []dslProtocolCatalog {
 
 func (s *dslStudy) validateProtocol() {
 	site := dslFindingSite{s, s.protocolPath}
-	if !site.shape(s.protocol, dslProtocolKeys, "protocol-shape", researchProtocolField) {
+	if !site.shape(s.protocol, dslProtocolKeys, researchProtocolShapeRule, researchProtocolField) {
 		return
 	}
 	records := map[string][]any{}
 	for _, catalog := range dslProtocolCatalogs() {
-		records[catalog.field] = site.list(s.protocol.get(catalog.field), dslCatalogLimit, "protocol-shape", catalog.field)
+		records[catalog.field] = site.list(s.protocol.get(catalog.field), dslCatalogLimit, researchProtocolShapeRule, catalog.field)
 	}
-	records["thresholds"] = site.list(s.protocol.get("thresholds"), dslCatalogLimit, "protocol-shape", "thresholds")
+	records["thresholds"] = site.list(s.protocol.get("thresholds"), dslCatalogLimit, researchProtocolShapeRule, "thresholds")
 	for _, catalog := range dslProtocolCatalogs() {
 		rows := records[catalog.field]
 		s.catalogIDs[catalog.identity+"s"] = site.ids(rows, catalog.identity, "protocol-id", catalog.label)
@@ -70,7 +70,7 @@ func (site dslFindingSite) protocolCoverage() {
 
 func (site dslFindingSite) protocolRows(rows []any, catalog dslProtocolCatalog) {
 	for index, raw := range rows {
-		if !site.shape(raw, catalog.keys, "protocol-shape", dslIndex(catalog.field, index)) {
+		if !site.shape(raw, catalog.keys, researchProtocolShapeRule, dslIndex(catalog.field, index)) {
 			continue
 		}
 		row := object(raw)
@@ -101,16 +101,16 @@ func (site dslFindingSite) protocolSource(row *mapping) {
 	locator, typed := row.get("locator").(string)
 	switch {
 	case !relatedWorkGitRevision.MatchString(revision):
-		site.add("source-pin", prefix+"invalid Git revision")
+		site.add(researchSourcePinRule, prefix+"invalid Git revision")
 	case typed && !strings.Contains(locator, revision):
-		site.add("source-pin", prefix+"locator does not bind the declared Git revision")
+		site.add(researchSourcePinRule, prefix+"locator does not bind the declared Git revision")
 	}
 	artifact, typed := row.get("artifact_path").(string)
 	switch {
 	case !typed:
-		site.add("source-path", prefix+"missing artifact path")
+		site.add(researchSourcePathRule, prefix+"missing artifact path")
 	case !site.study.artifact(artifact, false):
-		site.add("source-path", prefix+"unsafe or missing path")
+		site.add(researchSourcePathRule, prefix+"unsafe or missing path")
 	}
 }
 
@@ -150,7 +150,7 @@ func (site dslFindingSite) validateVariants(rows []any) map[string]map[string]bo
 		byTask[task] = map[string]bool{}
 	}
 	for i, raw := range rows {
-		if !site.shape(raw, dslVariantKeys, "protocol-shape", dslIndex("variants", i)) {
+		if !site.shape(raw, dslVariantKeys, researchProtocolShapeRule, dslIndex("variants", i)) {
 			continue
 		}
 		row := object(raw)
@@ -168,7 +168,7 @@ func (site dslFindingSite) validateVariants(rows []any) map[string]map[string]bo
 func (site dslFindingSite) validateTasks(rows []any, variants map[string]map[string]bool) {
 	kinds := map[string]bool{}
 	for i, raw := range rows {
-		if !site.shape(raw, dslTaskKeys, "protocol-shape", dslIndex("tasks", i)) {
+		if !site.shape(raw, dslTaskKeys, researchProtocolShapeRule, dslIndex("tasks", i)) {
 			continue
 		}
 		row := object(raw)

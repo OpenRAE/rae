@@ -304,7 +304,6 @@ func TestFormalValidationRetainedRetestBundles(t *testing.T) {
 	}
 }
 
-//nolint:gocognit // This test checks all portable outcomes through the product observer.
 func TestFormalValidationPortableReplay(t *testing.T) {
 	root, err := filepath.Abs("../../../..")
 	if err != nil {
@@ -341,23 +340,27 @@ func TestFormalValidationPortableReplay(t *testing.T) {
 	cases := dslByID(dslRows(corpus.get("cases")), "case_id")
 	for _, id := range []string{"schema-valid-control", "schema-unknown-field", "semantic-resolved-objective", "semantic-dangling-assertion", "semantic-ambiguous-reference", "semantic-feature-cycle", "workflow-reachable-control", "workflow-unreachable-step", "compile-repeatability-control", "compile-non-vacuity-control"} {
 		t.Run(id, func(t *testing.T) {
-			declared := cases[id]
-			result, err := replayFormalPortableCase(t.Context(), repo, observer, declared)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !dslMatches(declared.get("expected_outcome"), result.outcome) {
-				t.Errorf("outcome = %q, want %s", result.outcome, pythonRepr(declared.get("expected_outcome")))
-			}
-			if result.outcome == "rejected" && result.refusal == nil || result.outcome != "rejected" && !relatedWorkSHA.MatchString(result.digest) {
-				t.Errorf("observation did not include its diagnostic or native digest for %q", result.outcome)
-			}
-			if !dslMatches(historical[id].get(formalResultDigestField), result.digest) {
-				t.Errorf("formal fingerprint = %q, want %s", result.digest, pythonRepr(historical[id].get(formalResultDigestField)))
-			}
-			if result.refusal != nil && !dslMatches(historical[id].get("diagnostic_kind"), result.refusal.code) {
-				t.Errorf("diagnostic kind = %q, want %s", result.refusal.code, pythonRepr(historical[id].get("diagnostic_kind")))
-			}
+			checkFormalPortableReplayCase(t, repo, observer, cases[id], historical[id])
 		})
+	}
+}
+
+func checkFormalPortableReplayCase(t *testing.T, repo *repository, observer *researchObserver, declared, historical *mapping) {
+	t.Helper()
+	result, err := replayFormalPortableCase(t.Context(), repo, observer, declared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !dslMatches(declared.get("expected_outcome"), result.outcome) {
+		t.Errorf("outcome = %q, want %s", result.outcome, pythonRepr(declared.get("expected_outcome")))
+	}
+	if result.outcome == "rejected" && result.refusal == nil || result.outcome != "rejected" && !relatedWorkSHA.MatchString(result.digest) {
+		t.Errorf("observation did not include its diagnostic or native digest for %q", result.outcome)
+	}
+	if !dslMatches(historical.get(formalResultDigestField), result.digest) {
+		t.Errorf("formal fingerprint = %q, want %s", result.digest, pythonRepr(historical.get(formalResultDigestField)))
+	}
+	if result.refusal != nil && !dslMatches(historical.get("diagnostic_kind"), result.refusal.code) {
+		t.Errorf("diagnostic kind = %q, want %s", result.refusal.code, pythonRepr(historical.get("diagnostic_kind")))
 	}
 }

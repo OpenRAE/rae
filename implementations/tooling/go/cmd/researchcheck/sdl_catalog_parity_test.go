@@ -30,7 +30,6 @@ func catalogCLIRun(root string, options ...string) (int, string, string) {
 	return code, stdout.String(), stderr.String()
 }
 
-//nolint:gocognit // This test checks the complete reference comparison in one fixture.
 func TestSDLCatalogParityCLIStreams(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -48,23 +47,8 @@ func TestSDLCatalogParityCLIStreams(t *testing.T) {
 			if tc.exception != "" {
 				semanticCLISeed(t, root, catalogCLIExceptions, tc.exception)
 			}
-			code, stdout, stderr := catalogCLIRun(root, "--json")
-			if code != tc.wantCode || stderr != "" {
-				t.Errorf("JSON exit %d and stderr %q, want exit %d and empty stderr", code, stderr, tc.wantCode)
-			}
-			if tc.wantJSON != "" {
-				semanticCompareJSON(t, stdout, tc.wantJSON)
-			} else if stdout != "" {
-				t.Errorf("expected no JSON with zero findings, got %q", stdout)
-			}
-			code, stdout, stderr = catalogCLIRun(root)
-			wantStderr := ""
-			if tc.wantCode == 1 {
-				wantStderr = "[sdl-catalog-missing] " + catalogCLISections + ": required catalog authority is missing: " + catalogCLISections + "\n"
-			}
-			if code != tc.wantCode || stdout != "" || stderr != wantStderr {
-				t.Errorf("text exit %d, stdout %q and stderr %q, want exit %d, empty stdout and stderr %q", code, stdout, stderr, tc.wantCode, wantStderr)
-			}
+			checkCatalogCLIJSON(t, root, tc.wantJSON, tc.wantCode)
+			checkCatalogCLIText(t, root, tc.wantCode)
 		})
 	}
 }
@@ -133,5 +117,30 @@ func catalogCLICompareReference(t *testing.T, interpreter, script, root string, 
 		semanticCompareJSON(t, stdout, wantOut)
 	} else if stdout != wantOut {
 		t.Errorf("Go stdout %q, Python stdout %q", stdout, wantOut)
+	}
+}
+
+func checkCatalogCLIJSON(t *testing.T, root, wantJSON string, wantCode int) {
+	t.Helper()
+	code, stdout, stderr := catalogCLIRun(root, "--json")
+	if code != wantCode || stderr != "" {
+		t.Errorf("JSON exit %d and stderr %q, want exit %d and empty stderr", code, stderr, wantCode)
+	}
+	if wantJSON != "" {
+		semanticCompareJSON(t, stdout, wantJSON)
+	} else if stdout != "" {
+		t.Errorf("expected no JSON with zero findings, got %q", stdout)
+	}
+}
+
+func checkCatalogCLIText(t *testing.T, root string, wantCode int) {
+	t.Helper()
+	code, stdout, stderr := catalogCLIRun(root)
+	wantStderr := ""
+	if wantCode == 1 {
+		wantStderr = "[sdl-catalog-missing] " + catalogCLISections + ": required catalog authority is missing: " + catalogCLISections + "\n"
+	}
+	if code != wantCode || stdout != "" || stderr != wantStderr {
+		t.Errorf("text exit %d, stdout %q and stderr %q, want exit %d, empty stdout and stderr %q", code, stdout, stderr, wantCode, wantStderr)
 	}
 }

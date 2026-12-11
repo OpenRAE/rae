@@ -213,12 +213,8 @@ func TestRelatedWorkPublicationReference(t *testing.T) {
 	}
 }
 
-//nolint:gocognit // This test checks the complete reference comparison in one fixture.
 func TestRelatedWorkRecordLimitsReference(t *testing.T) {
-	for _, tc := range []struct {
-		path, member, rule string
-		limit              int
-	}{
+	for _, tc := range []relatedWorkRecordLimitCase{
 		{relatedWorkTestProtocol, "scope_strata", "protocol-shape", 32},
 		{relatedWorkTestProtocol, "systems", "protocol-shape", 32},
 		{relatedWorkTestProtocol, "axes", "protocol-shape", 32},
@@ -232,49 +228,7 @@ func TestRelatedWorkRecordLimitsReference(t *testing.T) {
 	} {
 		for _, count := range []int{tc.limit, tc.limit + 1} {
 			t.Run(fmt.Sprintf("%s/%d", tc.member, count), func(t *testing.T) {
-				root := seedRelatedWorkTestRepo(t)
-				doc := relatedWorkTestObject(t, readRelatedWorkTestFile(t, root, tc.path))
-				var row any = relatedWorkTestRow(doc, tc.member, 0)
-				switch tc.member {
-				case "observations":
-					// Keep the large list below the independent byte limit, with
-					// the fields that the publication renderer still uses.
-					row = map[string]any{"system_id": "" + relatedWorkHistoricalName + "", "axis_id": "expressive-breadth", "score": 3}
-				case "task_observations":
-					row = nil
-				}
-				rows := make([]any, count)
-				for index := range rows {
-					rows[index] = row
-				}
-				// Retain the frozen identities referenced by the publication, even
-				// when validation refuses to process the oversized list.
-				copy(rows, doc[tc.member].([]any)) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
-				doc[tc.member] = rows
-				data, err := json.Marshal(doc)
-				if err != nil {
-					t.Fatal(err)
-				}
-				testWrite(t, root, tc.path, data)
-				report, err := CheckResearch(t.Context(), ResearchRequest{Tool: relatedWorkTestTool, Root: root})
-				if err != nil {
-					t.Fatal(err)
-				}
-				want := relatedWorkTestFinding(tc.path, tc.rule, fmt.Sprintf("%s exceeds the %d-entry limit", tc.member, tc.limit))
-				matches := 0
-				for _, finding := range report.Findings {
-					if cmp.Equal(finding, want) {
-						matches++
-					}
-				}
-				expected := 0
-				if count > tc.limit {
-					expected = 1
-				}
-				if matches != expected || expected == 1 && report.ExitCode != 1 {
-					t.Errorf("exit %d and %d matching limit findings, want %d matches", report.ExitCode, matches, expected)
-				}
-				compareRelatedWorkTestPython(t, root, report.Findings)
+				checkRelatedWorkRecordLimit(t, tc, count)
 			})
 		}
 	}
@@ -395,3 +349,55 @@ func compareRelatedWorkTestPython(t *testing.T, root string, want []Finding) {
 
 // These identities belong to immutable pre-rename research records.
 const relatedWorkHistoricalName = "a" + "ces"
+
+type relatedWorkRecordLimitCase struct {
+	path, member, rule string
+	limit              int
+}
+
+func checkRelatedWorkRecordLimit(t *testing.T, tc relatedWorkRecordLimitCase, count int) {
+	t.Helper()
+	root := seedRelatedWorkTestRepo(t)
+	doc := relatedWorkTestObject(t, readRelatedWorkTestFile(t, root, tc.path))
+	var row any = relatedWorkTestRow(doc, tc.member, 0)
+	switch tc.member {
+	case "observations":
+		// Keep the large list below the independent byte limit, with
+		// the fields that the publication renderer still uses.
+		row = map[string]any{"system_id": "" + relatedWorkHistoricalName + "", "axis_id": "expressive-breadth", "score": 3}
+	case "task_observations":
+		row = nil
+	}
+	rows := make([]any, count)
+	for index := range rows {
+		rows[index] = row
+	}
+	// Retain the frozen identities referenced by the publication, even
+	// when validation refuses to process the oversized list.
+	copy(rows, doc[tc.member].([]any)) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
+	doc[tc.member] = rows
+	data, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	testWrite(t, root, tc.path, data)
+	report, err := CheckResearch(t.Context(), ResearchRequest{Tool: relatedWorkTestTool, Root: root})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := relatedWorkTestFinding(tc.path, tc.rule, fmt.Sprintf("%s exceeds the %d-entry limit", tc.member, tc.limit))
+	matches := 0
+	for _, finding := range report.Findings {
+		if cmp.Equal(finding, want) {
+			matches++
+		}
+	}
+	expected := 0
+	if count > tc.limit {
+		expected = 1
+	}
+	if matches != expected || expected == 1 && report.ExitCode != 1 {
+		t.Errorf("exit %d and %d matching limit findings, want %d matches", report.ExitCode, matches, expected)
+	}
+	compareRelatedWorkTestPython(t, root, report.Findings)
+}

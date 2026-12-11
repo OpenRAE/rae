@@ -7,6 +7,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
 )
 
+const formalProductionReplay = "production-replay"
+
 const formalCorpusInput = "corpus-input"
 const formalProductionEvidence = "production-evidence"
 const formalProductionJoin = "production-evidence-join"
@@ -50,13 +52,13 @@ func (a formalArchive) checkObservation(snapshot, row, declared, command *mappin
 		return
 	}
 	if !dslSame(row.get("execution_id"), snapshot.get("execution_id")) || !dslSame(row.get("configuration_id"), snapshot.get("configuration_id")) {
-		a.site.add("observation-join", "observation "+id+" must bind the retest execution and configuration")
+		a.site.add("observation-join", researchObservationLabel+id+" must bind the retest execution and configuration")
 	}
 	if row.get("replayable") != (declared.get("replay_mode") != researchUnsupported) {
-		a.site.add("observation-replayable", "observation "+id+" misstates replayability")
+		a.site.add("observation-replayable", researchObservationLabel+id+" misstates replayability")
 	}
 	if !formalStringList(row.get("evidence_refs")) || !formalStringList(row.get("limitations")) {
-		a.site.add("observation-evidence", "observation "+id+" needs evidence refs and explicit limitations")
+		a.site.add("observation-evidence", researchObservationLabel+id+" needs evidence refs and explicit limitations")
 	}
 	if dslOptions(declared.get("replay_mode"), formalProductionEvidenceReplayModes) {
 		a.checkProductionObservation(row, declared, command)
@@ -154,7 +156,7 @@ func (site formalFindingSite) retestProductionCommand(command *mapping, mode, fi
 func (site formalFindingSite) retestProductionPayload(declared, row, pin *mapping, evidence, mode, id string) {
 	raw, err := readFormalBundleData(site.release.repo, evidence)
 	if err != nil {
-		site.add("production-replay", "case "+id+" production replay failed (OSError)")
+		site.add(formalProductionReplay, "case "+id+" production replay failed (OSError)")
 		return
 	}
 	recorded := scientificString(row, "evidence_artifact_sha256")
@@ -164,12 +166,12 @@ func (site formalFindingSite) retestProductionPayload(declared, row, pin *mappin
 	payload, objErr := researchBundleValue(raw, evidence)
 	canonical, canonicalErr := canonjson.JCS(raw)
 	if objErr != nil || canonicalErr != nil {
-		site.add("production-replay", "case "+id+" production replay failed (InvalidInputError)")
+		site.add(formalProductionReplay, "case "+id+" production replay failed (InvalidInputError)")
 		return
 	}
 	digest := "sha256:" + researchDigest(canonical)
 	if !site.archiveContracts(mode, digest) {
-		site.add("production-replay", "case "+id+" production replay failed (EvidenceIntegrityError)")
+		site.add(formalProductionReplay, "case "+id+" production replay failed (EvidenceIntegrityError)")
 		return
 	}
 	if !formalProductionJoins(declared, row, payload, mode, digest) {

@@ -14,6 +14,12 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
 
+const (
+	formalWallClock          = "wall-clock"
+	formalScanActionContract = "participant.action-contract.scan"
+	formalPrivateAnswerKey   = "content.private-answer-key"
+)
+
 const formalParticipantOp = "observe-formal-participant"
 const realizationPassed = "passed"
 
@@ -136,7 +142,7 @@ func formalHiddenProbe(ctx context.Context, row map[string]any) error {
 	if len(transitions) < 2 || len(timeline) < 3 {
 		return errors.New("native visibility timeline is incomplete")
 	}
-	if err = formalRequire(!formalHasText(boundary["observable_refs"], "content.private-answer-key") && len(formalArray(boundary["disclosed_refs"])) == 0 && formalObject(transitions[1])["transition_kind"] == "disclosure" && formalObject(formalObject(timeline[2])["view_relation"])["content.private-answer-key"] == "disclosed" && formalHasText(formalObject(timeline[2])["disclosed_refs"], "content.private-answer-key")); err != nil {
+	if err = formalRequire(!formalHasText(boundary["observable_refs"], formalPrivateAnswerKey) && len(formalArray(boundary["disclosed_refs"])) == 0 && formalObject(transitions[1])["transition_kind"] == "disclosure" && formalObject(formalObject(timeline[2])["view_relation"])[formalPrivateAnswerKey] == "disclosed" && formalHasText(formalObject(timeline[2])["disclosed_refs"], formalPrivateAnswerKey)); err != nil {
 		return err
 	}
 	_, err = sdl.ParseWithContext(ctx, []byte(formalStringField(row, "negative_sdl")), sdl.DefaultParseOptions())
@@ -147,7 +153,7 @@ func formalActionProbe(ctx context.Context, owner *admission.Validator, row map[
 	if err != nil {
 		return err
 	}
-	contract := formalObject(formalObject(model.Document()["action_contracts"])["participant.action-contract.scan"])
+	contract := formalObject(formalObject(model.Document()["action_contracts"])[formalScanActionContract])
 	for field, want := range map[string][]string{
 		"precondition_classes": {"authority", "target", "realization"},
 		"effect_classes":       {"intended_effect", "side_effect", "observation_effect", "visibility_effect", "evidence_effect", "no_effect"},
@@ -171,7 +177,7 @@ func formalActionProbe(ctx context.Context, owner *admission.Validator, row map[
 	if err != nil {
 		return err
 	}
-	_, err = processor.ParticipantActionResultViolations(model.Model(), "participant.action-contract.scan", fragment)
+	_, err = processor.ParticipantActionResultViolations(model.Model(), formalScanActionContract, fragment)
 	if err == nil {
 		return errors.New("formal unresolved success was accepted")
 	}
@@ -245,7 +251,7 @@ func formalOutcomeProbe(ctx context.Context, owner *admission.Validator, row map
 	}
 	rule := formalObject(formalObject(model.Document()["outcome_interpretation_rules"])["participant.outcome-interpretation-rule.scan-evidence-objective"])
 	for field, want := range map[string][]string{
-		"source_refs":   {"participant.action-contract.scan", "evidence.alert", "scaffold.standard"},
+		"source_refs":   {formalScanActionContract, "evidence.alert", "scaffold.standard"},
 		"target_refs":   {"evaluation.objective.exfil-objective", "evaluation.evaluation.exfil-eval", "orchestration.workflow.response-flow", "reward.scan-learning"},
 		"target_layers": {"objective_result", "evaluation_result", "workflow_result", "reward_signal"},
 	} {
@@ -273,7 +279,7 @@ func formalOutcomeProbe(ctx context.Context, owner *admission.Validator, row map
 // This is the reference's test-local predicate, with exhaustive declared
 // order-strength and basis combinations. It makes no runtime enforcement claim.
 func formalOrderingProbe(ctx context.Context) error {
-	supported := [][2]string{{"display", "wall-clock"}, {"causal", "logical-clock"}, {"simultaneous", "scheduler"}, {"serializable", "backend-serialized"}, {"time-management", "logical-clock"}}
+	supported := [][2]string{{"display", formalWallClock}, {"causal", "logical-clock"}, {"simultaneous", "scheduler"}, {"serializable", "backend-serialized"}, {"time-management", "logical-clock"}}
 	for _, claim := range supported {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -284,12 +290,12 @@ func formalOrderingProbe(ctx context.Context) error {
 	}
 
 	for _, strength := range []string{"causal", "simultaneous", "serializable", "time-management"} {
-		if formalOrderDiscipline(strength, "wall-clock") || formalOrderDiscipline(strength, "") {
+		if formalOrderDiscipline(strength, formalWallClock) || formalOrderDiscipline(strength, "") {
 			return formalRequire(false)
 		}
 	}
 	return formalRequire(!formalOrderDiscipline("display", ""))
 }
 func formalOrderDiscipline(strength, basis string) bool {
-	return basis != "" && (basis != "wall-clock" || strength == "display")
+	return basis != "" && (basis != formalWallClock || strength == "display")
 }

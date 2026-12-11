@@ -78,7 +78,7 @@ func researchBoundedTexts(value any) bool {
 	return !slices.ContainsFunc(list, func(item any) bool { return !researchBoundedText(item, 4000) })
 }
 
-func researchShape(value any, fields string, label string) string {
+func researchShape(value any, fields, label string) string {
 	record := object(value)
 	if record == nil {
 		return label + " must be an object"
@@ -96,8 +96,8 @@ func researchFields(record *mapping, fields string) bool {
 	return slices.Equal(actual, expected)
 }
 
-func researchFieldsMessage(record *mapping, fields string, label string) string {
+func researchFieldsMessage(record *mapping, fields, label string) string {
 	expected := strings.Fields(fields)
 	slices.Sort(expected)
-	return label + " fields must exactly match " + pythonRepr(expected) + "; got " + pythonRepr(sortedMappingKeys(record))
+	return label + " fields must exactly match " + pythonRepr(expected) + researchActualValueSeparator + pythonRepr(sortedMappingKeys(record))
 }

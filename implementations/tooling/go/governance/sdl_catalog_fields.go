@@ -9,6 +9,8 @@ import (
 	"strings"
 )
 
+const catalogActualValueSeparator = ", catalog says "
+
 var sdlCatalogSummary = regexp.MustCompile(`<!-- sdl-catalog-summary top-level=(\d+) metadata-composition=(\d+) sections=(\d+) maps=(\d+) lists=(\d+) -->`)
 
 type sdlCatalogTop struct {
@@ -74,14 +76,14 @@ func (facts sdlCatalogFacts) checkField(row sdlCatalogTop, model sdlCatalogField
 	}
 	var findings []Finding
 	if row.shape != shape {
-		findings = append(findings, sdlCatalogFinding(sdlCatalogSections, "field-shape", id+" is "+shape+", catalog says "+row.shape))
+		findings = append(findings, sdlCatalogFinding(sdlCatalogSections, "field-shape", id+" is "+shape+catalogActualValueSeparator+row.shape))
 	}
 	presence := sdlCatalogPresence(model)
 	if row.presence != presence {
-		findings = append(findings, sdlCatalogFinding(sdlCatalogSections, "field-default", id+" is "+presence+", catalog says "+row.presence))
+		findings = append(findings, sdlCatalogFinding(sdlCatalogSections, "field-default", id+" is "+presence+catalogActualValueSeparator+row.presence))
 	}
 	if row.identity != model.identity {
-		message := id + " identity is " + pythonRepr(model.identity) + ", catalog says " + pythonRepr(row.identity)
+		message := id + " identity is " + pythonRepr(model.identity) + catalogActualValueSeparator + pythonRepr(row.identity)
 		findings = append(findings, sdlCatalogFinding(sdlCatalogSections, "field-identity", message))
 	}
 	if row.kind != model.kind {
@@ -94,7 +96,7 @@ func (facts sdlCatalogFacts) checkField(row sdlCatalogTop, model sdlCatalogField
 		}
 	}
 	if !slices.Equal(row.lifecycle, lifecycle) {
-		message := id + " lifecycle is " + sdlCatalogTuple(lifecycle) + ", catalog says " + sdlCatalogTuple(row.lifecycle)
+		message := id + " lifecycle is " + sdlCatalogTuple(lifecycle) + catalogActualValueSeparator + sdlCatalogTuple(row.lifecycle)
 		findings = append(findings, sdlCatalogFinding(sdlCatalogSections, "lifecycle", message))
 	}
 	if !slices.Contains([]string{"scalar", "mapping", catalogMapShape, catalogListShape}, row.shape) || row.identity == "" || row.owner == "" {
@@ -266,7 +268,7 @@ func (facts sdlCatalogFacts) checkPhaseMember(name string, row sdlCatalogRow) []
 	id := pythonRepr(name)
 	var findings []Finding
 	if !slices.Equal(expectedStatus, actualStatus) {
-		message := id + " phase membership is " + sdlCatalogTuple(expectedStatus) + ", catalog says " + sdlCatalogTuple(actualStatus)
+		message := id + " phase membership is " + sdlCatalogTuple(expectedStatus) + catalogActualValueSeparator + sdlCatalogTuple(actualStatus)
 		findings = append(findings, sdlCatalogFinding(sdlCatalogPhases, "phase-membership", message))
 	}
 	if row.cells[5] == "" {

@@ -38,7 +38,7 @@ func TestExampleLibraryRejectsMalformedObserverFacts(t *testing.T) {
 			switch test.method {
 			case "scenario":
 				var findings []Finding
-				findings, err = check.scenario(t.Context(), "fixture.yaml", "fixture.yaml", "worked-example", "fixture", newMapping(), nil, false)
+				findings, err = check.scenario(t.Context(), exampleScenarioInput{name: "fixture.yaml", entryPath: "fixture.yaml", kind: "worked-example", subject: "fixture", entry: newMapping()})
 				count = len(findings)
 			case "experiment":
 				var finding Finding

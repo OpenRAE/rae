@@ -25,7 +25,7 @@ type Inventory struct {
 
 // Inspect admits the whole evidence inventory before selecting a recorded release.
 // It retains the capture command's history, pin, retention and ambiguity checks.
-func Inspect(ctx context.Context, root string, familyName string) (Inventory, error) {
+func Inspect(ctx context.Context, root, familyName string) (Inventory, error) {
 	if err := ctx.Err(); err != nil {
 		return Inventory{}, err
 	}

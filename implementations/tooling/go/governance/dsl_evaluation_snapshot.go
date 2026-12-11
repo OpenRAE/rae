@@ -23,7 +23,7 @@ type dslExecution struct {
 type dslOpportunity struct{ attempt, measure, stage string }
 
 func (s *dslStudy) validateSnapshot() {
-	const rule = "snapshot-shape"
+	const rule = researchSnapshotShapeRule
 	site := dslFindingSite{s, s.snapshotPath}
 	if !site.shape(s.snapshot, dslSnapshotKeys, rule, researchSnapshotField) {
 		return
@@ -52,7 +52,7 @@ func (s *dslStudy) validateSnapshot() {
 }
 
 func (site dslFindingSite) validatePublicSurfaces() {
-	const rule = "snapshot-shape"
+	const rule = researchSnapshotShapeRule
 	snapshot := site.study.snapshot
 	rows := site.list(snapshot.get("public_surface"), dslCatalogLimit, rule, "public_surface")
 	site.ids(rows, "surface_id", "snapshot-id", "public surface")

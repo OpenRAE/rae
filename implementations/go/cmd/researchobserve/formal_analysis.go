@@ -148,7 +148,7 @@ func formalCanonicalDigest(value any) (string, error) {
 		return "", err
 	}
 	sum := sha256.Sum256(raw)
-	return "sha256:" + hex.EncodeToString(sum[:]), nil
+	return formalSHA256Prefix + hex.EncodeToString(sum[:]), nil
 }
 
 type formalLimitedOutput struct {

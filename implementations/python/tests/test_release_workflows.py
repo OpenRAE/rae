@@ -2443,7 +2443,8 @@ def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> 
     collect = _named_step(job, "Collect native observations from the pinned build")
     replay = _named_step(job, "Replay and export the source-bound native candidate")
     assert job["steps"].index(build) < job["steps"].index(collect) < job["steps"].index(replay)
-    assert "sha256sum" in build["run"] and "SHA256SUMS" in build["run"]
+    assert "sha256sum" in build["run"]
+    assert "SHA256SUMS" in build["run"]
     sandbox = _named_step(job, "Install and verify the research replay sandbox")
     assert job["steps"].index(sandbox) < job["steps"].index(collect)
     assert "bwrap --unshare-net --unshare-pid" in sandbox["run"]
