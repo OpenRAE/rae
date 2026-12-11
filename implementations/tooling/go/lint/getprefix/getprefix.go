@@ -8,6 +8,7 @@ package getprefix
 
 import (
 	"go/ast"
+	"go/types"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -28,11 +29,40 @@ var Analyzer = &analysis.Analyzer{
 func run(pass *analysis.Pass) (any, error) {
 	inspector.New(pass.Files).Preorder([]ast.Node{(*ast.FuncDecl)(nil)}, func(node ast.Node) {
 		decl, ok := node.(*ast.FuncDecl)
-		if ok && hasGetPrefix(decl.Name.Name) {
+		if ok && hasGetPrefix(decl.Name.Name) && !temporalHeadersProviderMethod(pass, decl) {
 			pass.Reportf(decl.Name.Pos(), "function name %s has a Get prefix; name it for the value it returns", decl.Name.Name)
 		}
 	})
 	return nil, nil
+}
+
+// ADR-123 gives published interfaces precedence over naming rules. The SDK
+// exposes this interface through the HeadersProvider field of client.Options.
+func temporalHeadersProviderMethod(pass *analysis.Pass, decl *ast.FuncDecl) bool {
+	if pass.Pkg.Path() != "github.com/OpenRAE/rae/implementations/go/runtime/temporal" || decl.Name.Name != "GetHeaders" || decl.Recv == nil {
+		return false
+	}
+	method, ok := pass.TypesInfo.Defs[decl.Name].(*types.Func)
+	if !ok || method.Signature().Recv() == nil {
+		return false
+	}
+	for _, imported := range pass.Pkg.Imports() {
+		if imported.Path() != "go.temporal.io/sdk/client" {
+			continue
+		}
+		options := imported.Scope().Lookup("Options")
+		if options == nil {
+			return false
+		}
+		field, _, _ := types.LookupFieldOrMethod(options.Type(), false, pass.Pkg, "HeadersProvider")
+		if field == nil {
+			return false
+		}
+		provider, valid := field.Type().Underlying().(*types.Interface)
+		return valid && provider.NumMethods() == 1 && provider.Method(0).Name() == decl.Name.Name &&
+			types.Implements(method.Signature().Recv().Type(), provider)
+	}
+	return false
 }
 
 func hasGetPrefix(name string) bool {

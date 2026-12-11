@@ -563,6 +563,21 @@ func TestStoreRejectsMissingAndMiskeyedRuntimeDecisions(t *testing.T) {
 	engine.data[key] = sealTestRow(t, `{"schema_version":"unknown"}`)
 	_, err = store.LoadRuntimeDecisions(t.Context())
 	expectStoreError(t, err, errCorruptStore)
+	delete(engine.data, key)
+	decision := batchFixtureDecision(t, "valid-decision", "retained")
+	wrote, err := store.ClaimRuntimeDecision(t.Context(), decision)
+	if err != nil || !wrote {
+		t.Fatalf("valid decision claim = %t, %v", wrote, err)
+	}
+	decisions, err := store.LoadRuntimeDecisions(t.Context())
+	if err != nil || len(decisions) != 1 || provider.ValidateIdenticalDecision(decisions[0], decision) != nil {
+		t.Fatalf("valid decision failed readback under its own key: %v", err)
+	}
+	original := cellKey{decisionFamily, decision.ID()}
+	engine.data[key] = engine.data[original]
+	delete(engine.data, original)
+	_, err = store.LoadRuntimeDecisions(t.Context())
+	expectStoreError(t, err, errCorruptStore)
 }
 
 var errFixtureRead = errors.New("fixture read failed")

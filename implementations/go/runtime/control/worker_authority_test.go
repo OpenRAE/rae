@@ -494,3 +494,40 @@ func checkWorkerObservationProgress(t *testing.T, store *startupStore, worker ex
 		t.Fatal("replayed worker progress created a second retained observation")
 	}
 }
+
+func TestRuntimeWorkerReadsRetainedReferenceWithoutRenewingAStaleGrant(t *testing.T) {
+	owner, ledger := emptyOwner(t)
+	dispatcher := &workerDispatcher{}
+	owner.distributed, owner.workerID = dispatcher, dispatcher.WorkerIdentity()
+	owner.evidence, owner.generation = providerExecutionEvidence{}, 1
+	component := installProviderResultBackend(t, owner, ledger, false)
+	actor := startupIdentity("operator")
+	receipt, err := owner.submitProviderEffect(t.Context(), actor, workerEffectFixture())
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := receipt.OperationId.Value()
+	cleanupWorkerDelivery(t, owner, id)
+	authority, err := owner.WorkerAuthority(t.Context(), sequenceWorker(dispatcher.WorkerIdentity()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner.generation++
+	reference := dispatcher.admitted.Reference
+	request, err := authority.Request(t.Context(), reference)
+	if err != nil {
+		t.Fatal("retained readback was unavailable to the current owner worker", err)
+	}
+	willing, err := component.CheckOperation(t.Context(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = authority.Claim(t.Context(), reference, component.caps, willing); !errors.Is(err, provider.ErrConflict) {
+		t.Fatalf("stale claim: %v", err)
+	}
+	status, err := authority.Indeterminate(t.Context(), reference)
+	state, _ := status.State.Value()
+	if err != nil || state != stateCancelled || component.starts != 0 {
+		t.Fatalf("unused claim settlement: %q, %d starts, %v", state, component.starts, err)
+	}
+}
