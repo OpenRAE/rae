@@ -2377,6 +2377,8 @@ def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> 
     sandbox = _named_step(job, "Install and verify the research replay sandbox")
     assert job["steps"].index(sandbox) < job["steps"].index(collect)
     assert "bwrap --unshare-net --unshare-pid" in sandbox["run"]
+    assert "apparmor-profiles" in sandbox["run"]
+    assert "sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict" in sandbox["run"]
     assert "sysctl" not in sandbox["run"]
     assert replay["run"] == "bash .github/actions/research-capture/candidate.sh"
     upload = _named_step(job, "Upload the replayed native candidate")

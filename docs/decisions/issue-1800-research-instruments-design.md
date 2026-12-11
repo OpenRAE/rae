@@ -214,6 +214,10 @@ The command adapter uses it for bounded temporary inputs and its empty cache.
 The evidence root, host tools, and source mounts remain read-only.
 Version 1 replay retains its existing read-only temporary path.
 
+The Ubuntu CI host loads the packaged `bwrap-userns-restrict` AppArmor profile.
+It grants Bubblewrap the namespace setup capabilities and denies capabilities to its children.
+The existing namespace smoke check must pass before collection.
+
 ### Native capture preparation
 
 `researchcapture inputs FAMILY --output PATH` pins the family data, contracts,
