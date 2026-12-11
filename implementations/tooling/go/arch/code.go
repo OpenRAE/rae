@@ -42,7 +42,12 @@ type Imports struct {
 // each Go file whatever its build constraints, so the code of each platform
 // and build tag meets the model.
 func LoadCode(ctx context.Context, root string, model *Model) (Code, error) {
-	modules, replaced, err := findModules(os.DirFS(root))
+	checkout, err := os.OpenRoot(root)
+	if err != nil {
+		return Code{}, err
+	}
+	defer func() { _ = checkout.Close() }()
+	modules, replaced, err := findModules(checkout.FS())
 	if err != nil {
 		return Code{}, err
 	}

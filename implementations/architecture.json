@@ -5746,6 +5746,39 @@
       }
     },
     {
+      "dir": "implementations/tooling/go/cmd/goverify",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Command entry point for the native verification graph.",
+      "imports": [
+        "implementations/tooling/go/internal/verification"
+      ],
+      "design": "docs/decisions/issue-2081-go-verification-graph-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/tooling/go/internal/verification",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Native verification lane selection, execution, and evidence.",
+      "imports": [
+        "implementations/go/base/clock",
+        "implementations/go/base/fault",
+        "implementations/tooling/go/arch",
+        "implementations/tooling/go/governance"
+      ],
+      "design": "docs/decisions/issue-2081-go-verification-graph-design.md",
+      "api_files": {
+        "linux-amd64": [
+          "implementations/architecture-api/tooling-verification-linux-amd64-01.json"
+        ]
+      }
+    },
+    {
       "dir": "implementations/tooling/go/cmd/policycheck",
       "layer": "tooling",
       "public": false,
@@ -15120,7 +15153,7 @@
     "specs/sdl/document-model.md": "aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88",
     "specs/sdl/diagnostics.md": "899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef",
     "docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md": "b29df4c1c6dcb690d540532011f498a0a1afbe794877ec38e5b80d8cb66b5442",
-    "docs/decisions/issue-1799-go-governance-design.md": "20bec270f1e518a2d7cdb057c5dc4e7cda27161b34e34e1b78c97bb1ab4ec902",
+    "docs/decisions/issue-1799-go-governance-design.md": "9b02defc29b142834188d836a911447000cc728290f7a4b8cc144fca1cd45399",
     "docs/decisions/issue-1783-sdl-semantics-design.md": "1ff7e382c7099d8273b4b27fc2f8997a4a58d8f36909c63b7a34c313ba064be7",
     "docs/decisions/issue-1785-sdl-operations-design.md": "f97be70beb7f0e7b3f0ce153c6f76d81057496c504842944ba19c3ab81084819",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "fee6b20e3e9fd9a25dacfe5115c9d62bd2305e48b02a1d6e7ade05e06382403d",

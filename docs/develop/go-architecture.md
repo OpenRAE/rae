@@ -210,6 +210,8 @@ The [shared-primitives completion design](../decisions/issue-1779-shared-primiti
 
 ## Maintenance
 
+The [Go verification graph design](../decisions/issue-2081-go-verification-graph-design.md) defines native tooling lanes and their evidence boundary.
+
 The [Go store design](../decisions/issue-1792-runtime-store-design.md) describes the provider implementations and their protection boundaries.
 The [Go Temporal design](../decisions/issue-1793-temporal-execution-design.md) describes the workflow and worker boundaries.
 
@@ -349,6 +351,8 @@ flowchart BT
 | `implementations/go/internal/sdl/source` | sdl | true | false | implementations/go/base/fault, implementations/go/internal/base/jsonpointer |
 | `implementations/go/internal/sdl/authoring` | sdl | true | false | implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/concept, implementations/go/contract/diagnostic, implementations/go/contract/validation, implementations/go/internal/base/domain, implementations/go/internal/base/graph, implementations/go/internal/base/jsonpointer, implementations/go/internal/base/value, implementations/go/internal/contract/corpus, implementations/go/internal/contract/sdlrules, implementations/go/internal/sdl/source, implementations/go/sdl/module |
 | `implementations/tooling/go/governance` | tooling | false | true | implementations/go/base/canonjson, implementations/go/base/clock, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/validation, implementations/tooling/go/acquire |
+| `implementations/tooling/go/cmd/goverify` | tooling | false | false | implementations/tooling/go/internal/verification |
+| `implementations/tooling/go/internal/verification` | tooling | false | false | implementations/go/base/clock, implementations/go/base/fault, implementations/tooling/go/arch, implementations/tooling/go/governance |
 | `implementations/tooling/go/cmd/policycheck` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/tooling/go/governance |
 | `implementations/tooling/go/acquire` | tooling | false | true | implementations/go/base/fault |
 | `implementations/tooling/go/archive` | tooling | false | true | implementations/go/base/canonjson, implementations/go/base/fault |
@@ -478,7 +482,7 @@ flowchart BT
 | `docs/decisions/issue-1788-validator-key-decision.md` | `c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af` |
 | `docs/decisions/issue-1789-processor-analysis-design.md` | `de48960ad964b4be49aa0635fbe294b4a658723149786d7b4cc0f6265c65cc49` |
 | `docs/decisions/issue-1790-backend-design.md` | `c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0` |
-| `docs/decisions/issue-1799-go-governance-design.md` | `20bec270f1e518a2d7cdb057c5dc4e7cda27161b34e34e1b78c97bb1ab4ec902` |
+| `docs/decisions/issue-1799-go-governance-design.md` | `9b02defc29b142834188d836a911447000cc728290f7a4b8cc144fca1cd45399` |
 | `docs/decisions/issue-1825-public-go-api.md` | `54e848fbc2121d7d8947c4e19e15da276ec719638864b3ee2b43f22175a0e541` |
 | `docs/decisions/issue-1859-go-architecture-contract-design.md` | `9ad0996b9e0b6c02a2ec0809f135b464a9f1f6e54760532c13169a4baf64527e` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
@@ -487,18 +491,18 @@ flowchart BT
 | `docs/decisions/issue-2084-go-proof-and-research-captures-design.md` | `5f93506adcce213d340703e8c1a8369b0112c8075c7d007225a61c9787bd6079` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base c3eeb99a33fc337a5027b29e63538561a5b374e2ebf52824198862ec73b921fa -->
-<!-- go-component contract 48e7dca3cf026a3c4951920f291eff757a1441a9896b1668dcb4acb299bbe36c -->
-<!-- go-component sdl a36d30b59ff0a268c8400b841ca68ca0cb1330cf888b7b6c2b234a9c52439428 -->
-<!-- go-component processor 19df7c76838214e93645d8eeb40150ee25425b77ba0ca4fa076f87ef0e8fd03a -->
-<!-- go-component backend 763d4b53b78a7bceed031a4245e7f3c0f055a76f7b848a37323da5cc57e0defa -->
-<!-- go-component runtime 313c6be4f572312393277143f9851ae35a1ddf9884d587c1444c893a704e957c -->
-<!-- go-component conformance f1b86a6d600979171de5b0e9b44ee91e3287b740f6d98885487152ec519b95a1 -->
-<!-- go-component app 41e783bce11ed669e14b0538f619c0c70b37cb3c13cb5c2dadd01ff8b5a401a9 -->
-<!-- go-component adapter 3cdc707e82d4d45f161c181e8bf78652df0fcb1fb6699e3c5135115a1f7337ad -->
-<!-- go-component command d415383c89aa54863b41ea1df6f4453baaa946ec5d45608680744543fa4c1e03 -->
-<!-- go-component parity f857e075b202a100d0febc8b2a409b523301b9a764698876053b6dda98811dbe -->
-<!-- go-component tooling 1127a149f0d77bea5b88520d7aca04ac2637bcad39d854a2c721c1c2094a5548 -->
+<!-- go-component base 192b4b397265f01d6a1f07fec4cf2981bacacfef7838382ccbb73f97121dbf72 -->
+<!-- go-component contract 849b7c518b4b5797097f72bf22f1ecfe4e77e6dc7837f236cedea0568b57ea38 -->
+<!-- go-component sdl bbe580a10af95dfc5b5298a35267cb6f883eb6cb9ed44679a7cf22b2d2fc77dd -->
+<!-- go-component processor b8bf323cae7622afdcee35456f09a547fe0372f967778bd7fb775390086eeb8f -->
+<!-- go-component backend a1d3529e10b87ad494f9b19a8a0ab502510b722faee14ba9e8341a8bb07803b7 -->
+<!-- go-component runtime 805e32c49f94ad5a2d784088c59eeccc753042efa7e185e9a69efcace16455e9 -->
+<!-- go-component conformance 149296413e84529d3ff367acb62b061d9106e0afcf5338bb67959d24382ab641 -->
+<!-- go-component app a7f28bef595f08678460b1fc603cb0361004009be724cbb38d745f5b53ee093b -->
+<!-- go-component adapter 25da917ee520a293ae84d9df81fb32aebcb97187916578bafaf4259651faf0de -->
+<!-- go-component command 234eaac27a22d30c943ac4ea1b8698f483d2b0ae7bd2aa1a9745cf6ae0d78cbd -->
+<!-- go-component parity 3891da921be99718d8adc05cada53bdfb9c2a38b3efba90d99f40f4bbb2fd4dd -->
+<!-- go-component tooling 556675800f7eeb8062d5bc7e3583e09e25ac22c4cbf04ffc8e5f68036828982f -->
 
 <!-- /go-view -->
 

@@ -418,6 +418,12 @@ The vocabulary path uses the general selector.
 A schema pattern outside the supported profile stays a configuration error through that selector and through `LockedVersions`.
 The curl adapter and the local-input reader move to the `acquire` package.
 
-<!-- go-api implementations/tooling/go/governance ec1a72a50218617f71957d87f623fd9db2f25e6d2004f03e2beca2b7a9754d19 -->
+## Verification report compatibility
+
+The Go latency report uses `PythonJSONValueString` for job names.
+This function uses the existing JSON decoder and Python value formatting.
+It preserves the reference's required-check selection for numeric and other JSON names.
+
+<!-- go-api implementations/tooling/go/governance 0f6734911ccc9c53b8fff355699a0d21f25431c0536cc29ae913cbb50fbba51f -->
 
 <!-- go-api implementations/tooling/go/cmd/policycheck dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->

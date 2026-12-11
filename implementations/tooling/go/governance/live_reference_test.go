@@ -115,12 +115,17 @@ func (tc liveReferenceCase) liveEligible() bool {
 }
 
 func liveArtifactsReference(t *testing.T) {
-	for _, value := range []string{`{"schema_version":"sample/v1","value":"accepted"}`, `{"schema_version":"sample/v1","value":17}`} {
-		root := t.TempDir()
-		testWrite(t, root, "contracts/schemas/profiles/sample-v1.json", []byte(`{"type":"object","properties":{"schema_version":{"type":"string"},"value":{"type":"string"}},"required":["value"]}`))
-		name := "contracts/profiles/semantic/sample.json"
-		testWrite(t, root, name, []byte(value))
-		compareLiveReference(t, Request{Tool: jsonArtifactCheck, Root: root, Paths: []string{name}}, nil)
+	for _, tc := range []struct{ name, value string }{
+		{"valid", `{"schema_version":"sample/v1","value":"accepted"}`},
+		{"invalid_property_type", `{"schema_version":"sample/v1","value":17}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			testWrite(t, root, "contracts/schemas/profiles/sample-v1.json", []byte(`{"type":"object","properties":{"schema_version":{"type":"string"},"value":{"type":"string"}},"required":["value"]}`))
+			name := "contracts/profiles/semantic/sample.json"
+			testWrite(t, root, name, []byte(tc.value))
+			compareLiveReference(t, Request{Tool: jsonArtifactCheck, Root: root, Paths: []string{name}}, nil)
+		})
 	}
 }
 func loadLiveReference(t *testing.T, fixture string) liveReferenceCatalog {
