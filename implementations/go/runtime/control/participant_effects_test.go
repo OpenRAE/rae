@@ -209,8 +209,8 @@ func TestRuntimeParticipantEffectReadbackKeepsReceiptsWithTheirKeys(t *testing.T
 	outcome := controlWitnessFirst(t, document["realizations"])
 	outcome[keyDisposition] = stateFailed
 	controlChild(outcome, keyReceipt)[keyReference] = "receipt-2"
-	if err := encodeTo(document, &second); err != nil {
-		t.Fatal(err)
+	if encodeErr := encodeTo(document, &second); encodeErr != nil {
+		t.Fatal(encodeErr)
 	}
 	values, order, err := owner.controlHistoryOutcomes([]controlEvaluation{first, second})
 	if err != nil || len(values) != 2 || !slices.Equal(order, []string{firstKey, secondKey}) {
