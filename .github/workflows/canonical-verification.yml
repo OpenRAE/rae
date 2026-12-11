@@ -984,6 +984,8 @@ jobs:
       matrix:
         group: [shared, conformance, authoring, parity, processor, trial, runtime, governance, tooling]
         mode: [race, coverage]
+        exclude:
+          - {group: governance, mode: race}
         include:
           - {module: product, group: shared, path: implementations/go, packages: './backend/... ./base/... ./contract/... ./internal/base/... ./internal/contract/... ./internal/sdl/source/...'}
           - {module: product, group: conformance, path: implementations/go, packages: './internal/conformance/...'}
@@ -994,6 +996,8 @@ jobs:
           - {module: product, group: runtime, path: implementations/go, packages: './runtime/... ./internal/runtime/...'}
           - {module: tooling, group: governance, path: implementations/tooling/go, packages: './governance/...'}
           - {module: tooling, group: tooling, path: implementations/tooling/go, packages: './acquire/... ./arch/... ./archive/... ./bootstrap/... ./cmd/... ./contractgen/... ./devtool/... ./install/... ./internal/... ./lint/...'}
+          - {module: tooling, group: governance-core, mode: race, partition: core, path: implementations/tooling/go, packages: './governance/...'}
+          - {module: tooling, group: governance-catalog, mode: race, partition: catalog, path: implementations/tooling/go, packages: './governance/...'}
     env:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
@@ -1060,11 +1064,30 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups python -m implementations.tooling.runtime_execution_ci \
             "${fixture}/archives/temporal-cli-runtime-test/temporal_cli_1.9.1_linux_amd64.tar.gz" "${fixture}/bin/temporal"
           echo "RAES_TEMPORAL_CLI=${fixture}/bin/temporal" >> "${GITHUB_ENV}"
+      - name: Select the complete governance race partition
+        if: matrix.partition != ''
+        env:
+          PARTITION: ${{ matrix.partition }}
+        run: |
+          set -euo pipefail
+          names="${RUNNER_TEMP}/go-governance-race-tests.txt"
+          go -C implementations/tooling/go test -race ./governance -list '^(Test|Fuzz|Example)' > "${names}"
+          case "${PARTITION}" in
+            catalog) select_catalog=1 ;;
+            core) select_catalog=0 ;;
+            *) echo "Unknown governance race partition" >&2; exit 1 ;;
+          esac
+          selected="$(awk -v catalog="${select_catalog}" \
+            '/^(Test|Fuzz|Example)[^[:space:]]*$/ { if (($0 ~ /^TestSDLCatalogParity/) == catalog) print }' \
+            "${names}" | paste -sd '|')"
+          test -n "${selected}"
+          printf 'GO_TEST_SELECTOR=^(%s)$\n' "${selected}" >> "${GITHUB_ENV}"
       - name: Run the package group
         working-directory: ${{ matrix.path }}
         env:
           PACKAGE_PATTERNS: ${{ matrix.packages }}
           TEST_MODE: ${{ matrix.mode }}
+          TEST_SELECTOR: ${{ env.GO_TEST_SELECTOR }}
           RAES_TEST_PG_HOST: ${{ matrix.group == 'runtime' && '127.0.0.1' || '' }}
         run: |
           set -euo pipefail
@@ -1129,6 +1152,9 @@ jobs:
               ;;
             *) echo "Unknown Go verification mode" >&2; exit 1 ;;
           esac
+          if [ -n "${TEST_SELECTOR}" ]; then
+            test_flags+=(-run "${TEST_SELECTOR}")
+          fi
           log="${RUNNER_TEMP}/go-test-${{ matrix.module }}-${{ matrix.group }}-${TEST_MODE}.log"
           if ! go test -v "${test_flags[@]}" "${test_packages[@]}" -p 1 -timeout 20m \
             "${coverage_arguments[@]}" 2>&1 |

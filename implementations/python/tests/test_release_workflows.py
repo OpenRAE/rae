@@ -2035,12 +2035,13 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert tests["steps"].index(temporal) < tests["steps"].index(run_group)
     assert "export RAES_GO_TEMPORAL_INTEGRATION=1 RAES_TEST_TEMPORAL_ADDRESS=127.0.0.1:7233" in run_group["run"]
     groups = tests["strategy"]["matrix"]["include"]
+    coverage_groups = [group for group in groups if group.get("mode", "coverage") == "coverage"]
     assert tests["strategy"]["matrix"]["mode"] == ["race", "coverage"]
-    assert set(tests["strategy"]["matrix"]["group"]) == {group["group"] for group in groups}
+    assert set(tests["strategy"]["matrix"]["group"]) == {group["group"] for group in coverage_groups}
     modules = go["strategy"]["matrix"]["include"]
     assert len({(group["module"], group["group"]) for group in groups}) == len(groups)
     for module in modules:
-        selected = [group for group in groups if group["module"] == module["name"]]
+        selected = [group for group in coverage_groups if group["module"] == module["name"]]
         assert len(selected) == module["shards"]
         assert {group["path"] for group in selected} == {module["path"]}
         assert all(group["packages"].startswith("./") for group in selected)
@@ -2074,6 +2075,47 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     gate = _named_step(jobs["gate"], "Aggregate required job results")
     assert gate["env"]["GO_TEST_RESULT"] == "${{ needs.go-test.result }}"
     assert '"go-test:${GO_TEST_RESULT}"' in gate["run"]
+
+
+def test_governance_race_partitions_cover_every_test_and_fuzz_seed_once(tmp_path: Path) -> None:
+    job = _load(CANONICAL_PATH)["jobs"]["go-test"]
+    matrix = job["strategy"]["matrix"]
+    assert matrix["exclude"] == [{"group": "governance", "mode": "race"}]
+    partitions = [group for group in matrix["include"] if "partition" in group]
+    assert {group["partition"] for group in partitions} == {"core", "catalog"}
+    assert all(group["mode"] == "race" and group["packages"] == "./governance/..." for group in partitions)
+    selector = _named_step(job, "Select the complete governance race partition")
+    assert selector["env"] == {"PARTITION": "${{ matrix.partition }}"}
+    runner = _named_step(job, "Run the package group")
+    assert runner["env"]["TEST_SELECTOR"] == "${{ env.GO_TEST_SELECTOR }}"
+    assert 'test_flags+=(-run "${TEST_SELECTOR}")' in runner["run"]
+    names = {"TestCore", "TestSDLCatalogParityModel", "FuzzSeed", "FuzzSDLCatalogParity", "ExampleNamed"}
+    (tmp_path / "names").write_text("\n".join(sorted(names)) + "\nok example/governance 0.1s\n", encoding="utf-8")
+    binary = tmp_path / "bin"
+    binary.mkdir()
+    go = binary / "go"
+    go.write_text('#!/bin/sh\ncat "$RUNNER_TEMP/names"\n', encoding="utf-8")
+    go.chmod(0o700)
+    selections = []
+    for partition in ("core", "catalog", "unknown"):
+        output = tmp_path / f"environment-{partition}"
+        environment = dict(os.environ, RUNNER_TEMP=str(tmp_path), GITHUB_ENV=str(output), PARTITION=partition)
+        environment["PATH"] = str(binary) + os.pathsep + environment["PATH"]
+        result = subprocess.run(
+            ["bash", "-c", selector["run"]], env=environment, capture_output=True, text=True, check=False
+        )
+        if partition == "unknown":
+            assert result.returncode != 0
+            assert not output.exists()
+            continue
+        assert result.returncode == 0, result.stderr
+        pattern = output.read_text(encoding="utf-8").removeprefix("GO_TEST_SELECTOR=").strip()
+        selections.append({name for name in names if re.fullmatch(pattern, name)})
+    core, catalog = selections
+    assert core == names - {"TestSDLCatalogParityModel"}
+    assert catalog == {"TestSDLCatalogParityModel"}
+    assert core.isdisjoint(catalog)
+    assert core | catalog == names
 
 
 @pytest.mark.parametrize("layout", ["single-root", "single-named", "multiple-named"])
