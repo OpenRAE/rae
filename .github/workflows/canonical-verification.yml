@@ -973,7 +973,7 @@ jobs:
   # opt-in; the separate scheduled sweep is delivered by issue #1898.
   # The Go toolchain and tools come from their locks.
   go-test:
-    name: Go tests (${{ matrix.module }}, ${{ matrix.group }}, ${{ matrix.mode }})
+    name: Go tests (${{ matrix.module }}, ${{ matrix.group }}, ${{ matrix.mode }}, ${{ matrix.partition }})
     needs: trust-ref
     runs-on: ubuntu-24.04
     # Race jobs compile and test packages serially, in addition to runner setup.
@@ -984,8 +984,17 @@ jobs:
       matrix:
         group: [shared, conformance, authoring, parity, processor, trial, runtime, governance, tooling]
         mode: [race, coverage]
+        partition: [core, catalog]
         exclude:
-          - {group: governance, mode: race}
+          - {mode: coverage, partition: catalog}
+          - {group: shared, partition: catalog}
+          - {group: conformance, partition: catalog}
+          - {group: authoring, partition: catalog}
+          - {group: parity, partition: catalog}
+          - {group: processor, partition: catalog}
+          - {group: trial, partition: catalog}
+          - {group: runtime, partition: catalog}
+          - {group: tooling, partition: catalog}
         include:
           - {module: product, group: shared, path: implementations/go, packages: './backend/... ./base/... ./contract/... ./internal/base/... ./internal/contract/... ./internal/sdl/source/...'}
           - {module: product, group: conformance, path: implementations/go, packages: './internal/conformance/...'}
@@ -996,8 +1005,6 @@ jobs:
           - {module: product, group: runtime, path: implementations/go, packages: './runtime/... ./internal/runtime/...'}
           - {module: tooling, group: governance, path: implementations/tooling/go, packages: './governance/...'}
           - {module: tooling, group: tooling, path: implementations/tooling/go, packages: './acquire/... ./arch/... ./archive/... ./bootstrap/... ./cmd/... ./contractgen/... ./devtool/... ./install/... ./internal/... ./lint/...'}
-          - {module: tooling, group: governance-core, mode: race, partition: core, path: implementations/tooling/go, packages: './governance/...'}
-          - {module: tooling, group: governance-catalog, mode: race, partition: catalog, path: implementations/tooling/go, packages: './governance/...'}
     env:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
@@ -1065,7 +1072,7 @@ jobs:
             "${fixture}/archives/temporal-cli-runtime-test/temporal_cli_1.9.1_linux_amd64.tar.gz" "${fixture}/bin/temporal"
           echo "RAES_TEMPORAL_CLI=${fixture}/bin/temporal" >> "${GITHUB_ENV}"
       - name: Select the complete governance race partition
-        if: matrix.partition != ''
+        if: matrix.group == 'governance' && matrix.mode == 'race'
         env:
           PARTITION: ${{ matrix.partition }}
         run: |
@@ -1171,7 +1178,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: go-test-diagnostics-${{ matrix.module }}-${{ matrix.group }}-${{ matrix.mode }}-${{ inputs.ref }}
+          name: go-test-diagnostics-${{ matrix.module }}-${{ matrix.group }}-${{ matrix.mode }}-${{ matrix.partition }}-${{ inputs.ref }}
           path: |
             ${{ matrix.path }}/cover.out
             ${{ runner.temp }}/go-test-${{ matrix.module }}-${{ matrix.group }}-${{ matrix.mode }}.log

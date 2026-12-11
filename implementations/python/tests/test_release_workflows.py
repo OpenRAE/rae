@@ -2035,13 +2035,12 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert tests["steps"].index(temporal) < tests["steps"].index(run_group)
     assert "export RAES_GO_TEMPORAL_INTEGRATION=1 RAES_TEST_TEMPORAL_ADDRESS=127.0.0.1:7233" in run_group["run"]
     groups = tests["strategy"]["matrix"]["include"]
-    coverage_groups = [group for group in groups if group.get("mode", "coverage") == "coverage"]
     assert tests["strategy"]["matrix"]["mode"] == ["race", "coverage"]
-    assert set(tests["strategy"]["matrix"]["group"]) == {group["group"] for group in coverage_groups}
+    assert set(tests["strategy"]["matrix"]["group"]) == {group["group"] for group in groups}
     modules = go["strategy"]["matrix"]["include"]
     assert len({(group["module"], group["group"]) for group in groups}) == len(groups)
     for module in modules:
-        selected = [group for group in coverage_groups if group["module"] == module["name"]]
+        selected = [group for group in groups if group["module"] == module["name"]]
         assert len(selected) == module["shards"]
         assert {group["path"] for group in selected} == {module["path"]}
         assert all(group["packages"].startswith("./") for group in selected)
@@ -2080,11 +2079,27 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
 def test_governance_race_partitions_cover_every_test_and_fuzz_seed_once(tmp_path: Path) -> None:
     job = _load(CANONICAL_PATH)["jobs"]["go-test"]
     matrix = job["strategy"]["matrix"]
-    assert matrix["exclude"] == [{"group": "governance", "mode": "race"}]
-    partitions = [group for group in matrix["include"] if "partition" in group]
-    assert {group["partition"] for group in partitions} == {"core", "catalog"}
-    assert all(group["mode"] == "race" and group["packages"] == "./governance/..." for group in partitions)
+    assert matrix["partition"] == ["core", "catalog"]
+    assert all(not ({"mode", "partition"} & group.keys()) for group in matrix["include"])
+    combinations = [
+        {"group": group, "mode": mode, "partition": partition}
+        for group in matrix["group"]
+        for mode in matrix["mode"]
+        for partition in matrix["partition"]
+    ]
+    active = [
+        row
+        for row in combinations
+        if not any(all(row[key] == value for key, value in excluded.items()) for excluded in matrix["exclude"])
+    ]
+    for group in matrix["group"]:
+        for mode in matrix["mode"]:
+            selected = [row for row in active if row["group"] == group and row["mode"] == mode]
+            assert len(selected) == (2 if group == "governance" and mode == "race" else 1)
+    diagnostic = _named_step(job, "Retain Go test diagnostics")
+    assert "${{ matrix.partition }}" in diagnostic["with"]["name"]
     selector = _named_step(job, "Select the complete governance race partition")
+    assert selector["if"] == "matrix.group == 'governance' && matrix.mode == 'race'"
     assert selector["env"] == {"PARTITION": "${{ matrix.partition }}"}
     runner = _named_step(job, "Run the package group")
     assert runner["env"]["TEST_SELECTOR"] == "${{ env.GO_TEST_SELECTOR }}"
