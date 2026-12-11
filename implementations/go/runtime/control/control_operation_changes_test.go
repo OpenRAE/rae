@@ -140,12 +140,13 @@ func checkProductionSettledDrain(t *testing.T, owner *runtimeOwner, reads *effec
 	if category, _ := fault.CategoryOf(denyErr); len(denied) != 0 || category != fault.Authorization {
 		t.Fatalf("an unauthorized caller read cached effects: %v, %v", denied, denyErr)
 	}
-	checkNewCutRequiresDrainVerification(t, owner, reads, ledger, snapshot, actor, participant, first)
+	checkNewCutRequiresDrainVerification(t, owner, reads, snapshot, actor, participant, first)
 }
 
-func checkNewCutRequiresDrainVerification(t *testing.T, owner *runtimeOwner, reads *effectChangeOnlyStore, ledger provider.AtomicStore,
+func checkNewCutRequiresDrainVerification(t *testing.T, owner *runtimeOwner, reads *effectChangeOnlyStore,
 	snapshot provider.SnapshotState, actor Identity, participant string, first []EffectRealization) {
 	t.Helper()
+	ledger := reads.AtomicStore
 	if _, saveErr := ledger.SaveSnapshot(t.Context(), snapshot.Snapshot, snapshot.Revision); saveErr != nil {
 		t.Fatalf("advance the snapshot without writing another operation: %v", saveErr)
 	}

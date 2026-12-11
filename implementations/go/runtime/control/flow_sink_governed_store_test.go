@@ -51,7 +51,7 @@ func checkGovernedFinalSinkStore(t *testing.T, directory, template, disposition 
 	}
 	checkGovernedCut(t, backend, receipt, "", stateSucceeded, 1, 3)
 	if directory != "" {
-		checkGovernedPermitReopen(t, owner, policy, identity, request, receipt, directory, template)
+		checkGovernedPermitReopen(t, owner, policy, identity, request, receipt, directory)
 	}
 }
 
@@ -74,7 +74,7 @@ func governedFinalSinkStoreOwner(t *testing.T, directory string, configure ...fu
 }
 
 func checkGovernedPermitReopen(t *testing.T, owner *runtimeOwner, policy *governedTestPolicy, identity Identity,
-	request Request, receipt binding.OperationReceiptV1, directory, template string) {
+	request Request, receipt binding.OperationReceiptV1, directory string) {
 	t.Helper()
 	before, err := owner.store.LoadSnapshotState(t.Context())
 	if err != nil {
@@ -84,7 +84,7 @@ func checkGovernedPermitReopen(t *testing.T, owner *runtimeOwner, policy *govern
 		t.Fatal(err)
 	}
 	nextPolicy := &governedTestPolicy{policy: policy.policy, subject: policy.subject, authority: policy.authority}
-	nextSink := &controlIngressFlowResolver{template: template}
+	nextSink := &controlIngressFlowResolver{template: controlIngressFlowTemplate(t)}
 	reopened := governedFinalSinkStoreOwner(t, directory, func(options *Options) {
 		options.CrossingPolicy, options.FlowSink = nextPolicy, nextSink
 	})
