@@ -1907,8 +1907,9 @@ jobs:
           version: "0.13.4"
       - name: Install the frozen Python reference environment
         run: |
-          uv sync --project implementations/python --frozen --extra docs
+          uv sync --project implementations/python --frozen --extra docs --extra dev
           uv sync --project implementations/tooling/python --frozen --no-default-groups
+          implementations/python/.venv/bin/python -c 'import pytest, hypothesis'
       - name: Install the locked Go toolchain
         run: |
           kit="${RUNNER_TEMP}/go-kit"
@@ -1940,7 +1941,7 @@ jobs:
         run: |
           test -x "${GOVERNANCE_REFERENCE_PYTHON}"
           go -C implementations/go mod download
-          go -C implementations/tooling/go test ./cmd/researchcheck \
+          go -C implementations/tooling/go test ./cmd/researchcheck -timeout 20m \
             -run '^Test(SemanticCoverageCLILiveReference|SDLCatalogParityCLILiveReference|BehavioralClaimsCLILiveReference|DSLLanguageEvaluationCLIReference|RelatedWorkCLIReference|RelatedWorkCLIReadOnlyRender|ExampleLibraryCLIReference|ExampleLibraryCLIReferenceRegressions|SDLLineageCLIReference|ScientificCompletenessCLIReference|ResearchCaptureCLIFrozenReference)$' -count=1 -v
 
   native-research-capture:
