@@ -8,8 +8,6 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-
-	"golang.org/x/sys/unix"
 )
 
 const candidateInventoryFile = "capture-inventory.json"
@@ -92,7 +90,7 @@ func (s evidenceStore) exportCandidate(ctx context.Context, record captureRecord
 	if err := writeCandidateFile(export, candidateInventoryFile, inventory); err != nil {
 		return err
 	}
-	if err := unix.Renameat2(unix.AT_FDCWD, stage, unix.AT_FDCWD, destination, unix.RENAME_NOREPLACE); err != nil {
+	if err := publishCandidateDirectory(stage, destination); err != nil {
 		return refusal("candidate export directory could not be published")
 	}
 	return nil

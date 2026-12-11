@@ -15247,7 +15247,7 @@
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "c6642b1711f2cbb37bfbbf09339f91b4a5c77490c246356be2c86ec0c3a90ee0",
     "docs/decisions/issue-1789-processor-analysis-design.md": "850a223e9015adb63a57ba57acd460e437764bed9b6c9c8832a0ff2077b781fd",
-    "docs/decisions/issue-1800-research-instruments-design.md": "66b7f656d894388588210f88c7218780ff8ddedcd4073492112a4125c10cf0ae"
+    "docs/decisions/issue-1800-research-instruments-design.md": "c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",

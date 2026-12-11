@@ -2277,7 +2277,7 @@ def _git(repository: Path, *arguments: str) -> str:
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("phase", ["trust-ref", "go-proof"])
+@pytest.mark.parametrize("phase", ["trust-ref", "go-proof", "native-research-capture"])
 @pytest.mark.parametrize(
     ("requested", "exit_code", "message"),
     [
@@ -2327,9 +2327,9 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
         "uppercase": trigger.upper(),
     }
     job = _load(CANONICAL_PATH)["jobs"][phase]
-    if phase == "go-proof":
+    if phase in {"go-proof", "native-research-capture"}:
         _git(repository, "switch", "--detach", trigger)
-        step_name = "Select the admitted proof commit"
+        step_name = "Select the admitted proof commit" if phase == "go-proof" else "Select the admitted research commit"
     else:
         step_name = "Admit only the triggering commit or its history"
     script = _named_step(job, step_name)["run"]
@@ -2342,7 +2342,7 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
         env={**environment, "REQUESTED_REF": refs[requested], "TRIGGER_SHA": trigger, "GITHUB_SHA": trigger},
     )
     assert completed.returncode == exit_code, completed.stderr
-    if phase == "go-proof":
+    if phase in {"go-proof", "native-research-capture"}:
         assert _git(repository, "rev-parse", "HEAD") == (refs[requested] if exit_code == 0 else trigger)
         if exit_code != 0:
             assert message in completed.stderr
@@ -2384,7 +2384,7 @@ def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> 
     assert job["defaults"]["run"]["working-directory"] == "candidate"
     candidate = _named_step(job, "Checkout the candidate research sources")
     launcher = _named_step(job, "Checkout the reviewed research launcher")
-    assert candidate["with"]["ref"] == "${{ inputs.ref }}"
+    assert candidate["with"]["ref"] == "${{ github.sha }}"
     assert candidate["with"]["path"] == "candidate"
     assert launcher["with"]["ref"] == "${{ github.workflow_sha }}"
     assert launcher["with"]["path"] == "workflow-source"

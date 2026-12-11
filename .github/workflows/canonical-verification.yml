@@ -1965,8 +1965,23 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.sha }}
           path: candidate
+      - name: Select the admitted research commit
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse --verify HEAD)" = "${GITHUB_SHA}"
+          if [[ ! "${REQUESTED_REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "The verified ref must be a full lowercase commit SHA" >&2
+            exit 1
+          fi
+          if ! git --no-replace-objects merge-base --is-ancestor "${REQUESTED_REF}" HEAD; then
+            echo "Refusing a research commit outside the triggering history" >&2
+            exit 1
+          fi
+          git --no-replace-objects -c core.hooksPath=/dev/null switch --detach "${REQUESTED_REF}"
       - name: Checkout the reviewed research launcher
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

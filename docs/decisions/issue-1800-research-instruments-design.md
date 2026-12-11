@@ -482,6 +482,9 @@ Move the existing capture implementation and its tests there without changing it
 
 Its `Run` function keeps the existing command behavior.
 `cmd/researchcapture` remains the thin executable entry point.
+The shared owner must compile on qualified tooling hosts.
+Candidate directory publication keeps the Linux no-overwrite primitive and refuses other platforms.
+
 Its `Inspect` function returns the admitted records and selected recorded release.
 `Inventory` holds `Records` and `Selected`. Each `Record` holds `Path`, `SHA256`, and `Revision`.
 
@@ -523,7 +526,10 @@ Malformed requests, absent required tools, invalid responses, and execution fail
 
 The CI launcher, tool bootstrap, and capture control binary come from `github.workflow_sha`.
 They use a separate workflow checkout. Record that revision beside the candidate revision.
-The candidate checkout supplies research source and evidence inputs.
+
+The candidate checkout starts at the triggering revision and admits only its exact history.
+The local check disables Git replacement objects and checkout hooks, as the proof job does.
+The selected checkout supplies research source and evidence inputs.
 Candidate-built observers and checkers execute inside the replay sandbox.
 
 CI builds verifier and observer from the same immutable candidate revision.
