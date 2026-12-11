@@ -43,6 +43,10 @@ It runs the existing changed-line mutation diagnostic with the locked tool and t
 Normal PR and push events keep mutation diagnostics disabled.
 Issue #1898 owns the scheduled full-module sweep.
 
+Mutation workers test private module copies.
+The test setup receives the source checkout in `RAES_TEST_SOURCE_ROOT`.
+It reads repository fixtures from that checkout and executes the compiled mutant.
+
 ## Data flow and security
 
 ```mermaid

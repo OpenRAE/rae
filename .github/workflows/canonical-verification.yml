@@ -1430,6 +1430,7 @@ jobs:
         working-directory: ${{ matrix.path }}
         env:
           GOGC: "10"
+          RAES_TEST_SOURCE_ROOT: ${{ github.workspace }}
           MERGE_BASE: ${{ steps.base.outputs.merge_base }}
           # gremlins matches the paths of git diff against mutant paths, which
           # are relative to the module. git diff must use the same base.

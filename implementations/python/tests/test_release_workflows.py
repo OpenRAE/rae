@@ -1970,6 +1970,7 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     assert sandbox["if"] == "${{ inputs.exhaustive-mutations }}"
     assert sandbox["run"].strip() == 'docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"'
     assert go["steps"].index(sandbox) < go["steps"].index(mutation)
+    assert mutation["env"]["RAES_TEST_SOURCE_ROOT"] == "${{ github.workspace }}"
     assert mutation["env"]["GIT_CONFIG_KEY_0"] == "diff.relative"
     assert mutation["env"]["GIT_CONFIG_VALUE_0"] == "true"
     # The job runs pull request code, so it must not receive a secret.
