@@ -2088,6 +2088,8 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
         "below-floor",
         "missing-proof-metadata",
         "missing-mcrl2-counters",
+        "missing-research-metadata",
+        "missing-research-counters",
         "tooling-coverage",
     ],
 )
@@ -2120,8 +2122,14 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
     if defect == "extra-group":
         extra = root / "unexpected" / "data" if layout == "single-root" else root / "data"
         extra.mkdir(parents=True)
-    supplemental = defect in {"missing-proof-metadata", "missing-mcrl2-counters", "tooling-coverage"}
-    for exercise in ("proof", "mcrl2"):
+    supplemental = defect in {
+        "missing-proof-metadata",
+        "missing-mcrl2-counters",
+        "missing-research-metadata",
+        "missing-research-counters",
+        "tooling-coverage",
+    }
+    for exercise in ("proof", "mcrl2", "research", "research-replay"):
         directory = tmp_path / "go-tool-execution" / f"go-tool-execution-coverage-{exercise}-admitted"
         directory.mkdir(parents=True)
         if defect != f"missing-{exercise}-metadata":
@@ -2160,9 +2168,14 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
     if result.returncode == 0:
         assert "Go module statement coverage 91.0%" in result.stdout
         inputs = (tmp_path / "merge-inputs").read_text(encoding="utf-8")
-        for exercise in ("proof", "mcrl2"):
+        for exercise in ("proof", "mcrl2", "research", "research-replay"):
             assert (f"go-tool-execution-coverage-{exercise}-admitted" in inputs) == supplemental
-    if defect in {"missing-proof-metadata", "missing-mcrl2-counters"}:
+    if defect in {
+        "missing-proof-metadata",
+        "missing-mcrl2-counters",
+        "missing-research-metadata",
+        "missing-research-counters",
+    }:
         assert f"Missing native Go coverage data for {defect.split('-')[1]}" in result.stderr
 
 

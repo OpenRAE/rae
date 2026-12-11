@@ -1,10 +1,13 @@
 package governance
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture"
 )
 
 func TestSpecificationCoverageEntryRejectsMissingInventory(t *testing.T) {
@@ -32,5 +35,26 @@ func TestSpecificationCoverageEntryReplaysSelectedCapture(t *testing.T) {
 	}
 	if got.ExitCode != 0 || len(got.Findings) != 0 {
 		t.Fatalf("exit %d, findings: %v", got.ExitCode, got.Findings)
+	}
+	inventory, err := researchcapture.Inspect(t.Context(), root, request.Tool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Mode, request.ManifestPath = "capture-replay", inventory.Selected
+	replayed, err := CheckResearch(t.Context(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report researchReplayReport
+	if err = json.Unmarshal([]byte(replayed.Text), &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Version != 1 || len(report.Findings) != 0 || len(report.Cases) == 0 {
+		t.Fatalf("incomplete replay report: %+v", report)
+	}
+	for id, result := range report.Cases {
+		if result.Validation != researchPassed || result.ClaimScope != "concept-coverage" || result.Verdict == "" {
+			t.Errorf("concept %s lost its verdict or claim boundary: %+v", id, result)
+		}
 	}
 }

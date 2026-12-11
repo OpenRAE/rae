@@ -1033,6 +1033,14 @@ jobs:
       - name: Prepare the locked contract test image
         if: matrix.module == 'tooling'
         run: docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
+      - name: Require the research capture replay sandbox
+        if: matrix.module == 'tooling' && matrix.group == 'tooling'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
+          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          bwrap --unshare-net --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
+          echo 'RAES_REQUIRE_GO_CAPTURE_REPLAY=1' >> "${GITHUB_ENV}"
       - name: Record independent SDL test oracles
         if: matrix.group == 'authoring' || matrix.group == 'parity'
         run: |
@@ -1154,7 +1162,7 @@ jobs:
 
   go:
     name: go (${{ matrix.name }}, ${{ matrix.path }})
-    needs: [trust-ref, go-test, go-proof, go-model-check]
+    needs: [trust-ref, go-test, go-proof, go-model-check, governance-parity]
     runs-on: ubuntu-24.04
     # Tests run in bounded groups; this job retains every module-level gate.
     timeout-minutes: ${{ inputs.exhaustive-mutations && 360 || 25 }}
@@ -1361,7 +1369,7 @@ jobs:
           cat "${package_inventories[@]}" | LC_ALL=C sort > "${RUNNER_TEMP}/tested-go-packages.txt"
           diff -u "${RUNNER_TEMP}/expected-go-packages.txt" "${RUNNER_TEMP}/tested-go-packages.txt"
           if [ "${TOOLING_COVERAGE}" = true ]; then
-            for exercise in proof mcrl2; do
+            for exercise in proof mcrl2 research research-replay; do
               coverage_directory="${RUNNER_TEMP}/go-tool-execution/go-tool-execution-coverage-${exercise}-${COVERAGE_REF}"
               if ! compgen -G "${coverage_directory}/covmeta.*" > /dev/null ||
                 ! compgen -G "${coverage_directory}/covcounters.*" > /dev/null; then
@@ -1899,6 +1907,12 @@ jobs:
     needs: trust-ref
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mode: reference, coverage: research}
+          - {mode: replay, coverage: research-replay}
     env:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
@@ -1933,19 +1947,29 @@ jobs:
           solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
           echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
+      - name: Prepare native research coverage
+        run: mkdir "${RUNNER_TEMP}/go-research-coverage"
       - name: Compare native governance with the retained Python tools
+        if: matrix.mode == 'reference'
         id: compare-governance
         env:
           GOVERNANCE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
           GOVERNANCE_REFERENCE_TOOLING_PYTHON: ${{ github.workspace }}/implementations/tooling/python/.venv/bin/python
         run: |
           go -C implementations/tooling/go test ./governance \
-            -run '^(TestReferenceParity|TestLiveReferenceParity|TestToolingPolicyLiveParity)$' -count=1 -v
+            -covermode=atomic -coverpkg=./... \
+            -run '^(TestReferenceParity|TestLiveReferenceParity|TestToolingPolicyLiveParity)$' -count=1 -v \
+            -args "-test.gocoverdir=${RUNNER_TEMP}/go-research-coverage"
       - name: Compare Go and Python research recording and publication
+        if: matrix.mode == 'reference'
         env:
           RAES_CAPTURE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
-        run: go -C implementations/tooling/go test ./internal/researchcapture -run '^TestCaptureLiveReferenceParity$' -count=1
+        run: |
+          go -C implementations/tooling/go test ./internal/researchcapture -covermode=atomic -coverpkg=./... \
+            -run '^TestCaptureLiveReferenceParity$' -count=1 \
+            -args "-test.gocoverdir=${RUNNER_TEMP}/go-research-coverage"
       - name: Compare native research commands with the frozen Python instruments
+        if: matrix.mode == 'reference'
         env:
           GOWORK: "off"
           GOVERNANCE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
@@ -1953,7 +1977,28 @@ jobs:
           test -x "${GOVERNANCE_REFERENCE_PYTHON}"
           go -C implementations/go mod download
           go -C implementations/tooling/go test ./cmd/researchcheck -timeout 20m \
-            -run '^Test(SemanticCoverageCLILiveReference|SDLCatalogParityCLILiveReference|BehavioralClaimsCLILiveReference|DSLLanguageEvaluationCLIReference|RelatedWorkCLIReference|RelatedWorkCLIReadOnlyRender|ExampleLibraryCLIReference|ExampleLibraryCLIReferenceRegressions|SDLLineageCLIReference|ScientificCompletenessCLIReference|ResearchCaptureCLIFrozenReference)$' -count=1 -v
+            -covermode=atomic -coverpkg=./... \
+            -run '^Test(SemanticCoverageCLILiveReference|SDLCatalogParityCLILiveReference|BehavioralClaimsCLILiveReference|DSLLanguageEvaluationCLIReference|RelatedWorkCLIReference|RelatedWorkCLIReadOnlyRender|ExampleLibraryCLIReference|ExampleLibraryCLIReferenceRegressions|SDLLineageCLIReference|ScientificCompletenessCLIReference|ResearchCaptureCLIFrozenReference)$' -count=1 -v \
+            -args "-test.gocoverdir=${RUNNER_TEMP}/go-research-coverage"
+      - name: Check native research execution and replay with the frozen fixtures
+        if: matrix.mode == 'replay'
+        env:
+          GOWORK: "off"
+          GOVERNANCE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
+        run: |
+          test -x "${RAES_TEST_Z3}"
+          go -C implementations/go mod download
+          go -C implementations/tooling/go test ./governance -timeout 8m \
+            -covermode=atomic -coverpkg=./... \
+            -run '^Test(DSLLanguageEvaluationCompleteExecutionReference|DSLLanguageEvaluationExecutionGraphReference|DSLLanguageEvaluationBoundStrataReference|FormalValidationEntryReplaysSelectedCapture|SpecificationCoverageEntryReplaysSelectedCapture)$' -count=1 -v \
+            -args "-test.gocoverdir=${RUNNER_TEMP}/go-research-coverage"
+      - name: Retain native research reference coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-tool-execution-coverage-${{ matrix.coverage }}-${{ inputs.ref }}
+          path: ${{ runner.temp }}/go-research-coverage
+          if-no-files-found: error
+          retention-days: 1
 
   native-research-capture:
     needs: trust-ref
