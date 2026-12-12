@@ -11,7 +11,7 @@ const {useReleaseRange, maintainReleasePr} = require('./run.cjs');
 
 const config = JSON.parse(readFileSync(join(__dirname, '../../..', 'release-please-config.json')));
 
-function fixture(t, message = 'refactor!: move public modules (#1811)') {
+function fixture(t, message = 'refactor!: move public modules (#1811)', version = '10.3.0') {
   const cwd = mkdtempSync(join(tmpdir(), 'raes-release-range-'));
   t.after(() => rmSync(cwd, {recursive: true, force: true}));
   const git = (...args) => execFileSync('git', args, {cwd, encoding: 'utf8'}).trim();
@@ -31,22 +31,22 @@ function fixture(t, message = 'refactor!: move public modules (#1811)') {
   git('checkout', '-q', '-b', 'dev');
   const breaking = commit(message, '2026-11-01T00:18:06Z');
   git('checkout', '-q', 'main');
-  const base = commit('chore(main): release 10.3.0', '2026-11-01T00:18:34Z');
-  git('tag', 'v10.3.0');
+  const base = commit(`chore(main): release ${version}`, '2026-11-01T00:18:34Z');
+  git('tag', `v${version}`);
   git('merge', '-q', '--no-ff', 'dev', '-m', 'Merge pull request #1824 from example/dev');
   const head = git('rev-parse', 'HEAD');
   git('remote', 'add', 'origin', cwd);
-  writeFileSync(join(cwd, '.release-please-manifest.json'), JSON.stringify({'.': '10.3.0'}));
+  writeFileSync(join(cwd, '.release-please-manifest.json'), JSON.stringify({'.': version}));
   const object = sha => ({sha, message: git('show', '-s', '--format=%B', sha), files: ['source.py']});
   const commits = [head, base, breaking, initial].map(object);
   const github = {
     repository: {owner: 'example', repo: 'raes', defaultBranch: 'main'},
     async *mergeCommitIterator() { yield* commits; },
-    async *releaseIterator() { yield {tagName: 'v10.3.0', sha: base, notes: ''}; },
-    async *tagIterator() { yield {name: 'v10.3.0', sha: base}; },
-    async getFileJson(path) { return path === 'release-please-config.json' ? config : {'.': '10.3.0'}; },
+    async *releaseIterator() { yield {tagName: `v${version}`, sha: base, notes: ''}; },
+    async *tagIterator() { yield {name: `v${version}`, sha: base}; },
+    async getFileJson(path) { return path === 'release-please-config.json' ? config : {'.': version}; },
     async getFileContentsOnBranch(path) {
-      const contents = path === 'release-please-config.json' ? config : {'.': '10.3.0'};
+      const contents = path === 'release-please-config.json' ? config : {'.': version};
       return {parsedContent: JSON.stringify(contents)};
     },
     async findFilesByFilenameAndRef() { return []; },
@@ -85,6 +85,36 @@ for (const [message, version] of [
     assert.equal(result[0]?.version.toString(), version);
   });
 }
+
+for (const [message, version] of [
+  ['refactor!: move public modules', '0.14.0'],
+  ['chore: change internals\n\nBREAKING CHANGE: remove public modules', '0.14.0'],
+  ['feat: add a feature', '0.14.0'],
+  ['fix: fix a defect', '0.13.1'],
+  ['docs: improve the guide', undefined],
+]) {
+  test(`pre-1.0 ${message.split('\n')[0]} from 0.13.0 does not bump major`, async t => {
+    const f = fixture(t, message, '0.13.0');
+    useReleaseRange(f.github, f.cwd, '0.13.0', f.head);
+    const result = await candidates(f.github);
+    assert.equal(result[0]?.version.toString(), version);
+  });
+}
+
+test('the 0.13.0 tag alias wins over the higher release on the same commit', async t => {
+  const f = fixture(t, 'refactor!: move public modules', '0.13.0');
+  f.git('tag', 'v13.0.0', f.base);
+  f.github.releaseIterator = async function* () { yield {tagName: 'v13.0.0', sha: f.base, notes: ''}; };
+  f.github.tagIterator = async function* () {
+    yield {name: 'v13.0.0', sha: f.base};
+    yield {name: 'v0.13.0', sha: f.base};
+  };
+  useReleaseRange(f.github, f.cwd, '0.13.0', f.head);
+  const [candidate] = await candidates(f.github);
+  assert.equal(candidate.version.toString(), '0.14.0');
+  assert.match(candidate.body.toString(), /move public modules/);
+  assert.doesNotMatch(candidate.body.toString(), /previous release content/);
+});
 
 test('missing API commits fail before any commit is yielded', async t => {
   const f = fixture(t);
