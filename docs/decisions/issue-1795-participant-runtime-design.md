@@ -15,6 +15,7 @@ They have no separate stores or grants.
 `NewSchedulingBinding` admits the compiled model.
 `Options.Scheduling` binds it to the runtime target.
 `SchedulingServiceFor` returns the optional service on that runtime.
+
 `ApplyScheduling` accepts `initialize`, `run-due`, or `reset-clock` and an idempotency key.
 The reset request names a compiled clock. Other requests reject a clock argument.
 Each call checks actor, target, run, admission state, and the exact installed model.
@@ -25,11 +26,13 @@ The service returns the existing operation receipt. Snapshot reads remain actor-
 `MixedRuntimeServiceFor` returns its optional service.
 `ApplyMixedRuntime` accepts `activate` or `advance` and an idempotency key.
 Only `advance` accepts a transition identifier.
+
 `MixedBackendInstallation` binds one exact mixed backend declaration to its provider.
 It also binds the shared-time runtime, order coordinator, and independent stage readers.
 The reader map uses the service references in the declaration.
 The setup checks service pins and rechecks the exact binding before each invocation.
 It retains each accepted stage in the existing operation record before dependent effects.
+
 An edge or handoff target cannot supply its own independent readback authority.
 Phase evaluators receive detached state and return bounded facts. They grant no dispatch authority.
 
@@ -44,10 +47,12 @@ All these paths retain one interaction-conflict rule and one snapshot ownership 
 The runtime requires a claim for `participant-invocation-tool-actions/v2` and an `InvocationCutResolver`.
 The call checks read access, the participant, a running episode, and the delivery time window.
 It claims one `composition-phase` operation with the key `delivery-invocation:` and the delivery operation ID.
+
 Each tool admission and each dispatch get a new live cut and pass a `participant-crossing` crossing.
 A controlled delivery checks its originating control against the live cut of the tool action.
 A dispatch commits its crossing and the running child record together.
 A child claim with a lost acknowledgement is kept only when the store holds the exact claim.
+
 Each settlement appends three behavior events with a version 2 tool context and temporal assessments.
 A missing outcome or an unresolved tool effect makes the invocation `indeterminate`.
 At startup, recovery withholds an admitted child and makes a dispatched child `indeterminate`.
@@ -76,6 +81,7 @@ flowchart LR
 The host retains credentials and native resources.
 Core uses existing ingress bounds, schema checks, contextual admission, and error categories.
 Foreign failures yield fixed errors. They cannot expose payloads or credentials.
+
 Each runtime entry point returns a runtime fault or a context error. Any other error becomes a fixed fault that keeps it only as its cause.
 An evaluation that releases a waiting participant needs participant-action authority before its scheduler pass.
 Portable contract checks do not prove live actor authority, capacity, or delivery.
@@ -85,6 +91,7 @@ Results must match the request, episode, generation, revision, and history cut.
 Unknown effects retain their reservations and block dependent progress.
 Cancellation acknowledgements do not prove physical cessation.
 Reset preserves persistent resource owners and fences stale completions.
+
 Mixed phase history remains append-only. Required stage evidence precedes dependent dispatch.
 Each mixed state read and write checks the full composition event chain and its state fold.
 
@@ -98,6 +105,7 @@ Participant isolation remains required. Trial parallelism is a separate rule.
 Tests cover deterministic scheduling, complete-vector accounting, fairness, and isolation.
 They also cover hosted claims, inject authority, mixed stages, and recovery.
 The regression map names each relevant Python defect case and its Go test.
+
 Golden runners compare the exposed surfaces. Missing runners cannot count as passed parity.
 Local checks use selected cases. CI owns full tests, mutation tests, and fuzz tests.
 
@@ -113,6 +121,7 @@ The runtime split keeps live execution with runtime and portable contracts in `r
 The user selected a caller-run driver. The host runs it on its own goroutine.
 It blocks until the context ends or the driver fails.
 `Pacer` supplies monotonic time. Tests inject a fake pacer.
+
 Each step advances the clock to the next participant cadence or runs due work through the existing scheduler pass.
 A wall deadline grants no right to execute. The scheduler checks the committed coordinate again.
 A driver failure stops admission and commits one failed operation with the pacing-loss service state.
@@ -123,9 +132,11 @@ A driver failure stops admission and commits one failed operation with the pacin
 The binding requires independent bridge, coordinator, and reader implementations.
 `MixedBackendInstallation` also names trusted time readback and native evidence resolution.
 Setup uses `admission.CheckMixedBackendBindings`. Each invocation checks current willingness separately.
+
 `MixedRuntimeInstallation.Manifests` gives the admitted manifest for each component.
 Setup checks its identity and digest against the profile reference.
 Setup then compares the normalized contract form of that manifest with the component target manifest.
+
 `provider.InvocationState` retains the mixed binding, the committed time and composition cut, and the post-effect time readback.
 It also retains at most 64 stage reports. The reports are append-only, and the cut is immutable.
 Each participant action, crossing, and lifecycle path checks the installed mixed runtime before its claim.
@@ -134,6 +145,7 @@ Each participant action, crossing, and lifecycle path checks the installed mixed
 `ParticipantOutcomeRequest` names the participant, episode, outcome, event, rule, and the expected revisions.
 The identity must have participant control scope for the participant.
 A behavior specification for the participant or its role must declare the rule.
+
 The report commits through the participant outcome history head. A retry with the same event returns the retained receipt.
 A changed retry, a stale snapshot revision, or a reused event identity causes a conflict.
 Before the commit, the runtime replays each stored report against its recorded behavior cut.
@@ -143,9 +155,11 @@ Each selection must agree with its manifest, the manifest digest, and the two ep
 `Options.ParticipantEpisodes` installs the binding.
 The outcome, scheduling, episode, mixed control, and inject delivery bindings must use one compiled model.
 The target must declare a participant runtime, the episode contracts, and a compatible runtime and backend.
+
 The runtime refuses a reset, restart, or terminal reason that the policy does not admit. It refuses before the backend call.
 The runtime does not admit returned or restored episode history that contradicts the policy.
 A refused request or result reports `runtime.participant-control.admission-unverified`, as the reference does.
+
 A scheduler pass checks each dispatched result and its own result against the policy.
 A dispatched result that the policy does not admit stays indeterminate, and the pass fails.
 A plan with episode policies needs the binding of its exact model.
@@ -163,6 +177,7 @@ It refuses an unknown or invalid scope as not found. It audits the read.
 The operator must have issued the cited reconciliation control with the same scopes.
 The latest response to that control must report absence and established cessation.
 The evidence owner of the original invocation verifies the response. A mixed invocation uses its original installation.
+
 The child request commits to the control identity and to the evidence digest.
 The internal `delivery.AbsenceResolutionCommitment` computes this commitment for the store claim check and for the runtime.
 The parent record and its reservation do not change. A valid child releases the reservation for later admission.

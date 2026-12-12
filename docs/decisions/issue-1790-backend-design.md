@@ -49,6 +49,7 @@ A participant action request is a sealed owned value.
 `MarshalParticipantAction` writes the published form of the Python `ParticipantActionAdmissionRequest` dump.
 `UnmarshalParticipantAction` reads that form and applies all checks of `BindParticipantAction`.
 The `Binding` field of `ToolActionDecision` and `ToolActionReceipt` holds the governed admission of a delivery tool action.
+
 `BindParticipantAction` checks identities, typed fragments, selection joins, and execution coordinates before sealing it.
 It returns copies from `Input`.
 Foreign fragment implementations cannot pass through this boundary.
