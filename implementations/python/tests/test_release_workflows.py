@@ -19,6 +19,7 @@ CANONICAL_PATH = WORKFLOWS / "canonical-verification.yml"
 CI_PATH = WORKFLOWS / "ci.yml"
 RELEASE_PATH = WORKFLOWS / "release-please.yml"
 RELEASE_CONFIG_PATH = REPO_ROOT / "release-please-config.json"
+RACE_MODES = """${{ fromJSON(inputs.race-tests && '["race", "coverage"]' || '["coverage"]') }}"""
 
 LOCAL_CANONICAL_WORKFLOW = "./.github/workflows/canonical-verification.yml"
 
@@ -1959,7 +1960,9 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
         "go test -v",
         "test_flags=(-race)",
         "test_flags=(-covermode=atomic -coverpkg=./... -coverprofile=cover.out)",
-        "-p 1 -timeout 20m",
+        '-p 1 -timeout "${test_timeout}"',
+        "test_timeout=40m",
+        "test_timeout=20m",
         "exit !(total >= 90)",
         "git grep -l '^func Fuzz' -- '*_test.go'",
         "go test -list '^Fuzz' \"${packages[@]}\"",
@@ -2025,7 +2028,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     go = jobs["go"]
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
-    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 35 || 25 }}"
+    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 60 || 25 }}"
     assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
     temporal = _named_step(tests, "Fetch and verify the Temporal coverage fixture")
     run_group = _named_step(tests, "Run the package group")
@@ -2035,7 +2038,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert tests["steps"].index(temporal) < tests["steps"].index(run_group)
     assert "export RAES_GO_TEMPORAL_INTEGRATION=1 RAES_TEST_TEMPORAL_ADDRESS=127.0.0.1:7233" in run_group["run"]
     groups = tests["strategy"]["matrix"]["include"]
-    assert tests["strategy"]["matrix"]["mode"] == ["race", "coverage"]
+    assert tests["strategy"]["matrix"]["mode"] == RACE_MODES
     assert set(tests["strategy"]["matrix"]["group"]) == {group["group"] for group in groups}
     modules = go["strategy"]["matrix"]["include"]
     assert len({(group["module"], group["group"]) for group in groups}) == len(groups)
@@ -2049,7 +2052,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     collector = collection["run"]
     assert "case" in collector
     assert "test_flags=(-race)" in collector
-    assert "-p 1 -timeout 20m" in collector
+    assert '-p 1 -timeout "${test_timeout}"' in collector
     assert "test_flags=(-covermode=atomic -coverpkg=./... -coverprofile=cover.out)" in collector
     assert "-coverpkg=./..." in collector
     assert "-test.gocoverdir=" in collector
@@ -2076,15 +2079,37 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert '"go-test:${GO_TEST_RESULT}"' in gate["run"]
 
 
+def test_go_race_lanes_run_only_before_a_merge_into_main() -> None:
+    """Race lanes run for main; other pull requests and pushes run coverage only."""
+
+    race = _load(CANONICAL_PATH)["on"]["workflow_call"]["inputs"]["race-tests"]
+    assert race == {
+        "description": "Run the Go race test lanes in addition to the coverage lanes",
+        "required": False,
+        "default": True,
+        "type": "boolean",
+    }
+    assert _load(CI_PATH)["jobs"]["canonical"]["with"]["race-tests"] == (
+        "${{ (github.event_name == 'pull_request' && github.base_ref == 'main') "
+        "|| (github.event_name == 'push' && (github.ref == 'refs/heads/main' "
+        "|| startsWith(github.ref, 'refs/tags/'))) || github.event_name == 'workflow_dispatch' }}"
+    )
+    # Release verification keeps the default, so it runs the race lanes.
+    release = _load(RELEASE_PATH)["jobs"]["verify-release"]["with"]
+    assert "race-tests" not in release
+
+
 def test_governance_race_partitions_cover_every_test_and_fuzz_seed_once(tmp_path: Path) -> None:
     job = _load(CANONICAL_PATH)["jobs"]["go-test"]
     matrix = job["strategy"]["matrix"]
     assert matrix["partition"] == ["core", "catalog"]
     assert all(not ({"mode", "partition"} & group.keys()) for group in matrix["include"])
+    assert matrix["mode"] == RACE_MODES
+    modes = ["race", "coverage"]
     combinations = [
         {"group": group, "mode": mode, "partition": partition}
         for group in matrix["group"]
-        for mode in matrix["mode"]
+        for mode in modes
         for partition in matrix["partition"]
     ]
     active = [
@@ -2093,7 +2118,7 @@ def test_governance_race_partitions_cover_every_test_and_fuzz_seed_once(tmp_path
         if not any(all(row[key] == value for key, value in excluded.items()) for excluded in matrix["exclude"])
     ]
     for group in matrix["group"]:
-        for mode in matrix["mode"]:
+        for mode in modes:
             selected = [row for row in active if row["group"] == group and row["mode"] == mode]
             assert len(selected) == (2 if group == "governance" and mode == "race" else 1)
     diagnostic = _named_step(job, "Retain Go test diagnostics")

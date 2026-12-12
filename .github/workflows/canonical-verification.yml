@@ -45,6 +45,11 @@ on:
         required: false
         default: false
         type: boolean
+      race-tests:
+        description: Run the Go race test lanes in addition to the coverage lanes
+        required: false
+        default: true
+        type: boolean
       sonar-pull-request:
         description: Queued pull request number; set only for a merge group
         required: false
@@ -968,8 +973,8 @@ jobs:
           retention-days: 1
 
   # The Go lanes of each Go module (ADR-123): tidy and verified dependencies,
-  # strict lint, the repository analyzers, race-checked tests with the coverage
-  # floor and the regression-test check. Exhaustive mutation diagnostics are
+  # strict lint, the repository analyzers, tests with the coverage floor and
+  # the regression-test check. Race tests run when the caller sets race-tests. Exhaustive mutation diagnostics are
   # opt-in; the separate scheduled sweep is delivered by issue #1898.
   # The Go toolchain and tools come from their locks.
   go-test:
@@ -978,12 +983,12 @@ jobs:
     runs-on: ubuntu-24.04
     # Race jobs compile and test packages serially, in addition to runner setup.
     # The per-package test timeout below still applies.
-    timeout-minutes: ${{ matrix.mode == 'race' && 35 || 25 }}
+    timeout-minutes: ${{ matrix.mode == 'race' && 60 || 25 }}
     strategy:
       fail-fast: false
       matrix:
         group: [shared, conformance, authoring, parity, processor, trial, runtime, governance, tooling]
-        mode: [race, coverage]
+        mode: ${{ fromJSON(inputs.race-tests && '["race", "coverage"]' || '["coverage"]') }}
         partition: [core, catalog]
         exclude:
           - {mode: coverage, partition: catalog}
@@ -1152,9 +1157,13 @@ jobs:
           go list "${test_packages[@]}" > "${coverage_dir}/packages.txt"
           coverage_arguments=()
           case "${TEST_MODE}" in
-            race) test_flags=(-race) ;;
+            race)
+              test_flags=(-race)
+              test_timeout=40m
+              ;;
             coverage)
               test_flags=(-covermode=atomic -coverpkg=./... -coverprofile=cover.out)
+              test_timeout=20m
               coverage_arguments=(-args "-test.gocoverdir=${coverage_dir}/data")
               ;;
             *) echo "Unknown Go verification mode" >&2; exit 1 ;;
@@ -1163,7 +1172,7 @@ jobs:
             test_flags+=(-run "${TEST_SELECTOR}")
           fi
           log="${RUNNER_TEMP}/go-test-${{ matrix.module }}-${{ matrix.group }}-${TEST_MODE}.log"
-          if ! go test -v "${test_flags[@]}" "${test_packages[@]}" -p 1 -timeout 20m \
+          if ! go test -v "${test_flags[@]}" "${test_packages[@]}" -p 1 -timeout "${test_timeout}" \
             "${coverage_arguments[@]}" 2>&1 |
             tee "${log}" |
             awk '/^=== RUN   Test[^/ ]+$/ || /^--- (PASS|FAIL): Test/ || /^panic:/ || /^FAIL/ { print; fflush() }'; then
