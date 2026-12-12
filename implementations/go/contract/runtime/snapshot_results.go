@@ -6,8 +6,8 @@ import (
 )
 
 // CheckSnapshotResults validates workflow and evaluation results, shared
-// operational state and the replay of participant outcome history in a
-// snapshot that passed the bounded runtime-snapshot-v1 schema check.
+// operational state and the replay of participant outcome history.
+// The snapshot must have passed the bounded runtime-snapshot-v1 schema check.
 func CheckSnapshotResults(data []byte) error {
 	snapshot, err := runtimestate.ParseSnapshot(data)
 	if err != nil || len(snapshot.WorkflowDiagnostics()) != 0 || len(snapshot.EvaluationDiagnostics()) != 0 ||
