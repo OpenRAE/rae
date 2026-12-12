@@ -1052,7 +1052,9 @@ func TestMixedBlockedBridgeHasResponsiveControlsAndNoLateCompletion(t *testing.T
 		s.started, s.release, s.stopped = started, release, stopped
 	})
 	// The blocked submission returns only when this execution budget ends.
-	h.owner.supervision.Execution = 2 * time.Second
+	// The budget starts at admission. Under the race detector, admission and
+	// both controls take up to 5 seconds, so the budget must be much longer.
+	h.owner.supervision.Execution = 15 * time.Second
 	var once sync.Once
 	releaseBridge := func() { once.Do(func() { close(release) }) }
 	defer releaseBridge()
