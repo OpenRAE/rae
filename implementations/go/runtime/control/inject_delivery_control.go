@@ -203,18 +203,8 @@ func (p *runtimeOwner) verifyDeliveryHistory(ctx context.Context, history []json
 		for _, event := range history {
 			cut.records = append(cut.records, event)
 		}
-		if componentPresent(p.controlContext) {
-			cut.declarations, cut.targets = p.controlContext.ControlDeclarations(), p.controlContext.ControlTargets()
-			if trusted, ok := p.controlContext.(admission.ControlOccurrenceHistoryContext); ok {
-				cut.available = trusted.ControlAvailableTargets()
-			}
-		}
-		for _, fragment := range p.mixed.legacy {
-			var declaration admission.ControlDeclaration
-			if encodeErr := encodeTo(fragment.Document(), &declaration); encodeErr != nil {
-				return struct{}{}, encodeErr
-			}
-			cut.declarations = append(cut.declarations, declaration)
+		if contextErr := p.addControlContext(&cut); contextErr != nil {
+			return struct{}{}, contextErr
 		}
 		_, validateErr := p.validator.Validate("participant-control-occurrence-v2", selected, snapshotLimits(), cut)
 		return struct{}{}, validateErr

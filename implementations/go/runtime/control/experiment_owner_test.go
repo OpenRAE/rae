@@ -353,3 +353,21 @@ type experimentSequenceWorker struct {
 }
 
 func (worker experimentSequenceWorker) TargetRef() string { return worker.target }
+
+func TestRuntimeExperimentRefusesAnIncompleteRequest(t *testing.T) {
+	input := experimentRealizationFixture(t)
+	owner, _ := experimentRuntimeOwner(t, input)
+	factory := func(context.Context, string) (provider.AtomicStore, error) {
+		return nil, errors.New("unexpected run mount")
+	}
+	actor := experimentTestActor{startupIdentity("operator"), owner.targetRef()}
+	for name, request := range map[string]ExperimentRequest{
+		"no services":      {Inputs: input, StoreFactory: factory},
+		"no store factory": {Inputs: input, Services: &experimentAdmissionFixture{}},
+		"no archive":       {Inputs: input, Services: &experimentAdmissionFixture{}, StoreFactory: factory, Replacement: &ExperimentReplacement{}},
+	} {
+		if _, err := owner.AdmitExperiment(t.Context(), actor, request); err == nil {
+			t.Fatalf("%s: the experiment was admitted", name)
+		}
+	}
+}
