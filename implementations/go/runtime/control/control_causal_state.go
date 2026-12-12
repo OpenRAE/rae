@@ -146,7 +146,7 @@ func controlEffectPlanDigest(plan map[string]any, effects []map[string]any) (str
 		canonical = append(canonical, controlEffectSerialization(effect))
 	}
 	copyPlan := maps.Clone(plan)
-	copyPlan["effects"] = canonical
+	copyPlan[keyEffects] = canonical
 	return commitmentOf(copyPlan)
 }
 

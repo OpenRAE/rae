@@ -51,6 +51,19 @@ type InvocationToolParticipantRuntime interface {
 	AttachInvocationToolActions(ctx context.Context, port InvocationToolActionPort) error
 }
 
+// DeliveryToolActionPort is the runtime port of one admitted delivery invocation.
+type DeliveryToolActionPort interface {
+	InvocationToolActionPort
+	AdmitWithEvidence(ctx context.Context, request runtimecontract.ToolActionRequest, crossing admission.Fragment) (runtimecontract.ToolActionDecision, error)
+	DispatchWithEvidence(ctx context.Context, target string, temporal []admission.Fragment) (runtimecontract.ToolActionReceipt, error)
+}
+
+// DeliveryInvocationParticipantRuntime runs one admitted delivery invocation once.
+type DeliveryInvocationParticipantRuntime interface {
+	ParticipantRuntime
+	InvokeDelivery(ctx context.Context, invocation binding.ParticipantDeliveryInvocationContextV1, tools DeliveryToolActionPort) (binding.ParticipantDeliveryInvocationOutcomeV1, error)
+}
+
 func LoadProfile(id string) (binding.BackendProfileV1, error)
 
 type Manifest = binding.BackendManifestV2

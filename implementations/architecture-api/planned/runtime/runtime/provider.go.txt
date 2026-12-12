@@ -67,17 +67,23 @@ type RetainedInjectEvidence struct {
 	Contents     map[string][]byte                    `json:"Contents"`
 	CaptureState string                               `json:"CaptureState"`
 }
+
 type InvocationState struct {
-	Request           binding.BackendOperationRequestV1    `json:"Request"`
-	Delivery          *execution.DeliveryBinding           `json:"Delivery"`
-	Native            bool                                 `json:"Native"`
-	Consumed          bool                                 `json:"Consumed"`
-	Reserved          bool                                 `json:"Reserved"`
-	ReleaseCommitment *string                              `json:"ReleaseCommitment"`
-	Responses         []binding.BackendOperationResponseV1 `json:"Responses"`
-	Controls          []binding.BackendOperationControlV1  `json:"Controls"`
-	Delivered         []string                             `json:"Delivered"`
-	Automatic         []string                             `json:"Automatic"`
+	Request           binding.BackendOperationRequestV1       `json:"Request"`
+	Delivery          *execution.DeliveryBinding              `json:"Delivery"`
+	Native            bool                                    `json:"Native"`
+	Consumed          bool                                    `json:"Consumed"`
+	Reserved          bool                                    `json:"Reserved"`
+	ReleaseCommitment *string                                 `json:"ReleaseCommitment"`
+	Responses         []binding.BackendOperationResponseV1    `json:"Responses"`
+	Controls          []binding.BackendOperationControlV1     `json:"Controls"`
+	Delivered         []string                                `json:"Delivered"`
+	Automatic         []string                                `json:"Automatic"`
+	MixedBinding      *binding.MixedBackendExecutionBindingV1 `json:"MixedBinding,omitempty"`
+	MixedTime         *binding.TimeRuntimeStateV1             `json:"MixedTime,omitempty"`
+	MixedComposition  json.RawMessage                         `json:"MixedComposition,omitempty"`
+	MixedPostTime     *binding.TimeRuntimeStateV1             `json:"MixedPostTime,omitempty"`
+	MixedReports      []binding.MixedBackendStageReportV1     `json:"MixedReports,omitempty"`
 }
 type WorkflowState struct {
 	RootOperationID     string                          `json:"RootOperationID"`

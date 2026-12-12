@@ -112,3 +112,53 @@ func setClaimFixtureScope(t *testing.T, data *provider.OperationRecordData, id, 
 		}
 	}
 }
+
+// Python: participant_driver_failure.commit_driver_failure writes the record
+// with save_record, past every claim-time block. Only that record is exempt.
+func TestClockDriverFailureRecordIsAdmittedAfterAdmissionStops(t *testing.T) {
+	failure := digest.SHA256([]byte(`{"base_snapshot":null,"domain":"raes.runtime.control-plane.composition-phase.request-commitment/v1","request":{"clock_driver_failure":["runtime.participant-clock-driver-failed"]}}`))
+	record := func(edit func(*provider.OperationRecordData)) provider.OperationRecord {
+		data := recordInput(t)
+		data.IdempotencyKey = ""
+		setClaimFixtureScope(t, &data, "driver-failure", "composition-phase", nil, failure)
+		_ = data.Receipt.Domain.UnmarshalJSON([]byte(`"participant"`))
+		_ = data.Status.Domain.UnmarshalJSON([]byte(`"participant"`))
+		_ = data.Status.State.UnmarshalJSON([]byte(`"running"`))
+		if edit != nil {
+			edit(&data)
+		}
+		return makeRecord(t, data)
+	}
+	blocked := recordAtLifecycle(t, "indeterminate", "2026-01-01T00:00:00Z")
+	state := provider.ClaimState{Records: []provider.OperationRecord{blocked}, EffectAdmissionStopped: true}
+	if err := provider.ValidateNewClaim(record(nil), state, provider.ClaimOptions{}); err != nil {
+		t.Fatalf("driver failure record was refused: %v", err)
+	}
+	parent := "parent-operation"
+	for name, edit := range map[string]func(*provider.OperationRecordData){
+		"other request": func(data *provider.OperationRecordData) {
+			setClaimFixtureScope(t, data, "driver-failure", "composition-phase", nil, commitment)
+		},
+		"other kind": func(data *provider.OperationRecordData) {
+			setClaimFixtureScope(t, data, "driver-failure", "provisioning", nil, failure)
+		},
+		"child": func(data *provider.OperationRecordData) {
+			setClaimFixtureScope(t, data, "driver-failure", "composition-phase", &parent, failure)
+		},
+		"retry key":     func(data *provider.OperationRecordData) { data.IdempotencyKey = "retry" },
+		"history heads": func(data *provider.OperationRecordData) { data.DecisionHistoryHeads = map[string]*string{"h": nil} },
+		"other domain": func(data *provider.OperationRecordData) {
+			_ = data.Receipt.Domain.UnmarshalJSON([]byte(`"orchestration"`))
+			_ = data.Status.Domain.UnmarshalJSON([]byte(`"orchestration"`))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := provider.ValidateNewClaim(record(edit), state, provider.ClaimOptions{}); err == nil {
+				t.Fatal("a record other than the driver failure passed stopped admission")
+			}
+		})
+	}
+	if err := provider.ValidateNewClaim(record(nil), provider.ClaimState{}, provider.ClaimOptions{NewClaimBlocked: provider.BlockCurrentState}); err == nil {
+		t.Fatal("a caller-requested block was bypassed")
+	}
+}

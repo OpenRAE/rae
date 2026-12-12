@@ -65,12 +65,9 @@ func (p *runtimeOwner) captureInjectOutcome(ctx context.Context, attempt provide
 	if limited.Err() != nil {
 		return
 	}
-	captured, err := p.collectObservations(limited, attempt.baseline.Snapshot, steps)
+	captured, err := p.collectInjectCapture(limited, attempt.baseline.Snapshot, steps)
 	if err != nil {
 		return
-	}
-	if captured == nil {
-		captured = &completedObservation{}
 	}
 	outcome.observation = captured
 	outcome.injectEvidence.CaptureState = stateSucceeded

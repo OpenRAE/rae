@@ -72,8 +72,16 @@ func deliveryControlOccurrence(snapshot binding.RuntimeSnapshotV1, application b
 	return binding.ParticipantControlOccurrenceV2{}, nil, provider.ErrConflict
 }
 
+// suppliedControlCut is the live cut of a delivery tool action. The
+// originating control is checked against it, as Python
+// require_delivery_control(live_cut=..., request_ref=...) does.
+type suppliedControlCut struct {
+	cut        LiveCut
+	requestRef string
+}
+
 func (p *runtimeOwner) requireDeliveryControl(ctx context.Context, identity Identity, snapshot binding.RuntimeSnapshotV1,
-	application binding.ParticipantInjectApplicationV1, delivery injectDeliverySpec, order int64) error {
+	application binding.ParticipantInjectApplicationV1, delivery injectDeliverySpec, order int64, supplied *suppliedControlCut) error {
 	configured := delivery.Control
 	if p.mixed == nil || p.mixed.model != p.delivery.model || configured == nil ||
 		!participantControllerAllowed(identity, delivery.Participant, configured.Controller) {
@@ -106,18 +114,40 @@ func (p *runtimeOwner) requireDeliveryControl(ctx context.Context, identity Iden
 	if err != nil {
 		return err
 	}
-	if order < detail.EffectiveOrder || order < detail.From || order > detail.Until || order < current.From || order > current.Until || current.Status != stateActive {
+	if !controlWindowContains(detail, current, order) {
 		return provider.ErrConflict
 	}
-	cut, err := p.resolveDeliveryControlCut(ctx, snapshot, archived[episode], application)
-	key, _ := application.RequestKey.Value()
-	if err != nil || cut.RequestRef != key || cut.EffectiveOrder != order ||
-		!containsReferences(cut.ActiveAuthorityBasisRefs, detail.Authority) ||
-		!containsReferences(cut.ActiveAuthorityBasisRefs, preferredReferences(current.AuthorityAddresses, current.AuthorityRefs)) ||
-		!containsReferences(cut.AuthorizedScopeRefs, detail.Scopes) || !containsReferences(cut.EvidenceRefs, evidence) {
+	cut, key, err := p.deliveryControlCut(ctx, snapshot, archived[episode], application, supplied)
+	if err != nil || cut.RequestRef != key || cut.EffectiveOrder != order || !cutCoversControl(cut, detail, current, evidence) {
 		return provider.ErrConflict
 	}
 	return nil
+}
+
+// deliveryControlCut returns the supplied live cut and its request reference,
+// or resolves the cut of the application.
+func (p *runtimeOwner) deliveryControlCut(ctx context.Context, snapshot binding.RuntimeSnapshotV1, policy admission.Fragment,
+	application binding.ParticipantInjectApplicationV1, supplied *suppliedControlCut) (LiveCut, string, error) {
+	if supplied != nil {
+		return supplied.cut, supplied.requestRef, nil
+	}
+	key, _ := application.RequestKey.Value()
+	cut, err := p.resolveDeliveryControlCut(ctx, snapshot, policy, application)
+	return cut, key, err
+}
+
+// controlWindowContains reports whether the order falls in the effective
+// window of the control and of the active controller state.
+func controlWindowContains(detail deliveryControlDetail, current controllerState, order int64) bool {
+	return order >= detail.EffectiveOrder && order >= detail.From && order <= detail.Until && order >= current.From && order <= current.Until && current.Status == stateActive
+}
+
+// cutCoversControl reports whether the live cut holds the authority, scopes
+// and evidence of the control and the authority of the current state.
+func cutCoversControl(cut LiveCut, detail deliveryControlDetail, current controllerState, evidence []string) bool {
+	return containsReferences(cut.ActiveAuthorityBasisRefs, detail.Authority) &&
+		containsReferences(cut.ActiveAuthorityBasisRefs, preferredReferences(current.AuthorityAddresses, current.AuthorityRefs)) &&
+		containsReferences(cut.AuthorizedScopeRefs, detail.Scopes) && containsReferences(cut.EvidenceRefs, evidence)
 }
 
 func checkedDeliveryControlDetail(event binding.ParticipantControlOccurrenceV2, kind string, configured *injectControlSpec) (deliveryControlDetail, []string, error) {

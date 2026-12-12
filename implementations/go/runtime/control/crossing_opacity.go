@@ -69,8 +69,8 @@ func selectCrossingOpacity(support []admission.Fragment, explicit admission.Frag
 			return nil, opacityUnavailable()
 		}
 		known, _ := candidate.Document().(map[string]any)
-		binding, _ := known["binding"].(map[string]any)
-		if binding["profile_id"] != runtimeOpacityProfile {
+		binding, _ := known[keyBinding].(map[string]any)
+		if binding[keyProfileID] != runtimeOpacityProfile {
 			continue
 		}
 		if explicit != nil && !sameWire(explicit.Document(), binding) {

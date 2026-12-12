@@ -1,4 +1,5 @@
 [
+  "func github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery.AbsenceResolutionCommitment(request any, control any, response any) (string, error)",
   "func github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery.BindingDigest(binding any) (string, error)",
   "func github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery.CanonicalDigest(value any) (string, error)",
   "func github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery.ControlDigest(control any) (string, error)",

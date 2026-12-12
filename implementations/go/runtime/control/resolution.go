@@ -12,6 +12,10 @@ import (
 )
 
 func (p *runtimeOwner) StopAdmission(ctx context.Context, identity Identity) error {
+	return valueFreeError(p.stopAdmission(ctx, identity))
+}
+
+func (p *runtimeOwner) stopAdmission(ctx context.Context, identity Identity) error {
 	if err := p.authorize(ctx, identity, "stop_effect_admission"); err != nil {
 		return err
 	}
@@ -33,6 +37,10 @@ func (p *runtimeOwner) StopAdmission(ctx context.Context, identity Identity) err
 }
 
 func (p *runtimeOwner) ResolveIndeterminateOperation(ctx context.Context, identity Identity, request ResolutionRequest) (binding.OperationReceiptV1, error) {
+	return valueFree(p.resolveIndeterminateOperation(ctx, identity, request))
+}
+
+func (p *runtimeOwner) resolveIndeterminateOperation(ctx context.Context, identity Identity, request ResolutionRequest) (binding.OperationReceiptV1, error) {
 	if request.Disposition != AcceptCurrentSnapshot || !validReference(request.OperationID) || request.IdempotencyKey == "" {
 		return binding.OperationReceiptV1{}, invalidCommand()
 	}
@@ -59,7 +67,8 @@ func (p *runtimeOwner) ResolveIndeterminateOperation(ctx context.Context, identi
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	return p.publishResolution(ctx, candidate, parent, records)
+	blocked := hasMatchingResolution(parent, candidate.AdmissionContext().RequestCommitment, records) || p.inFlight
+	return p.publishResolution(ctx, candidate, blocked)
 }
 
 func supervisionForbidden() error {
@@ -124,9 +133,11 @@ func (p *runtimeOwner) resolutionClaim(identity Identity, request ResolutionRequ
 	return p.newClaim(claim, stateRunning)
 }
 
-func (p *runtimeOwner) publishResolution(ctx context.Context, candidate, parent provider.OperationRecord, records map[string]provider.OperationRecord) (binding.OperationReceiptV1, error) {
+// publishResolution claims a resolution child and commits its success. A
+// blocked new claim leaves only the replay of a retained claim.
+func (p *runtimeOwner) publishResolution(ctx context.Context, candidate provider.OperationRecord, blocked bool) (binding.OperationReceiptV1, error) {
 	options := provider.ClaimOptions{}
-	if hasMatchingResolution(parent, candidate.AdmissionContext().RequestCommitment, records) || p.inFlight {
+	if blocked {
 		options.NewClaimBlocked = provider.BlockCurrentState
 	}
 	baseline, err := p.loadSnapshot(ctx)

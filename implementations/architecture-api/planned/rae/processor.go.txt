@@ -214,6 +214,9 @@ type ParticipantSupportDiagnostics struct { Tools, Execution, MixedControl []dia
 func ParticipantSupport(input RuntimeModel, manifest binding.BackendManifestV2, processorManifest *binding.ProcessorManifestV2) (ParticipantSupportDiagnostics, error)
 
 func ResolveParticipantActionArguments(model RuntimeModel,actionContractAddress,argumentShapeRef,proposalRef string,proposed admission.Fragment)(admission.Fragment,error)
+// ParticipantInvocationTools compiles the tool relation of one behavior
+// specification without an autonomous policy.
+func ParticipantInvocationTools(model RuntimeModel, specificationAddress, implementationRef string, maxActions *int64, maxInFlight int64) (bindings, temporal json.RawMessage, err error)
 func ParticipantFailureClass(model RuntimeModel,actionContractAddress,backendErrorCode string)(string,error)
 func ParticipantActionResultViolations(model RuntimeModel,actionContractAddress string,result admission.Fragment)([]diagnostic.Diagnostic,error)
 func ParticipantOutcomeInterpretationViolations(model RuntimeModel,ruleAddress string,record admission.Fragment)([]diagnostic.Diagnostic,error)
@@ -231,3 +234,5 @@ type CaptureInputs struct {
 func CompileCaptureDemands(scenario sdl.Scenario, inputs CaptureInputs)([]CaptureDemand,error)
 
 func PreparedResourceContext(input admission.Fragment)(admission.Fragment,error)
+
+func ParticipantActivityInteger(control admission.Fragment, policyAddress, participantAddress string, segment, occurrence, coordinate int64, minimum, maximum json.Number) (json.Number, error)

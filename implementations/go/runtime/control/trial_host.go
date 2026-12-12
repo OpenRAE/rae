@@ -55,7 +55,7 @@ func (h *trialHost) Admit(ctx context.Context, input experiment.Trial) (string, 
 		return "", err
 	}
 	return commitmentOf(map[string]any{
-		"plan_entry_id": request.PlanEntryID, "instantiated_sdl_digest": request.InstantiatedSDLDigest,
+		keyPlanEntryID: request.PlanEntryID, "instantiated_sdl_digest": request.InstantiatedSDLDigest,
 		"target": h.owner.targetRef(), runProgramKind: input.RunID, attemptKind: request.ExecutionAttemptID,
 	})
 }

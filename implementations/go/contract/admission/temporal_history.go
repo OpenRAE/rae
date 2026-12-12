@@ -61,8 +61,8 @@ func temporalHistoryEvent(event, attempt, clocks any) error {
 		return err
 	}
 	disposition := termReported
-	if stringAt(attempt, "admission_disposition") == termRejected {
-		disposition = "not_dispatched"
+	if stringAt(attempt, "admission_disposition") == termRejected || withheldDeliveryTool(at(event, "invocation_tool_context")) {
+		disposition = termNotDispatched
 	}
 	for index, context := range contexts {
 		clock := at(clocks, stringAt(context, "binding", "clock_address"))
@@ -125,21 +125,10 @@ func temporalAssessment(event, context, assessment, clock any, disposition strin
 			return invalid()
 		}
 	}
-	filtered := make([]any, 0)
-	for _, proof := range proofs {
-		if equal(at(proof, "context"), context) {
-			filtered = append(filtered, proof)
-		}
-	}
 	observed := maps.Clone(object(clock))
 	observed["coordinate"], observed[termState], observed["sequence"], observed["history"] = at(history[sequence], "resulting"), at(history[sequence], "resulting_state"), at(history[sequence], "sequence"), history[:sequence+1]
-	var status, reason string
-	if stringAt(context, "binding", "temporal_kind") == kindDeadline {
-		status, reason = temporalDeadline(context, filtered, stringAt(event, "observation_boundary_address"), observed, disposition)
-	} else {
-		status, reason = temporalDwell(context, filtered, observed)
-	}
-	return require(stringAt(assessment, "status") == status && stringAt(assessment, "reason") == reason && equal(proofs, filtered))
+	expected := temporalAssessmentOf(context, proofs, stringAt(event, "observation_boundary_address"), observed, disposition)
+	return require(stringAt(assessment, "status") == expected["status"] && stringAt(assessment, "reason") == expected["reason"] && equal(proofs, expected[termEvidence]))
 }
 
 func temporalParticipantEvent(participant string, event, clocks any, attempts map[string]any, completed map[string]bool) error {
@@ -184,4 +173,10 @@ func temporalSelectedProofs(event, context any) []any {
 		}
 	}
 	return selected
+}
+
+// withheldDeliveryTool reports a delivery tool action that the runtime
+// withheld. Its native event did not occur.
+func withheldDeliveryTool(tool any) bool {
+	return stringAt(tool, "semantics") == "participant-invocation-tool-actions/v2" && stringAt(tool, "settlement") == termWithheld
 }

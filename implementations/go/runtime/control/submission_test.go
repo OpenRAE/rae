@@ -160,7 +160,8 @@ func plannerRuntimeWithLedger(t *testing.T, source string, configure func(*bindi
 	if err != nil {
 		t.Fatalf("compile scenario: %v", err)
 	}
-	manifest, err := stub.Manifest(stub.Options{WithOrchestrator: true, WithEvaluator: true, WithRealizationEnvelope: true})
+	timed := compiled.Model().View().HasTimeModel
+	manifest, err := stub.Manifest(stub.Options{WithOrchestrator: true, WithEvaluator: true, WithTime: timed, WithRealizationEnvelope: true})
 	if err != nil {
 		t.Fatalf("build manifest: %v", err)
 	}
@@ -179,6 +180,9 @@ func plannerRuntimeWithLedger(t *testing.T, source string, configure func(*bindi
 		t.Fatalf("build evaluator: %v", err)
 	}
 	components := Components{Provisioner: provisioner, Orchestrator: orchestrator, Evaluator: evaluator}
+	if timed {
+		components.Time = testTimeRuntime{}
+	}
 	options := planning.Options{RealizationEnvelope: &envelope}
 	if configure != nil {
 		configure(&manifest, &components, &options)

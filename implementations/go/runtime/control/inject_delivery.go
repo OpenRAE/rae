@@ -41,6 +41,10 @@ type injectDeliverySpec struct {
 }
 
 func (p *runtimeOwner) DeliverParticipantInject(ctx context.Context, identity Identity, application binding.ParticipantInjectApplicationV1) (binding.ParticipantInjectDeliveryReceiptV1, error) {
+	return valueFree(p.deliverParticipantInject(ctx, identity, application))
+}
+
+func (p *runtimeOwner) deliverParticipantInject(ctx context.Context, identity Identity, application binding.ParticipantInjectApplicationV1) (binding.ParticipantInjectDeliveryReceiptV1, error) {
 	var receipt binding.ParticipantInjectDeliveryReceiptV1
 	if err := p.authorize(ctx, identity, participantCrossingKind); err != nil {
 		return receipt, err
@@ -124,6 +128,9 @@ func (p *runtimeOwner) deliverFreshInject(ctx context.Context, identity Identity
 	if err != nil {
 		return binding.ParticipantInjectDeliveryReceiptV1{}, err
 	}
+	if err = p.requireUnclaimedDelivery(ctx, application, *correlation); err != nil {
+		return binding.ParticipantInjectDeliveryReceiptV1{}, err
+	}
 	resolved, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(ctx context.Context) (InjectResolution, error) {
 		var detached binding.ParticipantInjectApplicationV1
 		if encodeErr := encodeTo(application, &detached); encodeErr != nil {
@@ -147,7 +154,7 @@ func (p *runtimeOwner) deliverFreshInject(ctx context.Context, identity Identity
 		return binding.ParticipantInjectDeliveryReceiptV1{}, err
 	}
 	if spec.Control != nil {
-		if controlErr := p.requireDeliveryControl(ctx, identity, baseline.Snapshot, application, spec, intent.EffectiveOrder); controlErr != nil {
+		if controlErr := p.requireDeliveryControl(ctx, identity, baseline.Snapshot, application, spec, intent.EffectiveOrder, nil); controlErr != nil {
 			return binding.ParticipantInjectDeliveryReceiptV1{}, controlErr
 		}
 	}
@@ -194,7 +201,7 @@ func (p *runtimeOwner) deliveryCorrelation(ctx context.Context, identity Identit
 	placement, _ := request.Placement.Value()
 	anchor, errAnchor := decodeInjectSchedule(placement)
 	if err != nil || contract != "instantiated-scenario-v1" || artifact != view.Name || checksum != scenarioDigest ||
-		inject != spec.Inject || errAnchor != nil || anchor != (injectSchedule{"schedule", spec.Event, spec.Script, spec.Story}) {
+		inject != spec.Inject || errAnchor != nil || anchor != (injectSchedule{injectScheduleKind, spec.Event, spec.Script, spec.Story}) {
 		return nil, provider.ErrConflict
 	}
 	for _, demand := range view.ObservationDemands {
@@ -389,6 +396,10 @@ func (p *runtimeOwner) injectDeliveryReceipt(raw []byte, receipt binding.Operati
 }
 
 func (p *runtimeOwner) InjectDelivery(ctx context.Context, identity Identity, id string) (*binding.ParticipantInjectDeliveryV1, error) {
+	return valueFree(p.injectDelivery(ctx, identity, id))
+}
+
+func (p *runtimeOwner) injectDelivery(ctx context.Context, identity Identity, id string) (*binding.ParticipantInjectDeliveryV1, error) {
 	data, err := p.injectRecord(ctx, identity, id)
 	if err != nil || data.ParticipantResult == nil {
 		return nil, err

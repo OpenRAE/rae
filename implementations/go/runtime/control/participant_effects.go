@@ -74,6 +74,10 @@ type controlEffectRequest struct {
 }
 
 func (p *runtimeOwner) DispatchParticipantControlEffects(ctx context.Context, identity Identity, participant string) ([]EffectRealization, error) {
+	return valueFree(p.dispatchParticipantControlEffects(ctx, identity, participant))
+}
+
+func (p *runtimeOwner) dispatchParticipantControlEffects(ctx context.Context, identity Identity, participant string) ([]EffectRealization, error) {
 	if err := p.authorizeControlDrain(ctx, identity, participant); err != nil {
 		return nil, err
 	}

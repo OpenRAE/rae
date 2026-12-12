@@ -15,6 +15,10 @@ import (
 )
 
 func (s *participantService) AdmitSelection(ctx context.Context, identity Identity, request ParticipantSelectionRequest) (binding.OperationReceiptV1, error) {
+	return valueFree(s.admitSelection(ctx, identity, request))
+}
+
+func (s *participantService) admitSelection(ctx context.Context, identity Identity, request ParticipantSelectionRequest) (binding.OperationReceiptV1, error) {
 	p := s.owner
 	if request.Evidence != nil {
 		request.Evidence = new(*request.Evidence)
@@ -114,7 +118,7 @@ func selectionMatchesBinding(selection ParticipantDecisionSelection, value admis
 		return false
 	}
 	doc, _ := value.Document().(map[string]any)
-	return doc["action_contract_address"] == selection.ActionContractAddress && doc["argument_shape_ref"] == selection.ArgumentShapeRef &&
+	return doc[keyActionContractAddress] == selection.ActionContractAddress && doc["argument_shape_ref"] == selection.ArgumentShapeRef &&
 		doc["proposal_ref"] == selection.ProposalRef
 }
 
@@ -136,7 +140,7 @@ func (p *runtimeOwner) checkLiveSelection(snapshot binding.RuntimeSnapshotV1, re
 		view["surface_id"] != selection.SurfaceID || view[keyParticipantAddress] != input.ParticipantAddress ||
 		!matchesDecisionInteger(view["decision_epoch"], selection.DecisionEpoch) || assurance["participant_view_digest"] != selection.ParticipantViewDigest ||
 		delivery["delivery_ref"] != selection.DeliveryRef || input.ActionContractAddress != selection.ActionContractAddress ||
-		assurance["observation_boundary_address"] != input.ObservationBoundaryAddress {
+		assurance[keyObservationBoundaryAddress] != input.ObservationBoundaryAddress {
 		return invalidParticipantSelection()
 	}
 	if request.Evidence != nil && assurance[keyAudienceScopeRef] != request.Evidence.AudienceScopeRef {
@@ -163,7 +167,7 @@ func surfaceAllowsSelection(view map[string]any, selection ParticipantDecisionSe
 	form, _ := view["form"].(map[string]any)
 	for _, candidate := range entries {
 		entry, _ := candidate.(map[string]any)
-		if entry["action_contract_address"] != selection.ActionContractAddress {
+		if entry[keyActionContractAddress] != selection.ActionContractAddress {
 			continue
 		}
 		if entry["eligibility"] != controlEligible || entry["support"] != "supported" || entry["selection_shape_ref"] != selection.ArgumentShapeRef {

@@ -48,7 +48,7 @@ func admitBackendFindings(plan any, findings []diagnostic.Diagnostic) ([]portabl
 		notice := portableDiagnostic{finding.Code, finding.Domain, finding.Address, message, finding.Severity}
 		if !validBackendFinding(schemas, notice) {
 			// Older backends can supply a dotted address. Preserve it as one pointer token.
-			notice.Address = "/" + strings.NewReplacer("~", "~0", "/", "~1").Replace(notice.Address)
+			notice.Address = pointerAddress(notice.Address)
 			if !validBackendFinding(schemas, notice) {
 				return nil, invalidCommand()
 			}
@@ -56,6 +56,12 @@ func admitBackendFindings(plan any, findings []diagnostic.Diagnostic) ([]portabl
 		notices = append(notices, notice)
 	}
 	return notices, nil
+}
+
+// pointerAddress returns a dotted address as one JSON pointer token, the
+// portable diagnostic address form.
+func pointerAddress(address string) string {
+	return "/" + strings.NewReplacer("~", "~0", "/", "~1").Replace(address)
 }
 
 func validBackendFinding(schemas *validation.Validator, notice portableDiagnostic) bool {

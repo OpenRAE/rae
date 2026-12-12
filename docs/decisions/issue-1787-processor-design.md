@@ -519,7 +519,7 @@ Issue #2079 adds the behavior-history entry points that the conformance fixture 
 `ParticipantSnapshotHistoryViolations` reads action contracts and observation boundaries from snapshot entries.
 `ParticipantHistoryViolations` and `CheckParticipantHistoryEvent` check a history stream and one event.
 
-<!-- go-api implementations/go/processor 432697f49ed7015e5b54ad9dc2a99141500da1c284ab75ea1fbd8e9b5fd7d1b2 -->
+<!-- go-api implementations/go/processor 870ace6def33346480456b067d136c6127b8ef2621b66f6460437a1f60d3663d -->
 
 <!-- go-api implementations/go/processor/realization 221eb6dcce12c91448327698c337c009d8da99af1ca923bae1e30024c0bfcd65 -->
 
@@ -1153,3 +1153,20 @@ Verified bundle members retain their existing immutable source-map boundary and 
 `Document.RealizationDesignations() (json.RawMessage, error)` copies records from the retained semantic owner.
 Composed authored queries use expansion records; concrete queries use instantiation records.
 This accessor preserves root `ModelJSON` behavior and creates no authoring authority.
+
+## Participant activity draws
+
+`ParticipantActivityInteger` is the pure draw boundary for #1795.
+It checks the admitted agent-policy control and participant stream address.
+It reuses the existing random-stream engine with its published profile and rejection bound.
+The runtime keeps live scheduling, actor checks, claims, and resource state.
+The helper grants no execution authority and exposes no secret entropy resolver.
+This boundary keeps runtime imports on public `rae` packages after extraction.
+
+## Participant invocation tools
+
+`ParticipantInvocationTools` compiles the tool relation of one behavior specification without an autonomous policy.
+It ports the Python `compile_participant_invocation_tools` function.
+The autonomous compile and this function use the same relation code.
+The caller supplies the implementation selection and the tool-action limits.
+The result grants no schedule, no scheduler state and no effect authority.

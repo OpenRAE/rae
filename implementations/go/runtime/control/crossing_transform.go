@@ -144,33 +144,37 @@ func crossingTransformationEvent(intent CrossingIntent, policy crossingPolicyCut
 	cut, _ := detail["policy"].(map[string]any)["decision_cut_ref"].(string)
 	envelope["logical_order_ref"] = cut + ":order:" + strconv.FormatInt(order, 10)
 	envelope[keyObjectMarkingRefs] = detail["result_marking_refs"]
-	envelope["predecessor_event_refs"], envelope["event_id"] = []any{envelope["event_id"]}, "crossing-occurrence.transformed."+operationID()
+	envelope["predecessor_event_refs"], envelope[keyEventID] = []any{envelope[keyEventID]}, "crossing-occurrence.transformed."+operationID()
 	err = encodeTo(envelope, &result)
 	return result, err
 }
 
-func (p *runtimeOwner) transformCrossingAction(ctx context.Context, cut CrossingCut, action runtimecontract.ParticipantActionRequest) (applyEffect, error) {
+// transformCrossingAction gives the governed action carrier and its effect.
+//
+//nolint:ireturn // The admitted action request type is sealed.
+func (p *runtimeOwner) transformCrossingAction(ctx context.Context, cut CrossingCut,
+	action runtimecontract.ParticipantActionRequest) (runtimecontract.ParticipantActionRequest, applyEffect, error) {
 	transformer, ok := p.crossing.(CrossingActionTransformer)
 	if !ok || !componentPresent(transformer) {
-		return nil, crossingTransformUnavailable()
+		return nil, nil, crossingTransformUnavailable()
 	}
 	governed, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(ctx context.Context) (runtimecontract.ParticipantActionRequest, error) {
 		return transformer.TransformAction(ctx, copyCrossingIntent(cut.Intent), cut.GovernedSubject, action)
 	})
 	input, inputErr := runtimecontract.ParticipantActionInputFor(governed)
 	if err != nil || inputErr != nil || input.ParticipantAddress != cut.Intent.ParticipantAddress || len(p.actionAuthority(input)) == 0 {
-		return nil, crossingTransformUnavailable()
+		return nil, nil, crossingTransformUnavailable()
 	}
 	_, arguments, apply, err := p.participantAction(governed)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	value, err := commitmentOf(arguments)
 	if err != nil || !matchesCrossingCarrier(cut.GovernedSubject, value,
 		"participant-action-admission:"+input.ParticipantAddress+":"+cut.Intent.EpisodeID+":"+input.ActionInstanceID) {
-		return nil, crossingTransformUnavailable()
+		return nil, nil, crossingTransformUnavailable()
 	}
-	return apply, nil
+	return governed, apply, nil
 }
 
 func matchesCrossingCarrier(subject admission.Fragment, hash, ref string) bool {

@@ -396,3 +396,36 @@ func largeObservationEvidence() []runtimecontract.RealizationObservationDisclosu
 	}
 	return observations
 }
+
+// TestAdmitNativeResultReplaysParticipantOutcomeHistory ports the ACT-618
+// backend boundary case: a native result whose snapshot holds an outcome
+// report that does not replay is refused.
+func TestAdmitNativeResultReplaysParticipantOutcomeHistory(t *testing.T) {
+	validator, err := admission.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile("../../contract/runtime/testdata/participant-outcome-replay.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reference struct {
+		Cases []struct {
+			Name     string                    `json:"name"`
+			Snapshot binding.RuntimeSnapshotV1 `json:"snapshot"`
+			Findings []json.RawMessage         `json:"findings"`
+		} `json:"cases"`
+	}
+	if err = json.Unmarshal(raw, &reference); err != nil {
+		t.Fatal(err)
+	}
+	ctx := result.Context{Validator: validator}
+	for _, item := range reference.Cases {
+		t.Run(item.Name, func(t *testing.T) {
+			_, err := result.AdmitApplyResult(ctx, runtimecontract.ApplyResult{Success: true, Snapshot: item.Snapshot})
+			if refused := err != nil; refused != (len(item.Findings) != 0) {
+				t.Fatalf("admission error = %v, want refusal %t", err, len(item.Findings) != 0)
+			}
+		})
+	}
+}

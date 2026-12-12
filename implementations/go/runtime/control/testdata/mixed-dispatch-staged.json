@@ -1,0 +1,2269 @@
+{
+ "before": {
+  "entries": {},
+  "evaluation_history": {},
+  "evaluation_results": {},
+  "information_state_history": {},
+  "joint_action_records": {},
+  "materialization_attestations": [],
+  "metadata": {},
+  "mixed_composition_history": {},
+  "mixed_composition_states": {},
+  "orchestration_history": {},
+  "orchestration_results": {},
+  "participant_autonomous_execution_states": {},
+  "participant_behavior_history": {},
+  "participant_control_evaluation_history": {},
+  "participant_control_history": {},
+  "participant_crossing_history": {},
+  "participant_episode_closure_records": {},
+  "participant_episode_history": {},
+  "participant_episode_results": {},
+  "participant_execution_services": {},
+  "participant_outcome_history": {},
+  "participant_resource_budget_events": {},
+  "participant_resource_budget_states": {},
+  "participant_resource_pool_states": {},
+  "proposition_truth_results": {},
+  "realization_envelope": null,
+  "realization_observations": [],
+  "realization_provenance": [],
+  "schema_version": "runtime-snapshot/v1",
+  "shared_state_history": {},
+  "shared_state_records": {},
+  "time_management_contexts": {},
+  "time_model_state": null
+ },
+ "components": {
+  "emu": {
+   "capabilities": {
+    "cleanup": {
+     "name": "stub-cleanup",
+     "supported_action_kinds": [
+      "compensate",
+      "destroy",
+      "reset",
+      "restore",
+      "verify"
+     ],
+     "supported_contract_versions": [
+      "trial-cleanup-plan-v1",
+      "trial-cleanup-receipt-v1"
+     ],
+     "supported_verification_methods": [
+      "probe",
+      "receipt"
+     ],
+     "supports_residual_state_disclosure": true,
+     "supports_reusable_state": true
+    },
+    "evaluator": {
+     "constraints": {},
+     "name": "stub-evaluator",
+     "preserves_binding_provenance": true,
+     "supported_evidence_channels": [
+      "api_response",
+      "file_artifact",
+      "log"
+     ],
+     "supported_predicate_families": [
+      "boolean",
+      "number",
+      "presence",
+      "string"
+     ],
+     "supported_quantifiers": [
+      "all",
+      "any",
+      "at_least"
+     ],
+     "supported_sections": [
+      "assertions",
+      "conditions",
+      "objectives",
+      "propositions"
+     ],
+     "supported_time_domains": [
+      "scenario_time"
+     ],
+     "supported_truth_outcomes": [
+      "false",
+      "true",
+      "unknown",
+      "unsupported"
+     ],
+     "supports_deferred_expected_comparison": false,
+     "supports_objectives": true,
+     "supports_scoring": true
+    },
+    "observation": {
+     "capture_offers": [
+      {
+       "artifact_roles": [
+        "observation"
+       ],
+       "availability": "available",
+       "capture_kind": "trace",
+       "channel_kinds": [],
+       "channel_refs": [
+        "evaluation-history-channel"
+       ],
+       "disclosure": "full",
+       "export_policy": "not-required",
+       "fidelity": "complete",
+       "field_selectors": [
+        "/0/action_contract_address"
+       ],
+       "integrity_modes": [
+        "sha256-digest"
+       ],
+       "media_types": [
+        "application/json"
+       ],
+       "offer_id": "compiler-fixture-auth-log-evidence",
+       "offer_version": "1.0.0",
+       "output_contract": "participant-behavior-history-event-stream-v1",
+       "redaction_policy": null,
+       "retention_policy_refs": [
+        "Retain raw evidence for the experiment review window."
+       ],
+       "scope_refs": [],
+       "scopes": [
+        "network"
+       ],
+       "sensitivity": "internal",
+       "source_classes": [
+        "experiment-capture-spec"
+       ],
+       "source_refs": [],
+       "window_kinds": [
+        "run"
+       ]
+      }
+     ],
+     "constraints": {},
+     "name": "stub-observation",
+     "supported_capture_kinds": [
+      "artifact",
+      "log",
+      "observation",
+      "packet-capture",
+      "telemetry",
+      "trace"
+     ],
+     "supported_channel_kinds": [
+      "backend-log",
+      "evaluation-history",
+      "file-artifact",
+      "packet-capture",
+      "participant-observation",
+      "runtime-snapshot",
+      "workflow-history"
+     ],
+     "supported_evidence_contracts": [
+      "experiment-capture-spec-v1",
+      "experiment-derived-measure-v1",
+      "experiment-evidence-record-v1",
+      "experiment-run-v1"
+     ],
+     "supported_media_types": [
+      "application/json",
+      "text/plain"
+     ],
+     "supported_sealing_modes": [
+      "digest",
+      "immutable-store"
+     ],
+     "supports_chain_of_custody": false,
+     "supports_loss_disclosure": true,
+     "supports_redaction": true
+    },
+    "orchestrator": {
+     "constraints": {},
+     "name": "stub-orchestrator",
+     "supported_sections": [
+      "events",
+      "injects",
+      "scripts",
+      "stories",
+      "workflows"
+     ],
+     "supported_workflow_features": [
+      "call",
+      "cancellation",
+      "compensation",
+      "decision",
+      "failure-transitions",
+      "parallel-barrier",
+      "retry",
+      "switch",
+      "timeouts"
+     ],
+     "supported_workflow_state_predicates": [
+      "attempt-counts",
+      "outcome-matching"
+     ],
+     "supports_assertion_refs": true,
+     "supports_inject_bindings": true,
+     "supports_workflows": true
+    },
+    "participant_runtime": {
+     "constraints": {},
+     "execution_bindings": [],
+     "feature_support": [
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_boundary_flow_resolution:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_boundary_flow_resolution",
+       "limitation_refs": [
+        "limitation:participant_boundary_flow_resolution:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_declassification:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_declassification",
+       "limitation_refs": [
+        "limitation:participant_declassification:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_directed_inject_delivery:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_directed_inject_delivery",
+       "limitation_refs": [
+        "limitation:participant_directed_inject_delivery:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_egress_projection:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_egress_projection",
+       "limitation_refs": [
+        "limitation:participant_egress_projection:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_final_sink_mediation:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_final_sink_mediation",
+       "limitation_refs": [
+        "limitation:participant_final_sink_mediation:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_ingress_admission:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_ingress_admission",
+       "limitation_refs": [
+        "limitation:participant_ingress_admission:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_intervention:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_intervention",
+       "limitation_refs": [
+        "limitation:participant_intervention:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_modular_control:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_modular_control",
+       "limitation_refs": [
+        "limitation:participant_modular_control:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_monitor_topology:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_monitor_topology",
+       "limitation_refs": [
+        "limitation:participant_monitor_topology:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_predicate_opacity:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_predicate_opacity",
+       "limitation_refs": [
+        "limitation:participant_predicate_opacity:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_processing_role_trust:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_processing_role_trust",
+       "limitation_refs": [
+        "limitation:participant_processing_role_trust:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_quarantined_processing:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_quarantined_processing",
+       "limitation_refs": [
+        "limitation:participant_quarantined_processing:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_transformation:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_transformation",
+       "limitation_refs": [
+        "limitation:participant_transformation:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:scoped_tool_affordances:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "scoped_tool_affordances",
+       "limitation_refs": [
+        "limitation:scoped_tool_affordances:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:tool_affordances:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "tool_affordances",
+       "limitation_refs": [
+        "limitation:tool_affordances:not-realized"
+       ],
+       "support_level": "unsupported"
+      }
+     ],
+     "max_autonomous_action_attempts": null,
+     "max_autonomous_burst_size": null,
+     "max_autonomous_in_flight": null,
+     "max_autonomous_occurrences": null,
+     "max_autonomous_participants": null,
+     "max_autonomous_retries_per_occurrence": null,
+     "max_concurrent_actions": null,
+     "max_execution_services": null,
+     "name": "stub-participant-runtime",
+     "resource_budgets": null,
+     "supported_autonomous_action_contracts": [],
+     "supported_autonomous_activity_features": [],
+     "supported_autonomous_observation_boundaries": [],
+     "supported_autonomous_policy_profiles": [],
+     "supported_autonomous_random_stream_profiles": [],
+     "supported_autonomous_selection_strategies": [],
+     "supported_autonomous_target_addresses": [],
+     "supported_behavior_features": [
+      "action_contracts",
+      "attribution_support",
+      "behavior_history",
+      "effects",
+      "failure_classes",
+      "observation_boundaries",
+      "outcome_interpretation",
+      "preconditions",
+      "state_transitions",
+      "temporal_contracts"
+     ],
+     "supported_execution_control_actions": [],
+     "supported_interaction_features": [
+      "contention",
+      "coordination",
+      "interference",
+      "shared_state_change"
+     ],
+     "supported_participant_roles": [
+      "blue",
+      "green",
+      "red",
+      "white"
+     ],
+     "supports_autonomous_execution": false,
+     "supports_bounded_concurrency": false,
+     "supports_execution_control": false
+    },
+    "provisioner": {
+     "constraints": {},
+     "max_total_nodes": null,
+     "name": "stub-provisioner",
+     "operating_systems": [
+      {
+       "distribution": "ubuntu",
+       "family": "linux",
+       "versions": [
+        "22.04"
+       ]
+      }
+     ],
+     "supported_account_features": [
+      "auth_method",
+      "disabled",
+      "groups",
+      "home",
+      "mail",
+      "shell",
+      "spn"
+     ],
+     "supported_content_types": [
+      "dataset",
+      "directory",
+      "file"
+     ],
+     "supported_domain_profiles": [
+      "active_directory"
+     ],
+     "supported_generated_artifact_delivery_modes": [
+      "env_file",
+      "environment",
+      "mount"
+     ],
+     "supported_generated_artifact_kinds": [
+      "certificate_bundle",
+      "rendered_config",
+      "ssh_key_bundle"
+     ],
+     "supported_node_architectures": [
+      "aarch64",
+      "x86_64"
+     ],
+     "supported_node_types": [
+      "compute",
+      "switch"
+     ],
+     "supported_os_families": [
+      "freebsd",
+      "linux",
+      "macos",
+      "other",
+      "windows"
+     ],
+     "supported_regeneration_scopes": [],
+     "supported_service_materialization_profiles": [],
+     "supports_accounts": true,
+     "supports_acls": true,
+     "supports_generated_artifacts": true,
+     "supports_persistent_volumes": true
+    },
+    "time": null
+   },
+   "compatibility": {
+    "processors": [
+     "raes-reference-processor"
+    ]
+   },
+   "concept_bindings": [
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_node_types"
+    },
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_os_families"
+    },
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_node_architectures"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.provisioner.supported_content_types"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.provisioner.supported_account_features"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.provisioner.supported_domain_profiles"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.provisioner.supported_service_materialization_profiles"
+    },
+    {
+     "family": "actions-and-events",
+     "scope": "capabilities.orchestrator.supported_sections"
+    },
+    {
+     "family": "observables",
+     "scope": "capabilities.evaluator.supported_sections"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.participant_runtime.supported_participant_roles"
+    },
+    {
+     "family": "actions-and-events",
+     "scope": "capabilities.participant_runtime.supported_behavior_features"
+    },
+    {
+     "family": "relationships",
+     "scope": "capabilities.participant_runtime.supported_interaction_features"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.observation.supported_capture_kinds"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.observation.supported_channel_kinds"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.observation.supported_sealing_modes"
+    }
+   ],
+   "constraints": {},
+   "identity": {
+    "name": "backend-replicate-000001-emu",
+    "version": "1"
+   },
+   "realization_envelope": {
+    "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+    "contract_id": "realization-envelope-v1",
+    "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+    "envelope_id": "libvirt-qemu.generic.v1",
+    "schema_version": "realization-envelope/v1"
+   },
+   "realization_support": [
+    {
+     "artifact_mechanisms": [],
+     "constraints": {},
+     "disclosure_kinds": [
+      "backend-manifest-v2",
+      "operation-status-v1",
+      "runtime-snapshot-v1"
+     ],
+     "domain": "runtime-realization",
+     "observation_capabilities": {
+      "operating-system": {
+       "observation_strength": "guest-observed",
+       "verification_scope": "presence"
+      }
+     },
+     "process_resource_limits": [],
+     "support_mode": "constrained",
+     "supported_constraint_kinds": [
+      "account-feature",
+      "content-type",
+      "node-architecture",
+      "node-type",
+      "os-family",
+      "workflow-feature",
+      "workflow-state-predicate"
+     ],
+     "supported_exact_requirement_kinds": [
+      "declared-capability-match"
+     ]
+    }
+   ],
+   "schema_version": "backend-manifest/v2",
+   "supported_contract_versions": [
+    "workflow-step-dispatch-v1",
+    "workflow-step-response-v1",
+    "backend-manifest-v2",
+    "artifact-requirement-v1",
+    "provisioning-plan-v1",
+    "orchestration-plan-v1",
+    "evaluation-plan-v1",
+    "operation-receipt-v1",
+    "operation-status-v1",
+    "runtime-snapshot-v1",
+    "workflow-result-envelope-v1",
+    "workflow-history-event-stream-v1",
+    "evaluation-result-envelope-v1",
+    "proposition-truth-result-v1",
+    "evaluation-history-event-stream-v1",
+    "participant-episode-state-envelope-v1",
+    "participant-episode-history-event-stream-v1",
+    "participant-behavior-history-event-stream-v1",
+    "participant-execution-binding-v1",
+    "participant-execution-control-v1",
+    "participant-execution-service-state-v1",
+    "participant-resource-budget-policy-v1",
+    "participant-resource-pool-capacity-v1",
+    "participant-resource-budget-state-v1",
+    "participant-resource-budget-event-v1",
+    "participant-control-occurrence-v1",
+    "participant-control-selection-v1",
+    "participant-control-evaluation-v1",
+    "participant-control-selection-v2",
+    "participant-control-evaluation-v2",
+    "participant-crossing-occurrence-v1",
+    "participant-flow-control-relation-v1",
+    "participant-lifecycle-event-v1",
+    "participant-observation-envelope-v1",
+    "participant-shared-state-record-v1",
+    "participant-joint-action-record-v1",
+    "participant-time-management-context-v1",
+    "participant-outcome-report-v1",
+    "experiment-capture-spec-v1",
+    "experiment-evidence-record-v1",
+    "experiment-derived-measure-v1",
+    "experiment-run-v1",
+    "trial-cleanup-plan-v1",
+    "trial-cleanup-receipt-v1",
+    "realization-envelope-v1"
+   ]
+  },
+  "sim": {
+   "capabilities": {
+    "cleanup": {
+     "name": "stub-cleanup",
+     "supported_action_kinds": [
+      "compensate",
+      "destroy",
+      "reset",
+      "restore",
+      "verify"
+     ],
+     "supported_contract_versions": [
+      "trial-cleanup-plan-v1",
+      "trial-cleanup-receipt-v1"
+     ],
+     "supported_verification_methods": [
+      "probe",
+      "receipt"
+     ],
+     "supports_residual_state_disclosure": true,
+     "supports_reusable_state": true
+    },
+    "evaluator": {
+     "constraints": {},
+     "name": "stub-evaluator",
+     "preserves_binding_provenance": true,
+     "supported_evidence_channels": [
+      "api_response",
+      "file_artifact",
+      "log"
+     ],
+     "supported_predicate_families": [
+      "boolean",
+      "number",
+      "presence",
+      "string"
+     ],
+     "supported_quantifiers": [
+      "all",
+      "any",
+      "at_least"
+     ],
+     "supported_sections": [
+      "assertions",
+      "conditions",
+      "objectives",
+      "propositions"
+     ],
+     "supported_time_domains": [
+      "scenario_time"
+     ],
+     "supported_truth_outcomes": [
+      "false",
+      "true",
+      "unknown",
+      "unsupported"
+     ],
+     "supports_deferred_expected_comparison": false,
+     "supports_objectives": true,
+     "supports_scoring": true
+    },
+    "observation": {
+     "capture_offers": [
+      {
+       "artifact_roles": [
+        "observation"
+       ],
+       "availability": "available",
+       "capture_kind": "trace",
+       "channel_kinds": [],
+       "channel_refs": [
+        "evaluation-history-channel"
+       ],
+       "disclosure": "full",
+       "export_policy": "not-required",
+       "fidelity": "complete",
+       "field_selectors": [
+        "/0/action_contract_address"
+       ],
+       "integrity_modes": [
+        "sha256-digest"
+       ],
+       "media_types": [
+        "application/json"
+       ],
+       "offer_id": "compiler-fixture-auth-log-evidence",
+       "offer_version": "1.0.0",
+       "output_contract": "participant-behavior-history-event-stream-v1",
+       "redaction_policy": null,
+       "retention_policy_refs": [
+        "Retain raw evidence for the experiment review window."
+       ],
+       "scope_refs": [],
+       "scopes": [
+        "network"
+       ],
+       "sensitivity": "internal",
+       "source_classes": [
+        "experiment-capture-spec"
+       ],
+       "source_refs": [],
+       "window_kinds": [
+        "run"
+       ]
+      }
+     ],
+     "constraints": {},
+     "name": "stub-observation",
+     "supported_capture_kinds": [
+      "artifact",
+      "log",
+      "observation",
+      "packet-capture",
+      "telemetry",
+      "trace"
+     ],
+     "supported_channel_kinds": [
+      "backend-log",
+      "evaluation-history",
+      "file-artifact",
+      "packet-capture",
+      "participant-observation",
+      "runtime-snapshot",
+      "workflow-history"
+     ],
+     "supported_evidence_contracts": [
+      "experiment-capture-spec-v1",
+      "experiment-derived-measure-v1",
+      "experiment-evidence-record-v1",
+      "experiment-run-v1"
+     ],
+     "supported_media_types": [
+      "application/json",
+      "text/plain"
+     ],
+     "supported_sealing_modes": [
+      "digest",
+      "immutable-store"
+     ],
+     "supports_chain_of_custody": false,
+     "supports_loss_disclosure": true,
+     "supports_redaction": true
+    },
+    "orchestrator": {
+     "constraints": {},
+     "name": "stub-orchestrator",
+     "supported_sections": [
+      "events",
+      "injects",
+      "scripts",
+      "stories",
+      "workflows"
+     ],
+     "supported_workflow_features": [
+      "call",
+      "cancellation",
+      "compensation",
+      "decision",
+      "failure-transitions",
+      "parallel-barrier",
+      "retry",
+      "switch",
+      "timeouts"
+     ],
+     "supported_workflow_state_predicates": [
+      "attempt-counts",
+      "outcome-matching"
+     ],
+     "supports_assertion_refs": true,
+     "supports_inject_bindings": true,
+     "supports_workflows": true
+    },
+    "participant_runtime": {
+     "constraints": {},
+     "execution_bindings": [],
+     "feature_support": [
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_boundary_flow_resolution:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_boundary_flow_resolution",
+       "limitation_refs": [
+        "limitation:participant_boundary_flow_resolution:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_declassification:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_declassification",
+       "limitation_refs": [
+        "limitation:participant_declassification:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_directed_inject_delivery:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_directed_inject_delivery",
+       "limitation_refs": [
+        "limitation:participant_directed_inject_delivery:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_egress_projection:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_egress_projection",
+       "limitation_refs": [
+        "limitation:participant_egress_projection:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_final_sink_mediation:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_final_sink_mediation",
+       "limitation_refs": [
+        "limitation:participant_final_sink_mediation:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_ingress_admission:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_ingress_admission",
+       "limitation_refs": [
+        "limitation:participant_ingress_admission:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_intervention:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_intervention",
+       "limitation_refs": [
+        "limitation:participant_intervention:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_modular_control:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_modular_control",
+       "limitation_refs": [
+        "limitation:participant_modular_control:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_monitor_topology:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_monitor_topology",
+       "limitation_refs": [
+        "limitation:participant_monitor_topology:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_predicate_opacity:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_predicate_opacity",
+       "limitation_refs": [
+        "limitation:participant_predicate_opacity:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_processing_role_trust:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_processing_role_trust",
+       "limitation_refs": [
+        "limitation:participant_processing_role_trust:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_quarantined_processing:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_quarantined_processing",
+       "limitation_refs": [
+        "limitation:participant_quarantined_processing:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_transformation:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_transformation",
+       "limitation_refs": [
+        "limitation:participant_transformation:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:scoped_tool_affordances:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "scoped_tool_affordances",
+       "limitation_refs": [
+        "limitation:scoped_tool_affordances:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:tool_affordances:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "tool_affordances",
+       "limitation_refs": [
+        "limitation:tool_affordances:not-realized"
+       ],
+       "support_level": "unsupported"
+      }
+     ],
+     "max_autonomous_action_attempts": null,
+     "max_autonomous_burst_size": null,
+     "max_autonomous_in_flight": null,
+     "max_autonomous_occurrences": null,
+     "max_autonomous_participants": null,
+     "max_autonomous_retries_per_occurrence": null,
+     "max_concurrent_actions": null,
+     "max_execution_services": null,
+     "name": "stub-participant-runtime",
+     "resource_budgets": null,
+     "supported_autonomous_action_contracts": [],
+     "supported_autonomous_activity_features": [],
+     "supported_autonomous_observation_boundaries": [],
+     "supported_autonomous_policy_profiles": [],
+     "supported_autonomous_random_stream_profiles": [],
+     "supported_autonomous_selection_strategies": [],
+     "supported_autonomous_target_addresses": [],
+     "supported_behavior_features": [
+      "action_contracts",
+      "attribution_support",
+      "behavior_history",
+      "effects",
+      "failure_classes",
+      "observation_boundaries",
+      "outcome_interpretation",
+      "preconditions",
+      "state_transitions",
+      "temporal_contracts"
+     ],
+     "supported_execution_control_actions": [],
+     "supported_interaction_features": [
+      "contention",
+      "coordination",
+      "interference",
+      "shared_state_change"
+     ],
+     "supported_participant_roles": [
+      "blue",
+      "green",
+      "red",
+      "white"
+     ],
+     "supports_autonomous_execution": false,
+     "supports_bounded_concurrency": false,
+     "supports_execution_control": false
+    },
+    "provisioner": {
+     "constraints": {},
+     "max_total_nodes": null,
+     "name": "stub-provisioner",
+     "operating_systems": [
+      {
+       "distribution": "ubuntu",
+       "family": "linux",
+       "versions": [
+        "22.04"
+       ]
+      }
+     ],
+     "supported_account_features": [
+      "auth_method",
+      "disabled",
+      "groups",
+      "home",
+      "mail",
+      "shell",
+      "spn"
+     ],
+     "supported_content_types": [
+      "dataset",
+      "directory",
+      "file"
+     ],
+     "supported_domain_profiles": [
+      "active_directory"
+     ],
+     "supported_generated_artifact_delivery_modes": [
+      "env_file",
+      "environment",
+      "mount"
+     ],
+     "supported_generated_artifact_kinds": [
+      "certificate_bundle",
+      "rendered_config",
+      "ssh_key_bundle"
+     ],
+     "supported_node_architectures": [
+      "aarch64",
+      "x86_64"
+     ],
+     "supported_node_types": [
+      "compute",
+      "switch"
+     ],
+     "supported_os_families": [
+      "freebsd",
+      "linux",
+      "macos",
+      "other",
+      "windows"
+     ],
+     "supported_regeneration_scopes": [],
+     "supported_service_materialization_profiles": [],
+     "supports_accounts": true,
+     "supports_acls": true,
+     "supports_generated_artifacts": true,
+     "supports_persistent_volumes": true
+    },
+    "time": null
+   },
+   "compatibility": {
+    "processors": [
+     "raes-reference-processor"
+    ]
+   },
+   "concept_bindings": [
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_node_types"
+    },
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_os_families"
+    },
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_node_architectures"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.provisioner.supported_content_types"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.provisioner.supported_account_features"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.provisioner.supported_domain_profiles"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.provisioner.supported_service_materialization_profiles"
+    },
+    {
+     "family": "actions-and-events",
+     "scope": "capabilities.orchestrator.supported_sections"
+    },
+    {
+     "family": "observables",
+     "scope": "capabilities.evaluator.supported_sections"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.participant_runtime.supported_participant_roles"
+    },
+    {
+     "family": "actions-and-events",
+     "scope": "capabilities.participant_runtime.supported_behavior_features"
+    },
+    {
+     "family": "relationships",
+     "scope": "capabilities.participant_runtime.supported_interaction_features"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.observation.supported_capture_kinds"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.observation.supported_channel_kinds"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.observation.supported_sealing_modes"
+    }
+   ],
+   "constraints": {},
+   "identity": {
+    "name": "backend-replicate-000001-sim",
+    "version": "1"
+   },
+   "realization_envelope": {
+    "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+    "contract_id": "realization-envelope-v1",
+    "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+    "envelope_id": "libvirt-qemu.generic.v1",
+    "schema_version": "realization-envelope/v1"
+   },
+   "realization_support": [
+    {
+     "artifact_mechanisms": [],
+     "constraints": {},
+     "disclosure_kinds": [
+      "backend-manifest-v2",
+      "operation-status-v1",
+      "runtime-snapshot-v1"
+     ],
+     "domain": "runtime-realization",
+     "observation_capabilities": {
+      "operating-system": {
+       "observation_strength": "guest-observed",
+       "verification_scope": "presence"
+      }
+     },
+     "process_resource_limits": [],
+     "support_mode": "constrained",
+     "supported_constraint_kinds": [
+      "account-feature",
+      "content-type",
+      "node-architecture",
+      "node-type",
+      "os-family",
+      "workflow-feature",
+      "workflow-state-predicate"
+     ],
+     "supported_exact_requirement_kinds": [
+      "declared-capability-match"
+     ]
+    }
+   ],
+   "schema_version": "backend-manifest/v2",
+   "supported_contract_versions": [
+    "workflow-step-dispatch-v1",
+    "workflow-step-response-v1",
+    "backend-manifest-v2",
+    "artifact-requirement-v1",
+    "provisioning-plan-v1",
+    "orchestration-plan-v1",
+    "evaluation-plan-v1",
+    "operation-receipt-v1",
+    "operation-status-v1",
+    "runtime-snapshot-v1",
+    "workflow-result-envelope-v1",
+    "workflow-history-event-stream-v1",
+    "evaluation-result-envelope-v1",
+    "proposition-truth-result-v1",
+    "evaluation-history-event-stream-v1",
+    "participant-episode-state-envelope-v1",
+    "participant-episode-history-event-stream-v1",
+    "participant-behavior-history-event-stream-v1",
+    "participant-execution-binding-v1",
+    "participant-execution-control-v1",
+    "participant-execution-service-state-v1",
+    "participant-resource-budget-policy-v1",
+    "participant-resource-pool-capacity-v1",
+    "participant-resource-budget-state-v1",
+    "participant-resource-budget-event-v1",
+    "participant-control-occurrence-v1",
+    "participant-control-selection-v1",
+    "participant-control-evaluation-v1",
+    "participant-control-selection-v2",
+    "participant-control-evaluation-v2",
+    "participant-crossing-occurrence-v1",
+    "participant-flow-control-relation-v1",
+    "participant-lifecycle-event-v1",
+    "participant-observation-envelope-v1",
+    "participant-shared-state-record-v1",
+    "participant-joint-action-record-v1",
+    "participant-time-management-context-v1",
+    "participant-outcome-report-v1",
+    "experiment-capture-spec-v1",
+    "experiment-evidence-record-v1",
+    "experiment-derived-measure-v1",
+    "experiment-run-v1",
+    "trial-cleanup-plan-v1",
+    "trial-cleanup-receipt-v1",
+    "realization-envelope-v1"
+   ]
+  }
+ },
+ "context": {
+  "allocation_effects": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.participant"
+    ],
+    "value": [
+     "effect:allocation.participant"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.scope"
+    ],
+    "value": [
+     "effect:allocation.scope"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.action"
+    ],
+    "value": [
+     "effect:allocation.action"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.observation"
+    ],
+    "value": [
+     "effect:allocation.observation"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.crossing"
+    ],
+    "value": [
+     "effect:allocation.crossing"
+    ]
+   }
+  ],
+  "allocations": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.participant"
+    ],
+    "value": {
+     "action_authority_ref": "provision.account.operator",
+     "allocation_id": "allocation.participant",
+     "controller_ref": "controller:red",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.sim"
+     ],
+     "provider_component_id": "sim",
+     "routing_ref": "route:portable",
+     "target_address": "participant.behavior.red-agent",
+     "target_kind": "participant"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.scope"
+    ],
+    "value": {
+     "action_authority_ref": "authority:action",
+     "allocation_id": "allocation.scope",
+     "controller_ref": "controller:operator",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.emu"
+     ],
+     "provider_component_id": "emu",
+     "routing_ref": "route:portable",
+     "target_address": "nodes.target",
+     "target_kind": "controlled-scope"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.action"
+    ],
+    "value": {
+     "action_authority_ref": "provision.account.operator",
+     "allocation_id": "allocation.action",
+     "controller_ref": "controller:red",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.sim"
+     ],
+     "provider_component_id": "sim",
+     "routing_ref": "route:portable",
+     "target_address": "participant.action-contract.scan",
+     "target_kind": "action-family"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.observation"
+    ],
+    "value": {
+     "action_authority_ref": "authority:action",
+     "allocation_id": "allocation.observation",
+     "controller_ref": "controller:operator",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.emu"
+     ],
+     "provider_component_id": "emu",
+     "routing_ref": "route:portable",
+     "target_address": "observations.target.status",
+     "target_kind": "observation-source"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.crossing"
+    ],
+    "value": {
+     "action_authority_ref": "authority:action",
+     "allocation_id": "allocation.crossing",
+     "controller_ref": "controller:operator",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.emu"
+     ],
+     "provider_component_id": "emu",
+     "routing_ref": "route:portable",
+     "target_address": "crossings.alice.status",
+     "target_kind": "crossing"
+    }
+   }
+  ],
+  "compiled_targets": {
+   "crossings.alice.status": "crossing",
+   "nodes.target": "controlled-scope",
+   "observations.target.status": "observation-source",
+   "participant.action-contract.scan": "action-family",
+   "participant.behavior.red-agent": "participant"
+  },
+  "component_projection_membership": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "sim"
+    ],
+    "value": true
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "emu"
+    ],
+    "value": true
+   }
+  ],
+  "components": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "sim"
+    ],
+    "value": {
+     "apparatus_identity_ref": "apparatus:sim",
+     "component_id": "sim",
+     "manifest_ref": {
+      "ref_digest": "sha256:c959b19810fddfa038be605c4ed258c185ca40130ec5a7b4deb10a3e78d1d08c",
+      "ref_id": "backend-replicate-000001-sim",
+      "ref_kind": "manifest",
+      "ref_path": null,
+      "ref_version": "backend-manifest/v2",
+      "subject_ref": {
+       "ref_digest": null,
+       "ref_id": "backend-replicate-000001-sim",
+       "ref_kind": "backend",
+       "ref_path": null,
+       "ref_version": "1"
+      }
+     },
+     "native_ownership_ref": "native-ownership:sim",
+     "realization_envelope": {
+      "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+      "contract_id": "realization-envelope-v1",
+      "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+      "envelope_id": "libvirt-qemu.generic.v1",
+      "schema_version": "realization-envelope/v1"
+     },
+     "realization_form": "simulation"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "emu"
+    ],
+    "value": {
+     "apparatus_identity_ref": "apparatus:emu",
+     "component_id": "emu",
+     "manifest_ref": {
+      "ref_digest": "sha256:2f6fafdfc4a8acfe81e95bdf37531258f1e52064d7ab64b6ec5e9f82757be0b2",
+      "ref_id": "backend-replicate-000001-emu",
+      "ref_kind": "manifest",
+      "ref_path": null,
+      "ref_version": "backend-manifest/v2",
+      "subject_ref": {
+       "ref_digest": null,
+       "ref_id": "backend-replicate-000001-emu",
+       "ref_kind": "backend",
+       "ref_path": null,
+       "ref_version": "1"
+      }
+     },
+     "native_ownership_ref": "native-ownership:emu",
+     "realization_envelope": {
+      "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+      "contract_id": "realization-envelope-v1",
+      "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+      "envelope_id": "libvirt-qemu.generic.v1",
+      "schema_version": "realization-envelope/v1"
+     },
+     "realization_form": "emulation-or-operation"
+    }
+   }
+  ],
+  "edges": [],
+  "evidence_satisfaction": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "obligation:sim"
+    ],
+    "value": [
+     "evidence:phase-realization"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "obligation:emu"
+    ],
+    "value": [
+     "evidence:phase-realization"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "obligation:transition"
+    ],
+    "value": [
+     "evidence:phase-realization"
+    ]
+   }
+  ],
+  "features": [
+   {
+    "component": "sim",
+    "requirement": {
+     "allowed_downgrade_level": null,
+     "downgrade_policy_ref": null,
+     "downgrade_provenance_ref": null,
+     "feature": "participant_ingress_admission",
+     "required_level": "exact"
+    }
+   },
+   {
+    "component": "emu",
+    "requirement": {
+     "allowed_downgrade_level": null,
+     "downgrade_policy_ref": null,
+     "downgrade_provenance_ref": null,
+     "feature": "participant_ingress_admission",
+     "required_level": "exact"
+    }
+   }
+  ],
+  "nested_profiles": {},
+  "resource_refs": {
+   "profile:replicate-000001": [
+    "range:compiler-fixture"
+   ]
+  },
+  "scenario_snapshots": {
+   "snapshot:compiler-family:replicate-000001": {
+    "ref_digest": "sha256:e767ae2f41daf75051cad68e6070d1b4c264738e65db30c1b82c8c8423bdb581",
+    "ref_id": "snapshot:compiler-family:replicate-000001",
+    "ref_kind": "scenario-snapshot",
+    "ref_path": null,
+    "ref_version": "instantiated-scenario-snapshot/v1"
+   }
+  },
+  "time_model_digests": {
+   "time-model:composition": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "time_models": {
+   "time-model:composition": {
+    "clocks": {
+     "time.clocks.emu": {
+      "address": "time.clocks.emu",
+      "authority_kind": "backend",
+      "authority_ref": "emu",
+      "description": "emulation clock",
+      "monotonicity": "non_decreasing",
+      "supports_jump": false,
+      "supports_pause": false,
+      "supports_reset": false,
+      "time_domain_address": "time.domains.emu"
+     },
+     "time.clocks.sim": {
+      "address": "time.clocks.sim",
+      "authority_kind": "backend",
+      "authority_ref": "sim",
+      "description": "simulation clock",
+      "monotonicity": "non_decreasing",
+      "supports_jump": false,
+      "supports_pause": false,
+      "supports_reset": false,
+      "time_domain_address": "time.domains.sim"
+     }
+    },
+    "domains": {
+     "time.domains.emu": {
+      "address": "time.domains.emu",
+      "description": "emulation domain",
+      "epoch": "scenario_start",
+      "kind": "simulated",
+      "tick_period_seconds": {
+       "denominator": 1,
+       "numerator": 1
+      },
+      "visibility": "runtime_only"
+     },
+     "time.domains.sim": {
+      "address": "time.domains.sim",
+      "description": "simulation domain",
+      "epoch": "scenario_start",
+      "kind": "simulated",
+      "tick_period_seconds": {
+       "denominator": 1,
+       "numerator": 1
+      },
+      "visibility": "runtime_only"
+     }
+    },
+    "mappings": {
+     "time.mappings.sim-to-emu": {
+      "address": "time.mappings.sim-to-emu",
+      "description": "shared admitted tick scale",
+      "mapping_kind": "identity",
+      "offset_ticks": 0,
+      "scale": {
+       "denominator": 1,
+       "numerator": 1
+      },
+      "source_domain_address": "time.domains.sim",
+      "target_domain_address": "time.domains.emu"
+     }
+    },
+    "progression_policies": {},
+    "schema_version": "time-model/v1",
+    "temporal_constraints": {}
+   }
+  },
+  "transitions": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "transition.sim-to-emu"
+    ],
+    "value": {
+     "evaluator_ref": "evaluator:admitted",
+     "evidence_bindings": [
+      {
+       "evidence_ref": "evidence:phase-realization",
+       "obligation_ref": "obligation:transition"
+      }
+     ],
+     "failure_disposition": "fail-profile",
+     "progress_bound": 1,
+     "source_phase_id": "phase.sim",
+     "target_phase_id": "phase.emu",
+     "transition_id": "transition.sim-to-emu",
+     "trigger_ref": "trigger:advance"
+    }
+   }
+  ]
+ },
+ "entry_id": "trial-entry-05cd42218c76cde3f8b0d3233b6295f21e0019af2fd6f53d769624df6c302d85",
+ "plan": {
+  "admission": {
+   "admitted_at_stage": "admitted-sealed",
+   "diagnostics": [],
+   "entry_count": 2,
+   "limitations": []
+  },
+  "cleanup_plans": {
+   "trial-cleanup-85cfa2a61fc1a9f14e1f1b84bb5d9f8ebd929310327b2b8f16a3ba5e59e59327": {
+    "clean_state": {
+     "boundary_refs": [
+      "range"
+     ],
+     "mode": "fresh",
+     "reusable_state_claim_ref": null,
+     "verification_probe_refs": [
+      "probe:fresh"
+     ]
+    },
+    "cleanup_obligations": {
+     "destroy": {
+      "action_kind": "destroy",
+      "action_profile_ref": null,
+      "boundary_refs": [
+       "range"
+      ],
+      "compensation_refs": [],
+      "depends_on": [],
+      "idempotency": "idempotent",
+      "obligation_id": "destroy",
+      "requirement": "required",
+      "timeout_seconds": 120,
+      "triggers": [
+       "success",
+       "failure",
+       "cancellation",
+       "timeout",
+       "abort"
+      ],
+      "verification_probe_refs": [
+       "probe:absent"
+      ]
+     }
+    },
+    "plan_entry_id": "trial-entry-05cd42218c76cde3f8b0d3233b6295f21e0019af2fd6f53d769624df6c302d85",
+    "plan_id": "trial-cleanup-85cfa2a61fc1a9f14e1f1b84bb5d9f8ebd929310327b2b8f16a3ba5e59e59327",
+    "resource_boundaries": {
+     "range": {
+      "boundary_id": "range",
+      "owner_ref": "apparatus:range",
+      "resource_kind": "range-instance",
+      "resource_refs": [
+       "range:compiler-fixture"
+      ]
+     }
+    },
+    "retry_policy": {
+     "after_effect_policy": "disallow",
+     "compensation_refs": [],
+     "max_attempts": 1,
+     "reset_obligation_refs": []
+    },
+    "run_id": "archival-run-ae304ac4e8ad2af4dbc2548c800e3ef1148a1d017c3b708abfc10b869ae600aa",
+    "schema_version": "trial-cleanup-plan/v1"
+   },
+   "trial-cleanup-b5cadd41aadcab70c9fb77dc90eff3383b552465ca3d34321e623c33558a1958": {
+    "clean_state": {
+     "boundary_refs": [
+      "range"
+     ],
+     "mode": "fresh",
+     "reusable_state_claim_ref": null,
+     "verification_probe_refs": [
+      "probe:fresh"
+     ]
+    },
+    "cleanup_obligations": {
+     "destroy": {
+      "action_kind": "destroy",
+      "action_profile_ref": null,
+      "boundary_refs": [
+       "range"
+      ],
+      "compensation_refs": [],
+      "depends_on": [],
+      "idempotency": "idempotent",
+      "obligation_id": "destroy",
+      "requirement": "required",
+      "timeout_seconds": 120,
+      "triggers": [
+       "success",
+       "failure",
+       "cancellation",
+       "timeout",
+       "abort"
+      ],
+      "verification_probe_refs": [
+       "probe:absent"
+      ]
+     }
+    },
+    "plan_entry_id": "trial-entry-225fa0a0b6e2583585b599480fa516c852fdafa142cd28e7331dfbc74c2470a3",
+    "plan_id": "trial-cleanup-b5cadd41aadcab70c9fb77dc90eff3383b552465ca3d34321e623c33558a1958",
+    "resource_boundaries": {
+     "range": {
+      "boundary_id": "range",
+      "owner_ref": "apparatus:range",
+      "resource_kind": "range-instance",
+      "resource_refs": [
+       "range:compiler-fixture"
+      ]
+     }
+    },
+    "retry_policy": {
+     "after_effect_policy": "disallow",
+     "compensation_refs": [],
+     "max_attempts": 1,
+     "reset_obligation_refs": []
+    },
+    "run_id": "archival-run-52574f6a2e7af8f3124071c0ddf7fc8fad9c6b7b443ac068ef1ae1daa5d48b95",
+    "schema_version": "trial-cleanup-plan/v1"
+   }
+  },
+  "entries": {
+   "trial-entry-05cd42218c76cde3f8b0d3233b6295f21e0019af2fd6f53d769624df6c302d85": {
+    "apparatus": {
+     "profile_ref": {
+      "ref_digest": "sha256:6b611d23b70aee3c98b931adf2fd8c6ab99188576a9c2d7ec2e297fafa5f2546",
+      "ref_id": "profile:replicate-000001",
+      "ref_kind": "profile",
+      "ref_path": null,
+      "ref_version": "mixed-cross-backend-participant-control-v1@rev1"
+     },
+     "realization_kind": "mixed-composition",
+     "source_trial": null
+    },
+    "bindings": [],
+    "coordinate": {
+     "block_id": null,
+     "condition_id": null,
+     "replicate_id": "replicate-000001"
+    },
+    "entry_digest": "sha256:8ffdd6b51a530e1fc3d06f4e283a6305be1a1330e0ac3bbe52ceea57297917a6",
+    "execution_controls": {
+     "attempt_timeout_seconds": 600,
+     "cleanup_plan_ref": "trial-cleanup-85cfa2a61fc1a9f14e1f1b84bb5d9f8ebd929310327b2b8f16a3ba5e59e59327",
+     "on_cancellation": "cleanup-and-fail",
+     "on_timeout": "cleanup-and-fail"
+    },
+    "instantiation_provenance": {
+     "plan_entry_id": "trial-entry-05cd42218c76cde3f8b0d3233b6295f21e0019af2fd6f53d769624df6c302d85",
+     "plan_id": "trial-plan-d887f2e1a07876b2fefbddc5b8d1c2f29bc879e1a29df9781aecf22c89719a7d",
+     "run_id": "archival-run-ae304ac4e8ad2af4dbc2548c800e3ef1148a1d017c3b708abfc10b869ae600aa",
+     "scenario_family_id": "compiler-family"
+    },
+    "plan_entry_id": "trial-entry-05cd42218c76cde3f8b0d3233b6295f21e0019af2fd6f53d769624df6c302d85",
+    "run_id": "archival-run-ae304ac4e8ad2af4dbc2548c800e3ef1148a1d017c3b708abfc10b869ae600aa",
+    "selections": [
+     {
+      "origin_policy_id": "enumerate-path",
+      "origin_policy_kind": "enumerate",
+      "outcome": {
+       "kind": "literal",
+       "value": "/opt/a"
+      },
+      "variation_point_id": "payload-path"
+     }
+    ],
+    "stochastic_draws": []
+   },
+   "trial-entry-225fa0a0b6e2583585b599480fa516c852fdafa142cd28e7331dfbc74c2470a3": {
+    "apparatus": {
+     "profile_ref": {
+      "ref_digest": "sha256:389baa07799a034fc327cf6a2108760a2798c2c05ec72f808f3976c45cb02dd7",
+      "ref_id": "profile:replicate-000002",
+      "ref_kind": "profile",
+      "ref_path": null,
+      "ref_version": "mixed-cross-backend-participant-control-v1@rev1"
+     },
+     "realization_kind": "mixed-composition",
+     "source_trial": null
+    },
+    "bindings": [],
+    "coordinate": {
+     "block_id": null,
+     "condition_id": null,
+     "replicate_id": "replicate-000002"
+    },
+    "entry_digest": "sha256:31d016f07a91e3b847cfd70d1ac756ce3b85c29d0f006108fa951ec02d192ee4",
+    "execution_controls": {
+     "attempt_timeout_seconds": 600,
+     "cleanup_plan_ref": "trial-cleanup-b5cadd41aadcab70c9fb77dc90eff3383b552465ca3d34321e623c33558a1958",
+     "on_cancellation": "cleanup-and-fail",
+     "on_timeout": "cleanup-and-fail"
+    },
+    "instantiation_provenance": {
+     "plan_entry_id": "trial-entry-225fa0a0b6e2583585b599480fa516c852fdafa142cd28e7331dfbc74c2470a3",
+     "plan_id": "trial-plan-d887f2e1a07876b2fefbddc5b8d1c2f29bc879e1a29df9781aecf22c89719a7d",
+     "run_id": "archival-run-52574f6a2e7af8f3124071c0ddf7fc8fad9c6b7b443ac068ef1ae1daa5d48b95",
+     "scenario_family_id": "compiler-family"
+    },
+    "plan_entry_id": "trial-entry-225fa0a0b6e2583585b599480fa516c852fdafa142cd28e7331dfbc74c2470a3",
+    "run_id": "archival-run-52574f6a2e7af8f3124071c0ddf7fc8fad9c6b7b443ac068ef1ae1daa5d48b95",
+    "selections": [
+     {
+      "origin_policy_id": "enumerate-path",
+      "origin_policy_kind": "enumerate",
+      "outcome": {
+       "kind": "literal",
+       "value": "/opt/b"
+      },
+      "variation_point_id": "payload-path"
+     }
+    ],
+    "stochastic_draws": []
+   }
+  },
+  "input_refs": {
+   "associated_artifact_set_ref": null,
+   "authoring_input_ref": {
+    "ref_digest": "sha256:b842977dfdd3641ef21018fc2d1c501a80d80127917dda90e4cc48c780199f21",
+    "ref_id": "spec-techvault-red-tactic-sweep-v1",
+    "ref_kind": "authoring-input",
+    "ref_path": null,
+    "ref_version": "1.0.0"
+   },
+   "binding_descriptor_set_ref": null,
+   "capture_spec_refs": [
+    {
+     "ref_digest": "sha256:23209f366685c7f6a0885dc2b0a01fb94cdf004294c245fabbf4cd436534f2be",
+     "ref_id": "capture-techvault-evidence-v1",
+     "ref_kind": "capture-spec",
+     "ref_path": null,
+     "ref_version": "1.0.0"
+    }
+   ],
+   "mixed_composition_profile_refs": [
+    {
+     "ref_digest": "sha256:6b611d23b70aee3c98b931adf2fd8c6ab99188576a9c2d7ec2e297fafa5f2546",
+     "ref_id": "profile:replicate-000001",
+     "ref_kind": "profile",
+     "ref_path": null,
+     "ref_version": "mixed-cross-backend-participant-control-v1@rev1"
+    },
+    {
+     "ref_digest": "sha256:389baa07799a034fc327cf6a2108760a2798c2c05ec72f808f3976c45cb02dd7",
+     "ref_id": "profile:replicate-000002",
+     "ref_kind": "profile",
+     "ref_path": null,
+     "ref_version": "mixed-cross-backend-participant-control-v1@rev1"
+    }
+   ],
+   "scenario_family_ref": {
+    "ref_digest": "sha256:7c4fb8b018851aadf8cfdd66be8f8ec30bdfd85a0c8da60c800fa8c142886ff5",
+    "ref_id": "compiler-family",
+    "ref_kind": "scenario-family",
+    "ref_version": "expanded-scenario-family/v1"
+   },
+   "study_ref": null,
+   "task_digest": "sha256:81b6eb789e575ce0e09bedd5ad3430a92f8404328edb715c25b3d0fab24adffc",
+   "task_ref": {
+    "ref_id": "task-techvault-red-team-v1",
+    "ref_kind": "task",
+    "ref_version": "1.0.0"
+   }
+  },
+  "plan_digest": "sha256:6685af94dd9b4815a7a3612e0f72338fe8e30e4411450eebb2fd08cd3f0e0860",
+  "plan_id": "trial-plan-d887f2e1a07876b2fefbddc5b8d1c2f29bc879e1a29df9781aecf22c89719a7d",
+  "profiles": {
+   "canonicalization_profile": "jcs-sha256-v1",
+   "cleanup_profile": "trial-cleanup-v1",
+   "compiler_profile": "trial-compiler-mixed-composition-v1",
+   "coordinate_profile": "trial-coordinate-v1",
+   "entry_identity_profile": "trial-entry-identity-mixed-composition-v1",
+   "execution_control_profile": "attempt-control-v1",
+   "integrity_profile": "acyclic-digest-chain-v1",
+   "random_stream_profile": "blake3-xof-v1",
+   "run_identity_profile": "archival-run-identity-mixed-composition-v1",
+   "selection_policy_profile": "experiment-selection-v1"
+  },
+  "schema_version": "admitted-trial-plan/v1",
+  "stochastic_controls": {}
+ },
+ "profile": {
+  "allocations": {
+   "allocation.action": {
+    "action_authority_ref": "provision.account.operator",
+    "allocation_id": "allocation.action",
+    "controller_ref": "controller:red",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.sim"
+    ],
+    "provider_component_id": "sim",
+    "routing_ref": "route:portable",
+    "target_address": "participant.action-contract.scan",
+    "target_kind": "action-family"
+   },
+   "allocation.crossing": {
+    "action_authority_ref": "authority:action",
+    "allocation_id": "allocation.crossing",
+    "controller_ref": "controller:operator",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.emu"
+    ],
+    "provider_component_id": "emu",
+    "routing_ref": "route:portable",
+    "target_address": "crossings.alice.status",
+    "target_kind": "crossing"
+   },
+   "allocation.observation": {
+    "action_authority_ref": "authority:action",
+    "allocation_id": "allocation.observation",
+    "controller_ref": "controller:operator",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.emu"
+    ],
+    "provider_component_id": "emu",
+    "routing_ref": "route:portable",
+    "target_address": "observations.target.status",
+    "target_kind": "observation-source"
+   },
+   "allocation.participant": {
+    "action_authority_ref": "provision.account.operator",
+    "allocation_id": "allocation.participant",
+    "controller_ref": "controller:red",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.sim"
+    ],
+    "provider_component_id": "sim",
+    "routing_ref": "route:portable",
+    "target_address": "participant.behavior.red-agent",
+    "target_kind": "participant"
+   },
+   "allocation.scope": {
+    "action_authority_ref": "authority:action",
+    "allocation_id": "allocation.scope",
+    "controller_ref": "controller:operator",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.emu"
+    ],
+    "provider_component_id": "emu",
+    "routing_ref": "route:portable",
+    "target_address": "nodes.target",
+    "target_kind": "controlled-scope"
+   }
+  },
+  "components": {
+   "emu": {
+    "apparatus_identity_ref": "apparatus:emu",
+    "component_id": "emu",
+    "manifest_ref": {
+     "ref_digest": "sha256:2f6fafdfc4a8acfe81e95bdf37531258f1e52064d7ab64b6ec5e9f82757be0b2",
+     "ref_id": "backend-replicate-000001-emu",
+     "ref_kind": "manifest",
+     "ref_path": null,
+     "ref_version": "backend-manifest/v2",
+     "subject_ref": {
+      "ref_digest": null,
+      "ref_id": "backend-replicate-000001-emu",
+      "ref_kind": "backend",
+      "ref_path": null,
+      "ref_version": "1"
+     }
+    },
+    "native_ownership_ref": "native-ownership:emu",
+    "realization_envelope": {
+     "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+     "contract_id": "realization-envelope-v1",
+     "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+     "envelope_id": "libvirt-qemu.generic.v1",
+     "schema_version": "realization-envelope/v1"
+    },
+    "realization_form": "emulation-or-operation"
+   },
+   "sim": {
+    "apparatus_identity_ref": "apparatus:sim",
+    "component_id": "sim",
+    "manifest_ref": {
+     "ref_digest": "sha256:c959b19810fddfa038be605c4ed258c185ca40130ec5a7b4deb10a3e78d1d08c",
+     "ref_id": "backend-replicate-000001-sim",
+     "ref_kind": "manifest",
+     "ref_path": null,
+     "ref_version": "backend-manifest/v2",
+     "subject_ref": {
+      "ref_digest": null,
+      "ref_id": "backend-replicate-000001-sim",
+      "ref_kind": "backend",
+      "ref_path": null,
+      "ref_version": "1"
+     }
+    },
+    "native_ownership_ref": "native-ownership:sim",
+    "realization_envelope": {
+     "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+     "contract_id": "realization-envelope-v1",
+     "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+     "envelope_id": "libvirt-qemu.generic.v1",
+     "schema_version": "realization-envelope/v1"
+    },
+    "realization_form": "simulation"
+   }
+  },
+  "composition_mode": "staged",
+  "contract_id": "mixed-participant-composition-profile-v1",
+  "control_loop_posture": "closed-loop",
+  "edges": {},
+  "federation_membership": "pre-admitted-staged",
+  "initial_phase_id": "phase.sim",
+  "nested_profile_refs": {},
+  "phase_order": [
+   "phase.sim",
+   "phase.emu"
+  ],
+  "phases": {
+   "phase.emu": {
+    "active_allocation_ids": [
+     "allocation.scope",
+     "allocation.observation",
+     "allocation.crossing"
+    ],
+    "active_component_ids": [
+     "emu"
+    ],
+    "active_edge_ids": [],
+    "evidence_bindings": [
+     {
+      "evidence_ref": "evidence:phase-realization",
+      "obligation_ref": "obligation:emu"
+     }
+    ],
+    "phase_id": "phase.emu"
+   },
+   "phase.sim": {
+    "active_allocation_ids": [
+     "allocation.participant",
+     "allocation.action"
+    ],
+    "active_component_ids": [
+     "sim"
+    ],
+    "active_edge_ids": [],
+    "evidence_bindings": [
+     {
+      "evidence_ref": "evidence:phase-realization",
+      "obligation_ref": "obligation:sim"
+     }
+    ],
+    "phase_id": "phase.sim"
+   }
+  },
+  "profile_digest": "sha256:6b611d23b70aee3c98b931adf2fd8c6ab99188576a9c2d7ec2e297fafa5f2546",
+  "profile_id": "profile:replicate-000001",
+  "profile_revision": "mixed-cross-backend-participant-control-v1@rev1",
+  "scenario_snapshot_ref": {
+   "ref_digest": "sha256:e767ae2f41daf75051cad68e6070d1b4c264738e65db30c1b82c8c8423bdb581",
+   "ref_id": "snapshot:compiler-family:replicate-000001",
+   "ref_kind": "scenario-snapshot",
+   "ref_path": null,
+   "ref_version": "instantiated-scenario-snapshot/v1"
+  },
+  "schema_version": "mixed-participant-composition-profile/v1",
+  "semantic_revision": "sem-234/rev1",
+  "transitions": {
+   "transition.sim-to-emu": {
+    "evaluator_ref": "evaluator:admitted",
+    "evidence_bindings": [
+     {
+      "evidence_ref": "evidence:phase-realization",
+      "obligation_ref": "obligation:transition"
+     }
+    ],
+    "failure_disposition": "fail-profile",
+    "progress_bound": 1,
+    "source_phase_id": "phase.sim",
+    "target_phase_id": "phase.emu",
+    "transition_id": "transition.sim-to-emu",
+    "trigger_ref": "trigger:advance"
+   }
+  },
+  "world_assumption": "bounded-open-world"
+ }
+}

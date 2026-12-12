@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 )
@@ -19,7 +20,7 @@ type executionServiceFixture struct {
 
 	before, after                binding.ParticipantExecutionServiceStateV1
 	foreign, badReadback, refuse bool
-	controlErr                   error
+	controlErr, readbackErr      error
 	remaining                    time.Duration
 	calls                        int
 }
@@ -46,6 +47,9 @@ func (runtime *executionServiceFixture) ControlExecution(ctx context.Context, _ 
 }
 
 func (runtime *executionServiceFixture) ExecutionState(context.Context, string, binding.RuntimeSnapshotV1) (binding.ParticipantExecutionServiceStateV1, error) {
+	if runtime.readbackErr != nil {
+		return binding.ParticipantExecutionServiceStateV1{}, runtime.readbackErr
+	}
 	if runtime.badReadback {
 		return runtime.before, nil
 	}
@@ -264,4 +268,110 @@ func installExecutionServiceFixture(t *testing.T, owner *runtimeOwner, snapshot 
 		t.Fatal(err)
 	}
 	return component, control
+}
+
+func TestRuntimeParticipantExecutionRejectsAnUndeclaredControlAction(t *testing.T) {
+	long := make([]byte, 5000)
+	for i := range long {
+		long[i] = 's'
+	}
+	for _, scope := range []string{executionFixtureScope, string(long)} {
+		checkUndeclaredControlAction(t, scope)
+	}
+}
+
+func checkUndeclaredControlAction(t *testing.T, scope string) {
+	t.Helper()
+	owner, store := emptyOwner(t)
+	component, _ := installExecutionServiceFixture(t, owner, &store.snapshot.Snapshot)
+	var control binding.ParticipantExecutionControlV1
+	if err := json.Unmarshal([]byte(`{"action":"pause","expected_generation":5,"execution_scope_ref":"`+scope+`"}`), &control); err != nil {
+		t.Fatal(err)
+	}
+	capabilities, _ := owner.target.manifest.Capabilities.Value()
+	participant, _ := capabilities.ParticipantRuntime.Value()
+	document, err := transportObject(participant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	document["supported_execution_control_actions"] = []string{"drain"}
+	if err = setField(&capabilities.ParticipantRuntime, document); err != nil {
+		t.Fatal(err)
+	}
+	if err = setField(&owner.target.manifest.Capabilities, capabilities); err != nil {
+		t.Fatal(err)
+	}
+	command, err := ParticipantCommand(ParticipantCommandInput{ExecutionControl: &control})
+	if err != nil {
+		t.Fatal(err)
+	}
+	records, audits := len(store.records), len(store.events)
+	receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command, IdempotencyKey: "undeclared"})
+	accepted, _ := receipt.Accepted.Value()
+	diagnostics, _ := receipt.Diagnostics.Value()
+	if err != nil || accepted || len(diagnostics) != 1 || component.calls != 0 || len(store.records) != records || len(store.events) != audits+1 {
+		t.Fatalf("an undeclared control action was not a rejected, audited receipt: %v", err)
+	}
+	if code, _ := diagnostics[0].Code.Value(); code != "runtime.control-plane.rejected" {
+		t.Fatalf("rejected receipt carried %q", code)
+	}
+	want, err := commitmentOf(map[string]any{keyDomain: "raes.runtime.control-plane.participant-action.request-commitment/v1",
+		keyRequest: map[string]any{"schema_version": "participant-execution-control/v1", "execution_scope_ref": scope, "action": "pause",
+			"expected_generation": json.Number("5")}, keyBaseSnapshot: nil})
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, _ := receipt.Context.Value()
+	if got, _ := context.RequestCommitment.Value(); got != want {
+		t.Fatalf("commitment %s is not the projection of the bare defaulted request %s", got, want)
+	}
+}
+
+func TestRuntimeParticipantExecutionRefusesAnInvalidScopeForADeclaredAction(t *testing.T) {
+	owner, store := emptyOwner(t)
+	component, control := installExecutionServiceFixture(t, owner, &store.snapshot.Snapshot)
+	if err := setField(&control.ExecutionScopeRef, "not an address"); err != nil {
+		t.Fatal(err)
+	}
+	command, err := ParticipantCommand(ParticipantCommandInput{ExecutionControl: &control})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command, IdempotencyKey: "bad-scope"}); err == nil || component.calls != 0 {
+		t.Fatalf("a declared backend received an invalid scope: %v", err)
+	}
+}
+
+func TestRuntimeParticipantExecutionStateReadsTheCommittedService(t *testing.T) {
+	owner, store := emptyOwner(t)
+	component, _ := installExecutionServiceFixture(t, owner, &store.snapshot.Snapshot)
+	component.after = component.before
+	actor := startupIdentity("operator")
+	audits := len(store.events)
+	state, revision, err := owner.ParticipantExecutionState(t.Context(), actor, executionFixtureScope)
+	if err != nil || !sameWire(state, component.before) || revision != store.snapshot.Revision || len(store.events) != audits+1 {
+		t.Fatalf("the committed execution service was not read and audited: %v", err)
+	}
+	for name, scope := range map[string]string{"unknown": "participant.execution-policy.absent", "invalid": "not an address"} {
+		if _, _, err = owner.ParticipantExecutionState(t.Context(), actor, scope); !isCategory(err, fault.NotFound) {
+			t.Fatalf("%s scope: %v", name, err)
+		}
+	}
+	readback := component.after
+	if err = setField(&readback.Generation, 99); err != nil {
+		t.Fatal(err)
+	}
+	component.after = readback
+	if _, _, err = owner.ParticipantExecutionState(t.Context(), actor, executionFixtureScope); !isCategory(err, fault.EvidenceIntegrity) {
+		t.Fatalf("a contradicting backend readback was returned: %v", err)
+	}
+	owner.target.components.Participant = nil
+	if _, _, err = owner.ParticipantExecutionState(t.Context(), actor, executionFixtureScope); !isCategory(err, fault.NotFound) {
+		t.Fatalf("a runtime without readback did not refuse as not found: %v", err)
+	}
+}
+
+func isCategory(err error, category fault.Category) bool {
+	got, ok := fault.CategoryOf(err)
+	return ok && got == category
 }

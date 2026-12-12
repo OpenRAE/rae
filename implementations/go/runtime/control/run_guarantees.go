@@ -14,7 +14,7 @@ const runGuaranteesVersion = "runtime-run-guarantees/v1"
 func (p *runtimeOwner) runGuaranteeDecision() (provider.RuntimeDecision, error) {
 	body, err := json.Marshal(map[string]any{
 		keySchemaVersion: runGuaranteesVersion, "run_scope": p.scope,
-		"required_guarantees": append([]string{}, p.guarantees...),
+		keyRequiredGuarantees: append([]string{}, p.guarantees...),
 	})
 	if err != nil {
 		return nil, err

@@ -39,7 +39,16 @@ The request digest follows the published runtime plan projection.
 A materialization submission is bounded UTF-8 SDL, with its fixed contract ID.
 It carries source text, not proof of semantic admission or native delivery.
 
+`CheckSnapshotResults` also replays the participant outcome history with `CheckParticipantOutcomeHistory`.
+Each stored report must follow its predecessor and agree with its recorded behavior history cut.
+Backend result admission therefore refuses a snapshot with a changed outcome report.
+`ProjectParticipantOutcome` and `ParticipantBehaviorHistoryDigest` give the same projection to the runtime outcome producer.
+`NormalizeParticipantBehaviorEvent`, `ParticipantModelWireForm` and `ParticipantModelOmitsEmpty` hold the published defaults of behavior events and their nested participant models.
+
 A participant action request is a sealed owned value.
+`MarshalParticipantAction` writes the published form of the Python `ParticipantActionAdmissionRequest` dump.
+`UnmarshalParticipantAction` reads that form and applies all checks of `BindParticipantAction`.
+The `Binding` field of `ToolActionDecision` and `ToolActionReceipt` holds the governed admission of a delivery tool action.
 `BindParticipantAction` checks identities, typed fragments, selection joins, and execution coordinates before sealing it.
 It returns copies from `Input`.
 Foreign fragment implementations cannot pass through this boundary.
@@ -233,11 +242,11 @@ The delivery still runs the commit checks and CI.
 
 The verification record is [issue-1790-backend-verification.md](issue-1790-backend-verification.md).
 
-<!-- go-api implementations/go/backend a84dffc77bb30ea9e386eb4fd977665acc2689e57b25b4192a715395014b82a6 -->
+<!-- go-api implementations/go/backend 0dffd271c93f66c80c83b49e6e9cea03641ec0f4c1192667e40a6a9d2b1ec746 -->
 
 <!-- go-api implementations/go/backend/stub bc564c367098bb077e97fef38151af55bfeab0908ce12303410339b0f0d32074 -->
 
 `CheckSnapshotResults` checks workflow and evaluation results in a schema-checked snapshot.
 It uses the shared runtime-state rules before the runtime admits a backend result.
 
-<!-- go-api implementations/go/contract/runtime 978dad2412771014b750500e7e387569fa3b01fd369a9239f65fb8248272ece6 -->
+<!-- go-api implementations/go/contract/runtime 6381ae05ace948d182b7f4ec9ecc89145ea75662fdc50fb7b715a297952590d8 -->

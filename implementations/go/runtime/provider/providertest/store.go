@@ -37,6 +37,7 @@ func TestStore(t *testing.T, open func(t *testing.T) provider.AtomicStore) {
 		{"credential projection", testCredentials},
 		{"durable decision replay", testDecisions},
 		{"audit refusal", testAuditRefusal},
+		{"mixed claim exclusion", testMixedClaimExclusion},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

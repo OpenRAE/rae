@@ -59,7 +59,7 @@ func (p *runtimeOwner) bindWorkflowPolicy(entry *workflowEntry, scope string, st
 		return err
 	}
 	fields, _ := document.(map[string]any)
-	boundScope, _ := fields["scope"].(string)
+	boundScope, _ := fields[keyScope].(string)
 	policy := workflowExecutionPolicy{wire: wire, budget: budget}
 	switch fields["retry_unit"] {
 	case nativeOperationPolicy:

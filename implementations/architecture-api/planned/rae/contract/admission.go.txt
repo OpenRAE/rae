@@ -344,3 +344,10 @@ type ObservationDemandSelection struct {
 }
 
 func SelectObservationDemand(demands []ObservationDemandSelection, scope, address, kind, stage string) (bool, error)
+
+func CheckMixedBackendBindings(owner *Validator, profile validation.Value, bindings []binding.MixedBackendExecutionBindingV1, context MixedCompositionContext) error
+
+// AssessParticipantTemporalGuarantee returns the portable assessment of one bound shared-time guarantee.
+// The scope fragment must hold a shared-time context. The assessment uses only the evidence for that context.
+// It applies the published defaults, reads the shared clock from the snapshot and does not infer native cancellation.
+func AssessParticipantTemporalGuarantee(v *Validator, scope Fragment, evidence []Fragment, boundary string, snapshot binding.RuntimeSnapshotV1, dispatched bool) (map[string]any, error)

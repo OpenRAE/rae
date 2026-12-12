@@ -1,5 +1,96 @@
 package admission
 
+import (
+	"github.com/OpenRAE/rae/implementations/go/base/ingress"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+)
+
+const termNotDispatched = "not_dispatched"
+
+// AssessParticipantTemporalGuarantee returns the portable assessment of one bound shared-time guarantee.
+// The scope fragment must hold a shared-time context. The assessment uses only the evidence for that context.
+// It applies the published defaults, reads the shared clock from the snapshot and does not infer native cancellation.
+func AssessParticipantTemporalGuarantee(v *Validator, scope Fragment, evidence []Fragment, boundary string, snapshot binding.RuntimeSnapshotV1, dispatched bool) (map[string]any, error) {
+	if v == nil {
+		return nil, fragmentInvalid()
+	}
+	carrier, err := v.defaultedTemporalFragment(scope, ParticipantTemporalContext, "ParticipantTemporalRuntimeContextModel")
+	if err != nil {
+		return nil, err
+	}
+	context := object(carrier["shared_time"])
+	if context == nil {
+		return nil, fragmentInvalid()
+	}
+	proofs := make([]any, 0, len(evidence))
+	for _, proof := range evidence {
+		document, proofErr := v.defaultedTemporalFragment(proof, ParticipantTemporalEvidence, "ParticipantTemporalEvidenceModel")
+		if proofErr != nil {
+			return nil, proofErr
+		}
+		proofs = append(proofs, document)
+	}
+	clock, err := v.sharedClock(snapshot, stringAt(context, "binding", "clock_address"))
+	if err != nil {
+		return nil, err
+	}
+	native := termNotDispatched
+	if dispatched {
+		native = termReported
+	}
+	return temporalAssessmentOf(context, proofs, boundary, clock, native), nil
+}
+
+// temporalAssessmentOf is the one rule for a bound guarantee. The scheduler
+// records its result and the history validator recomputes it.
+func temporalAssessmentOf(context any, evidence []any, boundary string, clock any, native string) map[string]any {
+	proofs := make([]any, 0, len(evidence))
+	for _, proof := range evidence {
+		if equal(at(proof, "context"), context) {
+			proofs = append(proofs, proof)
+		}
+	}
+	var status, reason string
+	if stringAt(context, "binding", "temporal_kind") == kindDeadline {
+		status, reason = temporalDeadline(context, proofs, boundary, clock, native)
+	} else {
+		status, reason = temporalDwell(context, proofs, clock)
+	}
+	return map[string]any{"context": context, "status": status, "native_execution": native, "evaluation_sequence": at(clock, "sequence"), "reason": reason, termEvidence: proofs}
+}
+
+func temporalLimits() ingress.Limits { return ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64} }
+
+// defaultedTemporalFragment returns the published defaulted view of one native fragment.
+func (e *Validator) defaultedTemporalFragment(input Fragment, profile FragmentProfile, model string) (map[string]any, error) {
+	owned, err := nativeFragment(input, profile)
+	if err != nil {
+		return nil, err
+	}
+	document, err := e.low.DefaultedObjectFragment("participant-behavior-history-event-stream-v1", schemaDefinitionsPrefix+model, owned.data, temporalLimits())
+	if err != nil {
+		return nil, fragmentInvalid()
+	}
+	return document, nil
+}
+
+// sharedClock returns the defaulted state of one consistent shared clock.
+func (e *Validator) sharedClock(snapshot binding.RuntimeSnapshotV1, address string) (any, error) {
+	raw, present := snapshot.TimeModelState.Value()
+	if !present || len(raw) == 0 {
+		return nil, fragmentInvalid()
+	}
+	state, err := e.low.Defaulted(termTimeRuntimeStateV1, raw, temporalLimits())
+	if err != nil || timeRuntime(state) != nil {
+		return nil, fragmentInvalid()
+	}
+	clock := at(state, "clocks", address)
+	if clock == nil {
+		return nil, fragmentInvalid()
+	}
+	return clock, nil
+}
+
 func coordinateLE(left, right any) bool {
 	order, ok := fullCoordinateCompare(left, right)
 	return ok && order <= 0
@@ -9,7 +100,7 @@ func coordinateLT(left, right any) bool {
 	return ok && order < 0
 }
 func temporalDeadline(context any, proofs []any, boundary string, clock any, native string) (string, string) {
-	if native == "not_dispatched" {
+	if native == termNotDispatched {
 		if coordinateLT(at(context, "bound_end"), at(context, "submitted_at")) {
 			return termMissed, "The shared clock is past the authored deadline before dispatch."
 		}

@@ -108,7 +108,7 @@ func (p *runtimeOwner) runPlanCommitment(plan planning.ExecutionPlan) (string, e
 		projections[string(phase)] = projected.valueFree
 	}
 	return commitmentOf(map[string]any{
-		"model": plan.Model().Document(), "phases": projections, "observation_owner": plan.ObservationOwner(),
+		keyModel: plan.Model().Document(), "phases": projections, "observation_owner": plan.ObservationOwner(),
 	})
 }
 

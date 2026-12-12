@@ -161,7 +161,7 @@ func (p *runtimeOwner) controlStageInvocation(ctx context.Context, s *controlSta
 	if err != nil {
 		projection, ready = stage.UnavailableProjection, false
 	}
-	state := map[string]any{"scope": binding["state_scope"], "state": s.providerStates[instance]["state"], "source": controlCommitted, "predecessor_invocation_id": nil}
+	state := map[string]any{keyScope: binding["state_scope"], "state": s.providerStates[instance]["state"], "source": controlCommitted, "predecessor_invocation_id": nil}
 	if stage.StatePredecessorSlotID != nil {
 		prior := s.outputs[*stage.StatePredecessorSlotID]
 		if prior.result["next_provider_state"] != nil {
@@ -326,7 +326,7 @@ func availableControlAdviceID(s *controlStageCut, call map[string]any, original 
 
 func controlCompetingStages(s *controlStageCut, id string, call map[string]any) bool {
 	applicability := controlChild(s.document, "applicability")
-	scope := controlChild(call, "state_input")["scope"]
+	scope := controlChild(call, "state_input")[keyScope]
 	for other := range controlStringSet(applicability["applicable_slot_ids"]) {
 		instance := controlText(s.slots[other], keyInstanceID)
 		if other != id && s.installed.Stages[other].CommitOn != nil && sameWire(scope, s.bindings[instance]["state_scope"]) {
@@ -403,7 +403,7 @@ func controlStageSupportFailure(s *controlStageCut, id string) string {
 
 func controlStageSupportCause(s *controlStageCut, support map[string]any, instance string) string {
 	effective := controlChild(support, "effective_support")
-	if slices.Contains([]string{"exact", "bounded-compatible", "disclosed-weak-compatible"}, controlText(support, "relation")) {
+	if slices.Contains([]string{supportExact, "bounded-compatible", "disclosed-weak-compatible"}, controlText(support, "relation")) {
 		obligations := controlIndexedRows(controlChild(s.document, "selection")["obligations"], "obligation_id")
 		promise := controlIndexedRows(obligations[controlText(support, "obligation_id")]["admitted_support"], keyInstanceID)[instance]
 		if promise != nil && !controlStagePromisePreserved(promise, effective) {

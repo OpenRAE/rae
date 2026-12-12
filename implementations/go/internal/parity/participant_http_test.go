@@ -2,6 +2,7 @@ package parity
 
 import (
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -40,6 +41,7 @@ func participantCorpusRoute(path string) bool {
 		"/operations/{operation_id}/participant-cancellation/dispatch":
 		return true
 	default:
-		return strings.HasPrefix(path, "/participants/")
+		return strings.HasPrefix(path, "/participants/") || runtimeHTTPRoutes()[http.MethodGet+" "+path] != nil ||
+			runtimeHTTPRoutes()[http.MethodPost+" "+path] != nil
 	}
 }

@@ -104,7 +104,7 @@ func (s *participantService) ReadStatus(ctx context.Context, identity Identity, 
 	if err != nil {
 		return nil, 0, err
 	}
-	doc := p.baseParticipantView(participant, state.episodeID, "status", cut.Revision)
+	doc := p.baseParticipantView(participant, state.episodeID, keyStatus, cut.Revision)
 	doc["episode_state"], doc["open_operation_refs"] = episodeState, refs
 	return readParticipantView[binding.ParticipantStatusViewV1](ctx, p, identity, cut, scope, doc,
 		participantViewKind{contract: statusViewContract, interaction: "status-projection", episode: state.episodeID})
@@ -395,7 +395,7 @@ func normalizeParticipantRevisionPaths(document map[string]any, paths participan
 		return invalidCommand()
 	}
 	layer, _ := layers[0].(map[string]any)
-	if paths.observation && (!normalize(document, "observation_point") || !normalize(layer, "observation_point")) {
+	if paths.observation && (!normalize(document, keyObservationPoint) || !normalize(layer, keyObservationPoint)) {
 		return invalidCommand()
 	}
 	if !paths.sourceEvidence {
@@ -549,14 +549,14 @@ func (p *runtimeOwner) contextProjection(participant string, revision int64, req
 	}
 	doc["view_ref"], doc["meaning_ref"] = request.ViewRef, request.ViewRef
 	doc["participant_scope"], doc["audience_scope"] = "participant_local", "participant_visible"
-	doc["observation_point"], doc["derived_from_refs"] = point, refs
+	doc[keyObservationPoint], doc["derived_from_refs"] = point, refs
 	doc["source_layers"] = []map[string]any{{"source_id": "source-snapshot", "source_layer": "source_snapshot", "ref": refs[0],
-		"temporal_relation": "same_observation_point", "observation_point": point, keyEvidenceRefs: refs, keyProvenanceRefs: refs}}
+		"temporal_relation": "same_observation_point", keyObservationPoint: point, keyEvidenceRefs: refs, keyProvenanceRefs: refs}}
 	doc["transformation"] = map[string]any{"transformation_rule_ref": basis,
 		"description": "API-408 derived context view relation declared by the governed view reference", "input_source_ids": []string{"source-snapshot"},
 		"output_semantics_ref": request.ViewRef}
 	doc["comparability"] = map[string]any{"comparability_class": "portable_equivalent", "comparison_basis_ref": "comparability." + request.ViewRef,
-		"backend_disclosure_refs": []string{}, "limitations": []string{"Comparable only under the declared view, transformation, visibility, and evidence basis"}}
+		keyBackendDisclosureRefs: []string{}, "limitations": []string{"Comparable only under the declared view, transformation, visibility, and evidence basis"}}
 	doc[keyEvidenceRefs], doc[keyProvenanceRefs] = refs, refs
 	doc["semantic_limitations"] = []string{"Context-view payload remains a referenced derived view, not backend-private state"}
 	doc["derivation_basis_ref"], doc["payload_ref"] = nullableRef(request.DerivationBasisRef), nullableRef(request.PayloadRef)
