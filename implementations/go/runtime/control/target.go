@@ -100,7 +100,7 @@ func componentPresent(component any) bool {
 
 func declared(value binding.Field[json.RawMessage]) bool {
 	raw, present := value.Value()
-	return present && raw != nil && !bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
+	return present && raw != nil && !bytes.Equal(bytes.TrimSpace(raw), []byte(jsonNull))
 }
 
 func compatibleComposition(manifest binding.BackendManifestV2, components Components, extra TargetOptions) bool {

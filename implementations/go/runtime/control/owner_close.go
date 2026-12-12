@@ -17,6 +17,10 @@ type runtimeShutdown struct {
 }
 
 func (p *runtimeOwner) Close() error {
+	return valueFreeError(p.doClose())
+}
+
+func (p *runtimeOwner) doClose() error {
 	if p.directory.root == p {
 		p.directory.gate.Lock()
 		defer p.directory.gate.Unlock()

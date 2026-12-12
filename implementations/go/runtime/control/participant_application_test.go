@@ -333,11 +333,40 @@ func checkCompiledDeliveryAuthority(t *testing.T, owner *runtimeOwner, snapshot 
 	delivery := injectDeliverySpec{Participant: actor.participant, Specification: specification, Kind: "handoff",
 		Control: &injectControlSpec{PolicyRevision: "1.0.0", Transition: specification + ".permitted-transition.take",
 			Controller: actor.controller, ScopeAddresses: []string{"provision.node.web"}, EvidenceRefs: []string{"entities.blue-team"}}}
-	if err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 10); err != nil {
+	if err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 10, nil); err != nil {
 		t.Fatalf("matching delivery lost its retained controller authority: %v", err)
 	}
-	if err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 9); err == nil {
+	if err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 9, nil); err == nil {
 		t.Fatal("delivery acted before the retained handoff")
+	}
+	checkToolCutDeliveryAuthority(t, owner, snapshot, actor, application, delivery)
+}
+
+// checkToolCutDeliveryAuthority ports Python
+// test_originating_control_is_checked_without_a_validated_selection: a tool
+// action checks the originating control against its own live cut, so revoked
+// control evidence on that cut refuses the action.
+func checkToolCutDeliveryAuthority(t *testing.T, owner *runtimeOwner, snapshot binding.RuntimeSnapshotV1, actor policyTestIdentity,
+	application binding.ParticipantInjectApplicationV1, delivery injectDeliverySpec) {
+	t.Helper()
+	live := LiveCut{RequestRef: "tool-action-1", EffectiveOrder: 10, ActiveAuthorityBasisRefs: []string{"entities.red-team", "entities.blue-team"},
+		AuthorizedScopeRefs: []string{"provision.node.web"}, EvidenceRefs: []string{"evidence.operator.authorization", "entities.blue-team"}}
+	revoked := live
+	revoked.EvidenceRefs = []string{"evidence.operator.authorization"}
+	for _, row := range []struct {
+		name    string
+		cut     LiveCut
+		request string
+		allowed bool
+	}{
+		{"granted", live, "tool-action-1", true},
+		{"revoked control evidence", revoked, "tool-action-1", false},
+		{"cut of another action", live, "tool-action-2", false},
+	} {
+		err := owner.requireDeliveryControl(t.Context(), actor, snapshot, application, delivery, 10, &suppliedControlCut{cut: row.cut, requestRef: row.request})
+		if (err == nil) != row.allowed {
+			t.Fatalf("%s: tool control check returned %v", row.name, err)
+		}
 	}
 }
 

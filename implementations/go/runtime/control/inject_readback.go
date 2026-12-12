@@ -21,16 +21,28 @@ func (p *runtimeOwner) injectRecord(ctx context.Context, identity Identity, oper
 }
 
 func (p *runtimeOwner) InjectOccurrence(ctx context.Context, identity Identity, operation string) (*binding.InjectOccurrenceV1, error) {
+	return valueFree(p.injectOccurrence(ctx, identity, operation))
+}
+
+func (p *runtimeOwner) injectOccurrence(ctx context.Context, identity Identity, operation string) (*binding.InjectOccurrenceV1, error) {
 	data, err := p.injectRecord(ctx, identity, operation)
 	return data.Inject, err
 }
 
 func (p *runtimeOwner) InjectOutcome(ctx context.Context, identity Identity, operation string) (*binding.InjectOccurrenceOutcomeV1, error) {
+	return valueFree(p.injectOutcome(ctx, identity, operation))
+}
+
+func (p *runtimeOwner) injectOutcome(ctx context.Context, identity Identity, operation string) (*binding.InjectOccurrenceOutcomeV1, error) {
 	data, err := p.injectRecord(ctx, identity, operation)
 	return data.InjectOutcome, err
 }
 
 func (p *runtimeOwner) InjectResult(ctx context.Context, identity Identity, operation string) (*binding.AssociatedArtifactManifestV1, error) {
+	return valueFree(p.injectResult(ctx, identity, operation))
+}
+
+func (p *runtimeOwner) injectResult(ctx context.Context, identity Identity, operation string) (*binding.AssociatedArtifactManifestV1, error) {
 	data, err := p.injectRecord(ctx, identity, operation)
 	if err != nil || data.InjectEvidence == nil {
 		return nil, err
@@ -39,6 +51,11 @@ func (p *runtimeOwner) InjectResult(ctx context.Context, identity Identity, oper
 }
 
 func (p *runtimeOwner) InjectArtifact(ctx context.Context, identity Identity, operation, artifact string) ([]byte, bool, error) {
+	data, found, err := p.injectArtifact(ctx, identity, operation, artifact)
+	return data, found, valueFreeError(err)
+}
+
+func (p *runtimeOwner) injectArtifact(ctx context.Context, identity Identity, operation, artifact string) ([]byte, bool, error) {
 	if !validReference(artifact) {
 		return nil, false, invalidCommand()
 	}
@@ -51,6 +68,10 @@ func (p *runtimeOwner) InjectArtifact(ctx context.Context, identity Identity, op
 }
 
 func (p *runtimeOwner) InjectCapture(ctx context.Context, identity Identity, operation string) (*InjectCaptureResult, error) {
+	return valueFree(p.injectCapture(ctx, identity, operation))
+}
+
+func (p *runtimeOwner) injectCapture(ctx context.Context, identity Identity, operation string) (*InjectCaptureResult, error) {
 	data, err := p.injectRecord(ctx, identity, operation)
 	if err != nil || data.InjectEvidence == nil || data.InjectEvidence.CaptureState == "" {
 		return nil, err
@@ -109,6 +130,10 @@ func (c injectCorrelationContext) OperationRequest() []byte { return c.request }
 func (c injectCorrelationContext) InjectOutcome() []byte    { return c.outcome }
 
 func (p *runtimeOwner) InjectCorrelation(ctx context.Context, identity Identity, operation string) (*binding.InjectOccurrenceCorrelationV1, error) {
+	return valueFree(p.injectCorrelation(ctx, identity, operation))
+}
+
+func (p *runtimeOwner) injectCorrelation(ctx context.Context, identity Identity, operation string) (*binding.InjectOccurrenceCorrelationV1, error) {
 	data, err := p.injectRecord(ctx, identity, operation)
 	if err != nil || data.Inject == nil || data.InjectOutcome == nil || data.Invocation == nil {
 		return nil, err

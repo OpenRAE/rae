@@ -121,7 +121,7 @@ func (p *runtimeOwner) selectControlTransition(identity Identity, participant st
 	if err != nil {
 		return controlSpecification{}, controlTransition{}, controllerState{}, err
 	}
-	hasPolicy := len(found.Policy) != 0 && string(found.Policy) != "null"
+	hasPolicy := len(found.Policy) != 0 && string(found.Policy) != jsonNull
 	if input[keyControlApplication] != nil && hasPolicy {
 		return found, controlTransition{}, controllerState{}, nil
 	}
@@ -451,7 +451,7 @@ func setLegacyControlDetails(detail map[string]any, decl admission.ControlDeclar
 	switch transition.Kind {
 	case proposalKind:
 		detail["admission_status"] = "not-admitted"
-	case "handoff":
+	case handoffKind:
 		detail["prior_controller_state_ref"], detail["resulting_controller_state_ref"] = transition.Source, transition.Target
 		detail["resulting_state_revision"] = transition.Resulting
 	case cancellationAction:
@@ -471,10 +471,10 @@ func (p *runtimeOwner) controlEvent(location controlEventLocation, input, detail
 	if location.predecessor != "" {
 		predecessors = append(predecessors, location.predecessor)
 	}
-	return map[string]any{"event_id": "participant-control." + operationID(), "schema_name": controlOccurrenceKind,
+	return map[string]any{keyEventID: "participant-control." + operationID(), "schema_name": controlOccurrenceKind,
 		keySchemaVersion: location.version, keyEventType: controlOccurrenceKind, "extension_policy": "closed",
 		keyParticipantAddress: location.participant, keyEpisodeID: location.episode, "occurred_at": now, "recorded_at": now, "ingested_at": now,
-		"clock_authority": "runtime.control-plane.clock", "ordering_basis": "logical_clock", "logical_order_ref": "effective-order:" + string(location.order),
+		keyClockAuthority: "runtime.control-plane.clock", "ordering_basis": "logical_clock", "logical_order_ref": "effective-order:" + string(location.order),
 		"predecessor_event_refs": predecessors, "actor_ref": location.controller, "producer_ref": "runtime.control-plane." + p.target.name,
 		keyProvenanceRefs: input[keyProvenanceRefs], keyEvidenceRefs: input[keyEvidenceRefs], keyObjectMarkingRefs: input[keyObjectMarkingRefs],
 		keyAuthorizationScope: location.scope, "occurrence": detail}

@@ -144,7 +144,7 @@ func planWithPreparedOperations(plan binding.ProvisioningPlanV1, operations []ru
 	rows := make([]any, 0, len(operations))
 	for _, operation := range operations {
 		row := map[string]any{keyAction: operation.Action, keyAddress: operation.Address, "resource_type": operation.ResourceType,
-			"payload": operation.Payload, keyOrderingDependencies: append([]string{}, operation.OrderingDependencies...),
+			keyPayload: operation.Payload, keyOrderingDependencies: append([]string{}, operation.OrderingDependencies...),
 			keyRefreshDependencies: append([]string{}, operation.RefreshDependencies...),
 			"profile_bindings":     append([]binding.DomainProfileBindingV1{}, operation.ProfileBindings...)}
 		if operation.ExecutionPolicy != nil {

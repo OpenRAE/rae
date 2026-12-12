@@ -28,8 +28,8 @@ func installWorkflowEntries(baseline binding.RuntimeSnapshotV1, entries []workfl
 			delete(history, entry.Address)
 		default:
 			raw, err := json.Marshal(map[string]any{keyAddress: entry.Address, keyDomain: orchestrationDomain, "resource_type": workflowKind,
-				"payload": entry.Payload, keyOrderingDependencies: append([]string{}, entry.Ordering...),
-				keyRefreshDependencies: append([]string{}, entry.Refresh...), "status": "loaded"})
+				keyPayload: entry.Payload, keyOrderingDependencies: append([]string{}, entry.Ordering...),
+				keyRefreshDependencies: append([]string{}, entry.Refresh...), keyStatus: "loaded"})
 			if err != nil {
 				return next, nil, err
 			}

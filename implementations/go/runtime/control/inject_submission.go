@@ -17,6 +17,10 @@ import (
 )
 
 func (p *runtimeOwner) SubmitInject(ctx context.Context, identity Identity, request binding.InjectTriggerRequestV1) (binding.OperationReceiptV1, error) {
+	return valueFree(p.submitInject(ctx, identity, request))
+}
+
+func (p *runtimeOwner) submitInject(ctx context.Context, identity Identity, request binding.InjectTriggerRequestV1) (binding.OperationReceiptV1, error) {
 	if err := p.authorize(ctx, identity, orchestrationDomain); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -157,8 +161,11 @@ func (p *runtimeOwner) checkInjectAdmission(request binding.InjectTriggerRequest
 	}
 	raw, _ := request.Placement.Value()
 	placement, err := decodeInjectSchedule(raw)
-	if err != nil || placement.Kind == "schedule" && !matchesInjectSchedule(planned, request, proposed.Occurrence, placement) {
+	if err != nil || placement.Kind == injectScheduleKind && !matchesInjectScenario(planned, proposed.Occurrence) {
 		return invalidCommand()
+	}
+	if err = p.requireInjectSchedule(planned.Model(), request, baseline.Snapshot); err != nil {
+		return err
 	}
 	var planID string
 	if raw, present := plan.OperationId.Value(); present && json.Unmarshal(raw, &planID) != nil {
@@ -194,30 +201,15 @@ func decodeInjectSchedule(raw []byte) (injectSchedule, error) {
 	return schedule, err
 }
 
-func matchesInjectSchedule(plan planning.ExecutionPlan, request binding.InjectTriggerRequestV1,
-	occurrence binding.InjectOccurrenceV1, placement injectSchedule) bool {
+// matchesInjectScenario requires the occurrence to pin the exact compiled scenario of the plan.
+func matchesInjectScenario(plan planning.ExecutionPlan, occurrence binding.InjectOccurrenceV1) bool {
 	view := plan.Model().View()
 	scenario, _ := occurrence.Scenario.Value()
 	contract, _ := scenario.ContractId.Value()
 	name, _ := scenario.ArtifactId.Value()
 	pin, _ := scenario.Digest.Value()
 	digest, err := sdl.CanonicalDigest(view.Original)
-	if err != nil || contract != "instantiated-scenario-v1" || name != view.Name || pin != digest {
-		return false
-	}
-	inject, _ := request.Inject.Value()
-	coordinates := map[string]struct{ kind, child string }{
-		placement.Event: {"event", inject}, placement.Script: {"script", placement.Event}, placement.Story: {"story", placement.Script},
-	}
-	if len(coordinates) != 3 {
-		return false
-	}
-	for _, resource := range view.Resources {
-		if expected, selected := coordinates[resource.Address]; selected && resource.Kind == expected.kind && slices.Contains(resource.OrderingDependencies, expected.child) {
-			delete(coordinates, resource.Address)
-		}
-	}
-	return len(coordinates) == 0
+	return err == nil && contract == "instantiated-scenario-v1" && name == view.Name && pin == digest
 }
 
 func injectPlanSelectsTargets(plan binding.OrchestrationPlanV1, request binding.InjectTriggerRequestV1) bool {
@@ -255,6 +247,9 @@ func injectPlanSelectsTargets(plan binding.OrchestrationPlanV1, request binding.
 }
 
 func (p *runtimeOwner) revalidateInject(ctx context.Context, occurrence binding.InjectOccurrenceV1, attempt providerAttempt) error {
+	if err := p.requireAdmittedSchedule(occurrence, attempt.baseline.Snapshot); err != nil {
+		return err
+	}
 	_, err := boundedCall(ctx, p, execution.Effect, min(attempt.remaining(), p.supervision.Admission), func(ctx context.Context) (struct{}, error) {
 		var detached binding.InjectOccurrenceV1
 		if err := encodeTo(occurrence, &detached); err != nil {

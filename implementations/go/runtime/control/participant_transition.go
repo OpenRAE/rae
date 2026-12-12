@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"math"
 
+	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
@@ -14,9 +15,18 @@ import (
 const (
 	episodeHistory = "participant_episode_history"
 	episodeResults = "participant_episode_results"
+
+	// admissionUnverified is the reference code for a participant control
+	// request or result that its authority or episode policy does not admit.
+	admissionUnverified        = "runtime.participant-control.admission-unverified"
+	admissionUnverifiedMessage = "Participant control authority or native effect knowledge could not be established at the admitted cut."
 )
 
 func (p *runtimeOwner) TransitionParticipant(ctx context.Context, identity Identity, request ParticipantTransition) (binding.OperationReceiptV1, error) {
+	return valueFree(p.doTransitionParticipant(ctx, identity, request))
+}
+
+func (p *runtimeOwner) doTransitionParticipant(ctx context.Context, identity Identity, request ParticipantTransition) (binding.OperationReceiptV1, error) {
 	if governed, ok := request.Command.(governedParticipantActionCommand); ok {
 		input, err := runtimecontract.ParticipantActionInputFor(governed.action)
 		if err != nil || input.ParticipantAddress != request.ParticipantAddress {
@@ -29,6 +39,9 @@ func (p *runtimeOwner) TransitionParticipant(ctx context.Context, identity Ident
 
 func (p *runtimeOwner) transitionParticipant(ctx context.Context, identity Identity, request ParticipantTransition,
 	key string, requestedBase *binding.RuntimeSnapshotV1) (binding.OperationReceiptV1, error) {
+	if p.mixedRuntime != nil {
+		return p.transitionMixedParticipant(ctx, identity, request, key, requestedBase)
+	}
 	command, ok := request.Command.(participantCommand)
 	if !ok || participantAddress(command.input) != request.ParticipantAddress ||
 		!componentPresent(p.target.components.Participant) {
@@ -74,11 +87,32 @@ func (p *runtimeOwner) transitionParticipant(ctx context.Context, identity Ident
 			return p.checkInitialParticipantRelease(ctx, snapshot, address)
 		}
 	}
-	return p.submitParticipantTransition(ctx, baseline, candidate, address, history, effect)
+	// An authored episode policy bounds each lifecycle request before its effect.
+	admitted := history != episodeHistory || p.episodes.requireRequest(command.input) == nil
+	write := participantWrite{address: address, history: history, location: participantOperationAddress(address, kind, history), admitted: admitted}
+	return p.submitParticipantTransition(ctx, baseline, candidate, write, effect)
+}
+
+// participantWrite names the participant history of one transition, the
+// runtime location that reports its admission findings and whether its
+// authored episode policy admits the request.
+type participantWrite struct {
+	address, history, location string
+	admitted                   bool
+}
+
+// participantOperationAddress gives the reference runtime location of one
+// participant operation: the participant and its backend method.
+func participantOperationAddress(participant, kind, history string) string {
+	method := kind
+	if history == behaviorHistory {
+		method = "admit-action"
+	}
+	return "runtime.control-plane.participant." + participant + "." + method
 }
 
 func (p *runtimeOwner) submitParticipantTransition(ctx context.Context, baseline provider.SnapshotState, candidate provider.OperationRecord,
-	address, history string, effect effectRequest) (binding.OperationReceiptV1, error) {
+	write participantWrite, effect effectRequest) (binding.OperationReceiptV1, error) {
 	record, _, replay, err := p.claimEffect(ctx, candidate, &effect)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
@@ -86,18 +120,27 @@ func (p *runtimeOwner) submitParticipantTransition(ctx context.Context, baseline
 	if replay {
 		return record.Receipt(), nil
 	}
-	return p.applyParticipantTransition(ctx, baseline, record, address, history, effect)
+	return p.applyParticipantTransition(ctx, baseline, record, write, effect)
 }
 
 func (p *runtimeOwner) applyParticipantTransition(ctx context.Context, baseline provider.SnapshotState, record provider.OperationRecord,
-	address, history string, effect effectRequest) (binding.OperationReceiptV1, error) {
-	outcome := p.executeEffect(ctx, baseline.Snapshot, effect)
+	write participantWrite, effect effectRequest) (binding.OperationReceiptV1, error) {
+	address, history := write.address, write.history
+	// A refused request has no effect. The operation fails without a dispatch.
+	outcome := unverifiedAdmission(stateFailed, write.location)
+	if write.admitted {
+		outcome = p.executeEffect(ctx, baseline.Snapshot, effect)
+	}
 	var proof json.RawMessage
+	if outcome.applied != nil && outcome.applied.Success && p.episodes.requireSnapshot(outcome.applied.Snapshot) != nil {
+		// The effect ran, but the installed policy does not admit its history.
+		outcome = unverifiedAdmission(stateIndeterminate, write.location)
+	}
 	if history == episodeHistory && outcome.applied != nil && outcome.applied.Success && scopedEpisodeChange(baseline.Snapshot, outcome.applied.Snapshot, address, outcome.applied.ChangedAddresses) {
 		var err error
 		proof, err = p.episodeControlProof(ctx, baseline.Snapshot, outcome.applied.Snapshot, address)
 		if err != nil {
-			outcome = effectRefusal(stateIndeterminate, "participant-policy-admission-failed", "The runtime could not admit the new episode control policy.")
+			outcome = unverifiedAdmission(stateIndeterminate, write.location)
 		}
 	}
 	p.mutation.Lock()
@@ -110,7 +153,7 @@ func (p *runtimeOwner) applyParticipantTransition(ctx context.Context, baseline 
 }
 
 func (p *runtimeOwner) bindParticipantTransition(identity Identity, participant string, input ParticipantCommandInput) (string, string, any, applyEffect, error) {
-	kind, arguments, callback := p.episodeCommand(input)
+	kind, arguments, callback := episodeCommand(p.target.components.Participant, input)
 	history := episodeHistory
 	if input.Action != nil {
 		if componentPresent(p.crossing) || !hasParticipantScope(identityScopes(identity), participant) {
@@ -148,19 +191,18 @@ func (p *runtimeOwner) participantTransitionClaim(identity Identity, action stri
 		// fingerprint also binds the action because reset and restart share a shape.
 		claim.fingerprint, err = commitmentOf(map[string]any{
 			keyDomain: "raes.runtime.control-plane.participant-episode.retry-proof/v1",
-			keyAction: action, "request_commitment": intent.valueFree,
+			keyAction: action, keyRequestCommitment: intent.valueFree,
 		})
 	}
 	return claim, intent, err
 }
 
-func (p *runtimeOwner) episodeCommand(input ParticipantCommandInput) (string, any, applyEffect) {
-	runtime := p.target.components.Participant
+func episodeCommand(runtime backend.ParticipantRuntime, input ParticipantCommandInput) (string, any, applyEffect) {
 	switch {
 	case input.Initialize != nil:
 		request := *input.Initialize
 		arguments := map[string]any{keyParticipantAddress: request.ParticipantAddress, keyEpisodeID: request.EpisodeID}
-		return "initialize", arguments, func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
+		return schedulingInitialize, arguments, func(ctx context.Context, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, error) {
 			request.EpisodeID = copyEpisodeID(request.EpisodeID)
 			return runtime.Initialize(ctx, request, snapshot)
 		}
@@ -392,4 +434,13 @@ func (p *runtimeOwner) publishParticipantWrite(ctx context.Context, transition p
 	}
 	p.poisoned.Store(true)
 	return fault.New(fault.EvidenceIntegrity, "runtime-participant-commit-unverified", nil)
+}
+
+// unverifiedAdmission settles a participant control operation whose request
+// or result the runtime could not admit at the committed cut. The location
+// is a dotted runtime address; the finding carries it as one pointer token.
+func unverifiedAdmission(state, location string) settlement {
+	return settlement{state: state, diagnostics: []portableDiagnostic{{
+		Code: admissionUnverified, Domain: runtimeDomain, Address: pointerAddress(location), Message: admissionUnverifiedMessage, Severity: severityError,
+	}}}
 }

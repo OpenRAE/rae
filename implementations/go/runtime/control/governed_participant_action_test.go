@@ -364,6 +364,11 @@ func checkGovernedCut(t *testing.T, component *governedTestBackend, receipt bind
 	if string(state) != wantState || component.calls != wantCalls || cut.Revision != wantRevision {
 		t.Fatalf("action = %q after %d calls at revision %d", state, component.calls, cut.Revision)
 	}
+	// The reference claims governed action ingress as one participant crossing.
+	context, _ := receipt.Context.Value()
+	if kind, _ := context.OperationKind.Value(); string(kind) != participantCrossingKind || record.AdmissionContext().OperationKind != participantCrossingKind {
+		t.Fatalf("governed action kind = %q, stored %q", kind, record.AdmissionContext().OperationKind)
+	}
 	checkGovernedCrossingHistory(t, cut.Snapshot, record, gate)
 }
 

@@ -90,17 +90,24 @@ type RetainedInjectEvidence struct {
 }
 
 // InvocationState retains the admitted invocation and its control and response history.
+// A mixed invocation also retains its binding, its committed time and composition cut,
+// its post-effect time readback, and its stage reports.
 type InvocationState struct {
-	Request           binding.BackendOperationRequestV1    `json:"Request"`
-	Delivery          *execution.DeliveryBinding           `json:"Delivery"`
-	Native            bool                                 `json:"Native"`
-	Consumed          bool                                 `json:"Consumed"`
-	Reserved          bool                                 `json:"Reserved"`
-	ReleaseCommitment *string                              `json:"ReleaseCommitment"`
-	Responses         []binding.BackendOperationResponseV1 `json:"Responses"`
-	Controls          []binding.BackendOperationControlV1  `json:"Controls"`
-	Delivered         []string                             `json:"Delivered"`
-	Automatic         []string                             `json:"Automatic"`
+	Request           binding.BackendOperationRequestV1       `json:"Request"`
+	Delivery          *execution.DeliveryBinding              `json:"Delivery"`
+	Native            bool                                    `json:"Native"`
+	Consumed          bool                                    `json:"Consumed"`
+	Reserved          bool                                    `json:"Reserved"`
+	ReleaseCommitment *string                                 `json:"ReleaseCommitment"`
+	Responses         []binding.BackendOperationResponseV1    `json:"Responses"`
+	Controls          []binding.BackendOperationControlV1     `json:"Controls"`
+	Delivered         []string                                `json:"Delivered"`
+	Automatic         []string                                `json:"Automatic"`
+	MixedBinding      *binding.MixedBackendExecutionBindingV1 `json:"MixedBinding,omitempty"`
+	MixedTime         *binding.TimeRuntimeStateV1             `json:"MixedTime,omitempty"`
+	MixedComposition  json.RawMessage                         `json:"MixedComposition,omitempty"`
+	MixedPostTime     *binding.TimeRuntimeStateV1             `json:"MixedPostTime,omitempty"`
+	MixedReports      []binding.MixedBackendStageReportV1     `json:"MixedReports,omitempty"`
 }
 
 // WorkflowState binds a workflow checkpoint and response to its predecessor.

@@ -1,0 +1,5860 @@
+{
+ "affine": {
+  "time_model_digests": {
+   "time-model:composition": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "time_models": {
+   "time-model:composition": {
+    "clocks": {
+     "time.clocks.emu": {
+      "address": "time.clocks.emu",
+      "authority_kind": "backend",
+      "authority_ref": "emu",
+      "description": "emulation clock",
+      "monotonicity": "non_decreasing",
+      "supports_jump": false,
+      "supports_pause": false,
+      "supports_reset": false,
+      "time_domain_address": "time.domains.emu"
+     },
+     "time.clocks.sim": {
+      "address": "time.clocks.sim",
+      "authority_kind": "backend",
+      "authority_ref": "sim",
+      "description": "simulation clock",
+      "monotonicity": "non_decreasing",
+      "supports_jump": false,
+      "supports_pause": false,
+      "supports_reset": false,
+      "time_domain_address": "time.domains.sim"
+     }
+    },
+    "domains": {
+     "time.domains.emu": {
+      "address": "time.domains.emu",
+      "description": "emulation domain",
+      "epoch": "scenario_start",
+      "kind": "simulated",
+      "tick_period_seconds": {
+       "denominator": 1,
+       "numerator": 1
+      },
+      "visibility": "runtime_only"
+     },
+     "time.domains.sim": {
+      "address": "time.domains.sim",
+      "description": "simulation domain",
+      "epoch": "scenario_start",
+      "kind": "simulated",
+      "tick_period_seconds": {
+       "denominator": 1,
+       "numerator": 1
+      },
+      "visibility": "runtime_only"
+     }
+    },
+    "mappings": {
+     "time.mappings.sim-to-emu": {
+      "address": "time.mappings.sim-to-emu",
+      "description": "shared admitted tick scale",
+      "mapping_kind": "affine_rational",
+      "offset_ticks": 0,
+      "scale": {
+       "denominator": 1,
+       "numerator": 2
+      },
+      "source_domain_address": "time.domains.sim",
+      "target_domain_address": "time.domains.emu"
+     }
+    },
+    "progression_policies": {},
+    "schema_version": "time-model/v1",
+    "temporal_constraints": {}
+   }
+  },
+  "time_states": {
+   "3": {
+    "clocks": {
+     "time.clocks.emu": {
+      "authority_kind": "backend",
+      "authority_ref": "emu",
+      "clock_address": "time.clocks.emu",
+      "coordinate": {
+       "microstep": 1,
+       "segment": 0,
+       "tick": 3
+      },
+      "history": [
+       {
+        "kind": "initialize",
+        "previous": null,
+        "resulting": {
+         "microstep": 1,
+         "segment": 0,
+         "tick": 3
+        },
+        "resulting_state": "running",
+        "sequence": 0
+       }
+      ],
+      "progression_policy_address": null,
+      "sequence": 0,
+      "state": "running",
+      "time_domain_address": "time.domains.emu"
+     },
+     "time.clocks.sim": {
+      "authority_kind": "backend",
+      "authority_ref": "sim",
+      "clock_address": "time.clocks.sim",
+      "coordinate": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 2
+      },
+      "history": [
+       {
+        "kind": "initialize",
+        "previous": null,
+        "resulting": {
+         "microstep": 0,
+         "segment": 0,
+         "tick": 2
+        },
+        "resulting_state": "running",
+        "sequence": 0
+       }
+      ],
+      "progression_policy_address": null,
+      "sequence": 0,
+      "state": "running",
+      "time_domain_address": "time.domains.sim"
+     }
+    },
+    "declaration_digest": "sha256:c11cb149ca8d2a50147b5496e29b95efaac769db3fc6f053f8088095d3c82eea",
+    "schema_version": "time-runtime-state/v1"
+   },
+   "4": {
+    "clocks": {
+     "time.clocks.emu": {
+      "authority_kind": "backend",
+      "authority_ref": "emu",
+      "clock_address": "time.clocks.emu",
+      "coordinate": {
+       "microstep": 1,
+       "segment": 0,
+       "tick": 4
+      },
+      "history": [
+       {
+        "kind": "initialize",
+        "previous": null,
+        "resulting": {
+         "microstep": 1,
+         "segment": 0,
+         "tick": 4
+        },
+        "resulting_state": "running",
+        "sequence": 0
+       }
+      ],
+      "progression_policy_address": null,
+      "sequence": 0,
+      "state": "running",
+      "time_domain_address": "time.domains.emu"
+     },
+     "time.clocks.sim": {
+      "authority_kind": "backend",
+      "authority_ref": "sim",
+      "clock_address": "time.clocks.sim",
+      "coordinate": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 2
+      },
+      "history": [
+       {
+        "kind": "initialize",
+        "previous": null,
+        "resulting": {
+         "microstep": 0,
+         "segment": 0,
+         "tick": 2
+        },
+        "resulting_state": "running",
+        "sequence": 0
+       }
+      ],
+      "progression_policy_address": null,
+      "sequence": 0,
+      "state": "running",
+      "time_domain_address": "time.domains.sim"
+     }
+    },
+    "declaration_digest": "sha256:c11cb149ca8d2a50147b5496e29b95efaac769db3fc6f053f8088095d3c82eea",
+    "schema_version": "time-runtime-state/v1"
+   }
+  }
+ },
+ "before": {
+  "entries": {},
+  "evaluation_history": {},
+  "evaluation_results": {},
+  "information_state_history": {},
+  "joint_action_records": {},
+  "materialization_attestations": [],
+  "metadata": {},
+  "mixed_composition_history": {},
+  "mixed_composition_states": {},
+  "orchestration_history": {},
+  "orchestration_results": {},
+  "participant_autonomous_execution_states": {},
+  "participant_behavior_history": {},
+  "participant_control_evaluation_history": {},
+  "participant_control_history": {},
+  "participant_crossing_history": {},
+  "participant_episode_closure_records": {},
+  "participant_episode_history": {},
+  "participant_episode_results": {},
+  "participant_execution_services": {},
+  "participant_outcome_history": {},
+  "participant_resource_budget_events": {},
+  "participant_resource_budget_states": {},
+  "participant_resource_pool_states": {},
+  "proposition_truth_results": {},
+  "realization_envelope": null,
+  "realization_observations": [],
+  "realization_provenance": [],
+  "schema_version": "runtime-snapshot/v1",
+  "shared_state_history": {},
+  "shared_state_records": {},
+  "time_management_contexts": {},
+  "time_model_state": {
+   "clocks": {
+    "time.clocks.emu": {
+     "authority_kind": "backend",
+     "authority_ref": "emu",
+     "clock_address": "time.clocks.emu",
+     "coordinate": {
+      "microstep": 0,
+      "segment": 0,
+      "tick": 0
+     },
+     "history": [
+      {
+       "kind": "initialize",
+       "previous": null,
+       "resulting": {
+        "microstep": 0,
+        "segment": 0,
+        "tick": 0
+       },
+       "resulting_state": "running",
+       "sequence": 0
+      }
+     ],
+     "progression_policy_address": null,
+     "sequence": 0,
+     "state": "running",
+     "time_domain_address": "time.domains.emu"
+    },
+    "time.clocks.sim": {
+     "authority_kind": "backend",
+     "authority_ref": "sim",
+     "clock_address": "time.clocks.sim",
+     "coordinate": {
+      "microstep": 0,
+      "segment": 0,
+      "tick": 0
+     },
+     "history": [
+      {
+       "kind": "initialize",
+       "previous": null,
+       "resulting": {
+        "microstep": 0,
+        "segment": 0,
+        "tick": 0
+       },
+       "resulting_state": "running",
+       "sequence": 0
+      }
+     ],
+     "progression_policy_address": null,
+     "sequence": 0,
+     "state": "running",
+     "time_domain_address": "time.domains.sim"
+    }
+   },
+   "declaration_digest": "sha256:fb9be999ded5aa81637b6491a5d42b70d4d98105466ac06350c8d27b55e42002",
+   "schema_version": "time-runtime-state/v1"
+  }
+ },
+ "binding": {
+  "binding_id": "binding:edge.sim-to-emu",
+  "profile_digest": "sha256:7484a67cba275da4e8faeb95546d84acf1424ce818fb21e0e73c152680319c43",
+  "profile_id": "profile:replicate-000001",
+  "profile_revision": "mixed-cross-backend-participant-control-v1@rev1",
+  "schema_version": "mixed-backend-execution-binding/v1",
+  "subject": {
+   "audience_scope_ref": "audience:red",
+   "bridge": {
+    "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "service_ref": "route:portable",
+    "version": "1"
+   },
+   "delivery_reader": {
+    "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "service_ref": "reader:destination-receipt",
+    "version": "1"
+   },
+   "destination_action_address": "participant.action-contract.scan",
+   "edge_id": "edge.sim-to-emu",
+   "kind": "edge",
+   "mapping_loss": {
+    "affected_ref": "observation:status",
+    "basis_ref": "mapping:basis",
+    "kind": "semantics_approximated",
+    "limitation_ref": "limitation:mapping"
+   },
+   "observation_reader": {
+    "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "service_ref": "reader:participant-audience",
+    "version": "1"
+   },
+   "operation_kind": "participant-crossing",
+   "owner_allocation_id": "allocation.action",
+   "owner_component_id": "emu",
+   "participant_address": "participant.behavior.red-agent",
+   "required_evidence_refs": [
+    "evidence:edge-realization"
+   ],
+   "source_action_address": "participant.action-contract.scan",
+   "subject_transformation": "compiled-identity",
+   "time": {
+    "coordinator": {
+     "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+     "service_ref": "coordinator:reference-time",
+     "version": "1"
+    },
+    "destination_clock_address": "time.clocks.emu",
+    "mapping_ref": "time.mappings.sim-to-emu",
+    "ordering_basis": "partial_order",
+    "required_comparison": "ordered",
+    "source_clock_address": "time.clocks.sim",
+    "temporal_coupling": "bounded-asynchronous",
+    "time_model_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "time_model_ref": "time-model:composition"
+   }
+  }
+ },
+ "capabilities": {
+  "backend_id": "route:portable",
+  "guarantees": [
+   "cancellation",
+   "cessation-evidence",
+   "effect-observation"
+  ],
+  "revision": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "schema_version": "backend-operation-capabilities/v1",
+  "supported_operation_kinds": [
+   "participant-crossing"
+  ]
+ },
+ "capability_digest": "sha256:2c1e8fef5a577702c05c897b4111690f039a84b08cde1d151431e9ce15947ad0",
+ "cases": {
+  "affine-3": {
+   "accepted": true,
+   "admissions": {
+    "emu": 0,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.9bb6dc72-7c6c-4548-b673-22a2b862e182",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.9bb6dc72-7c6c-4548-b673-22a2b862e182",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.9bb6dc72-7c6c-4548-b673-22a2b862e182",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.9bb6dc72-7c6c-4548-b673-22a2b862e182",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": false,
+   "calls": [
+    "coordinate"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-failed"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "failed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [],
+     "mapping_loss_refs": [],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    }
+   ],
+   "grant_comparison": "incomparable",
+   "grant_ticks": [
+    2,
+    3
+   ],
+   "post_time": false,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 0,
+   "reserved": false,
+   "stages": [
+    "time-grant"
+   ],
+   "starts": 0,
+   "state": "failed"
+  },
+  "affine-4": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.4d9762c7-5dbc-4be0-b263-f0e0a28f0176",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.4d9762c7-5dbc-4be0-b263-f0e0a28f0176",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.4d9762c7-5dbc-4be0-b263-f0e0a28f0176",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.4d9762c7-5dbc-4be0-b263-f0e0a28f0176",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "accepted"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery",
+    "observation"
+   ],
+   "codes": [],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "delivery",
+     "evidence_refs": [
+      "evidence:delivery"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "observation",
+     "evidence_refs": [
+      "evidence:observation"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "grant_comparison": "ordered",
+   "grant_ticks": [
+    2,
+    4
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": false,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "starts": 1,
+   "state": "succeeded"
+  },
+  "blocked-bridge": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "alive_after_controls": true,
+   "behavior": false,
+   "calls": [
+    "coordinate",
+    "bridge"
+   ],
+   "cancels": 1,
+   "codes": [
+    "runtime.control-plane.operation-indeterminate"
+   ],
+   "control_action": "cancel",
+   "control_id": "cancel:blocked",
+   "control_responses": [
+    "control"
+   ],
+   "controls": [
+    "cancel"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "indeterminate",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [],
+     "mapping_loss_refs": [],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    }
+   ],
+   "failures": [],
+   "post_time": false,
+   "released": false,
+   "reserved": true,
+   "returned": true,
+   "stages": [
+    "time-grant"
+   ],
+   "starts": 1,
+   "state": "indeterminate",
+   "status": "indeterminate"
+  },
+  "corrupt": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.a630c8d5-124d-4a68-b63c-c8fe1ed141c5",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.a630c8d5-124d-4a68-b63c-c8fe1ed141c5",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.a630c8d5-124d-4a68-b63c-c8fe1ed141c5",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.a630c8d5-124d-4a68-b63c-c8fe1ed141c5",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": false,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery",
+    "observation"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-indeterminate"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "indeterminate",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": false,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": true,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "starts": 1,
+   "state": "indeterminate"
+  },
+  "failed": {
+   "accepted": true,
+   "admissions": {
+    "emu": 0,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.b1df650c-c8b0-41f7-899a-5953ce59a4d5",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.b1df650c-c8b0-41f7-899a-5953ce59a4d5",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.b1df650c-c8b0-41f7-899a-5953ce59a4d5",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.b1df650c-c8b0-41f7-899a-5953ce59a4d5",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": false,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-failed"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "failed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution",
+      "evidence:cessation"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": false,
+   "stages": [
+    "time-grant",
+    "execution"
+   ],
+   "starts": 1,
+   "state": "failed"
+  },
+  "foreign": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.044cae07-5f9c-49ef-ae58-f8a117a28e49",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.044cae07-5f9c-49ef-ae58-f8a117a28e49",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.044cae07-5f9c-49ef-ae58-f8a117a28e49",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.044cae07-5f9c-49ef-ae58-f8a117a28e49",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-indeterminate"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "indeterminate",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    }
+   ],
+   "post_time": false,
+   "receipt_codes": [],
+   "released": false,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": true,
+   "stages": [
+    "time-grant",
+    "execution"
+   ],
+   "starts": 1,
+   "state": "indeterminate"
+  },
+  "mismatched": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.5ba61925-8cc8-46ac-98bf-1c89894b2914",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.5ba61925-8cc8-46ac-98bf-1c89894b2914",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.5ba61925-8cc8-46ac-98bf-1c89894b2914",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.5ba61925-8cc8-46ac-98bf-1c89894b2914",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": false,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery",
+    "observation"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-indeterminate"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "indeterminate",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": false,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": true,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "starts": 1,
+   "state": "indeterminate"
+  },
+  "missing-delivery": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.7fd36d12-06d0-432a-b675-ea469356b280",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.7fd36d12-06d0-432a-b675-ea469356b280",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.7fd36d12-06d0-432a-b675-ea469356b280",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.7fd36d12-06d0-432a-b675-ea469356b280",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-indeterminate"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "indeterminate",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": false,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": true,
+   "stages": [
+    "time-grant",
+    "execution"
+   ],
+   "starts": 1,
+   "state": "indeterminate"
+  },
+  "observation-timeout": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.0ca246b8-5a8f-4046-bd0f-96afc064b214",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.0ca246b8-5a8f-4046-bd0f-96afc064b214",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.0ca246b8-5a8f-4046-bd0f-96afc064b214",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.0ca246b8-5a8f-4046-bd0f-96afc064b214",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "accepted"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery"
+   ],
+   "codes": [],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "delivery",
+     "evidence_refs": [
+      "evidence:delivery"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": false,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery"
+   ],
+   "starts": 1,
+   "state": "succeeded"
+  },
+  "partial": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.03c90495-9ed2-431d-ab49-186cc8cbc9f4",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.03c90495-9ed2-431d-ab49-186cc8cbc9f4",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.03c90495-9ed2-431d-ab49-186cc8cbc9f4",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.03c90495-9ed2-431d-ab49-186cc8cbc9f4",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery",
+    "observation"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-indeterminate"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "indeterminate",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "delivery",
+     "evidence_refs": [
+      "evidence:delivery"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "observation",
+     "evidence_refs": [
+      "evidence:observation"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": false,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": true,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "starts": 1,
+   "state": "indeterminate"
+  },
+  "progress": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.ee841994-583c-4d64-bf81-9346a3794732",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.ee841994-583c-4d64-bf81-9346a3794732",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.ee841994-583c-4d64-bf81-9346a3794732",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.ee841994-583c-4d64-bf81-9346a3794732",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "accepted"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery",
+    "observation"
+   ],
+   "codes": [],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "delivery",
+     "evidence_refs": [
+      "evidence:delivery"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "observation",
+     "evidence_refs": [
+      "evidence:observation"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": false,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "starts": 1,
+   "state": "succeeded"
+  },
+  "refused": {
+   "accepted": false,
+   "admissions": {
+    "emu": 0,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "participant-crossing_admission",
+     "allowed": false,
+     "details": {
+      "diagnostic_codes": [
+       "runtime.control-plane.backend-admission-refused"
+      ]
+     },
+     "reason": "operation-admission-denied"
+    }
+   ],
+   "calls": [],
+   "events": [],
+   "receipt_codes": [
+    "runtime.control-plane.backend-admission-refused"
+   ],
+   "replay_same": false,
+   "replay_starts": 0,
+   "starts": 0
+  },
+  "reopen": {
+   "reopen_starts": 0,
+   "replay_same": true,
+   "reserved": false,
+   "restored_equal": true,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "state": "succeeded"
+  },
+  "reopen-partial": {
+   "reopen_starts": 0,
+   "replay_same": true,
+   "reserved": true,
+   "restored_equal": true,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "state": "indeterminate"
+  },
+  "retransmit": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.9039c8f6-d834-41f4-826d-c566ae84d44d",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.9039c8f6-d834-41f4-826d-c566ae84d44d",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.9039c8f6-d834-41f4-826d-c566ae84d44d",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.9039c8f6-d834-41f4-826d-c566ae84d44d",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "accepted"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery",
+    "observation"
+   ],
+   "codes": [],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "delivery",
+     "evidence_refs": [
+      "evidence:delivery"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "observation",
+     "evidence_refs": [
+      "evidence:observation"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": false,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "starts": 1,
+   "state": "succeeded"
+  },
+  "retransmit-changed": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.3c2ac8b0-a864-453e-b5c2-a6943b3a4524",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.3c2ac8b0-a864-453e-b5c2-a6943b3a4524",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.3c2ac8b0-a864-453e-b5c2-a6943b3a4524",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.3c2ac8b0-a864-453e-b5c2-a6943b3a4524",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-indeterminate"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "indeterminate",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    }
+   ],
+   "post_time": false,
+   "receipt_codes": [],
+   "released": false,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": true,
+   "stages": [
+    "time-grant",
+    "execution"
+   ],
+   "starts": 1,
+   "state": "indeterminate"
+  },
+  "reversed-microsteps": {
+   "accepted": true,
+   "admissions": {
+    "emu": 0,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.8dda5844-eda3-4655-b398-9bf45b4db3ec",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.8dda5844-eda3-4655-b398-9bf45b4db3ec",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.8dda5844-eda3-4655-b398-9bf45b4db3ec",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.8dda5844-eda3-4655-b398-9bf45b4db3ec",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": false,
+   "calls": [
+    "coordinate"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-failed"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "failed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [],
+     "mapping_loss_refs": [],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    }
+   ],
+   "post_time": false,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 0,
+   "reserved": false,
+   "stages": [],
+   "starts": 0,
+   "state": "failed"
+  },
+  "succeeded": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.d0fb8c2d-3f21-4996-ae0a-14866bffa8a5",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.d0fb8c2d-3f21-4996-ae0a-14866bffa8a5",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.d0fb8c2d-3f21-4996-ae0a-14866bffa8a5",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.d0fb8c2d-3f21-4996-ae0a-14866bffa8a5",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "accepted"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery",
+    "observation"
+   ],
+   "codes": [],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "delivery",
+     "evidence_refs": [
+      "evidence:delivery"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "observation",
+     "evidence_refs": [
+      "evidence:observation"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": false,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery",
+    "observation"
+   ],
+   "starts": 1,
+   "state": "succeeded"
+  },
+  "time": {
+   "accepted": true,
+   "admissions": {
+    "emu": 0,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.0b9288f8-3f61-4d53-a2b1-2c918330cc72",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.0b9288f8-3f61-4d53-a2b1-2c918330cc72",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": false,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.0b9288f8-3f61-4d53-a2b1-2c918330cc72",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.0b9288f8-3f61-4d53-a2b1-2c918330cc72",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "backend-admission-unresolved"
+    }
+   ],
+   "behavior": false,
+   "calls": [
+    "coordinate"
+   ],
+   "codes": [
+    "runtime.control-plane.operation-failed"
+   ],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "failed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [],
+     "mapping_loss_refs": [],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    }
+   ],
+   "post_time": false,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 0,
+   "reserved": false,
+   "stages": [],
+   "starts": 0,
+   "state": "failed"
+  },
+  "unavailable": {
+   "accepted": true,
+   "admissions": {
+    "emu": 1,
+    "sim": 0
+   },
+   "audits": [
+    {
+     "action": "authorize_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.d8edf901-abbc-434e-a6e0-f77507439ab4",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.d8edf901-abbc-434e-a6e0-f77507439ab4",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "authorized"
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "operation_supervision",
+     "allowed": true,
+     "details": {
+      "count": 1
+     },
+     "reason": ""
+    },
+    {
+     "action": "admit_participant_action",
+     "allowed": true,
+     "details": {
+      "crossing_decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "crossing_decision_id": "crossing-decision.d8edf901-abbc-434e-a6e0-f77507439ab4",
+      "crossing_disposition": "permit",
+      "decision_cut_ref": "participant-policy-cut:red:episode-1:8",
+      "decision_id": "crossing-decision.d8edf901-abbc-434e-a6e0-f77507439ab4",
+      "disposition": "permit",
+      "episode_id": "episode-1",
+      "flow_final_disposition": "permit",
+      "flow_relation_document_id": "participant-flow-control-relation:red:episode-1",
+      "flow_relation_document_revision": "rev1",
+      "flow_sink_decision_id": "sink-decision.1"
+     },
+     "reason": "accepted"
+    }
+   ],
+   "behavior": true,
+   "calls": [
+    "coordinate",
+    "bridge",
+    "execution-readback",
+    "delivery"
+   ],
+   "codes": [],
+   "events": [
+    {
+     "disposition": "permitted",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "decision",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "committed",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "attempt",
+     "evidence_refs": [
+      "evidence-requirement:crossing-decision"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:0"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "result",
+     "evidence_refs": [
+      "evidence:execution"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    },
+    {
+     "disposition": "succeeded",
+     "edge_id": "edge.sim-to-emu",
+     "event_kind": "delivery",
+     "evidence_refs": [
+      "evidence:delivery"
+     ],
+     "mapping_loss_refs": [
+      "limitation:mapping"
+     ],
+     "mapping_ref": "time.mappings.sim-to-emu",
+     "order_ref": "order:portable"
+    }
+   ],
+   "post_time": true,
+   "receipt_codes": [],
+   "released": true,
+   "replay_same": true,
+   "replay_starts": 1,
+   "reserved": false,
+   "stages": [
+    "time-grant",
+    "execution",
+    "delivery"
+   ],
+   "starts": 1,
+   "state": "succeeded"
+  }
+ },
+ "components": {
+  "emu": {
+   "capabilities": {
+    "cleanup": {
+     "name": "stub-cleanup",
+     "supported_action_kinds": [
+      "compensate",
+      "destroy",
+      "reset",
+      "restore",
+      "verify"
+     ],
+     "supported_contract_versions": [
+      "trial-cleanup-plan-v1",
+      "trial-cleanup-receipt-v1"
+     ],
+     "supported_verification_methods": [
+      "probe",
+      "receipt"
+     ],
+     "supports_residual_state_disclosure": true,
+     "supports_reusable_state": true
+    },
+    "evaluator": {
+     "constraints": {},
+     "name": "stub-evaluator",
+     "preserves_binding_provenance": true,
+     "supported_evidence_channels": [
+      "api_response",
+      "file_artifact",
+      "log"
+     ],
+     "supported_predicate_families": [
+      "boolean",
+      "number",
+      "presence",
+      "string"
+     ],
+     "supported_quantifiers": [
+      "all",
+      "any",
+      "at_least"
+     ],
+     "supported_sections": [
+      "assertions",
+      "conditions",
+      "objectives",
+      "propositions"
+     ],
+     "supported_time_domains": [
+      "scenario_time"
+     ],
+     "supported_truth_outcomes": [
+      "false",
+      "true",
+      "unknown",
+      "unsupported"
+     ],
+     "supports_deferred_expected_comparison": false,
+     "supports_objectives": true,
+     "supports_scoring": true
+    },
+    "observation": {
+     "capture_offers": [
+      {
+       "artifact_roles": [
+        "observation"
+       ],
+       "availability": "available",
+       "capture_kind": "trace",
+       "channel_kinds": [],
+       "channel_refs": [
+        "evaluation-history-channel"
+       ],
+       "disclosure": "full",
+       "export_policy": "not-required",
+       "fidelity": "complete",
+       "field_selectors": [
+        "/0/action_contract_address"
+       ],
+       "integrity_modes": [
+        "sha256-digest"
+       ],
+       "media_types": [
+        "application/json"
+       ],
+       "offer_id": "compiler-fixture-auth-log-evidence",
+       "offer_version": "1.0.0",
+       "output_contract": "participant-behavior-history-event-stream-v1",
+       "redaction_policy": null,
+       "retention_policy_refs": [
+        "Retain raw evidence for the experiment review window."
+       ],
+       "scope_refs": [],
+       "scopes": [
+        "network"
+       ],
+       "sensitivity": "internal",
+       "source_classes": [
+        "experiment-capture-spec"
+       ],
+       "source_refs": [],
+       "window_kinds": [
+        "run"
+       ]
+      }
+     ],
+     "constraints": {},
+     "name": "stub-observation",
+     "supported_capture_kinds": [
+      "artifact",
+      "log",
+      "observation",
+      "packet-capture",
+      "telemetry",
+      "trace"
+     ],
+     "supported_channel_kinds": [
+      "backend-log",
+      "evaluation-history",
+      "file-artifact",
+      "packet-capture",
+      "participant-observation",
+      "runtime-snapshot",
+      "workflow-history"
+     ],
+     "supported_evidence_contracts": [
+      "experiment-capture-spec-v1",
+      "experiment-derived-measure-v1",
+      "experiment-evidence-record-v1",
+      "experiment-run-v1"
+     ],
+     "supported_media_types": [
+      "application/json",
+      "text/plain"
+     ],
+     "supported_sealing_modes": [
+      "digest",
+      "immutable-store"
+     ],
+     "supports_chain_of_custody": false,
+     "supports_loss_disclosure": true,
+     "supports_redaction": true
+    },
+    "orchestrator": {
+     "constraints": {},
+     "name": "stub-orchestrator",
+     "supported_sections": [
+      "events",
+      "injects",
+      "scripts",
+      "stories",
+      "workflows"
+     ],
+     "supported_workflow_features": [
+      "call",
+      "cancellation",
+      "compensation",
+      "decision",
+      "failure-transitions",
+      "parallel-barrier",
+      "retry",
+      "switch",
+      "timeouts"
+     ],
+     "supported_workflow_state_predicates": [
+      "attempt-counts",
+      "outcome-matching"
+     ],
+     "supports_assertion_refs": true,
+     "supports_inject_bindings": true,
+     "supports_workflows": true
+    },
+    "participant_runtime": {
+     "constraints": {},
+     "execution_bindings": [],
+     "feature_support": [
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_boundary_flow_resolution:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_boundary_flow_resolution",
+       "limitation_refs": [
+        "limitation:participant_boundary_flow_resolution:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_declassification:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_declassification",
+       "limitation_refs": [
+        "limitation:participant_declassification:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_directed_inject_delivery:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_directed_inject_delivery",
+       "limitation_refs": [
+        "limitation:participant_directed_inject_delivery:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_egress_projection:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_egress_projection",
+       "limitation_refs": [
+        "limitation:participant_egress_projection:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_final_sink_mediation:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_final_sink_mediation",
+       "limitation_refs": [
+        "limitation:participant_final_sink_mediation:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_ingress_admission:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_ingress_admission",
+       "limitation_refs": [
+        "limitation:participant_ingress_admission:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_intervention:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_intervention",
+       "limitation_refs": [
+        "limitation:participant_intervention:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_modular_control:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_modular_control",
+       "limitation_refs": [
+        "limitation:participant_modular_control:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_monitor_topology:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_monitor_topology",
+       "limitation_refs": [
+        "limitation:participant_monitor_topology:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_predicate_opacity:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_predicate_opacity",
+       "limitation_refs": [
+        "limitation:participant_predicate_opacity:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_processing_role_trust:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_processing_role_trust",
+       "limitation_refs": [
+        "limitation:participant_processing_role_trust:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_quarantined_processing:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_quarantined_processing",
+       "limitation_refs": [
+        "limitation:participant_quarantined_processing:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_transformation:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_transformation",
+       "limitation_refs": [
+        "limitation:participant_transformation:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:scoped_tool_affordances:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "scoped_tool_affordances",
+       "limitation_refs": [
+        "limitation:scoped_tool_affordances:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:tool_affordances:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "tool_affordances",
+       "limitation_refs": [
+        "limitation:tool_affordances:not-realized"
+       ],
+       "support_level": "unsupported"
+      }
+     ],
+     "max_autonomous_action_attempts": null,
+     "max_autonomous_burst_size": null,
+     "max_autonomous_in_flight": null,
+     "max_autonomous_occurrences": null,
+     "max_autonomous_participants": null,
+     "max_autonomous_retries_per_occurrence": null,
+     "max_concurrent_actions": null,
+     "max_execution_services": null,
+     "name": "stub-participant-runtime",
+     "resource_budgets": null,
+     "supported_autonomous_action_contracts": [],
+     "supported_autonomous_activity_features": [],
+     "supported_autonomous_observation_boundaries": [],
+     "supported_autonomous_policy_profiles": [],
+     "supported_autonomous_random_stream_profiles": [],
+     "supported_autonomous_selection_strategies": [],
+     "supported_autonomous_target_addresses": [],
+     "supported_behavior_features": [
+      "action_contracts",
+      "attribution_support",
+      "behavior_history",
+      "effects",
+      "failure_classes",
+      "observation_boundaries",
+      "outcome_interpretation",
+      "preconditions",
+      "state_transitions",
+      "temporal_contracts"
+     ],
+     "supported_execution_control_actions": [],
+     "supported_interaction_features": [
+      "contention",
+      "coordination",
+      "interference",
+      "shared_state_change"
+     ],
+     "supported_participant_roles": [
+      "blue",
+      "green",
+      "red",
+      "white"
+     ],
+     "supports_autonomous_execution": false,
+     "supports_bounded_concurrency": false,
+     "supports_execution_control": false
+    },
+    "provisioner": {
+     "constraints": {},
+     "max_total_nodes": null,
+     "name": "stub-provisioner",
+     "operating_systems": [
+      {
+       "distribution": "ubuntu",
+       "family": "linux",
+       "versions": [
+        "22.04"
+       ]
+      }
+     ],
+     "supported_account_features": [
+      "auth_method",
+      "disabled",
+      "groups",
+      "home",
+      "mail",
+      "shell",
+      "spn"
+     ],
+     "supported_content_types": [
+      "dataset",
+      "directory",
+      "file"
+     ],
+     "supported_domain_profiles": [
+      "active_directory"
+     ],
+     "supported_generated_artifact_delivery_modes": [
+      "env_file",
+      "environment",
+      "mount"
+     ],
+     "supported_generated_artifact_kinds": [
+      "certificate_bundle",
+      "rendered_config",
+      "ssh_key_bundle"
+     ],
+     "supported_node_architectures": [
+      "aarch64",
+      "x86_64"
+     ],
+     "supported_node_types": [
+      "compute",
+      "switch"
+     ],
+     "supported_os_families": [
+      "freebsd",
+      "linux",
+      "macos",
+      "other",
+      "windows"
+     ],
+     "supported_regeneration_scopes": [],
+     "supported_service_materialization_profiles": [],
+     "supports_accounts": true,
+     "supports_acls": true,
+     "supports_generated_artifacts": true,
+     "supports_persistent_volumes": true
+    },
+    "time": null
+   },
+   "compatibility": {
+    "processors": [
+     "raes-reference-processor"
+    ]
+   },
+   "concept_bindings": [
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_node_types"
+    },
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_os_families"
+    },
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_node_architectures"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.provisioner.supported_content_types"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.provisioner.supported_account_features"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.provisioner.supported_domain_profiles"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.provisioner.supported_service_materialization_profiles"
+    },
+    {
+     "family": "actions-and-events",
+     "scope": "capabilities.orchestrator.supported_sections"
+    },
+    {
+     "family": "observables",
+     "scope": "capabilities.evaluator.supported_sections"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.participant_runtime.supported_participant_roles"
+    },
+    {
+     "family": "actions-and-events",
+     "scope": "capabilities.participant_runtime.supported_behavior_features"
+    },
+    {
+     "family": "relationships",
+     "scope": "capabilities.participant_runtime.supported_interaction_features"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.observation.supported_capture_kinds"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.observation.supported_channel_kinds"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.observation.supported_sealing_modes"
+    }
+   ],
+   "constraints": {},
+   "identity": {
+    "name": "backend-replicate-000001-emu",
+    "version": "1"
+   },
+   "realization_envelope": {
+    "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+    "contract_id": "realization-envelope-v1",
+    "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+    "envelope_id": "libvirt-qemu.generic.v1",
+    "schema_version": "realization-envelope/v1"
+   },
+   "realization_support": [
+    {
+     "artifact_mechanisms": [],
+     "constraints": {},
+     "disclosure_kinds": [
+      "backend-manifest-v2",
+      "operation-status-v1",
+      "runtime-snapshot-v1"
+     ],
+     "domain": "runtime-realization",
+     "observation_capabilities": {
+      "operating-system": {
+       "observation_strength": "guest-observed",
+       "verification_scope": "presence"
+      }
+     },
+     "process_resource_limits": [],
+     "support_mode": "constrained",
+     "supported_constraint_kinds": [
+      "account-feature",
+      "content-type",
+      "node-architecture",
+      "node-type",
+      "os-family",
+      "workflow-feature",
+      "workflow-state-predicate"
+     ],
+     "supported_exact_requirement_kinds": [
+      "declared-capability-match"
+     ]
+    }
+   ],
+   "schema_version": "backend-manifest/v2",
+   "supported_contract_versions": [
+    "workflow-step-dispatch-v1",
+    "workflow-step-response-v1",
+    "backend-manifest-v2",
+    "artifact-requirement-v1",
+    "provisioning-plan-v1",
+    "orchestration-plan-v1",
+    "evaluation-plan-v1",
+    "operation-receipt-v1",
+    "operation-status-v1",
+    "runtime-snapshot-v1",
+    "workflow-result-envelope-v1",
+    "workflow-history-event-stream-v1",
+    "evaluation-result-envelope-v1",
+    "proposition-truth-result-v1",
+    "evaluation-history-event-stream-v1",
+    "participant-episode-state-envelope-v1",
+    "participant-episode-history-event-stream-v1",
+    "participant-behavior-history-event-stream-v1",
+    "participant-execution-binding-v1",
+    "participant-execution-control-v1",
+    "participant-execution-service-state-v1",
+    "participant-resource-budget-policy-v1",
+    "participant-resource-pool-capacity-v1",
+    "participant-resource-budget-state-v1",
+    "participant-resource-budget-event-v1",
+    "participant-control-occurrence-v1",
+    "participant-control-selection-v1",
+    "participant-control-evaluation-v1",
+    "participant-control-selection-v2",
+    "participant-control-evaluation-v2",
+    "participant-crossing-occurrence-v1",
+    "participant-flow-control-relation-v1",
+    "participant-lifecycle-event-v1",
+    "participant-observation-envelope-v1",
+    "participant-shared-state-record-v1",
+    "participant-joint-action-record-v1",
+    "participant-time-management-context-v1",
+    "participant-outcome-report-v1",
+    "experiment-capture-spec-v1",
+    "experiment-evidence-record-v1",
+    "experiment-derived-measure-v1",
+    "experiment-run-v1",
+    "trial-cleanup-plan-v1",
+    "trial-cleanup-receipt-v1",
+    "realization-envelope-v1"
+   ]
+  },
+  "sim": {
+   "capabilities": {
+    "cleanup": {
+     "name": "stub-cleanup",
+     "supported_action_kinds": [
+      "compensate",
+      "destroy",
+      "reset",
+      "restore",
+      "verify"
+     ],
+     "supported_contract_versions": [
+      "trial-cleanup-plan-v1",
+      "trial-cleanup-receipt-v1"
+     ],
+     "supported_verification_methods": [
+      "probe",
+      "receipt"
+     ],
+     "supports_residual_state_disclosure": true,
+     "supports_reusable_state": true
+    },
+    "evaluator": {
+     "constraints": {},
+     "name": "stub-evaluator",
+     "preserves_binding_provenance": true,
+     "supported_evidence_channels": [
+      "api_response",
+      "file_artifact",
+      "log"
+     ],
+     "supported_predicate_families": [
+      "boolean",
+      "number",
+      "presence",
+      "string"
+     ],
+     "supported_quantifiers": [
+      "all",
+      "any",
+      "at_least"
+     ],
+     "supported_sections": [
+      "assertions",
+      "conditions",
+      "objectives",
+      "propositions"
+     ],
+     "supported_time_domains": [
+      "scenario_time"
+     ],
+     "supported_truth_outcomes": [
+      "false",
+      "true",
+      "unknown",
+      "unsupported"
+     ],
+     "supports_deferred_expected_comparison": false,
+     "supports_objectives": true,
+     "supports_scoring": true
+    },
+    "observation": {
+     "capture_offers": [
+      {
+       "artifact_roles": [
+        "observation"
+       ],
+       "availability": "available",
+       "capture_kind": "trace",
+       "channel_kinds": [],
+       "channel_refs": [
+        "evaluation-history-channel"
+       ],
+       "disclosure": "full",
+       "export_policy": "not-required",
+       "fidelity": "complete",
+       "field_selectors": [
+        "/0/action_contract_address"
+       ],
+       "integrity_modes": [
+        "sha256-digest"
+       ],
+       "media_types": [
+        "application/json"
+       ],
+       "offer_id": "compiler-fixture-auth-log-evidence",
+       "offer_version": "1.0.0",
+       "output_contract": "participant-behavior-history-event-stream-v1",
+       "redaction_policy": null,
+       "retention_policy_refs": [
+        "Retain raw evidence for the experiment review window."
+       ],
+       "scope_refs": [],
+       "scopes": [
+        "network"
+       ],
+       "sensitivity": "internal",
+       "source_classes": [
+        "experiment-capture-spec"
+       ],
+       "source_refs": [],
+       "window_kinds": [
+        "run"
+       ]
+      }
+     ],
+     "constraints": {},
+     "name": "stub-observation",
+     "supported_capture_kinds": [
+      "artifact",
+      "log",
+      "observation",
+      "packet-capture",
+      "telemetry",
+      "trace"
+     ],
+     "supported_channel_kinds": [
+      "backend-log",
+      "evaluation-history",
+      "file-artifact",
+      "packet-capture",
+      "participant-observation",
+      "runtime-snapshot",
+      "workflow-history"
+     ],
+     "supported_evidence_contracts": [
+      "experiment-capture-spec-v1",
+      "experiment-derived-measure-v1",
+      "experiment-evidence-record-v1",
+      "experiment-run-v1"
+     ],
+     "supported_media_types": [
+      "application/json",
+      "text/plain"
+     ],
+     "supported_sealing_modes": [
+      "digest",
+      "immutable-store"
+     ],
+     "supports_chain_of_custody": false,
+     "supports_loss_disclosure": true,
+     "supports_redaction": true
+    },
+    "orchestrator": {
+     "constraints": {},
+     "name": "stub-orchestrator",
+     "supported_sections": [
+      "events",
+      "injects",
+      "scripts",
+      "stories",
+      "workflows"
+     ],
+     "supported_workflow_features": [
+      "call",
+      "cancellation",
+      "compensation",
+      "decision",
+      "failure-transitions",
+      "parallel-barrier",
+      "retry",
+      "switch",
+      "timeouts"
+     ],
+     "supported_workflow_state_predicates": [
+      "attempt-counts",
+      "outcome-matching"
+     ],
+     "supports_assertion_refs": true,
+     "supports_inject_bindings": true,
+     "supports_workflows": true
+    },
+    "participant_runtime": {
+     "constraints": {},
+     "execution_bindings": [],
+     "feature_support": [
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_boundary_flow_resolution:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_boundary_flow_resolution",
+       "limitation_refs": [
+        "limitation:participant_boundary_flow_resolution:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_declassification:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_declassification",
+       "limitation_refs": [
+        "limitation:participant_declassification:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_directed_inject_delivery:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_directed_inject_delivery",
+       "limitation_refs": [
+        "limitation:participant_directed_inject_delivery:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_egress_projection:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_egress_projection",
+       "limitation_refs": [
+        "limitation:participant_egress_projection:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_final_sink_mediation:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_final_sink_mediation",
+       "limitation_refs": [
+        "limitation:participant_final_sink_mediation:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_ingress_admission:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_ingress_admission",
+       "limitation_refs": [
+        "limitation:participant_ingress_admission:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_intervention:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_intervention",
+       "limitation_refs": [
+        "limitation:participant_intervention:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_modular_control:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_modular_control",
+       "limitation_refs": [
+        "limitation:participant_modular_control:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_monitor_topology:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_monitor_topology",
+       "limitation_refs": [
+        "limitation:participant_monitor_topology:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_predicate_opacity:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_predicate_opacity",
+       "limitation_refs": [
+        "limitation:participant_predicate_opacity:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_processing_role_trust:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_processing_role_trust",
+       "limitation_refs": [
+        "limitation:participant_processing_role_trust:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_quarantined_processing:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_quarantined_processing",
+       "limitation_refs": [
+        "limitation:participant_quarantined_processing:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:participant_transformation:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "participant_transformation",
+       "limitation_refs": [
+        "limitation:participant_transformation:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:scoped_tool_affordances:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "scoped_tool_affordances",
+       "limitation_refs": [
+        "limitation:scoped_tool_affordances:not-realized"
+       ],
+       "support_level": "unsupported"
+      },
+      {
+       "constraint_refs": [],
+       "disclosure_refs": [
+        "disclosure:tool_affordances:unsupported"
+       ],
+       "evidence_refs": [],
+       "feature": "tool_affordances",
+       "limitation_refs": [
+        "limitation:tool_affordances:not-realized"
+       ],
+       "support_level": "unsupported"
+      }
+     ],
+     "max_autonomous_action_attempts": null,
+     "max_autonomous_burst_size": null,
+     "max_autonomous_in_flight": null,
+     "max_autonomous_occurrences": null,
+     "max_autonomous_participants": null,
+     "max_autonomous_retries_per_occurrence": null,
+     "max_concurrent_actions": null,
+     "max_execution_services": null,
+     "name": "stub-participant-runtime",
+     "resource_budgets": null,
+     "supported_autonomous_action_contracts": [],
+     "supported_autonomous_activity_features": [],
+     "supported_autonomous_observation_boundaries": [],
+     "supported_autonomous_policy_profiles": [],
+     "supported_autonomous_random_stream_profiles": [],
+     "supported_autonomous_selection_strategies": [],
+     "supported_autonomous_target_addresses": [],
+     "supported_behavior_features": [
+      "action_contracts",
+      "attribution_support",
+      "behavior_history",
+      "effects",
+      "failure_classes",
+      "observation_boundaries",
+      "outcome_interpretation",
+      "preconditions",
+      "state_transitions",
+      "temporal_contracts"
+     ],
+     "supported_execution_control_actions": [],
+     "supported_interaction_features": [
+      "contention",
+      "coordination",
+      "interference",
+      "shared_state_change"
+     ],
+     "supported_participant_roles": [
+      "blue",
+      "green",
+      "red",
+      "white"
+     ],
+     "supports_autonomous_execution": false,
+     "supports_bounded_concurrency": false,
+     "supports_execution_control": false
+    },
+    "provisioner": {
+     "constraints": {},
+     "max_total_nodes": null,
+     "name": "stub-provisioner",
+     "operating_systems": [
+      {
+       "distribution": "ubuntu",
+       "family": "linux",
+       "versions": [
+        "22.04"
+       ]
+      }
+     ],
+     "supported_account_features": [
+      "auth_method",
+      "disabled",
+      "groups",
+      "home",
+      "mail",
+      "shell",
+      "spn"
+     ],
+     "supported_content_types": [
+      "dataset",
+      "directory",
+      "file"
+     ],
+     "supported_domain_profiles": [
+      "active_directory"
+     ],
+     "supported_generated_artifact_delivery_modes": [
+      "env_file",
+      "environment",
+      "mount"
+     ],
+     "supported_generated_artifact_kinds": [
+      "certificate_bundle",
+      "rendered_config",
+      "ssh_key_bundle"
+     ],
+     "supported_node_architectures": [
+      "aarch64",
+      "x86_64"
+     ],
+     "supported_node_types": [
+      "compute",
+      "switch"
+     ],
+     "supported_os_families": [
+      "freebsd",
+      "linux",
+      "macos",
+      "other",
+      "windows"
+     ],
+     "supported_regeneration_scopes": [],
+     "supported_service_materialization_profiles": [],
+     "supports_accounts": true,
+     "supports_acls": true,
+     "supports_generated_artifacts": true,
+     "supports_persistent_volumes": true
+    },
+    "time": null
+   },
+   "compatibility": {
+    "processors": [
+     "raes-reference-processor"
+    ]
+   },
+   "concept_bindings": [
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_node_types"
+    },
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_os_families"
+    },
+    {
+     "family": "assets",
+     "scope": "capabilities.provisioner.supported_node_architectures"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.provisioner.supported_content_types"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.provisioner.supported_account_features"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.provisioner.supported_domain_profiles"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.provisioner.supported_service_materialization_profiles"
+    },
+    {
+     "family": "actions-and-events",
+     "scope": "capabilities.orchestrator.supported_sections"
+    },
+    {
+     "family": "observables",
+     "scope": "capabilities.evaluator.supported_sections"
+    },
+    {
+     "family": "identities",
+     "scope": "capabilities.participant_runtime.supported_participant_roles"
+    },
+    {
+     "family": "actions-and-events",
+     "scope": "capabilities.participant_runtime.supported_behavior_features"
+    },
+    {
+     "family": "relationships",
+     "scope": "capabilities.participant_runtime.supported_interaction_features"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.observation.supported_capture_kinds"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.observation.supported_channel_kinds"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.observation.supported_sealing_modes"
+    }
+   ],
+   "constraints": {},
+   "identity": {
+    "name": "backend-replicate-000001-sim",
+    "version": "1"
+   },
+   "realization_envelope": {
+    "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+    "contract_id": "realization-envelope-v1",
+    "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+    "envelope_id": "libvirt-qemu.generic.v1",
+    "schema_version": "realization-envelope/v1"
+   },
+   "realization_support": [
+    {
+     "artifact_mechanisms": [],
+     "constraints": {},
+     "disclosure_kinds": [
+      "backend-manifest-v2",
+      "operation-status-v1",
+      "runtime-snapshot-v1"
+     ],
+     "domain": "runtime-realization",
+     "observation_capabilities": {
+      "operating-system": {
+       "observation_strength": "guest-observed",
+       "verification_scope": "presence"
+      }
+     },
+     "process_resource_limits": [],
+     "support_mode": "constrained",
+     "supported_constraint_kinds": [
+      "account-feature",
+      "content-type",
+      "node-architecture",
+      "node-type",
+      "os-family",
+      "workflow-feature",
+      "workflow-state-predicate"
+     ],
+     "supported_exact_requirement_kinds": [
+      "declared-capability-match"
+     ]
+    }
+   ],
+   "schema_version": "backend-manifest/v2",
+   "supported_contract_versions": [
+    "workflow-step-dispatch-v1",
+    "workflow-step-response-v1",
+    "backend-manifest-v2",
+    "artifact-requirement-v1",
+    "provisioning-plan-v1",
+    "orchestration-plan-v1",
+    "evaluation-plan-v1",
+    "operation-receipt-v1",
+    "operation-status-v1",
+    "runtime-snapshot-v1",
+    "workflow-result-envelope-v1",
+    "workflow-history-event-stream-v1",
+    "evaluation-result-envelope-v1",
+    "proposition-truth-result-v1",
+    "evaluation-history-event-stream-v1",
+    "participant-episode-state-envelope-v1",
+    "participant-episode-history-event-stream-v1",
+    "participant-behavior-history-event-stream-v1",
+    "participant-execution-binding-v1",
+    "participant-execution-control-v1",
+    "participant-execution-service-state-v1",
+    "participant-resource-budget-policy-v1",
+    "participant-resource-pool-capacity-v1",
+    "participant-resource-budget-state-v1",
+    "participant-resource-budget-event-v1",
+    "participant-control-occurrence-v1",
+    "participant-control-selection-v1",
+    "participant-control-evaluation-v1",
+    "participant-control-selection-v2",
+    "participant-control-evaluation-v2",
+    "participant-crossing-occurrence-v1",
+    "participant-flow-control-relation-v1",
+    "participant-lifecycle-event-v1",
+    "participant-observation-envelope-v1",
+    "participant-shared-state-record-v1",
+    "participant-joint-action-record-v1",
+    "participant-time-management-context-v1",
+    "participant-outcome-report-v1",
+    "experiment-capture-spec-v1",
+    "experiment-evidence-record-v1",
+    "experiment-derived-measure-v1",
+    "experiment-run-v1",
+    "trial-cleanup-plan-v1",
+    "trial-cleanup-receipt-v1",
+    "realization-envelope-v1"
+   ]
+  }
+ },
+ "context": {
+  "allocation_effects": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.participant"
+    ],
+    "value": [
+     "effect:allocation.participant"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.scope"
+    ],
+    "value": [
+     "effect:allocation.scope"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.action"
+    ],
+    "value": [
+     "effect:allocation.action"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.observation"
+    ],
+    "value": [
+     "effect:allocation.observation"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.crossing"
+    ],
+    "value": [
+     "effect:allocation.crossing"
+    ]
+   }
+  ],
+  "allocations": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.participant"
+    ],
+    "value": {
+     "action_authority_ref": "provision.account.operator",
+     "allocation_id": "allocation.participant",
+     "controller_ref": "controller:red",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.main"
+     ],
+     "provider_component_id": "sim",
+     "routing_ref": "route:portable",
+     "target_address": "participant.behavior.red-agent",
+     "target_kind": "participant"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.scope"
+    ],
+    "value": {
+     "action_authority_ref": "authority:action",
+     "allocation_id": "allocation.scope",
+     "controller_ref": "controller:operator",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.main"
+     ],
+     "provider_component_id": "emu",
+     "routing_ref": "route:portable",
+     "target_address": "nodes.target",
+     "target_kind": "controlled-scope"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.action"
+    ],
+    "value": {
+     "action_authority_ref": "provision.account.operator",
+     "allocation_id": "allocation.action",
+     "controller_ref": "controller:red",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.main"
+     ],
+     "provider_component_id": "emu",
+     "routing_ref": "route:portable",
+     "target_address": "participant.action-contract.scan",
+     "target_kind": "action-family"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.observation"
+    ],
+    "value": {
+     "action_authority_ref": "authority:action",
+     "allocation_id": "allocation.observation",
+     "controller_ref": "controller:operator",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.main"
+     ],
+     "provider_component_id": "emu",
+     "routing_ref": "route:portable",
+     "target_address": "observations.target.status",
+     "target_kind": "observation-source"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "allocation.crossing"
+    ],
+    "value": {
+     "action_authority_ref": "authority:action",
+     "allocation_id": "allocation.crossing",
+     "controller_ref": "controller:operator",
+     "feature_requirements": [
+      {
+       "allowed_downgrade_level": null,
+       "downgrade_policy_ref": null,
+       "downgrade_provenance_ref": null,
+       "feature": "participant_ingress_admission",
+       "required_level": "exact"
+      }
+     ],
+     "participant_identity_ref": "participant:alice",
+     "phase_ids": [
+      "phase.main"
+     ],
+     "provider_component_id": "emu",
+     "routing_ref": "route:portable",
+     "target_address": "crossings.alice.status",
+     "target_kind": "crossing"
+    }
+   }
+  ],
+  "compiled_targets": {
+   "crossings.alice.status": "crossing",
+   "nodes.target": "controlled-scope",
+   "observations.target.status": "observation-source",
+   "participant.action-contract.scan": "action-family",
+   "participant.behavior.red-agent": "participant"
+  },
+  "component_projection_membership": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "sim"
+    ],
+    "value": true
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "emu"
+    ],
+    "value": true
+   }
+  ],
+  "components": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "sim"
+    ],
+    "value": {
+     "apparatus_identity_ref": "apparatus:sim",
+     "component_id": "sim",
+     "manifest_ref": {
+      "ref_digest": "sha256:c959b19810fddfa038be605c4ed258c185ca40130ec5a7b4deb10a3e78d1d08c",
+      "ref_id": "backend-replicate-000001-sim",
+      "ref_kind": "manifest",
+      "ref_path": null,
+      "ref_version": "backend-manifest/v2",
+      "subject_ref": {
+       "ref_digest": null,
+       "ref_id": "backend-replicate-000001-sim",
+       "ref_kind": "backend",
+       "ref_path": null,
+       "ref_version": "1"
+      }
+     },
+     "native_ownership_ref": "native-ownership:sim",
+     "realization_envelope": {
+      "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+      "contract_id": "realization-envelope-v1",
+      "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+      "envelope_id": "libvirt-qemu.generic.v1",
+      "schema_version": "realization-envelope/v1"
+     },
+     "realization_form": "simulation"
+    }
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "emu"
+    ],
+    "value": {
+     "apparatus_identity_ref": "apparatus:emu",
+     "component_id": "emu",
+     "manifest_ref": {
+      "ref_digest": "sha256:2f6fafdfc4a8acfe81e95bdf37531258f1e52064d7ab64b6ec5e9f82757be0b2",
+      "ref_id": "backend-replicate-000001-emu",
+      "ref_kind": "manifest",
+      "ref_path": null,
+      "ref_version": "backend-manifest/v2",
+      "subject_ref": {
+       "ref_digest": null,
+       "ref_id": "backend-replicate-000001-emu",
+       "ref_kind": "backend",
+       "ref_path": null,
+       "ref_version": "1"
+      }
+     },
+     "native_ownership_ref": "native-ownership:emu",
+     "realization_envelope": {
+      "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+      "contract_id": "realization-envelope-v1",
+      "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+      "envelope_id": "libvirt-qemu.generic.v1",
+      "schema_version": "realization-envelope/v1"
+     },
+     "realization_form": "emulation-or-operation"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "edge.sim-to-emu"
+    ],
+    "value": {
+     "audience_scope_ref": "audience:red",
+     "authority_ref": "provision.account.operator",
+     "controller_ref": "controller:red",
+     "crossing_scope_address": "crossings.alice.status",
+     "crossing_subject": {
+      "contract_id": "participant-action-admission-v1",
+      "episode_id": "episode:governed",
+      "participant_address": "participant.behavior.red-agent",
+      "subject_digest": "sha256:b07971e04525aa42ab35e7af10dd458fb807fdf0bf5a1320f611c660a53118e7",
+      "subject_kind": "participant-action-admission",
+      "subject_ref": "participant-action-admission:participant.behavior.red-agent:episode:governed:action-1",
+      "subject_revision": null
+     },
+     "disclosure_authority_ref": "provision.account.operator",
+     "edge_id": "edge.sim-to-emu",
+     "evidence_bindings": [
+      {
+       "evidence_ref": "evidence:edge-realization",
+       "obligation_ref": "obligation:edge-realization"
+      }
+     ],
+     "failure_behavior": {
+      "disposition": "fail-profile",
+      "failure_ref": "failure:edge"
+     },
+     "mapping_loss": {
+      "affected_ref": "observation:status",
+      "basis_ref": "mapping:basis",
+      "kind": "semantics_approximated",
+      "limitation_ref": "limitation:mapping"
+     },
+     "native_ownership_ref": "native-ownership:sim",
+     "phase_ids": [
+      "phase.main"
+     ],
+     "policy": {
+      "decision_cut_ref": "policy-cut:red",
+      "effective_order": 1,
+      "policy_decision_ref": "policy-decision:red",
+      "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "policy_id": "policy:red",
+      "policy_revision": "1",
+      "valid_from_order": 1,
+      "valid_until_order": 50
+     },
+     "routing_ref": "route:portable",
+     "source_component_id": "sim",
+     "target_component_id": "emu",
+     "time_binding": {
+      "mapping_address": "time.mappings.sim-to-emu",
+      "ordering_basis": "partial_order",
+      "source_clock_address": "time.clocks.sim",
+      "target_clock_address": "time.clocks.emu",
+      "temporal_coupling": "bounded-asynchronous",
+      "time_model_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "time_model_ref": "time-model:composition"
+     }
+    }
+   }
+  ],
+  "evidence_satisfaction": [
+   {
+    "key": [
+     "profile:replicate-000001",
+     "obligation:edge-realization"
+    ],
+    "value": [
+     "evidence:edge-realization"
+    ]
+   },
+   {
+    "key": [
+     "profile:replicate-000001",
+     "obligation:phase-realization"
+    ],
+    "value": [
+     "evidence:phase-realization"
+    ]
+   }
+  ],
+  "features": [
+   {
+    "component": "emu",
+    "requirement": {
+     "allowed_downgrade_level": null,
+     "downgrade_policy_ref": null,
+     "downgrade_provenance_ref": null,
+     "feature": "participant_ingress_admission",
+     "required_level": "exact"
+    }
+   },
+   {
+    "component": "sim",
+    "requirement": {
+     "allowed_downgrade_level": null,
+     "downgrade_policy_ref": null,
+     "downgrade_provenance_ref": null,
+     "feature": "participant_ingress_admission",
+     "required_level": "exact"
+    }
+   }
+  ],
+  "nested_profiles": {},
+  "resource_refs": {
+   "profile:replicate-000001": [
+    "range:compiler-fixture"
+   ]
+  },
+  "scenario_snapshots": {
+   "snapshot:compiler-family:replicate-000001": {
+    "ref_digest": "sha256:e767ae2f41daf75051cad68e6070d1b4c264738e65db30c1b82c8c8423bdb581",
+    "ref_id": "snapshot:compiler-family:replicate-000001",
+    "ref_kind": "scenario-snapshot",
+    "ref_path": null,
+    "ref_version": "instantiated-scenario-snapshot/v1"
+   }
+  },
+  "time_model_digests": {
+   "time-model:composition": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "time_models": {
+   "time-model:composition": {
+    "clocks": {
+     "time.clocks.emu": {
+      "address": "time.clocks.emu",
+      "authority_kind": "backend",
+      "authority_ref": "emu",
+      "description": "emulation clock",
+      "monotonicity": "non_decreasing",
+      "supports_jump": false,
+      "supports_pause": false,
+      "supports_reset": false,
+      "time_domain_address": "time.domains.emu"
+     },
+     "time.clocks.sim": {
+      "address": "time.clocks.sim",
+      "authority_kind": "backend",
+      "authority_ref": "sim",
+      "description": "simulation clock",
+      "monotonicity": "non_decreasing",
+      "supports_jump": false,
+      "supports_pause": false,
+      "supports_reset": false,
+      "time_domain_address": "time.domains.sim"
+     }
+    },
+    "domains": {
+     "time.domains.emu": {
+      "address": "time.domains.emu",
+      "description": "emulation domain",
+      "epoch": "scenario_start",
+      "kind": "simulated",
+      "tick_period_seconds": {
+       "denominator": 1,
+       "numerator": 1
+      },
+      "visibility": "runtime_only"
+     },
+     "time.domains.sim": {
+      "address": "time.domains.sim",
+      "description": "simulation domain",
+      "epoch": "scenario_start",
+      "kind": "simulated",
+      "tick_period_seconds": {
+       "denominator": 1,
+       "numerator": 1
+      },
+      "visibility": "runtime_only"
+     }
+    },
+    "mappings": {
+     "time.mappings.sim-to-emu": {
+      "address": "time.mappings.sim-to-emu",
+      "description": "shared admitted tick scale",
+      "mapping_kind": "identity",
+      "offset_ticks": 0,
+      "scale": {
+       "denominator": 1,
+       "numerator": 1
+      },
+      "source_domain_address": "time.domains.sim",
+      "target_domain_address": "time.domains.emu"
+     }
+    },
+    "progression_policies": {},
+    "schema_version": "time-model/v1",
+    "temporal_constraints": {}
+   }
+  },
+  "transitions": []
+ },
+ "entry_id": "trial-entry-3373355d57992f8067fe8f6e80b94fdc926793558791652411b527d0c9d7a5a6",
+ "plan": {
+  "admission": {
+   "admitted_at_stage": "admitted-sealed",
+   "diagnostics": [],
+   "entry_count": 2,
+   "limitations": []
+  },
+  "cleanup_plans": {
+   "trial-cleanup-3dfe24096154f1465af04130c45498116e1b8e4ca82e853e1b99cd2c1fd89fbf": {
+    "clean_state": {
+     "boundary_refs": [
+      "range"
+     ],
+     "mode": "fresh",
+     "reusable_state_claim_ref": null,
+     "verification_probe_refs": [
+      "probe:fresh"
+     ]
+    },
+    "cleanup_obligations": {
+     "destroy": {
+      "action_kind": "destroy",
+      "action_profile_ref": null,
+      "boundary_refs": [
+       "range"
+      ],
+      "compensation_refs": [],
+      "depends_on": [],
+      "idempotency": "idempotent",
+      "obligation_id": "destroy",
+      "requirement": "required",
+      "timeout_seconds": 120,
+      "triggers": [
+       "success",
+       "failure",
+       "cancellation",
+       "timeout",
+       "abort"
+      ],
+      "verification_probe_refs": [
+       "probe:absent"
+      ]
+     }
+    },
+    "plan_entry_id": "trial-entry-3373355d57992f8067fe8f6e80b94fdc926793558791652411b527d0c9d7a5a6",
+    "plan_id": "trial-cleanup-3dfe24096154f1465af04130c45498116e1b8e4ca82e853e1b99cd2c1fd89fbf",
+    "resource_boundaries": {
+     "range": {
+      "boundary_id": "range",
+      "owner_ref": "apparatus:range",
+      "resource_kind": "range-instance",
+      "resource_refs": [
+       "range:compiler-fixture"
+      ]
+     }
+    },
+    "retry_policy": {
+     "after_effect_policy": "disallow",
+     "compensation_refs": [],
+     "max_attempts": 1,
+     "reset_obligation_refs": []
+    },
+    "run_id": "archival-run-262c265e6ac474c24f47f52e97efabe35dfeb74862fecb01124f66c83f44df66",
+    "schema_version": "trial-cleanup-plan/v1"
+   },
+   "trial-cleanup-b4468fb06afd1fa66d8aeeafbaa37d7ce2a51b4e9cbe42b4204785fed6f21f64": {
+    "clean_state": {
+     "boundary_refs": [
+      "range"
+     ],
+     "mode": "fresh",
+     "reusable_state_claim_ref": null,
+     "verification_probe_refs": [
+      "probe:fresh"
+     ]
+    },
+    "cleanup_obligations": {
+     "destroy": {
+      "action_kind": "destroy",
+      "action_profile_ref": null,
+      "boundary_refs": [
+       "range"
+      ],
+      "compensation_refs": [],
+      "depends_on": [],
+      "idempotency": "idempotent",
+      "obligation_id": "destroy",
+      "requirement": "required",
+      "timeout_seconds": 120,
+      "triggers": [
+       "success",
+       "failure",
+       "cancellation",
+       "timeout",
+       "abort"
+      ],
+      "verification_probe_refs": [
+       "probe:absent"
+      ]
+     }
+    },
+    "plan_entry_id": "trial-entry-2ca5b3666649c429283a2fde7939f82b6f91745c4c45f0581631e7af8705af85",
+    "plan_id": "trial-cleanup-b4468fb06afd1fa66d8aeeafbaa37d7ce2a51b4e9cbe42b4204785fed6f21f64",
+    "resource_boundaries": {
+     "range": {
+      "boundary_id": "range",
+      "owner_ref": "apparatus:range",
+      "resource_kind": "range-instance",
+      "resource_refs": [
+       "range:compiler-fixture"
+      ]
+     }
+    },
+    "retry_policy": {
+     "after_effect_policy": "disallow",
+     "compensation_refs": [],
+     "max_attempts": 1,
+     "reset_obligation_refs": []
+    },
+    "run_id": "archival-run-f901c67485e015610be5978437d2702c7b1b51cce5a05c25da468090d6428597",
+    "schema_version": "trial-cleanup-plan/v1"
+   }
+  },
+  "entries": {
+   "trial-entry-2ca5b3666649c429283a2fde7939f82b6f91745c4c45f0581631e7af8705af85": {
+    "apparatus": {
+     "profile_ref": {
+      "ref_digest": "sha256:8c0d5d8e4a27be5a83c8f5c73200cfaf743eabd2a71cfc416fa040800d6ab01d",
+      "ref_id": "profile:replicate-000002",
+      "ref_kind": "profile",
+      "ref_path": null,
+      "ref_version": "mixed-cross-backend-participant-control-v1@rev1"
+     },
+     "realization_kind": "mixed-composition",
+     "source_trial": null
+    },
+    "bindings": [],
+    "coordinate": {
+     "block_id": null,
+     "condition_id": null,
+     "replicate_id": "replicate-000002"
+    },
+    "entry_digest": "sha256:aae24316a19c81b879dfdb1a3eaa20e9d355cb07b4a6f18a15efe717316322f1",
+    "execution_controls": {
+     "attempt_timeout_seconds": 600,
+     "cleanup_plan_ref": "trial-cleanup-b4468fb06afd1fa66d8aeeafbaa37d7ce2a51b4e9cbe42b4204785fed6f21f64",
+     "on_cancellation": "cleanup-and-fail",
+     "on_timeout": "cleanup-and-fail"
+    },
+    "instantiation_provenance": {
+     "plan_entry_id": "trial-entry-2ca5b3666649c429283a2fde7939f82b6f91745c4c45f0581631e7af8705af85",
+     "plan_id": "trial-plan-0519dd07118aaaed912318092227dc2ce9f009b55f3044014596063ee6225500",
+     "run_id": "archival-run-f901c67485e015610be5978437d2702c7b1b51cce5a05c25da468090d6428597",
+     "scenario_family_id": "compiler-family"
+    },
+    "plan_entry_id": "trial-entry-2ca5b3666649c429283a2fde7939f82b6f91745c4c45f0581631e7af8705af85",
+    "run_id": "archival-run-f901c67485e015610be5978437d2702c7b1b51cce5a05c25da468090d6428597",
+    "selections": [
+     {
+      "origin_policy_id": "enumerate-path",
+      "origin_policy_kind": "enumerate",
+      "outcome": {
+       "kind": "literal",
+       "value": "/opt/b"
+      },
+      "variation_point_id": "payload-path"
+     }
+    ],
+    "stochastic_draws": []
+   },
+   "trial-entry-3373355d57992f8067fe8f6e80b94fdc926793558791652411b527d0c9d7a5a6": {
+    "apparatus": {
+     "profile_ref": {
+      "ref_digest": "sha256:7484a67cba275da4e8faeb95546d84acf1424ce818fb21e0e73c152680319c43",
+      "ref_id": "profile:replicate-000001",
+      "ref_kind": "profile",
+      "ref_path": null,
+      "ref_version": "mixed-cross-backend-participant-control-v1@rev1"
+     },
+     "realization_kind": "mixed-composition",
+     "source_trial": null
+    },
+    "bindings": [],
+    "coordinate": {
+     "block_id": null,
+     "condition_id": null,
+     "replicate_id": "replicate-000001"
+    },
+    "entry_digest": "sha256:81a3701054136dd6a62490660cd0e63ea80ab82f74935837f00bb44d6d1a28f4",
+    "execution_controls": {
+     "attempt_timeout_seconds": 600,
+     "cleanup_plan_ref": "trial-cleanup-3dfe24096154f1465af04130c45498116e1b8e4ca82e853e1b99cd2c1fd89fbf",
+     "on_cancellation": "cleanup-and-fail",
+     "on_timeout": "cleanup-and-fail"
+    },
+    "instantiation_provenance": {
+     "plan_entry_id": "trial-entry-3373355d57992f8067fe8f6e80b94fdc926793558791652411b527d0c9d7a5a6",
+     "plan_id": "trial-plan-0519dd07118aaaed912318092227dc2ce9f009b55f3044014596063ee6225500",
+     "run_id": "archival-run-262c265e6ac474c24f47f52e97efabe35dfeb74862fecb01124f66c83f44df66",
+     "scenario_family_id": "compiler-family"
+    },
+    "plan_entry_id": "trial-entry-3373355d57992f8067fe8f6e80b94fdc926793558791652411b527d0c9d7a5a6",
+    "run_id": "archival-run-262c265e6ac474c24f47f52e97efabe35dfeb74862fecb01124f66c83f44df66",
+    "selections": [
+     {
+      "origin_policy_id": "enumerate-path",
+      "origin_policy_kind": "enumerate",
+      "outcome": {
+       "kind": "literal",
+       "value": "/opt/a"
+      },
+      "variation_point_id": "payload-path"
+     }
+    ],
+    "stochastic_draws": []
+   }
+  },
+  "input_refs": {
+   "associated_artifact_set_ref": null,
+   "authoring_input_ref": {
+    "ref_digest": "sha256:b842977dfdd3641ef21018fc2d1c501a80d80127917dda90e4cc48c780199f21",
+    "ref_id": "spec-techvault-red-tactic-sweep-v1",
+    "ref_kind": "authoring-input",
+    "ref_path": null,
+    "ref_version": "1.0.0"
+   },
+   "binding_descriptor_set_ref": null,
+   "capture_spec_refs": [
+    {
+     "ref_digest": "sha256:23209f366685c7f6a0885dc2b0a01fb94cdf004294c245fabbf4cd436534f2be",
+     "ref_id": "capture-techvault-evidence-v1",
+     "ref_kind": "capture-spec",
+     "ref_path": null,
+     "ref_version": "1.0.0"
+    }
+   ],
+   "mixed_composition_profile_refs": [
+    {
+     "ref_digest": "sha256:7484a67cba275da4e8faeb95546d84acf1424ce818fb21e0e73c152680319c43",
+     "ref_id": "profile:replicate-000001",
+     "ref_kind": "profile",
+     "ref_path": null,
+     "ref_version": "mixed-cross-backend-participant-control-v1@rev1"
+    },
+    {
+     "ref_digest": "sha256:8c0d5d8e4a27be5a83c8f5c73200cfaf743eabd2a71cfc416fa040800d6ab01d",
+     "ref_id": "profile:replicate-000002",
+     "ref_kind": "profile",
+     "ref_path": null,
+     "ref_version": "mixed-cross-backend-participant-control-v1@rev1"
+    }
+   ],
+   "scenario_family_ref": {
+    "ref_digest": "sha256:7c4fb8b018851aadf8cfdd66be8f8ec30bdfd85a0c8da60c800fa8c142886ff5",
+    "ref_id": "compiler-family",
+    "ref_kind": "scenario-family",
+    "ref_version": "expanded-scenario-family/v1"
+   },
+   "study_ref": null,
+   "task_digest": "sha256:81b6eb789e575ce0e09bedd5ad3430a92f8404328edb715c25b3d0fab24adffc",
+   "task_ref": {
+    "ref_id": "task-techvault-red-team-v1",
+    "ref_kind": "task",
+    "ref_version": "1.0.0"
+   }
+  },
+  "plan_digest": "sha256:bd322f81ff49559b81e82c49d36e3ba19f962c967f3d8770930434877fbc5f66",
+  "plan_id": "trial-plan-0519dd07118aaaed912318092227dc2ce9f009b55f3044014596063ee6225500",
+  "profiles": {
+   "canonicalization_profile": "jcs-sha256-v1",
+   "cleanup_profile": "trial-cleanup-v1",
+   "compiler_profile": "trial-compiler-mixed-composition-v1",
+   "coordinate_profile": "trial-coordinate-v1",
+   "entry_identity_profile": "trial-entry-identity-mixed-composition-v1",
+   "execution_control_profile": "attempt-control-v1",
+   "integrity_profile": "acyclic-digest-chain-v1",
+   "random_stream_profile": "blake3-xof-v1",
+   "run_identity_profile": "archival-run-identity-mixed-composition-v1",
+   "selection_policy_profile": "experiment-selection-v1"
+  },
+  "schema_version": "admitted-trial-plan/v1",
+  "stochastic_controls": {}
+ },
+ "profile": {
+  "allocations": {
+   "allocation.action": {
+    "action_authority_ref": "provision.account.operator",
+    "allocation_id": "allocation.action",
+    "controller_ref": "controller:red",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.main"
+    ],
+    "provider_component_id": "emu",
+    "routing_ref": "route:portable",
+    "target_address": "participant.action-contract.scan",
+    "target_kind": "action-family"
+   },
+   "allocation.crossing": {
+    "action_authority_ref": "authority:action",
+    "allocation_id": "allocation.crossing",
+    "controller_ref": "controller:operator",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.main"
+    ],
+    "provider_component_id": "emu",
+    "routing_ref": "route:portable",
+    "target_address": "crossings.alice.status",
+    "target_kind": "crossing"
+   },
+   "allocation.observation": {
+    "action_authority_ref": "authority:action",
+    "allocation_id": "allocation.observation",
+    "controller_ref": "controller:operator",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.main"
+    ],
+    "provider_component_id": "emu",
+    "routing_ref": "route:portable",
+    "target_address": "observations.target.status",
+    "target_kind": "observation-source"
+   },
+   "allocation.participant": {
+    "action_authority_ref": "provision.account.operator",
+    "allocation_id": "allocation.participant",
+    "controller_ref": "controller:red",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.main"
+    ],
+    "provider_component_id": "sim",
+    "routing_ref": "route:portable",
+    "target_address": "participant.behavior.red-agent",
+    "target_kind": "participant"
+   },
+   "allocation.scope": {
+    "action_authority_ref": "authority:action",
+    "allocation_id": "allocation.scope",
+    "controller_ref": "controller:operator",
+    "feature_requirements": [
+     {
+      "allowed_downgrade_level": null,
+      "downgrade_policy_ref": null,
+      "downgrade_provenance_ref": null,
+      "feature": "participant_ingress_admission",
+      "required_level": "exact"
+     }
+    ],
+    "participant_identity_ref": "participant:alice",
+    "phase_ids": [
+     "phase.main"
+    ],
+    "provider_component_id": "emu",
+    "routing_ref": "route:portable",
+    "target_address": "nodes.target",
+    "target_kind": "controlled-scope"
+   }
+  },
+  "components": {
+   "emu": {
+    "apparatus_identity_ref": "apparatus:emu",
+    "component_id": "emu",
+    "manifest_ref": {
+     "ref_digest": "sha256:2f6fafdfc4a8acfe81e95bdf37531258f1e52064d7ab64b6ec5e9f82757be0b2",
+     "ref_id": "backend-replicate-000001-emu",
+     "ref_kind": "manifest",
+     "ref_path": null,
+     "ref_version": "backend-manifest/v2",
+     "subject_ref": {
+      "ref_digest": null,
+      "ref_id": "backend-replicate-000001-emu",
+      "ref_kind": "backend",
+      "ref_path": null,
+      "ref_version": "1"
+     }
+    },
+    "native_ownership_ref": "native-ownership:emu",
+    "realization_envelope": {
+     "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+     "contract_id": "realization-envelope-v1",
+     "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+     "envelope_id": "libvirt-qemu.generic.v1",
+     "schema_version": "realization-envelope/v1"
+    },
+    "realization_form": "emulation-or-operation"
+   },
+   "sim": {
+    "apparatus_identity_ref": "apparatus:sim",
+    "component_id": "sim",
+    "manifest_ref": {
+     "ref_digest": "sha256:c959b19810fddfa038be605c4ed258c185ca40130ec5a7b4deb10a3e78d1d08c",
+     "ref_id": "backend-replicate-000001-sim",
+     "ref_kind": "manifest",
+     "ref_path": null,
+     "ref_version": "backend-manifest/v2",
+     "subject_ref": {
+      "ref_digest": null,
+      "ref_id": "backend-replicate-000001-sim",
+      "ref_kind": "backend",
+      "ref_path": null,
+      "ref_version": "1"
+     }
+    },
+    "native_ownership_ref": "native-ownership:sim",
+    "realization_envelope": {
+     "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+     "contract_id": "realization-envelope-v1",
+     "digest": "sha256:1c768fa96dda900757ca48a66ddd741c62dbd5bd86e1356e75e3cc559ece92e0",
+     "envelope_id": "libvirt-qemu.generic.v1",
+     "schema_version": "realization-envelope/v1"
+    },
+    "realization_form": "simulation"
+   }
+  },
+  "composition_mode": "simultaneous-mixed",
+  "contract_id": "mixed-participant-composition-profile-v1",
+  "control_loop_posture": "closed-loop",
+  "edges": {
+   "edge.sim-to-emu": {
+    "audience_scope_ref": "audience:red",
+    "authority_ref": "provision.account.operator",
+    "controller_ref": "controller:red",
+    "crossing_scope_address": "crossings.alice.status",
+    "crossing_subject": {
+     "contract_id": "participant-action-admission-v1",
+     "episode_id": "episode:governed",
+     "participant_address": "participant.behavior.red-agent",
+     "subject_digest": "sha256:b07971e04525aa42ab35e7af10dd458fb807fdf0bf5a1320f611c660a53118e7",
+     "subject_kind": "participant-action-admission",
+     "subject_ref": "participant-action-admission:participant.behavior.red-agent:episode:governed:action-1",
+     "subject_revision": null
+    },
+    "disclosure_authority_ref": "provision.account.operator",
+    "edge_id": "edge.sim-to-emu",
+    "evidence_bindings": [
+     {
+      "evidence_ref": "evidence:edge-realization",
+      "obligation_ref": "obligation:edge-realization"
+     }
+    ],
+    "failure_behavior": {
+     "disposition": "fail-profile",
+     "failure_ref": "failure:edge"
+    },
+    "mapping_loss": {
+     "affected_ref": "observation:status",
+     "basis_ref": "mapping:basis",
+     "kind": "semantics_approximated",
+     "limitation_ref": "limitation:mapping"
+    },
+    "native_ownership_ref": "native-ownership:sim",
+    "phase_ids": [
+     "phase.main"
+    ],
+    "policy": {
+     "decision_cut_ref": "policy-cut:red",
+     "effective_order": 1,
+     "policy_decision_ref": "policy-decision:red",
+     "policy_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "policy_id": "policy:red",
+     "policy_revision": "1",
+     "valid_from_order": 1,
+     "valid_until_order": 50
+    },
+    "routing_ref": "route:portable",
+    "source_component_id": "sim",
+    "target_component_id": "emu",
+    "time_binding": {
+     "mapping_address": "time.mappings.sim-to-emu",
+     "ordering_basis": "partial_order",
+     "source_clock_address": "time.clocks.sim",
+     "target_clock_address": "time.clocks.emu",
+     "temporal_coupling": "bounded-asynchronous",
+     "time_model_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+     "time_model_ref": "time-model:composition"
+    }
+   }
+  },
+  "federation_membership": "pre-admitted-staged",
+  "initial_phase_id": "phase.main",
+  "nested_profile_refs": {},
+  "phase_order": [
+   "phase.main"
+  ],
+  "phases": {
+   "phase.main": {
+    "active_allocation_ids": [
+     "allocation.participant",
+     "allocation.scope",
+     "allocation.action",
+     "allocation.observation",
+     "allocation.crossing"
+    ],
+    "active_component_ids": [
+     "sim",
+     "emu"
+    ],
+    "active_edge_ids": [
+     "edge.sim-to-emu"
+    ],
+    "evidence_bindings": [
+     {
+      "evidence_ref": "evidence:phase-realization",
+      "obligation_ref": "obligation:phase-realization"
+     }
+    ],
+    "phase_id": "phase.main"
+   }
+  },
+  "profile_digest": "sha256:7484a67cba275da4e8faeb95546d84acf1424ce818fb21e0e73c152680319c43",
+  "profile_id": "profile:replicate-000001",
+  "profile_revision": "mixed-cross-backend-participant-control-v1@rev1",
+  "scenario_snapshot_ref": {
+   "ref_digest": "sha256:e767ae2f41daf75051cad68e6070d1b4c264738e65db30c1b82c8c8423bdb581",
+   "ref_id": "snapshot:compiler-family:replicate-000001",
+   "ref_kind": "scenario-snapshot",
+   "ref_path": null,
+   "ref_version": "instantiated-scenario-snapshot/v1"
+  },
+  "schema_version": "mixed-participant-composition-profile/v1",
+  "semantic_revision": "sem-234/rev1",
+  "transitions": {},
+  "world_assumption": "bounded-open-world"
+ },
+ "reversed_time_state": {
+  "clocks": {
+   "time.clocks.emu": {
+    "authority_kind": "backend",
+    "authority_ref": "emu",
+    "clock_address": "time.clocks.emu",
+    "coordinate": {
+     "microstep": 1,
+     "segment": 0,
+     "tick": 0
+    },
+    "history": [
+     {
+      "kind": "initialize",
+      "previous": null,
+      "resulting": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting_state": "running",
+      "sequence": 0
+     },
+     {
+      "kind": "advance",
+      "previous": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting": {
+       "microstep": 1,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting_state": "running",
+      "sequence": 1
+     }
+    ],
+    "progression_policy_address": null,
+    "sequence": 1,
+    "state": "running",
+    "time_domain_address": "time.domains.emu"
+   },
+   "time.clocks.sim": {
+    "authority_kind": "backend",
+    "authority_ref": "sim",
+    "clock_address": "time.clocks.sim",
+    "coordinate": {
+     "microstep": 2,
+     "segment": 0,
+     "tick": 0
+    },
+    "history": [
+     {
+      "kind": "initialize",
+      "previous": null,
+      "resulting": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting_state": "running",
+      "sequence": 0
+     },
+     {
+      "kind": "advance",
+      "previous": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting": {
+       "microstep": 2,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting_state": "running",
+      "sequence": 1
+     }
+    ],
+    "progression_policy_address": null,
+    "sequence": 1,
+    "state": "running",
+    "time_domain_address": "time.domains.sim"
+   }
+  },
+  "declaration_digest": "sha256:fb9be999ded5aa81637b6491a5d42b70d4d98105466ac06350c8d27b55e42002",
+  "schema_version": "time-runtime-state/v1"
+ }
+}

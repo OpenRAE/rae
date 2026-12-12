@@ -117,7 +117,7 @@ func buildControlV2(stage controlStageCut, cut CrossingCut, rows []controlStageO
 	id := "control-evaluation:" + controlText(controlChild(decision, "occurrence"), "decision_id") + ":" + strconv.FormatInt(controlAttempt(context), 10)
 	calls, results, losses := controlStageRows(rows)
 	plan, stageEffects := initialControlEffectPlan(stage, rows, gate)
-	document := map[string]any{keySchemaVersion: controlEvaluationV2Wire, keyEvaluationID: id, "request": stage.document, "invocations": calls,
+	document := map[string]any{keySchemaVersion: controlEvaluationV2Wire, keyEvaluationID: id, keyRequest: stage.document, "invocations": calls,
 		"results": results, keySupport: stage.support, "lost_advice": losses, "effect_plan": plan, "state_proposals": []any{}}
 	raw, err := json.Marshal(document)
 	if err != nil {
@@ -139,7 +139,7 @@ func buildControlV2(stage controlStageCut, cut CrossingCut, rows []controlStageO
 	if err != nil {
 		return controlV2Record{}, err
 	}
-	document["commit"] = boundary
+	document[transitionCommit] = boundary
 	return controlV2Record{document, id, disposition}, nil
 }
 
@@ -180,7 +180,7 @@ func initialControlEffectPlan(stage controlStageCut, rows []controlStageOutput, 
 		}
 	}
 	final, runnable := scheduleControlEffects(effects, controlPlanBase(decisions, gate), applied, false, false)
-	return map[string]any{"parent_crossing": controlChild(stage.document, keyContext)["crossing"], "decisions": decisions, "effects": effects,
+	return map[string]any{"parent_crossing": controlChild(stage.document, keyContext)["crossing"], "decisions": decisions, keyEffects: effects,
 		"incumbent_gate_disposition": gate, "realized_effect_ids": realized, "parent_applied": false, "effect_outcomes": outcomes,
 		"parent_admission_receipt": nil, "parent_application_receipt": nil, "parent_disposition": final, "runnable_effect_ids": runnable}, effects
 }
@@ -193,7 +193,7 @@ func controlStageStateProposals(stage controlStageCut, rows []controlStageOutput
 			continue
 		}
 		input := controlChild(row.call, "state_input")
-		proposals = append(proposals, map[string]any{keyInvocationID: row.call[keyInvocationID], "scope": input["scope"], "before": input["state"],
+		proposals = append(proposals, map[string]any{keyInvocationID: row.call[keyInvocationID], keyScope: input[keyScope], "before": input["state"],
 			"after": row.result["next_provider_state"], "commit_on": *setting.CommitOn, "predecessor_invocation_id": input["predecessor_invocation_id"]})
 	}
 	return proposals
@@ -222,7 +222,7 @@ func liveControlCommitReceipt(record provider.OperationRecord) (map[string]any, 
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{keyKind: keyReceipt, keyReference: id, "revision": controlReferenceRevision, keyDigest: digest}, nil
+	return map[string]any{keyKind: keyReceipt, keyReference: id, keyRevision: controlReferenceRevision, keyDigest: digest}, nil
 }
 
 func controlV2CommitDigests(out, request map[string]any, rows []controlStageOutput, proposals []any, plan map[string]any,
@@ -334,7 +334,7 @@ func (p *runtimeOwner) admitLiveControlV2(ctx context.Context, stage controlStag
 	if err != nil || len(raw) > maxControlEvaluationBytes {
 		return liveControlEvaluation{}, invalidCommand()
 	}
-	receipt, err := json.Marshal(controlChild(built.document, "commit")[keyReceipt])
+	receipt, err := json.Marshal(controlChild(built.document, transitionCommit)[keyReceipt])
 	if err != nil {
 		return liveControlEvaluation{}, err
 	}

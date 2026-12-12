@@ -156,7 +156,7 @@ func (p *runtimeOwner) admitAugmentationPreparation(ctx context.Context, plan va
 		return preparedMaterialization{}, err
 	}
 	effects, _ := report.Effects.Value()
-	preview, err := commitmentOf(map[string]any{"effects": effects, "content": json.RawMessage(content)})
+	preview, err := commitmentOf(map[string]any{keyEffects: effects, "content": json.RawMessage(content)})
 	return preparedMaterialization{previous: preceding, expected: composed, preview: preview, required: len(effects) != 0}, err
 }
 
@@ -245,7 +245,7 @@ func (p *runtimeOwner) precedingAugmentationContent(ctx context.Context, source 
 	archives, _ := previous.MaterializationAttestations.Value()
 	for _, row := range slices.Backward(archives) {
 		run, _ := row.RunId.Value()
-		if run != source["run_id"] {
+		if run != source[keyRunID] {
 			continue
 		}
 		var record binding.MaterializationArchiveRecordV1

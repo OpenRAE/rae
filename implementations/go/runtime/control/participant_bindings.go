@@ -132,6 +132,11 @@ func admitParticipantBindings(options Options) (*mixedControlInstallation, *inje
 
 //nolint:ireturn // The approved runtime API exposes this interface.
 func (p *runtimeOwner) MixedControlPlanningAdmission(ctx context.Context) (planning.MixedControlAdmission, error) {
+	return valueFree(p.mixedControlPlanningAdmission(ctx))
+}
+
+//nolint:ireturn // The approved runtime API exposes this interface.
+func (p *runtimeOwner) mixedControlPlanningAdmission(ctx context.Context) (planning.MixedControlAdmission, error) {
 	if ctx == nil || ctx.Value(extensionContextKey{}) != nil {
 		return nil, invalidCommand()
 	}

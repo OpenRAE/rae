@@ -389,7 +389,7 @@ func controlParentApplicationEstablished(record provider.OperationRecord) bool {
 		if err != nil || value[keyKind] != responseOutcome || value["proposed_state"] != stateSucceeded {
 			continue
 		}
-		effects := controlChild(value, "effects")
+		effects := controlChild(value, keyEffects)
 		digest, err := commitmentOf(effects)
 		if err == nil && digest == *data.Invocation.ReleaseCommitment &&
 			effects["effect"] == stateComplete && len(controlList(effects[keyEvidenceRefs])) > 0 {
@@ -477,7 +477,7 @@ func buildControlContinuation(source controlEvaluation, candidate provider.Opera
 	if err != nil {
 		return nil, controlContinuationEvidence{}, err
 	}
-	commit, err := transportObject(source.row["commit"])
+	commit, err := transportObject(source.row[transitionCommit])
 	if err != nil {
 		return nil, controlContinuationEvidence{}, err
 	}
@@ -492,7 +492,7 @@ func buildControlContinuation(source controlEvaluation, candidate provider.Opera
 	}
 	commit["effect_intent_digests"] = digests
 	row := maps.Clone(source.row)
-	fields := map[string]any{keyEvaluationID: id, "effect_plan": plan.document, "composition": plan.composition, "commit": commit,
+	fields := map[string]any{keyEvaluationID: id, "effect_plan": plan.document, "composition": plan.composition, transitionCommit: commit,
 		"continuation": map[string]any{"source_evaluation_id": source.ID, "source_commit_receipt": source.Commit.Receipt, "realized_claims": plan.claims}}
 	for key, value := range fields {
 		row[key], err = json.Marshal(value)
@@ -687,7 +687,7 @@ func retainedParentReceipt(retained, known map[string]any) (map[string]any, erro
 
 func collectContinuationOutcomeProof(proof *controlContinuationEvidence, source controlEvaluation, known map[string]controlEvaluation,
 	records map[string]provider.OperationRecord, plan map[string]any) error {
-	effects := controlIndexedRows(plan["effects"], keyEffectID)
+	effects := controlIndexedRows(plan[keyEffects], keyEffectID)
 	for _, value := range controlList(plan["effect_outcomes"]) {
 		outcome, _ := value.(map[string]any)
 		id := controlText(outcome, keyEffectID)

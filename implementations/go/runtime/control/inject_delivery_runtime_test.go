@@ -52,16 +52,21 @@ func (d *directedCrossingFixture) ValidationContext(ctx context.Context, snapsho
 	return witness, err
 }
 
-func TestRuntimeDeliversOnlyTheScheduledInjectResult(t *testing.T) {
+// directedDeliverySource gives the directed delivery scenario with a world inject that the operator can release.
+func directedDeliverySource(t *testing.T, replacements ...string) string {
+	t.Helper()
 	source, err := os.ReadFile("../../../../contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	authored := strings.NewReplacer(
+	return strings.NewReplacer(append([]string{
 		"    environment: [set-exercise-banner]", "    source: {name: operator-notice, version: \"*\"}",
 		"    resources: {ram: 1 gib, cpu: 1}", "    resources: {ram: 1 gib, cpu: 1}\n    roles: {operator: {username: operator}}\n    injects: {briefing-inject: operator}",
-	).Replace(string(source))
-	owner, store, plan := plannerRuntimeConfigured(t, authored, func(manifest *binding.BackendManifestV2, components *Components, _ *planning.Options) {
+	}, replacements...)...).Replace(string(source))
+}
+
+func TestRuntimeDeliversOnlyTheScheduledInjectResult(t *testing.T) {
+	owner, store, plan := plannerRuntimeConfigured(t, directedDeliverySource(t), func(manifest *binding.BackendManifestV2, components *Components, _ *planning.Options) {
 		configureDirectedDeliveryPlanner(t, manifest, components)
 	})
 	actor := crossingIdentity{startupIdentity("operator"), []ParticipantAudienceBinding{{directedParticipant, directedAudience}}}
@@ -159,6 +164,7 @@ func submitDirectedWorldFixture(t *testing.T, owner *runtimeOwner, store *startu
 func prepareDirectedReleaseFixture(t *testing.T, owner *runtimeOwner, plan planning.ExecutionPlan) (*releaseResolverFixture, binding.InjectTriggerRequestV1) {
 	t.Helper()
 	fixture, command := prepareReleaseFixture(t, owner, plan)
+	fixture.tick = 5
 	content := map[string]string{"binding": "orchestration.inject-binding.web.briefing-inject", "node": "provision.node.web",
 		"instance": "web-1", "revision": "realization-r1"}
 	setDirectedSchedule(t, &command, content)

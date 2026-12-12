@@ -1,0 +1,798 @@
+{
+  "input": {
+    "participant_address": "participant.behavior.participant-agent",
+    "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+    "observation_boundary_address": "participant.observation-boundary.participant-view",
+    "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+    "implementation_manifest": {
+      "schema_version": "participant-implementation-manifest/v1",
+      "identity": {
+        "name": "green-worker",
+        "version": "1.0.0"
+      },
+      "implementation_kind": "agent",
+      "supported_contract_versions": [
+        "participant-implementation-manifest-v1",
+        "participant-implementation-provenance-v1",
+        "participant-episode-state-envelope-v1",
+        "participant-episode-history-event-stream-v1",
+        "participant-behavior-history-event-stream-v1"
+      ],
+      "compatibility": {
+        "participant_runtimes": [
+          "test-runtime"
+        ],
+        "processors": [],
+        "backends": []
+      },
+      "concept_bindings": [
+        {
+          "scope": "implementation_kind",
+          "family": "apparatus-declarations"
+        },
+        {
+          "scope": "capabilities.supported_participant_contracts",
+          "family": "apparatus-declarations"
+        },
+        {
+          "scope": "capabilities.supported_decision_surface_modes",
+          "family": "apparatus-declarations"
+        },
+        {
+          "scope": "capabilities.tool_affordance_expectations",
+          "family": "tools-and-artifacts"
+        },
+        {
+          "scope": "capabilities.exposure_policy_kinds",
+          "family": "provenance-and-evidence"
+        }
+      ],
+      "constraints": {},
+      "capabilities": {
+        "supported_participant_contracts": [
+          "participant-episode-state-envelope-v1",
+          "participant-episode-history-event-stream-v1",
+          "participant-behavior-history-event-stream-v1"
+        ],
+        "supported_decision_surface_modes": [
+          "autonomous"
+        ],
+        "tool_affordance_expectations": [
+          "http-api"
+        ],
+        "exposure_policy_kinds": [
+          "observation-stream"
+        ]
+      }
+    },
+    "implementation_selection": {
+      "participant_address": "participant.behavior.participant-agent",
+      "implementation_identity": {
+        "name": "green-worker",
+        "version": "1.0.0"
+      },
+      "manifest_ref": "participant-implementation-manifests.green-worker.v1",
+      "manifest_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "configuration_ref": null,
+      "configuration_digest": null,
+      "selected_decision_surface_mode": "autonomous",
+      "participant_contract_versions": [
+        "participant-episode-state-envelope-v1",
+        "participant-behavior-history-event-stream-v1"
+      ],
+      "exposure_policy": {
+        "policy_id": "green-worker-policy",
+        "policy_version": "1.0.0",
+        "policy_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "exposure_policy_kinds": [
+          "observation-stream"
+        ],
+        "disclosed_refs": [
+          "content.task-brief"
+        ],
+        "withheld_refs": [
+          "content.evaluator-notes"
+        ],
+        "tool_affordance_refs": [],
+        "visibility_scope_refs": [
+          "participants.green.visible"
+        ],
+        "constraints": {}
+      }
+    },
+    "temporal_contexts": [
+      {
+        "temporal_contract_id": "time.constraint.green-cadence",
+        "time_domain": "simulation_time",
+        "clock_authority": "time.clock.scenario-clock",
+        "event_points": [
+          "submit",
+          "start",
+          "end",
+          "observed"
+        ],
+        "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+        "backend_disclosure_refs": [],
+        "reset_boundary": "time.clock.scenario-clock:segment=0",
+        "replay_boundary": null
+      }
+    ]
+  },
+  "before": {
+    "schema_version": "runtime-snapshot/v1",
+    "orchestration_history": {},
+    "evaluation_history": {},
+    "participant_episode_history": {
+      "participant.behavior.participant-agent": [
+        {
+          "event_type": "episode_initialized",
+          "timestamp": "2026-12-11T17:05:00.534872Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "sequence_number": 0,
+          "terminal_reason": null,
+          "control_action": "initialize",
+          "details": {}
+        },
+        {
+          "event_type": "episode_running",
+          "timestamp": "2026-12-11T17:05:00.534872Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "sequence_number": 0,
+          "terminal_reason": null,
+          "control_action": null,
+          "details": {}
+        }
+      ]
+    },
+    "participant_episode_closure_records": {},
+    "participant_behavior_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_control_evaluation_history": {},
+    "mixed_composition_history": {},
+    "information_state_history": {},
+    "participant_outcome_history": {},
+    "shared_state_history": {},
+    "materialization_attestations": [],
+    "entries": {},
+    "orchestration_results": {},
+    "evaluation_results": {},
+    "proposition_truth_results": {},
+    "participant_episode_results": {
+      "participant.behavior.participant-agent": {
+        "state_schema_version": "participant-episode-state/v1",
+        "participant_address": "participant.behavior.participant-agent",
+        "episode_id": "participant.behavior.participant-agent-autonomous-0",
+        "sequence_number": 0,
+        "status": "running",
+        "terminal_reason": null,
+        "initialized_at": "2026-12-11T17:05:00.534872Z",
+        "updated_at": "2026-12-11T17:05:00.534872Z",
+        "terminated_at": null,
+        "last_control_action": "initialize",
+        "previous_episode_id": null
+      }
+    },
+    "mixed_composition_states": {},
+    "participant_autonomous_execution_states": {
+      "participant.autonomous-execution.participant-behavior.state.participant.behavior.participant-agent": {
+        "policy_address": "participant.autonomous-execution.participant-behavior",
+        "policy_digest": "sha256:2fb5d1cbbde0d3c7554fac379e1f58fd39f6b74c98b0267f28fcd7b9a4cca9d8",
+        "participant_address": "participant.behavior.participant-agent",
+        "episode_id": "participant.behavior.participant-agent-autonomous-0",
+        "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+        "clock_address": "time.clock.scenario-clock",
+        "time_segment": 0,
+        "lifecycle_state": "running",
+        "next_tick": 0,
+        "next_action_index": 0,
+        "attempted_actions": 0,
+        "succeeded_actions": 0,
+        "failed_actions": 0,
+        "in_flight": 0,
+        "last_action_instance_id": null
+      }
+    },
+    "participant_execution_services": {
+      "participant.autonomous-execution.participant-behavior": {
+        "schema_version": "participant-execution-service-state/v1",
+        "execution_scope_ref": "participant.autonomous-execution.participant-behavior",
+        "policy_address": "participant.autonomous-execution.participant-behavior",
+        "desired_lifecycle": "running",
+        "observed_lifecycle": "running",
+        "generation": 0,
+        "observed_generation": 0,
+        "health": "healthy",
+        "readiness": "ready",
+        "accepting_new_work": true,
+        "draining": false,
+        "quiescent": true,
+        "resources_released": false,
+        "policy_digest": "sha256:2fb5d1cbbde0d3c7554fac379e1f58fd39f6b74c98b0267f28fcd7b9a4cca9d8",
+        "binding_digest": "sha256:9a197fdf5173471f865f65e5799886903c4ba5f6a4df4b8153c08fad72a2064c",
+        "time_declaration_digest": "sha256:9e64e85af7876eaba1e92c33cc68ee0b476dcaf4cc6eb0e9b9d01e8783e2895d",
+        "scheduler_state_refs": [
+          "participant.autonomous-execution.participant-behavior.state.participant.behavior.participant-agent"
+        ],
+        "resource_budget_state_refs": [],
+        "capacity": 1,
+        "reserved": 0,
+        "in_flight": 0,
+        "last_transition_ref": "operation:participant.autonomous-execution.participant-behavior:start:generation-0",
+        "pacing_deviation_refs": [],
+        "evidence_refs": [
+          "evidence:participant.autonomous-execution.participant-behavior:readiness:generation-0"
+        ]
+      }
+    },
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "participant_resource_budget_events": {},
+    "shared_state_records": {},
+    "joint_action_records": {},
+    "time_management_contexts": {},
+    "time_model_state": {
+      "schema_version": "time-runtime-state/v1",
+      "declaration_digest": "sha256:508172cdded1e04945fcf5dce643408789536d8c8088c33c63121343dcedef16",
+      "clocks": {
+        "time.clock.scenario-clock": {
+          "clock_address": "time.clock.scenario-clock",
+          "time_domain_address": "time.domain.scenario",
+          "progression_policy_address": "time.policy.scenario-progression",
+          "authority_kind": "runtime",
+          "authority_ref": "runtime.time-coordinator",
+          "state": "running",
+          "coordinate": {
+            "segment": 0,
+            "tick": 0,
+            "microstep": 0
+          },
+          "sequence": 0,
+          "history": [
+            {
+              "sequence": 0,
+              "kind": "initialize",
+              "previous": null,
+              "resulting": {
+                "segment": 0,
+                "tick": 0,
+                "microstep": 0
+              },
+              "resulting_state": "running"
+            }
+          ]
+        }
+      }
+    },
+    "realization_provenance": [],
+    "realization_observations": [],
+    "realization_envelope": null,
+    "metadata": {}
+  },
+  "after_native": {
+    "schema_version": "runtime-snapshot/v1",
+    "orchestration_history": {},
+    "evaluation_history": {},
+    "participant_episode_history": {
+      "participant.behavior.participant-agent": [
+        {
+          "event_type": "episode_initialized",
+          "timestamp": "2026-12-11T17:05:00.534872Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "sequence_number": 0,
+          "terminal_reason": null,
+          "control_action": "initialize",
+          "details": {}
+        },
+        {
+          "event_type": "episode_running",
+          "timestamp": "2026-12-11T17:05:00.534872Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "sequence_number": 0,
+          "terminal_reason": null,
+          "control_action": null,
+          "details": {}
+        }
+      ]
+    },
+    "participant_episode_closure_records": {},
+    "participant_behavior_history": {
+      "participant.behavior.participant-agent": [
+        {
+          "event_type": "action_attempted",
+          "timestamp": "2026-12-11T17:05:00.538655Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+          "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+          "actor_provenance": "participant-implementation:green-worker@1.0.0",
+          "lifecycle_phase": "selection_or_admission",
+          "phase_realization": "runtime_mediated",
+          "admission_disposition": "admitted",
+          "temporal_contexts": [
+            {
+              "temporal_contract_id": "time.constraint.green-cadence",
+              "time_domain": "simulation_time",
+              "clock_authority": "time.clock.scenario-clock",
+              "event_points": [
+                "submit",
+                "start",
+                "end",
+                "observed"
+              ],
+              "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+              "reset_boundary": "time.clock.scenario-clock:segment=0"
+            }
+          ]
+        },
+        {
+          "event_type": "state_transition_recorded",
+          "timestamp": "2026-12-11T17:05:00.538655Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+          "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+          "lifecycle_phase": "state_update_commit",
+          "phase_realization": "runtime_mediated",
+          "state_transition_kind": "participant_action_admitted",
+          "post_state_digest": "sha256:176fb879e094199e381786812a6b1dcef259e9f9d533c918acf3865549df9e51",
+          "temporal_contexts": [
+            {
+              "temporal_contract_id": "time.constraint.green-cadence",
+              "time_domain": "simulation_time",
+              "clock_authority": "time.clock.scenario-clock",
+              "event_points": [
+                "submit",
+                "start",
+                "end",
+                "observed"
+              ],
+              "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+              "reset_boundary": "time.clock.scenario-clock:segment=0"
+            }
+          ]
+        },
+        {
+          "event_type": "observation_emitted",
+          "timestamp": "2026-12-11T17:05:00.538655Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+          "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+          "observation_boundary_address": "participant.observation-boundary.participant-view",
+          "observation_status": "terminal",
+          "lifecycle_phase": "observation_emission",
+          "phase_realization": "runtime_mediated",
+          "post_state_digest": "sha256:176fb879e094199e381786812a6b1dcef259e9f9d533c918acf3865549df9e51",
+          "action_result": {
+            "status": "succeeded",
+            "participant_address": "participant.behavior.participant-agent",
+            "episode_id": "participant.behavior.participant-agent-autonomous-0",
+            "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+            "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+            "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+            "observations": [
+              "customer portal responded"
+            ]
+          },
+          "temporal_contexts": [
+            {
+              "temporal_contract_id": "time.constraint.green-cadence",
+              "time_domain": "simulation_time",
+              "clock_authority": "time.clock.scenario-clock",
+              "event_points": [
+                "submit",
+                "start",
+                "end",
+                "observed"
+              ],
+              "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+              "reset_boundary": "time.clock.scenario-clock:segment=0"
+            }
+          ]
+        }
+      ]
+    },
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_control_evaluation_history": {},
+    "mixed_composition_history": {},
+    "information_state_history": {},
+    "participant_outcome_history": {},
+    "shared_state_history": {},
+    "materialization_attestations": [],
+    "entries": {},
+    "orchestration_results": {},
+    "evaluation_results": {},
+    "proposition_truth_results": {},
+    "participant_episode_results": {
+      "participant.behavior.participant-agent": {
+        "state_schema_version": "participant-episode-state/v1",
+        "participant_address": "participant.behavior.participant-agent",
+        "episode_id": "participant.behavior.participant-agent-autonomous-0",
+        "sequence_number": 0,
+        "status": "running",
+        "terminal_reason": null,
+        "initialized_at": "2026-12-11T17:05:00.534872Z",
+        "updated_at": "2026-12-11T17:05:00.534872Z",
+        "terminated_at": null,
+        "last_control_action": "initialize",
+        "previous_episode_id": null
+      }
+    },
+    "mixed_composition_states": {},
+    "participant_autonomous_execution_states": {
+      "participant.autonomous-execution.participant-behavior.state.participant.behavior.participant-agent": {
+        "policy_address": "participant.autonomous-execution.participant-behavior",
+        "policy_digest": "sha256:2fb5d1cbbde0d3c7554fac379e1f58fd39f6b74c98b0267f28fcd7b9a4cca9d8",
+        "participant_address": "participant.behavior.participant-agent",
+        "episode_id": "participant.behavior.participant-agent-autonomous-0",
+        "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+        "clock_address": "time.clock.scenario-clock",
+        "time_segment": 0,
+        "lifecycle_state": "running",
+        "next_tick": 0,
+        "next_action_index": 0,
+        "attempted_actions": 0,
+        "succeeded_actions": 0,
+        "failed_actions": 0,
+        "in_flight": 0,
+        "last_action_instance_id": null
+      }
+    },
+    "participant_execution_services": {
+      "participant.autonomous-execution.participant-behavior": {
+        "schema_version": "participant-execution-service-state/v1",
+        "execution_scope_ref": "participant.autonomous-execution.participant-behavior",
+        "policy_address": "participant.autonomous-execution.participant-behavior",
+        "desired_lifecycle": "running",
+        "observed_lifecycle": "running",
+        "generation": 0,
+        "observed_generation": 0,
+        "health": "healthy",
+        "readiness": "ready",
+        "accepting_new_work": true,
+        "draining": false,
+        "quiescent": true,
+        "resources_released": false,
+        "policy_digest": "sha256:2fb5d1cbbde0d3c7554fac379e1f58fd39f6b74c98b0267f28fcd7b9a4cca9d8",
+        "binding_digest": "sha256:9a197fdf5173471f865f65e5799886903c4ba5f6a4df4b8153c08fad72a2064c",
+        "time_declaration_digest": "sha256:9e64e85af7876eaba1e92c33cc68ee0b476dcaf4cc6eb0e9b9d01e8783e2895d",
+        "scheduler_state_refs": [
+          "participant.autonomous-execution.participant-behavior.state.participant.behavior.participant-agent"
+        ],
+        "resource_budget_state_refs": [],
+        "capacity": 1,
+        "reserved": 0,
+        "in_flight": 0,
+        "last_transition_ref": "operation:participant.autonomous-execution.participant-behavior:start:generation-0",
+        "pacing_deviation_refs": [],
+        "evidence_refs": [
+          "evidence:participant.autonomous-execution.participant-behavior:readiness:generation-0"
+        ]
+      }
+    },
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "participant_resource_budget_events": {},
+    "shared_state_records": {},
+    "joint_action_records": {},
+    "time_management_contexts": {},
+    "time_model_state": {
+      "schema_version": "time-runtime-state/v1",
+      "declaration_digest": "sha256:508172cdded1e04945fcf5dce643408789536d8c8088c33c63121343dcedef16",
+      "clocks": {
+        "time.clock.scenario-clock": {
+          "clock_address": "time.clock.scenario-clock",
+          "time_domain_address": "time.domain.scenario",
+          "progression_policy_address": "time.policy.scenario-progression",
+          "authority_kind": "runtime",
+          "authority_ref": "runtime.time-coordinator",
+          "state": "running",
+          "coordinate": {
+            "segment": 0,
+            "tick": 0,
+            "microstep": 0
+          },
+          "sequence": 0,
+          "history": [
+            {
+              "sequence": 0,
+              "kind": "initialize",
+              "previous": null,
+              "resulting": {
+                "segment": 0,
+                "tick": 0,
+                "microstep": 0
+              },
+              "resulting_state": "running"
+            }
+          ]
+        }
+      }
+    },
+    "realization_provenance": [],
+    "realization_observations": [],
+    "realization_envelope": null,
+    "metadata": {
+      "last_native_action": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0"
+    }
+  },
+  "action_result": {
+    "status": "succeeded",
+    "participant_address": "participant.behavior.participant-agent",
+    "episode_id": "participant.behavior.participant-agent-autonomous-0",
+    "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+    "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+    "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+    "preconditions": [],
+    "effects": [],
+    "failure_class": null,
+    "observations": [
+      "customer portal responded"
+    ],
+    "resource_measurements": [],
+    "evidence_refs": [],
+    "diagnostics": []
+  },
+  "native_success": true,
+  "changed_addresses": [
+    "native.service.customer-portal",
+    "participant.behavior.participant-agent"
+  ],
+  "after": {
+    "schema_version": "runtime-snapshot/v1",
+    "orchestration_history": {},
+    "evaluation_history": {},
+    "participant_episode_history": {
+      "participant.behavior.participant-agent": [
+        {
+          "event_type": "episode_initialized",
+          "timestamp": "2026-12-11T17:05:00.534872Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "sequence_number": 0,
+          "terminal_reason": null,
+          "control_action": "initialize",
+          "details": {}
+        },
+        {
+          "event_type": "episode_running",
+          "timestamp": "2026-12-11T17:05:00.534872Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "sequence_number": 0,
+          "terminal_reason": null,
+          "control_action": null,
+          "details": {}
+        }
+      ]
+    },
+    "participant_episode_closure_records": {},
+    "participant_behavior_history": {
+      "participant.behavior.participant-agent": [
+        {
+          "event_type": "action_attempted",
+          "timestamp": "2026-12-11T17:05:00.538655Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+          "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+          "actor_provenance": "participant-implementation:green-worker@1.0.0",
+          "lifecycle_phase": "selection_or_admission",
+          "phase_realization": "runtime_mediated",
+          "admission_disposition": "admitted",
+          "temporal_contexts": [
+            {
+              "temporal_contract_id": "time.constraint.green-cadence",
+              "time_domain": "simulation_time",
+              "clock_authority": "time.clock.scenario-clock",
+              "event_points": [
+                "submit",
+                "start",
+                "end",
+                "observed"
+              ],
+              "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+              "reset_boundary": "time.clock.scenario-clock:segment=0"
+            }
+          ]
+        },
+        {
+          "event_type": "state_transition_recorded",
+          "timestamp": "2026-12-11T17:05:00.538655Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+          "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+          "lifecycle_phase": "state_update_commit",
+          "phase_realization": "runtime_mediated",
+          "state_transition_kind": "participant_action_admitted",
+          "post_state_digest": "sha256:176fb879e094199e381786812a6b1dcef259e9f9d533c918acf3865549df9e51",
+          "temporal_contexts": [
+            {
+              "temporal_contract_id": "time.constraint.green-cadence",
+              "time_domain": "simulation_time",
+              "clock_authority": "time.clock.scenario-clock",
+              "event_points": [
+                "submit",
+                "start",
+                "end",
+                "observed"
+              ],
+              "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+              "reset_boundary": "time.clock.scenario-clock:segment=0"
+            }
+          ]
+        },
+        {
+          "event_type": "observation_emitted",
+          "timestamp": "2026-12-11T17:05:00.538655Z",
+          "participant_address": "participant.behavior.participant-agent",
+          "episode_id": "participant.behavior.participant-agent-autonomous-0",
+          "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+          "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+          "observation_boundary_address": "participant.observation-boundary.participant-view",
+          "observation_status": "terminal",
+          "lifecycle_phase": "observation_emission",
+          "phase_realization": "runtime_mediated",
+          "post_state_digest": "sha256:176fb879e094199e381786812a6b1dcef259e9f9d533c918acf3865549df9e51",
+          "action_result": {
+            "status": "succeeded",
+            "participant_address": "participant.behavior.participant-agent",
+            "episode_id": "participant.behavior.participant-agent-autonomous-0",
+            "action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0",
+            "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+            "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+            "observations": [
+              "customer portal responded"
+            ]
+          },
+          "temporal_contexts": [
+            {
+              "temporal_contract_id": "time.constraint.green-cadence",
+              "time_domain": "simulation_time",
+              "clock_authority": "time.clock.scenario-clock",
+              "event_points": [
+                "submit",
+                "start",
+                "end",
+                "observed"
+              ],
+              "observation_point": "time.clock.scenario-clock@segment=0,tick=0",
+              "reset_boundary": "time.clock.scenario-clock:segment=0"
+            }
+          ]
+        }
+      ]
+    },
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_control_evaluation_history": {},
+    "mixed_composition_history": {},
+    "information_state_history": {},
+    "participant_outcome_history": {},
+    "shared_state_history": {},
+    "materialization_attestations": [],
+    "entries": {},
+    "orchestration_results": {},
+    "evaluation_results": {},
+    "proposition_truth_results": {},
+    "participant_episode_results": {
+      "participant.behavior.participant-agent": {
+        "state_schema_version": "participant-episode-state/v1",
+        "participant_address": "participant.behavior.participant-agent",
+        "episode_id": "participant.behavior.participant-agent-autonomous-0",
+        "sequence_number": 0,
+        "status": "running",
+        "terminal_reason": null,
+        "initialized_at": "2026-12-11T17:05:00.534872Z",
+        "updated_at": "2026-12-11T17:05:00.534872Z",
+        "terminated_at": null,
+        "last_control_action": "initialize",
+        "previous_episode_id": null
+      }
+    },
+    "mixed_composition_states": {},
+    "participant_autonomous_execution_states": {
+      "participant.autonomous-execution.participant-behavior.state.participant.behavior.participant-agent": {
+        "policy_address": "participant.autonomous-execution.participant-behavior",
+        "policy_digest": "sha256:2fb5d1cbbde0d3c7554fac379e1f58fd39f6b74c98b0267f28fcd7b9a4cca9d8",
+        "participant_address": "participant.behavior.participant-agent",
+        "episode_id": "participant.behavior.participant-agent-autonomous-0",
+        "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+        "clock_address": "time.clock.scenario-clock",
+        "time_segment": 0,
+        "lifecycle_state": "running",
+        "next_tick": 10,
+        "next_action_index": 0,
+        "attempted_actions": 1,
+        "succeeded_actions": 1,
+        "failed_actions": 0,
+        "in_flight": 0,
+        "last_action_instance_id": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0"
+      }
+    },
+    "participant_execution_services": {
+      "participant.autonomous-execution.participant-behavior": {
+        "schema_version": "participant-execution-service-state/v1",
+        "execution_scope_ref": "participant.autonomous-execution.participant-behavior",
+        "policy_address": "participant.autonomous-execution.participant-behavior",
+        "desired_lifecycle": "running",
+        "observed_lifecycle": "running",
+        "generation": 0,
+        "observed_generation": 0,
+        "health": "healthy",
+        "readiness": "ready",
+        "accepting_new_work": true,
+        "draining": false,
+        "quiescent": true,
+        "resources_released": false,
+        "policy_digest": "sha256:2fb5d1cbbde0d3c7554fac379e1f58fd39f6b74c98b0267f28fcd7b9a4cca9d8",
+        "binding_digest": "sha256:9a197fdf5173471f865f65e5799886903c4ba5f6a4df4b8153c08fad72a2064c",
+        "time_declaration_digest": "sha256:9e64e85af7876eaba1e92c33cc68ee0b476dcaf4cc6eb0e9b9d01e8783e2895d",
+        "scheduler_state_refs": [
+          "participant.autonomous-execution.participant-behavior.state.participant.behavior.participant-agent"
+        ],
+        "resource_budget_state_refs": [],
+        "capacity": 1,
+        "reserved": 0,
+        "in_flight": 0,
+        "last_transition_ref": "operation:participant.autonomous-execution.participant-behavior:start:generation-0",
+        "pacing_deviation_refs": [],
+        "evidence_refs": [
+          "evidence:participant.autonomous-execution.participant-behavior:readiness:generation-0"
+        ]
+      }
+    },
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "participant_resource_budget_events": {},
+    "shared_state_records": {},
+    "joint_action_records": {},
+    "time_management_contexts": {},
+    "time_model_state": {
+      "schema_version": "time-runtime-state/v1",
+      "declaration_digest": "sha256:508172cdded1e04945fcf5dce643408789536d8c8088c33c63121343dcedef16",
+      "clocks": {
+        "time.clock.scenario-clock": {
+          "clock_address": "time.clock.scenario-clock",
+          "time_domain_address": "time.domain.scenario",
+          "progression_policy_address": "time.policy.scenario-progression",
+          "authority_kind": "runtime",
+          "authority_ref": "runtime.time-coordinator",
+          "state": "running",
+          "coordinate": {
+            "segment": 0,
+            "tick": 0,
+            "microstep": 0
+          },
+          "sequence": 0,
+          "history": [
+            {
+              "sequence": 0,
+              "kind": "initialize",
+              "previous": null,
+              "resulting": {
+                "segment": 0,
+                "tick": 0,
+                "microstep": 0
+              },
+              "resulting_state": "running"
+            }
+          ]
+        }
+      }
+    },
+    "realization_provenance": [],
+    "realization_observations": [],
+    "realization_envelope": null,
+    "metadata": {
+      "last_native_action": "participant.autonomous-execution.participant-behavior:participant.behavior.participant-agent:0"
+    }
+  }
+}

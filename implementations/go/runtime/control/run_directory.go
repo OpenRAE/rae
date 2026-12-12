@@ -157,8 +157,14 @@ func unresolvedRunRecords(records map[string]provider.OperationRecord) (bool, er
 	return false, nil
 }
 
+// retainedResolution reports whether a retained child discharges an
+// indeterminate parent. Only verified absence discharges a reserved
+// invocation. A mixed cut without a reservation stays unresolved.
 func retainedResolution(parent provider.OperationRecord, records map[string]provider.OperationRecord) bool {
 	data := provider.OperationData(parent)
+	if data.Invocation != nil && data.Invocation.Reserved {
+		return absenceResolved(parent, records)
+	}
 	if resolutionParentBlocked(data) {
 		return false
 	}
@@ -280,6 +286,10 @@ func (p *runtimeOwner) claimRunMount(ctx context.Context, directory *runDirector
 }
 
 func (p *runtimeOwner) RetireRun(ctx context.Context, identity Identity, scope string) error {
+	return valueFreeError(p.retireRun(ctx, identity, scope))
+}
+
+func (p *runtimeOwner) retireRun(ctx context.Context, identity Identity, scope string) error {
 	if err := p.authorize(ctx, identity, "retire_run"); err != nil {
 		return err
 	}

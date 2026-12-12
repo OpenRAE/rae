@@ -20,6 +20,11 @@ type workerAuthority struct {
 
 //nolint:ireturn // The approved runtime API exposes this interface.
 func (p *runtimeOwner) WorkerAuthority(ctx context.Context, identity Identity) (execution.WorkerAuthority, error) {
+	return valueFree(p.workerAuthority(ctx, identity))
+}
+
+//nolint:ireturn // The approved runtime API exposes this interface.
+func (p *runtimeOwner) workerAuthority(ctx context.Context, identity Identity) (execution.WorkerAuthority, error) {
 	if err := p.authorizeBackendWorker(ctx, identity); err != nil {
 		return nil, err
 	}

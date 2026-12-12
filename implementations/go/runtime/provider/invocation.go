@@ -67,8 +67,14 @@ func validParticipantResult(owner *admission.Validator, input operationWire, con
 		return false
 	}
 	switch projection.Contract {
+	case "participant-scheduling-dispatch/v1", schedulingPassV1:
+		return validSchedulingLink(input, context, projection.Contract, projection.Payload)
+	case toolActionContract:
+		return validToolActionRecord(owner, input, context, input.ParticipantResult)
+	case deliveryInvocationContract:
+		return validDeliveryInvocationRecord(owner, input, context)
 	case "participant-status-view-v1", "participant-context-view-v1", "participant-history-view-v1", "participant-inject-delivery-v1":
-		return kind == "participant-crossing" && state == stateSucceeded && owner.CheckPortable(projection.Contract, projection.Payload, recordLimits()) == nil
+		return kind == participantCrossingKind && state == stateSucceeded && owner.CheckPortable(projection.Contract, projection.Payload, recordLimits()) == nil
 	case "mixed-control-episode-admission-v1":
 		var proof struct {
 			Policy json.RawMessage `json:"policy"`
@@ -273,7 +279,7 @@ func validateInvocation(owner *admission.Validator, input operationWire) error {
 	if inv.Delivery != nil && !validInvocationDelivery(inv) {
 		return invalidRecord()
 	}
-	return nil
+	return validateMixedInvocation(owner, inv, request)
 }
 
 func validInvocationAuthority(input operationWire) bool {
@@ -612,7 +618,8 @@ func ValidateInvocationTransition(expected, record OperationRecord, audit AuditE
 }
 
 func recordEvidenceExtends(scope OperationAdmissionContext, before, after OperationRecordData, audit AuditEvent) bool {
-	return invocationExtends(before.Invocation, after.Invocation) && workflowExtends(before.Workflow, after.Workflow) &&
+	return (!schedulingLinkContract(before.ParticipantResult) || sameWire(before.ParticipantResult, after.ParticipantResult)) && toolActionExtends(before.ParticipantResult, after.ParticipantResult) && deliveryToolExtends(before, after) &&
+		deliveryInvocationExtends(before.ParticipantResult, after.ParticipantResult) && invocationExtends(before.Invocation, after.Invocation) && workflowExtends(before.Workflow, after.Workflow) &&
 		sameWire(before.Inject, after.Inject) && (before.InjectOutcome == nil || sameWire(before.InjectOutcome, after.InjectOutcome)) &&
 		(before.InjectEvidence == nil || sameWire(before.InjectEvidence, after.InjectEvidence)) &&
 		(claimCancellationLink(scope, before) == nil || validCancellationClaimTransition(scope, before, after, audit))
@@ -639,39 +646,63 @@ func validateParticipantAuthorization(scope OperationAdmissionContext, before, a
 	updated, _ := before.Status.UpdatedAt.Value()
 	heads := after.ResultHistoryHeads
 	after.ResultHistoryHeads = before.ResultHistoryHeads
-	if scope.OperationKind != participantActionKind || !audit.Allowed || audit.Reason != "authorized" ||
+	if !audit.Allowed || audit.Reason != "authorized" ||
 		audit.Identity != scope.ActorID || audit.Timestamp != updated || state != stateRunning ||
-		before.Invocation != nil || before.Workflow != nil || len(before.ResultHistoryHeads) != 0 ||
-		!sameWire(before, after) || !advancesCrossingHead(before.DecisionHistoryHeads, heads) {
+		before.Invocation != nil && before.Invocation.MixedBinding == nil || before.Workflow != nil || len(before.ResultHistoryHeads) != 0 ||
+		!sameWire(before, after) || !authorizationAdvances(scope.OperationKind, before.DecisionHistoryHeads, heads) {
 		return ErrConflict
 	}
 	return nil
 }
 
-func advancesCrossingHead(before, after map[string]*string) bool {
-	if len(before) != len(after) {
+// authorizationAdvances binds each authorization to its own cut. Governed
+// action ingress is a participant crossing and advances its crossing head.
+// A mixed lifecycle action advances only its composition head.
+func authorizationAdvances(kind string, before, after map[string]*string) bool {
+	crossing, advanced := advancesCrossingHead(before, after)
+	switch kind {
+	case participantCrossingKind:
+		return advanced && crossing
+	case participantActionKind:
+		return advanced && !crossing
+	default:
 		return false
+	}
+}
+
+const mixedHistory = "mixed_composition_history"
+
+// advancesCrossingHead reports whether the advanced cut includes a
+// participant crossing head, and whether after advances exactly one valid
+// crossing or composition cut.
+func advancesCrossingHead(before, after map[string]*string) (crossing, advanced bool) {
+	if len(before) != len(after) {
+		return false, false
 	}
 	changed := map[string]string{}
 	for key, next := range after {
 		previous, known := before[key]
 		if !known {
-			return false
+			return false, false
 		}
 		if sameOptional(previous, next) {
 			continue
 		}
 		history, participant, found := strings.Cut(key, ":")
 		if !found || participant == "" || next == nil || changed[history] != "" {
-			return false
+			return false, false
 		}
-		if history != "participant_crossing_history" && history != "participant_control_evaluation_history" {
-			return false
+		if history != "participant_crossing_history" && history != "participant_control_evaluation_history" && history != mixedHistory {
+			return false, false
 		}
 		changed[history] = participant
 	}
-	crossing, evaluation := changed["participant_crossing_history"], changed["participant_control_evaluation_history"]
-	return crossing != "" && (evaluation == "" || evaluation == crossing)
+	participant, evaluation := changed["participant_crossing_history"], changed["participant_control_evaluation_history"]
+	if participant == "" {
+		// A mixed lifecycle authorization advances only its composition cut.
+		return false, evaluation == "" && changed[mixedHistory] != ""
+	}
+	return true, evaluation == "" || evaluation == participant
 }
 
 func validAuditedOperationProgress(before, after OperationRecordData, action string) bool {
@@ -811,7 +842,8 @@ func invocationExtends(prior, next *InvocationState) bool {
 		(prior.ReleaseCommitment == nil || sameOptional(prior.ReleaseCommitment, next.ReleaseCommitment)) &&
 		(prior.Delivery == nil && !prior.Consumed || sameWire(prior.Delivery, next.Delivery)) &&
 		hasWirePrefix(prior.Responses, next.Responses) && hasWirePrefix(prior.Controls, next.Controls) &&
-		hasWirePrefix(prior.Delivered, next.Delivered) && hasWirePrefix(prior.Automatic, next.Automatic)
+		hasWirePrefix(prior.Delivered, next.Delivered) && hasWirePrefix(prior.Automatic, next.Automatic) &&
+		mixedInvocationExtends(prior, next)
 }
 
 func hasWirePrefix[T any](prior, next []T) bool {

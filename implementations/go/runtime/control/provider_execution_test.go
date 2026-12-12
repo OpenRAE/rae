@@ -21,6 +21,7 @@ type providerExecutionTestBackend struct {
 	backend.OperationProvider
 
 	store                    *startupStore
+	records                  func(string) provider.OperationRecord
 	request                  binding.BackendOperationRequestV1
 	caps                     binding.BackendOperationCapabilitiesV1
 	resultDigest             string
@@ -34,6 +35,16 @@ type providerExecutionTestBackend struct {
 	foreignArtifact          bool
 	progressFirst            bool
 	observedOutcome          map[string]any
+}
+
+// record reads the retained operation from the configured ledger.
+//
+//nolint:ireturn // Store records use the provider-owned sealed interface.
+func (b *providerExecutionTestBackend) record(id string) provider.OperationRecord {
+	if b.records != nil {
+		return b.records(id)
+	}
+	return b.store.records[id]
 }
 
 func (b *providerExecutionTestBackend) OperationCapabilities(context.Context) (binding.BackendOperationCapabilitiesV1, error) {
@@ -67,7 +78,7 @@ func (b *providerExecutionTestBackend) StartOperation(_ context.Context, request
 	b.request = request
 	bound, _ := request.Binding.Value()
 	id, _ := bound.OperationId.Value()
-	cut := provider.OperationData(b.store.records[id])
+	cut := provider.OperationData(b.record(id))
 	if cut.Invocation == nil || !cut.Invocation.Consumed || !cut.Invocation.Reserved {
 		return binding.BackendOperationResponseV1{}, errors.New("provider started without retained permission")
 	}
@@ -82,7 +93,7 @@ func (b *providerExecutionTestBackend) ObserveOperation(_ context.Context, contr
 	bound, _ := control.Binding.Value()
 	id, _ := bound.OperationId.Value()
 	controlID, _ := control.ControlId.Value()
-	cut := provider.OperationData(b.store.records[id])
+	cut := provider.OperationData(b.record(id))
 	if cut.Invocation == nil || len(cut.Invocation.Delivered) == 0 || cut.Invocation.Delivered[len(cut.Invocation.Delivered)-1] != controlID {
 		return binding.BackendOperationResponseV1{}, errors.New("observer called without a consumed control")
 	}

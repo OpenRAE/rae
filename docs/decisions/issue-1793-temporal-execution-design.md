@@ -279,6 +279,6 @@ A repeat of `archcheck -design` on that archive had no findings.
 
 ## Typed API commitments
 
-<!-- go-api implementations/go/internal/runtime/delivery 33e4cc2fecfc67bf8a74c805e56bf58048a7b00c82481028e51269b5555f2774 -->
+<!-- go-api implementations/go/internal/runtime/delivery 2f06af2e4004175b1e48a5cdb05a3d89af2327bc046e5b969d3b655f29d787e8 -->
 
 <!-- go-api implementations/go/runtime/temporal f5c4ed3618469a6b162781a2d1236e2f014f281991b883cc24edff48bd57e360 -->

@@ -11,6 +11,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/delivery"
 )
 
 const (
@@ -20,6 +21,10 @@ const (
 	stateSucceeded          = "succeeded"
 	indeterminateResolution = "indeterminate-resolution"
 	participantActionKind   = "participant-action"
+	participantCrossingKind = "participant-crossing"
+	keyDomain               = "domain"
+	keyRequest              = "request"
+	schedulingPassV1        = "participant-scheduling-pass/v1"
 )
 
 var (
@@ -61,7 +66,7 @@ func validOperationKind(kind string) bool {
 	switch kind {
 	case "provisioning", orchestrationDomain, "evaluation", workflowCancellationKind,
 		"workflow-timeout-reconciliation", participantActionKind, participantControlKind,
-		"participant-crossing", "composition-phase", indeterminateResolution:
+		participantCrossingKind, compositionPhaseKind, indeterminateResolution:
 		return true
 	default:
 		return false
@@ -140,13 +145,38 @@ func ValidateNewClaim(candidate OperationRecord, state ClaimState, options Claim
 	if err := claimBlockError(options.NewClaimBlocked); err != nil {
 		return err
 	}
-	if candidate.AdmissionContext().OperationKind == indeterminateResolution {
+	if candidate.AdmissionContext().OperationKind == indeterminateResolution || clockDriverFailure(candidate) {
 		return nil
 	}
-	if state.EffectAdmissionStopped {
+	if state.EffectAdmissionStopped || mixedClaimConflicts(candidate, state.Records) {
 		return ErrAdmissionStopped
 	}
+	if err := checkToolActionParent(candidate, state.Records); err != nil {
+		return err
+	}
 	return validateRetainedClaims(candidate, state.Records, state.Snapshot.Revision)
+}
+
+// clockDriverFailure reports the core failure record of the participant
+// clock driver. The record grants no invocation and no effect, so the
+// reference writes it while effects are uncertain or admission is stopped.
+func clockDriverFailure(candidate OperationRecord) bool {
+	scope := candidate.AdmissionContext()
+	data := OperationData(candidate)
+	status, _ := data.Status.State.Value()
+	domain, _ := data.Receipt.Domain.Value()
+	if scope.OperationKind != compositionPhaseKind || scope.ParentOperationID != nil || string(domain) != "participant" ||
+		status != stateRunning || data.IdempotencyKey != "" || data.Invocation != nil || data.Workflow != nil ||
+		data.ParticipantResult != nil || data.Inject != nil || data.InjectOutcome != nil || data.InjectEvidence != nil ||
+		data.Observation != nil || data.RetainedObservations != nil || data.TrialObservation != nil ||
+		len(data.DecisionHistoryHeads) != 0 || len(data.ResultHistoryHeads) != 0 {
+		return false
+	}
+	bound, err := canonical(map[string]any{
+		keyDomain:  "raes.runtime.control-plane.composition-phase.request-commitment/v1",
+		keyRequest: map[string]any{"clock_driver_failure": []string{"runtime.participant-clock-driver-failed"}}, "base_snapshot": nil,
+	})
+	return err == nil && scope.RequestCommitment == digest.SHA256(bound)
 }
 
 func claimBlockError(block NewClaimBlock) error {
@@ -193,7 +223,13 @@ func validateRetainedClaims(candidate OperationRecord, records []OperationRecord
 	if inject == nil {
 		return nil
 	}
-	return validateInjectClaim(inject, occurrences)
+	if err := validateStoredInjectHistory(occurrences); err != nil {
+		return err
+	}
+	if err := validateInjectClaim(inject, occurrences); err != nil {
+		return err
+	}
+	return validateInjectOrder(inject, occurrences)
 }
 
 func checkRetainedClaim(candidateID string, scope OperationAdmissionContext, existing OperationRecord, records []OperationRecord,
@@ -310,32 +346,68 @@ type injectClaimSet [][]byte
 
 func (set injectClaimSet) InjectClaims() [][]byte { return set }
 
+// resolvedBy reports whether a retained child discharges an indeterminate
+// parent. Only a verified absence child discharges a reserved invocation.
+// A mixed cut without a reservation stays unresolved.
 func resolvedBy(parent OperationRecord, records []OperationRecord) bool {
 	parentData := OperationData(parent)
-	if parentData.Invocation != nil && parentData.Invocation.Reserved || hasMixedHistory(parentData.DecisionHistoryHeads) {
+	if parentData.Invocation != nil && parentData.Invocation.Reserved {
+		return slices.ContainsFunc(records, func(child OperationRecord) bool {
+			return resolutionChild(parent, child) && citesAbsence(parentData.Invocation, child.AdmissionContext())
+		})
+	}
+	if hasMixedHistory(parentData.DecisionHistoryHeads) {
 		return false
 	}
 	bound, err := canonical(map[string]any{
-		"domain":  "raes.runtime.control-plane.indeterminate-resolution.request-commitment/v1",
-		"request": map[string]any{"disposition": "accept-current-snapshot"}, "base_snapshot": nil,
+		keyDomain:  "raes.runtime.control-plane.indeterminate-resolution.request-commitment/v1",
+		keyRequest: map[string]any{"disposition": "accept-current-snapshot"}, "base_snapshot": nil,
 	})
 	if err != nil {
 		return false
 	}
 	expected := digest.SHA256(bound)
+	return slices.ContainsFunc(records, func(child OperationRecord) bool {
+		return resolutionChild(parent, child) && child.AdmissionContext().RequestCommitment == expected
+	})
+}
+
+// resolutionChild reports whether a record is a successful operator
+// resolution of the parent in the same target and run with a fresh key.
+func resolutionChild(parent, child OperationRecord) bool {
+	if child == nil {
+		return false
+	}
 	id, _ := parent.Receipt().OperationId.Value()
 	scope := parent.AdmissionContext()
-	for _, record := range records {
-		if record == nil {
+	c := child.AdmissionContext()
+	status, _ := child.Status().State.Value()
+	key := child.ClaimIdentity().IdempotencyKey
+	return c.OperationKind == indeterminateResolution && status == stateSucceeded && c.ParentOperationID != nil && *c.ParentOperationID == id &&
+		c.TargetScope == scope.TargetScope && c.RunScope == scope.RunScope && key != "" && key != parent.ClaimIdentity().IdempotencyKey &&
+		slices.Contains(c.AuthorizationScope, "role:operator")
+}
+
+// citesAbsence reports whether the child commitment cites one retained
+// reconciliation of a control that the child's actor issued with its scopes.
+func citesAbsence(invocation *InvocationState, child OperationAdmissionContext) bool {
+	for _, control := range invocation.Controls {
+		actor, _ := control.ActorId.Value()
+		authority, _ := control.AuthorizationScope.Value()
+		id, _ := control.ControlId.Value()
+		if actor != child.ActorID || !slices.Equal(authority, child.AuthorizationScope) {
 			continue
 		}
-		c := record.AdmissionContext()
-		status, _ := record.Status().State.Value()
-		key := record.ClaimIdentity().IdempotencyKey
-		if c.OperationKind == indeterminateResolution && status == stateSucceeded && c.ParentOperationID != nil && *c.ParentOperationID == id &&
-			c.TargetScope == scope.TargetScope && c.RunScope == scope.RunScope && key != "" && key != parent.ClaimIdentity().IdempotencyKey &&
-			c.RequestCommitment == expected && slices.Contains(c.AuthorizationScope, "role:operator") {
-			return true
+		for _, response := range invocation.Responses {
+			body, _ := response.Message.Value()
+			var message backendMessage
+			if json.Unmarshal(body, &message) != nil || message.Kind != "reconciliation" || message.ControlID != id {
+				continue
+			}
+			commitment, err := delivery.AbsenceResolutionCommitment(invocation.Request, control, response)
+			if err == nil && commitment == child.RequestCommitment {
+				return true
+			}
 		}
 	}
 	return false

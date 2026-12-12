@@ -1,0 +1,4642 @@
+{
+ "cases": [
+  {
+   "findings": [],
+   "name": "recorded",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "attainment",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "not_attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "knowledge",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "unknown",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "evidence",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "observation-refs",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "cut-length",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 99,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "cut-digest",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "rule-digest",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "revision",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 2,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "excluded",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [
+        "observation:1"
+       ],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "behavior-event",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "no_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "other-participant",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.other": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "duplicate-event",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      },
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  },
+  {
+   "findings": [
+    [
+     "runtime.snapshot.participant-outcome-history",
+     "Participant outcome history failed replay validation."
+    ]
+   ],
+   "name": "unchained-second",
+   "snapshot": {
+    "entries": {},
+    "evaluation_history": {},
+    "evaluation_results": {},
+    "information_state_history": {},
+    "joint_action_records": {},
+    "materialization_attestations": [],
+    "metadata": {},
+    "mixed_composition_history": {},
+    "mixed_composition_states": {},
+    "orchestration_history": {},
+    "orchestration_results": {},
+    "participant_autonomous_execution_states": {},
+    "participant_behavior_history": {
+     "participant.behavior.red-agent": [
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "actor_provenance": "participant:red-agent",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "action_attempted",
+       "participant_address": "participant.behavior.red-agent",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "state_transition_recorded",
+       "participant_address": "participant.behavior.red-agent",
+       "post_state_digest": "sha256:scan",
+       "state_transition_kind": "participant_scan_realized",
+       "timestamp": "2026-05-21T09:00:00Z"
+      },
+      {
+       "action_contract_address": "participant.action-contract.scan",
+       "action_instance_id": "scan-0001",
+       "action_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+         {
+          "description": "scan emitted evidence",
+          "diagnostics": [],
+          "effect_class": "evidence_effect",
+          "effect_id": "scan-evidence",
+          "evidence_refs": [
+           "evidence.scan-output",
+           "evidence.alert"
+          ],
+          "target_refs": []
+         }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+         "evidence.scan-output",
+         "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+         "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+         {
+          "action_contract_address": "participant.action-contract.scan",
+          "diagnostics": [],
+          "episode_id": "episode-1",
+          "evidence_refs": [],
+          "observation_point": "episode-step:scan-0001:attempt",
+          "participant_address": "participant.behavior.red-agent",
+          "precondition_class": "authority",
+          "precondition_id": "authority-in-scope",
+          "status": "satisfied",
+          "support_refs": [
+           "agents.red-agent"
+          ]
+         }
+        ],
+        "status": "succeeded"
+       },
+       "actor_provenance": null,
+       "admission_disposition": null,
+       "attribution_edges": [],
+       "details": {
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "visible_refs": [
+         "provision.node.web.service.http"
+        ]
+       },
+       "episode_id": "episode-1",
+       "event_type": "observation_emitted",
+       "interaction_class": null,
+       "interaction_ref": null,
+       "joint_action_set_id": null,
+       "lifecycle_phase": null,
+       "observation_boundary_address": "participant.observation-boundary.red-view",
+       "observation_status": "terminal",
+       "operation_ref": null,
+       "operation_state": null,
+       "outcome_interpretations": [],
+       "participant_address": "participant.behavior.red-agent",
+       "phase_realization": null,
+       "post_state_digest": "sha256:scan",
+       "realized_order": null,
+       "shared_state_refs": [],
+       "state_transition_kind": null,
+       "temporal_contexts": [],
+       "timestamp": "2026-05-21T09:00:00Z"
+      }
+     ]
+    },
+    "participant_control_evaluation_history": {},
+    "participant_control_history": {},
+    "participant_crossing_history": {},
+    "participant_episode_closure_records": {},
+    "participant_episode_history": {
+     "participant.behavior.red-agent": [
+      {
+       "control_action": "initialize",
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_initialized",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      },
+      {
+       "control_action": null,
+       "details": {},
+       "episode_id": "episode-1",
+       "event_type": "episode_running",
+       "participant_address": "participant.behavior.red-agent",
+       "sequence_number": 0,
+       "terminal_reason": null,
+       "timestamp": "2026-12-11T23:49:40.937475Z"
+      }
+     ]
+    },
+    "participant_episode_results": {
+     "participant.behavior.red-agent": {
+      "episode_id": "episode-1",
+      "initialized_at": "2026-12-11T23:49:40.937475Z",
+      "last_control_action": "initialize",
+      "participant_address": "participant.behavior.red-agent",
+      "previous_episode_id": null,
+      "sequence_number": 0,
+      "state_schema_version": "participant-episode-state/v1",
+      "status": "running",
+      "terminal_reason": null,
+      "terminated_at": null,
+      "updated_at": "2026-12-11T23:49:40.937475Z"
+     }
+    },
+    "participant_execution_services": {},
+    "participant_outcome_history": {
+     "participant.behavior.red-agent": [
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-1",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      },
+      {
+       "actor_ref": "operator",
+       "attainment": "attained",
+       "authorization_scope": "runtime:control",
+       "behavior_history_digest": "sha256:4652b4d1a08f8e5f3b737f118a00a45a2d3db77d83dc854706f79bcaf7f884bf",
+       "behavior_history_length": 3,
+       "category": "task_completion",
+       "clock_authority": "control-plane",
+       "confidence": null,
+       "correction_basis": null,
+       "episode_id": "episode-1",
+       "event_classification": null,
+       "event_id": "report-2",
+       "event_type": "participant_outcome_report",
+       "evidence_refs": [
+        "evidence.scan-output"
+       ],
+       "excluded_observation_refs": [],
+       "extension_policy": "closed",
+       "freshness": "current_at_recorded_cut",
+       "granular_markings": {},
+       "ingested_at": "2026-05-21T09:00:00Z",
+       "interpretation_rule_ref": "participant.outcome-interpretation-rule.scan-evidence-objective",
+       "knowledge": "supported",
+       "logical_order_ref": null,
+       "marking_definition_refs": [],
+       "markings": [],
+       "object_marking_refs": [],
+       "observation_refs": [
+        {
+         "action_instance_id": "scan-0001",
+         "content_digest": "sha256:d92afbca1753346c9d33205821f86d0f7124637f206425c6a2f12cb216e3dce9",
+         "observation_point": "episode-step:scan-0001:terminal-observation"
+        }
+       ],
+       "occurred_at": "2026-05-21T09:00:00Z",
+       "ordering_basis": "control_plane_order",
+       "outcome_id": "local-task",
+       "participant_address": "participant.behavior.red-agent",
+       "predecessor_event_ref": null,
+       "predecessor_event_refs": [],
+       "producer_ref": "runtime:participant-outcome",
+       "provenance_refs": [
+        "participant.outcome-interpretation-rule.scan-evidence-objective"
+       ],
+       "raw_data_integrity": null,
+       "recorded_at": "2026-05-21T09:00:00Z",
+       "redaction_policy_ref": null,
+       "revision": 1,
+       "rule_digest": "sha256:898d3994be1b244379c66ccf2357864700b833ce2f69edaa71b7bd3d638a15fe",
+       "rule_spec": {
+        "diagnostics": [],
+        "evidence_refs": [
+         "evidence.alert"
+        ],
+        "interpretation_basis": "explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning",
+        "limitations": [
+         "local scan result is not objective success by itself",
+         "reward remains a derived assessment signal"
+        ],
+        "local_outcome": {
+         "category": "task_completion",
+         "conflict_policy": "retain_until_explicit_correction",
+         "criteria": [
+          {
+           "criterion_id": "scan",
+           "effect_id": "scan-evidence",
+           "source_id": "local-action"
+          }
+         ],
+         "criterion_basis": "The declared task requires independently evidenced effects.",
+         "episode_policy": "reset_without_transfer",
+         "freshness_policy": "exact_observation_cut",
+         "model_version": "1.0.0"
+        },
+        "observation_point_basis": "terminal participant observation event",
+        "participant_scope": "participant_local",
+        "semantic_version": "2.0.0",
+        "source_bindings": [
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.scan-output"
+          ],
+          "interpretation_role": "local action status input",
+          "provenance_refs": [],
+          "ref": "scan",
+          "source_id": "local-action",
+          "source_layer": "participant_action_outcome"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [
+           "evidence.alert"
+          ],
+          "interpretation_role": "alert evidence input",
+          "provenance_refs": [],
+          "ref": "evidence.alert",
+          "source_id": "alert-evidence",
+          "source_layer": "evidence_claim"
+         },
+         {
+          "diagnostics": [],
+          "evidence_refs": [],
+          "interpretation_role": "benchmark context input",
+          "provenance_refs": [
+           "provenance.scaffold.standard"
+          ],
+          "ref": "scaffold.standard",
+          "source_id": "scaffold",
+          "source_layer": "scaffold_variant"
+         }
+        ],
+        "target_bindings": []
+       },
+       "schema_name": "raes.participant_runtime.outcome_report",
+       "schema_version": "2.0.0",
+       "sequence_number": null,
+       "source_pipeline": null,
+       "source_raw_ref": null,
+       "source_record_ref": null,
+       "source_status": null,
+       "source_system_ref": null,
+       "state_relationships": [],
+       "temporal_context": null
+      }
+     ]
+    },
+    "participant_resource_budget_events": {},
+    "participant_resource_budget_states": {},
+    "participant_resource_pool_states": {},
+    "proposition_truth_results": {},
+    "realization_envelope": null,
+    "realization_observations": [],
+    "realization_provenance": [],
+    "schema_version": "runtime-snapshot/v1",
+    "shared_state_history": {},
+    "shared_state_records": {},
+    "time_management_contexts": {},
+    "time_model_state": null
+   }
+  }
+ ],
+ "participant": "participant.behavior.red-agent"
+}

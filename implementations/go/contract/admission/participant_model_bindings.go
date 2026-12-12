@@ -86,7 +86,7 @@ func jointActionWrites(access any) map[string]bool {
 }
 
 func localOutcomeReport(v any) error {
-	if at(v, "rule_spec", "local_outcome") == nil || !equal(at(v, "category"), at(v, "rule_spec", "local_outcome", "category")) || (stringAt(v, "knowledge") == "conflicting" || stringAt(v, "knowledge") == "withheld") && stringAt(v, "attainment") != "undetermined" || numericEqual(at(v, "revision"), jsonOne) != (at(v, "predecessor_event_ref") == nil) {
+	if at(v, "rule_spec", "local_outcome") == nil || !equal(at(v, "category"), at(v, "rule_spec", "local_outcome", "category")) || (stringAt(v, "knowledge") == "conflicting" || stringAt(v, "knowledge") == termWithheld) && stringAt(v, "attainment") != "undetermined" || numericEqual(at(v, "revision"), jsonOne) != (at(v, "predecessor_event_ref") == nil) {
 		return invalid()
 	}
 	refs := array(at(v, "observation_refs"))
