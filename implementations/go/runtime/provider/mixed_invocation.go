@@ -26,6 +26,9 @@ type mixedComposition struct {
 	HistoryHead string   `json:"history_head"`
 }
 
+// mixedBindingContract names the mixed backend execution binding schema.
+const mixedBindingContract = "mixed-backend-execution-binding-v1"
+
 // validateMixedInvocation checks the mixed cut and its stage reports.
 // The full stage transcript is checked when the runtime settles the invocation.
 func validateMixedInvocation(owner *admission.Validator, inv *InvocationState, request []byte) error {
@@ -36,7 +39,7 @@ func validateMixedInvocation(owner *admission.Validator, inv *InvocationState, r
 		return nil
 	}
 	if inv.MixedTime == nil || inv.MixedComposition == nil || len(inv.MixedReports) > mixedStageLimit ||
-		localCarrier(owner, "mixed-backend-execution-binding-v1", inv.MixedBinding) != nil ||
+		localCarrier(owner, mixedBindingContract, inv.MixedBinding) != nil ||
 		!mixedRequestJoins(inv.MixedBinding, request) || !validMixedComposition(inv.MixedComposition) {
 		return invalidRecord()
 	}
@@ -91,7 +94,7 @@ func mixedRequestJoins(mixed *binding.MixedBackendExecutionBindingV1, request []
 	if subject.Kind == "handoff" {
 		service = subject.Transfer.Service
 	}
-	return shape.Command.Contract == "mixed-backend-execution-binding-v1" && shape.Command.Artifact == id &&
+	return shape.Command.Contract == mixedBindingContract && shape.Command.Artifact == id &&
 		shape.Command.Digest == digest && shape.Binding.Context.Operation == subject.Operation &&
 		shape.Binding.Backend == service
 }
@@ -107,7 +110,7 @@ func defaultedMixedBinding(mixed *binding.MixedBackendExecutionBindingV1) (map[s
 	if err != nil {
 		return nil, err
 	}
-	value, err := schemas.Defaulted("mixed-backend-execution-binding-v1", raw, recordLimits())
+	value, err := schemas.Defaulted(mixedBindingContract, raw, recordLimits())
 	if err != nil {
 		return nil, err
 	}

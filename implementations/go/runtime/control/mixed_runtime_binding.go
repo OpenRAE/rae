@@ -22,7 +22,9 @@ type mixedRuntimeInstallation struct {
 	transitions            map[string]MixedTransitionEvaluator
 }
 
-func (*mixedRuntimeInstallation) mixedRuntimeBinding() {}
+func (*mixedRuntimeInstallation) mixedRuntimeBinding() {
+	// Seal installed mixed runtime bindings to this package.
+}
 
 // NewMixedRuntimeBinding freezes the admitted profile, its trusted resolution
 // context and exact component targets. It starts no native work.

@@ -76,7 +76,9 @@ type participantEpisodeInstallation struct {
 	implementations []episodeImplementation
 }
 
-func (*participantEpisodeInstallation) participantEpisodeBinding() {}
+func (*participantEpisodeInstallation) participantEpisodeBinding() {
+	// Seal installed participant episode bindings to this package.
+}
 
 func episodeBindingInvalid() error {
 	return fault.New(fault.InvalidInput, "runtime-participant-episode-binding-invalid", nil)

@@ -541,7 +541,7 @@ func exerciseToolRefusals(tb testing.TB, port backend.InvocationToolActionPort) 
 	tb.Helper()
 	ctx := context.Background()
 	first := admitTool(tb, port, "call-1")
-	if again := admitTool(tb, port, "call-1"); again != first {
+	if admitTool(tb, port, "call-1") != first {
 		tb.Error("replay changed the action identity")
 	}
 	changed := toolRequest(port, "call-1")

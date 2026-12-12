@@ -56,10 +56,21 @@ func participantActivityBounds(minimum, maximum json.Number, limit int) (*big.In
 	return low, high, nil
 }
 
+// ParticipantActivityDraw is the stream address of one participant draw.
+type ParticipantActivityDraw struct {
+	PolicyAddress      string
+	ParticipantAddress string
+	Segment            int64
+	Occurrence         int64
+	Coordinate         int64
+}
+
 // ParticipantActivityInteger draws from one admitted public-seed participant
 // stream. It grants no actor, scheduling, or native execution authority.
-func ParticipantActivityInteger(control admission.Fragment, policyAddress, participantAddress string, segment, occurrence, coordinate int64, minimum, maximum json.Number) (json.Number, error) {
+func ParticipantActivityInteger(control admission.Fragment, at ParticipantActivityDraw, minimum, maximum json.Number) (json.Number, error) {
 	const limit = 8 << 20
+	policyAddress, participantAddress := at.PolicyAddress, at.ParticipantAddress
+	segment, occurrence, coordinate := at.Segment, at.Occurrence, at.Coordinate
 	if admission.CheckFragment(control, admission.StochasticControl) != nil || segment < 0 || occurrence < 0 || coordinate < 0 || !strings.HasPrefix(policyAddress, "participant.autonomous-execution.") || !strings.HasPrefix(participantAddress, "participant.behavior.") || len(policyAddress) > limit || len(participantAddress) > limit-len(policyAddress) || len(minimum) > limit || len(maximum) > limit-len(minimum) {
 		return "", participantContractInput()
 	}

@@ -423,7 +423,7 @@ func TestAdmitNativeResultReplaysParticipantOutcomeHistory(t *testing.T) {
 	for _, item := range reference.Cases {
 		t.Run(item.Name, func(t *testing.T) {
 			_, err := result.AdmitApplyResult(ctx, runtimecontract.ApplyResult{Success: true, Snapshot: item.Snapshot})
-			if refused := err != nil; refused != (len(item.Findings) != 0) {
+			if (err != nil) != (len(item.Findings) != 0) {
 				t.Fatalf("admission error = %v, want refusal %t", err, len(item.Findings) != 0)
 			}
 		})

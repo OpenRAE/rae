@@ -163,7 +163,7 @@ func (p *runtimeOwner) runSchedulingPolicy(ctx context.Context, policy scheduled
 		if !schedulingReleased(run.snapshot, policy, participant) {
 			continue
 		}
-		due := dueContext{policy: policy, participant: participant, key: policy.Address + ".state." + participant, tick: tick, period: period}
+		due := dueContext{policy: policy, participant: participant, key: schedulingStateKey(policy.Address, participant), tick: tick, period: period}
 		if err = p.runParticipantDue(ctx, due, run, ledger); err != nil || run.failed {
 			return err
 		}
@@ -191,7 +191,7 @@ func (p *runtimeOwner) blockSchedulingCapacity(policy scheduledPolicy, tick int6
 		if !schedulingReleased(run.snapshot, policy, participant) {
 			continue
 		}
-		key := policy.Address + ".state." + participant
+		key := schedulingStateKey(policy.Address, participant)
 		state, err := schedulingStateDocument(run.snapshot, key)
 		if err != nil {
 			return err

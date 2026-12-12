@@ -84,7 +84,7 @@ func (installed *mixedRuntimeInstallation) mixedPhaseEvent(nextID string, target
 		return nil, err
 	}
 	event := installed.mixedPhaseFields(nextID, target, decimal(next))
-	event[keyEventID], event["event_kind"], event[keyDisposition] = "composition:"+operation+":phase", "phase-transition", controlCommitted
+	event[keyEventID], event["event_kind"], event[keyDisposition] = mixedEventID(operation, "phase"), "phase-transition", controlCommitted
 	return event, nil
 }
 
@@ -125,7 +125,7 @@ func (p *runtimeOwner) advanceMixedComposition(ctx context.Context, snapshot bin
 	stampMixedEvents(events, state, transition, evaluation)
 	if events[0]["event_kind"] == "phase-transition" && needsHandoff {
 		event := maps.Clone(events[0])
-		event[keyEventID], event["event_kind"], event["predecessor_event_id"] = "composition:"+operation+":handoff", handoffKind, events[0][keyEventID]
+		event[keyEventID], event["event_kind"], event["predecessor_event_id"] = mixedEventID(operation, "handoff"), handoffKind, events[0][keyEventID]
 		event[keyComponentID], event[keyOrderRef], event[keyEvidenceRefs] = handoff.destination, handoff.orderRef, append([]string{}, handoff.evidence...)
 		events = append(events, event)
 	}
@@ -200,7 +200,7 @@ func (installed *mixedRuntimeInstallation) mixedFailureEvent(state map[string]an
 	phases, _ := installed.document["phases"].(map[string]any)
 	phase, _ := phases[phaseID].(map[string]any)
 	event := installed.mixedPhaseFields(phaseID, phase, revision)
-	event[keyEventID], event["event_kind"], event[keyDisposition] = "composition:"+operation+":failure", "failure", "denied"
+	event[keyEventID], event["event_kind"], event[keyDisposition] = mixedEventID(operation, "failure"), "failure", "denied"
 	return event
 }
 

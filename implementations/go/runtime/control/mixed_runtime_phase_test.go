@@ -200,7 +200,7 @@ func TestMixedReplayReturnsOriginalReceiptWithoutEvaluation(t *testing.T) {
 		return permitMixedTransition(ctx, id, snapshot)
 	}))
 	activation := applyMixed(t, owner, MixedRuntimeRequest{Action: "activate", IdempotencyKey: "initial-phase"})
-	if replay := applyMixed(t, owner, MixedRuntimeRequest{Action: "activate", IdempotencyKey: "initial-phase"}); replay != activation {
+	if applyMixed(t, owner, MixedRuntimeRequest{Action: "activate", IdempotencyKey: "initial-phase"}) != activation {
 		t.Fatal("activation replay changed the receipt")
 	}
 	if _, err := owner.ApplyMixedRuntime(t.Context(), startupIdentity("operator"), MixedRuntimeRequest{Action: "activate", IdempotencyKey: "second-activation"}); !errors.Is(err, provider.ErrAdmissionStopped) {

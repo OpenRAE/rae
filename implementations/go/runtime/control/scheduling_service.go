@@ -325,7 +325,7 @@ func (p *runtimeOwner) resetSchedulingPolicy(ctx context.Context, policy schedul
 // resetSchedulingParticipant starts a released participant at the new segment.
 // A waiting participant stays waiting.
 func (p *runtimeOwner) resetSchedulingParticipant(ctx context.Context, policy scheduledPolicy, participant string, segment, tick int64, resetParticipants bool, run *runtimecontract.ApplyResult) error {
-	key := policy.Address + ".state." + participant
+	key := schedulingStateKey(policy.Address, participant)
 	states, _ := run.Snapshot.ParticipantAutonomousExecutionStates.Value()
 	state, released := states[key]
 	if !released {
@@ -502,7 +502,7 @@ func expectedSchedulingService(policy scheduledPolicy, policyDigest string, mode
 	}
 	refs := make([]string, 0, len(policy.Participants))
 	for _, participant := range policy.Participants {
-		refs = append(refs, policy.Address+".state."+participant)
+		refs = append(refs, schedulingStateKey(policy.Address, participant))
 	}
 	budgets := []string{}
 	if policy.Profile == autonomousV3 {

@@ -197,9 +197,9 @@ func resultEvents(state, attempt map[string]any, operation, prefix, disposition 
 	for _, key := range []string{keyAllocationID, keyComponentID, keyEdgeID, keyControlEventRef, keyCrossingEventRef, keyPolicyDecisionRef, keyMappingRef, keyOrderRef, keyEvidenceRefs} {
 		fields[key] = attempt[key]
 	}
-	events := []map[string]any{mixedEvent(state, "composition:"+operation+":"+prefix+"result", prefix+"result", disposition, fields)}
+	events := []map[string]any{mixedEvent(state, mixedEventID(operation, prefix+"result"), prefix+"result", disposition, fields)}
 	if disposition == stateFailed {
-		events = append(events, mixedEvent(state, "composition:"+operation+":failure", "failure", stateFailed, fields))
+		events = append(events, mixedEvent(state, mixedEventID(operation, "failure"), "failure", stateFailed, fields))
 	}
 	return chain(events...)
 }
@@ -215,7 +215,7 @@ func (installed *mixedRuntimeInstallation) appendResult(snapshot binding.Runtime
 	if kind == mixedLifecycleAttempt {
 		prefix = "lifecycle-"
 	}
-	if attempt == nil || attempt["event_kind"] != kind || attempt[keyEventID] != "composition:"+operation+":"+kind {
+	if attempt == nil || attempt["event_kind"] != kind || attempt[keyEventID] != mixedEventID(operation, kind) {
 		return snapshot, provider.ErrConflict
 	}
 	return installed.appendEvents(snapshot, resultEvents(state, attempt, operation, prefix, disposition))
@@ -286,8 +286,8 @@ func (p *runtimeOwner) dispatchMixedAction(ctx context.Context, baseline provide
 		fields[keyEdgeID], fields[keyMappingRef], fields["mapping_loss_refs"] = edge[keyEdgeID], timeBinding["mapping_address"], []any{loss["limitation_ref"]}
 	}
 	operation := operationOf(cut.Record)
-	decision := mixedEvent(state, "composition:"+operation+":decision", "decision", "permitted", fields)
-	attempt := mixedEvent(state, "composition:"+operation+":attempt", "attempt", controlCommitted, maps.Clone(fields))
+	decision := mixedEvent(state, mixedEventID(operation, "decision"), "decision", "permitted", fields)
+	attempt := mixedEvent(state, mixedEventID(operation, "attempt"), "attempt", controlCommitted, maps.Clone(fields))
 	next, err := installed.appendEvents(cut.NextSnapshot, chain(decision, attempt))
 	if err != nil {
 		return CrossingCut{}, nil, false, err
@@ -399,8 +399,8 @@ func (p *runtimeOwner) finishParticipantAction(ctx context.Context, authorized p
 	if err != nil {
 		return err
 	}
-	return p.publishMixedTerminal(ctx, authorized, cut.Record, outcome, final, provider.Transition{
-		ParticipantAddress: address, ExpectedHead: prior[behaviorHistory+":"+address], ExpectedHistoryHeads: prior,
+	return p.publishMixedTerminal(ctx, authorized, cut.Record, outcome, provider.Transition{
+		ParticipantAddress: address, ExpectedHead: prior[behaviorHistory+":"+address], ExpectedHistoryHeads: prior, Snapshot: final,
 	}, heads, nil)
 }
 
@@ -425,10 +425,12 @@ func (installed *mixedRuntimeInstallation) settleAttempt(before binding.RuntimeS
 	}
 }
 
-// publishMixedTerminal commits the terminal record and its history cut.
+// publishMixedTerminal commits the terminal record and its history cut. The
+// transition carries the final snapshot.
 func (p *runtimeOwner) publishMixedTerminal(ctx context.Context, authorized provider.SnapshotState, original provider.OperationRecord, outcome settlement,
-	final binding.RuntimeSnapshotV1, transition provider.Transition, heads map[string]*string, proof []byte) error {
+	transition provider.Transition, heads map[string]*string, proof []byte) error {
 	installed := p.mixedRuntime
+	final := transition.Snapshot
 	attempt, err := installed.historyHead(authorized.Snapshot)
 	if err != nil {
 		return err
@@ -448,7 +450,7 @@ func (p *runtimeOwner) publishMixedTerminal(ctx context.Context, authorized prov
 		return err
 	}
 	transition.ExpectedHistoryHeads = mergedHeads(transition.ExpectedHistoryHeads, attempt)
-	transition.ExpectedRevision, transition.Snapshot, transition.Record, transition.Audit = authorized.Revision, final, record, audit
+	transition.ExpectedRevision, transition.Record, transition.Audit = authorized.Revision, record, audit
 	return p.publishParticipantWrite(ctx, transition)
 }
 

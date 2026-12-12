@@ -235,4 +235,11 @@ func CompileCaptureDemands(scenario sdl.Scenario, inputs CaptureInputs)([]Captur
 
 func PreparedResourceContext(input admission.Fragment)(admission.Fragment,error)
 
-func ParticipantActivityInteger(control admission.Fragment, policyAddress, participantAddress string, segment, occurrence, coordinate int64, minimum, maximum json.Number) (json.Number, error)
+type ParticipantActivityDraw struct {
+ PolicyAddress string
+ ParticipantAddress string
+ Segment int64
+ Occurrence int64
+ Coordinate int64
+}
+func ParticipantActivityInteger(control admission.Fragment, at ParticipantActivityDraw, minimum, maximum json.Number) (json.Number, error)

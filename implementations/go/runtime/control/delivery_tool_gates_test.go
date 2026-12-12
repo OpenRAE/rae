@@ -90,7 +90,7 @@ func TestRuntimeEachDeliveryToolGateRefusesBeforeDispatch(t *testing.T) {
 	}
 }
 
-func checkRuntimeEachDeliveryToolGateRefusesBeforeDispatch(t *testing.T, gate string, stage string) {
+func checkRuntimeEachDeliveryToolGateRefusesBeforeDispatch(t *testing.T, gate, stage string) {
 	t.Helper()
 	var failure error
 	rig := newDeliveryToolRigFor(t, deliveryToolSDL(), nil)

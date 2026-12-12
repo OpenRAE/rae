@@ -41,7 +41,7 @@ func foldedState(event map[string]any) map[string]any {
 	return state
 }
 
-func withEvent(initial map[string]any, changes map[string]any) map[string]any {
+func withEvent(initial, changes map[string]any) map[string]any {
 	next := maps.Clone(initial)
 	next[keyEventID], next["predecessor_event_id"] = "composition:run-one:next", initial[keyEventID]
 	maps.Copy(next, changes)

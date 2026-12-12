@@ -45,7 +45,7 @@ func TestParticipantActivityIntegerMatchesReferenceCoordinates(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, draw := range slices.Backward(reference.Draws) {
-		got, drawErr := processor.ParticipantActivityInteger(control, reference.Policy, reference.Participant, draw.Segment, draw.Occurrence, draw.Coordinate, json.Number(draw.Minimum), json.Number(draw.Maximum))
+		got, drawErr := processor.ParticipantActivityInteger(control, processor.ParticipantActivityDraw{PolicyAddress: reference.Policy, ParticipantAddress: reference.Participant, Segment: draw.Segment, Occurrence: draw.Occurrence, Coordinate: draw.Coordinate}, json.Number(draw.Minimum), json.Number(draw.Maximum))
 		if drawErr != nil || string(got) != draw.Expected {
 			t.Fatalf("draw %d=%s,%v, want %s", i, got, drawErr, draw.Expected)
 		}
@@ -54,7 +54,7 @@ func TestParticipantActivityIntegerMatchesReferenceCoordinates(t *testing.T) {
 		Segment, Occurrence, Coordinate int64
 		Minimum, Maximum                json.Number
 	}{{-1, 0, 0, "0", "1"}, {0, -1, 0, "0", "1"}, {0, 0, -1, "0", "1"}, {0, 0, 0, "2", "1"}, {0, 0, 0, "0", "1.5"}} {
-		if _, err = processor.ParticipantActivityInteger(control, reference.Policy, reference.Participant, row.Segment, row.Occurrence, row.Coordinate, row.Minimum, row.Maximum); err == nil {
+		if _, err = processor.ParticipantActivityInteger(control, processor.ParticipantActivityDraw{PolicyAddress: reference.Policy, ParticipantAddress: reference.Participant, Segment: row.Segment, Occurrence: row.Occurrence, Coordinate: row.Coordinate}, row.Minimum, row.Maximum); err == nil {
 			t.Fatal("invalid draw admitted")
 		}
 	}

@@ -29,7 +29,7 @@ func TestClockHistoryAndTemporalAssessments(t *testing.T) {
 
 // withheldTemporalHistory returns the Python deadline history with a terminal
 // tool context and a not-dispatched assessment.
-func withheldTemporalHistory(t *testing.T, tool string, native string) (any, []any, map[string]any) {
+func withheldTemporalHistory(t *testing.T, tool, native string) (any, []any, map[string]any) {
 	t.Helper()
 	var reference struct {
 		Baselines map[string]json.RawMessage `json:"baselines"`

@@ -8,6 +8,12 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
+// The record kinds of the claims that bind one mixed composition history.
+const (
+	phaseKind  = "composition-phase"
+	actionKind = "participant-action"
+)
+
 // testMixedClaimExclusion ports the reference test
 // test_phase_and_action_claims_exclude_each_other_at_the_store. Phase and
 // action claims of one run that bind its mixed composition history exclude
@@ -15,8 +21,8 @@ import (
 func testMixedClaimExclusion(t *testing.T, store provider.AtomicStore) {
 	t.Helper()
 	ctx := t.Context()
-	phase := mixedRecord(t, "phase-1355", "composition-phase", "running")
-	action := mixedRecord(t, "action-1355", "participant-action", "running")
+	phase := mixedRecord(t, "phase-1355", phaseKind, "running")
+	action := mixedRecord(t, "action-1355", actionKind, "running")
 	claim := func(record provider.OperationRecord, want error) {
 		t.Helper()
 		if _, err := store.ClaimRecord(ctx, record, provider.ClaimOptions{}); !errors.Is(err, want) {
@@ -31,12 +37,12 @@ func testMixedClaimExclusion(t *testing.T, store provider.AtomicStore) {
 	}
 	claim(phase, nil)
 	claim(action, provider.ErrAdmissionStopped)
-	finish("phase-1355", "composition-phase")
+	finish("phase-1355", phaseKind)
 	claim(action, nil)
-	claim(mixedRecord(t, "action-1355-b", "participant-action", "running"), provider.ErrAdmissionStopped)
-	claim(mixedRecord(t, "phase-1355-b", "composition-phase", "running"), provider.ErrAdmissionStopped)
-	finish("action-1355", "participant-action")
-	claim(mixedRecord(t, "action-1355-c", "participant-action", "running"), nil)
+	claim(mixedRecord(t, "action-1355-b", actionKind, "running"), provider.ErrAdmissionStopped)
+	claim(mixedRecord(t, "phase-1355-b", phaseKind, "running"), provider.ErrAdmissionStopped)
+	finish("action-1355", actionKind)
+	claim(mixedRecord(t, "action-1355-c", actionKind, "running"), nil)
 	rows, err := store.LoadRecords(ctx)
 	if err != nil || len(rows) != 3 {
 		t.Fatalf("record count = %d, %v, want 3, nil", len(rows), err)

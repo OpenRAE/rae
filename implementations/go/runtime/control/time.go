@@ -107,7 +107,7 @@ func (p *runtimeOwner) applyTime(ctx context.Context, identity Identity, request
 	}
 	commitment, err := commitmentOf(map[string]any{
 		keyDomain: "raes.runtime.control-plane.composition-phase.request-commitment/v1",
-		keyRequest: map[string]any{keyPhase: "runtime.time." + string(request.Action), "clock": request.Clock,
+		keyRequest: map[string]any{keyPhase: timePhase(request.Action), "clock": request.Clock,
 			"tick": request.Tick, "microstep": request.Microstep, "replay": request.Replay},
 		keyBaseSnapshot: nil,
 	})
@@ -200,7 +200,7 @@ func (p *runtimeOwner) syncSchedulingTime(ctx context.Context, request TimeReque
 	case PauseTime, ResumeTime:
 		synced, err = p.setSchedulingClockLifecycle(out.Snapshot, request.Clock, request.Action == PauseTime)
 	case AdvanceTime, JumpTime:
-		return p.verifiedEpisodeResult(baseline, out, "runtime.time."+string(request.Action)), nil
+		return p.verifiedEpisodeResult(baseline, out, timePhase(request.Action)), nil
 	default:
 		return runtimecontract.ApplyResult{}, invalidCommand()
 	}
@@ -208,11 +208,11 @@ func (p *runtimeOwner) syncSchedulingTime(ctx context.Context, request TimeReque
 		return runtimecontract.ApplyResult{}, err
 	}
 	if !synced.Success {
-		return schedulingRefusal(baseline, "runtime.participant-autonomous-readback-invalid", request.Clock), nil
+		return schedulingRefusal(baseline, autonomousReadbackInvalid, request.Clock), nil
 	}
 	out.Snapshot = synced.Snapshot
 	out.ChangedAddresses = append(out.ChangedAddresses, synced.ChangedAddresses...)
-	return p.verifiedEpisodeResult(baseline, out, "runtime.time."+string(request.Action)), nil
+	return p.verifiedEpisodeResult(baseline, out, timePhase(request.Action)), nil
 }
 
 func (p *runtimeOwner) checkedTimeEffect(request TimeRequest, baseline binding.RuntimeSnapshotV1, state binding.TimeRuntimeStateV1) applyEffect {
@@ -228,7 +228,7 @@ func (p *runtimeOwner) checkedTimeEffect(request TimeRequest, baseline binding.R
 			return runtimecontract.ApplyResult{}, err
 		}
 		if !out.Success || p.scheduling == nil {
-			return p.verifiedEpisodeResult(baseline, out, "runtime.time."+string(request.Action)), nil
+			return p.verifiedEpisodeResult(baseline, out, timePhase(request.Action)), nil
 		}
 		return p.syncSchedulingTime(ctx, request, baseline, out)
 	}
@@ -451,4 +451,9 @@ func (p *runtimeOwner) synchronizeSchedulingTime(ctx context.Context, identity I
 	result.ChangedAddresses = append(result.ChangedAddresses, changed...)
 	result.Diagnostics = append(result.Diagnostics, findings...)
 	return result, nil
+}
+
+// timePhase names the episode phase of a time action.
+func timePhase(action TimeAction) string {
+	return "runtime.time." + string(action)
 }

@@ -107,7 +107,7 @@ func (f *resourceFinish) finishRef(ref string) error {
 // refuses a stale generation or a settlement of the other kind.
 func (f *resourceFinish) checkReservation(ref string) (int64, error) {
 	events, _ := f.working.ParticipantResourceBudgetEvents.Value()
-	reservation := events[f.operation+":"+ref+":reserve"]
+	reservation := events[reservationEventID(f.operation, ref)]
 	requested, err := resourceFieldNumber(reservation.Requested)
 	if err != nil {
 		return 0, err
@@ -211,7 +211,7 @@ func (f *resourceFinish) settlePoolAllocation(ref string, stateGeneration json.N
 // appendSettlementEvent records the settlement event that succeeds the reservation.
 func (f *resourceFinish) appendSettlementEvent(ref, commitID string) error {
 	events, _ := f.working.ParticipantResourceBudgetEvents.Value()
-	reservation := events[f.operation+":"+ref+":reserve"]
+	reservation := events[reservationEventID(f.operation, ref)]
 	transition, disposition, _ := f.transition()
 	var meter any = f.measured[ref]
 	if f.release {
@@ -298,7 +298,7 @@ func checkResourceVector[E any](events map[string]E, operation string, expected 
 		if !expected[ref] || err != nil {
 			return errResourceVector
 		}
-		limit, err := reservedQuantity(events[operation+":"+ref+":reserve"])
+		limit, err := reservedQuantity(events[reservationEventID(operation, ref)])
 		if err != nil {
 			return err
 		}
@@ -329,4 +329,9 @@ func reservedQuantity(event any) (int64, error) {
 	}
 	requested, _ := document[keyRequested].(json.Number)
 	return resourceQuantityNumber(requested)
+}
+
+// reservationEventID names the reservation event of one budget reference.
+func reservationEventID(operation, ref string) string {
+	return operation + ":" + ref + ":reserve"
 }

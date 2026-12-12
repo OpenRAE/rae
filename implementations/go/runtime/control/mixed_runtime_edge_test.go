@@ -996,7 +996,7 @@ func TestMixedLocalReopenRetainsStagesAndNeverReissuesAConsumedEffect(t *testing
 	}
 }
 
-func checkMixedLocalReopenRetainsStagesAndNeverReissuesAConsumedEffect(t *testing.T, ref mixedEdgeReference, name string, first string) {
+func checkMixedLocalReopenRetainsStagesAndNeverReissuesAConsumedEffect(t *testing.T, ref mixedEdgeReference, name, first string) {
 	t.Helper()
 	want := ref.Cases[name]
 	directory := t.TempDir()

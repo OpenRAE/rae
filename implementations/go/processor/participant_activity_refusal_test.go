@@ -41,7 +41,7 @@ func TestParticipantActivityIntegerRefusesAControlWithoutAParticipantStream(t *t
 			continue
 		}
 		admitted++
-		if _, err = processor.ParticipantActivityInteger(control, policy, participant, 0, 0, 1, "0", "9"); err == nil {
+		if _, err = processor.ParticipantActivityInteger(control, processor.ParticipantActivityDraw{PolicyAddress: policy, ParticipantAddress: participant, Coordinate: 1}, "0", "9"); err == nil {
 			t.Fatalf("%s: a draw was made", name)
 		}
 	}
@@ -53,11 +53,11 @@ func TestParticipantActivityIntegerRefusesAControlWithoutAParticipantStream(t *t
 		t.Fatal(err)
 	}
 	for _, bounds := range [][2]json.Number{{"x", "9"}, {"0", "09"}} {
-		if _, err = processor.ParticipantActivityInteger(control, policy, participant, 0, 0, 1, bounds[0], bounds[1]); err == nil {
+		if _, err = processor.ParticipantActivityInteger(control, processor.ParticipantActivityDraw{PolicyAddress: policy, ParticipantAddress: participant, Coordinate: 1}, bounds[0], bounds[1]); err == nil {
 			t.Fatalf("bounds %v were admitted", bounds)
 		}
 	}
-	if _, err = processor.ParticipantActivityInteger(control, "policy.other", participant, 0, 0, 1, "0", "9"); err == nil {
+	if _, err = processor.ParticipantActivityInteger(control, processor.ParticipantActivityDraw{PolicyAddress: "policy.other", ParticipantAddress: participant, Coordinate: 1}, "0", "9"); err == nil {
 		t.Fatal("a policy outside the autonomous execution section was admitted")
 	}
 }

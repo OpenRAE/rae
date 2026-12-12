@@ -28,7 +28,7 @@ func (p *runtimeOwner) initialMixedComposition(snapshot binding.RuntimeSnapshotV
 		return runtimecontract.ApplyResult{}, invalidTarget()
 	}
 	event := installed.mixedPhaseFields(phaseID, phase, json.Number("0"))
-	event[keyEventID], event["event_kind"] = "composition:"+operation+":initial", "phase-activated"
+	event[keyEventID], event["event_kind"] = mixedEventID(operation, "initial"), "phase-activated"
 	event[keyDisposition], event[keyOrderRef] = controlCommitted, "order:admitted-initial-phase"
 	event[keyEvidenceRefs] = mixedEvidenceReferences(phase)
 	for _, field := range []string{"predecessor_event_id", keyAllocationID, keyComponentID, keyEdgeID, keyControlEventRef, keyCrossingEventRef, keyPolicyDecisionRef, keyMappingRef} {
@@ -148,4 +148,9 @@ func (installed *mixedRuntimeInstallation) appendEvents(snapshot binding.Runtime
 
 func mixedHistoryKey(installed *mixedRuntimeInstallation) string {
 	return "mixed_composition_history:" + installed.runID
+}
+
+// mixedEventID names one composition event of an operation.
+func mixedEventID(operation, kind string) string {
+	return "composition:" + operation + ":" + kind
 }

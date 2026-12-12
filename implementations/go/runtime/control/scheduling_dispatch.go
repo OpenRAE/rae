@@ -399,7 +399,7 @@ func reserveSchedulingExecution(snapshot binding.RuntimeSnapshotV1, input runtim
 	}
 	scope := *input.ExecutionScopeRef
 	states, _ := detached.ParticipantAutonomousExecutionStates.Value()
-	key := scope + ".state." + input.ParticipantAddress
+	key := schedulingStateKey(scope, input.ParticipantAddress)
 	state, found := states[key]
 	if !found {
 		return snapshot, resourceReservationConflict()
@@ -449,7 +449,7 @@ func releaseSchedulingExecution(snapshot *binding.RuntimeSnapshotV1, input runti
 	}
 	scope := *input.ExecutionScopeRef
 	states := ensuredRows(&snapshot.ParticipantAutonomousExecutionStates)
-	key := scope + ".state." + input.ParticipantAddress
+	key := schedulingStateKey(scope, input.ParticipantAddress)
 	state, found := states[key]
 	if !found {
 		return resourceReservationConflict()

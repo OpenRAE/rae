@@ -129,7 +129,7 @@ func (p *runtimeOwner) schedulingDisposition(snapshot binding.RuntimeSnapshotV1,
 
 func schedulingReleased(snapshot binding.RuntimeSnapshotV1, policy scheduledPolicy, participant string) bool {
 	states, _ := snapshot.ParticipantAutonomousExecutionStates.Value()
-	_, found := states[policy.Address+".state."+participant]
+	_, found := states[schedulingStateKey(policy.Address, participant)]
 	return found
 }
 
@@ -148,7 +148,7 @@ func schedulingServiceAccepts(snapshot binding.RuntimeSnapshotV1, scope string) 
 // startOrHoldParticipant starts a released participant, records a waiting
 // participant as information and refuses an unsupported release outcome.
 func (p *runtimeOwner) startOrHoldParticipant(ctx context.Context, policy scheduledPolicy, participant string, disposition error, delayed bool, run *runtimecontract.ApplyResult) error {
-	key := policy.Address + ".state." + participant
+	key := schedulingStateKey(policy.Address, participant)
 	switch {
 	case errors.Is(disposition, errParticipantStartUnsupported):
 		*run = schedulingRefusal(run.Snapshot, releaseUnsupportedCode, key)
@@ -205,7 +205,7 @@ func (p *runtimeOwner) startSchedulingParticipant(ctx context.Context, policy sc
 	if err != nil {
 		return runtimecontract.ApplyResult{}, err
 	}
-	key := policy.Address + ".state." + participant
+	key := schedulingStateKey(policy.Address, participant)
 	states := ensuredRows(&snapshot.ParticipantAutonomousExecutionStates)
 	if existing, found := states[key]; found {
 		same, identityErr := sameSchedulingIdentity(existing, expected)
@@ -338,4 +338,9 @@ func ensuredRows[V any](field *binding.Field[map[string]V]) map[string]V {
 		return map[string]V{}
 	}
 	return maps.Clone(rows)
+}
+
+// schedulingStateKey names the state row of one participant under a policy.
+func schedulingStateKey(scope, participant string) string {
+	return scope + ".state." + participant
 }

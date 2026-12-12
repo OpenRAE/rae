@@ -367,8 +367,8 @@ func (p *runtimeOwner) finishMixedAction(ctx context.Context, authorized provide
 	if err != nil {
 		return err
 	}
-	return p.publishMixedTerminal(ctx, authorized, current, outcome, final, provider.Transition{
-		ParticipantAddress: address, ExpectedHead: prior[behaviorHistory+":"+address], ExpectedHistoryHeads: prior,
+	return p.publishMixedTerminal(ctx, authorized, current, outcome, provider.Transition{
+		ParticipantAddress: address, ExpectedHead: prior[behaviorHistory+":"+address], ExpectedHistoryHeads: prior, Snapshot: final,
 	}, heads, nil)
 }
 
@@ -380,7 +380,7 @@ func (installed *mixedRuntimeInstallation) appendEdgeEvents(snapshot binding.Run
 		return snapshot, err
 	}
 	attempt := installed.headEvent(snapshot, state)
-	if attempt == nil || attempt[keyEventID] != "composition:"+operation+":attempt" {
+	if attempt == nil || attempt[keyEventID] != mixedEventID(operation, "attempt") {
 		return snapshot, provider.ErrConflict
 	}
 	fields := map[string]any{}
@@ -409,7 +409,7 @@ func (installed *mixedRuntimeInstallation) appendEdgeEvents(snapshot binding.Run
 	event := func(kind, disposition string, refs []string) map[string]any {
 		row := maps.Clone(fields)
 		row[keyEvidenceRefs] = refs
-		return mixedEvent(state, "composition:"+operation+":"+kind, kind, disposition, row)
+		return mixedEvent(state, mixedEventID(operation, kind), kind, disposition, row)
 	}
 	events := []map[string]any{event("result", disposition, evidence)}
 	if delivery := stages["delivery"]; m.nativeValidated && delivery != nil {

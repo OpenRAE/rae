@@ -95,7 +95,9 @@ func (p *runtimeOwner) selectSchedulingActivity(policy scheduledPolicy, state ma
 		return nil, schedulingUnavailable()
 	}
 	maximum := new(big.Int).Sub(total, big.NewInt(1))
-	draw, err := processor.ParticipantActivityInteger(control, policy.Address, cursor.Participant, cursor.Segment, cursor.Occurrence, 1, "0", json.Number(maximum.String()))
+	draw, err := processor.ParticipantActivityInteger(control, processor.ParticipantActivityDraw{
+		PolicyAddress: policy.Address, ParticipantAddress: cursor.Participant, Segment: cursor.Segment, Occurrence: cursor.Occurrence, Coordinate: 1,
+	}, "0", json.Number(maximum.String()))
 	if err != nil {
 		return nil, err
 	}

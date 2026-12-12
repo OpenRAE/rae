@@ -112,7 +112,7 @@ func (s *mixedPortableServices) stage(kind string) map[string]any {
 
 func (s *mixedPortableServices) activation() string {
 	for id, record := range s.store.records {
-		if key := record.ClaimIdentity().IdempotencyKey; key == "initial-phase" {
+		if record.ClaimIdentity().IdempotencyKey == "initial-phase" {
 			return id
 		}
 	}

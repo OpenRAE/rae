@@ -240,7 +240,9 @@ func (p *runtimeOwner) activityDraw(policy scheduledPolicy, participant string, 
 	if !ok {
 		return 0, schedulingUnavailable()
 	}
-	result, err := processor.ParticipantActivityInteger(control, policy.Address, participant, segment, occurrence, coordinate, minimum, maximum)
+	result, err := processor.ParticipantActivityInteger(control, processor.ParticipantActivityDraw{
+		PolicyAddress: policy.Address, ParticipantAddress: participant, Segment: segment, Occurrence: occurrence, Coordinate: coordinate,
+	}, minimum, maximum)
 	if err != nil {
 		return 0, err
 	}

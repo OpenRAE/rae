@@ -20,7 +20,9 @@ type schedulingInstallation struct {
 	policies []scheduledPolicy
 }
 
-func (*schedulingInstallation) schedulingBinding() {}
+func (*schedulingInstallation) schedulingBinding() {
+	// Seal installed scheduling bindings to this package.
+}
 
 // scheduledPolicy projects compiler-owned facts at the runtime boundary.
 // The original payload remains the authority for commitment and replay.

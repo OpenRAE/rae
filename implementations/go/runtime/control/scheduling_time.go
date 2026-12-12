@@ -9,19 +9,22 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 )
 
+// autonomousReadbackInvalid is the refusal code for an invalid autonomous readback.
+const autonomousReadbackInvalid = "runtime.participant-autonomous-readback-invalid"
+
 func (p *runtimeOwner) schedulingTimePreflight(snapshot binding.RuntimeSnapshotV1, request TimeRequest) *runtimecontract.ApplyResult {
 	if p.scheduling == nil || request.Action != AdvanceTime && request.Action != JumpTime {
 		return nil
 	}
 	_, current, err := schedulingCoordinate(snapshot, request.Clock)
 	if err != nil {
-		refusal := schedulingRefusal(snapshot, "runtime.participant-autonomous-readback-invalid", request.Clock)
+		refusal := schedulingRefusal(snapshot, autonomousReadbackInvalid, request.Clock)
 		return &refusal
 	}
 	next := request.Tick
 	if request.Action == AdvanceTime {
 		if current > math.MaxInt64-request.Tick {
-			refusal := schedulingRefusal(snapshot, "runtime.participant-autonomous-readback-invalid", request.Clock)
+			refusal := schedulingRefusal(snapshot, autonomousReadbackInvalid, request.Clock)
 			return &refusal
 		}
 		next += current
@@ -41,7 +44,7 @@ func skippedSchedulingCadence(snapshot binding.RuntimeSnapshotV1, clock string, 
 		lifecycle, _ := state.LifecycleState.Value()
 		due, err := resourceFieldNumber(state.NextTick)
 		if err != nil {
-			refusal := schedulingRefusal(snapshot, "runtime.participant-autonomous-readback-invalid", key)
+			refusal := schedulingRefusal(snapshot, autonomousReadbackInvalid, key)
 			return &refusal
 		}
 		if bound == clock && lifecycle == stateRunning && (due < current || current < due && due < next) {
@@ -64,7 +67,7 @@ func (p *runtimeOwner) schedulingClockResetRequests(snapshot binding.RuntimeSnap
 			continue
 		}
 		for _, participant := range policy.Participants {
-			if _, released := states[policy.Address+".state."+participant]; released && !slices.Contains(participants, participant) {
+			if _, released := states[schedulingStateKey(policy.Address, participant)]; released && !slices.Contains(participants, participant) {
 				participants = append(participants, participant)
 			}
 		}
@@ -167,7 +170,7 @@ func (p *runtimeOwner) unreleasedSchedulingScopes(snapshot binding.RuntimeSnapsh
 			continue
 		}
 		for _, participant := range policy.Participants {
-			if _, released := states[policy.Address+".state."+participant]; !released {
+			if _, released := states[schedulingStateKey(policy.Address, participant)]; !released {
 				affected[policy.Address] = true
 			}
 		}

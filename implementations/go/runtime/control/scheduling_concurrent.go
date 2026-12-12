@@ -61,7 +61,7 @@ func concurrentDue(policy scheduledPolicy, tick, period int64, run *schedulingRu
 		if !schedulingReleased(run.snapshot, policy, participant) {
 			continue
 		}
-		due := dueContext{policy: policy, participant: participant, key: policy.Address + ".state." + participant, tick: tick, period: period}
+		due := dueContext{policy: policy, participant: participant, key: schedulingStateKey(policy.Address, participant), tick: tick, period: period}
 		state, err := schedulingStateDocument(run.snapshot, due.key)
 		if err != nil {
 			return nil, err

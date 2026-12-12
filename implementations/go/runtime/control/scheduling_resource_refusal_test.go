@@ -83,7 +83,7 @@ func TestSchedulingResourceReservationRefusalsAreDiagnostics(t *testing.T) {
 func checkSchedulingResourceReservationRefusalsAreDiagnostics(t *testing.T, test struct {
 	edit func(map[string]any)
 	code string
-}, name string, budget string) {
+}, name, budget string) {
 	t.Helper()
 	owner, fixture := resourceDueOwner(t)
 	before := editSnapshot(t, fixture.reference.Before, test.edit)

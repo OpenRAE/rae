@@ -155,8 +155,8 @@ func (installed *mixedRuntimeInstallation) lifecycleEvents(snapshot binding.Runt
 		keyAllocationID: dispatch.allocation[keyAllocationID], keyComponentID: dispatch.allocation["provider_component_id"],
 		keyControlEventRef: dispatch.allocation["controller_ref"], keyOrderRef: "order:lifecycle:" + operation,
 	}
-	decision := mixedEvent(state, "composition:"+operation+":lifecycle-decision", "lifecycle-decision", "permitted", fields)
-	attempt := mixedEvent(state, "composition:"+operation+":"+mixedLifecycleAttempt, mixedLifecycleAttempt, controlCommitted, maps.Clone(fields))
+	decision := mixedEvent(state, mixedEventID(operation, "lifecycle-decision"), "lifecycle-decision", "permitted", fields)
+	attempt := mixedEvent(state, mixedEventID(operation, mixedLifecycleAttempt), mixedLifecycleAttempt, controlCommitted, maps.Clone(fields))
 	return installed.appendEvents(snapshot, chain(decision, attempt))
 }
 
@@ -221,5 +221,5 @@ func (p *runtimeOwner) runMixedLifecycle(ctx context.Context, identity Identity,
 	}
 	p.mutation.Lock()
 	defer p.mutation.Unlock()
-	return p.publishMixedTerminal(ctx, authorized, record, outcome, final, provider.Transition{ParticipantAddress: dispatch.address}, nil, proof)
+	return p.publishMixedTerminal(ctx, authorized, record, outcome, provider.Transition{ParticipantAddress: dispatch.address, Snapshot: final}, nil, proof)
 }

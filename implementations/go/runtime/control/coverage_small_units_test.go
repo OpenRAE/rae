@@ -217,12 +217,12 @@ func TestLegacyControlDetailsRecordTheTransitionOutcome(t *testing.T) {
 
 func TestLegacyControlRequestsWaitOnlyForPredecessors(t *testing.T) {
 	realized := controlEvaluation{Realizations: []json.RawMessage{json.RawMessage(`{}`)}}
-	if requests := controlEvaluationRequests(realized); requests != nil {
+	if controlEvaluationRequests(realized) != nil {
 		t.Fatal("a realized evaluation has requests")
 	}
 	blocked := controlEvaluation{}
 	blocked.Composition.Blockers = []string{"predecessor:a", "authority:b"}
-	if requests := controlEvaluationRequests(blocked); requests != nil {
+	if controlEvaluationRequests(blocked) != nil {
 		t.Fatal("an evaluation with another blocker has requests")
 	}
 	blocked.Composition.Blockers = []string{"predecessor:a"}
