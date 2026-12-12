@@ -40,8 +40,8 @@ These encode the hard rules previously in `AGENTS.md` prose.
   on release.
   Feature PRs squash-merge, so the PR title becomes the commit release-please
   reads: `feat:` → minor, `fix:`/`perf:` → patch, `feat!:` / a `BREAKING CHANGE:`
-  footer → major (pre-1.0 demoted to minor); `docs`/`chore`/`refactor`/`test`/
-  `ci`/`build` do not release. Use `feat:`/`fix:` for consumer-visible changes so
+  footer → minor below 1.0.0 (`bump-minor-pre-major`), major from 1.0.0;
+  `docs`/`chore`/`refactor`/`test`/`ci`/`build` do not release. Use `feat:`/`fix:` for consumer-visible changes so
   release-please actually cuts a release. The PR title MUST still pass the
   `title-guard` gate (`tools/check_pr_title.py`).
 

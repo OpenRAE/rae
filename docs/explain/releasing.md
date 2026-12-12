@@ -97,7 +97,7 @@ building and publication are automated afterward. Feature PRs never touch
 |---|---|---|
 | `feat` | yes | minor |
 | `fix`, `perf` | yes | patch |
-| Any type with `!` / `BREAKING CHANGE:` footer | yes | major (pre-1.0 demoted to minor) |
+| Any type with `!` / `BREAKING CHANGE:` footer | yes | minor below 1.0.0; major from 1.0.0 |
 | Nonbreaking `docs`, `style`, `chore`, `refactor`, `test`, `ci`, `build` | no | — |
 
 The Python Release Please strategy normally includes `docs` in visible release
@@ -107,7 +107,7 @@ notes and therefore does not propose a release. A later `feat:`, `fix:`, or
 `perf:` can still produce a release and include those changes in its history.
 Use `feat:`/`fix:` for consumer-visible changes so release-please cuts a release.
 
-Breaking changes in hidden maintenance sections still produce a major release
+Breaking changes in hidden maintenance sections still produce a release
 and a breaking-change entry. For example, `refactor!:` is release-bearing even
 though an ordinary `refactor:` is hidden.
 
@@ -119,6 +119,10 @@ it never builds notes from a partial range. The workflow tests this behavior
 against the pinned engine before maintaining release PRs. If main advances
 during a queued run, rerun the workflow for the current main head.
 
+Issue #2109 reset the version to 0.13.0. Tag `v0.13.0` marks the same commit as `v13.0.0`.
+That tag is the release range start for the next release. It is not a published 0.13.0 artifact.
+Python version order puts 0.13.0 below 13.0.0, so an installer does not upgrade from 13.0.0 to the 0.y.z line.
+
 This corrects future release calculation. It does not rewrite already published
 10.4.0/10.5.0 artifacts or historical notes. A corrective release must use a new
 version through the normal reviewed release PR; published tags and distribution
@@ -128,7 +132,8 @@ bytes must not be replaced.
 
 - `release-please-config.json` — package at repo root (so `CHANGELOG.md` stays at
   the root), `release-type: python`, `package-name: raes`, and explicit
-  changelog-section visibility. The actual version literal lives in a dedicated
+  changelog-section visibility. `bump-minor-pre-major: true` makes a breaking
+  change a minor release below 1.0.0. The actual version literal lives in a dedicated
   RAES package file and is bumped via `extra-files`
   (`implementations/python/packages/raes/_version.py`).
 - `.release-please-manifest.json` — the version source of truth: `{".": "X.Y.Z"}`.
