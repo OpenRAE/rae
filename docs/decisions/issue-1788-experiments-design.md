@@ -270,7 +270,7 @@ It uses the same compiler, lineage and selection checks as archive admission.
 `JointActionConflict` classifies joint action access conflicts for model admission and for the #2079 runtime-snapshot rules.
 `Parser.TransformContext` applies a transformation with caller cancellation. `Parser.Transform` uses a background context.
 
-<!-- go-api implementations/go/contract/admission 55d05f5471cf78dea2da98f26c1bbd0d578968c444653526bf5ba05de6297707 -->
+<!-- go-api implementations/go/contract/admission edb7609855717e46a44aa35b2e8d5b58815843f4402261c44a82bab604212708 -->
 <!-- go-api implementations/go/internal/sdl/authoring 4324fa2973cf76e6169b13391a6f05aa81d9363e3c4c8a654a030873263d3282 -->
 <!-- go-api implementations/go/sdl ec51c7e22544b4cf42006b37d12dce96f7769b0aca2bd1f939ac56949cd8ca4b -->
 <!-- go-api implementations/go/processor/trial cff2870a5253b514e0df3afaae8827898d203f9e75baad26aaa71cb9cf264f31 -->
@@ -450,3 +450,16 @@ loader test checks shared fragments, altered declarations, and duplicates.
 The internal authoring owner supplies `Parser.ResearchModelPath(path string) bool`
 for the research observer. It checks paths against its current construction
 schemas and native model-name projections, independently of reference registries.
+
+## Mixed installation checks
+
+`CheckMixedBackendBindings` checks the complete installed binding set against one admitted profile and its trusted resolution context.
+It reuses the existing profile, edge, handoff, and time joins.
+It grants no invocation authority. The caller must obtain and check current provider willingness before each effect.
+
+## Shared-time guarantee assessment
+
+`AssessParticipantTemporalGuarantee` is the single owner of the bounded shared-time guarantee rule.
+It assesses one deadline or dwell context against its scoped evidence and the shared clock in the snapshot.
+The runtime scheduler uses it to record assessments, and the history validator uses it to check recorded assessments.
+It does not infer native cancellation or rollback.

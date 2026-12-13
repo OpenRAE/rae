@@ -531,7 +531,7 @@ func (p *runtimeOwner) controlEffectRealization(effect pendingControlEffect, dis
 	if err != nil {
 		return EffectRealization{}, err
 	}
-	body[keyReceipt], body["evidence"] = map[string]any{keyKind: keyReceipt, keyReference: reference, "revision": controlReferenceRevision, keyDigest: digest}, []any{evidence[0]}
+	body[keyReceipt], body["evidence"] = map[string]any{keyKind: keyReceipt, keyReference: reference, keyRevision: controlReferenceRevision, keyDigest: digest}, []any{evidence[0]}
 	value, err := admission.AdmitFragment(p.validator, admission.ControlRealizationBinding, body, snapshotLimits())
 	return EffectRealization{EffectID: effect.request.ID, Disposition: disposition, ReceiptRef: reference, Binding: value}, err
 }

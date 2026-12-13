@@ -1,0 +1,1970 @@
+{
+ "incompatible": {
+  "backends": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "autonomous"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "other-runtime"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:c11347339a77cdb0d8d1725ae148e00e416d14112f33bdbf0206197321d1bef2",
+    "manifest_ref": "participant-manifest:reference-red-agent",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "autonomous"
+   }
+  },
+  "participant_runtimes": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "autonomous"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "other-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:95127830c9a2d21f15f462cae1afe06c0d40be33e19919918dfe25eae30cc45d",
+    "manifest_ref": "participant-manifest:reference-red-agent",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "autonomous"
+   }
+  }
+ },
+ "kinds": {
+  "autonomous-agent": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "autonomous"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "autonomous-agent",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "autonomous-agent",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:850eb671a1a942483c934480de98df4ff520cfe51b63a27f8babf21308d6add6",
+    "manifest_ref": "participant-manifest:autonomous-agent",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "autonomous"
+   }
+  },
+  "human-participant": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "human-control-proxy"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "human-participant",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "human-control-proxy",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "human-participant",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:e8d2655f2b88b3afdea597f5a72fc91b0df1fd958ebcba817634bc67b6cc2514",
+    "manifest_ref": "participant-manifest:human-participant",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "human-control-proxy"
+   }
+  },
+  "llm-participant": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "autonomous"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "llm-participant",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "llm-participant",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:96d68e202c8dbb2ae7947cba585b4658fedd311fe41cad700300aa57597538ea",
+    "manifest_ref": "participant-manifest:llm-participant",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "autonomous"
+   }
+  },
+  "policy-participant": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "policy-directed"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "policy-participant",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "policy",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "policy-participant",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:1b22c210e8a1acd20a0bb835662c8f420275627ff98396e48867a9cb1fc94813",
+    "manifest_ref": "participant-manifest:policy-participant",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "policy-directed"
+   }
+  },
+  "rl-participant": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "policy-directed"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "rl-participant",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "rl-participant",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:cb4d5a22914418a94ed1a0deaadfc41f1b573026d3b086b391f8b80dcf2eafef",
+    "manifest_ref": "participant-manifest:rl-participant",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "policy-directed"
+   }
+  },
+  "scripted-participant": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "scripted"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "scripted-participant",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "script",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "scripted-participant",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:3aab72af4c68055cc2950cd612cad0cbfb27b26161a8ad5ec5a12106e72b9dae",
+    "manifest_ref": "participant-manifest:scripted-participant",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "scripted"
+   }
+  }
+ },
+ "other_participant": {
+  "manifest": {
+   "capabilities": {
+    "exposure_policy_kinds": [
+     "task-statement",
+     "observation-stream"
+    ],
+    "supported_decision_surface_modes": [
+     "autonomous"
+    ],
+    "supported_participant_contracts": [
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ],
+    "tool_affordance_expectations": [
+     "shell",
+     "http-api"
+    ]
+   },
+   "compatibility": {
+    "backends": [
+     "stub"
+    ],
+    "participant_runtimes": [
+     "stub-participant-runtime"
+    ],
+    "processors": [
+     "raes-reference-processor"
+    ]
+   },
+   "concept_bindings": [
+    {
+     "family": "apparatus-declarations",
+     "scope": "implementation_kind"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.supported_participant_contracts"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.supported_decision_surface_modes"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.tool_affordance_expectations"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.exposure_policy_kinds"
+    }
+   ],
+   "configuration_registry": {
+    "owner": {
+     "contract_id": "participant-configuration-result-v1",
+     "contract_version": "1",
+     "validator_id": "reference-participant-configuration",
+     "validator_version": "1"
+    },
+    "targets": {
+     "credentials.api": {
+      "aliases": [],
+      "allowed_value_kinds": [
+       "secret-reference"
+      ],
+      "sensitivity": "secret",
+      "target_id": "credentials.api",
+      "value_type": "string"
+     },
+     "policy.mode": {
+      "aliases": [
+       "mode"
+      ],
+      "allowed_value_kinds": [
+       "literal"
+      ],
+      "sensitivity": "internal",
+      "target_id": "policy.mode",
+      "value_type": "string"
+     },
+     "policy.temperature": {
+      "aliases": [
+       "temperature"
+      ],
+      "allowed_value_kinds": [
+       "literal"
+      ],
+      "default": {
+       "kind": "literal",
+       "value": 0.25
+      },
+      "sensitivity": "public",
+      "target_id": "policy.temperature",
+      "value_type": "number"
+     }
+    }
+   },
+   "constraints": {
+    "max_parallel_episodes": "1"
+   },
+   "identity": {
+    "name": "reference-red-agent",
+    "version": "1.0.0"
+   },
+   "implementation_kind": "agent",
+   "schema_version": "participant-implementation-manifest/v1",
+   "supported_contract_versions": [
+    "participant-implementation-manifest-v1",
+    "participant-implementation-provenance-v1",
+    "experiment-binding-descriptors-v1",
+    "participant-configuration-result-v1",
+    "participant-episode-state-envelope-v1",
+    "participant-episode-history-event-stream-v1",
+    "participant-behavior-history-event-stream-v1",
+    "participant-decision-surface-v2"
+   ]
+  },
+  "selection": {
+   "configuration_digest": null,
+   "configuration_ref": null,
+   "exposure_policy": {
+    "constraints": {},
+    "disclosed_refs": [
+     "scenario.tasks.replay"
+    ],
+    "exposure_policy_kinds": [
+     "task-statement"
+    ],
+    "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "policy_id": "episode-evidence",
+    "policy_version": "1.0.0",
+    "tool_affordance_refs": [],
+    "visibility_scope_refs": [],
+    "withheld_refs": []
+   },
+   "implementation_identity": {
+    "name": "reference-red-agent",
+    "version": "1.0.0"
+   },
+   "manifest_digest": "sha256:a37fc6a43adc4eaaf7e720db0ade9097c09739ade1a1a3afacea6ee39b29ac46",
+   "manifest_ref": "participant-manifest:reference-red-agent",
+   "participant_address": "participant.behavior.other",
+   "participant_contract_versions": [
+    "participant-episode-history-event-stream-v1",
+    "participant-episode-state-envelope-v1"
+   ],
+   "selected_decision_surface_mode": "autonomous"
+  }
+ },
+ "reference": {
+  "manifest": {
+   "capabilities": {
+    "exposure_policy_kinds": [
+     "task-statement",
+     "observation-stream"
+    ],
+    "supported_decision_surface_modes": [
+     "autonomous"
+    ],
+    "supported_participant_contracts": [
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ],
+    "tool_affordance_expectations": [
+     "shell",
+     "http-api"
+    ]
+   },
+   "compatibility": {
+    "backends": [
+     "stub"
+    ],
+    "participant_runtimes": [
+     "stub-participant-runtime"
+    ],
+    "processors": [
+     "raes-reference-processor"
+    ]
+   },
+   "concept_bindings": [
+    {
+     "family": "apparatus-declarations",
+     "scope": "implementation_kind"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.supported_participant_contracts"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.supported_decision_surface_modes"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.tool_affordance_expectations"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.exposure_policy_kinds"
+    }
+   ],
+   "configuration_registry": {
+    "owner": {
+     "contract_id": "participant-configuration-result-v1",
+     "contract_version": "1",
+     "validator_id": "reference-participant-configuration",
+     "validator_version": "1"
+    },
+    "targets": {
+     "credentials.api": {
+      "aliases": [],
+      "allowed_value_kinds": [
+       "secret-reference"
+      ],
+      "sensitivity": "secret",
+      "target_id": "credentials.api",
+      "value_type": "string"
+     },
+     "policy.mode": {
+      "aliases": [
+       "mode"
+      ],
+      "allowed_value_kinds": [
+       "literal"
+      ],
+      "sensitivity": "internal",
+      "target_id": "policy.mode",
+      "value_type": "string"
+     },
+     "policy.temperature": {
+      "aliases": [
+       "temperature"
+      ],
+      "allowed_value_kinds": [
+       "literal"
+      ],
+      "default": {
+       "kind": "literal",
+       "value": 0.25
+      },
+      "sensitivity": "public",
+      "target_id": "policy.temperature",
+      "value_type": "number"
+     }
+    }
+   },
+   "constraints": {
+    "max_parallel_episodes": "1"
+   },
+   "identity": {
+    "name": "reference-red-agent",
+    "version": "1.0.0"
+   },
+   "implementation_kind": "agent",
+   "schema_version": "participant-implementation-manifest/v1",
+   "supported_contract_versions": [
+    "participant-implementation-manifest-v1",
+    "participant-implementation-provenance-v1",
+    "experiment-binding-descriptors-v1",
+    "participant-configuration-result-v1",
+    "participant-episode-state-envelope-v1",
+    "participant-episode-history-event-stream-v1",
+    "participant-behavior-history-event-stream-v1",
+    "participant-decision-surface-v2"
+   ]
+  },
+  "selection": {
+   "configuration_digest": null,
+   "configuration_ref": null,
+   "exposure_policy": {
+    "constraints": {},
+    "disclosed_refs": [
+     "scenario.tasks.replay"
+    ],
+    "exposure_policy_kinds": [
+     "task-statement"
+    ],
+    "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "policy_id": "episode-evidence",
+    "policy_version": "1.0.0",
+    "tool_affordance_refs": [],
+    "visibility_scope_refs": [],
+    "withheld_refs": []
+   },
+   "implementation_identity": {
+    "name": "reference-red-agent",
+    "version": "1.0.0"
+   },
+   "manifest_digest": "sha256:a37fc6a43adc4eaaf7e720db0ade9097c09739ade1a1a3afacea6ee39b29ac46",
+   "manifest_ref": "participant-manifest:reference-red-agent",
+   "participant_address": "participant.behavior.replayer",
+   "participant_contract_versions": [
+    "participant-episode-history-event-stream-v1",
+    "participant-episode-state-envelope-v1"
+   ],
+   "selected_decision_surface_mode": "autonomous"
+  }
+ },
+ "refused": {
+  "forged-digest": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "autonomous"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "manifest_ref": "participant-manifest:reference-red-agent",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "autonomous"
+   }
+  },
+  "substituted-mode": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "autonomous"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:a37fc6a43adc4eaaf7e720db0ade9097c09739ade1a1a3afacea6ee39b29ac46",
+    "manifest_ref": "participant-manifest:reference-red-agent",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-episode-history-event-stream-v1",
+     "participant-episode-state-envelope-v1"
+    ],
+    "selected_decision_surface_mode": "scripted"
+   }
+  },
+  "unsupported-contracts": {
+   "manifest": {
+    "capabilities": {
+     "exposure_policy_kinds": [
+      "task-statement",
+      "observation-stream"
+     ],
+     "supported_decision_surface_modes": [
+      "autonomous"
+     ],
+     "supported_participant_contracts": [
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-decision-surface-v2"
+     ],
+     "tool_affordance_expectations": [
+      "shell",
+      "http-api"
+     ]
+    },
+    "compatibility": {
+     "backends": [
+      "stub"
+     ],
+     "participant_runtimes": [
+      "stub-participant-runtime"
+     ],
+     "processors": [
+      "raes-reference-processor"
+     ]
+    },
+    "concept_bindings": [
+     {
+      "family": "apparatus-declarations",
+      "scope": "implementation_kind"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_participant_contracts"
+     },
+     {
+      "family": "apparatus-declarations",
+      "scope": "capabilities.supported_decision_surface_modes"
+     },
+     {
+      "family": "tools-and-artifacts",
+      "scope": "capabilities.tool_affordance_expectations"
+     },
+     {
+      "family": "provenance-and-evidence",
+      "scope": "capabilities.exposure_policy_kinds"
+     }
+    ],
+    "configuration_registry": {
+     "owner": {
+      "contract_id": "participant-configuration-result-v1",
+      "contract_version": "1",
+      "validator_id": "reference-participant-configuration",
+      "validator_version": "1"
+     },
+     "targets": {
+      "credentials.api": {
+       "aliases": [],
+       "allowed_value_kinds": [
+        "secret-reference"
+       ],
+       "sensitivity": "secret",
+       "target_id": "credentials.api",
+       "value_type": "string"
+      },
+      "policy.mode": {
+       "aliases": [
+        "mode"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "sensitivity": "internal",
+       "target_id": "policy.mode",
+       "value_type": "string"
+      },
+      "policy.temperature": {
+       "aliases": [
+        "temperature"
+       ],
+       "allowed_value_kinds": [
+        "literal"
+       ],
+       "default": {
+        "kind": "literal",
+        "value": 0.25
+       },
+       "sensitivity": "public",
+       "target_id": "policy.temperature",
+       "value_type": "number"
+      }
+     }
+    },
+    "constraints": {
+     "max_parallel_episodes": "1"
+    },
+    "identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "implementation_kind": "agent",
+    "schema_version": "participant-implementation-manifest/v1",
+    "supported_contract_versions": [
+     "participant-implementation-manifest-v1",
+     "participant-implementation-provenance-v1",
+     "experiment-binding-descriptors-v1",
+     "participant-configuration-result-v1",
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1",
+     "participant-decision-surface-v2"
+    ]
+   },
+   "selection": {
+    "configuration_digest": null,
+    "configuration_ref": null,
+    "exposure_policy": {
+     "constraints": {},
+     "disclosed_refs": [
+      "scenario.tasks.replay"
+     ],
+     "exposure_policy_kinds": [
+      "task-statement"
+     ],
+     "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+     "policy_id": "episode-evidence",
+     "policy_version": "1.0.0",
+     "tool_affordance_refs": [],
+     "visibility_scope_refs": [],
+     "withheld_refs": []
+    },
+    "implementation_identity": {
+     "name": "reference-red-agent",
+     "version": "1.0.0"
+    },
+    "manifest_digest": "sha256:a37fc6a43adc4eaaf7e720db0ade9097c09739ade1a1a3afacea6ee39b29ac46",
+    "manifest_ref": "participant-manifest:reference-red-agent",
+    "participant_address": "participant.behavior.replayer",
+    "participant_contract_versions": [
+     "participant-decision-surface-v2"
+    ],
+    "selected_decision_surface_mode": "autonomous"
+   }
+  }
+ }
+}

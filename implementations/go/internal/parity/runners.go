@@ -69,6 +69,9 @@ func runners() map[string]Runner {
 	for pattern, route := range participantHTTPRoutes() {
 		registered["http "+pattern] = participantHTTPRunner(pattern, route)
 	}
+	for pattern, route := range runtimeHTTPRoutes() {
+		registered["http "+pattern] = participantHTTPRunner(pattern, route)
+	}
 	return registered
 }
 

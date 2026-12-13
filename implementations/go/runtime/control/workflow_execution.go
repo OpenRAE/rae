@@ -664,7 +664,7 @@ func (driver *workflowDriver) refuseCheckpoint(ctx context.Context, record provi
 }
 
 func workflowEvent(invocation workflowInvocation, event, origin string, dispatch *binding.WorkflowStepDispatchV1, outcome *string) map[string]any {
-	document := map[string]any{keyEventType: event, "timestamp": invocation.Updated, keyInvocationID: invocation.ID, "origin": origin}
+	document := map[string]any{keyEventType: event, keyTimestamp: invocation.Updated, keyInvocationID: invocation.ID, "origin": origin}
 	if dispatch != nil {
 		document["step_name"], _ = dispatch.StepName.Value()
 		document["branch_name"], _ = dispatch.BranchId.Value()

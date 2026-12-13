@@ -44,7 +44,7 @@ func (h *trialHost) Cleanup(ctx context.Context, input experiment.Trial, reason 
 }
 
 func (h *trialHost) Stop(ctx context.Context, input experiment.Trial, reason string) (experiment.Phase, error) {
-	return h.applyTrialPhase(ctx, input, "stop", reason, func(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialObservation, error) {
+	return h.applyTrialPhase(ctx, input, failureStop, reason, func(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialObservation, error) {
 		result, err := h.services.Stop(ctx, request, reason, snapshot)
 		return result, nil, err
 	})
@@ -94,7 +94,7 @@ func (h *trialHost) applyTrialPhase(ctx context.Context, input experiment.Trial,
 			if workErr != nil || !applied.Success {
 				return applied, workErr
 			}
-			if kind == "stop" {
+			if kind == failureStop {
 				payload = json.RawMessage(`{}`)
 				return applied, nil
 			}
@@ -136,7 +136,7 @@ func (h *trialHost) readTrialPhase(ctx context.Context, child *runtimeOwner, rec
 	if state == stateAccepted || state == stateRunning {
 		phase.State = statePending
 	}
-	if phase.State == stateSucceeded && kind != "stop" {
+	if phase.State == stateSucceeded && kind != failureStop {
 		observation, err := trialPhaseObservation(child, provider.OperationData(record).TrialObservation, attempt, kind)
 		if err != nil {
 			return experiment.Phase{}, err

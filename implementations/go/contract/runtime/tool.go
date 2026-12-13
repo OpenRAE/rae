@@ -23,17 +23,21 @@ type ToolActionRequest struct {
 }
 
 // ToolActionDecision carries no action ID when admission is refused.
+// Binding is the governed admission of an admitted delivery tool action.
 type ToolActionDecision struct {
 	ToolCallID                string
 	Admitted                  bool
 	ActionInstanceID, Refusal *string
+	Binding                   ParticipantActionRequest
 }
 
 // ToolActionReceipt records a proposal from the runtime-owned invocation port.
+// Binding is the governed admission of an accepted delivery tool action.
 type ToolActionReceipt struct {
 	ActionInstanceID    string
 	Accepted            bool
 	Refusal, Settlement *string
+	Binding             ParticipantActionRequest
 }
 
 var toolCallID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)

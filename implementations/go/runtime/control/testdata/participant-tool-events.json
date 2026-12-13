@@ -1,0 +1,328 @@
+{
+ "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+ "cases": [
+  {
+   "action_result": {
+    "action_contract_address": "participant.action-contract.probe",
+    "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+    "diagnostics": [],
+    "effects": [],
+    "episode_id": "episode-1",
+    "evidence_refs": [
+     "e1"
+    ],
+    "observation_point": "p",
+    "observations": [],
+    "participant_address": "participant.behavior.participant-agent",
+    "preconditions": [],
+    "resource_measurements": [],
+    "status": "succeeded"
+   },
+   "events": [
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "actor_provenance": "participant-implementation:green@1.0.0",
+     "admission_disposition": "admitted",
+     "episode_id": "episode-1",
+     "event_type": "action_attempted",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "completed",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "selection_or_admission",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "timestamp": "2026-01-01T00:00:00Z"
+    },
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "episode_id": "episode-1",
+     "event_type": "state_transition_recorded",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "completed",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "state_update_commit",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "post_state_digest": "sha256:597d22175a18eadf13bb6df9fd334b6cd04054b9cde30108859e5176ac6cd36d",
+     "state_transition_kind": "participant_tool_action_settled",
+     "timestamp": "2026-01-01T00:00:01Z"
+    },
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "action_result": {
+      "action_contract_address": "participant.action-contract.probe",
+      "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+      "episode_id": "episode-1",
+      "evidence_refs": [
+       "e1"
+      ],
+      "observation_point": "p",
+      "participant_address": "participant.behavior.participant-agent",
+      "status": "succeeded"
+     },
+     "details": {
+      "evidence_refs": [
+       "e1"
+      ]
+     },
+     "episode_id": "episode-1",
+     "event_type": "observation_emitted",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "completed",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "observation_emission",
+     "observation_boundary_address": "participant.observation-boundary.view",
+     "observation_status": "terminal",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "post_state_digest": "sha256:597d22175a18eadf13bb6df9fd334b6cd04054b9cde30108859e5176ac6cd36d",
+     "timestamp": "2026-01-01T00:00:01Z"
+    }
+   ],
+   "settlement": "completed"
+  },
+  {
+   "action_result": {
+    "action_contract_address": "participant.action-contract.probe",
+    "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+    "diagnostics": [],
+    "effects": [],
+    "episode_id": "episode-1",
+    "evidence_refs": [],
+    "failure_class": "interrupted",
+    "observation_point": "p",
+    "observations": [],
+    "participant_address": "participant.behavior.participant-agent",
+    "preconditions": [],
+    "resource_measurements": [],
+    "status": "withheld"
+   },
+   "events": [
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "actor_provenance": "participant-implementation:green@1.0.0",
+     "admission_disposition": "admitted",
+     "episode_id": "episode-1",
+     "event_type": "action_attempted",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "withheld",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "selection_or_admission",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "timestamp": "2026-01-01T00:00:00Z"
+    },
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "episode_id": "episode-1",
+     "event_type": "state_transition_recorded",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "withheld",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "state_update_commit",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "post_state_digest": "sha256:81f9e3d7636fdad357346f532938cd07a5a44d4548148486432c7c358b2a430a",
+     "state_transition_kind": "participant_tool_action_settled",
+     "timestamp": "2026-01-01T00:00:01Z"
+    },
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "action_result": {
+      "action_contract_address": "participant.action-contract.probe",
+      "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+      "episode_id": "episode-1",
+      "failure_class": "interrupted",
+      "observation_point": "p",
+      "participant_address": "participant.behavior.participant-agent",
+      "status": "withheld"
+     },
+     "episode_id": "episode-1",
+     "event_type": "observation_emitted",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "withheld",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "observation_emission",
+     "observation_boundary_address": "participant.observation-boundary.view",
+     "observation_status": "terminal",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "post_state_digest": "sha256:81f9e3d7636fdad357346f532938cd07a5a44d4548148486432c7c358b2a430a",
+     "timestamp": "2026-01-01T00:00:01Z"
+    }
+   ],
+   "settlement": "withheld"
+  },
+  {
+   "action_result": {
+    "action_contract_address": "participant.action-contract.probe",
+    "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+    "diagnostics": [],
+    "effects": [],
+    "episode_id": "episode-1",
+    "evidence_refs": [],
+    "failure_class": "timeout",
+    "observation_point": "p",
+    "observations": [],
+    "participant_address": "participant.behavior.participant-agent",
+    "preconditions": [],
+    "resource_measurements": [],
+    "status": "unknown"
+   },
+   "events": [
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "actor_provenance": "participant-implementation:green@1.0.0",
+     "admission_disposition": "admitted",
+     "episode_id": "episode-1",
+     "event_type": "action_attempted",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "indeterminate",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "selection_or_admission",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "timestamp": "2026-01-01T00:00:00Z"
+    },
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "episode_id": "episode-1",
+     "event_type": "state_transition_recorded",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "indeterminate",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "state_update_commit",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "post_state_digest": "sha256:631fdb9732092e93d3bb675fdb50ca2e8ca021a6924153a01a60ed02e0a6ab29",
+     "state_transition_kind": "participant_tool_action_settled",
+     "timestamp": "2026-01-01T00:00:01Z"
+    },
+    {
+     "action_contract_address": "participant.action-contract.probe",
+     "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+     "action_result": {
+      "action_contract_address": "participant.action-contract.probe",
+      "action_instance_id": "participant-tool-action-68706f964e44c42ee606b2fba4ce0663a3f4b3d468e6be13cc63ac294b82e2a6",
+      "episode_id": "episode-1",
+      "failure_class": "timeout",
+      "observation_point": "p",
+      "participant_address": "participant.behavior.participant-agent",
+      "status": "unknown"
+     },
+     "episode_id": "episode-1",
+     "event_type": "observation_emitted",
+     "invocation_tool_context": {
+      "admission_ordinal": 1,
+      "execution_generation": 3,
+      "execution_scope_ref": "scope",
+      "invocation_action_contract_address": "participant.action-contract.outer",
+      "invocation_action_instance_id": "outer-1",
+      "semantics": "participant-invocation-tool-actions/v1",
+      "settlement": "indeterminate",
+      "tool_affordance_address": "aff",
+      "tool_call_id": "call-1"
+     },
+     "lifecycle_phase": "observation_emission",
+     "observation_boundary_address": "participant.observation-boundary.view",
+     "observation_status": "orphaned_action",
+     "participant_address": "participant.behavior.participant-agent",
+     "phase_realization": "runtime_mediated",
+     "post_state_digest": "sha256:631fdb9732092e93d3bb675fdb50ca2e8ca021a6924153a01a60ed02e0a6ab29",
+     "timestamp": "2026-01-01T00:00:01Z"
+    }
+   ],
+   "settlement": "indeterminate"
+  }
+ ],
+ "claim": {
+  "action_contract_address": "participant.action-contract.probe",
+  "episode_id": "episode-1",
+  "execution_generation": 3,
+  "execution_scope_ref": "scope",
+  "invocation_action_instance_id": "outer-1",
+  "kind": "participant-invocation-tool-action/v1",
+  "observation_boundary_address": "participant.observation-boundary.view",
+  "participant_address": "participant.behavior.participant-agent",
+  "participant_implementation_ref": "impl-ref",
+  "target_addresses": [
+   "t1",
+   "t2"
+  ],
+  "tool_affordance_address": "aff",
+  "tool_call_id": "call-1"
+ },
+ "commitment": "sha256:e1f8a7e3cf339f6da0621ef1a36c66d8d3fd9f7ed250e06752c4195f43c9eaca"
+}

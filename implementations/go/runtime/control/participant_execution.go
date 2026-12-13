@@ -9,10 +9,12 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/address"
+	"github.com/OpenRAE/rae/implementations/go/base/clock"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 func checkedExecutionControl(input binding.ParticipantExecutionControlV1) (binding.ParticipantExecutionControlV1, error) {
@@ -29,7 +31,7 @@ func checkedExecutionControl(input binding.ParticipantExecutionControlV1) (bindi
 	number, _ := input.ExpectedGeneration.Value()
 	generation, err := number.Int64()
 	action, _ := input.Action.Value()
-	if !address.Valid(scope) || err != nil || action == resetAction && generation == math.MaxInt64 {
+	if scope == "" || err != nil || action == resetAction && generation == math.MaxInt64 {
 		return detached, invalidCommand()
 	}
 	if err := json.Unmarshal(body, &detached); err != nil {
@@ -51,12 +53,17 @@ func (p *runtimeOwner) submitParticipantExecution(ctx context.Context, identity 
 		Control bool     `json:"supports_execution_control"`
 		Actions []string `json:"supported_execution_control_actions"`
 	}
-	if !ok || !componentPresent(component) || json.Unmarshal(declared, &supported) != nil || !supported.Control || !slices.Contains(supported.Actions, action) {
-		return binding.OperationReceiptV1{}, invalidCommand()
-	}
-	commitment, err := p.requestCommitment(kind, map[string]any{keyParticipantCommand: "execution-control", keyArguments: control}, request.BaseSnapshot)
+	commitment, err := p.requestCommitment(kind, control, nil)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
+	}
+	if !ok || !componentPresent(component) || json.Unmarshal(declared, &supported) != nil || !supported.Control || !slices.Contains(supported.Actions, action) {
+		return p.rejectedExecutionControl(ctx, identity, request.IdempotencyKey, commitment)
+	}
+	// The contract bounds a scope only as non-empty. The runtime also requires
+	// a valid address before a declared backend receives the scope.
+	if scope, _ := control.ExecutionScopeRef.Value(); !address.Valid(scope) {
+		return binding.OperationReceiptV1{}, invalidCommand()
 	}
 	effect := effectRequest{kind: kind, domain: participantDomain, key: request.IdempotencyKey, base: request.BaseSnapshot, commitment: commitment,
 		apply: p.controlExecution(component, control)}
@@ -161,7 +168,7 @@ func executionTransitionMatches(action string, before, next binding.ParticipantE
 	case "pause":
 		wantLifecycle, wantReadiness, wantAccept = statePaused, stateNotReady, false
 	case "drain":
-		wantLifecycle, wantReadiness, wantAccept = "quiescent", stateNotReady, false
+		wantLifecycle, wantReadiness, wantAccept = stateQuiescent, stateNotReady, false
 	case "teardown":
 		wantLifecycle, wantReadiness, wantAccept = "terminated", stateNotReady, false
 	}
@@ -246,4 +253,37 @@ func sameExecutionRows[T any](before, after map[string]T, mayChange func(string)
 
 func executionEvidenceMismatch() error {
 	return fault.New(fault.EvidenceIntegrity, "runtime-participant-execution-evidence-invalid", nil)
+}
+
+// rejectedExecutionControl refuses a control action that the selected backend
+// does not declare. The receipt is not stored. The refusal is audited.
+func (p *runtimeOwner) rejectedExecutionControl(ctx context.Context, identity Identity, key string, commitment requestCommitment) (binding.OperationReceiptV1, error) {
+	claim, err := p.bindClaim(identity, participantActionKind, key, commitment)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	claim.domain = participantDomain
+	candidate, err := p.newClaim(claim, stateAccepted)
+	if err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	receipt := candidate.Receipt()
+	finding := portableDiagnostic{"runtime.control-plane.rejected", runtimeDomain, "/runtime.control-plane.participant",
+		"Selected backend does not declare this participant execution-control operation.", severityError}
+	if err = setField(&receipt.Accepted, false); err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	if err = setField(&receipt.Diagnostics, []portableDiagnostic{finding}); err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	operation, _ := receipt.OperationId.Value()
+	event := provider.AuditEvent{Timestamp: referenceTimestamp(clock.Read(p.clock)), Action: participantActionKind + "_admission",
+		Identity: identity.ActorRef(), Target: p.targetRef(), OperationID: operation, Reason: "operation-admission-denied",
+		Details: map[string]any{"diagnostic_codes": []string{finding.Code}}}
+	if _, err = storeCall(ctx, p, func(ctx context.Context) (struct{}, error) {
+		return struct{}{}, p.store.AppendAudit(ctx, event)
+	}); err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	return receipt, nil
 }

@@ -3,7 +3,6 @@ package control
 import (
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 
@@ -63,9 +62,13 @@ func TestParticipantExecutionRefusesUnadvertisedCapability(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// As Python control_participant_execution, an unadvertised operation
+	// returns a rejected receipt and records no operation.
 	receipt, err := owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command})
-	if category, _ := fault.CategoryOf(err); category != fault.InvalidInput || receipt.OperationId.Present() {
-		t.Fatalf("unadvertised execution control returned a receipt: %v", err)
+	accepted, _ := receipt.Accepted.Value()
+	diagnostics, _ := receipt.Diagnostics.Value()
+	if err != nil || accepted || len(diagnostics) != 1 {
+		t.Fatalf("unadvertised execution control was not rejected: %v", err)
 	}
 	if component.calls != 0 || len(store.records) != 0 || !sameWire(store.snapshot, before) {
 		t.Fatal("execution control without declared support reached the backend or ledger")

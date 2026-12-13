@@ -202,6 +202,11 @@ func detachParticipantOptions(input *ParticipantCommandInput) {
 
 //nolint:ireturn // The approved registration API returns a sealed plan handle.
 func (p *runtimeOwner) RegisterPlannerProducedPlan(ctx context.Context, incoming planning.ExecutionPlan) (RegisteredPlan, error) {
+	return valueFree(p.registerPlannerProducedPlan(ctx, incoming))
+}
+
+//nolint:ireturn // The approved registration API returns a sealed plan handle.
+func (p *runtimeOwner) registerPlannerProducedPlan(ctx context.Context, incoming planning.ExecutionPlan) (RegisteredPlan, error) {
 	if ctx == nil || ctx.Value(extensionContextKey{}) != nil {
 		return nil, invalidCommand()
 	}
@@ -221,6 +226,12 @@ func (p *runtimeOwner) RegisterPlannerProducedPlan(ctx context.Context, incoming
 	if err != nil || !sameWire(candidate, p.target.manifest) {
 		return nil, invalidCommand()
 	}
+	if err = p.requireEpisodePlanBinding(incoming.Model()); err != nil {
+		return nil, err
+	}
+	if err = p.requireTemporalDrivers(incoming.Model()); err != nil {
+		return nil, err
+	}
 	digests, err := p.admittedPhaseDigests(incoming)
 	if err != nil {
 		return nil, err
@@ -239,7 +250,7 @@ func (p *runtimeOwner) admittedPhaseDigests(incoming planning.ExecutionPlan) (ma
 		if err != nil || p.validator.CheckPortable(string(phase)+"-plan-v1", body, snapshotLimits()) != nil {
 			return nil, invalidCommand()
 		}
-		digests[phase], err = commitmentOf(map[string]any{keyDomain: string(phase), "plan": carrier})
+		digests[phase], err = commitmentOf(map[string]any{keyDomain: string(phase), keyPlan: carrier})
 		if err != nil {
 			return nil, err
 		}
@@ -285,6 +296,10 @@ func phaseDocument(plan planning.ExecutionPlan, phase PlanPhase) any {
 }
 
 func (p *runtimeOwner) IsPlannerAuthorized(ctx context.Context, input RegisteredPlan, phase PlanPhase) (bool, error) {
+	return valueFree(p.isPlannerAuthorized(ctx, input, phase))
+}
+
+func (p *runtimeOwner) isPlannerAuthorized(ctx context.Context, input RegisteredPlan, phase PlanPhase) (bool, error) {
 	if ctx == nil || ctx.Value(extensionContextKey{}) != nil {
 		return false, invalidCommand()
 	}

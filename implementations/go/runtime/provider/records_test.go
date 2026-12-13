@@ -120,25 +120,32 @@ func TestOperationRecordEnforcesClosedLifecycleTransitions(t *testing.T) {
 	}
 }
 
+// Governed action ingress is a participant crossing (reference
+// prepare_participant_crossing). Its authorization advances its crossing head.
 func TestParticipantActionAuthorizationAdvancesOnlyItsCrossingHistory(t *testing.T) {
 	const crossing = "participant_crossing_history:participant.behavior.agent"
 	const episode = "participant_episode_history:participant.behavior.agent"
 	const evaluation = "participant_control_evaluation_history:participant.behavior.agent"
 	const foreign = "participant_control_evaluation_history:participant.behavior.other"
-	input := recordInput(t)
-	participant := strings.NewReplacer(`"operation_kind":"provisioning"`, `"operation_kind":"participant-action"`,
-		`"domain":"provisioning"`, `"domain":"participant"`)
-	decode(t, participant.Replace(receipt), &input.Receipt)
-	decode(t, participant.Replace(status), &input.Status)
-	input.DecisionHistoryHeads = map[string]*string{crossing: new("old-crossing"), episode: new("episode-open"), evaluation: nil, foreign: nil}
-	claim := makeRecord(t, input)
-	input.ResultHistoryHeads = claim.DecisionHistoryHeads()
-	input.ResultHistoryHeads[crossing] = new("authorized-crossing")
-	authorized := makeRecord(t, input)
-	id, _ := claim.Receipt().OperationId.Value()
-	stamp, _ := claim.Status().UpdatedAt.Value()
-	event := provider.AuditEvent{Timestamp: stamp, Action: "authorize_participant_action", Identity: "operator",
-		Target: "target:stub", OperationID: id, Reason: "authorized", Allowed: true}
+	authorization := func(kind string) (provider.OperationRecord, provider.OperationRecord, provider.AuditEvent) {
+		input := recordInput(t)
+		participant := strings.NewReplacer(`"operation_kind":"provisioning"`, `"operation_kind":"`+kind+`"`,
+			`"domain":"provisioning"`, `"domain":"participant"`)
+		decode(t, participant.Replace(receipt), &input.Receipt)
+		decode(t, participant.Replace(status), &input.Status)
+		input.DecisionHistoryHeads = map[string]*string{crossing: new("old-crossing"), episode: new("episode-open"), evaluation: nil, foreign: nil}
+		claim := makeRecord(t, input)
+		input.ResultHistoryHeads = claim.DecisionHistoryHeads()
+		input.ResultHistoryHeads[crossing] = new("authorized-crossing")
+		id, _ := claim.Receipt().OperationId.Value()
+		stamp, _ := claim.Status().UpdatedAt.Value()
+		return claim, makeRecord(t, input), provider.AuditEvent{Timestamp: stamp, Action: "authorize_participant_action", Identity: "operator",
+			Target: "target:stub", OperationID: id, Reason: "authorized", Allowed: true}
+	}
+	if claim, authorized, event := authorization("participant-action"); !errors.Is(provider.ValidateInvocationTransition(claim, authorized, event), provider.ErrConflict) {
+		t.Fatal("a participant-action claim advanced a crossing head")
+	}
+	claim, authorized, event := authorization("participant-crossing")
 	if err := provider.ValidateInvocationTransition(claim, authorized, event); err != nil {
 		t.Fatal(err)
 	}

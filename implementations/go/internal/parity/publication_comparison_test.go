@@ -41,3 +41,31 @@ func TestPublicationComparisonKeepsStableIdentity(t *testing.T) {
 		})
 	}
 }
+
+func TestPublicationComparisonRefusesAnIncompletePublication(t *testing.T) {
+	hash := strings.Repeat("a", 64)
+	layout := "dist/example_module-1.0.0.oci/versions/" + hash[:20] + "-" + strings.Repeat("1", 20)
+	stdout := func() map[string]any {
+		return map[string]any{"module_id": "example/module", "module_version": "1.0.0", "manifest_digest": "sha256:" + hash, "layout_dir": layout}
+	}
+	for name, result := range map[string]any{
+		"not an object":     []any{},
+		"no result":         map[string]any{"exit_code": 0},
+		"untagged digest":   map[string]any{"exit_code": 0, "stdout": map[string]any{"manifest_digest": hash}},
+		"no files":          map[string]any{"exit_code": 0, "stdout": stdout()},
+		"two files":         map[string]any{"exit_code": 0, "stdout": stdout(), "generated_files": map[string]any{"a": 1, "b": 2}},
+		"another directory": map[string]any{"exit_code": 0, "stdout": stdout(), "generated_files": map[string]any{"elsewhere/index.json": 1}},
+	} {
+		raw, err := json.Marshal(result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = publicationComparison([]string{"sdl", "publish", "root.yaml"}, raw); err == nil {
+			t.Fatalf("%s: the publication was compared", name)
+		}
+	}
+	failed := json.RawMessage(`{"exit_code":1}`)
+	if projected, err := publicationComparison(nil, failed); err != nil || string(projected) != string(failed) {
+		t.Fatalf("a failed publication changed: %s %v", projected, err)
+	}
+}

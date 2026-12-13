@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -14,7 +15,17 @@ import (
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 )
 
+// actionProvider resolves the participant provider of one authorized action
+// at its predecessor snapshot.
+type actionProvider func(context.Context, binding.RuntimeSnapshotV1) (backend.ParticipantRuntime, error)
+
 func (p *runtimeOwner) participantAction(request runtimecontract.ParticipantActionRequest) (string, any, applyEffect, error) {
+	return p.participantActionVia(request, p.actionRuntime)
+}
+
+// participantActionVia binds one action to the given provider. Every
+// provider result passes the same action boundary checks.
+func (p *runtimeOwner) participantActionVia(request runtimecontract.ParticipantActionRequest, resolve actionProvider) (string, any, applyEffect, error) {
 	input, err := runtimecontract.ParticipantActionInputFor(request)
 	if err != nil || componentPresent(p.target.components.NativeActions) || input.RequiresTerminalOutcome || input.ActionResult != nil {
 		return "", nil, nil, invalidCommand()
@@ -32,7 +43,11 @@ func (p *runtimeOwner) participantAction(request runtimecontract.ParticipantActi
 		if err != nil {
 			return runtimecontract.ApplyResult{}, err
 		}
-		out, err := p.target.components.Participant.AdmitAction(ctx, request, working)
+		runtime, err := resolve(ctx, snapshot)
+		if err != nil {
+			return runtimecontract.ApplyResult{}, err
+		}
+		out, err := runtime.AdmitAction(ctx, request, working)
 		if err != nil || !out.Success {
 			return out, err
 		}
@@ -62,14 +77,14 @@ func preservesParticipantControlEvaluations(before, after binding.Field[map[stri
 }
 
 func participantActionArguments(input runtimecontract.ParticipantActionInput) map[string]any {
-	return map[string]any{keyParticipantAddress: input.ParticipantAddress, "action_contract_address": input.ActionContractAddress,
-		"observation_boundary_address": input.ObservationBoundaryAddress, "action_instance_id": input.ActionInstanceID,
+	return map[string]any{keyParticipantAddress: input.ParticipantAddress, keyActionContractAddress: input.ActionContractAddress,
+		keyObservationBoundaryAddress: input.ObservationBoundaryAddress, keyActionInstanceID: input.ActionInstanceID,
 		"implementation_manifest": input.ImplementationManifest, "implementation_selection": participantFragmentDocument(input.ImplementationSelection),
 		keyEvidenceRefs: input.EvidenceRefs, "visible_refs": input.VisibleRefs, "disclosed_refs": input.DisclosedRefs,
 		"observation_boundary_evidence_refs": input.ObservationBoundaryEvidenceRefs, "temporal_contexts": participantFragments(input.TemporalContexts),
 		"validated_selection": participantFragmentDocument(input.ValidatedSelection), "state_transition_kind": input.StateTransitionKind,
-		"post_state_digest": input.PostStateDigest, "target_addresses": input.TargetAddresses,
-		"execution_scope_ref": input.ExecutionScopeRef, "execution_generation": input.ExecutionGeneration,
+		keyPostStateDigest: input.PostStateDigest, "target_addresses": input.TargetAddresses,
+		keyExecutionScopeRef: input.ExecutionScopeRef, keyExecutionGeneration: input.ExecutionGeneration,
 		"resource_measurement_requirements": participantFragments(input.ResourceMeasurementRequirements), "temporal_evidence": participantFragments(input.TemporalEvidence),
 	}
 }
@@ -108,7 +123,7 @@ func recordedActionAttempt(before, after binding.RuntimeSnapshotV1, input runtim
 			return false
 		}
 		kind, _ := event.EventType.Value()
-		if string(kind) == "action_attempted" {
+		if string(kind) == eventActionAttempted {
 			attempts++
 		}
 	}

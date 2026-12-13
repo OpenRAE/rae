@@ -55,6 +55,50 @@ func transportObject(input any) (map[string]any, error) {
 	return document, nil
 }
 
+// closedRequestProjection gives the reference projection of a closed request
+// model. The reference applies schema defaults and then excludes each null
+// model field. The schema has no free-form members, so each null is a model field.
+func closedRequestProjection(id string, request any) (map[string]any, error) {
+	schemas, err := supervisionSchemas()
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(request)
+	if err != nil {
+		return nil, invalidCommand()
+	}
+	defaulted, err := schemas.Defaulted(id, raw, snapshotLimits())
+	if err != nil {
+		return nil, invalidCommand()
+	}
+	document, ok := withoutNulls(defaulted).(map[string]any)
+	if !ok {
+		return nil, invalidCommand()
+	}
+	return document, nil
+}
+
+func withoutNulls(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(typed))
+		for key, item := range typed {
+			if item != nil {
+				out[key] = withoutNulls(item)
+			}
+		}
+		return out
+	case []any:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			out[i] = withoutNulls(item)
+		}
+		return out
+	default:
+		return value
+	}
+}
+
 type requestCommitment struct {
 	valueFree string
 	exact     string
@@ -69,6 +113,13 @@ func (p *runtimeOwner) requestCommitment(kind string, request any, base *binding
 	case binding.ProvisioningPlanV1, binding.OrchestrationPlanV1, binding.EvaluationPlanV1:
 		// The reference plan projection excludes null model fields. Payload values remain exact.
 		maps.DeleteFunc(source, func(_ string, value any) bool { return value == nil })
+	case binding.InjectTriggerRequestV1:
+		source, err = closedRequestProjection("inject-trigger-request-v1", request)
+	case binding.ParticipantExecutionControlV1:
+		source, err = closedRequestProjection("participant-execution-control-v1", request)
+	}
+	if err != nil {
+		return requestCommitment{}, err
 	}
 	var baseline any
 	if base != nil {
@@ -109,7 +160,7 @@ func (p *runtimeOwner) projectSafeRequest(kind string, request map[string]any, b
 	changed := false
 	for _, value := range operations {
 		operation, _ := value.(map[string]any)
-		payload, _ := operation["payload"].(map[string]any)
+		payload, _ := operation[keyPayload].(map[string]any)
 		spec, _ := payload["spec"].(map[string]any)
 		if spec["credential_bindings"] == nil {
 			continue
@@ -122,7 +173,7 @@ func (p *runtimeOwner) projectSafeRequest(kind string, request map[string]any, b
 			return false, invalidCommand()
 		}
 		changed = changed || !sameWire(next, payload)
-		operation["payload"] = next
+		operation[keyPayload] = next
 	}
 	return changed, nil
 }

@@ -4,6 +4,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"context"
+	"encoding/json"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 )
@@ -15,11 +16,63 @@ type MaterializationSubmission struct {
 
 func CheckSnapshotResults(data []byte) error
 
+// CheckParticipantOutcomeHistory replays each participant outcome report
+// against its recorded behavior history cut and its predecessor.
+func CheckParticipantOutcomeHistory(snapshot []byte) error
+
+// ParticipantOutcomeObservationRef is the report reference to one terminal observation.
+type ParticipantOutcomeObservationRef struct {
+	ActionInstanceID string `json:"action_instance_id"`
+	ObservationPoint string `json:"observation_point"`
+	ContentDigest    string `json:"content_digest"`
+}
+
+// ParticipantOutcomeProjection is the local outcome state that one compiled
+// rule gives at one recorded behavior history cut.
+type ParticipantOutcomeProjection struct {
+	Rule            map[string]any
+	RuleDigest      string
+	Category        string
+	HistoryDigest   string
+	ObservationRefs []ParticipantOutcomeObservationRef
+	Attainment      string
+	Knowledge       string
+	EvidenceRefs    []string
+}
+
+// ProjectParticipantOutcome interprets one participant behavior history cut
+// with one compiled outcome rule.
+func ProjectParticipantOutcome(rule json.RawMessage, history []json.RawMessage, participant, episode string, excluded []string) (ParticipantOutcomeProjection, error)
+
+// ParticipantBehaviorHistoryDigest hashes the normalized contract form of one
+// participant behavior history.
+func ParticipantBehaviorHistoryDigest(history []json.RawMessage) (string, error)
+
+// NormalizeParticipantBehaviorEvent fills the reference model defaults of one
+// participant behavior history event in place.
+func NormalizeParticipantBehaviorEvent(event map[string]any)
+
+// ParticipantModelWireForm returns the wire form of one value of a named
+// participant model.
+func ParticipantModelWireForm(model string, value any) any
+
+// ParticipantModelOmitsEmpty reports whether the full projection of a named
+// participant model omits the member when it is null or an empty list.
+func ParticipantModelOmitsEmpty(model, key string, member any) bool
+
 func NewMaterializationSubmission(sdl []byte) (MaterializationSubmission, error)
 
 func BindParticipantAction(input ParticipantActionInput) (ParticipantActionRequest, error)
 
 func ParticipantActionInputFor(request ParticipantActionRequest) (ParticipantActionInput, error)
+
+// MarshalParticipantAction returns the published JSON form of an admitted
+// action request.
+func MarshalParticipantAction(request ParticipantActionRequest) ([]byte, error)
+
+// UnmarshalParticipantAction admits the published JSON form of an action
+// request with every check of BindParticipantAction.
+func UnmarshalParticipantAction(data []byte) (ParticipantActionRequest, error)
 func PrepareForRequest(plan binding.ProvisioningPlanV1, snapshot binding.RuntimeSnapshotV1, operations []ProvisionOperation, success bool, diagnostics []diagnostic.Diagnostic) (RealizationPreparation, error)
 
 type RecoveryObservationRequest struct {
@@ -49,11 +102,13 @@ type ToolActionDecision struct {
 	ToolCallID                string
 	Admitted                  bool
 	ActionInstanceID, Refusal *string
+	Binding                   ParticipantActionRequest
 }
 type ToolActionReceipt struct {
 	ActionInstanceID    string
 	Accepted            bool
 	Refusal, Settlement *string
+	Binding             ParticipantActionRequest
 }
 
 func (request ToolActionRequest) Validate() error

@@ -61,3 +61,18 @@ type InvocationToolParticipantRuntime interface {
 	AutonomousParticipantRuntime
 	AttachInvocationToolActions(ctx context.Context, port InvocationToolActionPort) error
 }
+
+// DeliveryToolActionPort is issued by runtime for one admitted delivery invocation.
+// Admission takes optional crossing evidence. Dispatch takes temporal evidence.
+type DeliveryToolActionPort interface {
+	InvocationToolActionPort
+	AdmitWithEvidence(ctx context.Context, request runtimecontract.ToolActionRequest, crossing admission.Fragment) (runtimecontract.ToolActionDecision, error)
+	DispatchWithEvidence(ctx context.Context, target string, temporal []admission.Fragment) (runtimecontract.ToolActionReceipt, error)
+}
+
+// DeliveryInvocationParticipantRuntime runs one admitted delivery invocation once.
+// A tool effect needs a dispatch grant from the port.
+type DeliveryInvocationParticipantRuntime interface {
+	ParticipantRuntime
+	InvokeDelivery(ctx context.Context, invocation binding.ParticipantDeliveryInvocationContextV1, tools DeliveryToolActionPort) (binding.ParticipantDeliveryInvocationOutcomeV1, error)
+}

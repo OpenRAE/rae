@@ -172,7 +172,7 @@ func cancellationAttempts(snapshot binding.RuntimeSnapshotV1, link *cancellation
 		}
 		episode, _ := event.EpisodeId.Value()
 		kind, _ := event.EventType.Value()
-		if episode != link.Episode || string(kind) != "action_attempted" {
+		if episode != link.Episode || string(kind) != eventActionAttempted {
 			continue
 		}
 		attempt = true
@@ -242,6 +242,10 @@ func hasPendingParticipantWork(records map[string]provider.OperationRecord, part
 }
 
 func (p *runtimeOwner) DispatchParticipantCancellation(ctx context.Context, identity Identity, operation string) (ParticipantCancellationStatus, error) {
+	return valueFree(p.dispatchParticipantCancellation(ctx, identity, operation))
+}
+
+func (p *runtimeOwner) dispatchParticipantCancellation(ctx context.Context, identity Identity, operation string) (ParticipantCancellationStatus, error) {
 	link, err := p.loadCancellation(ctx, identity, operation)
 	if err != nil {
 		return ParticipantCancellationStatus{}, err
@@ -258,6 +262,10 @@ func (p *runtimeOwner) DispatchParticipantCancellation(ctx context.Context, iden
 }
 
 func (p *runtimeOwner) ParticipantCancellationStatus(ctx context.Context, identity Identity, operation string) (ParticipantCancellationStatus, error) {
+	return valueFree(p.doParticipantCancellationStatus(ctx, identity, operation))
+}
+
+func (p *runtimeOwner) doParticipantCancellationStatus(ctx context.Context, identity Identity, operation string) (ParticipantCancellationStatus, error) {
 	link, err := p.loadCancellation(ctx, identity, operation)
 	if err != nil {
 		return ParticipantCancellationStatus{}, err

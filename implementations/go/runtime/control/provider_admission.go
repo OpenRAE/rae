@@ -35,7 +35,7 @@ func (p *runtimeOwner) providerCommand(request effectRequest) (providerCommand, 
 	if artifact != "" && !validReference(artifact) {
 		return providerCommand{}, invalidCommand()
 	}
-	digest, err := commitmentOf(map[string]any{keyDomain: request.kind, "plan": document})
+	digest, err := commitmentOf(map[string]any{keyDomain: request.kind, keyPlan: document})
 	if err != nil {
 		return providerCommand{}, err
 	}
@@ -168,15 +168,15 @@ func (p *runtimeOwner) newProviderRequest(record provider.OperationRecord, comma
 	}
 	document := map[string]any{
 		keySchemaVersion: "backend-operation-request/v1",
-		"binding": map[string]any{
-			keyOperationID: id, keyInvocationID: operationID(), "attempt_id": attempt,
+		keyBinding: map[string]any{
+			keyOperationID: id, keyInvocationID: operationID(), keyAttemptID: attempt,
 			"worker_id": worker, "deployment_id": p.deployment, "owner_generation": p.generation,
-			"execution_generation": 1, "backend_id": p.target.name, "baseline_revision": strconv.FormatInt(baseline.Revision, 10),
+			keyExecutionGeneration: 1, "backend_id": p.target.name, "baseline_revision": strconv.FormatInt(baseline.Revision, 10),
 			"context": authority, "effect_scope": map[string]any{keyKind: "target-run", "addresses": []string{}, "independence": nil},
 		},
 		"command":          map[string]any{keyContractID: contract, keyArtifactID: artifact, keyDigest: boundDigest},
-		"requirement_refs": requirementRefs, "required_guarantees": guarantees,
-		"budget": map[string]any{"origin_id": "execution:" + id, "started_at": submitted, "limit_ms": budget, "remaining_ms": budget},
+		"requirement_refs": requirementRefs, keyRequiredGuarantees: guarantees,
+		keyBudget: map[string]any{keyOriginID: "execution:" + id, keyStartedAt: submitted, keyLimitMS: budget, keyRemainingMS: budget},
 	}
 	if command.workflow != nil {
 		document["workflow_step"] = command.workflow

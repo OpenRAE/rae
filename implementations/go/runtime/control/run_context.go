@@ -31,11 +31,20 @@ func (scopedRun) runContext() {
 }
 
 func (run scopedRun) AdvancePlan(ctx context.Context, identity Identity, plan planning.ExecutionPlan, executionID string) (RunProgress, error) {
+	return valueFree(run.doAdvancePlan(ctx, identity, plan, executionID))
+}
+
+func (run scopedRun) doAdvancePlan(ctx context.Context, identity Identity, plan planning.ExecutionPlan, executionID string) (RunProgress, error) {
 	return run.owner.advancePlan(ctx, identity, plan, executionID)
 }
 
 //nolint:ireturn // The approved runtime API exposes this interface.
 func (p *runtimeOwner) OpenRun(ctx context.Context, identity Identity, options Options) (RunContext, error) {
+	return valueFree(p.openRun(ctx, identity, options))
+}
+
+//nolint:ireturn // The approved runtime API exposes this interface.
+func (p *runtimeOwner) openRun(ctx context.Context, identity Identity, options Options) (RunContext, error) {
 	owner, err := p.openScopedRun(ctx, identity, options)
 	if err != nil {
 		return nil, err
@@ -45,6 +54,11 @@ func (p *runtimeOwner) OpenRun(ctx context.Context, identity Identity, options O
 
 //nolint:ireturn // The approved runtime API exposes this interface.
 func (p *runtimeOwner) Run(ctx context.Context, identity Identity, scope string) (RunContext, error) {
+	return valueFree(p.doRun(ctx, identity, scope))
+}
+
+//nolint:ireturn // The approved runtime API exposes this interface.
+func (p *runtimeOwner) doRun(ctx context.Context, identity Identity, scope string) (RunContext, error) {
 	if err := p.authorize(ctx, identity, "read_run"); err != nil {
 		return nil, err
 	}

@@ -80,7 +80,7 @@ func (index *crossingIndex) deliveryAttempt(record any) error {
 	if decision == nil || !equal(at(v, "owning_occurrence_ref"), at(v, "subject", "subject_ref")) {
 		return invalid()
 	}
-	if stringAt(v, "disposition") == "withheld" {
+	if stringAt(v, "disposition") == termWithheld {
 		if stringAt(decision, "occurrence", "disposition") != termDeny || at(v, termTransformationRef) != nil {
 			return invalid()
 		}

@@ -1,0 +1,410 @@
+{
+ "activation_id": "b156553e-7453-4acb-929b-566ff970b0d0",
+ "after": {
+  "mixed_composition_history": {
+   "archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c": [
+    {
+     "active_allocation_ids": [
+      "allocation.participant",
+      "allocation.action"
+     ],
+     "active_component_ids": [
+      "sim"
+     ],
+     "active_edge_ids": [],
+     "allocation_id": null,
+     "component_id": null,
+     "control_event_ref": null,
+     "crossing_event_ref": null,
+     "disposition": "committed",
+     "edge_id": null,
+     "event_id": "composition:b156553e-7453-4acb-929b-566ff970b0d0:initial",
+     "event_kind": "phase-activated",
+     "evidence_refs": [
+      "evidence:phase-realization"
+     ],
+     "mapping_loss_refs": [],
+     "mapping_ref": null,
+     "order_ref": "order:admitted-initial-phase",
+     "phase_id": "phase.sim",
+     "phase_revision": 0,
+     "plan_entry_id": "trial-entry-eb7b12dadba1cb7cf386f9a340330b63ae92e181a527956b055393cc1478bc83",
+     "plan_id": "trial-plan-a8569a64537148aa5d7f76a678d39bf85c0d74dbe08a7e53f14898e8d3efce96",
+     "policy_decision_ref": null,
+     "predecessor_event_id": null,
+     "profile_digest": "sha256:31304f0b5cbf3a8f538010daa11f26bde6a3c5d456784ee8bd42b350b6694494",
+     "profile_id": "profile:replicate-000001",
+     "provenance_refs": [],
+     "run_id": "archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c"
+    },
+    {
+     "active_allocation_ids": [
+      "allocation.participant",
+      "allocation.action"
+     ],
+     "active_component_ids": [
+      "sim"
+     ],
+     "active_edge_ids": [],
+     "control_event_ref": "trigger:advance",
+     "disposition": "indeterminate",
+     "event_id": "composition:87971ae1-1ee8-4036-a06c-dde66f3ae829:failure",
+     "event_kind": "failure",
+     "evidence_refs": [
+      "evidence:phase-realization"
+     ],
+     "mapping_loss_refs": [],
+     "order_ref": "order:portable",
+     "phase_id": "phase.sim",
+     "phase_revision": 0,
+     "plan_entry_id": "trial-entry-eb7b12dadba1cb7cf386f9a340330b63ae92e181a527956b055393cc1478bc83",
+     "plan_id": "trial-plan-a8569a64537148aa5d7f76a678d39bf85c0d74dbe08a7e53f14898e8d3efce96",
+     "predecessor_event_id": "composition:b156553e-7453-4acb-929b-566ff970b0d0:initial",
+     "profile_digest": "sha256:31304f0b5cbf3a8f538010daa11f26bde6a3c5d456784ee8bd42b350b6694494",
+     "profile_id": "profile:replicate-000001",
+     "provenance_refs": [
+      "provenance:transition-evaluator"
+     ],
+     "run_id": "archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c"
+    },
+    {
+     "active_allocation_ids": [
+      "allocation.scope",
+      "allocation.observation",
+      "allocation.crossing"
+     ],
+     "active_component_ids": [
+      "emu"
+     ],
+     "active_edge_ids": [],
+     "control_event_ref": "trigger:advance",
+     "disposition": "committed",
+     "event_id": "composition:f87ef37c-280c-4c8b-8e17-66fcb69d29b3:phase",
+     "event_kind": "phase-transition",
+     "evidence_refs": [
+      "evidence:phase-realization"
+     ],
+     "mapping_loss_refs": [],
+     "order_ref": "order:transition:1",
+     "phase_id": "phase.emu",
+     "phase_revision": 1,
+     "plan_entry_id": "trial-entry-eb7b12dadba1cb7cf386f9a340330b63ae92e181a527956b055393cc1478bc83",
+     "plan_id": "trial-plan-a8569a64537148aa5d7f76a678d39bf85c0d74dbe08a7e53f14898e8d3efce96",
+     "predecessor_event_id": "composition:87971ae1-1ee8-4036-a06c-dde66f3ae829:failure",
+     "profile_digest": "sha256:31304f0b5cbf3a8f538010daa11f26bde6a3c5d456784ee8bd42b350b6694494",
+     "profile_id": "profile:replicate-000001",
+     "provenance_refs": [
+      "provenance:transition-evaluator"
+     ],
+     "run_id": "archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c"
+    },
+    {
+     "active_allocation_ids": [
+      "allocation.scope",
+      "allocation.observation",
+      "allocation.crossing"
+     ],
+     "active_component_ids": [
+      "emu"
+     ],
+     "active_edge_ids": [],
+     "component_id": "emu",
+     "control_event_ref": "trigger:advance",
+     "disposition": "committed",
+     "event_id": "composition:f87ef37c-280c-4c8b-8e17-66fcb69d29b3:handoff",
+     "event_kind": "handoff",
+     "evidence_refs": [
+      "evidence:phase-realization",
+      "evidence:owner"
+     ],
+     "mapping_loss_refs": [],
+     "order_ref": "order:portable",
+     "phase_id": "phase.emu",
+     "phase_revision": 1,
+     "plan_entry_id": "trial-entry-eb7b12dadba1cb7cf386f9a340330b63ae92e181a527956b055393cc1478bc83",
+     "plan_id": "trial-plan-a8569a64537148aa5d7f76a678d39bf85c0d74dbe08a7e53f14898e8d3efce96",
+     "predecessor_event_id": "composition:f87ef37c-280c-4c8b-8e17-66fcb69d29b3:phase",
+     "profile_digest": "sha256:31304f0b5cbf3a8f538010daa11f26bde6a3c5d456784ee8bd42b350b6694494",
+     "profile_id": "profile:replicate-000001",
+     "provenance_refs": [
+      "provenance:transition-evaluator"
+     ],
+     "run_id": "archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c"
+    }
+   ]
+  },
+  "mixed_composition_states": {
+   "archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c": {
+    "active_allocation_ids": [
+     "allocation.scope",
+     "allocation.observation",
+     "allocation.crossing"
+    ],
+    "active_component_ids": [
+     "emu"
+    ],
+    "active_edge_ids": [],
+    "history_head": "composition:f87ef37c-280c-4c8b-8e17-66fcb69d29b3:handoff",
+    "phase_id": "phase.emu",
+    "phase_revision": 1,
+    "plan_entry_id": "trial-entry-eb7b12dadba1cb7cf386f9a340330b63ae92e181a527956b055393cc1478bc83",
+    "plan_id": "trial-plan-a8569a64537148aa5d7f76a678d39bf85c0d74dbe08a7e53f14898e8d3efce96",
+    "profile_digest": "sha256:31304f0b5cbf3a8f538010daa11f26bde6a3c5d456784ee8bd42b350b6694494",
+    "profile_id": "profile:replicate-000001",
+    "run_id": "archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c"
+   }
+  }
+ },
+ "child": {
+  "actor_id": "operator.red",
+  "authorization_scope": [
+   "participant-control:participant.behavior.red-agent:participant.behavior.supervisor",
+   "role:operator"
+  ],
+  "evidence": {
+   "control": {
+    "action": "reconcile",
+    "actor_id": "operator.red",
+    "authorization_scope": [
+     "participant-control:participant.behavior.red-agent:participant.behavior.supervisor",
+     "role:operator"
+    ],
+    "binding": {
+     "attempt_id": "2d81b244-5a69-4f4d-a872-24df28b83534",
+     "backend_id": "transfer:native-ownership",
+     "baseline_revision": "1",
+     "context": {
+      "actor_id": "operator.red",
+      "authorization_scope": [
+       "participant-control:participant.behavior.red-agent:participant.behavior.supervisor",
+       "role:operator"
+      ],
+      "operation_kind": "composition-phase",
+      "parent_operation_id": null,
+      "request_commitment": "sha256:bdc64aec913392a071c87363ed5a6a525f60fe1bf23d766660e8cd9b184a94e1",
+      "run_scope": "run:archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c",
+      "target_scope": "target:stub"
+     },
+     "deployment_id": "be4c5989-f1eb-4550-a148-3f9523a51803",
+     "effect_scope": {
+      "addresses": [],
+      "independence": null,
+      "kind": "target-run"
+     },
+     "execution_generation": 1,
+     "invocation_id": "9b19eb6f-1502-4198-ab3f-6013e799225f",
+     "operation_id": "87971ae1-1ee8-4036-a06c-dde66f3ae829",
+     "owner_generation": 1,
+     "worker_id": "local:be4c5989-f1eb-4550-a148-3f9523a51803"
+    },
+    "budget": {
+     "limit_ms": 2000,
+     "origin_id": "control:112bb4f0-d165-4e78-bcc6-bca1c6bd889c",
+     "remaining_ms": 2000,
+     "started_at": "2026-12-12T01:07:27.328979Z"
+    },
+    "control_id": "absence",
+    "request_digest": "sha256:4a5aecc408b4b8ca3b8abc33b1d61fb379893aebf9f41858d219de6c12fbba0d",
+    "schema_version": "backend-operation-control/v1"
+   },
+   "request": {
+    "binding": {
+     "attempt_id": "2d81b244-5a69-4f4d-a872-24df28b83534",
+     "backend_id": "transfer:native-ownership",
+     "baseline_revision": "1",
+     "context": {
+      "actor_id": "operator.red",
+      "authorization_scope": [
+       "participant-control:participant.behavior.red-agent:participant.behavior.supervisor",
+       "role:operator"
+      ],
+      "operation_kind": "composition-phase",
+      "parent_operation_id": null,
+      "request_commitment": "sha256:bdc64aec913392a071c87363ed5a6a525f60fe1bf23d766660e8cd9b184a94e1",
+      "run_scope": "run:archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c",
+      "target_scope": "target:stub"
+     },
+     "deployment_id": "be4c5989-f1eb-4550-a148-3f9523a51803",
+     "effect_scope": {
+      "addresses": [],
+      "independence": null,
+      "kind": "target-run"
+     },
+     "execution_generation": 1,
+     "invocation_id": "9b19eb6f-1502-4198-ab3f-6013e799225f",
+     "operation_id": "87971ae1-1ee8-4036-a06c-dde66f3ae829",
+     "owner_generation": 1,
+     "worker_id": "local:be4c5989-f1eb-4550-a148-3f9523a51803"
+    },
+    "budget": {
+     "limit_ms": 30000,
+     "origin_id": "30bbf515-c963-45a1-9765-f7ce56162100",
+     "remaining_ms": 30000,
+     "started_at": "2026-12-12T01:07:27.286166Z"
+    },
+    "command": {
+     "artifact_id": "binding:transition.sim-to-emu",
+     "contract_id": "mixed-backend-execution-binding-v1",
+     "digest": "sha256:ae9fb13f1d36485d08c68456d94598cdf0a9adbfa2a79e169b66dfa4362c28a8"
+    },
+    "required_guarantees": [
+     "effect-observation",
+     "cessation-evidence"
+    ],
+    "requirement_refs": [],
+    "schema_version": "backend-operation-request/v1"
+   },
+   "response": {
+    "binding": {
+     "attempt_id": "2d81b244-5a69-4f4d-a872-24df28b83534",
+     "backend_id": "transfer:native-ownership",
+     "baseline_revision": "1",
+     "context": {
+      "actor_id": "operator.red",
+      "authorization_scope": [
+       "participant-control:participant.behavior.red-agent:participant.behavior.supervisor",
+       "role:operator"
+      ],
+      "operation_kind": "composition-phase",
+      "parent_operation_id": null,
+      "request_commitment": "sha256:bdc64aec913392a071c87363ed5a6a525f60fe1bf23d766660e8cd9b184a94e1",
+      "run_scope": "run:archival-run-5d6c66a6f494a632415b9cd233bf52338f93ef2fe2b929c95978d369438d185c",
+      "target_scope": "target:stub"
+     },
+     "deployment_id": "be4c5989-f1eb-4550-a148-3f9523a51803",
+     "effect_scope": {
+      "addresses": [],
+      "independence": null,
+      "kind": "target-run"
+     },
+     "execution_generation": 1,
+     "invocation_id": "9b19eb6f-1502-4198-ab3f-6013e799225f",
+     "operation_id": "87971ae1-1ee8-4036-a06c-dde66f3ae829",
+     "owner_generation": 1,
+     "worker_id": "local:be4c5989-f1eb-4550-a148-3f9523a51803"
+    },
+    "message": {
+     "control_digest": "sha256:ed32a47f012b923966fc976e8647acc6fbb96f9aba721a1424a8ac85bfcfb253",
+     "control_id": "absence",
+     "effects": {
+      "cessation_established": true,
+      "effect": "absent",
+      "evidence_refs": [
+       {
+        "artifact_id": "scoped-absence",
+        "contract_id": "runtime-snapshot-v1",
+        "digest": "sha256:2f110e807fb6e237b198c16efafefa189d96ef952e3c971414e3a51cd1531040"
+       }
+      ],
+      "external_fence": null,
+      "residual_scope": [],
+      "residual_state": null
+     },
+     "kind": "reconciliation"
+    },
+    "request_digest": "sha256:4a5aecc408b4b8ca3b8abc33b1d61fb379893aebf9f41858d219de6c12fbba0d",
+    "schema_version": "backend-operation-response/v1",
+    "sequence": 5
+   },
+   "schema_version": "raes-invocation-reconciliation/v1"
+  },
+  "evidence_digest": "sha256:ece3eaddd835a47530890ae7173cede3aa1b9485b7cd478ccf42aac2deddb932",
+  "operation_kind": "indeterminate-resolution",
+  "parent_operation_id": "87971ae1-1ee8-4036-a06c-dde66f3ae829",
+  "parent_reserved": true,
+  "parent_unchanged": true,
+  "reconciliation_message": {
+   "control_digest": "sha256:ed32a47f012b923966fc976e8647acc6fbb96f9aba721a1424a8ac85bfcfb253",
+   "control_id": "absence",
+   "effects": {
+    "cessation_established": true,
+    "effect": "absent",
+    "evidence_refs": [
+     {
+      "artifact_id": "scoped-absence",
+      "contract_id": "runtime-snapshot-v1",
+      "digest": "sha256:2f110e807fb6e237b198c16efafefa189d96ef952e3c971414e3a51cd1531040"
+     }
+    ],
+    "external_fence": null,
+    "residual_scope": [],
+    "residual_state": null
+   },
+   "kind": "reconciliation"
+  },
+  "request_commitment": "sha256:26779b038aa49e141908230a5966ab8684e453611796d4c0ea0e86cabb5d8a01",
+  "state": "succeeded",
+  "valid": true
+ },
+ "operation_id": "87971ae1-1ee8-4036-a06c-dde66f3ae829",
+ "parent": {
+  "diagnostic_codes": [
+   "runtime.mixed-composition-transition-denied",
+   "runtime.control-plane.operation-indeterminate"
+  ],
+  "messages": [
+   {
+    "capability_digest": "sha256:89bf882233ae7f16292b17d04932a214d412de6220e97e26f84b8759f7920fce",
+    "disposition": "willing",
+    "kind": "admission",
+    "reason": null
+   },
+   {
+    "capability_digest": "sha256:89bf882233ae7f16292b17d04932a214d412de6220e97e26f84b8759f7920fce",
+    "disposition": "willing",
+    "kind": "admission",
+    "reason": null
+   },
+   {
+    "capability_digest": "sha256:89bf882233ae7f16292b17d04932a214d412de6220e97e26f84b8759f7920fce",
+    "disposition": "willing",
+    "kind": "admission",
+    "reason": null
+   },
+   {
+    "disposition": "refused",
+    "kind": "acknowledgement",
+    "reason": "unavailable"
+   }
+  ],
+  "released": false,
+  "reserved": true,
+  "stages": [
+   {
+    "comparison": "ordered",
+    "destination_coordinate": {
+     "microstep": 0,
+     "segment": 0,
+     "tick": 0
+    },
+    "mapping_evidence_refs": [
+     "evidence:mapping"
+    ],
+    "mapping_ref": "time.mappings.sim-to-emu",
+    "order_ref": "order:portable",
+    "ordering_basis": "control_plane_order",
+    "producer": {
+     "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+     "service_ref": "coordinator:reference-time",
+     "version": "1"
+    },
+    "source_coordinate": {
+     "microstep": 0,
+     "segment": 0,
+     "tick": 0
+    },
+    "stage": "time-grant",
+    "timing_evidence_refs": [
+     "evidence:phase-realization"
+    ]
+   }
+  ],
+  "state": "indeterminate"
+ },
+ "resumed": {
+  "operation_id": "f87ef37c-280c-4c8b-8e17-66fcb69d29b3",
+  "phase_revision": 1,
+  "starts": 2,
+  "state": "succeeded"
+ }
+}

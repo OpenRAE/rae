@@ -17,7 +17,7 @@ type crossingRecoveryCut struct {
 }
 
 func (p *runtimeOwner) validateRestoredCrossings(ctx context.Context, snapshot binding.RuntimeSnapshotV1, records map[string]provider.OperationRecord) error {
-	cuts, err := crossingRecoveryCuts(records)
+	cuts, err := p.crossingRecoveryCuts(snapshot, records)
 	if err != nil {
 		return err
 	}
@@ -94,10 +94,10 @@ func restoredCrossingStream[T any](p *runtimeOwner, participant string, rows []T
 	return raw[:prefix], nil
 }
 
-func crossingRecoveryCuts(records map[string]provider.OperationRecord) (map[string][]crossingRecoveryCut, error) {
+func (p *runtimeOwner) crossingRecoveryCuts(snapshot binding.RuntimeSnapshotV1, records map[string]provider.OperationRecord) (map[string][]crossingRecoveryCut, error) {
 	cuts := make(map[string][]crossingRecoveryCut)
 	for _, record := range records {
-		decisions := interruptedCrossingHeads(record)
+		decisions := p.interruptedCrossingHeads(snapshot, record)
 		if decisions == nil {
 			continue
 		}
@@ -119,17 +119,16 @@ func crossingRecoveryCuts(records map[string]provider.OperationRecord) (map[stri
 	return cuts, nil
 }
 
-func interruptedCrossingHeads(record provider.OperationRecord) map[string]*string {
+func (p *runtimeOwner) interruptedCrossingHeads(snapshot binding.RuntimeSnapshotV1, record provider.OperationRecord) map[string]*string {
 	kind := record.AdmissionContext().OperationKind
 	state, _ := record.Status().State.Value()
 	if (kind != participantActionKind && kind != participantCrossingKind) || (state != stateRunning && state != stateIndeterminate) {
 		return nil
 	}
-	heads := record.DecisionHistoryHeads()
-	if !mixedStageRecoveryRequired(kind, heads) {
+	if !p.mixedStageRecoveryRequired(snapshot, record) {
 		return nil
 	}
-	return heads
+	return record.DecisionHistoryHeads()
 }
 
 func restoredCrossingPrefix(ids []string, cuts []crossingRecoveryCut) (int, error) {

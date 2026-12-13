@@ -381,6 +381,12 @@ type InjectDeliveryResolver interface {
 	ResolveDelivery(ctx context.Context, delivery admission.Fragment, application binding.ParticipantInjectApplicationV1, correlation binding.InjectOccurrenceCorrelationV1, snapshot binding.RuntimeSnapshotV1) (InjectResolution, error)
 }
 
+// InvocationCutResolver adds the live authority for tool actions of a delivery invocation.
+type InvocationCutResolver interface {
+	InjectDeliveryResolver
+	ResolveInvocationCut(ctx context.Context, invocation binding.ParticipantDeliveryInvocationContextV1, request runtimecontract.ParticipantActionRequest, snapshot binding.RuntimeSnapshotV1) (LiveCut, error)
+}
+
 // InjectDeliveryBinding seals the compiled delivery model and its resolver.
 type InjectDeliveryBinding interface{ injectDeliveryBinding() }
 
@@ -412,6 +418,9 @@ type Supervision struct {
 
 // Options supplies the store, authority and other collaborators for one runtime scope.
 type Options struct {
+	Scheduling                  SchedulingBinding
+	MixedRuntime                MixedRuntimeBinding
+	ParticipantEpisodes         ParticipantEpisodeBinding
 	RunScope                    string
 	Store                       provider.AtomicStore
 	Lease                       provider.OwnerLease
@@ -648,6 +657,8 @@ type ControlPlane interface {
 	Submit(ctx context.Context, identity Identity, request Request) (binding.OperationReceiptV1, error)
 	SubmitInject(ctx context.Context, identity Identity, request binding.InjectTriggerRequestV1) (binding.OperationReceiptV1, error)
 	DeliverParticipantInject(ctx context.Context, identity Identity, application binding.ParticipantInjectApplicationV1) (binding.ParticipantInjectDeliveryReceiptV1, error)
+	// InvokeParticipantDelivery runs one retained successful delivery once in its participant runtime.
+	InvokeParticipantDelivery(ctx context.Context, identity Identity, request binding.ParticipantDeliveryInvocationRequestV1) (binding.OperationReceiptV1, error)
 	InjectOccurrence(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceV1, error)
 	InjectOutcome(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceOutcomeV1, error)
 	InjectCorrelation(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceCorrelationV1, error)
@@ -657,6 +668,7 @@ type ControlPlane interface {
 	InjectCapture(ctx context.Context, identity Identity, operationID string) (*InjectCaptureResult, error)
 	DeliverParticipantDirectedView(ctx context.Context, identity Identity, participant string, view binding.ParticipantStatusViewV1, evidence *CrossingEvidence, key string) (binding.ParticipantStatusViewV1, error)
 	RecordParticipantControl(ctx context.Context, identity Identity, participant string, intent admission.Fragment, evidence *CrossingEvidence, key string) (binding.OperationReceiptV1, error)
+	RecordParticipantOutcome(ctx context.Context, identity Identity, request ParticipantOutcomeRequest) (binding.OperationReceiptV1, error)
 	DispatchParticipantControlEffects(ctx context.Context, identity Identity, participant string) ([]EffectRealization, error)
 	DispatchParticipantCancellation(ctx context.Context, identity Identity, operationID string) (ParticipantCancellationStatus, error)
 	ParticipantCancellationStatus(ctx context.Context, identity Identity, operationID string) (ParticipantCancellationStatus, error)
@@ -665,6 +677,7 @@ type ControlPlane interface {
 	ControlResponse(ctx context.Context, identity Identity, operationID, controlID string) (*binding.BackendOperationResponseV1, error)
 	StopAdmission(ctx context.Context, identity Identity) error
 	ResolveIndeterminateOperation(ctx context.Context, identity Identity, request ResolutionRequest) (binding.OperationReceiptV1, error)
+	ResolveBackendAbsence(ctx context.Context, identity Identity, operationID, controlID, idempotencyKey string) (binding.OperationReceiptV1, error)
 	OpenRun(ctx context.Context, identity Identity, options Options) (RunContext, error)
 	Run(ctx context.Context, identity Identity, scope string) (RunContext, error)
 	RetireRun(ctx context.Context, identity Identity, scope string) error
@@ -677,6 +690,7 @@ type ControlPlane interface {
 	Operation(ctx context.Context, identity Identity, operationID string) (binding.OperationStatusV1, error)
 	Snapshot(ctx context.Context, identity Identity) (provider.SnapshotState, error)
 	TransitionParticipant(ctx context.Context, identity Identity, transition ParticipantTransition) (binding.OperationReceiptV1, error)
+	ParticipantExecutionState(ctx context.Context, identity Identity, executionScopeRef string) (binding.ParticipantExecutionServiceStateV1, int64, error)
 	Audit(ctx context.Context, identity Identity) ([]provider.AuditEvent, error)
 	Close() error
 }

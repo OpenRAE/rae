@@ -198,14 +198,14 @@ func requestBindsControlCut(context map[string]any, cut CrossingCut, sink string
 	}
 	policy, _ := context["policy"].(map[string]any)
 	known, _ := occurrence["policy"].(map[string]any)
-	for _, key := range []string{"policy_id", keyPolicyRevision, "policy_digest"} {
+	for _, key := range []string{"policy_id", keyPolicyRevision, keyPolicyDigest} {
 		if policy[key] != known[key] {
 			return false
 		}
 	}
 	crossing, _ := context["crossing"].(map[string]any)
 	digest, err := commitmentOf(decision)
-	if err != nil || crossing[keyReference] != decision["event_id"] || crossing["digest"] != digest {
+	if err != nil || crossing[keyReference] != decision[keyEventID] || crossing["digest"] != digest {
 		return false
 	}
 	headRows, _ := context["expected_history_heads"].([]any)
@@ -268,7 +268,7 @@ func (p *runtimeOwner) admitLiveControlV1(ctx context.Context, resolver ControlR
 	evaluationID := "control-evaluation:" + id + ":" + strconv.FormatInt(controlAttempt(context), 10)
 	document := map[string]any{
 		keySchemaVersion: controlEvaluationV1Wire, keyEvaluationID: evaluationID,
-		"request": request, "results": results, keySupport: participantFragments(resolved.Support), "realizations": []any{},
+		keyRequest: request, "results": results, keySupport: participantFragments(resolved.Support), "realizations": []any{},
 		"composition": map[string]any{"incumbent_gate_disposition": resolved.IncumbentGateDisposition,
 			"incumbent_gate_evidence": resolved.IncumbentGateEvidence.Document()},
 	}

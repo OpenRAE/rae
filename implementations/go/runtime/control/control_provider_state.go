@@ -89,7 +89,7 @@ func (c controlProviderChains) addHistory(rows []map[string]json.RawMessage) err
 func (c controlProviderChains) add(context map[string]any, proposals []any) error {
 	for _, value := range proposals {
 		proposal, _ := value.(map[string]any)
-		key, err := controlProviderScopeKey(context, controlChild(proposal, "scope"))
+		key, err := controlProviderScopeKey(context, controlChild(proposal, keyScope))
 		if err != nil {
 			return err
 		}
@@ -163,7 +163,7 @@ func controlProviderScopeKey(context, scope map[string]any) (controlProviderStat
 	case "episode":
 		key.episode = controlText(context, keyEpisodeID)
 		fallthrough
-	case "participant":
+	case participantDomain:
 		key.participant = controlText(context, keyParticipantAddress)
 	case "run":
 	default:

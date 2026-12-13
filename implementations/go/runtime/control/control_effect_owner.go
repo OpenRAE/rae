@@ -216,7 +216,7 @@ func (p *runtimeOwner) controlInterventionMatches(ctx context.Context, effect bo
 	if op.Kind == InterruptEffect {
 		return effect.v2 && controlCancellationMatches(effect, intent, participant)
 	}
-	declaration, _ := target["transition"].(map[string]any)
+	declaration, _ := target[keyTransition].(map[string]any)
 	completion, _ := target["completion_obligation"].(map[string]any)
 	if intent[keyKind] != string(HandoffEffect) || intent[keyDeclarationRef] != declaration[keyReference] || intent["completion_evidence_ref"] != completion[keyReference] ||
 		target[keyEpisodeID] != intent[keyEpisodeID] || target[keyParticipantAddress] != participant ||
@@ -241,7 +241,7 @@ func (p *runtimeOwner) controlHandoffOwnersMatch(ctx context.Context, spec contr
 		edge, source, destination = plan.transition.edge, plan.transition.source, plan.transition.target
 	}
 	target := effect.target
-	return edge.Address == controlChild(target, "transition")[keyReference] && source.Controller == target["prior_controller_ref"] &&
+	return edge.Address == controlChild(target, keyTransition)[keyReference] && source.Controller == target["prior_controller_ref"] &&
 		destination.Controller == target["resulting_controller_ref"]
 }
 
@@ -251,6 +251,6 @@ func controlCancellationMatches(effect boundControlEffect, intent map[string]any
 	authority, _ := target["lifecycle_authority"].(map[string]any)
 	revision, _ := intent["target_revision"].(json.Number)
 	return op.ParticipantAddress != nil && *op.ParticipantAddress == participant && intent[keyKind] == cancellationAction &&
-		target["operation"] == "cancel" && target["target_kind"] == "execution" && intent["target_kind"] == attemptKind &&
+		target["operation"] == "cancel" && target["target_kind"] == executionPhase && intent["target_kind"] == attemptKind &&
 		intent["target_ref"] == target["target_ref"] && string(revision) == target["expected_revision"] && application["policy_ref"] == authority[keyReference]
 }

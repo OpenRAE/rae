@@ -146,20 +146,28 @@ func (state *compilerState) compileAutonomous(name string, participants []string
 	return output
 }
 
-func (state *compilerState) participantInvocationTools(policy *participantAutonomous) []participantInvocationTool {
+// invocationToolScope bounds the tool relation of one behavior specification.
+// It carries the implementation selection and limits, never a cadence or
+// scheduler state.
+type invocationToolScope struct {
+	specification string
+	participants  []string
+	source        participantExecutionSource
+}
+
+func (state *compilerState) participantInvocationTools(scope invocationToolScope) []participantInvocationTool {
 	result := []participantInvocationTool{}
-	source := participantExecutionSource{ParticipantImplementationRef: policy.ParticipantImplementationRef, MaxActionAttempts: policy.MaxActionAttempts, MaxInFlight: policy.MaxInFlight}
 	for _, address := range slices.Sorted(maps.Keys(state.tools)) {
 		tool := state.tools[address]
-		if tool.BehaviorSpecificationAddress != policy.BehaviorSpecificationAddress {
+		if tool.BehaviorSpecificationAddress != scope.specification {
 			continue
 		}
-		participants := invocationToolParticipants(policy.ParticipantAddresses, tool.ParticipantAddresses)
+		participants := invocationToolParticipants(scope.participants, tool.ParticipantAddresses)
 		if len(participants) == 0 {
 			continue
 		}
 		for _, action := range tool.ActionContractAddresses {
-			binding := state.participantInvocationToolAction(source, tool, action, address, participants)
+			binding := state.participantInvocationToolAction(scope.source, tool, action, address, participants)
 			if state.err != nil {
 				return nil
 			}

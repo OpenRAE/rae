@@ -23,6 +23,10 @@ func experimentIdentity(identity Identity) experiment.Identity {
 }
 
 func (p *runtimeOwner) AdmitExperiment(ctx context.Context, identity Identity, request ExperimentRequest) (string, error) {
+	return valueFree(p.admitExperiment(ctx, identity, request))
+}
+
+func (p *runtimeOwner) admitExperiment(ctx context.Context, identity Identity, request ExperimentRequest) (string, error) {
 	if err := p.authorize(ctx, identity, "admit_experiment"); err != nil {
 		return "", err
 	}
@@ -68,6 +72,10 @@ func (p *runtimeOwner) admittedExperiment(ctx context.Context, identity Identity
 }
 
 func (p *runtimeOwner) AdvanceExperiment(ctx context.Context, identity Identity, id string) (ExperimentProgress, error) {
+	return valueFree(p.advanceExperiment(ctx, identity, id))
+}
+
+func (p *runtimeOwner) advanceExperiment(ctx context.Context, identity Identity, id string) (ExperimentProgress, error) {
 	session, err := p.admittedExperiment(ctx, identity, id, "advance_experiment")
 	if err != nil {
 		return ExperimentProgress{}, err
@@ -82,6 +90,10 @@ func (p *runtimeOwner) AdvanceExperiment(ctx context.Context, identity Identity,
 }
 
 func (p *runtimeOwner) CancelExperiment(ctx context.Context, identity Identity, id string) error {
+	return valueFreeError(p.cancelExperiment(ctx, identity, id))
+}
+
+func (p *runtimeOwner) cancelExperiment(ctx context.Context, identity Identity, id string) error {
 	session, err := p.admittedExperiment(ctx, identity, id, "cancel_experiment")
 	if err != nil {
 		return err
@@ -90,6 +102,10 @@ func (p *runtimeOwner) CancelExperiment(ctx context.Context, identity Identity, 
 }
 
 func (p *runtimeOwner) ExperimentResults(ctx context.Context, identity Identity, id string) ([]TrialUnitResult, error) {
+	return valueFree(p.experimentResults(ctx, identity, id))
+}
+
+func (p *runtimeOwner) experimentResults(ctx context.Context, identity Identity, id string) ([]TrialUnitResult, error) {
 	session, err := p.admittedExperiment(ctx, identity, id, "experiment_results")
 	if err != nil {
 		return nil, err
