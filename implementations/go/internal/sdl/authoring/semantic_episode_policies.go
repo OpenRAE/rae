@@ -179,7 +179,7 @@ func (e semanticEpisodeCheck) resolvedAssertions(refs []string) (string, bool) {
 		assertion, present := assertions[ref]
 		proposition := fieldValue(assertion.Proposition)
 		role := string(fieldValue(assertion.Role))
-		if variable(ref) || !present || variable(proposition) || !e.model.definitions[propositionsField][proposition] || !slices.Contains([]string{"invariant", rolePostcondition}, role) {
+		if variable(ref) || !present || variable(proposition) || !e.model.definitions[propositionsField][proposition] || !slices.Contains([]string{roleInvariant, rolePostcondition}, role) {
 			return "", false
 		}
 		polarity := string(fieldValue(assertion.Polarity))
@@ -223,7 +223,7 @@ func (m *semanticModel) episodeConditionOrder(name, field string, conditions map
 }
 
 func (e semanticEpisodeCheck) closure(label string, refs []string) {
-	e.assertionRoles(label, refs, []string{"invariant", rolePostcondition}, "an invariant or postcondition")
+	e.assertionRoles(label, refs, []string{roleInvariant, rolePostcondition}, "an invariant or postcondition")
 }
 
 func (e semanticEpisodeCheck) assertionRoles(label string, refs, roles []string, roleLabel string) {

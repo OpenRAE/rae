@@ -461,6 +461,8 @@ ownership:
     - implementations/go/internal/sdl/authoring/rewrite.go
     - implementations/go/internal/sdl/authoring/imports.go
     - implementations/go/internal/sdl/authoring/semantic_interactions.go
+    - implementations/go/internal/sdl/authoring/terms.go
+    - implementations/go/internal/sdl/authoring/semantic_objectives.go
     - implementations/go/internal/sdl/authoring/episode_closure_test.go
     - docs/governance/requirement-scopes/2118.json
     - specs/formal/participant-episode-model/README.md
@@ -1318,6 +1320,8 @@ ownership:
     - implementations/go/internal/sdl/authoring/rewrite.go
     - implementations/go/internal/sdl/authoring/imports.go
     - implementations/go/internal/sdl/authoring/semantic_interactions.go
+    - implementations/go/internal/sdl/authoring/terms.go
+    - implementations/go/internal/sdl/authoring/semantic_objectives.go
     - implementations/go/internal/sdl/authoring/episode_closure_test.go
     # Issue #1354 semantic publication; formal specs/tests already belong here.
     # The crossing model and its offline execution mapping share this formal boundary.

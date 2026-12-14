@@ -200,6 +200,7 @@ const (
 // Shared literal terms of this package.
 const (
 	durationOperation = "duration"
+	roleInvariant     = "invariant"
 	rolePostcondition = "postcondition"
 	rolePrecondition  = "precondition"
 	stateField        = "state"

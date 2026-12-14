@@ -58,6 +58,14 @@
       "DSL-120",
       "SEM-222"
     ],
+    "implementations/go/internal/sdl/authoring/semantic_objectives.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/internal/sdl/authoring/terms.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
     "implementations/python/packages/raes/validator/_participant_episode_policies.py": [
       "DSL-120",
       "SEM-222"
