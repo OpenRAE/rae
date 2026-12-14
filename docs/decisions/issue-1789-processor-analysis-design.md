@@ -223,7 +223,7 @@ This lets a command replay stored bytes without duplicating phase admission.
 
 <!-- go-api implementations/go/processor/analysis a1bee1a7439c1b95bb3851efb0c707a7363498bc6816ee5ff98ba112935be31f -->
 
-<!-- go-api implementations/go/sdl 9e371d72e356c611df2d5e18eea579819d326f9f1a7b96bc535d94b351e66e6e -->
+<!-- go-api implementations/go/sdl cb0a796bbf78f27905555ec5705c1c2baa7609c4221e60f20b018226c81ee825 -->
 
 ## Retained expanded model
 
@@ -435,3 +435,47 @@ as the previous schema versions. The shared snapshot-budget test checks 18 MiB.
 The ZIP installer unit test uses the existing mock lock boundary. The tooling
 environment owns portable-lock qualification. The current opacity proof
 manifest binds the changed shared installer source; CI replays the proof kernel.
+
+## Variable token recognition
+
+Analysis uses `sdl.VariableNames(value string) []string` for occurrence discovery and unresolved node values.
+The facade delegates to the existing native authoring recognizer.
+Analysis retains traversal, JSON Pointer addresses, and target policy.
+A scalar is a whole-value occurrence only when it equals the complete `${name}` token.
+Multiple tokens in one scalar remain embedded.
+
+The existing data-flow and protection diagrams apply to these admitted scalar values.
+Shared recognition prevents silently omitted constraints and unsupported-target diagnostics.
+Regression tests cover count domains, embedded descriptions, composition, and grammar limits.
+Evidence admission retains its independent published contract checks.
+This correction adds no solver, trust boundary, storage, policy, or profile.
+
+## Evidence variable identities
+
+Both published evidence revisions accept the existing local-name pattern and native qualified variable identities.
+The outer 128-character limit remains in force.
+The legacy branch preserves previously accepted names, including uppercase letters and longer local names.
+The added branch uses the existing qualified identity grammar.
+It permits digit-leading names and private namespace positions.
+It rejects malformed segments and characters outside that grammar.
+
+The shared Python reference model validates the same alternatives.
+
+Schema admission remains mandatory for completed and unsupported evidence.
+Native witness admission and replay still bind the exact scenario and model.
+This corrects the name field without changing solver limits, profiles, or historical evidence.
+Names beyond the retained evidence limit remain outside this contract.
+
+The existing `contractgen` command refreshes Go's embedded normative corpus.
+The generated name field remains a string.
+Generated private type names follow the schema content.
+
+The public checks cover unsupported evidence for all four name forms.
+Local-name controls reach native solver witnesses and replay.
+The composed fixture retains a variation point and requires recorded selection before instantiation.
+Its translation and unsupported evidence use the same corrected identity rules.
+
+The schema keeps the string type and length bound outside the alternative name constraints.
+An `allOf` constraint contains their `anyOf` alternatives.
+Both generated revisions retain `Field[string]` for the variable name.
+Consumer tests read the name through `Variable.Value()` as a string.

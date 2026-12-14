@@ -46,7 +46,7 @@ type da69b19aa2d41609675ec42 struct {
 	TranslationProfile Field[string]                    "json:\"translation_profile,omitzero\""
 }
 
-type da69b19aa2d42b9f9db54cc da69b19aa2d765c75f0ba2f
+type da69b19aa2d42b9f9db54cc da69b19aa2d7afc7755dda2
 
 type da69b19aa2d5e1993358492 struct {
 	ByteDigest Field[string] "json:\"byte_digest,omitzero\""
@@ -67,7 +67,7 @@ type da69b19aa2d676760d8aadc struct {
 	Severity Field[da69b19aa2d093478cbbb3b] "json:\"severity,omitzero\""
 }
 
-type da69b19aa2d765c75f0ba2f struct {
+type da69b19aa2d7afc7755dda2 struct {
 	Domain   Field[[]json.RawMessage]       "json:\"domain,omitzero\""
 	Sort     Field[da69b19aa2de6ae1626473b] "json:\"sort,omitzero\""
 	SymbolId Field[string]                  "json:\"symbol_id,omitzero\""
