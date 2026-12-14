@@ -3,8 +3,8 @@ package evidence
 import (
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	"github.com/OpenRAE/rae/implementations/go/conformance"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 )
 
 type recordedRepeatabilityCase struct {

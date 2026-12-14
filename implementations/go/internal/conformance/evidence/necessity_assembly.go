@@ -3,8 +3,8 @@ package evidence
 import (
 	"slices"
 
-	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 	"github.com/OpenRAE/rae/implementations/go/conformance"
+	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
 func recordHeader(id, version string, refs []string) error {

@@ -1,9 +1,9 @@
 package evidence
 
 import (
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
-	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 // RepeatabilityRelation is the relation of a repeatability claim.

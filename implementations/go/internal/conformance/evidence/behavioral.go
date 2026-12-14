@@ -6,8 +6,8 @@ import (
 	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	"github.com/OpenRAE/rae/implementations/go/conformance"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 )
 
 // SubjectKind names the claim-bearing subject of a behavioral probe.

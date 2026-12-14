@@ -168,3 +168,6 @@ The local inventory check assigns all 70 product packages exactly once. The four
 The conformance job then found one old fixture path in the moved portable semantic test.
 The test now reads the existing internal runtime-state capture from the Go module directory.
 The capture and its expected judgments are unchanged.
+
+All test jobs then passed. The product Go gate found import-order errors in 13 files affected by the package move.
+The configured formatter sorted these imports. The repair changes no other code.
