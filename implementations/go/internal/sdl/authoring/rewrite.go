@@ -103,6 +103,15 @@ behavior_specifications/*/observation_boundary_refs observation_boundaries
 behavior_specifications/*/outcome_interpretation_rule_refs outcome_interpretation_rules
 behavior_specifications/*/authority_scope_refs named
 behavior_specifications/*/control_context/*/declaration_ref !control-asset
+behavior_specifications/*/episode_policy/initialization/assertion_refs assertions
+behavior_specifications/*/episode_policy/interaction_structure/action_contract_refs action_contracts
+behavior_specifications/*/episode_policy/terminal_conditions/*/assertion_refs assertions
+behavior_specifications/*/episode_policy/terminal_conditions/*/temporal_constraint_ref temporal_constraints
+behavior_specifications/*/episode_policy/terminal_conditions/*/evidence_requirement_refs evidence_requirements
+behavior_specifications/*/episode_policy/truncation_conditions/*/assertion_refs assertions
+behavior_specifications/*/episode_policy/truncation_conditions/*/evidence_requirement_refs evidence_requirements
+behavior_specifications/*/episode_policy/reset_policy/memory_reset_authority_ref named
+behavior_specifications/*/episode_policy/reset_policy/evidence_requirement_refs evidence_requirements
 behavior_specifications/*/tool_affordances/*/tool_ref !tool
 behavior_specifications/*/tool_affordances/*/action_contract_refs action_contracts
 behavior_specifications/*/tool_affordances/*/observation_boundary_refs observation_boundaries

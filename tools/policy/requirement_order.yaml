@@ -450,6 +450,18 @@ ownership:
   # profile and assurance records #307 amends, and its issue scope. Other ^DSL-
   # requirements stay in the shared phase (#1510).
   participant-episode-policy-language:
+    # Issue #2118 binds closure validation and its architecture to the episode owners.
+    - docs/decisions/issue-2118-episode-closure-design.md
+    - docs/decisions/issue-2118-episode-closure-preflight.md
+    - docs/develop/go-architecture.md
+    - implementations/architecture.json
+    - implementations/go/internal/sdl/authoring/semantic_episode_policies.go
+    - implementations/go/internal/sdl/authoring/rewrite.go
+    - implementations/go/internal/sdl/authoring/imports.go
+    - implementations/go/internal/sdl/authoring/semantic_interactions.go
+    - implementations/go/internal/sdl/authoring/episode_closure_test.go
+    - docs/governance/requirement-scopes/2118.json
+    - specs/formal/participant-episode-model/README.md
     - contracts/concept-authority
     - contracts/fixtures/backend-manifest
     - contracts/fixtures/concept-authority
@@ -1295,6 +1307,16 @@ ownership:
     - implementations/python/packages/raes_runtime/participant_submission_options.py
     - implementations/python/tests/test_issue_1016_mixed_runtime_coordination.py
   semantics-expansion:
+    # Issue #2118 binds closure validation and its architecture to the episode owners.
+    - docs/decisions/issue-2118-episode-closure-design.md
+    - docs/decisions/issue-2118-episode-closure-preflight.md
+    - docs/develop/go-architecture.md
+    - implementations/architecture.json
+    - implementations/go/internal/sdl/authoring/semantic_episode_policies.go
+    - implementations/go/internal/sdl/authoring/rewrite.go
+    - implementations/go/internal/sdl/authoring/imports.go
+    - implementations/go/internal/sdl/authoring/semantic_interactions.go
+    - implementations/go/internal/sdl/authoring/episode_closure_test.go
     # Issue #1354 semantic publication; formal specs/tests already belong here.
     # The crossing model and its offline execution mapping share this formal boundary.
     - implementations/formal/participant_crossing

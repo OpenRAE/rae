@@ -43,7 +43,6 @@ type semanticEpisodeOwner struct {
 type semanticEpisodeCheck struct {
 	model       *semanticModel
 	collector   *semanticCollector
-	assertions  map[string]struct{ Role string }
 	constraints map[string]struct {
 		Kind     string   `json:"constraint_kind"`
 		Subjects []string `json:"subject_refs"`
@@ -59,7 +58,7 @@ func (m *semanticModel) checkEpisodePolicies(c *semanticCollector) {
 		return
 	}
 	check := semanticEpisodeCheck{model: m, collector: c}
-	if !decodeTransport(fieldValue(m.transport.Assertions), &check.assertions) || !decodeTransport(fieldValue(m.transport.TemporalConstraints), &check.constraints) {
+	if !decodeTransport(fieldValue(m.transport.TemporalConstraints), &check.constraints) {
 		c.report(semanticOwner{}, "Episode policy references could not be resolved")
 		return
 	}
@@ -67,6 +66,22 @@ func (m *semanticModel) checkEpisodePolicies(c *semanticCollector) {
 		check.policy(owner)
 	}
 	check.onePolicyPerParticipant(owners)
+}
+
+// checkModuleEpisodeResetAuthorities preserves ambiguity before export/private
+// names receive different namespace prefixes. Missing refs can resolve on expansion.
+func (m *semanticModel) checkModuleEpisodeResetAuthorities(c *semanticCollector) {
+	for _, owner := range m.episodeOwners() {
+		reset := owner.policy.ResetPolicy
+		if reset == nil || reset.MemoryResetAuthorityRef == nil || variable(*reset.MemoryResetAuthorityRef) {
+			continue
+		}
+		ref := *reset.MemoryResetAuthorityRef
+		if len(m.referenceResult(ref, []semanticPurpose{referenceTarget}).domain) > 1 {
+			label := fmt.Sprintf("Behavior specification '%s' episode policy reset policy", owner.behavior.name)
+			m.namedReference(c, semanticOwner{}, label, "memory_reset_authority_ref", ref, referenceTarget)
+		}
+	}
 }
 
 func decodeTransport(value, target any) bool {
@@ -145,12 +160,56 @@ func (e semanticEpisodeCheck) policy(owner semanticEpisodeOwner) {
 		e.closure(conditionLabel, condition.AssertionRefs)
 		e.evidence(conditionLabel, condition.EvidenceRequirementRefs)
 	}
+	e.closureDisjointness(label, policy)
 	if reset := policy.ResetPolicy; reset != nil {
 		resetLabel := label + " reset policy"
 		if reset.MemoryResetAuthorityRef != nil && !variable(*reset.MemoryResetAuthorityRef) {
 			e.model.namedReference(e.collector, semanticOwner{}, resetLabel, "memory_reset_authority_ref", *reset.MemoryResetAuthorityRef, referenceTarget)
 		}
 		e.evidence(resetLabel, reset.EvidenceRequirementRefs)
+	}
+}
+
+// resolvedAssertions compares complete conjunctions without changing authored refs.
+// Quoted tuples preserve component boundaries, including escaped input characters.
+func (e semanticEpisodeCheck) resolvedAssertions(refs []string) (string, bool) {
+	assertions := fieldValue(e.model.transport.Assertions)
+	identities := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		assertion, present := assertions[ref]
+		proposition := fieldValue(assertion.Proposition)
+		role := string(fieldValue(assertion.Role))
+		if variable(ref) || !present || variable(proposition) || !e.model.definitions[propositionsField][proposition] || !slices.Contains([]string{"invariant", rolePostcondition}, role) {
+			return "", false
+		}
+		polarity := string(fieldValue(assertion.Polarity))
+		if polarity == "" {
+			polarity = "positive"
+		}
+		identities = append(identities, fmt.Sprintf("%q", [3]string{proposition, role, polarity}))
+	}
+	slices.Sort(identities)
+	return strings.Join(slices.Compact(identities), "\x00"), true
+}
+
+func (e semanticEpisodeCheck) closureDisjointness(label string, policy semanticEpisodePolicy) {
+	completions := map[string]bool{}
+	for _, condition := range policy.TerminalConditions {
+		if condition.TerminalReason == "completed" {
+			if key, resolved := e.resolvedAssertions(condition.AssertionRefs); resolved {
+				completions[key] = true
+			}
+		}
+	}
+	aliases := []string{}
+	for id, condition := range policy.TruncationConditions {
+		if key, resolved := e.resolvedAssertions(condition.AssertionRefs); resolved && completions[key] {
+			aliases = append(aliases, id)
+		}
+	}
+	if len(aliases) > 0 {
+		slices.Sort(aliases)
+		e.report(label + " truncation conditions must not reuse the resolved assertions of a completion condition: " + strings.Join(aliases, ", "))
 	}
 }
 
@@ -168,14 +227,15 @@ func (e semanticEpisodeCheck) closure(label string, refs []string) {
 }
 
 func (e semanticEpisodeCheck) assertionRoles(label string, refs, roles []string, roleLabel string) {
+	assertions := fieldValue(e.model.transport.Assertions)
 	for _, ref := range refs {
 		if variable(ref) {
 			continue
 		}
-		assertion, present := e.assertions[ref]
+		assertion, present := assertions[ref]
 		if !present {
 			e.report(fmt.Sprintf("%s assertion '%s' not in assertions section", label, ref))
-		} else if !slices.Contains(roles, assertion.Role) {
+		} else if !slices.Contains(roles, string(fieldValue(assertion.Role))) {
 			e.report(fmt.Sprintf("%s assertion '%s' must be %s", label, ref, roleLabel))
 		}
 	}
