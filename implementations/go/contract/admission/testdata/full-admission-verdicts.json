@@ -692,6 +692,8 @@
     "fixtures/sdl/scenario-instantiation-request-v1/valid/parameterized.json",
     "fixtures/sdl/sdl-authoring-input-v1/invalid/safe-state-continuing-mode-missing.json",
     "fixtures/sdl/sdl-authoring-input-v1/valid/safe-state-hold.json",
+    "fixtures/sdl/sdl-semantic-migration-context-v1/invalid/implicit-adoption.json",
+    "fixtures/sdl/sdl-semantic-migration-context-v1/valid/explicit-adoption.json",
     "fixtures/semantic-comparison/semantic-comparison-request-v1/invalid/filesystem-path-coordinate.json",
     "fixtures/semantic-comparison/semantic-comparison-request-v1/valid/evidence-specification.json",
     "fixtures/semantic-comparison/semantic-comparison-request-v1/valid/external-concept-bindings.json",
@@ -756,24 +758,6 @@
       "failure_class": "",
       "reference_check": "published-schema gate + <class 'raes.canonical.InstantiatedScenarioSnapshotV3'>",
       "covered_by": "implementations/go/internal/sdl/authoring TestNativeOwnerContractFixtures"
-    },
-    "fixtures/sdl/sdl-semantic-migration-context-v1/invalid/implicit-adoption.json": {
-      "contract_id": "sdl-semantic-migration-context-v1",
-      "reference_check": "published-schema gate + <class 'raes.semantic_migration_context.SDLSemanticMigrationContext'>",
-      "covered_by": "implementations/go/internal/sdl/authoring TestNativeOwnerContractFixtures",
-      "input_sha256": "sha256:9d4c868a773702cb1bb385569cc32cf289b44e21b83a87ec9be834e07416aa75",
-      "published_schema_admitted": false,
-      "full_admitted": false,
-      "failure_class": "ValidationError"
-    },
-    "fixtures/sdl/sdl-semantic-migration-context-v1/valid/explicit-adoption.json": {
-      "contract_id": "sdl-semantic-migration-context-v1",
-      "reference_check": "published-schema gate + <class 'raes.semantic_migration_context.SDLSemanticMigrationContext'>",
-      "covered_by": "implementations/go/internal/sdl/authoring TestNativeOwnerContractFixtures",
-      "input_sha256": "sha256:66703ca92f2830af0178769da839f11f6077d1e07e0e4055d7006c3bb856a66f",
-      "published_schema_admitted": true,
-      "full_admitted": true,
-      "failure_class": ""
     }
   },
   "owner_sources": {

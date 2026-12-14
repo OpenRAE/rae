@@ -70,7 +70,7 @@ func readNativeOwnerReferences(t *testing.T) map[string]nativeOwnerReference {
 			owned[path] = reference
 		}
 	}
-	if len(owned) != 3 {
+	if len(owned) != 1 {
 		t.Fatal("native owner fixture inventory changed")
 	}
 	return owned

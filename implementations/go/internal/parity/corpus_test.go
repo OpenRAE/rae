@@ -78,16 +78,6 @@ func checkCases(t *testing.T, run Runner, cases []Case) {
 
 func expectedResult(t *testing.T, c Case) json.RawMessage {
 	t.Helper()
-	// The approved #2116 cutover refuses old revision contexts. Preserve the
-	// original recorded verdict and input bytes; compare the current refusal.
-	if c.Key() == "schema validate" && len(c.Args) == 1 && c.Args[0] == "sdl-semantic-migration-context-v1" {
-		var context struct {
-			Target string `json:"target_revision"`
-		}
-		if json.Unmarshal(c.Files["payload.json"], &context) == nil && context.Target == "raes-progressive-semantics/v1" {
-			return json.RawMessage(`{"valid":false}`)
-		}
-	}
 	expected := c.Result
 	decision := ""
 	switch c.Key() {
@@ -115,19 +105,6 @@ func expectedResult(t *testing.T, c Case) json.RawMessage {
 		expected = governed.Go
 	}
 	return expected
-}
-
-func TestCurrentOnlyRevisionExpectationKeepsOtherCases(t *testing.T) {
-	for _, test := range []struct{ contract, revision, want string }{
-		{"sdl-semantic-migration-context-v1", "raes-progressive-semantics/v1", `{"valid":false}`},
-		{"sdl-semantic-migration-context-v1", "raes-progressive-semantics/v2", `{"valid":true}`},
-		{"another-contract-v1", "raes-progressive-semantics/v1", `{"valid":true}`},
-	} {
-		c := Case{Surface: "schema", Command: "validate", Args: []string{test.contract}, Files: map[string][]byte{"payload.json": []byte(`{"target_revision":"` + test.revision + `"}`)}, Result: json.RawMessage(`{"valid":true}`)}
-		if string(expectedResult(t, c)) != test.want {
-			t.Fatal("revision expectation changed an unrelated case")
-		}
-	}
 }
 
 // governedProse reports a recorded MCP prose refusal with a maintainer decision.

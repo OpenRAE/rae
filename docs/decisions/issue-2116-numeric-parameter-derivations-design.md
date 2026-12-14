@@ -283,10 +283,11 @@ Runtime execution still requires separate authorization.
 Current comparison and migration fixtures select `/v2` and carry newly derived identities.
 Retained `/v1` input captures remain unchanged.
 The existing model recorder supplies current refusal verdicts for those retained inputs.
-The parity test adapter expects the approved current-only refusal while retaining each original captured verdict and input.
+The canonical parity recorder supplies current refusal verdicts for retained old revision inputs.
 
-The native fixture registry covers the two current migration-context fixtures.
-The native SDL owner checks their exact bytes, published schema and full admission result.
-The older structural captures remain unchanged in the parity corpus.
+The current migration fixtures use newly recorded structural results.
+CI produced the updated parity corpus; artifact `16724900834` records the source revision.
+The frozen regression inputs remain unchanged.
+Their current MCP, CLI and schema verdicts reflect the selected revision.
 Retained optional-field cases also record current revision refusals.
 The shared-rule recorder refreshes its source package digest without changing case data.
