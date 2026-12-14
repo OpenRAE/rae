@@ -173,7 +173,11 @@ func (c *ciRun) race(ctx context.Context, dir string) stageResult {
 	if !c.productTestsReady(dir) {
 		return refusal(statusError, "product test prerequisites are unavailable", 1)
 	}
-	return runCommand(command(ctx, dir, "go", goTest, "-race", disableTestCache, "-p", "1", "-timeout", "20m", fullPackages))
+	timeout := "20m"
+	if dir == filepath.Join(c.dir, productDir) {
+		timeout = "55m"
+	}
+	return runCommand(command(ctx, dir, "go", goTest, "-race", disableTestCache, "-p", "1", "-timeout", timeout, fullPackages))
 }
 
 func (c *ciRun) buildTools(ctx context.Context) stageResult {

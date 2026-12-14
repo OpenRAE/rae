@@ -2063,10 +2063,13 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     go = jobs["go"]
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
-    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 60 || 25 }}"
+    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && (matrix.group == 'runtime' && 80 || 60) || 25 }}"
     assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
     temporal = _named_step(tests, "Fetch and verify the Temporal coverage fixture")
     run_group = _named_step(tests, "Run the package group")
+    assert run_group["env"]["TEST_GROUP"] == "${{ matrix.group }}"
+    assert 'if [ "${TEST_GROUP}" = runtime ]; then' in run_group["run"]
+    assert "test_timeout=55m" in run_group["run"]
     assert temporal["if"] == "matrix.group == 'runtime' && matrix.mode == 'coverage'"
     assert "--artifact-id temporal-cli-runtime-test" in temporal["run"]
     assert "implementations.tooling.runtime_execution_ci" in temporal["run"]

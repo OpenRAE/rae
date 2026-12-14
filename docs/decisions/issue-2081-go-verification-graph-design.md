@@ -58,6 +58,12 @@ Manual CI diagnostics carry the exact mutation ancestor in the dedicated `mutati
 The admission job verifies that ancestor. Only mutation selection uses it.
 Regression replay and other comparisons retain their ordinary base revision.
 
+The runtime race group has a 55-minute package timeout and an 80-minute job budget.
+The native product-module race lane uses the same package timeout.
+Its tooling-module timeout stays at 20 minutes.
+Other CI race groups keep their 40-minute package timeout and 60-minute job budget.
+Coverage budgets and every test remain unchanged.
+
 The [Go flag rules](https://pkg.go.dev/cmd/go@go1.27.5#hdr-Environment_variables)
 define that precedence.
 

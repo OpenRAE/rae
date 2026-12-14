@@ -56,6 +56,21 @@ format or exposing an operator-supplied Go flag. Extend `TestCIFuzzAndMutationLa
 to observe the child environment and arguments. Use `test_release_workflows.py`
 to assert the corresponding step setting and its scope.
 
+## Runtime race prerequisite
+
+The historical diagnostic also runs the required race tests before mutations.
+Run `49229930707` exhausted the runtime package's cumulative 40-minute deadline while its current test was one second old.
+Earlier tests were passing. The log reported no data race.
+
+The runtime race group uses a 55-minute package deadline and an 80-minute job budget.
+The native product-module race lane also uses a 55-minute package deadline.
+Its tooling-module deadline stays at 20 minutes.
+Other CI race groups keep their 40-minute package and 60-minute job budgets.
+Coverage budgets, test selection, package inventory, and participant runtime code stay unchanged.
+
+The existing real-Go fixture checks the native product deadline.
+Parsed workflow tests check that only the runtime race group gets the larger CI budget.
+
 ## Delivery finalization
 
 Keep `ground-control-phase-e.yml` as the transport for `grndctl finalize-merged-pr`.
