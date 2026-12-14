@@ -26,7 +26,7 @@ func TestSemanticPhaseMatchesRecordedVectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	vectors := append(semanticVectors(t, "conformance/testdata/semantic-vectors.json.gz"), semanticVectors(t, "contract/runtimestate/testdata/vectors.json.gz")...)
+	vectors := append(semanticVectors(t, "conformance/testdata/semantic-vectors.json.gz"), semanticVectors(t, "internal/contract/runtimestate/testdata/vectors.json.gz")...)
 	for _, v := range vectors {
 		t.Run(v.Name, func(t *testing.T) {
 			got := [][2]string{}
@@ -40,7 +40,7 @@ func TestSemanticPhaseMatchesRecordedVectors(t *testing.T) {
 	}
 }
 
-// semanticVectors reads recorded vectors relative to the internal directory.
+// semanticVectors reads recorded vectors relative to the Go module directory.
 // A vector without a contract is a runtime snapshot.
 func semanticVectors(t *testing.T, file string) []semanticVector {
 	t.Helper()

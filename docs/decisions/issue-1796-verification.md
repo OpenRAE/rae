@@ -164,3 +164,7 @@ Use the existing conformance job for public portable, runtime and internal confo
 List the other runtime owners in the runtime job. Keep all package tests, coverage and existing time limits.
 Check that every product package belongs to exactly one test group.
 The local inventory check assigns all 70 product packages exactly once. The four targeted workflow policy tests pass.
+
+The conformance job then found one old fixture path in the moved portable semantic test.
+The test now reads the existing internal runtime-state capture from the Go module directory.
+The capture and its expected judgments are unchanged.
