@@ -36,21 +36,21 @@ func (r *Runner) authoredRecovery(ctx context.Context, target Target, selection 
 	for _, response := range []string{"terminate", executionResume} {
 		planned, err := planProbe(ctx, target, []byte(strings.ReplaceAll(recoverySource, "RESPONSE", response)), nil)
 		if err != nil || planned.Plan == nil {
-			appendFailure(&result, "conformance.modular-recovery-policy", modularAuthoredRecovery)
+			appendFailure(&result, modularRecoveryPolicyFailed, modularAuthoredRecovery)
 			break
 		}
 		operations := objectRows(listValue(document(planned.Plan.Provisioning()), "operations"))
 		if len(operations) == 0 {
-			appendFailure(&result, "conformance.modular-recovery-policy", modularAuthoredRecovery)
+			appendFailure(&result, modularRecoveryPolicyFailed, modularAuthoredRecovery)
 			break
 		}
 		bound, valid := recoveryOperationPolicies(operations, response)
 		policies = append(policies, bound...)
 		if !valid {
-			appendFailure(&result, "conformance.modular-recovery-policy", modularAuthoredRecovery)
+			appendFailure(&result, modularRecoveryPolicyFailed, modularAuthoredRecovery)
 		}
 		if response == executionResume && !slicesContainDiagnosticPrefix(planned.Diagnostics, "execution-policy.") {
-			appendFailure(&result, "conformance.modular-recovery-policy", modularAuthoredRecovery)
+			appendFailure(&result, modularRecoveryPolicyFailed, modularAuthoredRecovery)
 		}
 	}
 	var err error

@@ -20,7 +20,7 @@ func (i namedTargetIdentity) TargetRef() string { return i.target }
 
 type targetNameAuthority struct{}
 
-func (targetNameAuthority) Authorize(_ context.Context, id Identity, _ string, target string) error {
+func (targetNameAuthority) Authorize(_ context.Context, id Identity, _, target string) error {
 	if id.TargetRef() != target {
 		return fault.New(fault.Authorization, "target-denied", nil)
 	}

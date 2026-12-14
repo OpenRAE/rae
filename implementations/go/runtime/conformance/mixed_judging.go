@@ -29,7 +29,7 @@ func (m *mixedMeasurement) check(condition bool, failure string) {
 		m.failures = append(m.failures, failure)
 	}
 }
-func (m *mixedMeasurement) expect(expected map[string]int, observed map[string]int) {
+func (m *mixedMeasurement) expect(expected, observed map[string]int) {
 	m.expected = maps.Clone(expected)
 	for label, count := range expected {
 		m.check(observed[label] == count, "execution-count")

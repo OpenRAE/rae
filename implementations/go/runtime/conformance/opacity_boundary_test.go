@@ -61,8 +61,7 @@ func TestOpacityBoundaryRequiresProfileBindingAndVerifiedCleanup(t *testing.T) {
 	}
 	points := []pointMeasurement{{cleanup: new(false)}, {cleanup: new(true)}}
 	pair := opacityPair{points: points, reported: []*OpacityObservation{nil, nil}}
-	observations := []map[string]any{projectOpacity(points[0]), projectOpacity(points[1])}
-	result, err := runner.opacityCaseResult(target, harness.probe, "set", portable.HermeticLive, declaration, pair, observations, nil, true)
+	result, err := runner.opacityCaseResult(target, harness.probe, "set", portable.HermeticLive, declaration, pair)
 	if err != nil || result.Passed || result.CleanupVerified == nil || *result.CleanupVerified || len(result.ResidualState) == 0 {
 		t.Fatal("unverified point cleanup disappeared from the opacity case")
 	}

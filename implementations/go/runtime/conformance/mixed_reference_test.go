@@ -55,7 +55,7 @@ type mixedLiveContext struct {
 func (c *mixedLiveContext) MixedCompositionSnapshot() admission.MixedCompositionSnapshot {
 	return c.snapshot
 }
-func (c *mixedLiveContext) ResolveMixedFeature(_ string, component string, raw json.RawMessage) error {
+func (c *mixedLiveContext) ResolveMixedFeature(_, component string, raw json.RawMessage) error {
 	for _, feature := range c.features {
 		if feature.Component == component && equalValue(document(feature.Requirement), document(raw)) {
 			return nil

@@ -144,7 +144,7 @@ func TestProbeArchiveRequiresAnExplicitCompiler(t *testing.T) {
 
 func TestNegotiatedMaterializationGetsFreshTargetBoundScopes(t *testing.T) {
 	target := policyTarget(t)
-	if scope := materializationProbeScope(target); scope != nil {
+	if materializationProbeScope(target) != nil {
 		t.Fatal("an unnegotiated target acquired a reporting scope")
 	}
 	versions, _ := target.Manifest.SupportedContractVersions.Value()

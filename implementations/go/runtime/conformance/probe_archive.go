@@ -121,7 +121,7 @@ func (a *probeArchive) archiveRecord(provenance map[string]any, source []byte, s
 	if err != nil {
 		return record, err
 	}
-	defaulted, err := schemas.Defaulted("materialization-archive-record-v1", raw, ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64})
+	defaulted, err := schemas.Defaulted(materializationArchiveContract, raw, ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64})
 	if err != nil {
 		return record, err
 	}
@@ -134,7 +134,7 @@ func (a *probeArchive) archiveRecord(provenance map[string]any, source []byte, s
 		return record, err
 	}
 	witness := archiveBytesContext{MaterializationCompiler: a.MaterializationCompiler, source: source}
-	if _, err = owner.Validate("materialization-archive-record-v1", raw, ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64}, witness); err != nil {
+	if _, err = owner.Validate(materializationArchiveContract, raw, ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64}, witness); err != nil {
 		return record, err
 	}
 	return record, json.Unmarshal(raw, &record)
@@ -159,7 +159,7 @@ func (a *probeArchive) ReadMaterialization(ctx context.Context, record binding.M
 	if err != nil {
 		return nil, err
 	}
-	if err = schemas.CheckSchema("materialization-archive-record-v1", raw, ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64}); err != nil {
+	if err = schemas.CheckSchema(materializationArchiveContract, raw, ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64}); err != nil {
 		return nil, archiveFailure(err, true)
 	}
 	doc := document(record)

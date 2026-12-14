@@ -52,17 +52,17 @@ func negativeRealizationChecks(result *portable.Case, evidence realization.Evide
 		{evidence.NativeBefore != evidence.NativeAfter, "conformance.negative-native-state-mutated"},
 	} {
 		if check.violated {
-			appendFailure(result, check.code, "runtime.target.realization-probe")
+			appendFailure(result, check.code, realizationProbeScope)
 		}
 	}
 }
 func positiveRealizationChecks(result *portable.Case, scope realizationContext, request realization.Request, evidence realization.Evidence) {
 	if request.Plan == nil {
-		appendFailure(result, "conformance.positive-probe-plan-failed", "runtime.target.realization-probe")
+		appendFailure(result, "conformance.positive-probe-plan-failed", realizationProbeScope)
 		return
 	}
 	if !evidence.Accepted {
-		appendFailure(result, "conformance.positive-probe-rejected", "runtime.target.realization-probe")
+		appendFailure(result, "conformance.positive-probe-rejected", realizationProbeScope)
 	}
 	strengths := realization.RequiredStrengths(scope.envelope)
 	result.Diagnostics = append(result.Diagnostics, realization.OperationInventoryDiagnostics(*request.Plan, evidence, strengths)...)

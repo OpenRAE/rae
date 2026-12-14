@@ -26,7 +26,7 @@ func (r *Runner) mixedCombination(ctx context.Context, harness MixedHarness, c m
 	installed, err := control.NewMixedRuntimeBinding(composition.Installation)
 	if err != nil {
 		if refusal(err) {
-			return mixedUnsupported(result, "conformance.mixed-combination-unsupported"), nil
+			return mixedUnsupported(result, mixedCombinationUnsupported), nil
 		}
 		return result, err
 	}
@@ -44,12 +44,12 @@ func (r *Runner) mixedCombination(ctx context.Context, harness MixedHarness, c m
 		}
 		target, options = mixedCombinedControlOptions(*controlConfiguration, options)
 	} else if options.Distributed == nil {
-		return mixedUnsupported(result, "conformance.mixed-combination-unsupported"), nil
+		return mixedUnsupported(result, mixedCombinationUnsupported), nil
 	}
 	owner, err := openProbe(ctx, target, options, nil)
 	if err != nil {
 		if refusal(err) {
-			return mixedUnsupported(result, "conformance.mixed-combination-unsupported"), nil
+			return mixedUnsupported(result, mixedCombinationUnsupported), nil
 		}
 		return result, err
 	}
@@ -57,7 +57,7 @@ func (r *Runner) mixedCombination(ctx context.Context, harness MixedHarness, c m
 }
 
 func closeMixedCombination(ctx context.Context, owner *probeOwner, c mixedCaseDef, result portable.Case) portable.Case {
-	result = mixedUnsupported(result, "conformance.mixed-combination-unsupported")
+	result = mixedUnsupported(result, mixedCombinationUnsupported)
 	closeErr := closeProbe(ctx, owner.plane)
 	recordProbeClosure(&result, closeErr == nil)
 	if closeErr != nil {

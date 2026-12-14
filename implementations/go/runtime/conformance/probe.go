@@ -31,8 +31,8 @@ func isolated[T any](ctx context.Context, call func() (T, error)) (value T, err 
 	}
 	defer func() {
 		if recover() != nil {
-			slog.ErrorContext(ctx, "conformance callback failed")
-			err = fault.New(fault.Operational, "conformance-callback-failed", nil)
+			slog.ErrorContext(ctx, callbackFailedMessage)
+			err = fault.New(fault.Operational, callbackFailedCode, nil)
 		}
 	}()
 	value, err = call()
@@ -43,8 +43,8 @@ func isolated[T any](ctx context.Context, call func() (T, error)) (value T, err 
 		return value, nil
 	}
 	if _, known := fault.CategoryOf(err); !known {
-		slog.ErrorContext(ctx, "conformance callback failed")
-		err = fault.New(fault.Operational, "conformance-callback-failed", nil)
+		slog.ErrorContext(ctx, callbackFailedMessage)
+		err = fault.New(fault.Operational, callbackFailedCode, nil)
 	}
 	return value, err
 }
@@ -221,8 +221,8 @@ func rawRecords(records map[string]provider.OperationRecord) map[string]json.Raw
 // inside the runtime lifetime, so a failed callback cannot skip its shutdown.
 func finishProbe(ctx context.Context, plane control.ControlPlane, primary *error, cleanup *bool) {
 	if recover() != nil {
-		slog.ErrorContext(ctx, "conformance callback failed")
-		*primary = fault.New(fault.Operational, "conformance-callback-failed", nil)
+		slog.ErrorContext(ctx, callbackFailedMessage)
+		*primary = fault.New(fault.Operational, callbackFailedCode, nil)
 	}
 	if *primary != nil {
 		_, safeErr := isolated(context.WithoutCancel(ctx), func() (bool, error) { return false, *primary })

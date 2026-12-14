@@ -51,7 +51,7 @@ func unprobedBinding(feature string) portable.ParticipantPolicyBinding {
 }
 func unprobedPolicy(t Target, profile, feature string) portable.Case {
 	binding := unprobedBinding(feature)
-	return portable.Case{Name: "participant-policy-" + feature + "-unprobed", Contract: crossingContract, Valid: true, Outcome: portable.OutcomeUnsupported, Feature: feature, Declared: declaredLevel(t, feature), Diagnostics: []diagnostic.Diagnostic{failed("conformance.participant-policy-probe-missing", feature)}, FiniteScope: "Static declaration only for target " + targetName(t) + " under profile " + profile + "; no authorized participant-policy behavior was established.", Limitations: policyLimitations(), ExplicitNonClaims: policyNonClaims(), PolicyBinding: &binding}
+	return portable.Case{Name: policyCasePrefix + feature + "-unprobed", Contract: crossingContract, Valid: true, Outcome: portable.OutcomeUnsupported, Feature: feature, Declared: declaredLevel(t, feature), Diagnostics: []diagnostic.Diagnostic{failed("conformance.participant-policy-probe-missing", feature)}, FiniteScope: "Static declaration only for target " + targetName(t) + " under profile " + profile + "; no authorized participant-policy behavior was established.", Limitations: policyLimitations(), ExplicitNonClaims: policyNonClaims(), PolicyBinding: &binding}
 }
 func (r *Runner) policyCases(ctx context.Context, target Target, profile string, harness PolicyHarness) ([]portable.Case, error) {
 	declared := declaredPolicyFeatures(target)
@@ -67,7 +67,7 @@ func (r *Runner) policyCases(ctx context.Context, target Target, profile string,
 	}
 	var tasks []caseTask
 	for _, probe := range supplied.cases {
-		tasks = append(tasks, caseTask{name: "participant-policy-" + probe.Obligation, contract: crossingContract, run: func(ctx context.Context) (portable.Case, error) {
+		tasks = append(tasks, caseTask{name: policyCasePrefix + probe.Obligation, contract: crossingContract, run: func(ctx context.Context) (portable.Case, error) {
 			return r.policyCase(ctx, target, profile, supplied.digest, probe)
 		}})
 	}
@@ -85,7 +85,7 @@ func (r *Runner) policyCases(ctx context.Context, target Target, profile string,
 		if !established[feature] {
 			c := unprobedPolicy(target, profile, feature)
 			if supplyErr != nil {
-				c.Diagnostics = []diagnostic.Diagnostic{failed("conformance.participant-policy-probe-failed", feature)}
+				c.Diagnostics = []diagnostic.Diagnostic{failed(policyProbeFailed, feature)}
 			}
 			results = append(results, c)
 		}
@@ -158,9 +158,9 @@ func policyReleaseViolations(m policyMeasurement) []string {
 }
 
 func (r *Runner) policyCase(ctx context.Context, target Target, profile, digest string, probe PolicyCase) (result portable.Case, err error) {
-	result = portable.Case{Name: "participant-policy-" + probe.Obligation, Contract: crossingContract, Valid: true, Feature: probe.Feature, Declared: declaredLevel(target, probe.Feature), ProbeSetDigest: digest, PolicyBinding: &probe.Binding, Limitations: policyLimitations(), ExplicitNonClaims: policyNonClaims(), FiniteScope: "Single-fault " + probe.Obligation + " probe for target " + targetName(target) + " under profile " + profile + ", probe set " + digest + "; no unexecuted participant, policy, strategy, scheduler, environment, or trace is quantified."}
+	result = portable.Case{Name: policyCasePrefix + probe.Obligation, Contract: crossingContract, Valid: true, Feature: probe.Feature, Declared: declaredLevel(target, probe.Feature), ProbeSetDigest: digest, PolicyBinding: &probe.Binding, Limitations: policyLimitations(), ExplicitNonClaims: policyNonClaims(), FiniteScope: "Single-fault " + probe.Obligation + " probe for target " + targetName(target) + " under profile " + profile + ", probe set " + digest + "; no unexecuted participant, policy, strategy, scheduler, environment, or trace is quantified."}
 	if result.Declared == "" {
-		appendFailure(&result, "conformance.participant-policy-probe-failed", probe.Feature)
+		appendFailure(&result, policyProbeFailed, probe.Feature)
 		return result, nil
 	}
 	counts := newCounts()
@@ -168,14 +168,14 @@ func (r *Runner) policyCase(ctx context.Context, target Target, profile, digest 
 	probe.Runtime.EnforceFinalSinkFlowControl = new(true)
 	owner, err := openProbe(ctx, target, probe.Runtime, counts)
 	if err != nil {
-		appendFailure(&result, "conformance.participant-policy-probe-failed", probe.Feature)
+		appendFailure(&result, policyProbeFailed, probe.Feature)
 		return result, nil // An unavailable probe is reported as a failed case.
 	}
 	cleanup := true
 	defer func() {
 		recordProbeClosure(&result, cleanup)
 		if err != nil {
-			appendFailure(&result, "conformance.participant-policy-probe-failed", probe.Feature)
+			appendFailure(&result, policyProbeFailed, probe.Feature)
 			err = nil
 		}
 	}()

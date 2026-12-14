@@ -2,6 +2,16 @@ package conformance
 
 // Local vocabulary for the existing runtime contracts and finite probe catalogs.
 const (
+	callbackFailedCode             = "conformance-callback-failed"
+	callbackFailedMessage          = "conformance callback failed"
+	mixedCombinationUnsupported    = "conformance.mixed-combination-unsupported"
+	modularRecoveryPolicyFailed    = "conformance.modular-recovery-policy"
+	policyProbeFailed              = "conformance.participant-policy-probe-failed"
+	materializationArchiveContract = "materialization-archive-record-v1"
+	policyCasePrefix               = "participant-policy-"
+	realizationProbeScope          = "runtime.target.realization-probe"
+	targetScopePrefix              = "target:"
+	callTransferStart              = "transfer.start_operation"
 	keyAction                      = "action"
 	conditionAfterGrant            = "after-time-grant"
 	modularApplicableSubset        = "applicable-subset"

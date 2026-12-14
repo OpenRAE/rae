@@ -93,7 +93,7 @@ func judgeMixedHandoff(c mixedCaseDef, m *mixedMeasurement, attempts []mixedHand
 	if len(attempts) == 3 {
 		starts = 2
 	}
-	m.expected = map[string]int{callCoordinatorGrant: starts, "transfer.start_operation": starts}
+	m.expected = map[string]int{callCoordinatorGrant: starts, callTransferStart: starts}
 }
 func judgeMixedTransfer(m *mixedMeasurement, attempt mixedHandoffAttempt, expected string, subject map[string]any) {
 	read := attempt.read
@@ -123,7 +123,7 @@ func judgeMixedTransfer(m *mixedMeasurement, attempt mixedHandoffAttempt, expect
 	} else {
 		m.check(slices.Contains([]string{"stale", stateFailed}, stringValue(transfer, "status")), "transfer-refusal-hidden")
 	}
-	m.check(attempt.calls["transfer.start_operation"] == 1 && attempt.calls["owner-reader.read_stage"] == 1, "transfer-or-owner-readback-count")
+	m.check(attempt.calls[callTransferStart] == 1 && attempt.calls["owner-reader.read_stage"] == 1, "transfer-or-owner-readback-count")
 }
 
 func measureMixedHandoff(ctx context.Context, owner *probeOwner, service control.MixedRuntimeService, configuration MixedConfiguration, run, key string, counts *callCounts) (mixedHandoffAttempt, error) {
@@ -148,7 +148,7 @@ func judgeMixedRepeatedHandoff(m *mixedMeasurement, attempts []mixedHandoffAttem
 	if len(attempts) == 3 {
 		first, second, third := attempts[0], attempts[1], attempts[2]
 		m.check(second.read.invocation != "" && second.read.invocation != first.read.invocation, "repeated-attempt-reused-invocation")
-		m.check(third.calls[callCoordinatorGrant]+third.calls["transfer.start_operation"] == 0, "moved-phase-effect-repeated")
+		m.check(third.calls[callCoordinatorGrant]+third.calls[callTransferStart] == 0, "moved-phase-effect-repeated")
 		transition := mapValue(mapValue(document(json.RawMessage(m.configuration.Installation.Profile.JSON())), "transitions"), m.configuration.Obligation)
 		m.check(third.before["phase_id"] == transition["target_phase_id"] && transition["target_phase_id"] != nil, "phase-did-not-move")
 		m.check(third.read.refusal == fault.Conflict, "moved-phase-not-claim-refused")

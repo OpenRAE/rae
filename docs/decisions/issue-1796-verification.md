@@ -183,3 +183,14 @@ All source-case test references resolve. The source inventory still has 283 Pyth
 The local coverage union uses the retained hosted profile and only the new targeted tests.
 The Go coverage tool projects 90.0% for that union. Hosted CI must confirm coverage for the published revision.
 The coverage floor and production code are unchanged by this repair.
+
+Hosted CI confirmed 90.0% product Go coverage at `ea7a0625e51f979234842eeee6b396c8b4ac1691`.
+All test, integration, architecture and product Go jobs passed at that revision.
+
+SonarCloud then reported 15 code-smell findings and no security hotspots.
+Shared constants now replace the repeated literals. Three signatures group parameters of the same type.
+One test uses its scope expression directly.
+
+The opacity result builder derives observations and diagnostics from the measured pair, with six arguments instead of nine.
+These changes preserve the measured evidence, diagnostic fields and report judgments.
+Fresh hosted checks must confirm the repaired revision.

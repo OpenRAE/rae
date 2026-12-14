@@ -163,7 +163,7 @@ func openModular(ctx context.Context, path string, target Target, options contro
 	if err != nil {
 		return nil, err
 	}
-	lease, err := ledger.Acquire(ctx, "target:"+targetName(target))
+	lease, err := ledger.Acquire(ctx, targetScopePrefix+targetName(target))
 	if err != nil {
 		return nil, errors.Join(err, ledger.Close())
 	}
@@ -183,7 +183,7 @@ func seedModular(ctx context.Context, path string, target Target, options contro
 	if err != nil {
 		return true, err
 	}
-	lease, err := ledger.Acquire(ctx, "target:"+targetName(target))
+	lease, err := ledger.Acquire(ctx, targetScopePrefix+targetName(target))
 	if err != nil {
 		closeErr := ledger.Close()
 		return closeErr == nil, errors.Join(err, closeErr)
@@ -195,7 +195,7 @@ func seedModular(ctx context.Context, path string, target Target, options contro
 	}()
 	runtimeOptions := options
 	runtimeOptions.Store = ledger
-	if err = ledger.AdmitRuntime(ctx, "target:"+targetName(target), probeRunScope(options)); err != nil {
+	if err = ledger.AdmitRuntime(ctx, targetScopePrefix+targetName(target), probeRunScope(options)); err != nil {
 		return false, err
 	}
 	return false, seedProbeSnapshot(ctx, runtimeOptions, *options.InitialSnapshot)

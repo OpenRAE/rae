@@ -149,10 +149,7 @@ func (r *Runner) opacityCase(ctx context.Context, target Target, harness Opacity
 		return portable.Case{}, err
 	}
 	pair := r.measureOpacityPair(ctx, target, harness, probe)
-	observations := []map[string]any{projectOpacity(pair.points[0]), projectOpacity(pair.points[1])}
-	ds, missing := opacityPairDiagnostics(probe.Name, pair.points, pair.reported, observations)
-	ds = append(pair.diagnostics, ds...)
-	return r.opacityCaseResult(target, probe, setDigest, basis, declaration, pair, observations, ds, missing)
+	return r.opacityCaseResult(target, probe, setDigest, basis, declaration, pair)
 }
 
 func (r *Runner) opacityProbeDeclaration(target Target, probe OpacityCase) (map[string]any, error) {
@@ -224,8 +221,11 @@ func opacityPairDiagnostics(name string, points []pointMeasurement, reported []*
 	return ds, missing
 }
 
-func (r *Runner) opacityCaseResult(target Target, probe OpacityCase, setDigest string, basis portable.ExecutionBasis, declaration map[string]any, pair opacityPair, observations []map[string]any, ds []diagnostic.Diagnostic, missing bool) (portable.Case, error) {
+func (r *Runner) opacityCaseResult(target Target, probe OpacityCase, setDigest string, basis portable.ExecutionBasis, declaration map[string]any, pair opacityPair) (portable.Case, error) {
 	points, reported := pair.points, pair.reported
+	observations := []map[string]any{projectOpacity(points[0]), projectOpacity(points[1])}
+	ds, missing := opacityPairDiagnostics(probe.Name, points, reported, observations)
+	ds = append(pair.diagnostics, ds...)
 	owner := opacityOwner(probe, points)
 	if owner == ownerDeclaration {
 		ds = append(ds, failed("conformance.participant-opacity-realization-unestablished", probe.Name))
