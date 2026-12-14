@@ -8,6 +8,10 @@ Both changes belong at the existing tool launch boundaries.
 ## Go mutation baseline
 
 `ci.yml` passes `mutation-base` to `canonical-verification.yml` on manual dispatch.
+Only the mutation job uses that comparison base.
+Regression replay and other checks keep the ordinary `base-rev` comparison.
+Reusing the historical mutation ancestor for regression replay can select tests for APIs absent from that ancestor.
+
 The `trust-ref` job admits the candidate and requires a full commit ID for a
 strict ancestor. The native entry point is `goverify mutation` through
 `internal/verification.Run`, `ciRun.selectBase`, and `ciRun.mutateModule`.

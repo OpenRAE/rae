@@ -2033,12 +2033,24 @@ def test_go_mutation_diagnostics_require_manual_dispatch_with_an_exact_base() ->
         canonical["exhaustive-mutations"]
         == "${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base != '' }}"
     )
-    assert canonical["base-rev"].startswith(
-        "${{ (github.event_name == 'workflow_dispatch' && inputs.mutation-base) || "
-    )
-    gate = _named_step(_load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base")
+    assert canonical["base-rev"] == "${{ github.event.pull_request.base.sha || github.event.before || github.sha }}"
+    assert canonical["mutation-base"] == "${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base || '' }}"
+    reusable = _load(CANONICAL_PATH)
+    assert reusable["on"]["workflow_call"]["inputs"]["mutation-base"] == {
+        "description": "Exact ancestor SHA used only for mutation diagnostics",
+        "required": False,
+        "default": "",
+        "type": "string",
+    }
+    gate = _named_step(reusable["jobs"]["trust-ref"], "Require an exact mutation comparison base")
     assert gate["if"] == "${{ inputs.exhaustive-mutations }}"
-    assert gate["env"] == {"REQUESTED_BASE": "${{ inputs.base-rev }}", "CANDIDATE": "${{ inputs.ref }}"}
+    assert gate["env"] == {"REQUESTED_BASE": "${{ inputs.mutation-base }}", "CANDIDATE": "${{ inputs.ref }}"}
+    mutation_base = _named_step(reusable["jobs"]["go"], "Resolve the comparison base")
+    assert mutation_base["env"]["REQUESTED_BASE_SHA"] == (
+        "${{ inputs.exhaustive-mutations && inputs.mutation-base || inputs.base-rev }}"
+    )
+    regression = _named_step(reusable["jobs"]["go-regression"], "Build the base verifier and replay the candidate tests")
+    assert regression["env"]["REQUESTED_BASE"] == "${{ inputs.base-rev }}"
 
 
 def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:

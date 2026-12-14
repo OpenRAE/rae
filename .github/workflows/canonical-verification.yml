@@ -40,6 +40,11 @@ on:
         required: false
         default: false
         type: boolean
+      mutation-base:
+        description: Exact ancestor SHA used only for mutation diagnostics
+        required: false
+        default: ""
+        type: string
       refresh-parity-inputs:
         description: Explicitly replace the recorded regression input snapshot
         required: false
@@ -121,7 +126,7 @@ jobs:
       - name: Require an exact mutation comparison base
         if: ${{ inputs.exhaustive-mutations }}
         env:
-          REQUESTED_BASE: ${{ inputs.base-rev }}
+          REQUESTED_BASE: ${{ inputs.mutation-base }}
           CANDIDATE: ${{ inputs.ref }}
         run: |
           set -euo pipefail
@@ -1469,7 +1474,7 @@ jobs:
       - name: Resolve the comparison base
         id: base
         env:
-          REQUESTED_BASE_SHA: ${{ inputs.base-rev }}
+          REQUESTED_BASE_SHA: ${{ inputs.exhaustive-mutations && inputs.mutation-base || inputs.base-rev }}
           EXHAUSTIVE_MUTATIONS: ${{ inputs.exhaustive-mutations }}
         run: |
           base="${REQUESTED_BASE_SHA}"

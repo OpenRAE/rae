@@ -54,6 +54,10 @@ This bounds resource use during baseline coverage under `GOGC=10`.
 Gremlins supplies explicit mutant timeouts, which override the default in `GOFLAGS`.
 The two-worker limit, changed-line selection, and numeric mutation thresholds stay unchanged.
 
+Manual CI diagnostics carry the exact mutation ancestor in the dedicated `mutation-base` input.
+The admission job verifies that ancestor. Only mutation selection uses it.
+Regression replay and other comparisons retain their ordinary base revision.
+
 The [Go flag rules](https://pkg.go.dev/cmd/go@go1.27.5#hdr-Environment_variables)
 define that precedence.
 
