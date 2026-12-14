@@ -87,8 +87,9 @@ def test_numeric_images_and_whole_field_types():
     )
     assert whole.resolve({("v",): 1.5}) == 1.5
     assert isinstance(whole.resolve({("v",): 1.5}), float)
+    authored = parse_sdl(numeric_source("1.5").replace("model-${v}-${v}", "${v}"))
     with pytest.raises(SDLInstantiationError):
-        instantiate_scenario(parse_sdl(numeric_source("1.5").replace("model-${v}-${v}", "${v}")))
+        instantiate_scenario(authored)
 
 
 @pytest.mark.parametrize("spelling", ["1e20", "9007199254740992.0"])
