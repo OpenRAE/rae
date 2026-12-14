@@ -2049,7 +2049,9 @@ def test_go_mutation_diagnostics_require_manual_dispatch_with_an_exact_base() ->
     assert mutation_base["env"]["REQUESTED_BASE_SHA"] == (
         "${{ inputs.exhaustive-mutations && inputs.mutation-base || inputs.base-rev }}"
     )
-    regression = _named_step(reusable["jobs"]["go-regression"], "Build the base verifier and replay the candidate tests")
+    regression = _named_step(
+        reusable["jobs"]["go-regression"], "Build the base verifier and replay the candidate tests"
+    )
     assert regression["env"]["REQUESTED_BASE"] == "${{ inputs.base-rev }}"
 
 
