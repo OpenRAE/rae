@@ -61,6 +61,9 @@
     "implementations/architecture.json": [
       "DSL-101"
     ],
+    "implementations/go/cmd/researchobserve/formal_model_layout.json": [
+      "DSL-101"
+    ],
     "implementations/go/contract/admission/testdata/enum-model-boundaries-06.json": [
       "DSL-101"
     ],

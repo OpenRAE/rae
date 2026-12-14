@@ -489,6 +489,7 @@ ownership:
     # The canonical CI repair carried from #1474 (#1637) documents its locator here.
     - docs/decisions/package-artifacts/operations.md
   sdl-language:
+    - implementations/go/cmd/researchobserve/formal_model_layout.json
     # Native SDL and its generated contracts use the same language ownership as Python (#2116).
     - implementations/go/internal/sdl/authoring
     - implementations/go/sdl
