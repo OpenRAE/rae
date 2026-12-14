@@ -21,6 +21,10 @@ type Scenario interface {
 	admittedScenario()
 }
 
+// VariableNames returns unique variable token names in first-occurrence order.
+// It uses the native authoring grammar without admitting or resolving source.
+func VariableNames(value string) []string { return authoring.VariableNames(value) }
+
 // InstantiatedScenario is a concrete admitted phase with binding provenance.
 type InstantiatedScenario interface {
 	Scenario
