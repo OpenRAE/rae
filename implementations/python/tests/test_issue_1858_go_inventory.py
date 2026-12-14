@@ -45,6 +45,21 @@ def test_current_consumers_agree(repo: Path) -> None:
     assert check(repo) == []
 
 
+@pytest.mark.parametrize(
+    ("condition", "selected"),
+    [
+        ("${{ inputs.race-tests }}", {"product", "tooling"}),
+        ("${{ needs.trust-ref.outputs.mutation-tests == 'true' }}", {"product", "tooling"}),
+        ("${{ needs.trust-ref.outputs.mutation-tests == 'true' && matrix.name == 'product' }}", None),
+        ("${{ needs.trust-ref.outputs.mutation-tests == 'true' || matrix.name == 'product' }}", None),
+    ],
+)
+def test_uniform_workflow_conditions_preserve_every_module(condition: str, selected: set[str] | None) -> None:
+    from tools.check_go_module_inventory import _selected_modules
+
+    assert _selected_modules(condition, "name", {"product", "tooling"}) == selected
+
+
 def test_next_declared_module_cannot_escape_ci_and_scanning(repo: Path) -> None:
     path = repo / "implementations/architecture.json"
     model = json.loads(path.read_text())
