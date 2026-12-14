@@ -63,7 +63,7 @@ func truthEntryPayload(raw json.RawMessage, address, kind string) (map[string]an
 	if err != nil || entry["address"] != address || entry["resource_type"] != kind {
 		return nil, invalidCommand()
 	}
-	payload, ok := entry["payload"].(map[string]any)
+	payload, ok := entry[keyPayload].(map[string]any)
 	if !ok {
 		return nil, invalidCommand()
 	}

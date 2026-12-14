@@ -1,0 +1,123 @@
+{
+  "control": {
+    "control_id": "green-activity-policy",
+    "role": "agent-policy",
+    "value": null,
+    "description": null,
+    "executable_binding": {
+      "profile_ref": {
+        "ref_kind": "profile",
+        "ref_id": "blake3-xof-participant-v1",
+        "ref_version": "1",
+        "ref_digest": null,
+        "ref_path": null
+      },
+      "namespace": "green-activity",
+      "root_entropy": {
+        "kind": "public-seed",
+        "encoding": "hex-fixed-width",
+        "value": "4242424242424242424242424242424242424242424242424242424242424242"
+      }
+    }
+  },
+  "policy": "participant.autonomous-execution.participant-behavior",
+  "participant": "participant.behavior.participant-agent",
+  "draws": [
+    {
+      "segment": 0,
+      "occurrence": 0,
+      "coordinate": 0,
+      "minimum": "1",
+      "maximum": "3",
+      "expected": "1"
+    },
+    {
+      "segment": 0,
+      "occurrence": 0,
+      "coordinate": 1,
+      "minimum": "0",
+      "maximum": "2",
+      "expected": "2"
+    },
+    {
+      "segment": 0,
+      "occurrence": 0,
+      "coordinate": 2,
+      "minimum": "1",
+      "maximum": "2",
+      "expected": "2"
+    },
+    {
+      "segment": 0,
+      "occurrence": 1,
+      "coordinate": 0,
+      "minimum": "1",
+      "maximum": "3",
+      "expected": "2"
+    },
+    {
+      "segment": 0,
+      "occurrence": 1,
+      "coordinate": 1,
+      "minimum": "0",
+      "maximum": "2",
+      "expected": "0"
+    },
+    {
+      "segment": 0,
+      "occurrence": 1,
+      "coordinate": 2,
+      "minimum": "1",
+      "maximum": "2",
+      "expected": "1"
+    },
+    {
+      "segment": 0,
+      "occurrence": 2,
+      "coordinate": 0,
+      "minimum": "1",
+      "maximum": "3",
+      "expected": "1"
+    },
+    {
+      "segment": 0,
+      "occurrence": 2,
+      "coordinate": 1,
+      "minimum": "0",
+      "maximum": "2",
+      "expected": "2"
+    },
+    {
+      "segment": 0,
+      "occurrence": 2,
+      "coordinate": 2,
+      "minimum": "1",
+      "maximum": "2",
+      "expected": "1"
+    },
+    {
+      "segment": 0,
+      "occurrence": 3,
+      "coordinate": 0,
+      "minimum": "1",
+      "maximum": "3",
+      "expected": "3"
+    },
+    {
+      "segment": 0,
+      "occurrence": 3,
+      "coordinate": 1,
+      "minimum": "0",
+      "maximum": "2",
+      "expected": "0"
+    },
+    {
+      "segment": 0,
+      "occurrence": 3,
+      "coordinate": 2,
+      "minimum": "1",
+      "maximum": "2",
+      "expected": "1"
+    }
+  ]
+}

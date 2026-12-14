@@ -113,16 +113,8 @@ func AnalyzeContext(ctx context.Context, request Request) (Result, error) {
 
 // ReplayContext re-admits stored evidence and compares every reproduced field.
 func ReplayContext(ctx context.Context, request Request, evidence validation.Value) (Result, error) {
-	contracts := map[string]string{
-		satisfiabilityKind:             "scenario-satisfiability-evidence-v2",
-		exploitKind:                    "exploit-path-analysis-evidence-v1",
-		termParticipantOpacity:         "participant-opacity-analysis-evidence-v1",
-		opacityModelKind:               termParticipantOpacityModelCheckEvidenceV1,
-		"candidate-synthesis":          termSdlCandidateSynthesisRecordV1,
-		"authoring-adapter-comparison": "authoring-adapter-comparison-v1",
-		"semantic-comparison":          "semantic-comparison-result-v1",
-	}
-	if ctx == nil || contracts[request.Kind] == "" || evidence.ContractID() != contracts[request.Kind] {
+	contractID := replayContract(request.Kind)
+	if ctx == nil || contractID == "" || evidence.ContractID() != contractID {
 		return Result{}, invalidAnalysis()
 	}
 	if ctx.Err() != nil {
@@ -206,4 +198,45 @@ func bindReplaySource(request Request, evidence []byte) (Request, error) {
 		return request, fault.New(fault.EvidenceIntegrity, termAnalysisReplay, nil)
 	}
 	return request, nil
+}
+
+// ReplayBytesContext admits serialized evidence through the analysis owner,
+// including the native witness phase checks, then reproduces every field.
+func ReplayBytesContext(ctx context.Context, request Request, evidence []byte) (Result, error) {
+	if ctx == nil {
+		return Result{}, invalidAnalysis()
+	}
+	if ctx.Err() != nil {
+		return Result{}, fault.New(fault.Operational, termAnalysisCancelled, nil)
+	}
+	id := replayContract(request.Kind)
+	if id == "" {
+		return Result{}, invalidAnalysis()
+	}
+	owner, err := analysisOwner()
+	if err != nil {
+		return Result{}, err
+	}
+	var authority any
+	if request.Kind == satisfiabilityKind {
+		authority = witnessPhaseOwner{ctx: ctx}
+	}
+	admitted, err := owner.Validate(id, evidence, ingress.Limits{MaxBytes: 16 << 20, MaxDepth: 128}, authority)
+	if err != nil {
+		return Result{}, fault.New(fault.EvidenceIntegrity, termAnalysisReplay, nil)
+	}
+	return ReplayContext(ctx, request, admitted)
+}
+
+func replayContract(kind string) string {
+	contracts := map[string]string{
+		satisfiabilityKind:             "scenario-satisfiability-evidence-v2",
+		exploitKind:                    "exploit-path-analysis-evidence-v1",
+		termParticipantOpacity:         "participant-opacity-analysis-evidence-v1",
+		opacityModelKind:               termParticipantOpacityModelCheckEvidenceV1,
+		"candidate-synthesis":          termSdlCandidateSynthesisRecordV1,
+		"authoring-adapter-comparison": "authoring-adapter-comparison-v1",
+		"semantic-comparison":          "semantic-comparison-result-v1",
+	}
+	return contracts[kind]
 }

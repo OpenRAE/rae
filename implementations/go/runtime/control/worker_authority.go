@@ -20,13 +20,53 @@ type workerAuthority struct {
 
 //nolint:ireturn // The approved runtime API exposes this interface.
 func (p *runtimeOwner) WorkerAuthority(ctx context.Context, identity Identity) (execution.WorkerAuthority, error) {
+	return valueFree(p.workerAuthority(ctx, identity))
+}
+
+//nolint:ireturn // The approved runtime API exposes this interface.
+func (p *runtimeOwner) workerAuthority(ctx context.Context, identity Identity) (execution.WorkerAuthority, error) {
 	if err := p.authorizeBackendWorker(ctx, identity); err != nil {
 		return nil, err
 	}
 	if p.workerID != identity.ActorRef() && !p.hasSequenceWorker(identity.ActorRef()) {
 		return nil, workerForbidden()
 	}
-	return &workerAuthority{p, identity}, nil
+	return valueFreeWorker{&workerAuthority{p, identity}}, nil
+}
+
+// valueFreeWorker is the worker authority that leaves the runtime. Each
+// method makes its error value-free, because a store or backend failure
+// can carry foreign text.
+type valueFreeWorker struct{ authority *workerAuthority }
+
+func (w valueFreeWorker) Request(ctx context.Context, reference execution.EngineReference) (binding.BackendOperationRequestV1, error) {
+	return valueFree(w.authority.Request(ctx, reference))
+}
+
+func (w valueFreeWorker) Claim(ctx context.Context, reference execution.EngineReference, capabilities binding.BackendOperationCapabilitiesV1,
+	approval binding.BackendOperationResponseV1) (execution.InvocationGrant, error) {
+	return valueFree(w.authority.Claim(ctx, reference, capabilities, approval))
+}
+
+func (w valueFreeWorker) Observation(ctx context.Context, reference execution.EngineReference) (execution.ControlDeliveryGrant, error) {
+	return valueFree(w.authority.Observation(ctx, reference))
+}
+
+func (w valueFreeWorker) ClaimControl(ctx context.Context, reference execution.EngineReference, id string) (execution.ControlDeliveryGrant, error) {
+	return valueFree(w.authority.ClaimControl(ctx, reference, id))
+}
+
+func (w valueFreeWorker) Publish(ctx context.Context, reference execution.EngineReference,
+	response binding.BackendOperationResponseV1) (binding.OperationStatusV1, error) {
+	return valueFree(w.authority.Publish(ctx, reference, response))
+}
+
+func (w valueFreeWorker) Indeterminate(ctx context.Context, reference execution.EngineReference) (binding.OperationStatusV1, error) {
+	return valueFree(w.authority.Indeterminate(ctx, reference))
+}
+
+func (w valueFreeWorker) AdvanceRuntime(ctx context.Context, reference execution.RuntimeSequenceReference) (string, error) {
+	return valueFree(w.authority.AdvanceRuntime(ctx, reference))
 }
 
 func workerForbidden() error { return fault.New(fault.Authorization, "runtime-worker-forbidden", nil) }

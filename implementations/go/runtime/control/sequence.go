@@ -27,6 +27,10 @@ type stateQueueValidator interface {
 }
 
 func (p *runtimeOwner) BindSequence(ctx context.Context, identity Identity, options SequenceOptions) (execution.RuntimeSequenceReference, error) {
+	return valueFree(p.bindSequence(ctx, identity, options))
+}
+
+func (p *runtimeOwner) bindSequence(ctx context.Context, identity Identity, options SequenceOptions) (execution.RuntimeSequenceReference, error) {
 	if err := p.authorize(ctx, identity, "bind_sequence"); err != nil {
 		return execution.RuntimeSequenceReference{}, err
 	}
@@ -124,6 +128,10 @@ func (p *runtimeOwner) runtimeStoreID(ctx context.Context) (string, error) {
 }
 
 func (p *runtimeOwner) AdvanceSequence(ctx context.Context, identity Identity, reference execution.RuntimeSequenceReference) (string, error) {
+	return valueFree(p.advanceSequence(ctx, identity, reference))
+}
+
+func (p *runtimeOwner) advanceSequence(ctx context.Context, identity Identity, reference execution.RuntimeSequenceReference) (string, error) {
 	if err := p.authorize(ctx, identity, "advance_sequence"); err != nil {
 		return "", err
 	}

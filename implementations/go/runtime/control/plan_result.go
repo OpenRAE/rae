@@ -91,7 +91,7 @@ func sameResourceEntry(before, after map[string]any) bool {
 		return before == nil && after == nil
 	}
 	for field := range planResultKeys(before, after) {
-		if field != "status" && !sameSnapshotField(before[field], after[field]) {
+		if field != keyStatus && !sameSnapshotField(before[field], after[field]) {
 			return false
 		}
 	}
@@ -107,8 +107,8 @@ func plannedEntryMatches(address, domain string, operation, entry map[string]any
 			return false
 		}
 	}
-	planned, _ := operation["payload"].(map[string]any)
-	actual, _ := entry["payload"].(map[string]any)
+	planned, _ := operation[keyPayload].(map[string]any)
+	actual, _ := entry[keyPayload].(map[string]any)
 	return sameWire(planned["name"], actual["name"])
 }
 

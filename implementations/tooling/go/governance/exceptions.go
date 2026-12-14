@@ -20,6 +20,10 @@ func loadExceptions(r *repository) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseExceptions(data)
+}
+
+func parseExceptions(data []byte) (any, error) {
 	value, err := yamlValue(data, true)
 	if err != nil {
 		return nil, exceptionLoadError(err)

@@ -33,6 +33,10 @@ const (
 )
 
 type runtimeOwner struct {
+	mixedRuntime       *mixedRuntimeInstallation
+	episodes           *participantEpisodeInstallation
+	stochastic         map[string]admission.Fragment
+	scheduling         *schedulingInstallation
 	directory          *runDirectory
 	operatingProfile   profile.ID
 	target             *runtimeTarget
@@ -152,10 +156,32 @@ func admitRuntimeOptions(target Target, options Options) (*runtimeTarget, Option
 	if componentPresent(options.Distributed) && !componentPresent(t.components.Operations) {
 		return nil, Options{}, fault.New(fault.InvalidInput, "runtime-dispatcher-without-provider", nil)
 	}
+	// Portable mixed execution requires local pinned services. No remote
+	// mixed worker authority is installed.
+	if installed, mixed := options.MixedRuntime.(*mixedRuntimeInstallation); componentPresent(options.Distributed) && mixed && installed != nil && len(installed.backends) > 0 {
+		return nil, Options{}, fault.New(fault.InvalidInput, "runtime-mixed-worker-authority-unavailable", nil)
+	}
 	return t, options, nil
 }
 
+// withParticipantModel requires one compiled model across the participant
+// bindings. A scheduling binding supplies the outcome model when the caller
+// gives none, so the episode binding checks that model.
+func withParticipantModel(options Options) (Options, error) {
+	if _, same := sharedParticipantModel(options); !same {
+		return Options{}, invalidCommand()
+	}
+	if installed, ok := options.Scheduling.(*schedulingInstallation); ok && installed != nil && options.Participants.OutcomeModel == nil {
+		options.Participants.OutcomeModel = installed.model
+	}
+	return options, nil
+}
+
 func runtimeComposition(t *runtimeTarget, options Options, directory *runDirectory) (*runtimeOwner, bool, error) {
+	options, err := withParticipantModel(options)
+	if err != nil {
+		return nil, false, err
+	}
 	mixed, delivery, err := admitParticipantBindings(options)
 	if err != nil {
 		return nil, false, err
@@ -172,6 +198,21 @@ func runtimeComposition(t *runtimeTarget, options Options, directory *runDirecto
 	if err != nil {
 		return nil, false, err
 	}
+	scheduling, err := admitSchedulingBinding(t, options)
+	if err != nil {
+		return nil, false, err
+	}
+	mixedRuntime, episodes, err := admitOptionalBindings(t, options)
+	if err != nil {
+		return nil, false, err
+	}
+	var stochastic map[string]admission.Fragment
+	if scheduling != nil {
+		stochastic, err = admitSchedulingControls(options.StochasticControls)
+		if err != nil {
+			return nil, false, err
+		}
+	}
 	adapter := options.Execution
 	ownsAdapter := !componentPresent(adapter)
 	supervision := options.Supervision
@@ -182,6 +223,10 @@ func runtimeComposition(t *runtimeTarget, options Options, directory *runDirecto
 		}
 	}
 	owner := &runtimeOwner{
+		mixedRuntime:     mixedRuntime,
+		episodes:         episodes,
+		stochastic:       stochastic,
+		scheduling:       scheduling,
 		directory:        directory,
 		operatingProfile: options.Profile,
 		target:           t, store: options.Store, lease: options.Lease, adapter: adapter, authority: options.Authority,
@@ -200,6 +245,20 @@ func runtimeComposition(t *runtimeTarget, options Options, directory *runDirecto
 		owner.directory = newRunDirectory(owner)
 	}
 	return owner, ownsAdapter, nil
+}
+
+// admitOptionalBindings returns the optional sealed mixed runtime and
+// participant episode installations.
+func admitOptionalBindings(t *runtimeTarget, options Options) (*mixedRuntimeInstallation, *participantEpisodeInstallation, error) {
+	episodes, err := admitParticipantEpisodeBinding(t, options)
+	if err != nil || options.MixedRuntime == nil {
+		return nil, episodes, err
+	}
+	mixedRuntime, owned := options.MixedRuntime.(*mixedRuntimeInstallation)
+	if !owned || mixedRuntime == nil {
+		return nil, nil, invalidTarget()
+	}
+	return mixedRuntime, episodes, nil
 }
 
 func admitControlInstallation(validator *admission.Validator, manifest binding.BackendManifestV2, options Options) (*participantControlInstallation, error) {
@@ -336,7 +395,8 @@ func (p *runtimeOwner) start(ctx context.Context) error {
 	if err := p.recoverLedger(ctx); err != nil {
 		return err
 	}
-	if componentPresent(p.target.components.Operations) {
+	// The reference admits an execution generation for operation providers and mixed bridges.
+	if componentPresent(p.target.components.Operations) || p.mixedRuntime != nil && len(p.mixedRuntime.backends) != 0 {
 		generation, err := storeCall(ctx, p, p.store.AdmitExecutionGeneration)
 		if err != nil || generation < 1 || generation > 1<<53-1 {
 			return fault.New(fault.EvidenceIntegrity, "runtime-execution-generation-invalid", nil)
@@ -358,6 +418,9 @@ func (p *runtimeOwner) start(ctx context.Context) error {
 func (p *runtimeOwner) recoverLedger(ctx context.Context) error {
 	snapshot, err := p.loadSnapshot(ctx)
 	if err != nil {
+		return err
+	}
+	if err = p.episodes.requireSnapshot(snapshot.Snapshot); err != nil {
 		return err
 	}
 	crossings, _ := snapshot.Snapshot.ParticipantCrossingHistory.Value()
@@ -602,6 +665,10 @@ func (p *runtimeOwner) checkedSnapshot(snapshot binding.RuntimeSnapshotV1) ([]by
 func snapshotLimits() ingress.Limits { return ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64} }
 
 func (p *runtimeOwner) Snapshot(ctx context.Context, identity Identity) (provider.SnapshotState, error) {
+	return valueFree(p.doSnapshot(ctx, identity))
+}
+
+func (p *runtimeOwner) doSnapshot(ctx context.Context, identity Identity) (provider.SnapshotState, error) {
 	if err := p.authorize(ctx, identity, "snapshot"); err != nil {
 		return provider.SnapshotState{}, err
 	}
@@ -609,6 +676,10 @@ func (p *runtimeOwner) Snapshot(ctx context.Context, identity Identity) (provide
 }
 
 func (p *runtimeOwner) Operation(ctx context.Context, identity Identity, id string) (binding.OperationStatusV1, error) {
+	return valueFree(p.doOperation(ctx, identity, id))
+}
+
+func (p *runtimeOwner) doOperation(ctx context.Context, identity Identity, id string) (binding.OperationStatusV1, error) {
 	record, err := p.operation(ctx, identity, id)
 	if err != nil {
 		return binding.OperationStatusV1{}, err
@@ -617,6 +688,10 @@ func (p *runtimeOwner) Operation(ctx context.Context, identity Identity, id stri
 }
 
 func (p *runtimeOwner) Observation(ctx context.Context, identity Identity, id string) (*provider.ObservationResult, error) {
+	return valueFree(p.doObservation(ctx, identity, id))
+}
+
+func (p *runtimeOwner) doObservation(ctx context.Context, identity Identity, id string) (*provider.ObservationResult, error) {
 	record, err := p.operation(ctx, identity, id)
 	if err != nil {
 		return nil, err
@@ -650,6 +725,10 @@ func (p *runtimeOwner) operation(ctx context.Context, identity Identity, id stri
 }
 
 func (p *runtimeOwner) Audit(ctx context.Context, identity Identity) ([]provider.AuditEvent, error) {
+	return valueFree(p.doAudit(ctx, identity))
+}
+
+func (p *runtimeOwner) doAudit(ctx context.Context, identity Identity) ([]provider.AuditEvent, error) {
 	if err := p.authorize(ctx, identity, "audit"); err != nil {
 		return nil, err
 	}

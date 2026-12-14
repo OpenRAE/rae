@@ -1,0 +1,106 @@
+{
+ "accepted": true,
+ "calls": [
+  "coordinate"
+ ],
+ "codes": [
+  "runtime.mixed-composition-transition-denied",
+  "runtime.control-plane.operation-failed"
+ ],
+ "phase_revision": 0,
+ "released": true,
+ "reserved": false,
+ "stages": [],
+ "starts": 0,
+ "state": "failed",
+ "time_state": {
+  "clocks": {
+   "time.clocks.emu": {
+    "authority_kind": "backend",
+    "authority_ref": "emu",
+    "clock_address": "time.clocks.emu",
+    "coordinate": {
+     "microstep": 1,
+     "segment": 0,
+     "tick": 0
+    },
+    "history": [
+     {
+      "kind": "initialize",
+      "previous": null,
+      "resulting": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting_state": "running",
+      "sequence": 0
+     },
+     {
+      "kind": "advance",
+      "previous": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting": {
+       "microstep": 1,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting_state": "running",
+      "sequence": 1
+     }
+    ],
+    "progression_policy_address": null,
+    "sequence": 1,
+    "state": "running",
+    "time_domain_address": "time.domains.emu"
+   },
+   "time.clocks.sim": {
+    "authority_kind": "backend",
+    "authority_ref": "sim",
+    "clock_address": "time.clocks.sim",
+    "coordinate": {
+     "microstep": 2,
+     "segment": 0,
+     "tick": 0
+    },
+    "history": [
+     {
+      "kind": "initialize",
+      "previous": null,
+      "resulting": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting_state": "running",
+      "sequence": 0
+     },
+     {
+      "kind": "advance",
+      "previous": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting": {
+       "microstep": 2,
+       "segment": 0,
+       "tick": 0
+      },
+      "resulting_state": "running",
+      "sequence": 1
+     }
+    ],
+    "progression_policy_address": null,
+    "sequence": 1,
+    "state": "running",
+    "time_domain_address": "time.domains.sim"
+   }
+  },
+  "declaration_digest": "sha256:fb9be999ded5aa81637b6491a5d42b70d4d98105466ac06350c8d27b55e42002",
+  "schema_version": "time-runtime-state/v1"
+ }
+}

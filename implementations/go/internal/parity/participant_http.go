@@ -41,7 +41,7 @@ func participantHTTPRoutes() map[string]participantHTTPRoute {
 		"POST " + participantPath + "/episodes/restart":                 participantEpisode,
 		"POST " + participantPath + "/episodes/terminate":               participantEpisode,
 		"POST /injects/deliver":                                         participantInjectSubmit,
-		"GET " + participantOperationPath + "/inject-delivery":          participantInjectRead,
+		"GET " + participantOperationPath + "/inject-delivery":          injectRead(control.ControlPlane.InjectDelivery),
 		"GET " + participantOperationPath + "/participant-cancellation": participantCancellationRead,
 		cancellationDispatchRoute:                                       participantCancellationDispatch,
 	}
@@ -117,7 +117,7 @@ type participantFixtureAuthority struct{}
 
 func (participantFixtureAuthority) Authorize(_ context.Context, identity control.Identity, action, target string) error {
 	id, ok := identity.(participantHTTPIdentity)
-	read := action == "operation" || action == "get_participant_status_view" ||
+	read := action == "operation" || action == "get_participant_execution_state" || action == "get_participant_status_view" ||
 		action == "get_participant_history_view" || action == "get_participant_context_view"
 	if !ok || !id.allows(target, read) {
 		return fault.New(fault.Authorization, "participant-fixture-role-forbidden", nil)
@@ -234,6 +234,7 @@ func participantHTTPRunner(pattern string, route participantHTTPRoute) Runner {
 func replayParticipantHTTP(r *http.Request, input participantHTTPRequest, pattern string, route participantHTTPRoute, raw []byte) (json.RawMessage, error) {
 	recorder := httptest.NewRecorder()
 	var replayErr error
+	var octets octetBody
 	mux := http.NewServeMux()
 	mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 		body, revision, status, err := dispatchParticipantHTTP(r, input, route, raw) //nolint:contextcheck // Owner construction has no context parameter. Runtime calls use r.Context().
@@ -241,20 +242,7 @@ func replayParticipantHTTP(r *http.Request, input participantHTTPRequest, patter
 			replayErr = err
 			return
 		}
-		if status != http.StatusOK {
-			body = struct{}{}
-		}
-		encoded, err := json.Marshal(body)
-		if err != nil {
-			replayErr = err
-			return
-		}
-		w.Header().Set("Content-Type", "application/json")
-		if revision != "" {
-			w.Header().Set("X-Raes-Snapshot-Revision", revision)
-		}
-		w.WriteHeader(status)
-		_, replayErr = w.Write(encoded)
+		octets, replayErr = writeParticipantHTTP(w, body, revision, status)
 	})
 	mux.ServeHTTP(recorder, r)
 	if replayErr != nil {
@@ -266,8 +254,56 @@ func replayParticipantHTTP(r *http.Request, input participantHTTPRequest, patter
 			headers[name] = value
 		}
 	}
-	return json.Marshal(participantHTTPResponse{recorder.Code, headers, recorder.Body.Bytes()})
+	content := recorder.Body.Bytes()
+	if octets != nil {
+		content = octets
+	}
+	body, err := recordedHTTPBody(content)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(participantHTTPResponse{recorder.Code, headers, body})
 }
+
+// writeParticipantHTTP writes the route result. A refusal has an empty
+// object body. It returns binary content to the replay. It does not serve it.
+func writeParticipantHTTP(w http.ResponseWriter, body any, revision string, status int) (octetBody, error) {
+	if status != http.StatusOK {
+		body = struct{}{}
+	}
+	if content, ok := body.(octetBody); ok {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.WriteHeader(status)
+		return content, nil
+	}
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if revision != "" {
+		w.Header().Set("X-Raes-Snapshot-Revision", revision)
+	}
+	w.WriteHeader(status)
+	_, err = w.Write(encoded)
+	return nil, err
+}
+
+// recordedHTTPBody applies the reference record projection. It keeps a JSON
+// body without diagnostic wording. Other bytes record as null.
+func recordedHTTPBody(raw []byte) (json.RawMessage, error) {
+	if !json.Valid(raw) {
+		return json.RawMessage(termNull), nil
+	}
+	value, err := decodeResult(raw)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(machinePayload(value, false))
+}
+
+// octetBody is a binary response body.
+type octetBody []byte
 
 type participantHTTPResponse struct {
 	Status  int               `json:"status_code"`

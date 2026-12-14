@@ -17,11 +17,12 @@ import (
 
 func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, identity Identity, command governedParticipantActionCommand,
 	key string, base *binding.RuntimeSnapshotV1, expected map[string]*string) (binding.OperationReceiptV1, error) {
-	if err := p.authorize(ctx, identity, participantActionKind); err != nil {
+	// The reference claims governed action ingress as one participant crossing.
+	if err := p.authorize(ctx, identity, participantCrossingKind); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	input, err := runtimecontract.ParticipantActionInputFor(command.action)
-	if err != nil || !componentPresent(p.target.components.Participant) || p.mixed != nil {
+	if err != nil || !p.participantInstalled() || p.mixed != nil {
 		return binding.OperationReceiptV1{}, invalidCommand()
 	}
 	participant := input.ParticipantAddress
@@ -41,7 +42,7 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	commitment, err := p.requestCommitment(participantActionKind, map[string]any{
+	commitment, err := p.requestCommitment(participantCrossingKind, map[string]any{
 		keyParticipantCommand: "governed-action", keyArguments: arguments, keyEpisodeID: intent.EpisodeID,
 		keyAudienceScopeRef: intent.AudienceScopeRef, keyControllerRef: intent.ControllerRef, keyAuthorityBasisRefs: intent.AuthorityBasisRefs,
 		keyRequiredEvidenceRefs: intent.RequiredEvidenceRefs, keyProvenanceRefs: intent.ProvenanceRefs, keyEvidenceRefs: intent.EvidenceRefs,
@@ -50,7 +51,7 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	claim, err := p.bindClaim(identity, participantActionKind, key, commitment)
+	claim, err := p.bindClaim(identity, participantCrossingKind, key, commitment)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -62,6 +63,9 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	if expected != nil && !sameWire(expected, candidate.DecisionHistoryHeads()) {
 		return binding.OperationReceiptV1{}, provider.ErrConflict
 	}
+	if candidate, err = p.withMixedDecisionHead(candidate, baseline.Snapshot); err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
 	prior, err := p.crossingReplay(ctx, baseline.Snapshot, participant, candidate, commitment.exact)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
@@ -69,24 +73,61 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	if prior != nil {
 		return prior.Receipt(), nil
 	}
-	effect := effectRequest{kind: participantActionKind, revision: &baseline.Revision, base: base, key: key, commitment: commitment, apply: apply}
+	effect := effectRequest{kind: participantCrossingKind, revision: &baseline.Revision, base: base, key: key, commitment: commitment, apply: apply}
 	return p.applyGovernedParticipantAction(ctx, identity, baseline, candidate, intent, effect, command.action)
+}
+
+// admitGovernedCrossing prepares the crossing of the action, transforms the
+// action to its governed carrier and finishes the crossing admission. The
+// governed carrier is the action that every later boundary admits.
+//
+//nolint:ireturn // The governed carrier is the sealed participant action request.
+func (p *runtimeOwner) admitGovernedCrossing(ctx context.Context, identity Identity, baseline provider.SnapshotState, candidate provider.OperationRecord,
+	intent CrossingIntent, effect *effectRequest, action runtimecontract.ParticipantActionRequest) (CrossingCut, runtimecontract.ParticipantActionRequest, bool, error) {
+	cut, allowed, err := p.prepareActionCrossing(ctx, identity, baseline, candidate, intent)
+	if err != nil || !allowed {
+		return cut, action, allowed, err
+	}
+	governed := action
+	if !sameWire(intent.Subject.Document(), cut.GovernedSubject.Document()) {
+		if governed, effect.apply, err = p.transformCrossingAction(ctx, cut, action); err != nil {
+			return cut, action, allowed, err
+		}
+	}
+	cut, allowed, err = p.finishActionCrossingAdmission(ctx, baseline, cut)
+	return cut, governed, allowed, err
+}
+
+// dispatchGovernedMixed dispatches the governed action to an installed mixed
+// backend and records the consumed invocation grant in the candidate. A
+// refused dispatch returns the unchanged candidate for its audited refusal.
+//
+//nolint:ireturn // Store records use the provider-owned sealed interface.
+func (p *runtimeOwner) dispatchGovernedMixed(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut, candidate provider.OperationRecord,
+	governed runtimecontract.ParticipantActionRequest) (CrossingCut, provider.OperationRecord, *mixedInvocation, bool, error) {
+	cut, invocation, refused, err := p.dispatchMixedAction(ctx, baseline, cut, governed)
+	if err != nil || refused || invocation == nil {
+		return cut, candidate, invocation, refused, err
+	}
+	claimed, err := invocation.claimed(candidate)
+	if err != nil {
+		return cut, candidate, invocation, false, err
+	}
+	return cut, claimed, invocation, false, nil
 }
 
 func (p *runtimeOwner) applyGovernedParticipantAction(ctx context.Context, identity Identity, baseline provider.SnapshotState,
 	candidate provider.OperationRecord, intent CrossingIntent, effect effectRequest, action runtimecontract.ParticipantActionRequest) (binding.OperationReceiptV1, error) {
-	cut, allowed, err := p.prepareActionCrossing(ctx, identity, baseline, candidate, intent)
+	cut, governed, allowed, err := p.admitGovernedCrossing(ctx, identity, baseline, candidate, intent, &effect, action)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	if allowed && !sameWire(intent.Subject.Document(), cut.GovernedSubject.Document()) {
-		effect.apply, err = p.transformCrossingAction(ctx, cut, action)
-		if err != nil {
-			return binding.OperationReceiptV1{}, err
-		}
-	}
+	var invocation *mixedInvocation
 	if allowed {
-		cut, allowed, err = p.finishActionCrossingAdmission(ctx, baseline, cut)
+		var refused bool
+		if cut, candidate, invocation, refused, err = p.dispatchGovernedMixed(ctx, baseline, cut, candidate, governed); refused {
+			return p.rejectMixedAdmission(ctx, candidate)
+		}
 		if err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
@@ -101,11 +142,14 @@ func (p *runtimeOwner) applyGovernedParticipantAction(ctx context.Context, ident
 		}
 		return record.Receipt(), nil
 	}
-	return p.executeGovernedParticipantAction(ctx, baseline, cut, record, effect, allowed)
+	if invocation != nil {
+		invocation.original, invocation.action = record, governed
+	}
+	return p.executeGovernedParticipantAction(ctx, baseline, cut, record, effect, allowed, invocation)
 }
 
 func (p *runtimeOwner) executeGovernedParticipantAction(ctx context.Context, baseline provider.SnapshotState,
-	cut CrossingCut, record provider.OperationRecord, effect effectRequest, allowed bool) (binding.OperationReceiptV1, error) {
+	cut CrossingCut, record provider.OperationRecord, effect effectRequest, allowed bool, invocation *mixedInvocation) (binding.OperationReceiptV1, error) {
 	defer func() {
 		p.mutation.Lock()
 		p.inFlight = false
@@ -116,10 +160,20 @@ func (p *runtimeOwner) executeGovernedParticipantAction(ctx context.Context, bas
 	}
 	if allowed {
 		authorized := provider.SnapshotState{Snapshot: cut.NextSnapshot, Revision: baseline.Revision + 1}
+		if invocation != nil {
+			// A portable edge runs its invocation and admits only its verified native result.
+			result := p.runMixedAction(ctx, authorized.Snapshot, effect, cut.Intent.ParticipantAddress, invocation)
+			p.mutation.Lock()
+			defer p.mutation.Unlock()
+			if err := p.finishMixedAction(ctx, authorized, cut, invocation, result); err != nil {
+				return binding.OperationReceiptV1{}, err
+			}
+			return record.Receipt(), nil
+		}
 		outcome := p.executeEffect(ctx, authorized.Snapshot, effect)
 		p.mutation.Lock()
 		defer p.mutation.Unlock()
-		if err := p.finishParticipantTransition(ctx, authorized, cut.Record, cut.Intent.ParticipantAddress, behaviorHistory, outcome, nil); err != nil {
+		if err := p.finishParticipantAction(ctx, authorized, cut, outcome); err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
 	}

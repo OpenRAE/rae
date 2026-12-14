@@ -49,10 +49,10 @@ func (p *runtimeOwner) projectAccountEntry(raw json.RawMessage, planned map[stri
 		return nil, err
 	}
 	projected, err := p.valueFreeAccountPayload(planned)
-	if err != nil || !sameWire(entry["payload"], planned) && !sameWire(entry["payload"], projected) {
+	if err != nil || !sameWire(entry[keyPayload], planned) && !sameWire(entry[keyPayload], projected) {
 		return nil, invalidCommand()
 	}
-	entry["payload"] = projected
+	entry[keyPayload] = projected
 	var safe json.RawMessage
 	err = encodeTo(entry, &safe)
 	return safe, err

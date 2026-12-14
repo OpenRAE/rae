@@ -106,6 +106,10 @@ jobs:
       sonar-enabled: true
       exhaustive-mutations: ${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base != '' }}
       refresh-parity-inputs: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh-parity-inputs || false }}
+      # Go race tests run before a merge into main: on pull requests to main,
+      # main and tag pushes, and manual runs. Other pull requests, the dev merge
+      # queue, and dev and go-cutover pushes run the coverage lanes only.
+      race-tests: ${{ (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))) || github.event_name == 'workflow_dispatch' }}
     secrets:
       sonar_token: ${{ secrets.SONAR_TOKEN }}
 

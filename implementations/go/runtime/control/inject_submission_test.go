@@ -14,10 +14,14 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
+	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
+
+// injectOrderGenesis is the head that the first inject claim of a store names.
+const injectOrderGenesis = "inject-order:genesis"
 
 const releaseFixtureSource = `name: release-fixture
 injects:
@@ -35,6 +39,12 @@ scripts:
   notice: {start_time: 0, end_time: 15 min, speed: 1.0, events: {gate: 1 min}}
 stories:
   notice: {speed: 1.0, scripts: [notice]}
+time_domains:
+  exercise-time: {kind: logical, tick_period_seconds: {numerator: 1, denominator: 1}, epoch: scenario_start,
+    visibility: participant_visible, description: exercise logical time}
+clocks:
+  exercise-clock: {time_domain_ref: exercise-time, authority_kind: runtime, authority_ref: runtime.scheduler,
+    monotonicity: non_decreasing, description: exercise scheduler clock}
 `
 
 type releaseResolverFixture struct {
@@ -42,6 +52,8 @@ type releaseResolverFixture struct {
 	outcome         map[string]any
 	resolved        ResolvedInjectOutcome
 	plan            binding.OrchestrationPlanV1
+	model           processor.RuntimeModel
+	tick            int
 	admitted, fresh int
 }
 
@@ -278,7 +290,7 @@ func checkReleasePositionCannotBeReused(t *testing.T, owner *runtimeOwner, store
 func prepareReleaseFixture(t *testing.T, owner *runtimeOwner, plan planning.ExecutionPlan) (*releaseResolverFixture, binding.InjectTriggerRequestV1) {
 	t.Helper()
 	view := plan.Model().View()
-	fixture := &releaseResolverFixture{plan: plan.Orchestration(), resolved: releaseEvidence(t, owner, view.Name)}
+	fixture := &releaseResolverFixture{plan: plan.Orchestration(), model: plan.Model(), tick: 60, resolved: releaseEvidence(t, owner, view.Name)}
 	loadInjectFixture(t, "inject-occurrence-v1/valid/participant-free-environment.json", &fixture.cut)
 	loadInjectFixture(t, "inject-occurrence-outcome-v1/valid/participant-free-environment.json", &fixture.outcome)
 	scenarioDigest, err := sdl.CanonicalDigest(view.Original)
@@ -286,6 +298,7 @@ func prepareReleaseFixture(t *testing.T, owner *runtimeOwner, plan planning.Exec
 		t.Fatal(err)
 	}
 	fixture.cut["scenario"] = map[string]string{"contract_id": "instantiated-scenario-v1", "artifact_id": view.Name, "digest": scenarioDigest}
+	fixture.cut["order"] = map[string]any{"predecessor": injectOrderGenesis, "position": 1}
 	owner.inject, owner.evidence, owner.generation = fixture, providerExecutionEvidence{}, 1
 	registered, err := owner.RegisterPlannerProducedPlan(t.Context(), plan)
 	if err != nil {
@@ -400,7 +413,7 @@ func releaseRequestFixture(t *testing.T, owner *runtimeOwner, planDigest string)
 	t.Helper()
 	var raw map[string]any
 	loadInjectFixture(t, "inject-trigger-request-v1/valid/participant-free-environment.json", &raw)
-	raw["target_scope"], raw["run_scope"] = owner.targetRef(), owner.scope
+	raw["target_scope"], raw["run_scope"], raw["expected_head"] = owner.targetRef(), owner.scope, injectOrderGenesis
 	raw["placement"] = map[string]string{"kind": "schedule", "event": "orchestration.event.gate", "script": "orchestration.script.notice",
 		"story": "orchestration.story.notice", "slot": "notice-slot"}
 	pin, _ := raw["plan"].(map[string]any)
@@ -423,6 +436,7 @@ func installReleaseFixture(t *testing.T, owner *runtimeOwner, store *startupStor
 		t.Fatal(err)
 	}
 	owner.target.manifest = manifest
+	setScheduleClock(t, fixture.model, &store.snapshot.Snapshot, map[string]any{"segment": 0, "tick": fixture.tick, "microstep": 0})
 	native := installProviderResultBackend(t, owner, store, false)
 	if err := setField(&native.caps.SupportedOperationKinds, []string{"orchestration"}); err != nil {
 		t.Fatal(err)
@@ -491,8 +505,6 @@ func TestRuntimeInjectScheduleMatchesCompiledCoordinates(t *testing.T) {
 	_, _, plan := plannerRuntimeSource(t, releaseFixtureSource)
 	var occurrence binding.InjectOccurrenceV1
 	loadInjectFixture(t, "inject-occurrence-v1/valid/participant-free-environment.json", &occurrence)
-	var request binding.InjectTriggerRequestV1
-	loadInjectFixture(t, "inject-trigger-request-v1/valid/participant-free-environment.json", &request)
 	view := plan.Model().View()
 	digest, err := sdl.CanonicalDigest(view.Original)
 	if err != nil {
@@ -501,12 +513,54 @@ func TestRuntimeInjectScheduleMatchesCompiledCoordinates(t *testing.T) {
 	if err := setField(&occurrence.Scenario, map[string]string{"contract_id": "instantiated-scenario-v1", "artifact_id": view.Name, "digest": digest}); err != nil {
 		t.Fatal(err)
 	}
-	schedule := injectSchedule{Kind: "schedule", Event: "orchestration.event.gate", Script: "orchestration.script.notice", Story: "orchestration.story.notice"}
-	if !matchesInjectSchedule(plan, request, occurrence, schedule) {
-		t.Fatal("the authored schedule did not match the compiled coordinates")
+	if !matchesInjectScenario(plan, occurrence) {
+		t.Fatal("the occurrence did not match its compiled scenario")
 	}
-	schedule.Story = "orchestration.story.unrelated"
-	if matchesInjectSchedule(plan, request, occurrence, schedule) {
-		t.Fatal("an unrelated story matched the compiled schedule")
+	const inject = "orchestration.inject.release"
+	schedule := injectSchedule{Kind: "schedule", Event: "orchestration.event.gate", Script: "orchestration.script.notice", Story: "orchestration.story.notice"}
+	if _, _, story, err := scheduleMembership(view, inject, schedule); err != nil || story == nil {
+		t.Fatalf("the authored schedule did not match the compiled coordinates: %v", err)
+	}
+	schedule.Story = ""
+	if _, _, story, err := scheduleMembership(view, inject, schedule); err != nil || story != nil {
+		t.Fatalf("a schedule without a story did not match its script: %v", err)
+	}
+	for _, changed := range []injectSchedule{
+		{Kind: "schedule", Event: "orchestration.event.gate", Script: "orchestration.script.notice", Story: "orchestration.story.unrelated"},
+		{Kind: "schedule", Event: "orchestration.event.gate", Script: "orchestration.script.unrelated"},
+		{Kind: "schedule", Event: "orchestration.event.unrelated", Script: "orchestration.script.notice"},
+	} {
+		if _, _, _, err := scheduleMembership(view, inject, changed); err == nil {
+			t.Fatalf("an unrelated coordinate matched the compiled schedule: %+v", changed)
+		}
+	}
+	if _, _, _, err := scheduleMembership(view, "orchestration.inject.unrelated", schedule); err == nil {
+		t.Fatal("an unrelated inject matched the compiled event")
+	}
+}
+
+// setScheduleClock places the one compiled clock of model at coordinate in snapshot.
+func setScheduleClock(t *testing.T, model processor.RuntimeModel, snapshot *binding.RuntimeSnapshotV1, coordinate map[string]any) {
+	t.Helper()
+	setScheduleClockState(t, model, snapshot, coordinate, stateRunning)
+}
+
+// setScheduleClockState places the clock at coordinate in the given lifecycle state.
+func setScheduleClockState(t *testing.T, model processor.RuntimeModel, snapshot *binding.RuntimeSnapshotV1, coordinate map[string]any, state string) {
+	t.Helper()
+	declaration, err := compiledTimeDeclaration(model)
+	if err != nil || declaration == nil {
+		t.Fatalf("schedule fixture has no time declaration: %v", err)
+	}
+	clock := model.View().TimeModel.Clocks[0]
+	if err = setField(&snapshot.TimeModelState, map[string]any{
+		"schema_version": "time-runtime-state/v1", "declaration_digest": compiledDeliveryTimeDigest(t, declaration),
+		"clocks": map[string]any{clock.Address: map[string]any{"clock_address": clock.Address,
+			"time_domain_address": clock.TimeDomainAddress, "authority_kind": clock.AuthorityKind, "authority_ref": clock.AuthorityRef,
+			"progression_policy_address": nil, "state": state, "sequence": 0, "coordinate": coordinate,
+			"history": []any{map[string]any{"sequence": 0, "kind": "initialize", "previous": nil, "resulting": coordinate, "resulting_state": state}},
+		}},
+	}); err != nil {
+		t.Fatal(err)
 	}
 }

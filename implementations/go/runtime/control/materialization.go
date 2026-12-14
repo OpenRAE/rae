@@ -69,7 +69,7 @@ func (p *runtimeOwner) planMaterialization(phase PlanPhase, carrier any) (*mater
 		!componentPresent(p.materialization.compiler) || !declared(p.target.manifest.RealizationEnvelope) {
 		return nil, invalidCommand()
 	}
-	if source["run_id"] != strings.TrimPrefix(p.scope, "run:") ||
+	if source[keyRunID] != strings.TrimPrefix(p.scope, "run:") ||
 		!p.supportsMaterializationAugmentation(phase, augmentation, augmentationRequired, refresh) {
 		return nil, invalidCommand()
 	}

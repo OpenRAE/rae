@@ -418,12 +418,16 @@ The vocabulary path uses the general selector.
 A schema pattern outside the supported profile stays a configuration error through that selector and through `LockedVersions`.
 The curl adapter and the local-input reader move to the `acquire` package.
 
+[Issue #1800](issue-1800-research-instruments-design.md) adds `CheckResearch` and
+`ResearchRequest` for the native research checks. The research command uses the
+existing report and rooted repository reader.
+
 ## Verification report compatibility
 
 The Go latency report uses `PythonJSONValueString` for job names.
 This function uses the existing JSON decoder and Python value formatting.
 It preserves the reference's required-check selection for numeric and other JSON names.
 
-<!-- go-api implementations/tooling/go/governance 0f6734911ccc9c53b8fff355699a0d21f25431c0536cc29ae913cbb50fbba51f -->
+<!-- go-api implementations/tooling/go/governance 17fd9795e7e04c1957e091fa07172fa53dd67bce47c642c36b5ee236edcb3e8f -->
 
 <!-- go-api implementations/tooling/go/cmd/policycheck dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->

@@ -12,6 +12,13 @@ import (
 
 const invalidPythonSource = " is not valid Python source"
 
+const (
+	pythonImportStatement = "import_statement"
+	pythonImportFrom      = "import_from_statement"
+	pythonClassDefinition = "class_definition"
+	pythonFuncDefinition  = "function_definition"
+)
+
 type repoPythonImport struct {
 	module         string
 	names          []string
@@ -61,7 +68,7 @@ func repoPython(ctx context.Context, r *repository, name string) (repoPythonFact
 		next := []*ts.Node{}
 		for _, node := range pending {
 			kind := node.Type(lang)
-			if kind == "import_statement" || kind == "import_from_statement" {
+			if kind == pythonImportStatement || kind == pythonImportFrom {
 				facts.imports = append(facts.imports, reader.importNode(node))
 			}
 			reader.statements(node, &next)
@@ -70,7 +77,7 @@ func repoPython(ctx context.Context, r *repository, name string) (repoPythonFact
 	}
 	for i := range root.NamedChildCount() {
 		node := reader.undecorate(root.NamedChild(i))
-		if node.Type(lang) == "class_definition" {
+		if node.Type(lang) == pythonClassDefinition {
 			facts.untyped = append(facts.untyped, reader.protocol(node)...)
 		}
 	}
@@ -86,7 +93,7 @@ func (p repoPythonReader) statements(node *ts.Node, next *[]*ts.Node) {
 	for i := range node.NamedChildCount() {
 		child := node.NamedChild(i)
 		kind := child.Type(p.lang)
-		if strings.HasSuffix(kind, "_statement") || kind == "class_definition" || kind == "function_definition" || kind == "elif_clause" || kind == "except_clause" || kind == "case_clause" {
+		if strings.HasSuffix(kind, "_statement") || kind == pythonClassDefinition || kind == pythonFuncDefinition || kind == "elif_clause" || kind == "except_clause" || kind == "case_clause" {
 			*next = append(*next, child)
 		} else {
 			p.statements(child, next)
@@ -116,7 +123,7 @@ func (p repoPythonReader) dotted(node *ts.Node) string {
 	return strings.Join(parts, ".")
 }
 func (p repoPythonReader) importNode(node *ts.Node) repoPythonImport {
-	result := repoPythonImport{from: node.Type(p.lang) == "import_from_statement", names: []string{}}
+	result := repoPythonImport{from: node.Type(p.lang) == pythonImportFrom, names: []string{}}
 	module := node.ChildByFieldName("module_name", p.lang)
 	if module != nil {
 		result.module = p.dotted(module)
@@ -177,7 +184,7 @@ func (p repoPythonReader) protocol(node *ts.Node) []string {
 	body := node.ChildByFieldName("body", p.lang)
 	for i := range body.NamedChildCount() {
 		method := p.undecorate(body.NamedChild(i))
-		if method.Type(p.lang) != "function_definition" || p.async(method) {
+		if method.Type(p.lang) != pythonFuncDefinition || p.async(method) {
 			continue
 		}
 		if p.untypedMethod(method) {

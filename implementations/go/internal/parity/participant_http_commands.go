@@ -75,7 +75,7 @@ func participantEpisodeInput(action, participant string, body map[string]json.Ra
 			return input, http.StatusUnprocessableEntity
 		}
 		input.Initialize = &runtimecontract.EpisodeInitializeRequest{ParticipantAddress: participant, EpisodeID: id}
-	case "reset", "restart":
+	case resetAction, "restart":
 		return participantEpisodeReplacement(action, participant, body)
 	case "terminate":
 		reason, reasonValid := episodeString(body, "terminal_reason", "interrupted")
@@ -106,7 +106,7 @@ func participantEpisodeReplacement(action, participant string, body map[string]j
 	if !idValid || !reasonValid || !episodeFields(body, "episode_id", "reason") {
 		return input, http.StatusUnprocessableEntity
 	}
-	if action == "reset" {
+	if action == resetAction {
 		input.Reset = &runtimecontract.EpisodeResetRequest{ParticipantAddress: participant, EpisodeID: id, Reason: reason}
 	} else {
 		input.Restart = &runtimecontract.EpisodeRestartRequest{ParticipantAddress: participant, EpisodeID: id, Reason: reason}

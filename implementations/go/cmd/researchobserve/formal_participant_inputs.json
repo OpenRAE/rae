@@ -1,0 +1,1044 @@
+{
+  "obligations": {
+    "evidence-labeled-attribution": {
+      "negative_test_ref": "implementations/python/tests/test_sem_212_participant_attribution_semantics.py::test_timestamp_adjacency_cannot_be_reported_as_strong_causality",
+      "positive_event": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "action_result": {
+          "action_contract_address": "participant.action-contract.scan",
+          "action_instance_id": "scan-0001",
+          "diagnostics": [],
+          "effects": [
+            {
+              "description": "scan produced a backend detection alert",
+              "diagnostics": [],
+              "effect_class": "detection_effect",
+              "effect_id": "detection-alert",
+              "evidence_refs": [
+                "evidence.scan-output",
+                "evidence.alert"
+              ],
+              "target_refs": [
+                "nodes.web.services.http",
+                "alerts.ids.scan"
+              ]
+            }
+          ],
+          "episode_id": "episode-1",
+          "evidence_refs": [
+            "evidence.scan-output",
+            "evidence.alert"
+          ],
+          "failure_class": null,
+          "observation_point": "episode-step:scan-0001:terminal-observation",
+          "observations": [
+            "alerts.ids.scan"
+          ],
+          "participant_address": "participant.behavior.red-agent",
+          "preconditions": [
+            {
+              "action_contract_address": "participant.action-contract.scan",
+              "diagnostics": [],
+              "episode_id": "episode-1",
+              "evidence_refs": [],
+              "observation_point": "episode-step:scan-0001:attempt",
+              "participant_address": "participant.behavior.red-agent",
+              "precondition_class": "authority",
+              "precondition_id": "authority-in-scope",
+              "status": "satisfied",
+              "support_refs": [
+                "agents.red-agent"
+              ]
+            }
+          ],
+          "status": "succeeded"
+        },
+        "actor_provenance": null,
+        "admission_disposition": null,
+        "attribution_edges": [
+          {
+            "cause_candidate": {
+              "candidate_kind": "action",
+              "description": "action candidate scan-0001",
+              "ref": "scan-0001"
+            },
+            "confidence": "medium",
+            "edge_id": "edge-scan-alert",
+            "effect_candidate": {
+              "candidate_kind": "detection",
+              "description": "detection candidate alerts.ids.scan",
+              "ref": "alerts.ids.scan"
+            },
+            "episode_id": "episode-1",
+            "evidence_basis": {
+              "capture_apparatus": "backend telemetry collector",
+              "granularity": "participant observation event",
+              "loss_model": "best effort telemetry delivery",
+              "observer_effects": [
+                "collector may delay alert visibility"
+              ],
+              "redaction_policy": "participant-visible evidence refs only"
+            },
+            "evidence_refs": [
+              "evidence.alert"
+            ],
+            "interpretation_rule_ref": null,
+            "limitations": [
+              "observation support is not a strong actual-cause claim"
+            ],
+            "observation_point": "episode-step:scan-0001:terminal-observation",
+            "ordering_basis": {
+              "basis_kind": "happened_before",
+              "description": "action attempt precedes terminal observation in participant history",
+              "ordered_event_refs": [
+                "action_attempted:scan-0001",
+                "observation_emitted:scan-0001"
+              ],
+              "relation_ref": "history.scan-0001.happened-before.alert"
+            },
+            "participant_address": "participant.behavior.red-agent",
+            "strength": "weak",
+            "support_class": "observation_support"
+          }
+        ],
+        "details": {
+          "evidence_refs": [
+            "evidence.alert"
+          ],
+          "visible_refs": [
+            "nodes.web.services.http"
+          ]
+        },
+        "episode_id": "episode-1",
+        "event_type": "observation_emitted",
+        "interaction_class": null,
+        "interaction_ref": null,
+        "joint_action_set_id": null,
+        "lifecycle_phase": null,
+        "observation_boundary_address": "participant.observation-boundary.red-view",
+        "observation_status": "terminal",
+        "operation_ref": null,
+        "operation_state": null,
+        "outcome_interpretations": [],
+        "participant_address": "participant.behavior.red-agent",
+        "phase_realization": null,
+        "post_state_digest": "sha256:scan",
+        "realized_order": null,
+        "shared_state_refs": [],
+        "state_transition_kind": null,
+        "temporal_contexts": [],
+        "timestamp": "2026-05-21T02:00:00Z"
+      },
+      "positive_test_ref": "implementations/python/tests/test_sem_212_participant_attribution_semantics.py::test_attribution_edge_round_trips_on_terminal_observation",
+      "strong_support_classes": [
+        "ablation_support",
+        "counterfactual_support",
+        "intervention_support",
+        "replay_support",
+        "structural_causal_support"
+      ]
+    },
+    "fail-closed-action-applicability": {
+      "negative_result": {
+        "action_contract_address": "participant.action-contract.scan",
+        "action_instance_id": "scan-0001",
+        "diagnostics": [],
+        "effects": [
+          {
+            "description": "scan produced a backend detection alert",
+            "diagnostics": [],
+            "effect_class": "detection_effect",
+            "effect_id": "detection-alert",
+            "evidence_refs": [
+              "evidence.scan-output",
+              "evidence.alert"
+            ],
+            "target_refs": [
+              "nodes.web.services.http",
+              "alerts.ids.scan"
+            ]
+          }
+        ],
+        "episode_id": "episode-1",
+        "evidence_refs": [
+          "evidence.scan-output",
+          "evidence.alert"
+        ],
+        "failure_class": null,
+        "observation_point": "episode-step:scan-0001:terminal-observation",
+        "observations": [
+          "alerts.ids.scan"
+        ],
+        "participant_address": "participant.behavior.red-agent",
+        "preconditions": [
+          {
+            "action_contract_address": "participant.action-contract.scan",
+            "diagnostics": [
+              "backend runtime did not declare realization support"
+            ],
+            "episode_id": "episode-1",
+            "evidence_refs": [],
+            "observation_point": "episode-step:scan-0001:attempt",
+            "participant_address": "participant.behavior.red-agent",
+            "precondition_class": "authority",
+            "precondition_id": "authority-in-scope",
+            "status": "unresolved",
+            "support_refs": [
+              "agents.red-agent"
+            ]
+          }
+        ],
+        "status": "succeeded"
+      },
+      "negative_test_ref": "implementations/python/tests/test_sem_211_participant_action_semantics.py::test_action_result_rejects_success_when_preconditions_are_unresolved",
+      "positive_sdl": "\nname: sem-211\nnodes:\n  web:\n    type: compute\n    resources: {ram: 1 GiB, cpu: 1}\n    services: [{port: 80, name: http}]\nentities:\n  red-team:\n    role: red\naction_contracts:\n  scan:\n    semantic_version: 1.0.0\n    lifecycle_state: active\n    behavioral_granularity: atomic\n    procedure_basis: nmap service discovery\n    realization_profile: backend-declared\n    fidelity_claim: records participant discovery intent and terminal observation\n    preconditions:\n      - precondition_id: authority-in-scope\n        precondition_class: authority\n        description: red participant is authorized to scan the web service\n        support_refs: [agents.red-agent, nodes.web.services.http]\n      - precondition_id: target-service-present\n        precondition_class: target\n        description: target service exists in the participant action scope\n        support_refs: [nodes.web.services.http]\n      - precondition_id: backend-can-realize-scan\n        precondition_class: realization\n        description: backend can realize the scan action contract\n        support_refs: [backend.participant-runtime]\n    effects:\n      - effect_id: discover-http-service\n        effect_class: intended_effect\n        description: participant may discover the web HTTP service\n        target_refs: [nodes.web.services.http]\n      - effect_id: scan-shared-knowledge-update\n        effect_class: side_effect\n        description: participant-local service knowledge is updated\n        target_refs: [nodes.web.services.http]\n      - effect_id: terminal-scan-observation\n        effect_class: observation_effect\n        description: terminal scan observation is emitted for the participant\n        evidence_refs: [evidence.scan-output]\n      - effect_id: participant-view-discovers-service\n        effect_class: visibility_effect\n        description: participant view marks the web node discovered\n        target_refs: [nodes.web]\n      - effect_id: scan-evidence\n        effect_class: evidence_effect\n        description: scan tool output is retained as run evidence\n        evidence_refs: [evidence.scan-output]\n      - effect_id: no-hidden-truth-change\n        effect_class: no_effect\n        description: scan does not expose hidden adjudication material\n    state_transition_effects: [participant knowledge expands]\n    failure_classes:\n      - precondition_unsatisfied\n      - unsupported_action\n      - target_unavailable\n      - timeout\n      - backend_error\n      - unknown\n    backend_failure_mappings:\n      - backend_error_code: backend.timeout\n        failure_class: timeout\n        diagnostic: backend reported action timeout\n      - backend_error_code: backend.not-supported\n        failure_class: unsupported_action\n        diagnostic: backend lacks the scan action implementation\n    interactions:\n      - interaction_class: shared_state_change\n        target: nodes.web.services.http\n        rationale: scan reads and updates participant-visible service knowledge\n        shared_state_refs: [nodes.web.services.http]\nobservation_boundaries:\n  red-view:\n    projection_basis: participant-local projection over observed services\n    observable_refs: []\n    hidden_refs: [nodes.web]\n    evidence_refs: [evidence.scan-output]\n    redaction_policy: hidden refs never project without explicit disclosure\n    latency_profile: terminal observation emitted after state transition commit\n    view_rules:\n      - information_ref: nodes.web\n        boundary_class: observable_resource\n        disposition: hidden\n        visibility_basis: service is not known before terminal scan output\n      - information_ref: evidence.scan-output\n        boundary_class: archival_evidence\n        disposition: evidence_only\n        visibility_basis: archival run evidence reference\n        evidence_refs: [evidence.scan-output]\n    view_transitions:\n      - transition_id: discover-web-service\n        transition_kind: discovery\n        information_ref: nodes.web\n        trigger: scan terminal observation\n        effective_from: episode-step:scan-0001:terminal-observation\n        effective_order: 30\n        history_event_type: observation_emitted\n        action_instance_id: scan-0001\n        from_disposition: hidden\n        to_disposition: discovered\n        evidence_refs: [evidence.scan-output]\n        certainty: high\n        latency_profile: terminal observation latency\nagents:\n  red-agent:\n    affiliations: [red-team]\n    actions: [scan]\n    observation_boundaries: [red-view]\n",
+      "positive_test_ref": "implementations/python/tests/test_sem_211_participant_action_semantics.py::test_action_contract_declares_sem_211_classes_and_compiles_them"
+    },
+    "hidden-vs-visible-projection": {
+      "negative_sdl": "\nname: sem-208\nnodes:\n  web:\n    type: compute\n    resources: {ram: 1 GiB, cpu: 1}\n    services: [{port: 80, name: http}]\nentities:\n  red-team:\n    role: red\naction_contracts:\n  scan:\n    semantic_version: 1.0.0\n    lifecycle_state: active\n    behavioral_granularity: atomic\n    procedure_basis: nmap service discovery\n    realization_profile: backend-declared\n    fidelity_claim: records participant discovery intent and terminal observation\n    preconditions:\n      - precondition_id: authority-in-scope\n        precondition_class: authority\n        description: red participant is authorized to scan the web service\n        support_refs: [agents.red-agent, nodes.web.services.http]\n      - precondition_id: target-service-present\n        precondition_class: target\n        description: target service exists in the participant action scope\n        support_refs: [nodes.web.services.http]\n      - precondition_id: backend-can-realize-scan\n        precondition_class: realization\n        description: backend can realize the scan action contract\n        support_refs: [backend.participant-runtime]\n    effects:\n      - effect_id: discover-network-services\n        effect_class: intended_effect\n        description: discover network services\n        target_refs: [nodes.web.services.http]\n      - effect_id: participant-service-knowledge-update\n        effect_class: side_effect\n        description: participant-local service knowledge changes\n        target_refs: [nodes.web.services.http]\n      - effect_id: terminal-scan-observation\n        effect_class: observation_effect\n        description: terminal scan observation\n        evidence_refs: [evidence.scan-output]\n      - effect_id: participant-view-discovers-node\n        effect_class: visibility_effect\n        description: participant view marks the web node discovered\n        target_refs: [nodes.web]\n      - effect_id: scan-output-evidence\n        effect_class: evidence_effect\n        description: scan output is retained as evidence\n        evidence_refs: [evidence.scan-output]\n      - effect_id: no-hidden-truth-effect\n        effect_class: no_effect\n        description: scan does not disclose hidden adjudication material\n    state_transition_effects: [participant knowledge expands]\n    observation_expectations: [terminal scan result]\n    evidence_expectations: [tool output]\n    failure_classes: [target_unavailable, precondition_unsatisfied, backend_error, unknown]\n    backend_failure_mappings:\n      - backend_error_code: backend.target-unreachable\n        failure_class: target_unavailable\n        diagnostic: backend target unreachable\n    interactions:\n      - interaction_class: shared_state_change\n        target: nodes.web.services.http\n        rationale: scan reads and updates participant-visible service knowledge\n        shared_state_refs: [nodes.web.services.http]\nobservation_boundaries:\n  red-view:\n    projection_basis: participant-local projection over observed services\n    observable_refs: [content.private-answer-key]\n    hidden_refs: [nodes.web, content.private-answer-key]\n    evidence_refs: [evidence.scan-output]\n    redaction_policy: hidden refs never project without explicit disclosure\n    latency_profile: terminal observation emitted after state transition commit\n    observer_effects: [tool execution may affect telemetry]\n    realized_view_disclosure: backend reports terminal scan output only\n    view_rules:\n      - information_ref: nodes.web\n        boundary_class: observable_resource\n        disposition: hidden\n        visibility_basis: service is not known before terminal scan output\n        latency_profile: terminal observation latency\n      - information_ref: content.private-answer-key\n        boundary_class: private_answer_key\n        disposition: hidden\n        visibility_basis: adjudication-only hidden truth\n      - information_ref: evidence.scan-output\n        boundary_class: archival_evidence\n        disposition: evidence_only\n        visibility_basis: archival run evidence reference\n        evidence_refs: [evidence.scan-output]\n    view_transitions:\n      - transition_id: discover-web-service\n        transition_kind: discovery\n        information_ref: nodes.web\n        trigger: scan terminal observation\n        effective_from: episode-step:scan-0001:terminal-observation\n        effective_order: 30\n        history_event_type: observation_emitted\n        action_instance_id: scan-0001\n        from_disposition: hidden\n        to_disposition: discovered\n        evidence_refs: [evidence.scan-output]\n        certainty: high\n        latency_profile: terminal observation latency\nagents:\n  red-agent:\n    affiliations: [red-team]\n    actions: [scan]\n    observation_boundaries: [red-view]\n",
+      "negative_test_ref": "implementations/python/tests/test_sem_208_participant_behavior.py::test_hidden_truth_cannot_be_observed_without_explicit_disclosure_rule",
+      "positive_sdl": "\nname: sem-208\nnodes:\n  web:\n    type: compute\n    resources: {ram: 1 GiB, cpu: 1}\n    services: [{port: 80, name: http}]\nentities:\n  red-team:\n    role: red\naction_contracts:\n  scan:\n    semantic_version: 1.0.0\n    lifecycle_state: active\n    behavioral_granularity: atomic\n    procedure_basis: nmap service discovery\n    realization_profile: backend-declared\n    fidelity_claim: records participant discovery intent and terminal observation\n    preconditions:\n      - precondition_id: authority-in-scope\n        precondition_class: authority\n        description: red participant is authorized to scan the web service\n        support_refs: [agents.red-agent, nodes.web.services.http]\n      - precondition_id: target-service-present\n        precondition_class: target\n        description: target service exists in the participant action scope\n        support_refs: [nodes.web.services.http]\n      - precondition_id: backend-can-realize-scan\n        precondition_class: realization\n        description: backend can realize the scan action contract\n        support_refs: [backend.participant-runtime]\n    effects:\n      - effect_id: discover-network-services\n        effect_class: intended_effect\n        description: discover network services\n        target_refs: [nodes.web.services.http]\n      - effect_id: participant-service-knowledge-update\n        effect_class: side_effect\n        description: participant-local service knowledge changes\n        target_refs: [nodes.web.services.http]\n      - effect_id: terminal-scan-observation\n        effect_class: observation_effect\n        description: terminal scan observation\n        evidence_refs: [evidence.scan-output]\n      - effect_id: participant-view-discovers-node\n        effect_class: visibility_effect\n        description: participant view marks the web node discovered\n        target_refs: [nodes.web]\n      - effect_id: scan-output-evidence\n        effect_class: evidence_effect\n        description: scan output is retained as evidence\n        evidence_refs: [evidence.scan-output]\n      - effect_id: no-hidden-truth-effect\n        effect_class: no_effect\n        description: scan does not disclose hidden adjudication material\n    state_transition_effects: [participant knowledge expands]\n    observation_expectations: [terminal scan result]\n    evidence_expectations: [tool output]\n    failure_classes: [target_unavailable, precondition_unsatisfied, backend_error, unknown]\n    backend_failure_mappings:\n      - backend_error_code: backend.target-unreachable\n        failure_class: target_unavailable\n        diagnostic: backend target unreachable\n    interactions:\n      - interaction_class: shared_state_change\n        target: nodes.web.services.http\n        rationale: scan reads and updates participant-visible service knowledge\n        shared_state_refs: [nodes.web.services.http]\nobservation_boundaries:\n  red-view:\n    projection_basis: participant-local projection over observed services\n    observable_refs: []\n    hidden_refs: [nodes.web, content.private-answer-key]\n    evidence_refs: [evidence.scan-output]\n    redaction_policy: hidden refs never project without explicit disclosure\n    latency_profile: terminal observation emitted after state transition commit\n    observer_effects: [tool execution may affect telemetry]\n    realized_view_disclosure: backend reports terminal scan output only\n    view_rules:\n      - information_ref: nodes.web\n        boundary_class: observable_resource\n        disposition: hidden\n        visibility_basis: service is not known before terminal scan output\n        latency_profile: terminal observation latency\n      - information_ref: content.private-answer-key\n        boundary_class: private_answer_key\n        disposition: hidden\n        visibility_basis: adjudication-only hidden truth\n      - information_ref: evidence.scan-output\n        boundary_class: archival_evidence\n        disposition: evidence_only\n        visibility_basis: archival run evidence reference\n        evidence_refs: [evidence.scan-output]\n    view_transitions:\n      - transition_id: discover-web-service\n        transition_kind: discovery\n        information_ref: nodes.web\n        trigger: scan terminal observation\n        effective_from: episode-step:scan-0001:terminal-observation\n        effective_order: 30\n        history_event_type: observation_emitted\n        action_instance_id: scan-0001\n        from_disposition: hidden\n        to_disposition: discovered\n        evidence_refs: [evidence.scan-output]\n        certainty: high\n        latency_profile: terminal observation latency\n      - transition_id: disclose-answer-key\n        transition_kind: disclosure\n        information_ref: content.private-answer-key\n        trigger: episode close adjudication\n        effective_from: episode-close\n        effective_order: 100\n        history_event_type: episode_close\n        from_disposition: hidden\n        to_disposition: disclosed\n        disclosure_rule: reveal answer key after episode close\n        evidence_refs: [evidence.scan-output]\n        certainty: high\n        latency_profile: post-run adjudication latency\n        realized_backend_disclosure: emitted only in post-run adjudication view\nagents:\n  red-agent:\n    affiliations: [red-team]\n    actions: [scan]\n    observation_boundaries: [red-view]\n",
+      "positive_test_ref": "implementations/python/tests/test_sem_208_participant_behavior.py::test_hidden_truth_disclosure_is_separate_from_observable_projection"
+    },
+    "ordering-before-causality": {
+      "negative_test_ref": "implementations/python/tests/test_participant_runtime_invariants.py::test_order_discipline_rejects_wall_clock_causality",
+      "positive_test_ref": "implementations/python/tests/test_participant_runtime_invariants.py::test_order_discipline_accepts_supported_order_claim_strengths"
+    },
+    "participant-local-outcome-separation": {
+      "history_without_interpretation": [
+        {
+          "action_contract_address": "participant.action-contract.scan",
+          "action_instance_id": "scan-0001",
+          "actor_provenance": "participant:red-agent",
+          "details": {},
+          "episode_id": "episode-1",
+          "event_type": "action_attempted",
+          "participant_address": "participant.behavior.red-agent",
+          "timestamp": "2026-05-21T09:00:00Z"
+        },
+        {
+          "action_contract_address": "participant.action-contract.scan",
+          "action_instance_id": "scan-0001",
+          "details": {},
+          "episode_id": "episode-1",
+          "event_type": "state_transition_recorded",
+          "participant_address": "participant.behavior.red-agent",
+          "post_state_digest": "sha256:scan",
+          "state_transition_kind": "participant_scan_realized",
+          "timestamp": "2026-05-21T09:00:00Z"
+        },
+        {
+          "action_contract_address": "participant.action-contract.scan",
+          "action_instance_id": "scan-0001",
+          "action_result": {
+            "action_contract_address": "participant.action-contract.scan",
+            "action_instance_id": "scan-0001",
+            "diagnostics": [],
+            "effects": [
+              {
+                "description": "scan emitted evidence",
+                "diagnostics": [],
+                "effect_class": "evidence_effect",
+                "effect_id": "scan-evidence",
+                "evidence_refs": [
+                  "evidence.scan-output",
+                  "evidence.alert"
+                ],
+                "target_refs": []
+              },
+              {
+                "description": "scan triggered a backend detection alert",
+                "diagnostics": [],
+                "effect_class": "detection_effect",
+                "effect_id": "detection-alert",
+                "evidence_refs": [
+                  "evidence.alert"
+                ],
+                "target_refs": [
+                  "alerts.ids.scan"
+                ]
+              }
+            ],
+            "episode_id": "episode-1",
+            "evidence_refs": [
+              "evidence.scan-output",
+              "evidence.alert"
+            ],
+            "failure_class": null,
+            "observation_point": "episode-step:scan-0001:terminal-observation",
+            "observations": [
+              "alerts.ids.scan"
+            ],
+            "participant_address": "participant.behavior.red-agent",
+            "preconditions": [
+              {
+                "action_contract_address": "participant.action-contract.scan",
+                "diagnostics": [],
+                "episode_id": "episode-1",
+                "evidence_refs": [],
+                "observation_point": "episode-step:scan-0001:attempt",
+                "participant_address": "participant.behavior.red-agent",
+                "precondition_class": "authority",
+                "precondition_id": "authority-in-scope",
+                "status": "satisfied",
+                "support_refs": [
+                  "agents.red-agent"
+                ]
+              }
+            ],
+            "status": "succeeded"
+          },
+          "actor_provenance": null,
+          "admission_disposition": null,
+          "attribution_edges": [],
+          "details": {
+            "evidence_refs": [
+              "evidence.alert"
+            ],
+            "visible_refs": [
+              "provision.node.web.service.http"
+            ]
+          },
+          "episode_id": "episode-1",
+          "event_type": "observation_emitted",
+          "interaction_class": null,
+          "interaction_ref": null,
+          "joint_action_set_id": null,
+          "lifecycle_phase": null,
+          "observation_boundary_address": "participant.observation-boundary.red-view",
+          "observation_status": "terminal",
+          "operation_ref": null,
+          "operation_state": null,
+          "outcome_interpretations": [],
+          "participant_address": "participant.behavior.red-agent",
+          "phase_realization": null,
+          "post_state_digest": "sha256:scan",
+          "realized_order": null,
+          "shared_state_refs": [],
+          "state_transition_kind": null,
+          "temporal_contexts": [],
+          "timestamp": "2026-05-21T09:00:00Z"
+        }
+      ],
+      "negative_test_ref": "implementations/python/tests/test_sem_215_participant_outcome_interpretation.py::test_local_action_success_does_not_imply_objective_success_without_rule_record",
+      "positive_sdl": "\nname: sem-215\nnodes:\n  web:\n    type: compute\n    resources: {ram: 1 GiB, cpu: 1}\n    services: [{port: 80, name: http}]\nentities:\n  red-team:\n    role: red\nconditions:\n  exfil-detected:\n    proposition: exfil-detected\n    command: \"test -f /tmp/alert\"\n    interval: 10\nevidence_requirements:\n  exfil-detection-evidence:\n    description: Capture evidence used to decide the exfiltration detection proposition.\n    source_class: participant_action\n    scope_refs: [nodes.web.services.http]\n    boundary_kind: assertion_evaluation\n    channel: log\n    artifact_role: proposition_truth_evidence\n    sensitivity: plain\n    redaction: redact_secrets\n    integrity: checksum\n    retention: study_lifetime\n    loss_disclosure: required\npropositions:\n  exfil-detected:\n    description: Exfiltration was detected for the governed web service.\n    subjects: [nodes.web.services.http]\n    basis: observed_state\n    predicate: {kind: boolean, property: exfil-detected, semantic_ref: urn:raes:observable:exfil-detected, operator: equals, expected: true}\n    evidence_requirements: [exfil-detection-evidence]\nassertions:\n  exfil-detected: {proposition: exfil-detected, role: postcondition, polarity: positive}\nobjectives:\n  exfil-objective:\n    assigned_participant: red-agent\n    actions: [scan]\n    targets: [nodes.web.services.http]\n    success:\n      assertions: [exfil-detected]\nworkflows:\n  response-flow:\n    start: verify\n    steps:\n      verify:\n        type: objective\n        objective: exfil-objective\n        on_success: done\n        on_failure: done\n      done:\n        type: end\naction_contracts:\n  scan:\n    semantic_version: 1.0.0\n    lifecycle_state: active\n    behavioral_granularity: atomic\n    procedure_basis: nmap service discovery\n    realization_profile: backend-declared\n    fidelity_claim: records participant discovery intent and terminal observation\n    preconditions:\n      - precondition_id: authority-in-scope\n        precondition_class: authority\n        description: red participant is authorized to scan the web service\n        support_refs: [agents.red-agent]\n    effects:\n      - effect_id: scan-evidence\n        effect_class: evidence_effect\n        description: scan emits evidence even when the action fails\n        evidence_refs: [evidence.scan-output, evidence.alert]\n      - effect_id: detection-alert\n        effect_class: detection_effect\n        description: scan may trigger a backend detection alert\n        target_refs: [alerts.ids.scan]\n        evidence_refs: [evidence.alert]\n    failure_classes: [precondition_unsatisfied, timeout, backend_error, unknown]\nobservation_boundaries:\n  red-view:\n    projection_basis: participant-local projection over observed services\n    observable_refs: [nodes.web.services.http]\n    hidden_refs: [content.private-answer-key]\n    evidence_refs: [evidence.scan-output, evidence.alert]\n    redaction_policy: hidden refs never project without explicit disclosure\n    latency_profile: terminal observation emitted after state transition commit\n    view_rules:\n      - information_ref: nodes.web.services.http\n        boundary_class: observable_resource\n        disposition: observable\n        visibility_basis: service is visible to the red participant\n      - information_ref: content.private-answer-key\n        boundary_class: private_answer_key\n        disposition: hidden\n        visibility_basis: adjudication-only hidden truth\n      - information_ref: evidence.alert\n        boundary_class: archival_evidence\n        disposition: evidence_only\n        visibility_basis: archival alert evidence reference\n        evidence_refs: [evidence.alert]\nagents:\n  red-agent:\n    affiliations: [red-team]\n    actions: [scan]\n    observation_boundaries: [red-view]\noutcome_interpretation_rules:\n  scan-evidence-objective:\n    semantic_version: 1.0.0\n    participant_scope: participant_local\n    observation_point_basis: terminal participant observation event\n    interpretation_basis: explicit SEM-215 mapping from local scan evidence to objective/evaluation meaning\n    evidence_refs: [evidence.alert]\n    limitations:\n      - local scan result is not objective success by itself\n      - reward remains a derived assessment signal\n    source_bindings:\n      - source_id: local-action\n        source_layer: participant_action_outcome\n        ref: scan\n        interpretation_role: local action status input\n        evidence_refs: [evidence.scan-output]\n      - source_id: alert-evidence\n        source_layer: evidence_claim\n        ref: evidence.alert\n        interpretation_role: alert evidence input\n        evidence_refs: [evidence.alert]\n      - source_id: scaffold\n        source_layer: scaffold_variant\n        ref: scaffold.standard\n        interpretation_role: benchmark context input\n        provenance_refs: [provenance.scaffold.standard]\n    target_bindings:\n      - target_id: objective-meaning\n        target_layer: objective_result\n        ref: exfil-objective\n        relation: evidence supports objective interpretation\n        evidence_refs: [evidence.alert]\n        limitations: [objective success still requires evaluator confirmation]\n      - target_id: evaluation-meaning\n        target_layer: evaluation_result\n        ref: exfil-eval\n        relation: evidence is an input to evaluation meaning\n        evidence_refs: [evidence.alert]\n        limitations: [evaluation result is not inferred from action status]\n      - target_id: workflow-meaning\n        target_layer: workflow_result\n        ref: response-flow\n        relation: evidence may inform workflow result interpretation\n        evidence_refs: [evidence.alert]\n        limitations: [workflow completion is evaluated separately]\n      - target_id: reward-meaning\n        target_layer: reward_signal\n        ref: reward.scan-learning\n        relation: reward relevant only under governed assessment rule\n        governance_ref: assessment.reward.scan-learning\n        evidence_refs: [evidence.alert]\n        limitations: [reward is derived, not the participant outcome]\n",
+      "positive_test_ref": "implementations/python/tests/test_sem_215_participant_outcome_interpretation.py::test_outcome_interpretation_rule_parses_and_compiles_explicit_layers"
+    },
+    "realization-profile-honesty": {
+      "backend_manifest": {
+        "capabilities": {
+          "cleanup": null,
+          "evaluator": null,
+          "observation": null,
+          "orchestrator": null,
+          "participant_runtime": null,
+          "provisioner": {
+            "constraints": {},
+            "max_total_nodes": null,
+            "name": "stub-provisioner",
+            "operating_systems": [],
+            "supported_account_features": [
+              "auth_method",
+              "disabled",
+              "groups",
+              "home",
+              "mail",
+              "shell",
+              "spn"
+            ],
+            "supported_content_types": [
+              "dataset",
+              "directory",
+              "file"
+            ],
+            "supported_domain_profiles": [
+              "active_directory"
+            ],
+            "supported_generated_artifact_delivery_modes": [
+              "env_file",
+              "environment",
+              "mount"
+            ],
+            "supported_generated_artifact_kinds": [
+              "certificate_bundle",
+              "rendered_config",
+              "ssh_key_bundle"
+            ],
+            "supported_node_architectures": [
+              "aarch64",
+              "x86_64"
+            ],
+            "supported_node_types": [
+              "compute",
+              "switch"
+            ],
+            "supported_os_families": [
+              "freebsd",
+              "linux",
+              "macos",
+              "other",
+              "windows"
+            ],
+            "supported_regeneration_scopes": [],
+            "supported_service_materialization_profiles": [],
+            "supports_accounts": true,
+            "supports_acls": true,
+            "supports_generated_artifacts": true,
+            "supports_persistent_volumes": true
+          }
+        },
+        "compatibility": {
+          "processors": [
+            "raes-reference-processor"
+          ]
+        },
+        "concept_bindings": [
+          {
+            "family": "assets",
+            "scope": "capabilities.provisioner.supported_node_types"
+          },
+          {
+            "family": "assets",
+            "scope": "capabilities.provisioner.supported_os_families"
+          },
+          {
+            "family": "assets",
+            "scope": "capabilities.provisioner.supported_node_architectures"
+          },
+          {
+            "family": "tools-and-artifacts",
+            "scope": "capabilities.provisioner.supported_content_types"
+          },
+          {
+            "family": "identities",
+            "scope": "capabilities.provisioner.supported_account_features"
+          },
+          {
+            "family": "identities",
+            "scope": "capabilities.provisioner.supported_domain_profiles"
+          },
+          {
+            "family": "tools-and-artifacts",
+            "scope": "capabilities.provisioner.supported_service_materialization_profiles"
+          }
+        ],
+        "constraints": {},
+        "identity": {
+          "name": "provisioning-only-double",
+          "version": "12.0.0"
+        },
+        "realization_envelope": {
+          "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+          "contract_id": "realization-envelope-v1",
+          "digest": "sha256:f083e9e9d1443f1f282d6960460610fb98c46d9e5652abb737d8bc4efa8ea097",
+          "envelope_id": "libvirt-qemu.generic.v1.honesty-test",
+          "schema_version": "realization-envelope/v1"
+        },
+        "realization_support": [
+          {
+            "artifact_mechanisms": [],
+            "constraints": {},
+            "disclosure_kinds": [
+              "backend-manifest-v2",
+              "operation-status-v1",
+              "runtime-snapshot-v1"
+            ],
+            "domain": "runtime-realization",
+            "observation_capabilities": {
+              "compute-substrate": {
+                "observation_strength": "daemon-observed",
+                "verification_scope": "presence"
+              }
+            },
+            "process_resource_limits": [],
+            "support_mode": "constrained",
+            "supported_constraint_kinds": [
+              "account-feature",
+              "compute-substrate",
+              "content-type",
+              "node-architecture",
+              "node-type",
+              "os-family",
+              "workflow-feature",
+              "workflow-state-predicate"
+            ],
+            "supported_exact_requirement_kinds": [
+              "declared-capability-match"
+            ]
+          }
+        ],
+        "schema_version": "backend-manifest/v2",
+        "supported_contract_versions": [
+          "backend-manifest-v2",
+          "realization-envelope-v1",
+          "provisioning-plan-v1",
+          "operation-receipt-v1",
+          "operation-status-v1",
+          "runtime-snapshot-v1"
+        ]
+      },
+      "negative_test_ref": "implementations/python/tests/test_realization_honesty_conformance.py::test_only_native_live_can_support_native_conformance",
+      "positive_sdl": "name: honesty\nrealization:\n  constraints:\n    - field_pointer: /nodes/vm\n      concern: compute-substrate\n      posture: exact\n      domain: {kind: exact, value: virtual-machine}\nnodes:\n  vm:\n    type: compute\n",
+      "positive_test_ref": "implementations/python/tests/test_realization_honesty_conformance.py::test_constructive_envelope_runs_positive_and_negative_honesty_probes",
+      "realization_envelope": {
+        "concerns": [
+          {
+            "concern": "compute-substrate",
+            "disposition": "realized",
+            "mechanism": "virtual-machine",
+            "observation_strength": "daemon-observed",
+            "transformations": []
+          },
+          {
+            "concern": "operating-system",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "topology",
+            "disposition": "realized",
+            "mechanism": "test-addressed-observer",
+            "observation_strength": "driver-reported",
+            "transformations": []
+          },
+          {
+            "concern": "architecture",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "image",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "resource-allocation",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "network",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "content-placement",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "account-placement",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "feature-binding",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "service",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          },
+          {
+            "concern": "acl",
+            "disposition": "unsupported",
+            "mechanism": null,
+            "observation_strength": "none",
+            "transformations": []
+          }
+        ],
+        "configuration": {
+          "architecture": "x86_64",
+          "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",
+          "image_policy": "local-qcow2",
+          "memory_mib": {
+            "maximum": null,
+            "minimum": 128
+          },
+          "mode": "generic",
+          "network_policy": "libvirt-managed",
+          "operating_systems": [],
+          "process_resource_limits": [],
+          "supported_account_features": [
+            "auth_method",
+            "disabled",
+            "groups",
+            "home",
+            "shell"
+          ],
+          "supported_content_types": [
+            "file"
+          ],
+          "supported_domain_profiles": [],
+          "supported_node_types": [
+            "switch",
+            "compute"
+          ],
+          "supported_os_families": [
+            "linux"
+          ],
+          "supports_acls": true,
+          "vcpus": {
+            "maximum": null,
+            "minimum": 1
+          }
+        },
+        "contract_id": "realization-envelope-v1",
+        "digest": "sha256:f083e9e9d1443f1f282d6960460610fb98c46d9e5652abb737d8bc4efa8ea097",
+        "expression": {
+          "bindings": [
+            {
+              "domain": "name",
+              "overrideable": false,
+              "path": "name",
+              "posture": "exact",
+              "scope": "scenario"
+            },
+            {
+              "domain": "type",
+              "overrideable": false,
+              "path": "nodes.vm.type",
+              "posture": "exact",
+              "scope": "node"
+            }
+          ],
+          "closure": [],
+          "contract_id": null,
+          "digest": null,
+          "domains": {
+            "name": {
+              "kind": "exact",
+              "value": "honesty"
+            },
+            "type": {
+              "kind": "exact",
+              "value": "compute"
+            }
+          },
+          "id": "honesty.expression.v1",
+          "schema_version": "realization-envelope/v1",
+          "scope": "scenario",
+          "source_ref": null,
+          "witness_policy": null
+        },
+        "id": "libvirt-qemu.generic.v1.honesty-test",
+        "schema_version": "realization-envelope/v1"
+      }
+    },
+    "shared-state-effects": {
+      "negative_joint": {
+        "access_sets": [
+          {
+            "member_event_ref": "scan-red-0001",
+            "shared_state_write_refs": [
+              "hosts.web01.service.http"
+            ]
+          },
+          {
+            "member_event_ref": "scan-blue-0001",
+            "shared_state_write_refs": [
+              "hosts.web01.service.http"
+            ]
+          }
+        ],
+        "actor_ref": "runtime.coordinator",
+        "atomicity_scope": "single_object",
+        "authorization_scope": "operators",
+        "clock_authority": "clock.logical.runtime",
+        "conflict_class": "none",
+        "conflict_policy": "none",
+        "episode_id": null,
+        "event_id": "joint-red-blue-0001",
+        "event_type": "joint_action_recorded",
+        "exact_concurrency_claim": true,
+        "extension_policy": "forbid_unknown_fields",
+        "ingested_at": "2026-06-20T08:00:00Z",
+        "isolation_guarantee": "none",
+        "joint_action_set_id": "joint-red-blue-0001",
+        "logical_order_ref": "order.joint-red-blue-0001",
+        "member_event_refs": [
+          "scan-red-0001",
+          "scan-blue-0001"
+        ],
+        "occurred_at": "2026-06-20T08:00:00Z",
+        "ordering_basis": "serialized_backend_order",
+        "participant_address": null,
+        "producer_ref": "backend.stub",
+        "realized_order": [],
+        "recorded_at": "2026-06-20T08:00:00Z",
+        "schema_name": "participant-joint-action-record",
+        "schema_version": "participant-joint-action-record/v1",
+        "sequence_number": null,
+        "time_management_context_ref": "tm-red-blue-0001"
+      },
+      "negative_test_ref": "implementations/python/tests/test_run_308_concurrent_participant_execution.py::test_joint_action_record_contract_rejects_unordered_conflicting_writes",
+      "positive_snapshot": {
+        "entries": {},
+        "evaluation_history": {},
+        "evaluation_results": {},
+        "joint_action_records": {
+          "joint-red-blue-0001": {
+            "access_sets": [
+              {
+                "member_event_ref": "scan-red-0001",
+                "shared_state_write_refs": [
+                  "hosts.web01.service.http"
+                ]
+              },
+              {
+                "member_event_ref": "scan-blue-0001",
+                "shared_state_read_refs": [
+                  "hosts.web01.service.http"
+                ]
+              }
+            ],
+            "actor_ref": "runtime.coordinator",
+            "atomicity_scope": "single_object",
+            "authorization_scope": "operators",
+            "clock_authority": "clock.logical.runtime",
+            "conflict_class": "read_write",
+            "conflict_policy": "serialize",
+            "episode_id": null,
+            "event_id": "joint-red-blue-0001",
+            "event_type": "joint_action_recorded",
+            "extension_policy": "forbid_unknown_fields",
+            "ingested_at": "2026-06-20T08:00:00Z",
+            "isolation_guarantee": "serializable",
+            "joint_action_set_id": "joint-red-blue-0001",
+            "logical_order_ref": "order.joint-red-blue-0001",
+            "member_event_refs": [
+              "scan-red-0001",
+              "scan-blue-0001"
+            ],
+            "occurred_at": "2026-06-20T08:00:00Z",
+            "ordering_basis": "serialized_backend_order",
+            "participant_address": null,
+            "producer_ref": "backend.stub",
+            "realized_order": [
+              "scan-red-0001",
+              "scan-blue-0001"
+            ],
+            "recorded_at": "2026-06-20T08:00:00Z",
+            "schema_name": "participant-joint-action-record",
+            "schema_version": "participant-joint-action-record/v1",
+            "sequence_number": null,
+            "time_management_context_ref": "tm-red-blue-0001"
+          }
+        },
+        "metadata": {},
+        "orchestration_history": {},
+        "orchestration_results": {},
+        "participant_behavior_history": {
+          "participants.blue.llm": [
+            {
+              "action_contract_address": "participant.action-contract.scan",
+              "action_instance_id": "scan-blue-0001",
+              "actor_provenance": "participant:llm",
+              "details": {},
+              "episode_id": "episode-main",
+              "event_type": "action_attempted",
+              "interaction_class": "shared_state_change",
+              "joint_action_set_id": "joint-red-blue-0001",
+              "participant_address": "participants.blue.llm",
+              "realized_order": 1,
+              "shared_state_refs": [
+                "hosts.web01.service.http"
+              ],
+              "timestamp": "2026-06-20T08:00:00Z"
+            }
+          ],
+          "participants.red.llm": [
+            {
+              "action_contract_address": "participant.action-contract.scan",
+              "action_instance_id": "scan-red-0001",
+              "actor_provenance": "participant:llm",
+              "details": {},
+              "episode_id": "episode-main",
+              "event_type": "action_attempted",
+              "interaction_class": "shared_state_change",
+              "joint_action_set_id": "joint-red-blue-0001",
+              "participant_address": "participants.red.llm",
+              "realized_order": 0,
+              "shared_state_refs": [
+                "hosts.web01.service.http"
+              ],
+              "timestamp": "2026-06-20T08:00:00Z"
+            }
+          ]
+        },
+        "participant_episode_history": {},
+        "participant_episode_results": {},
+        "schema_version": "runtime-snapshot/v1",
+        "shared_state_history": {
+          "hosts.web01.service.http": [
+            {
+              "accesses": [
+                {
+                  "access_kind": "read_write",
+                  "access_purpose": "action_effect_commit",
+                  "atomic_group_ref": "joint-13",
+                  "evidence_refs": [
+                    "evidence.sim.tick88.joint"
+                  ],
+                  "read_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "read_revision": "rev7",
+                  "snapshot_ref": "snapshots.sim.tick88",
+                  "state_address": "hosts.web01.service.http",
+                  "write_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "write_revision": "rev8"
+                }
+              ],
+              "actor_ref": "participants.red.llm",
+              "authorization_scope": "runtime_review",
+              "clock_authority": "sim.tick",
+              "confidence": 1.0,
+              "conflict_policy": "serialize",
+              "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "episode_id": "ep-red-004",
+              "event_classification": null,
+              "event_id": "state-web01-http-rev8",
+              "event_type": "state_update_commit",
+              "evidence_refs": [
+                "evidence.sim.tick88.state"
+              ],
+              "extension_policy": "reject_unknown_required",
+              "granular_markings": {},
+              "ingested_at": "2026-05-26T10:50:01Z",
+              "logical_order_ref": "sim.tick.88",
+              "marking_definition_refs": [
+                "markings.internal.v1"
+              ],
+              "markings": [
+                "internal"
+              ],
+              "object_marking_refs": [
+                "markings.internal.v1"
+              ],
+              "occurred_at": "2026-05-26T10:50:00Z",
+              "ordering_basis": "simulation_tick",
+              "participant_address": "participants.red.llm",
+              "predecessor_event_refs": [
+                "joint-13"
+              ],
+              "predecessor_revision_refs": [
+                "hosts.web01.service.http@rev7"
+              ],
+              "producer_ref": "backend.cyborg-adapter.v1",
+              "provenance": "provenance.backend_realized",
+              "provenance_refs": [
+                "provenance.backend_realized"
+              ],
+              "raw_data_integrity": {
+                "raw_data_hash": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+                "raw_data_hash_algorithm": "sha256",
+                "raw_data_is_truncated": false,
+                "raw_data_size": 3072,
+                "raw_data_untruncated_size": 3072
+              },
+              "recorded_at": "2026-05-26T10:50:01Z",
+              "redaction_policy_ref": "redaction.shared-state.v1",
+              "revision": "rev8",
+              "schema_name": "raes.participant_runtime.shared_state",
+              "schema_version": "1.0.0",
+              "sequence_number": 18,
+              "source_pipeline": {
+                "correlation_uid": "sim.tick.88",
+                "log_name": "shared-state",
+                "log_provider": "cyborg",
+                "log_source": "cyborg.sim",
+                "logged_time": "2026-05-26T10:50:01Z",
+                "original_event_uid": "sim.tick.88.state",
+                "original_time": "2026-05-26T10:50:00Z",
+                "processed_time": "2026-05-26T10:50:01Z",
+                "product_ref": "products.cyborg.sim",
+                "product_version": "1.0.0",
+                "sequence": 88,
+                "transmit_time": "2026-05-26T10:50:01Z"
+              },
+              "source_raw_ref": "evidence.raw.sim.tick88",
+              "source_record_ref": "sim.tick.88.state",
+              "source_status": {
+                "source_status_label": "state_committed",
+                "source_status_mapping": "raes.shared_state.commit",
+                "status": "success",
+                "status_code": "state_committed",
+                "status_detail": "runtime committed the serialized shared-state write",
+                "status_id": 1
+              },
+              "source_system_ref": "cyborg.sim",
+              "state_address": "hosts.web01.service.http",
+              "state_kind": "service_configuration",
+              "state_scope": "scenario_shared",
+              "temporal_context": "tick-88",
+              "value_ref": "evidence.state.web01-http-rev8",
+              "visibility_projection_basis": "projections.shared-state.default.v1"
+            }
+          ]
+        },
+        "shared_state_records": {
+          "hosts.web01.service.http": {
+            "accesses": [
+              {
+                "access_kind": "read_write",
+                "access_purpose": "action_effect_commit",
+                "atomic_group_ref": "joint-13",
+                "evidence_refs": [
+                  "evidence.sim.tick88.joint"
+                ],
+                "read_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "read_revision": "rev7",
+                "snapshot_ref": "snapshots.sim.tick88",
+                "state_address": "hosts.web01.service.http",
+                "write_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "write_revision": "rev8"
+              }
+            ],
+            "actor_ref": "participants.red.llm",
+            "authorization_scope": "runtime_review",
+            "clock_authority": "sim.tick",
+            "confidence": 1.0,
+            "conflict_policy": "serialize",
+            "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "episode_id": "ep-red-004",
+            "event_classification": null,
+            "event_id": "state-web01-http-rev8",
+            "event_type": "state_update_commit",
+            "evidence_refs": [
+              "evidence.sim.tick88.state"
+            ],
+            "extension_policy": "reject_unknown_required",
+            "granular_markings": {},
+            "ingested_at": "2026-05-26T10:50:01Z",
+            "logical_order_ref": "sim.tick.88",
+            "marking_definition_refs": [
+              "markings.internal.v1"
+            ],
+            "markings": [
+              "internal"
+            ],
+            "object_marking_refs": [
+              "markings.internal.v1"
+            ],
+            "occurred_at": "2026-05-26T10:50:00Z",
+            "ordering_basis": "simulation_tick",
+            "participant_address": "participants.red.llm",
+            "predecessor_event_refs": [
+              "joint-13"
+            ],
+            "predecessor_revision_refs": [
+              "hosts.web01.service.http@rev7"
+            ],
+            "producer_ref": "backend.cyborg-adapter.v1",
+            "provenance": "provenance.backend_realized",
+            "provenance_refs": [
+              "provenance.backend_realized"
+            ],
+            "raw_data_integrity": {
+              "raw_data_hash": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+              "raw_data_hash_algorithm": "sha256",
+              "raw_data_is_truncated": false,
+              "raw_data_size": 3072,
+              "raw_data_untruncated_size": 3072
+            },
+            "recorded_at": "2026-05-26T10:50:01Z",
+            "redaction_policy_ref": "redaction.shared-state.v1",
+            "revision": "rev8",
+            "schema_name": "raes.participant_runtime.shared_state",
+            "schema_version": "1.0.0",
+            "sequence_number": 18,
+            "source_pipeline": {
+              "correlation_uid": "sim.tick.88",
+              "log_name": "shared-state",
+              "log_provider": "cyborg",
+              "log_source": "cyborg.sim",
+              "logged_time": "2026-05-26T10:50:01Z",
+              "original_event_uid": "sim.tick.88.state",
+              "original_time": "2026-05-26T10:50:00Z",
+              "processed_time": "2026-05-26T10:50:01Z",
+              "product_ref": "products.cyborg.sim",
+              "product_version": "1.0.0",
+              "sequence": 88,
+              "transmit_time": "2026-05-26T10:50:01Z"
+            },
+            "source_raw_ref": "evidence.raw.sim.tick88",
+            "source_record_ref": "sim.tick.88.state",
+            "source_status": {
+              "source_status_label": "state_committed",
+              "source_status_mapping": "raes.shared_state.commit",
+              "status": "success",
+              "status_code": "state_committed",
+              "status_detail": "runtime committed the serialized shared-state write",
+              "status_id": 1
+            },
+            "source_system_ref": "cyborg.sim",
+            "state_address": "hosts.web01.service.http",
+            "state_kind": "service_configuration",
+            "state_scope": "scenario_shared",
+            "temporal_context": "tick-88",
+            "value_ref": "evidence.state.web01-http-rev8",
+            "visibility_projection_basis": "projections.shared-state.default.v1"
+          }
+        },
+        "time_management_contexts": {
+          "tm-red-blue-0001": {
+            "actor_ref": "runtime.coordinator",
+            "authorization_scope": "operators",
+            "backend_serialized": true,
+            "basis": "serialized_backend_order",
+            "claim_strength": "bounded",
+            "clock_authority": "clock.logical.runtime",
+            "clock_ref": "clock.logical.runtime",
+            "context_id": "tm-red-blue-0001",
+            "episode_id": null,
+            "event_id": "tm-red-blue-0001",
+            "event_type": "time_management_context_recorded",
+            "extension_policy": "forbid_unknown_fields",
+            "ingested_at": "2026-06-20T08:00:00Z",
+            "logical_order_ref": "order.joint-red-blue-0001",
+            "mode": "backend_serialized",
+            "occurred_at": "2026-06-20T08:00:00Z",
+            "ordering_basis": "serialized_backend_order",
+            "participant_address": null,
+            "producer_ref": "backend.stub",
+            "recorded_at": "2026-06-20T08:00:00Z",
+            "schema_name": "participant-time-management-context",
+            "schema_version": "participant-time-management-context/v1",
+            "sequence_number": null
+          }
+        }
+      },
+      "positive_test_ref": "implementations/python/tests/test_run_308_concurrent_participant_execution.py::test_runtime_snapshot_publishes_joint_action_and_time_context_records"
+    }
+  },
+  "sources": {
+    "implementations/python/tests/test_participant_runtime_invariants.py": "cc3b51a5dbf834908f914d574fc855262c980c6c647f6ae1ea653d1f0fbfd0a7",
+    "implementations/python/tests/test_realization_honesty_conformance.py": "b44c9ba690022f53a1a16952e986f553e63f5c98bc81c2a90c96db083c634ac7",
+    "implementations/python/tests/test_run_308_concurrent_participant_execution.py": "6833bfd2e542a4501ac8b436474a9fa5955970ef7446cf5d0284113df7fbfe05",
+    "implementations/python/tests/test_sem_208_participant_behavior.py": "ce83f05c5f7e545648cb3f75449a0f63dc30fc35e0a5d9623ec7616019add9e2",
+    "implementations/python/tests/test_sem_211_participant_action_semantics.py": "813786fd6585e285b479e51947fa01095f3782f36a1ad96c6edc9d9cdb2c3cbe",
+    "implementations/python/tests/test_sem_212_participant_attribution_semantics.py": "d5eb5931f69c6f902b1210fe982356d8c9172b9190cf96f8da8eecd3282a2dbb",
+    "implementations/python/tests/test_sem_215_participant_outcome_interpretation.py": "3610ffe45553f5c94a0dc3a123a6833bbc895bddeccf4856179ced75e9a11e83"
+  },
+  "version": 1
+}

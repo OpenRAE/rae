@@ -18,6 +18,7 @@ import (
 
 type settlement struct {
 	state                string
+	changedAddresses     []string
 	diagnostics          []portableDiagnostic
 	applied              *runtimecontract.ApplyResult
 	observation          *completedObservation
@@ -35,6 +36,15 @@ func (p *runtimeOwner) recover(ctx context.Context, snapshot provider.SnapshotSt
 	for _, record := range pending {
 		data := provider.OperationData(record)
 		if controlEffectDispatchClaim(record) || data.Workflow != nil && resumableRoot != "" && data.Workflow.RootOperationID == resumableRoot {
+			continue
+		}
+		if deliveryToolChild(record) {
+			// A delivery tool child settles with its behavior history.
+			next, err := p.recoverDeliveryTool(ctx, record, records)
+			if err != nil {
+				return err
+			}
+			snapshot = next
 			continue
 		}
 		outcome := p.classifyRecovery(ctx, snapshot.Snapshot, record, data)
@@ -109,10 +119,11 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 		}
 		return recoveryOutcome(stateCancelled, "recovery-effect-absent", "Recovery observation established that the interrupted effect was absent.")
 	}
-	if requiresIncumbentRecovery(record, data) {
+	if requiresIncumbentRecovery(data) || p.mixedStageRecoveryRequired(snapshot, record) {
 		return unknown
 	}
-	if !componentPresent(p.target.recovery) || !slices.Contains(p.target.recoveryKinds, scope.OperationKind) {
+	target := p.recoveryTarget(snapshot, record)
+	if target == nil || !componentPresent(target.recovery) || !slices.Contains(target.recoveryKinds, scope.OperationKind) {
 		return unknown
 	}
 	id, _ := data.Receipt.OperationId.Value()
@@ -128,7 +139,7 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 		return unknown
 	}
 	proposal, err := boundedCall(ctx, p, execution.Control, p.supervision.Observation, func(ctx context.Context) (runtimecontract.RecoveryObservationResult, error) {
-		return p.target.recovery.ObserveEffect(ctx, request)
+		return target.recovery.ObserveEffect(ctx, request)
 	})
 	if err != nil || proposal.Validate() != nil || proposal.OperationID != request.OperationID ||
 		proposal.RequestCommitment != request.RequestCommitment {
@@ -152,18 +163,8 @@ func (p *runtimeOwner) classifyRecovery(ctx context.Context, snapshot binding.Ru
 	}
 }
 
-func requiresIncumbentRecovery(record provider.OperationRecord, data provider.OperationRecordData) bool {
-	return data.Invocation != nil || data.Workflow != nil ||
-		mixedStageRecoveryRequired(record.AdmissionContext().OperationKind, data.DecisionHistoryHeads)
-}
-
-func mixedStageRecoveryRequired(kind string, heads map[string]*string) bool {
-	switch kind {
-	case compositionPhaseKind, participantActionKind, participantCrossingKind:
-		return hasMixedHistoryCut(heads)
-	default:
-		return false
-	}
+func requiresIncumbentRecovery(data provider.OperationRecordData) bool {
+	return data.Invocation != nil || data.Workflow != nil || schedulingRecoveryRequired(data.ParticipantResult)
 }
 
 func isolatedSnapshot(snapshot binding.RuntimeSnapshotV1) (binding.RuntimeSnapshotV1, error) {
@@ -217,6 +218,9 @@ func (p *runtimeOwner) terminalRecord(original provider.OperationRecord, outcome
 		data.ParticipantResult = nil
 	}
 	if err := attachSettlementEvidence(&data, outcome); err != nil {
+		return nil, provider.AuditEvent{}, err
+	}
+	if err := settleDeliveryInvocationPayload(&data); err != nil {
 		return nil, provider.AuditEvent{}, err
 	}
 	updated := referenceTimestamp(clock.Read(p.clock))
@@ -277,7 +281,10 @@ func setTerminalStatus(status *binding.OperationStatusV1, outcome settlement, up
 	if err := setField(&status.Diagnostics, terminalDiagnostics(outcome)); err != nil {
 		return err
 	}
-	changed := []string{}
+	changed := slices.Clone(outcome.changedAddresses)
+	if changed == nil {
+		changed = []string{}
+	}
 	if outcome.applied != nil {
 		changed = append(changed, outcome.applied.ChangedAddresses...)
 	}

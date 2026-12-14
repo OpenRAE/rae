@@ -22,7 +22,7 @@ func validateTrialObservation(input operationWire) error {
 	state, _ := input.Status.State.Value()
 	operation, _ := kind.OperationKind.Value()
 	raw := input.TrialObservation
-	if len(raw) > maximum || state != stateSucceeded || operation != "composition-phase" ||
+	if len(raw) > maximum || state != stateSucceeded || operation != compositionPhaseKind ||
 		decodeDecisionFields(raw, &observed) != nil || observed.Version != "raes-trial-phase-observation/v1" ||
 		!validText(observed.Attempt, 256) ||
 		!slices.Contains([]string{"configuration", "capture", "cleanup", "stop", "retry"}, observed.Kind) {

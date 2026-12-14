@@ -36,7 +36,7 @@ func (p *runtimeOwner) cancelWorkflow(ctx context.Context, identity Identity, co
 	if command.invocation != "" {
 		invocation = &command.invocation
 	}
-	commitment, err := p.requestCommitment(kind, map[string]any{keyWorkflowAddress: command.address, "run_id": invocation, keyReason: command.reason}, request.BaseSnapshot)
+	commitment, err := p.requestCommitment(kind, map[string]any{keyWorkflowAddress: command.address, keyRunID: invocation, keyReason: command.reason}, request.BaseSnapshot)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
@@ -135,7 +135,7 @@ func (p *runtimeOwner) workflowCancellationResult(snapshot binding.RuntimeSnapsh
 	if err != nil {
 		return settlement{}, workflowUnavailable()
 	}
-	payload, _ := workflow["payload"].(map[string]any)
+	payload, _ := workflow[keyPayload].(map[string]any)
 	contract, _ := payload["execution_contract"].(map[string]any)
 	if workflow["resource_type"] != workflowKind || contract == nil ||
 		contract["compensation_mode"] == workflowAutomaticCompensation && !p.workflowActive[command.address] {
@@ -177,7 +177,7 @@ func cancelledWorkflowSnapshot(snapshot binding.RuntimeSnapshotV1, address, invo
 	if cancelledWorkflowNeedsCompensation(snapshot, address, state) {
 		state["compensation_status"], state["compensation_updated_at"] = statePending, stamp
 	}
-	event := map[string]any{keyEventType: "workflow_cancelled", "timestamp": stamp, "details": map[string]string{keyReason: reason},
+	event := map[string]any{keyEventType: "workflow_cancelled", keyTimestamp: stamp, "details": map[string]string{keyReason: reason},
 		keyInvocationID: invocation}
 	return renderWorkflow(snapshot, address, state, []any{event})
 }

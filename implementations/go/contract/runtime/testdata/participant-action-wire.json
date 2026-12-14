@@ -1,0 +1,449 @@
+{
+ "contexted": {
+  "action_contract_address": "participant.action-contract.probe",
+  "action_instance_id": "participant-tool-action-8b2c0025eb77328eaa5e407bc60c6f5b45344bce89ba9e1706c392c2d3734329",
+  "action_result": null,
+  "disclosed_refs": [],
+  "evidence_refs": [],
+  "execution_generation": 1,
+  "execution_scope_ref": "participant.delivery-invocation.4e1171ae-b646-41b3-b307-728b6002905f",
+  "implementation_manifest": {
+   "capabilities": {
+    "exposure_policy_kinds": [
+     "task-statement",
+     "observation-stream"
+    ],
+    "supported_decision_surface_modes": [
+     "policy-directed"
+    ],
+    "supported_participant_contracts": [
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1"
+    ],
+    "tool_affordance_expectations": [
+     "http-api"
+    ]
+   },
+   "compatibility": {
+    "backends": [
+     "libvirt-qemu"
+    ],
+    "participant_runtimes": [
+     "libvirt-qemu"
+    ],
+    "processors": [
+     "raes-reference-processor"
+    ]
+   },
+   "concept_bindings": [
+    {
+     "family": "apparatus-declarations",
+     "scope": "implementation_kind"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.supported_participant_contracts"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.supported_decision_surface_modes"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.tool_affordance_expectations"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.exposure_policy_kinds"
+    }
+   ],
+   "constraints": {
+    "max_parallel_episodes": "1",
+    "simulation_disclosure": "deterministic-simulation: no live libvirt domain execution"
+   },
+   "identity": {
+    "name": "libvirt-deterministic-agent",
+    "version": "1.0.0"
+   },
+   "implementation_kind": "agent",
+   "schema_version": "participant-implementation-manifest/v1",
+   "supported_contract_versions": [
+    "participant-implementation-manifest-v1",
+    "participant-implementation-provenance-v1",
+    "participant-episode-state-envelope-v1",
+    "participant-episode-history-event-stream-v1",
+    "participant-behavior-history-event-stream-v1"
+   ]
+  },
+  "implementation_selection": {
+   "configuration_digest": null,
+   "configuration_ref": null,
+   "exposure_policy": {
+    "constraints": {},
+    "disclosed_refs": [],
+    "exposure_policy_kinds": [
+     "task-statement",
+     "observation-stream"
+    ],
+    "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "policy_id": "libvirt-participant-agent-policy",
+    "policy_version": "1.0.0",
+    "tool_affordance_refs": [],
+    "visibility_scope_refs": [],
+    "withheld_refs": [
+     "content.evaluator-notes",
+     "nodes.customer-db.services.postgres",
+     "nodes.wazuh-manager",
+     "nodes.wazuh-indexer",
+     "nodes.participant-policy-gate"
+    ]
+   },
+   "implementation_identity": {
+    "name": "libvirt-deterministic-agent",
+    "version": "1.0.0"
+   },
+   "manifest_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+   "manifest_ref": "contracts/fixtures/participant-implementation-manifest/libvirt-deterministic.json",
+   "participant_address": "participant.behavior.red-agent",
+   "participant_contract_versions": [
+    "participant-episode-state-envelope-v1",
+    "participant-behavior-history-event-stream-v1"
+   ],
+   "selected_decision_surface_mode": "policy-directed"
+  },
+  "observation_boundary_address": "participant.observation-boundary.red-view",
+  "observation_boundary_evidence_refs": [
+   "content.participant-observation"
+  ],
+  "participant_address": "participant.behavior.red-agent",
+  "post_state_digest": null,
+  "requires_terminal_outcome": true,
+  "resource_measurement_requirements": [],
+  "state_transition_kind": "participant_action_admitted",
+  "target_addresses": [
+   "provision.node.web"
+  ],
+  "temporal_contexts": [
+   {
+    "backend_disclosure_refs": [
+     "timing"
+    ],
+    "clock_authority": "scenario-clock",
+    "event_points": [
+     "end",
+     "deadline"
+    ],
+    "observation_point": "shared-time:participant-tool-action-8b2c0025eb77328eaa5e407bc60c6f5b45344bce89ba9e1706c392c2d3734329:time.clock.scenario-clock:segment=0,tick=0,microstep=0",
+    "replay_boundary": "fresh-evidence",
+    "reset_boundary": "fresh-segment",
+    "shared_time": {
+     "action_instance_id": "participant-tool-action-8b2c0025eb77328eaa5e407bc60c6f5b45344bce89ba9e1706c392c2d3734329",
+     "binding": {
+      "action_contract_address": "participant.action-contract.probe",
+      "backend_disclosure_refs": [
+       "timing"
+      ],
+      "clock_address": "time.clock.scenario-clock",
+      "clock_authority": "scenario-clock",
+      "constraint_address": "time.constraint.finish-by-five",
+      "contract_digest": "sha256:5ff61a9f613512a57ad557a115aeefb9b4e8d77dab22e300e853610a295d9a21",
+      "end": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 5
+      },
+      "event_point": "end",
+      "event_points": [
+       "end",
+       "deadline"
+      ],
+      "evidence_mode": "event",
+      "profile": "participant-shared-time/v1",
+      "replay_boundary": "fresh-evidence",
+      "reset_boundary": "fresh-segment",
+      "temporal_id": "finish",
+      "temporal_kind": "deadline",
+      "time_domain": "simulation_time"
+     },
+     "bound_end": {
+      "microstep": 0,
+      "segment": 0,
+      "tick": 5
+     },
+     "bound_start": null,
+     "clock_sequence": 0,
+     "episode_id": "episode-1",
+     "execution_generation": 1,
+     "execution_scope_ref": "participant.delivery-invocation.4e1171ae-b646-41b3-b307-728b6002905f",
+     "participant_address": "participant.behavior.red-agent",
+     "submitted_at": {
+      "microstep": 0,
+      "segment": 0,
+      "tick": 0
+     }
+    },
+    "temporal_contract_id": "finish",
+    "time_domain": "simulation_time"
+   }
+  ],
+  "temporal_evidence": [],
+  "validated_selection": null,
+  "visible_refs": []
+ },
+ "proven": {
+  "action_contract_address": "participant.action-contract.probe",
+  "action_instance_id": "participant-tool-action-8b2c0025eb77328eaa5e407bc60c6f5b45344bce89ba9e1706c392c2d3734329",
+  "action_result": null,
+  "disclosed_refs": [],
+  "evidence_refs": [],
+  "execution_generation": 1,
+  "execution_scope_ref": "participant.delivery-invocation.4e1171ae-b646-41b3-b307-728b6002905f",
+  "implementation_manifest": {
+   "capabilities": {
+    "exposure_policy_kinds": [
+     "task-statement",
+     "observation-stream"
+    ],
+    "supported_decision_surface_modes": [
+     "policy-directed"
+    ],
+    "supported_participant_contracts": [
+     "participant-episode-state-envelope-v1",
+     "participant-episode-history-event-stream-v1",
+     "participant-behavior-history-event-stream-v1"
+    ],
+    "tool_affordance_expectations": [
+     "http-api"
+    ]
+   },
+   "compatibility": {
+    "backends": [
+     "libvirt-qemu"
+    ],
+    "participant_runtimes": [
+     "libvirt-qemu"
+    ],
+    "processors": [
+     "raes-reference-processor"
+    ]
+   },
+   "concept_bindings": [
+    {
+     "family": "apparatus-declarations",
+     "scope": "implementation_kind"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.supported_participant_contracts"
+    },
+    {
+     "family": "apparatus-declarations",
+     "scope": "capabilities.supported_decision_surface_modes"
+    },
+    {
+     "family": "tools-and-artifacts",
+     "scope": "capabilities.tool_affordance_expectations"
+    },
+    {
+     "family": "provenance-and-evidence",
+     "scope": "capabilities.exposure_policy_kinds"
+    }
+   ],
+   "constraints": {
+    "max_parallel_episodes": "1",
+    "simulation_disclosure": "deterministic-simulation: no live libvirt domain execution"
+   },
+   "identity": {
+    "name": "libvirt-deterministic-agent",
+    "version": "1.0.0"
+   },
+   "implementation_kind": "agent",
+   "schema_version": "participant-implementation-manifest/v1",
+   "supported_contract_versions": [
+    "participant-implementation-manifest-v1",
+    "participant-implementation-provenance-v1",
+    "participant-episode-state-envelope-v1",
+    "participant-episode-history-event-stream-v1",
+    "participant-behavior-history-event-stream-v1"
+   ]
+  },
+  "implementation_selection": {
+   "configuration_digest": null,
+   "configuration_ref": null,
+   "exposure_policy": {
+    "constraints": {},
+    "disclosed_refs": [],
+    "exposure_policy_kinds": [
+     "task-statement",
+     "observation-stream"
+    ],
+    "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "policy_id": "libvirt-participant-agent-policy",
+    "policy_version": "1.0.0",
+    "tool_affordance_refs": [],
+    "visibility_scope_refs": [],
+    "withheld_refs": [
+     "content.evaluator-notes",
+     "nodes.customer-db.services.postgres",
+     "nodes.wazuh-manager",
+     "nodes.wazuh-indexer",
+     "nodes.participant-policy-gate"
+    ]
+   },
+   "implementation_identity": {
+    "name": "libvirt-deterministic-agent",
+    "version": "1.0.0"
+   },
+   "manifest_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+   "manifest_ref": "contracts/fixtures/participant-implementation-manifest/libvirt-deterministic.json",
+   "participant_address": "participant.behavior.red-agent",
+   "participant_contract_versions": [
+    "participant-episode-state-envelope-v1",
+    "participant-behavior-history-event-stream-v1"
+   ],
+   "selected_decision_surface_mode": "policy-directed"
+  },
+  "observation_boundary_address": "participant.observation-boundary.red-view",
+  "observation_boundary_evidence_refs": [
+   "content.participant-observation"
+  ],
+  "participant_address": "participant.behavior.red-agent",
+  "post_state_digest": null,
+  "requires_terminal_outcome": true,
+  "resource_measurement_requirements": [],
+  "state_transition_kind": "participant_action_admitted",
+  "target_addresses": [
+   "provision.node.web"
+  ],
+  "temporal_contexts": [
+   {
+    "backend_disclosure_refs": [
+     "timing"
+    ],
+    "clock_authority": "scenario-clock",
+    "event_points": [
+     "end",
+     "deadline"
+    ],
+    "observation_point": "shared-time:participant-tool-action-8b2c0025eb77328eaa5e407bc60c6f5b45344bce89ba9e1706c392c2d3734329:time.clock.scenario-clock:segment=0,tick=0,microstep=0",
+    "replay_boundary": "fresh-evidence",
+    "reset_boundary": "fresh-segment",
+    "shared_time": {
+     "action_instance_id": "participant-tool-action-8b2c0025eb77328eaa5e407bc60c6f5b45344bce89ba9e1706c392c2d3734329",
+     "binding": {
+      "action_contract_address": "participant.action-contract.probe",
+      "backend_disclosure_refs": [
+       "timing"
+      ],
+      "clock_address": "time.clock.scenario-clock",
+      "clock_authority": "scenario-clock",
+      "constraint_address": "time.constraint.finish-by-five",
+      "contract_digest": "sha256:5ff61a9f613512a57ad557a115aeefb9b4e8d77dab22e300e853610a295d9a21",
+      "end": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 5
+      },
+      "event_point": "end",
+      "event_points": [
+       "end",
+       "deadline"
+      ],
+      "evidence_mode": "event",
+      "profile": "participant-shared-time/v1",
+      "replay_boundary": "fresh-evidence",
+      "reset_boundary": "fresh-segment",
+      "temporal_id": "finish",
+      "temporal_kind": "deadline",
+      "time_domain": "simulation_time"
+     },
+     "bound_end": {
+      "microstep": 0,
+      "segment": 0,
+      "tick": 5
+     },
+     "bound_start": null,
+     "clock_sequence": 0,
+     "episode_id": "episode-1",
+     "execution_generation": 1,
+     "execution_scope_ref": "participant.delivery-invocation.4e1171ae-b646-41b3-b307-728b6002905f",
+     "participant_address": "participant.behavior.red-agent",
+     "submitted_at": {
+      "microstep": 0,
+      "segment": 0,
+      "tick": 0
+     }
+    },
+    "temporal_contract_id": "finish",
+    "time_domain": "simulation_time"
+   }
+  ],
+  "temporal_evidence": [
+   {
+    "condition_precondition_id": null,
+    "context": {
+     "action_instance_id": "participant-tool-action-8b2c0025eb77328eaa5e407bc60c6f5b45344bce89ba9e1706c392c2d3734329",
+     "binding": {
+      "action_contract_address": "participant.action-contract.probe",
+      "backend_disclosure_refs": [
+       "timing"
+      ],
+      "clock_address": "time.clock.scenario-clock",
+      "clock_authority": "scenario-clock",
+      "constraint_address": "time.constraint.finish-by-five",
+      "contract_digest": "sha256:5ff61a9f613512a57ad557a115aeefb9b4e8d77dab22e300e853610a295d9a21",
+      "end": {
+       "microstep": 0,
+       "segment": 0,
+       "tick": 5
+      },
+      "event_point": "end",
+      "event_points": [
+       "end",
+       "deadline"
+      ],
+      "evidence_mode": "event",
+      "profile": "participant-shared-time/v1",
+      "replay_boundary": "fresh-evidence",
+      "reset_boundary": "fresh-segment",
+      "temporal_id": "finish",
+      "temporal_kind": "deadline",
+      "time_domain": "simulation_time"
+     },
+     "bound_end": {
+      "microstep": 0,
+      "segment": 0,
+      "tick": 5
+     },
+     "bound_start": null,
+     "clock_sequence": 0,
+     "episode_id": "episode-1",
+     "execution_generation": 1,
+     "execution_scope_ref": "participant.delivery-invocation.4e1171ae-b646-41b3-b307-728b6002905f",
+     "participant_address": "participant.behavior.red-agent",
+     "submitted_at": {
+      "microstep": 0,
+      "segment": 0,
+      "tick": 0
+     }
+    },
+    "coordinate": {
+     "microstep": 0,
+     "segment": 0,
+     "tick": 0
+    },
+    "coverage": [],
+    "event_point": "end",
+    "evidence_mode": "event",
+    "evidence_refs": [
+     "content.participant-observation"
+    ],
+    "observation_boundary_address": "participant.observation-boundary.red-view"
+   }
+  ],
+  "validated_selection": null,
+  "visible_refs": []
+ },
+ "reference": "TypeAdapter(ParticipantActionAdmissionRequest).dump_python with bind_shared_time_context"
+}

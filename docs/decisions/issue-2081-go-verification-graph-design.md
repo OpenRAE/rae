@@ -132,6 +132,8 @@ Standalone fuzz and mutation lanes check the module inventory before dispatch.
 The architecture checker supplies the module inventory rules and scope.
 Local selection rejects names shared by an internal and an external test before launch.
 CI race and coverage stages disable the Go test result cache.
+Race stages run only before a merge into main: on pull requests to main, main and tag pushes, release verification, and manual runs.
+Other pull requests, the dev merge queue, and dev and go-cutover pushes run the coverage stages only.
 
 The graph refuses inherited Git repository overrides before it opens the checkout.
 Local Go checks resolve each selected package's module.

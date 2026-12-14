@@ -43,6 +43,24 @@ inputs:
   instrument-sha256:
     description: Approved SHA-256 of the instrument
     required: true
+  observer:
+    description: Absolute path to the native product observer
+    default: ""
+  observer-sha256:
+    description: Independent native observer build digest
+    default: ""
+  solver:
+    description: Absolute path to the admitted analysis solver
+    default: ""
+  solver-sha256:
+    description: Independent analysis solver digest
+    default: ""
+  replay-inputs:
+    description: Repository-relative pinned replay input inventory
+    default: ""
+  replay-inputs-sha256:
+    description: Independent replay input inventory digest
+    default: ""
   artifact-replacements:
     description: JSON array of ARTIFACT_ID=PATH replacements
     default: "[]"
@@ -83,6 +101,12 @@ runs:
         MODULE_CACHE: ${{ inputs.module-cache }}
         INSTRUMENT: ${{ inputs.instrument }}
         INSTRUMENT_SHA256: ${{ inputs.instrument-sha256 }}
+        OBSERVER: ${{ inputs.observer }}
+        OBSERVER_SHA256: ${{ inputs.observer-sha256 }}
+        SOLVER: ${{ inputs.solver }}
+        SOLVER_SHA256: ${{ inputs.solver-sha256 }}
+        REPLAY_INPUTS: ${{ inputs.replay-inputs }}
+        REPLAY_INPUTS_SHA256: ${{ inputs.replay-inputs-sha256 }}
         ARTIFACT_REPLACEMENTS: ${{ inputs.artifact-replacements }}
       run: bash "${GITHUB_ACTION_PATH}/candidate.sh"
     - name: Upload the replayed candidate

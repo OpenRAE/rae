@@ -358,6 +358,11 @@ type InjectResolution struct {
 type InjectDeliveryResolver interface {
 	ResolveDelivery(ctx context.Context, delivery admission.Fragment, application binding.ParticipantInjectApplicationV1, correlation binding.InjectOccurrenceCorrelationV1, snapshot binding.RuntimeSnapshotV1) (InjectResolution, error)
 }
+// InvocationCutResolver adds the live authority for tool actions of a delivery invocation.
+type InvocationCutResolver interface {
+	InjectDeliveryResolver
+	ResolveInvocationCut(ctx context.Context, invocation binding.ParticipantDeliveryInvocationContextV1, request runtimecontract.ParticipantActionRequest, snapshot binding.RuntimeSnapshotV1) (LiveCut, error)
+}
 type InjectDeliveryBinding interface{ injectDeliveryBinding() }
 
 func NewInjectDeliveryBinding(model processor.RuntimeModel, resolver InjectDeliveryResolver) (InjectDeliveryBinding, error)
@@ -384,6 +389,10 @@ type Supervision struct {
 func DefaultSupervision() Supervision
 
 type Options struct {
+	Scheduling SchedulingBinding
+	MixedRuntime MixedRuntimeBinding
+	// ParticipantEpisodes installs the authored episode policies of one compiled model.
+	ParticipantEpisodes ParticipantEpisodeBinding
 	RunScope                    string
 	Store                       provider.AtomicStore
 	Lease                       provider.OwnerLease
@@ -590,6 +599,8 @@ type ControlPlane interface {
 	Submit(ctx context.Context, identity Identity, request Request) (binding.OperationReceiptV1, error)
 	SubmitInject(ctx context.Context, identity Identity, request binding.InjectTriggerRequestV1) (binding.OperationReceiptV1, error)
 	DeliverParticipantInject(ctx context.Context, identity Identity, application binding.ParticipantInjectApplicationV1) (binding.ParticipantInjectDeliveryReceiptV1, error)
+	// InvokeParticipantDelivery runs one retained successful delivery once in its participant runtime.
+	InvokeParticipantDelivery(ctx context.Context, identity Identity, request binding.ParticipantDeliveryInvocationRequestV1) (binding.OperationReceiptV1, error)
 	InjectOccurrence(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceV1, error)
 	InjectOutcome(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceOutcomeV1, error)
 	InjectCorrelation(ctx context.Context, identity Identity, operationID string) (*binding.InjectOccurrenceCorrelationV1, error)
@@ -599,6 +610,8 @@ type ControlPlane interface {
 	InjectCapture(ctx context.Context, identity Identity, operationID string) (*InjectCaptureResult, error)
 	DeliverParticipantDirectedView(ctx context.Context, identity Identity, participant string, view binding.ParticipantStatusViewV1, evidence *CrossingEvidence, key string) (binding.ParticipantStatusViewV1, error)
 	RecordParticipantControl(ctx context.Context, identity Identity, participant string, intent admission.Fragment, evidence *CrossingEvidence, key string) (binding.OperationReceiptV1, error)
+	// RecordParticipantOutcome interprets the committed state cut and appends one outcome report.
+	RecordParticipantOutcome(ctx context.Context, identity Identity, request ParticipantOutcomeRequest) (binding.OperationReceiptV1, error)
 	DispatchParticipantControlEffects(ctx context.Context, identity Identity, participant string) ([]EffectRealization, error)
 	DispatchParticipantCancellation(ctx context.Context, identity Identity, operationID string) (ParticipantCancellationStatus, error)
 	ParticipantCancellationStatus(ctx context.Context, identity Identity, operationID string) (ParticipantCancellationStatus, error)
@@ -607,6 +620,9 @@ type ControlPlane interface {
 	ControlResponse(ctx context.Context, identity Identity, operationID string, controlID string) (*binding.BackendOperationResponseV1, error)
 	StopAdmission(ctx context.Context, identity Identity) error
 	ResolveIndeterminateOperation(ctx context.Context, identity Identity, request ResolutionRequest) (binding.OperationReceiptV1, error)
+	// ResolveBackendAbsence records an operator resolution child when verified backend evidence shows absence and cessation.
+	// The parent record and its reservation do not change.
+	ResolveBackendAbsence(ctx context.Context, identity Identity, operationID string, controlID string, idempotencyKey string) (binding.OperationReceiptV1, error)
 	OpenRun(ctx context.Context, identity Identity, options Options) (RunContext, error)
 	Run(ctx context.Context, identity Identity, scope string) (RunContext, error)
 	RetireRun(ctx context.Context, identity Identity, scope string) error
@@ -619,8 +635,96 @@ type ControlPlane interface {
 	Operation(ctx context.Context, identity Identity, operationID string) (binding.OperationStatusV1, error)
 	Snapshot(ctx context.Context, identity Identity) (provider.SnapshotState, error)
 	TransitionParticipant(ctx context.Context, identity Identity, transition ParticipantTransition) (binding.OperationReceiptV1, error)
+	ParticipantExecutionState(ctx context.Context, identity Identity, executionScopeRef string) (binding.ParticipantExecutionServiceStateV1, int64, error)
 	Audit(ctx context.Context, identity Identity) ([]provider.AuditEvent, error)
 	Close() error
 }
 
 func New(target Target, options Options) (ControlPlane, error)
+
+type SchedulingBinding interface{ schedulingBinding() }
+func NewSchedulingBinding(model processor.RuntimeModel) (SchedulingBinding, error)
+type SchedulingRequest struct {
+    Action, ClockAddress, IdempotencyKey string
+}
+// Pacer supplies monotonic time to the participant clock driver.
+type Pacer interface {
+    Now() time.Time
+    After(d time.Duration) <-chan time.Time
+}
+type SchedulingService interface {
+    ApplyScheduling(ctx context.Context, identity Identity, request SchedulingRequest) (binding.OperationReceiptV1, error)
+    // DriveClocks advances wall-paced runtime clocks to each participant cadence and runs due work.
+    // It blocks until ctx ends or the driver fails. A failure stops admission and is retained.
+    DriveClocks(ctx context.Context, identity Identity, pacer Pacer) error
+}
+func SchedulingServiceFor(plane ControlPlane) (SchedulingService, error)
+
+type MixedRuntimeBinding interface{ mixedRuntimeBinding() }
+type MixedTransitionEvaluation struct {
+    Permitted bool
+    Attempts int
+    OrderRef string
+    EvidenceRefs, ProvenanceRefs []string
+}
+type MixedTransitionEvaluator interface {
+    EvaluateMixedTransition(ctx context.Context, transitionID string, snapshot binding.RuntimeSnapshotV1) (MixedTransitionEvaluation, error)
+}
+type MixedRuntimeInstallation struct {
+    Plan binding.AdmittedTrialPlanV1
+    PlanEntryID string
+    Profile validation.Value
+    Context admission.MixedCompositionContext
+    Components map[string]Target
+    Manifests map[string]binding.BackendManifestV2
+ Backends map[string]MixedBackendInstallation
+    Transitions map[string]MixedTransitionEvaluator
+}
+func NewMixedRuntimeBinding(input MixedRuntimeInstallation) (MixedRuntimeBinding, error)
+type MixedRuntimeRequest struct {
+    Action, TransitionID, IdempotencyKey string
+}
+type MixedRuntimeService interface {
+    ApplyMixedRuntime(ctx context.Context, identity Identity, request MixedRuntimeRequest) (binding.OperationReceiptV1, error)
+}
+func MixedRuntimeServiceFor(plane ControlPlane) (MixedRuntimeService, error)
+
+type MixedServiceIdentity struct { Reference, Version, Digest string }
+type MixedBackendService struct {
+ Identity MixedServiceIdentity
+ DeclaredContracts []string
+ Bridge backend.MixedBridge
+ Coordinator backend.MixedTimeCoordinator
+ Reader backend.MixedStageReader
+}
+type MixedBackendInstallation struct {
+ Binding binding.MixedBackendExecutionBindingV1
+ Services map[string]MixedBackendService
+ Time backend.TimeRuntime
+ Evidence result.EvidenceResolver
+}
+
+// ParticipantOutcomeRequest asks for the interpretation of one recorded state cut.
+// ExpectedRevision names the outcome predecessor revision. ExpectedSnapshotRevision
+// names the committed snapshot revision.
+type ParticipantOutcomeRequest struct {
+	ParticipantAddress, EpisodeID, OutcomeID, EventID, RuleAddress string
+	ExpectedRevision, ExpectedSnapshotRevision                     int64
+	ExcludedObservationRefs                                        []string
+	CorrectionBasis                                                *string
+}
+
+// ParticipantEpisodeImplementation pairs one participant implementation
+// manifest with its exact participant selection.
+type ParticipantEpisodeImplementation struct {
+	Manifest  binding.ParticipantImplementationManifestV1
+	Selection admission.Fragment
+}
+
+// ParticipantEpisodeBinding retains the authored episode policies of one
+// compiled model and one implementation for each governed participant.
+type ParticipantEpisodeBinding interface{ participantEpisodeBinding() }
+
+// NewParticipantEpisodeBinding admits the compiled model and one implementation
+// for each participant that an authored episode policy governs. It starts no work.
+func NewParticipantEpisodeBinding(model processor.RuntimeModel, implementations []ParticipantEpisodeImplementation) (ParticipantEpisodeBinding, error)

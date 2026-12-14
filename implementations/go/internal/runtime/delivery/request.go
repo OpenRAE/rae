@@ -34,28 +34,25 @@ type Projection struct {
 
 // ProjectRequest applies the backend request model's defaults before hashing the request.
 func ProjectRequest(raw []byte) (Projection, error) {
-	schemas, err := requestSchemas()
+	document, err := requestDocument(raw)
 	if err != nil {
 		return Projection{}, err
 	}
-	value, err := schemas.Defaulted(requestContract, raw, operationLimits())
+	binding, _ := document["binding"].(map[string]any)
+	commitment, err := CanonicalDigest(document)
+	return Projection{Binding: binding, Digest: commitment}, err
+}
+
+// requestDocument gives the defaulted request. An absent workflow step has no field.
+func requestDocument(raw []byte) (map[string]any, error) {
+	document, err := defaultedDocument(requestContract, json.RawMessage(raw))
 	if err != nil {
-		return Projection{}, err
-	}
-	document, ok := value.(map[string]any)
-	if !ok {
-		return Projection{}, invalidReference()
+		return nil, err
 	}
 	if document["workflow_step"] == nil {
 		delete(document, "workflow_step")
 	}
-	binding, ok := document["binding"].(map[string]any)
-	if !ok {
-		return Projection{}, invalidReference()
-	}
-	applyBindingDefaults(binding)
-	commitment, err := CanonicalDigest(document)
-	return Projection{Binding: binding, Digest: commitment}, err
+	return document, nil
 }
 
 // BindingDigest treats omitted and explicit operation binding defaults alike.
@@ -78,28 +75,38 @@ func BindingDigest(binding any) (string, error) {
 
 // ControlDigest returns the complete, defaulted control commitment.
 func ControlDigest(control any) (string, error) {
+	document, err := defaultedDocument("backend-operation-control-v1", control)
+	if err != nil {
+		return "", err
+	}
+	return CanonicalDigest(document)
+}
+
+// defaultedDocument applies the model defaults of one operation carrier and
+// of its operation binding.
+func defaultedDocument(contract string, carrier any) (map[string]any, error) {
 	schemas, err := requestSchemas()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	raw, err := json.Marshal(control)
+	raw, err := json.Marshal(carrier)
 	if err != nil {
-		return "", invalidReference()
+		return nil, invalidReference()
 	}
-	document, err := schemas.Defaulted("backend-operation-control-v1", raw, operationLimits())
+	document, err := schemas.Defaulted(contract, raw, operationLimits())
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	value, ok := document.(map[string]any)
 	if !ok {
-		return "", invalidReference()
+		return nil, invalidReference()
 	}
 	binding, ok := value["binding"].(map[string]any)
 	if !ok {
-		return "", invalidReference()
+		return nil, invalidReference()
 	}
 	applyBindingDefaults(binding)
-	return CanonicalDigest(value)
+	return value, nil
 }
 
 func applyBindingDefaults(binding map[string]any) {

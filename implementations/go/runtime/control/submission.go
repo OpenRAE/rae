@@ -52,6 +52,10 @@ type effectRequest struct {
 }
 
 func (p *runtimeOwner) Submit(ctx context.Context, identity Identity, request Request) (binding.OperationReceiptV1, error) {
+	return valueFree(p.submit(ctx, identity, request))
+}
+
+func (p *runtimeOwner) submit(ctx context.Context, identity Identity, request Request) (binding.OperationReceiptV1, error) {
 	switch command := request.Command.(type) {
 	case participantCommand:
 		if command.input.ExecutionControl != nil {
@@ -79,11 +83,16 @@ func (p *runtimeOwner) Submit(ctx context.Context, identity Identity, request Re
 	if operation.workflow != nil {
 		return p.submitWorkflow(ctx, identity, operation)
 	}
+	var receipt binding.OperationReceiptV1
 	if componentPresent(p.target.components.Operations) {
-		return p.submitProviderEffect(ctx, identity, operation)
+		receipt, err = p.submitProviderEffect(ctx, identity, operation)
+	} else {
+		receipt, _, err = p.submitEffect(ctx, identity, operation)
 	}
-	receipt, _, err := p.submitEffect(ctx, identity, operation)
-	return receipt, err
+	if err != nil || command.phase != Evaluation {
+		return receipt, err
+	}
+	return p.releaseReportedParticipants(ctx, identity, receipt)
 }
 
 func (p *runtimeOwner) phaseEffect(command planCommand, request Request) (effectRequest, error) {

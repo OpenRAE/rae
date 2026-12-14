@@ -59,7 +59,9 @@ func (state *compilerState) joinParticipantTools() {
 		if output.AutonomousExecution == nil {
 			continue
 		}
-		output.AutonomousExecution.InvocationToolBindings = state.participantInvocationTools(output.AutonomousExecution)
+		policy := output.AutonomousExecution
+		source := participantExecutionSource{ParticipantImplementationRef: policy.ParticipantImplementationRef, MaxActionAttempts: policy.MaxActionAttempts, MaxInFlight: policy.MaxInFlight}
+		policy.InvocationToolBindings = state.participantInvocationTools(invocationToolScope{policy.BehaviorSpecificationAddress, policy.ParticipantAddresses, source})
 		state.specifications[resource.Address] = output
 		resource.Payload = state.payload(output)
 	}

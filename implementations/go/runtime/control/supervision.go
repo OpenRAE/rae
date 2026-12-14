@@ -39,10 +39,18 @@ type supervisionMessage struct {
 }
 
 func (p *runtimeOwner) SuperviseOperation(ctx context.Context, identity Identity, request SupervisionRequest) (binding.BackendOperationControlV1, error) {
+	return valueFree(p.superviseOperation(ctx, identity, request))
+}
+
+func (p *runtimeOwner) superviseOperation(ctx context.Context, identity Identity, request SupervisionRequest) (binding.BackendOperationControlV1, error) {
 	return p.supervise(ctx, identity, supervisionProposal{operation: request.OperationID, id: request.ControlID, action: request.Action})
 }
 
 func (p *runtimeOwner) SubmitOperationControl(ctx context.Context, identity Identity, control binding.BackendOperationControlV1) (binding.BackendOperationControlV1, error) {
+	return valueFree(p.submitOperationControl(ctx, identity, control))
+}
+
+func (p *runtimeOwner) submitOperationControl(ctx context.Context, identity Identity, control binding.BackendOperationControlV1) (binding.BackendOperationControlV1, error) {
 	var detached binding.BackendOperationControlV1
 	if admission.CheckTransport(control, snapshotLimits()) != nil || encodeTo(control, &detached) != nil {
 		return binding.BackendOperationControlV1{}, invalidCommand()
@@ -184,7 +192,7 @@ func (p *runtimeOwner) retainSupervision(ctx context.Context, identity Identity,
 
 func (p *runtimeOwner) supervisionDeliveryAvailable(invocation *provider.InvocationState, local bool) bool {
 	if local {
-		return componentPresent(p.target.components.Operations)
+		return componentPresent(p.operationProvider(invocation.Request))
 	}
 	return invocation.Delivery != nil
 }
@@ -248,11 +256,11 @@ func (p *runtimeOwner) newSupervisionControl(identity Identity, proposal supervi
 	limit := p.supervision.Observation.Milliseconds()
 	err = encodeTo(map[string]any{
 		keySchemaVersion: "backend-operation-control/v1",
-		"binding":        bound, "request_digest": requestDigest, "control_id": proposal.id,
+		keyBinding:       bound, "request_digest": requestDigest, "control_id": proposal.id,
 		"actor_id": identity.ActorRef(), keyAuthorizationScope: identityScopes(identity), keyAction: proposal.action,
-		"budget": map[string]any{
-			"origin_id": "control:" + operationID(), "started_at": referenceTimestamp(clock.Read(p.clock)),
-			"limit_ms": limit, "remaining_ms": limit,
+		keyBudget: map[string]any{
+			keyOriginID: "control:" + operationID(), keyStartedAt: referenceTimestamp(clock.Read(p.clock)),
+			keyLimitMS: limit, keyRemainingMS: limit,
 		},
 	}, &control)
 	return control, err
@@ -347,7 +355,10 @@ func (p *runtimeOwner) deliverSupervision(ctx context.Context, identity Identity
 		return nil
 	}
 	action, _ := control.Action.Value()
-	operation := p.target.components.Operations
+	operation := p.operationProvider(admitted.request)
+	if !componentPresent(operation) {
+		return provider.ErrConflict
+	}
 	method := operation.ObserveOperation
 	switch SupervisionAction(action) {
 	case Observe:
@@ -428,6 +439,10 @@ func (p *runtimeOwner) retainSupervisionResponse(ctx context.Context, identity I
 }
 
 func (p *runtimeOwner) ControlResponse(ctx context.Context, identity Identity, id, controlID string) (*binding.BackendOperationResponseV1, error) {
+	return valueFree(p.controlResponse(ctx, identity, id, controlID))
+}
+
+func (p *runtimeOwner) controlResponse(ctx context.Context, identity Identity, id, controlID string) (*binding.BackendOperationResponseV1, error) {
 	if !validReference(id) || !validReference(controlID) {
 		return nil, invalidCommand()
 	}
