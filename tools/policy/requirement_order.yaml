@@ -450,6 +450,12 @@ ownership:
   # profile and assurance records #307 amends, and its issue scope. Other ^DSL-
   # requirements stay in the shared phase (#1510).
   participant-episode-policy-language:
+    - implementations/go/internal/contract/sdlrules/testdata/runtime-inventory.json
+    - implementations/go/contract/admission/testdata/runtime-process-limits.json
+    - implementations/go/contract/admission/testdata/runtime-constructors-000.json
+    - implementations/go/contract/admission/testdata/runtime-constructors-001.json
+    - implementations/go/contract/admission/testdata/runtime-constructors-002.json
+    - implementations/go/contract/admission/testdata/runtime-constructors.json
     - implementations/go/internal/sdl/authoring/testdata/provenance.json
     # These constructor facts retain their cases and refresh only the Python source reference.
     - implementations/go/contract/admission/testdata/sdl-constructors.json

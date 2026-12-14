@@ -35,6 +35,21 @@
       "DSL-120",
       "SEM-222"
     ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-000.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-001.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-002.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-process-limits.json": [
+      "DSL-120"
+    ],
     "implementations/go/contract/admission/testdata/sdl-constructors.json": [
       "DSL-120"
     ],
@@ -42,6 +57,9 @@
       "DSL-120"
     ],
     "implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz": [
+      "DSL-120"
+    ],
+    "implementations/go/internal/contract/sdlrules/testdata/runtime-inventory.json": [
       "DSL-120"
     ],
     "implementations/go/internal/sdl/authoring/episode_closure_test.go": [
