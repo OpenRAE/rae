@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"maps"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,8 +22,6 @@ const (
 	unsupportedTarget = "scenario-satisfiability.unsupported-target"
 	resourceLimit     = "scenario-satisfiability.resource-limit"
 )
-
-var variableToken = regexp.MustCompile(`\$\{((?:(?:[A-Za-z][A-Za-z0-9_-]*|__private)\.)*[A-Za-z][A-Za-z0-9_-]*)\}`)
 
 type variableOccurrence struct {
 	address, name string
@@ -72,13 +69,8 @@ func variableOccurrences(value any, address string, result *[]variableOccurrence
 			variableOccurrences(item, address+"/"+strconv.Itoa(index), result)
 		}
 	case string:
-		matches := variableToken.FindAllStringSubmatch(v, -1)
-		seen := map[string]bool{}
-		for _, match := range matches {
-			if !seen[match[1]] {
-				*result = append(*result, variableOccurrence{address, match[1], v != match[0]})
-				seen[match[1]] = true
-			}
+		for _, name := range sdl.VariableNames(v) {
+			*result = append(*result, variableOccurrence{address, name, v != "${"+name+"}"})
 		}
 	}
 }
@@ -236,7 +228,7 @@ func validNodeTarget(field string, value any) (bool, error) {
 		}
 		return false, err
 	}
-	return !variableToken.MatchString(text(object(normalized.Document())[field])), nil
+	return len(sdl.VariableNames(text(object(normalized.Document())[field]))) == 0, nil
 }
 
 func scenarioSymbols(variables map[string]any, occurrences []variableOccurrence, diagnostics *translationDiagnostics) ([]string, map[string]constraintSymbol, error) {

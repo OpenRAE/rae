@@ -1980,11 +1980,35 @@
           "type": "string"
         },
         "variable": {
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                {
+                  "allOf": [
+                    {
+                      "not": {
+                        "pattern": "\\$\\{((?:(?:[a-z0-9][a-z0-9_-]{0,63}|__private)\\.)*[a-z0-9][a-z0-9_-]{0,63})\\}"
+                      }
+                    }
+                  ],
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "not": {
+                    "pattern": "[^a-z0-9_.-]"
+                  },
+                  "pattern": "^(?:(?:[a-z0-9][a-z0-9_-]{0,63}|__private)\\.)*[a-z0-9][a-z0-9_-]{0,63}$",
+                  "type": "string"
+                }
+              ]
+            }
+          ],
           "maxLength": 128,
           "not": {
             "pattern": "\\$\\{((?:(?:[a-z0-9][a-z0-9_-]{0,63}|__private)\\.)*[a-z0-9][a-z0-9_-]{0,63})\\}"
           },
-          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
           "title": "Variable",
           "type": "string"
         }
