@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
+from raes_contracts.canonical import canonical_json_bytes
 from raes_contracts.identifiers import PortableIdentifier, QualifiedName
 from raes_contracts.json_pointer import unescape_token
 from raes_contracts.realization_structure import DEFAULT_REALIZATION_CONSTRAINT_LIMITS, validate_realization_value
@@ -16,6 +18,17 @@ from ._phase_base import JSON_POINTER_RE as _JSON_POINTER_RE
 from ._phase_base import FrozenPhaseModel, JSONScalar
 from ._phase_base import json_value_equal as _json_value_equal
 from .variables import Variable, VariableType, _matches_variable_type
+
+
+def substitution_scalar_text(value: object) -> str:
+    """Render numeric values independently of source spelling and JSON decoding."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        encoded = canonical_json_bytes(value)
+        # A float can serialize as an integer outside the canonicalizer's integer
+        # domain. Refuse it before emitting an instance that cannot be read back.
+        canonical_json_bytes(json.loads(encoded))
+        return encoded.decode("ascii")
+    return str(value)
 
 
 class ParameterLiteralSegment(FrozenPhaseModel):
@@ -46,9 +59,9 @@ ParameterSegment = Annotated[ParameterLiteralSegment | ParameterReferenceSegment
 class ParameterDerivation(FrozenPhaseModel):
     """Portable substitution evidence for a publication-safe runtime scalar.
 
-    A whole-field reference preserves its input type; an interpolation renders
-    each input with the incumbent single-pass string conversion. An input with
-    no finite domain binds its selected value, not all values of its type.
+    A whole-field reference preserves its input type. Interpolation renders
+    numbers as canonical JSON and other inputs by single-pass string conversion.
+    An input without a finite domain binds its selected value, not every value of its type.
     """
 
     field_pointer: str = Field(max_length=4096, pattern=r"^/nodes/[^/]+/runtime/")
@@ -102,7 +115,7 @@ class ParameterDerivation(FrozenPhaseModel):
         return (
             values[0]
             if len(self.segments) == 1 and isinstance(self.segments[0], ParameterReferenceSegment)
-            else "".join(map(str, values))
+            else "".join(map(substitution_scalar_text, values))
         )
 
 
@@ -154,6 +167,7 @@ def _render_bounded_alternative(
 ) -> object:
     if not validate_realization_value(value).conformant:
         raise ValueError("finite derivation input exceeds the scalar budget")
+    substitution_scalar_text(value)
     # The reference model has validated every declared alternative. Reusing
     # resolve here would scan the same domain for each member, quadratically.
     rendered = derivation._render({identity: value})

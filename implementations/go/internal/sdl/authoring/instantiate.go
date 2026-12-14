@@ -220,6 +220,10 @@ func resolveInstantiation(value map[string]any, order map[string][]string, param
 			messages = append(messages, fmt.Sprintf("Variable '%s' does not satisfy its allowed_values constraint.", name))
 			continue
 		}
+		if err := substitutionDomain(candidate, array(definition[allowedValuesField])); err != nil {
+			messages = append(messages, fmt.Sprintf("Variable '%s' is outside the canonical snapshot numeric domain.", name))
+			continue
+		}
 		values[name] = candidate
 		bindings = append(bindings, map[string]any{variationParameterKind: []any{name}, "origin": origin, valueField: candidate})
 	}

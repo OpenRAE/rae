@@ -209,17 +209,21 @@ func (d concreteDerivation) resolve(bindings map[string]any) (any, error) {
 	if len(declarations) == 0 {
 		return nil, invalid()
 	}
-	return d.render(values), nil
+	return d.render(values)
 }
-func (d concreteDerivation) render(values []any) any {
+func (d concreteDerivation) render(values []any) (any, error) {
 	if len(d.Segments) == 1 && d.Segments[0].Kind == variationParameterKind {
-		return values[0]
+		return values[0], nil
 	}
 	var rendered strings.Builder
 	for _, value := range values {
-		rendered.WriteString(pythonScalar(value))
+		text, err := substitutionScalar(value)
+		if err != nil {
+			return nil, err
+		}
+		rendered.WriteString(text)
 	}
-	return rendered.String()
+	return rendered.String(), nil
 }
 
 // Compare using the same owning leaf constructor that produced the field.

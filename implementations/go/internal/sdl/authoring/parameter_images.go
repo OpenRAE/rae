@@ -97,6 +97,9 @@ func (d *Document) parameterImageMember(pointer string, record concreteDerivatio
 	if value.Validate(alternative, limits) != nil {
 		return nil, "", invalid()
 	}
+	if _, err := substitutionScalar(alternative); err != nil {
+		return nil, "", err
+	}
 	parts := make([]any, len(record.Segments))
 	for i, segment := range record.Segments {
 		parts[i] = alternative
@@ -104,7 +107,11 @@ func (d *Document) parameterImageMember(pointer string, record concreteDerivatio
 			parts[i] = segment.Value
 		}
 	}
-	rendered, err := d.semantic.parser.concreteOutputValue(d.semantic.root, pointer, record.render(parts))
+	rendered, err := record.render(parts)
+	if err != nil {
+		return nil, "", err
+	}
+	rendered, err = d.semantic.parser.concreteOutputValue(d.semantic.root, pointer, rendered)
 	if err != nil || value.Validate(rendered, limits) != nil {
 		return nil, "", invalid()
 	}

@@ -7509,7 +7509,7 @@
         "semantic_revision": {
           "anyOf": [
             {
-              "const": "raes-progressive-semantics/v1",
+              "const": "raes-progressive-semantics/v2",
               "type": "string"
             },
             {
@@ -10502,7 +10502,7 @@
     },
     "ParameterDerivation": {
       "additionalProperties": false,
-      "description": "Portable substitution evidence for a publication-safe runtime scalar.\n\nA whole-field reference preserves its input type; an interpolation renders\neach input with the incumbent single-pass string conversion. An input with\nno finite domain binds its selected value, not all values of its type.",
+      "description": "Portable substitution evidence for a publication-safe runtime scalar.\n\nA whole-field reference preserves its input type. Interpolation renders\nnumbers as canonical JSON and other inputs by single-pass string conversion.\nAn input without a finite domain binds its selected value, not every value of its type.",
       "properties": {
         "field_pointer": {
           "maxLength": 4096,

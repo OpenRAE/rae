@@ -1,0 +1,212 @@
+{
+  "schema_version": "requirement-scope/v1",
+  "issue_number": 2116,
+  "primary_requirement_uid": "DSL-101",
+  "requirement_uids": [
+    "DSL-101",
+    "SEM-218"
+  ],
+  "bindings": {
+    "contracts/fixtures/sdl/sdl-semantic-migration-context-v1/invalid/implicit-adoption.json": [
+      "DSL-101"
+    ],
+    "contracts/fixtures/sdl/sdl-semantic-migration-context-v1/valid/explicit-adoption.json": [
+      "DSL-101"
+    ],
+    "contracts/schemas/satisfiability/scenario-satisfiability-evidence-v1.json": [
+      "DSL-101"
+    ],
+    "contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json": [
+      "DSL-101"
+    ],
+    "contracts/schemas/sdl/instantiated-scenario-snapshot-v1.json": [
+      "DSL-101"
+    ],
+    "contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json": [
+      "DSL-101"
+    ],
+    "contracts/schemas/sdl/instantiated-scenario-v1.json": [
+      "DSL-101"
+    ],
+    "contracts/schemas/sdl/materialized-scenario-v1.json": [
+      "DSL-101"
+    ],
+    "contracts/schemas/sdl/sdl-authoring-input-v1.json": [
+      "DSL-101"
+    ],
+    "contracts/schemas/sdl/sdl-semantic-migration-context-v1.json": [
+      "DSL-101"
+    ],
+    "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": [
+      "DSL-101"
+    ],
+    "docs/develop/go-architecture.md": [
+      "DSL-101"
+    ],
+    "docs/governance/requirement-scopes/2116.json": [
+      "DSL-101"
+    ],
+    "docs/migration/README.md": [
+      "DSL-101"
+    ],
+    "docs/migration/progressive-semantics.md": [
+      "DSL-101"
+    ],
+    "docs/requirements/DSL-101/requirement.md": [
+      "DSL-101"
+    ],
+    "docs/requirements/SEM-218/requirement.md": [
+      "SEM-218"
+    ],
+    "implementations/architecture.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/expanded-model-inputs.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/binding/instantiated-scenario-snapshot-v1_generated.go": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/binding/instantiated-scenario-snapshot-v2_generated.go": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/binding/instantiated-scenario-v1_generated.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0007": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0008": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0009": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0010": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0011": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0012": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0013": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0014": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0015": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0016": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0017": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0018": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0019": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0020": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0021": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/corpus/data/0022": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/parity/corpus_test.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/authoring.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/bindings.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/editor.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/instantiate.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/instantiation_provenance.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/migration.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/parameter_images.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/substitution_scalar.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/testdata/imports.json": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/testdata/instantiation.json.gz": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/testdata/migrations.json.gz": [
+      "DSL-101"
+    ],
+    "implementations/go/processor/comparison/testdata/reference.json": [
+      "DSL-101"
+    ],
+    "implementations/go/processor/comparison/testdata/source-case-map.json": [
+      "DSL-101"
+    ],
+    "implementations/go/sdl/numeric_derivations_test.go": [
+      "DSL-101"
+    ],
+    "implementations/go/sdl/testdata/comparison-projections.json": [
+      "DSL-101"
+    ],
+    "implementations/python/packages/raes/_source_profile.py": [
+      "DSL-101"
+    ],
+    "implementations/python/packages/raes/instantiate.py": [
+      "DSL-101"
+    ],
+    "implementations/python/packages/raes/parameter_derivations.py": [
+      "DSL-101"
+    ],
+    "implementations/python/packages/raes/scenario.py": [
+      "DSL-101"
+    ],
+    "implementations/python/packages/raes/semantic_migration_context.py": [
+      "DSL-101"
+    ],
+    "implementations/python/tests/test_issue_1210_semantic_comparison.py": [
+      "DSL-101"
+    ],
+    "implementations/python/tests/test_issue_2116_numeric_derivations.py": [
+      "DSL-101"
+    ],
+    "implementations/python/tests/test_requirement_governance.py": [
+      "DSL-101"
+    ],
+    "implementations/tooling/go/arch/consumer_contracts_test.go": [
+      "DSL-101"
+    ],
+    "specs/evolution/progressive-semantics.md": [
+      "DSL-101"
+    ],
+    "specs/formal/sdl-phases/README.md": [
+      "DSL-101"
+    ],
+    "specs/sdl/variables-and-instantiation.md": [
+      "DSL-101"
+    ],
+    "tools/policy/requirement_order.yaml": [
+      "DSL-101"
+    ]
+  }
+}

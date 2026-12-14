@@ -489,6 +489,24 @@ ownership:
     # The canonical CI repair carried from #1474 (#1637) documents its locator here.
     - docs/decisions/package-artifacts/operations.md
   sdl-language:
+    # Native SDL and its generated contracts use the same language ownership as Python (#2116).
+    - implementations/go/internal/sdl/authoring
+    - implementations/go/sdl
+    - implementations/go/contract/binding
+    - implementations/go/internal/contract/corpus
+    - implementations/go/contract/admission/testdata/expanded-model-inputs.json
+    - implementations/go/internal/parity/corpus_test.go
+    - implementations/go/processor/comparison/testdata/reference.json
+    - implementations/go/processor/comparison/testdata/source-case-map.json
+    - contracts/fixtures/sdl
+    - implementations/architecture.json
+    - implementations/tooling/go/arch/consumer_contracts_test.go
+    - docs/develop/go-architecture.md
+    - docs/decisions/issue-2116-numeric-parameter-derivations-design.md
+    - docs/governance/requirement-scopes/2116.json
+    - docs/migration/README.md
+    - docs/migration/progressive-semantics.md
+    - specs/evolution/progressive-semantics.md
     # Issue #299 connects exact SDL control-context pins to existing participant configuration.
     - contracts/schemas/participant-implementation-manifest/participant-implementation-manifest-v1.json
     - contracts/schemas/participant-implementation-configuration/participant-configuration-result-v1.json

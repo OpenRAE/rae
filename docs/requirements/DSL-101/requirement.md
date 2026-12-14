@@ -33,3 +33,33 @@ Current state: implemented. Stable identifiers and parameterized values are requ
 - TESTS → TEST `implementations/python/tests/test_sdl_models.py` (Model tests for variable-capable leaf fields and variable definitions)
 - TESTS → TEST `implementations/python/tests/test_scenarios.py` (Scenario loading tests preserving placeholders in examples)
 - TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Runtime planner tests for variable-backed OS and count values)
+
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/substitution_scalar.go` (Render numbers and check their bounds.)
+
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/instantiation_provenance.go` (Check derived fields.)
+
+- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/instantiate.py` (Bind typed root and module values.)
+
+- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/parameter_derivations.py` (Render numbers and list finite choices.)
+
+- TESTS → TEST `implementations/go/sdl/numeric_derivations_test.go` (Check saved numbers and their revision.)
+
+- TESTS → TEST `implementations/python/tests/test_issue_2116_numeric_derivations.py` (Check saved numbers, finite choices and typed values.)
+
+- DOCUMENTS → DOCUMENTATION `docs/decisions/issue-2116-numeric-parameter-derivations-design.md` (Define number identity and revisions.)
+
+- IMPLEMENTS → GITHUB_ISSUE `2116` (Keep derived number fields.)
+
+- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_source_profile.py` (Select the current revision and owner.)
+
+- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/scenario.py` (Select the current revision and owner.)
+
+- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/semantic_migration_context.py` (Select the current revision and owner.)
+
+- IMPLEMENTS → CODE_FILE `tools/policy/requirement_order.yaml` (Select the current revision and owner.)
+
+- TESTS → TEST `implementations/python/tests/test_issue_1210_semantic_comparison.py` (Check the revision and owner.)
+
+- TESTS → TEST `implementations/python/tests/test_requirement_governance.py` (Check the revision and owner.)
+
+- TESTS → TEST `implementations/go/internal/parity/corpus_test.go` (Check old revision refusals.)
