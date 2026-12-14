@@ -47,6 +47,7 @@
   "func github.com/OpenRAE/rae/implementations/go/sdl.ValidateExperimentSelectionAgainstFamily(spec github.com/OpenRAE/rae/implementations/go/contract/binding.ExperimentAuthoringInputV1, family github.com/OpenRAE/rae/implementations/go/sdl.Scenario) (github.com/OpenRAE/rae/implementations/go/contract/binding.ExperimentAuthoringInputV1, error)",
   "func github.com/OpenRAE/rae/implementations/go/sdl.ValidateNodeRealizationContext(input github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment) ([]github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic, error)",
   "func github.com/OpenRAE/rae/implementations/go/sdl.ValidateTreatment(family github.com/OpenRAE/rae/implementations/go/sdl.Scenario, treatment github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment) error",
+  "func github.com/OpenRAE/rae/implementations/go/sdl.VariableNames(value string) []string",
   "func github.com/OpenRAE/rae/implementations/go/sdl.VariationOutcomes(family github.com/OpenRAE/rae/implementations/go/sdl.Scenario, pointID string, maximum int) ([]github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment, error)",
   "method *encoding/json.Number func (*encoding/json.Number).UnmarshalJSONFrom(dec *encoding/json/jsontext.Decoder) error selected=func(dec *encoding/json/jsontext.Decoder) error",
   "method *encoding/json.Number func (encoding/json.Number).Float64() (float64, error) selected=func() (float64, error)",

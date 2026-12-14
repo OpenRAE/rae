@@ -11,6 +11,10 @@ import (
 
 var variableTokens = regexp.MustCompile(`\$\{((?:(?:[a-z0-9][a-z0-9_-]{0,63}|__private)\.)*[a-z0-9][a-z0-9_-]{0,63})\}`)
 
+// VariableNames returns unique token names in first-occurrence order.
+// It recognizes the authoring grammar without resolving or substituting names.
+func VariableNames(value string) []string { return semanticVariableNames(value) }
+
 type referenceFields struct{ path, fields []string }
 
 func authoredReferenceFields() []referenceFields {

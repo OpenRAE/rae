@@ -2,6 +2,7 @@
   "func github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring.CaptureContext(context github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring.SourceContext, limits github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Limits) (github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring.Request, error)",
   "func github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring.New(limits github.com/OpenRAE/rae/implementations/go/internal/sdl/source.Limits) (*github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring.Parser, error)",
   "func github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring.QualifiedSection(symbol string) (string, bool)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/sdl/authoring.VariableNames(value string) []string",
   "method *encoding/json.Number func (*encoding/json.Number).UnmarshalJSONFrom(dec *encoding/json/jsontext.Decoder) error selected=func(dec *encoding/json/jsontext.Decoder) error",
   "method *encoding/json.Number func (encoding/json.Number).Float64() (float64, error) selected=func() (float64, error)",
   "method *encoding/json.Number func (encoding/json.Number).Int64() (int64, error) selected=func() (int64, error)",
