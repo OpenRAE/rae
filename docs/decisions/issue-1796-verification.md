@@ -148,3 +148,11 @@ Materialization admission now requires an explicit `entries` object before that 
 The trusted-document corruption regression passes, including both failed predecessor cases from CI.
 A separate regression accepts explicit empty state with optional defaults and refuses absent owner state.
 The live materialization probes still pass.
+
+The runtime job found older tests for codes and messages from backend results.
+These tests now check the fixed fields and the error or warning severity.
+Each record in a backend result gets this safe form. This includes refusals built before result admission.
+
+The tests still check failed outcomes, unchanged refused snapshots, tool history and exact advisory counts.
+Attachment refusals still make no dispatch.
+Direct runtime settlement records keep their runtime codes.

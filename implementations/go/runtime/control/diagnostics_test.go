@@ -7,6 +7,16 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 )
 
+func checkProjectedDiagnostic(tb testing.TB, finding any, severity string) {
+	tb.Helper()
+	var got map[string]any
+	err := encodeTo(finding, &got)
+	want := map[string]any{"code": "extension.diagnostic", "domain": "extension", "address": "/diagnostics", "message": "An extension reported a diagnostic.", "severity": severity}
+	if err != nil || !sameWire(got, want) {
+		tb.Fatalf("diagnostic did not retain the fixed public projection: %v", err)
+	}
+}
+
 func TestRuntimeBackendDiagnosticsUseThePortableContract(t *testing.T) {
 	const pointer = "/provisioning/node"
 	for _, row := range []struct {

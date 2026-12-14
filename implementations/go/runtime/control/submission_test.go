@@ -394,10 +394,7 @@ func TestRuntimeBackendValidationRunsAfterClaimAndStopsApply(t *testing.T) {
 	if len(findings) != 3 {
 		t.Fatalf("validation refusal retained %d diagnostics", len(findings))
 	}
-	code, _ := findings[0].Code.Value()
-	if code != "test.validation-refused" {
-		t.Fatalf("validation refusal dropped its backend evidence: %q", code)
-	}
+	checkProjectedDiagnostic(t, findings[0], severityError)
 }
 
 func TestRuntimeRunRejectsUnsupportedLaterPhasePolicyBeforeProvisioning(t *testing.T) {

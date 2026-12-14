@@ -94,7 +94,8 @@ func checkPreparedProvisioning(t *testing.T, tamper bool, wantState string, want
 	advisories := 0
 	for _, notice := range diagnostics {
 		code, _ := notice.Code.Value()
-		if code == "test.prepare-advice" {
+		if code == "extension.diagnostic" {
+			checkProjectedDiagnostic(t, notice, "warning")
 			advisories++
 		}
 	}

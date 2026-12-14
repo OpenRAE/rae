@@ -163,14 +163,15 @@ func (r *toolRig) diagnostics(tb testing.TB) []string {
 	for _, record := range r.store.records {
 		data := provider.OperationData(record)
 		var result struct {
-			Diagnostics []struct {
-				Code string `json:"code"`
-			} `json:"diagnostics"`
+			Diagnostics []portableDiagnostic `json:"diagnostics"`
 		}
 		if err := encodeTo(data.Status, &result); err != nil {
 			tb.Fatal(err)
 		}
 		for _, finding := range result.Diagnostics {
+			if finding.Code == "extension.diagnostic" {
+				checkProjectedDiagnostic(tb, finding, severityError)
+			}
 			codes = append(codes, finding.Code)
 		}
 	}
@@ -372,7 +373,7 @@ func TestUndispatchedToolIsWithheldAndUnfinishedToolIsIndeterminate(t *testing.T
 	if toolContext(events[6]) != nil || peerState(t, rig.store.snapshot.Snapshot, participantA).Lifecycle != stateFailed {
 		t.Fatal("outer history or scheduler state is wrong")
 	}
-	if !slices.Contains(rig.diagnostics(t), "runtime.participant-invocation-tool-action-indeterminate") {
+	if !slices.Contains(rig.diagnostics(t), "extension.diagnostic") {
 		t.Fatalf("diagnostics=%v", rig.diagnostics(t))
 	}
 	records := rig.toolRecords()
@@ -435,7 +436,7 @@ func TestOuterProtocolFailureKeepsToolHistory(t *testing.T) {
 	if len(events) != 3 || toolContext(events[2])["settlement"] != toolCompleted {
 		t.Fatalf("events=%v", events)
 	}
-	if !slices.Contains(rig.diagnostics(t), "runtime.participant-autonomous-action-protocol-invalid") {
+	if !slices.Contains(rig.diagnostics(t), "extension.diagnostic") {
 		t.Fatalf("diagnostics=%v", rig.diagnostics(t))
 	}
 	if state := peerState(t, rig.store.snapshot.Snapshot, participantA); state.Lifecycle != stateFailed {
@@ -455,7 +456,7 @@ func TestRaisedOuterInvocationKeepsToolHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	events := rig.events(t, participantA)
-	if len(events) != 3 || !slices.Contains(rig.diagnostics(t), "runtime.participant-invocation-indeterminate") {
+	if len(events) != 3 || !slices.Contains(rig.diagnostics(t), "extension.diagnostic") {
 		t.Fatalf("events=%d diagnostics=%v", len(events), rig.diagnostics(t))
 	}
 	if !slices.Contains(scheduledChildren(t, rig.store), stateIndeterminate) {
@@ -491,7 +492,7 @@ func TestFailedAttachmentDispatchesNothing(t *testing.T) {
 	if len(rig.native.serial) != 0 || !rig.native.attached[0].Closed() || len(scheduledChildren(t, rig.store)) != 0 {
 		t.Fatalf("serial=%v children=%v", rig.native.serial, scheduledChildren(t, rig.store))
 	}
-	if !slices.Contains(rig.diagnostics(t), "runtime.participant-invocation-tool-attach-failed") {
+	if !slices.Contains(rig.diagnostics(t), "extension.diagnostic") {
 		t.Fatalf("diagnostics=%v", rig.diagnostics(t))
 	}
 	states, _ := rig.store.snapshot.Snapshot.ParticipantExecutionServices.Value()
@@ -792,7 +793,13 @@ func TestToolStoreWriteFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 	codes := rig.diagnostics(t)
-	if !slices.Contains(codes, "runtime.participant-invocation-tool-ledger-failed") || !slices.Contains(codes, "runtime.participant-invocation-tool-action-indeterminate") {
+	projected := 0
+	for _, code := range codes {
+		if code == "extension.diagnostic" {
+			projected++
+		}
+	}
+	if projected != 2 {
 		t.Fatalf("diagnostics=%v", codes)
 	}
 	if records := rig.toolRecords(); len(records[stateRunning]) != 1 {
@@ -850,7 +857,7 @@ func TestConcurrentBatchAttachFailureDispatchesNothing(t *testing.T) {
 	}
 	services, _ := refused.store.snapshot.Snapshot.ParticipantExecutionServices.Value()
 	prior, _ := before.ParticipantExecutionServices.Value()
-	if !sameWire(services, prior) || !slices.Contains(refused.diagnostics(t), "runtime.participant-invocation-tool-attach-failed") {
+	if !sameWire(services, prior) || !slices.Contains(refused.diagnostics(t), "extension.diagnostic") {
 		t.Fatalf("diagnostics=%v", refused.diagnostics(t))
 	}
 }
@@ -956,7 +963,7 @@ func TestCancelledOuterInvocationSettlesToolHistory(t *testing.T) {
 	if len(events) != 3 || toolContext(events[2])["settlement"] != toolCompleted {
 		t.Fatalf("events=%d", len(events))
 	}
-	if !slices.Contains(rig.diagnostics(t), "runtime.participant-invocation-indeterminate") {
+	if !slices.Contains(rig.diagnostics(t), "extension.diagnostic") {
 		t.Fatalf("diagnostics=%v", rig.diagnostics(t))
 	}
 	if !slices.Contains(scheduledChildren(t, rig.store), stateIndeterminate) {
