@@ -85,11 +85,16 @@ def _peer(configuration):
 
 def _refused(configuration, *errors):
     import pg8000.dbapi
-    from raes_runtime.control_plane_store_postgresql_session import open_ledger_session
 
     with pytest.raises((ssl.SSLError, OSError, pg8000.dbapi.Error, *errors)) as raised:
-        open_ledger_session(configuration).close()
+        _open_and_close(configuration)
     return raised.value
+
+
+def _open_and_close(configuration):
+    from raes_runtime.control_plane_store_postgresql_session import open_ledger_session
+
+    open_ledger_session(configuration).close()
 
 
 # TLS
@@ -136,19 +141,22 @@ def test_password_role_needs_its_password_and_a_protected_client_key(identities,
 
 def test_server_identity_is_verified(identities, tls_port):
     # The server certificate names only `localhost`.
+    by_address = _tls(identities, tls_port, host="127.0.0.1")
     with pytest.raises(ssl.SSLCertVerificationError, match="match|mismatch"):
-        _peer(_tls(identities, tls_port, host="127.0.0.1"))
+        _peer(by_address)
     assert _peer(_tls(identities, tls_port, host="127.0.0.1", sslmode="verify-ca"))[0] is True
     for mode in ("verify-full", "verify-ca", "require"):
+        foreign_trust = _tls(identities, tls_port, sslmode=mode, sslrootcert=identities.path("foreign-ca.crt"))
         with pytest.raises(ssl.SSLCertVerificationError):
-            _peer(_tls(identities, tls_port, sslmode=mode, sslrootcert=identities.path("foreign-ca.crt")))
+            _peer(foreign_trust)
 
 
 def test_revocation_lists_and_the_minimum_version_apply_to_the_ledger_server(identities, tls_port):
     for field, suffix in (("sslcrl", ".crl"), ("sslcrldir", "-crls")):
         assert _peer(_tls(identities, tls_port, **{field: identities.path(f"ca{suffix}")}))[0] is True
+        revoked = _tls(identities, tls_port, **{field: identities.path(f"revoked{suffix}")})
         with pytest.raises(ssl.SSLCertVerificationError, match="revoked"):
-            _peer(_tls(identities, tls_port, **{field: identities.path(f"revoked{suffix}")}))
+            _peer(revoked)
     assert _peer(_tls(identities, tls_port, ssl_min_protocol_version="TLSv1.3"))[0] is True
 
 
@@ -224,7 +232,6 @@ def _values(session):
 
 
 def test_commit_rollback_and_nested_savepoints(database):
-    import pg8000.dbapi
     from postgresql_ledger_fixtures import ledger_configuration
     from raes_contracts.errors import OperationalError
     from raes_runtime.control_plane_store_postgresql_session import open_ledger_session
@@ -232,25 +239,45 @@ def test_commit_rollback_and_nested_savepoints(database):
     with open_ledger_session(ledger_configuration(database)) as session:
         session.execute("CREATE TABLE probe(value INTEGER PRIMARY KEY)")
         with session.transaction():
-            session.execute("INSERT INTO probe VALUES (%s)", (1,))
-        with pytest.raises(KeyError), session.transaction():
-            session.execute("INSERT INTO probe VALUES (%s)", (2,))
-            raise KeyError("refusal")
+            session.execute(_INSERT_PROBE, (1,))
+        with pytest.raises(KeyError):
+            _refuse_after_insert(session, 2)
         with session.transaction():
-            with pytest.raises(KeyError), session.transaction():
-                session.execute("INSERT INTO probe VALUES (%s)", (3,))
-                raise KeyError("inner refusal")
+            with pytest.raises(KeyError):
+                _refuse_after_insert(session, 3)
             with session.transaction():
-                session.execute("INSERT INTO probe VALUES (%s)", (4,))
-        with pytest.raises(KeyError), session.transaction():
-            with session.transaction():
-                session.execute("INSERT INTO probe VALUES (%s)", (5,))
-            raise KeyError("outer refusal removes released inner work")
-        with pytest.raises(OperationalError, match="transaction failed"), session.transaction():
-            session.execute("INSERT INTO probe VALUES (%s)", (6,))
-            with pytest.raises(pg8000.dbapi.DatabaseError):
-                session.execute("INSERT INTO probe VALUES (%s)", (1,))
+                session.execute(_INSERT_PROBE, (4,))
+        with pytest.raises(KeyError):
+            # An outer refusal also removes the work of a released inner scope.
+            _refuse_after_released_insert(session, 5)
+        with pytest.raises(OperationalError, match="transaction failed"):
+            _commit_after_failed_statement(session)
         assert _values(session) == [1, 4]
+
+
+_INSERT_PROBE = "INSERT INTO probe VALUES (%s)"
+
+
+def _refuse_after_insert(session, value):
+    with session.transaction():
+        session.execute(_INSERT_PROBE, (value,))
+        raise KeyError("refusal")
+
+
+def _refuse_after_released_insert(session, value):
+    with session.transaction():
+        with session.transaction():
+            session.execute(_INSERT_PROBE, (value,))
+        raise KeyError("outer refusal")
+
+
+def _commit_after_failed_statement(session):
+    import pg8000.dbapi
+
+    with session.transaction():
+        session.execute(_INSERT_PROBE, (6,))
+        with pytest.raises(pg8000.dbapi.DatabaseError):
+            session.execute(_INSERT_PROBE, (1,))
 
 
 def _admitted(database, namespace=None):
@@ -262,6 +289,13 @@ def _admitted(database, namespace=None):
     store.initialize_schema()
     context = _context()
     return store, store.admit_runtime(target_scope=context.target_scope, run_scope=context.run_scope)
+
+
+def _save_with_a_failing_commit(store, mutations, snapshot):
+    with store._connection() as connection:
+        mutations.save_snapshot(store, connection, snapshot, expected_revision=0)
+        # The deferred constraint fails the COMMIT itself.
+        connection.execute("INSERT INTO commit_probe VALUES (1), (1)")
 
 
 def test_a_failed_commit_publishes_no_snapshot(database):
@@ -277,10 +311,8 @@ def test_a_failed_commit_publishes_no_snapshot(database):
         payload = evaluation_payload()
         participant = payload["request"]["context"]["participant_address"]
         snapshot = RuntimeSnapshot(participant_control_evaluation_history={participant: [payload]})
-        with pytest.raises(pg8000.dbapi.DatabaseError), store._connection() as connection:
-            mutations.save_snapshot(store, connection, snapshot, expected_revision=0)
-            # The deferred constraint fails the COMMIT itself.
-            connection.execute("INSERT INTO commit_probe VALUES (1), (1)")
+        with pytest.raises(pg8000.dbapi.DatabaseError):
+            _save_with_a_failing_commit(store, mutations, snapshot)
         assert store._snapshot_cache is None
         assert store.load_snapshot_state().revision == 0
         assert store.save_snapshot(snapshot, expected_revision=0).revision == 1

@@ -143,32 +143,34 @@ def test_client_certificate_and_protected_key_load(identities):
             sslpassword=SecretStr(TEST_PASSWORD),
         )
     )
+    wrong_password = configuration(
+        sslcert=identities.path("client.crt"),
+        sslkey=identities.path("protected-client.key"),
+        sslpassword=SecretStr("wrong"),
+    )
     with pytest.raises(ssl.SSLError):
-        ledger_tls_context(
-            configuration(
-                sslcert=identities.path("client.crt"),
-                sslkey=identities.path("protected-client.key"),
-                sslpassword=SecretStr("wrong"),
-            )
-        )
+        ledger_tls_context(wrong_password)
 
 
 def test_missing_tls_files_fail_the_connection(tmp_path):
+    options = configuration(sslrootcert=tmp_path / "absent.crt")
     with pytest.raises(FileNotFoundError):
-        ledger_tls_context(configuration(sslrootcert=tmp_path / "absent.crt"))
+        ledger_tls_context(options)
 
 
 @pytest.mark.parametrize("mode", ["verify-full", "verify-ca", "require"])
 def test_libpq_root_inputs_without_sslrootcert_are_refused(monkeypatch, tmp_path, identities, mode):
     monkeypatch.setenv("PGSSLROOTCERT", str(identities.path("ca.crt")))
+    options = configuration(sslmode=mode)
     with pytest.raises(OperationalError, match="sslrootcert"):
-        ledger_tls_context(configuration(sslmode=mode))
+        ledger_tls_context(options)
     monkeypatch.delenv("PGSSLROOTCERT")
     default_root = tmp_path / "home" / ".postgresql" / "root.crt"
     default_root.parent.mkdir(parents=True)
     default_root.write_bytes(identities.path("ca.crt").read_bytes())
+    options = configuration(sslmode=mode)
     with pytest.raises(OperationalError, match="sslrootcert"):
-        ledger_tls_context(configuration(sslmode=mode))
+        ledger_tls_context(options)
     # An explicit root certificate, or disabled TLS, does not depend on the libpq inputs.
     assert ledger_tls_context(configuration(sslmode=mode, sslrootcert=identities.path("ca.crt")))
     assert ledger_tls_context(configuration(sslmode="disable")) is False
@@ -238,9 +240,9 @@ def test_revocation_lists_refuse_a_revoked_server(identities, field):
     suffix = ".crl" if field == "sslcrl" else "-crls"
     current, revoked = identities.path(f"ca{suffix}"), identities.path(f"revoked{suffix}")
     assert _handshake(ledger_tls_context(configuration(sslrootcert=root, **{field: current})), identities)
-    with pytest.raises(ssl.SSLCertVerificationError, match="revoked"):
-        _handshake(ledger_tls_context(configuration(sslrootcert=root, **{field: revoked})), identities)
     context = ledger_tls_context(configuration(sslrootcert=root, **{field: revoked}))
+    with pytest.raises(ssl.SSLCertVerificationError, match="revoked"):
+        _handshake(context, identities)
     assert context.verify_flags & ssl.VERIFY_CRL_CHECK_CHAIN == ssl.VERIFY_CRL_CHECK_CHAIN
 
 
@@ -248,17 +250,20 @@ def test_a_revocation_list_location_cannot_add_trust_anchors(identities, tmp_pat
     root = identities.path("ca.crt")
     mixed = tmp_path / "mixed.crl"
     mixed.write_bytes(identities.path("ca.crl").read_bytes() + identities.path("foreign-ca.crt").read_bytes())
+    options = configuration(sslrootcert=root, sslcrl=mixed)
     with pytest.raises(OperationalError, match="only PEM revocation lists"):
-        ledger_tls_context(configuration(sslrootcert=root, sslcrl=mixed))
+        ledger_tls_context(options)
     certificate_only = tmp_path / "certificate.crl"
     certificate_only.write_bytes(identities.path("foreign-ca.crt").read_bytes())
+    options = configuration(sslrootcert=root, sslcrl=certificate_only)
     with pytest.raises(OperationalError, match="only PEM revocation lists"):
-        ledger_tls_context(configuration(sslrootcert=root, sslcrl=certificate_only))
+        ledger_tls_context(options)
     hashed = tmp_path / "crls"
     hashed.mkdir()
     (hashed / "0a1b2c3d.0").write_bytes(identities.path("foreign-ca.crt").read_bytes())
+    options = configuration(sslrootcert=root, sslcrldir=hashed)
     with pytest.raises(OperationalError, match="must not hold certificates"):
-        ledger_tls_context(configuration(sslrootcert=root, sslcrldir=hashed))
+        ledger_tls_context(options)
 
 
 @pytest.mark.parametrize(
@@ -269,8 +274,9 @@ def test_a_revocation_list_location_cannot_add_trust_anchors(identities, tmp_pat
 def test_unsupported_libpq_authentication_policy_is_refused(monkeypatch, identities, name, value, mode):
     monkeypatch.setenv(name, value)
     root = {} if mode == "disable" else {"sslrootcert": identities.path("ca.crt")}
+    options = configuration(sslmode=mode, **root)
     with pytest.raises(OperationalError, match="libpq"):
-        ledger_tls_context(configuration(sslmode=mode, **root))
+        ledger_tls_context(options)
 
 
 @pytest.mark.parametrize("value", ["prefer", "disable"])
@@ -289,8 +295,9 @@ def test_libpq_revocation_inputs_without_a_typed_list_are_refused(monkeypatch, t
     else:
         monkeypatch.setenv(source, str(identities.path("ca.crl")))
     for mode in ("verify-full", "verify-ca", "require"):
+        options = configuration(sslmode=mode, sslrootcert=root)
         with pytest.raises(OperationalError, match="sslcrl or sslcrldir"):
-            ledger_tls_context(configuration(sslmode=mode, sslrootcert=root))
+            ledger_tls_context(options)
     # libpq reads no revocation list when it does not verify the server chain.
     assert ledger_tls_context(configuration(sslmode="require"))
     assert ledger_tls_context(configuration(sslrootcert=root, sslcrl=identities.path("ca.crl")))
@@ -467,15 +474,17 @@ def test_failed_setup_closes_the_socket(monkeypatch):
 
     monkeypatch.setattr(session_module.socket, "create_connection", create_connection)
     monkeypatch.setattr(pg8000.dbapi, "connect", connect)
+    options = configuration(sslmode="disable")
     with pytest.raises(pg8000.dbapi.InterfaceError, match="authentication failed"):
-        open_ledger_session(configuration(sslmode="disable"))
+        open_ledger_session(options)
     assert sockets[0].fileno() == -1
 
 
 def test_a_changed_driver_parameter_style_is_refused(monkeypatch):
     monkeypatch.setattr(pg8000.dbapi, "paramstyle", "named")
+    options = configuration(sslmode="disable")
     with pytest.raises(OperationalError, match="parameter style"):
-        open_ledger_session(configuration(sslmode="disable"))
+        open_ledger_session(options)
 
 
 # Rows and transactions
@@ -499,13 +508,18 @@ def test_rows_are_tuples_and_absent_rows_are_none():
     assert driver.statements[-1] == ("INSERT c", ("v",))
 
 
+def _refuse_in_transaction(session, statement):
+    with session.transaction():
+        session.execute(statement)
+        raise KeyError("domain refusal")
+
+
 def test_outer_transaction_commits_once_and_rolls_back_on_error():
     session, driver = _session()
     with session.transaction():
         session.execute("INSERT a")
-    with pytest.raises(KeyError), session.transaction():
-        session.execute("INSERT b")
-        raise KeyError("domain refusal")
+    with pytest.raises(KeyError):
+        _refuse_in_transaction(session, "INSERT b")
     assert [statement for statement, _ in driver.statements] == [
         "BEGIN",
         "INSERT a",
@@ -571,7 +585,8 @@ def test_a_failed_rollback_closes_the_lost_session():
     driver.failures["ROLLBACK"] = pg8000.dbapi.InterfaceError("network error")
     with pytest.raises(KeyError), session.transaction():
         raise KeyError("domain refusal")
-    assert session.closed and driver.closed
+    assert session.closed
+    assert driver.closed
 
 
 @pytest.mark.parametrize(
@@ -588,7 +603,8 @@ def test_a_lost_connection_closes_the_session_and_skips_rollback(error):
     with pytest.raises(type(error)) as raised, session.transaction():
         session.execute("SELECT lost")
     assert raised.value is error
-    assert session.closed and driver.closed
+    assert session.closed
+    assert driver.closed
     assert "ROLLBACK" not in [statement for statement, _ in driver.statements]
 
 
@@ -605,7 +621,8 @@ def test_a_statement_error_keeps_the_session_open(error):
     driver.failures["SELECT refused"] = error
     with pytest.raises(type(error)):
         session.execute("SELECT refused")
-    assert not session.closed and not driver.closed
+    assert not session.closed
+    assert not driver.closed
 
 
 _OWNER_QUERY = "SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid() "
@@ -656,7 +673,8 @@ def test_close_is_idempotent_and_context_exit_closes():
     session, driver = _session()
     with session:
         assert not session.closed
-    assert session.closed and driver.closed
+    assert session.closed
+    assert driver.closed
     session.close()
 
 

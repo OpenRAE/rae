@@ -11,8 +11,8 @@ import os
 import re
 import socket
 import ssl
-from collections.abc import Iterator
-from contextlib import contextmanager, suppress
+from collections.abc import Callable, Iterator
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -28,7 +28,7 @@ _TLS_VERSIONS = {"TLSv1.2": ssl.TLSVersion.TLSv1_2, "TLSv1.3": ssl.TLSVersion.TL
 _WEAKER_LIBPQ_MINIMUMS = frozenset({"TLSv1", "TLSv1.1", "TLSv1.2"})
 _PEM_LABEL = re.compile(r"-----BEGIN ([A-Z0-9 ]+)-----")
 # OpenSSL looks up a certificate in a hashed directory as `<hash>.<n>` and a revocation list as `<hash>.r<n>`.
-_HASHED_CERTIFICATE = re.compile(r"[0-9a-f]{8}\.[0-9]+")
+_HASHED_CERTIFICATE = re.compile(r"[\da-f]{8}\.\d+", re.ASCII)
 
 
 class PostgreSQLLedgerRows:
@@ -81,24 +81,26 @@ class PostgreSQLLedgerSession:
         finally:
             cursor.close()
 
-    @contextmanager
-    def transaction(self) -> Iterator[PostgreSQLLedgerSession]:
-        """Commit the scope once on success; roll back only this scope on failure."""
+    def transaction(self) -> _TransactionScope:
+        """Return a scope that commits once on success and rolls back only itself on failure."""
 
+        return _TransactionScope(self, self._begin_scope, self._end_scope)
+
+    def _begin_scope(self) -> int:
         depth = len(self._scopes)
-        savepoint = _SAVEPOINT.format(depth)
-        self._run("BEGIN" if depth == 0 else f"SAVEPOINT {savepoint}")
+        self._run("BEGIN" if depth == 0 else f"SAVEPOINT {_SAVEPOINT.format(depth)}")
         self._scopes.append(False)
-        try:
-            yield self
-        except BaseException as exc:
-            self._end_failed_scope(depth, savepoint, exc)
-            raise
-        failed = self._scopes[depth]
-        if failed:
-            error = OperationalError("PostgreSQL transaction failed")
+        return depth
+
+    def _end_scope(self, depth: int, error: BaseException | None) -> None:
+        savepoint = _SAVEPOINT.format(depth)
+        if error is not None:
             self._end_failed_scope(depth, savepoint, error)
-            raise error
+            return
+        if self._scopes[depth]:
+            failure = OperationalError("PostgreSQL transaction failed")
+            self._end_failed_scope(depth, savepoint, failure)
+            raise failure
         del self._scopes[depth:]
         self._run("COMMIT" if depth == 0 else f"RELEASE SAVEPOINT {savepoint}")
 
@@ -132,6 +134,27 @@ class PostgreSQLLedgerSession:
         # On InterfaceError pg8000 has already released the socket of the lost session.
         with suppress(InterfaceError):
             self._driver.close()
+
+
+class _TransactionScope:
+    """One outer transaction or savepoint of a ledger session."""
+
+    def __init__(
+        self,
+        session: PostgreSQLLedgerSession,
+        begin: Callable[[], int],
+        end: Callable[[int, BaseException | None], None],
+    ) -> None:
+        self._session, self._begin, self._end = session, begin, end
+        self._depth = 0
+
+    def __enter__(self) -> PostgreSQLLedgerSession:
+        self._depth = self._begin()
+        return self._session
+
+    def __exit__(self, _type: type[BaseException] | None, error: BaseException | None, _trace: object) -> None:
+        # The scope never suppresses ``error``; it only ends the transaction work.
+        self._end(self._depth, error)
 
 
 def _ends_session(error: BaseException) -> bool:
@@ -179,6 +202,13 @@ def _libpq_default_file(name: str) -> bool:
 def refuse_unread_libpq_policy(configuration: PostgreSQLStoreConfiguration) -> None:
     """Refuse libpq security inputs that the ledger does not read, so none of them is silently lost."""
 
+    _refuse_libpq_authentication_policy()
+    if configuration.sslmode != "disable":
+        _refuse_unread_libpq_trust(configuration)
+        _refuse_unread_libpq_minimum(configuration)
+
+
+def _refuse_libpq_authentication_policy() -> None:
     # pg8000 cannot restrict authentication methods or require channel binding before it sends a password.
     if os.environ.get("PGREQUIREAUTH"):
         raise OperationalError("PostgreSQL libpq PGREQUIREAUTH is not supported by the ledger driver")
@@ -186,21 +216,22 @@ def refuse_unread_libpq_policy(configuration: PostgreSQLStoreConfiguration) -> N
         raise OperationalError("PostgreSQL libpq PGCHANNELBINDING=require is not supported by the ledger driver")
     if os.environ.get("PGSERVICE"):
         raise OperationalError("PostgreSQL libpq service settings are not read; set them in the store configuration")
-    if configuration.sslmode == "disable":
-        return
+
+
+def _refuse_unread_libpq_trust(configuration: PostgreSQLStoreConfiguration) -> None:
     if configuration.sslrootcert is None and (os.environ.get("PGSSLROOTCERT") or _libpq_default_file("root.crt")):
         raise OperationalError(
             "PostgreSQL libpq root certificate inputs are not read; set sslrootcert to keep that trust anchor"
         )
-    if (
-        configuration.verifies_server_chain
-        and configuration.sslcrl is None
-        and configuration.sslcrldir is None
-        and (os.environ.get("PGSSLCRL") or os.environ.get("PGSSLCRLDIR") or _libpq_default_file("root.crl"))
-    ):
+    configured = configuration.sslcrl is not None or configuration.sslcrldir is not None
+    libpq_lists = os.environ.get("PGSSLCRL") or os.environ.get("PGSSLCRLDIR") or _libpq_default_file("root.crl")
+    if configuration.verifies_server_chain and not configured and libpq_lists:
         raise OperationalError(
             "PostgreSQL libpq revocation list inputs are not read; set sslcrl or sslcrldir to keep them"
         )
+
+
+def _refuse_unread_libpq_minimum(configuration: PostgreSQLStoreConfiguration) -> None:
     minimum = os.environ.get("PGSSLMINPROTOCOLVERSION")
     # The ledger never accepts a version below TLS 1.2, so only a stricter libpq minimum can be lost.
     if minimum and minimum not in _WEAKER_LIBPQ_MINIMUMS and minimum != configuration.ssl_min_protocol_version:

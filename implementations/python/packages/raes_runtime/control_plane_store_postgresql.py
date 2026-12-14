@@ -37,6 +37,9 @@ if TYPE_CHECKING:
 _OWNER_LOCK = int.from_bytes(sha256_bytes(b"raes.single-owner.ledger/v1")[:8], "big") & ((1 << 63) - 1)
 
 
+_OWNERSHIP_ENDED = "PostgreSQL runtime ownership has ended"
+
+
 class _PostgreSQLOwner:
     def __init__(self, store: PostgreSQLControlPlaneStore, connection: Connection, lock_key: int) -> None:
         self._store, self._connection = store, connection
@@ -47,7 +50,7 @@ class _PostgreSQLOwner:
     def assert_owner(self) -> None:
         with self._lock:
             if self.closed or self._connection.closed:
-                raise OperationalError("PostgreSQL runtime ownership has ended")
+                raise OperationalError(_OWNERSHIP_ENDED)
             try:
                 row = self._connection.execute(
                     "SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid() "
@@ -57,10 +60,10 @@ class _PostgreSQLOwner:
             except Exception as exc:
                 # The server releases the advisory lock of a lost session.
                 if self._connection.closed:
-                    raise OperationalError("PostgreSQL runtime ownership has ended") from exc
+                    raise OperationalError(_OWNERSHIP_ENDED) from exc
                 raise
             if row != (True,):
-                raise OperationalError("PostgreSQL runtime ownership has ended")
+                raise OperationalError(_OWNERSHIP_ENDED)
 
     def close(self) -> None:
         with self._lock:
