@@ -75,6 +75,9 @@
     "implementations/go/internal/sdl/authoring/testdata/provenance.json": [
       "DSL-120"
     ],
+    "implementations/go/internal/sdl/source/testdata/reference.json": [
+      "DSL-120"
+    ],
     "implementations/python/packages/raes/validator/_participant_episode_policies.py": [
       "DSL-120",
       "SEM-222"
