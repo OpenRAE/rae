@@ -71,3 +71,15 @@ func TestAugmentationBindingUsesTheSameIndependentNativeCommitments(t *testing.T
 		t.Fatal("augmentation and materialization disagreed on the native source commitments")
 	}
 }
+
+func TestMaterializationPredecessorKeepsExplicitOwnerState(t *testing.T) {
+	owner := boundTestOwner(t)
+	for _, raw := range []string{`{}`, `{"metadata":{}}`, `{"entries":null}`, `{"entries":[]}`} {
+		if _, err := owner.materializationPredecessor([]byte(raw)); err == nil {
+			t.Fatal("missing owner state was reconstructed from defaults")
+		}
+	}
+	if _, err := owner.materializationPredecessor([]byte(`{"entries":{}}`)); err != nil {
+		t.Fatal("explicit empty state lost supported optional defaults:", err)
+	}
+}

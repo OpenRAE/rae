@@ -267,3 +267,6 @@ Backend and harness diagnostics use the [approved shared projection](issue-1796-
 No extension-controlled message, address, code, domain, source, pointer or range crosses the durable or report boundary.
 The runtime also projects the diagnostics in returned apply results. Fixed public severity preserves error and warning meaning.
 Both report encodings receive the projected records.
+
+Trusted materialization predecessor documents must contain an explicit `entries` object before model defaults are applied.
+Default factories must not turn a missing owner document into an admitted empty snapshot.

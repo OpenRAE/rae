@@ -129,10 +129,22 @@ The source fixtures and their independent expected judgments remain unchanged.
 
 One consistency check compared the second review repairs with the approved diagnostic API, runtime ownership, architecture and report contracts.
 The fixed runtime clock-driver record keeps its own diagnostic. Extension records use the shared safe projection.
-All 235 Go function references in the source-case maps resolve.
-The Python sources, published schemas and independent capture expectations remain unchanged.
+All recorded Go function references in the source-case maps resolve.
+The Python runtime sources, published schemas and independent capture expectations remain unchanged.
 
 The new privacy, phase-outcome and diagnostic API tests pass.
 Provider, account, time, scheduling and concurrent-result boundary tests pass.
 Targeted lint, architecture, design and prose checks pass. File-local policy checks pass for all changed files.
 Hosted checks remain pending until publication.
+
+## Hosted check repairs
+
+The documentation job found a missing topic for the new public realization package.
+The reference generator now maps `conformance/*` to the existing contracts topic.
+Native reference generation and generated-prose STE checks pass.
+
+The shared admission job found that native defaults could reconstruct an empty trusted predecessor document.
+Materialization admission now requires an explicit `entries` object before that projection.
+The trusted-document corruption regression passes, including both failed predecessor cases from CI.
+A separate regression accepts explicit empty state with optional defaults and refuses absent owner state.
+The live materialization probes still pass.

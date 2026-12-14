@@ -363,6 +363,7 @@
         "implementations/go/contract/admission/materialization_execution_test.go:TestMaterializationExecutionBindsIndependentPlanOriginsAndInventory",
         "implementations/go/contract/admission/plan_commitment_test.go:TestNativePlanCommitmentPreservesOpaqueNulls",
         "implementations/go/contract/admission/plan_commitment_test.go:TestAugmentationBindingUsesTheSameIndependentNativeCommitments",
+        "implementations/go/contract/admission/plan_commitment_test.go:TestMaterializationPredecessorKeepsExplicitOwnerState",
         "implementations/go/runtime/control/materialization_test.go:TestRuntimeAugmentationPreparationBindsThePlan",
         "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationReportingUsesTheContractDefault",
         "implementations/go/runtime/control/materialization_test.go:TestRuntimeRunAugmentationPreviewRetainsExactProgramAuthority",

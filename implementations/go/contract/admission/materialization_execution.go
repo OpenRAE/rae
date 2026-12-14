@@ -95,7 +95,7 @@ func (e *Validator) materializationPredecessor(raw []byte) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, present := object(v)[termSchemaVersion]; present {
+	if _, present := object(v)[termSchemaVersion]; present || object(at(v, "entries")) == nil {
 		return nil, invalid()
 	}
 	if err = value.Validate(v, value.Runtime()); err != nil {
