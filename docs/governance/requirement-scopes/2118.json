@@ -35,6 +35,9 @@
       "DSL-120",
       "SEM-222"
     ],
+    "implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz": [
+      "DSL-120"
+    ],
     "implementations/go/internal/sdl/authoring/episode_closure_test.go": [
       "DSL-120",
       "SEM-222"
