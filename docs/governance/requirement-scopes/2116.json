@@ -406,6 +406,9 @@
     "implementations/go/internal/sdl/authoring/testdata/migrations.json.gz": [
       "DSL-101"
     ],
+    "implementations/go/internal/sdl/source/testdata/reference.json": [
+      "DSL-101"
+    ],
     "implementations/go/processor/comparison/testdata/reference.json": [
       "DSL-101"
     ],

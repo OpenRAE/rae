@@ -489,6 +489,7 @@ ownership:
     # The canonical CI repair carried from #1474 (#1637) documents its locator here.
     - docs/decisions/package-artifacts/operations.md
   sdl-language:
+    - implementations/go/internal/sdl/source/testdata/reference.json
     - implementations/go/contract/admission/testdata/runtime-constructors-000.json
     - implementations/go/contract/admission/testdata/runtime-constructors-001.json
     - implementations/go/contract/admission/testdata/runtime-constructors-002.json
