@@ -195,7 +195,7 @@ No TLS mode falls back to plaintext.
 The ledger does not read libpq environment variables or default files.
 It refuses to connect when a libpq security input has no matching setting.
 It also refuses `PGREQUIREAUTH`, `PGCHANNELBINDING=require`, and `PGSERVICE`.
-See [Replace the PostgreSQL driver](../../migration/runtime-lifetime.md#replace-the-postgresql-driver).
+See [Replace the PostgreSQL driver](https://github.com/OpenRAE/rae/blob/main/docs/migration/runtime-lifetime.md#replace-the-postgresql-driver).
 
 Call `initialize_schema()` explicitly with a schema-owning credential to bootstrap
 the store.
