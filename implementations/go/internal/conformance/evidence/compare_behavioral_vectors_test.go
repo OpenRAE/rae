@@ -7,7 +7,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 type recordedProbeCase struct {

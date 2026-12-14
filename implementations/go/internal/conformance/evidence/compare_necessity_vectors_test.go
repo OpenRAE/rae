@@ -3,7 +3,7 @@ package evidence
 import (
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 type recordedNecessityCase struct {

@@ -94,3 +94,5 @@ type PreparedSelection interface {
 func CheckPreparedSelection(original ExecutionPlan, selected binding.ProvisioningPlanV1) (PreparedSelection,string,error)
 func CheckPreparedDelivery(input PreparedSelection,snapshot binding.RuntimeSnapshotV1) (string,error)
 func SanitizePreparedSnapshot(input PreparedSelection,snapshot binding.RuntimeSnapshotV1) (binding.RuntimeSnapshotV1,error)
+
+func ProvisioningOnly(plan ExecutionPlan) (Result, error)

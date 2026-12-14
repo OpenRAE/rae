@@ -182,9 +182,10 @@ func timeModelContract(input CompiledTimeModel) (binding.TimeModelV1, error) {
 			return nil
 		}
 		return struct {
+			Segment   int64        `json:"segment"`
 			Tick      *json.Number `json:"tick"`
 			Microstep *json.Number `json:"microstep"`
-		}{tick, microstep}
+		}{0, tick, microstep}
 	}
 	for _, c := range input.Constraints {
 		constraints[c.Address] = struct {

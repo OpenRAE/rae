@@ -30,7 +30,7 @@ func TestRuntimeBackendDiagnosticsUseThePortableContract(t *testing.T) {
 				}
 				return
 			}
-			if err != nil || len(out) != 1 || out[0].Address != row.want || out[0].Message != row.message {
+			if err != nil || len(out) != 1 || out[0].Address != "/diagnostics" || out[0].Message != "An extension reported a diagnostic." || out[0].Code != "extension.diagnostic" || out[0].Severity != "warning" {
 				t.Fatalf("backend diagnostic changed unexpectedly: %v", err)
 			}
 		})

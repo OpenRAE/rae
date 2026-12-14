@@ -5,7 +5,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
@@ -20,20 +19,12 @@ type portableDiagnostic struct {
 	Severity string `json:"severity"`
 }
 
-func admitBackendFindings(plan any, findings []diagnostic.Diagnostic) ([]portableDiagnostic, error) {
+func admitBackendFindings(_ any, findings []diagnostic.Diagnostic) ([]portableDiagnostic, error) {
 	if len(findings) == 0 {
 		return nil, nil
 	}
 	if len(findings) > portableDiagnosticLimit {
 		return nil, invalidCommand()
-	}
-	var redact bool
-	if provisioning, ok := plan.(binding.ProvisioningPlanV1); ok {
-		accounts, err := credentialAccountPayloads(provisioning)
-		if err != nil {
-			return nil, err
-		}
-		redact = len(accounts) != 0
 	}
 	notices := make([]portableDiagnostic, 0, len(findings))
 	schemas, err := supervisionSchemas()
@@ -41,11 +32,7 @@ func admitBackendFindings(plan any, findings []diagnostic.Diagnostic) ([]portabl
 		return nil, err
 	}
 	for _, finding := range findings {
-		message := finding.Message
-		if redact {
-			message = "Backend reported an account credential diagnostic."
-		}
-		notice := portableDiagnostic{finding.Code, finding.Domain, finding.Address, message, finding.Severity}
+		notice := portableDiagnostic{finding.Code, finding.Domain, finding.Address, finding.Message, finding.Severity}
 		if !validBackendFinding(schemas, notice) {
 			// Older backends can supply a dotted address. Preserve it as one pointer token.
 			notice.Address = pointerAddress(notice.Address)
@@ -53,7 +40,8 @@ func admitBackendFindings(plan any, findings []diagnostic.Diagnostic) ([]portabl
 				return nil, invalidCommand()
 			}
 		}
-		notices = append(notices, notice)
+		safe := diagnostic.FromExtension(finding)
+		notices = append(notices, portableDiagnostic{safe.Code, safe.Domain, safe.Address, safe.Message, safe.Severity})
 	}
 	return notices, nil
 }

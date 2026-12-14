@@ -177,11 +177,19 @@ func (r *materializationExecution) binding() error {
 	if at(provenance, "inventory") != nil && (r.domain != termProvisioning || !set(at(r.manifest, "supported_contract_versions"))[termBackendRuntimeDescendantsV1]) {
 		return invalid()
 	}
-	planDigest, err := jsonDigest(map[string]any{"domain": r.domain, "plan": materializationPlanProjection(r.plan)})
+	plan, err := nativePlanCommitmentProjection(r.owner, r.snapshot.Plan.ContractID(), r.plan)
 	if err != nil {
 		return err
 	}
-	previousDigest, err := jsonDigest(r.previous)
+	planDigest, err := jsonDigest(map[string]any{"domain": r.domain, "plan": plan})
+	if err != nil {
+		return err
+	}
+	previous, err := materializationPredecessorProjection(r.previous)
+	if err != nil {
+		return err
+	}
+	previousDigest, err := jsonDigest(previous)
 	if err != nil {
 		return err
 	}

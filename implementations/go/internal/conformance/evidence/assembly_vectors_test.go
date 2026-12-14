@@ -16,7 +16,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 // structural checks the published schemas and skips every semantic rule, as

@@ -1,28 +1,292 @@
 package conformance
 
 import (
-	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
-	"github.com/OpenRAE/rae/implementations/go/processor"
+	context "context"
+	admission "github.com/OpenRAE/rae/implementations/go/contract/admission"
+	binding "github.com/OpenRAE/rae/implementations/go/contract/binding"
+	diagnostic "github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
+	validation "github.com/OpenRAE/rae/implementations/go/contract/validation"
+	planning "github.com/OpenRAE/rae/implementations/go/processor/planning"
+ processor "github.com/OpenRAE/rae/implementations/go/processor"
+	fs "io/fs"
 )
 
-type ModularOwnerObservation struct {
-	EffectID, ReceiptRef, Disposition string
-	EvidenceRefs                      []string
-}
-type ModularControlEvidence struct {
-	Obligation                                                   string
-	SelectedObligations, ClaimedEffectKinds, ExcludedEffectKinds []string
-	ArtifactDigests                                              map[string]string
-	Support                                                      []map[string]any
-	ExpectedCalls, ActualCalls                                   map[string]int
-	OwnerOutcomes                                                map[string]string
-	OwnerObservations                                            []ModularOwnerObservation
-	Reopened                                                     bool
-	ExactReplays                                                 int
-	ReplayedAfterReopen                                          bool
-	RefusalCauses                                                []string
+const CodeContextFailed = "conformance.context-resolution-failed"
+
+const CodeContractUnknown = "conformance.contract-unknown"
+
+const CodeFixtureMissing = "conformance.fixture-missing"
+
+const CodeObservabilityInvalid = "conformance.observability-evidence-invalid"
+
+const CodeProfileLoadFailed = "conformance.profile-load-failed"
+
+const CodeSchemaInvalid = "conformance.schema-invalid"
+
+const CodeSemanticContext = "conformance.semantic-context-required"
+
+const CodeSemanticInvalid = "conformance.semantic-invalid"
+
+const FixtureOnly ExecutionBasis = "fixture-only"
+
+const HermeticLive ExecutionBasis = "hermetic-live"
+
+const NativeLive ExecutionBasis = "native-live"
+
+const OutcomeFailed = "failed"
+
+const OutcomeNotApplicable = "not-applicable"
+
+const OutcomePassed = "passed"
+
+const OutcomeUnsupported = "unsupported"
+
+const StrengthContextRequired = "structural-context-required"
+
+const StrengthSemantic = "semantic"
+
+const StrengthStructural = "structural"
+
+func (c *Checker) CheckClaim(claim Claim) error
+
+func (c *Checker) CheckContract(id string, data []byte, context any) ([]diagnostic.Diagnostic, error)
+
+func (c *Checker) CheckFixtures(selection Fixtures) (Report, error)
+
+func (c *Checker) CheckProcessor(ctx context.Context, target Processor, request ProcessorRequest) (Report, error)
+
+func (c *Checker) CheckTimeModel(manifest binding.BackendManifestV2, declaration validation.Value, evidence TimeEvidence) []diagnostic.Diagnostic
+
+func (c *Checker) CheckTransformations(ctx context.Context, fixtures fs.FS) (TransformationReport, error)
+
+func (c *Checker) EncodeReport(r Report) ([]byte, error)
+
+func (c *Checker) EncodeText(r Report) (string, error)
+
+func (c *Checker) RunDigest(run validation.Value) (string, error)
+
+func (c *Checker) ValidateExperimentRun(task, run validation.Value, inputs *admission.ExperimentEvidenceInputs) error
+
+func (c *Checker) ValidateReport(r Report) error
+
+func (c Claim) MarshalJSON() ([]byte, error)
+
+func (p Probe) MarshalJSON() ([]byte, error)
+
+func ContractRoot(id string) (string, bool)
+
+func DefaultProbes() []Probe
+
+func NewChecker(version string) (*Checker, error)
+
+func ReferenceBackend(version string) (binding.BackendManifestV2, error)
+
+func ReferenceProcessor(version string) Processor
+
+func SupportedContracts() []string
+
+func ValidationStrength(id string) string
+
+type Case struct {
+ PolicyBinding *ParticipantPolicyBinding
+ MixedBinding *MixedBackendCaseBinding
+ ModularControl *ModularControlEvidence
+	Name, Contract                     string
+	Valid, Passed                      bool
+	Outcome                            string
+	Diagnostics                        []diagnostic.Diagnostic
+	Basis                              ExecutionBasis
+	Strength                           string
+	ProbeKind                          string
+	ProbeDigest                        string
+	ProbeSetDigest                     string
+	EnvelopeDigest                     string
+	Configuration                      string
+	TargetBinding                      string
+	Expected                           []string
+	Accounted                          []string
+	ExpectedStrengths, ActualStrengths []string
+	PortableUnchanged, NativeUnchanged *bool
+	CleanupVerified                    *bool
+	ResidualState, EvidenceRefs        []string
+	Feature, Declared, Effective       string
+	FiniteScope                        string
+	Limitations, ExplicitNonClaims     []string
+	ClaimBindings                      []Claim
+	RealizationOwner, EvidenceOrigin   string
+	ProfileDigest, ManifestDigest      string
+	ToolDigest, EnvironmentDigest      string
 }
 
+type Checker struct {
+	_ bool
+}
+
+type Claim struct {
+	TaxonomyID, TaxonomyRevision, RelationID, Subject               string
+	LeftCarrierRef, RightCarrierRef                                 string
+	ObservationProjectionRef, ObservationProjectionRevision         string
+	RelationParameterProfileRef, RelationParameterProfileRevision   string
+	QuantifierScope, EvidenceScope, AssuranceAxis, EvidenceBoundary string
+	AssuranceStatus                                                 string
+	EvidenceRefs, Limitations, ExplicitNonClaims                    []string
+}
+
+type ExecutionBasis string
+
+type Fixtures struct {
+	Profile  string
+	Fixtures fs.FS
+	Profiles fs.FS
+}
+
+type Probe struct {
+	Name                  string   `json:"name"`
+	Source                string   `json:"source"`
+	Valid                 bool     `json:"valid"`
+	ExpectedErrorCodes    []string `json:"expected_error_codes"`
+	ExpectedPlanAddresses []string `json:"expected_plan_addresses"`
+}
+
+type Processor interface {
+	Manifest() (binding.ProcessorManifestV2, error)
+
+	Realize(ctx context.Context, source []byte, backend binding.BackendManifestV2) (Realization, error)
+}
+
+type ProcessorRequest struct {
+	Backend  binding.BackendManifestV2
+	Features []string
+	Probes   []Probe
+}
+
+type Realization struct {
+	Compilation, Planning, Diagnostics []diagnostic.Diagnostic
+	Plan                               planning.ExecutionPlan
+}
+
+type Report struct {
+	Profile           string
+	Passed            bool
+	Claim             Claim
+	Cases             []Case
+	ContractVersions  map[string]string
+	ContractGaps      []string
+	CapabilityGaps    []string
+	Diagnostics       []diagnostic.Diagnostic
+	ProbeSetDigest    string
+	NativeConformance bool
+	SubjectKind       string
+	SubjectName       string
+	SubjectVersion    string
+	ProfileVersion    string
+	ProfileDigest     string
+	ToolVersion       string
+	ContractDigests   map[string]string
+	RequiredCaseRefs  []string
+	Provenance        map[string]any
+}
+
+type TimeEvidence struct {
+	RuntimeState, Provenance *validation.Value
+	RunID                    *string
+}
+
+type TransformationCase struct {
+	ID, Status, ReportDigest, Failure string
+	Passed                            bool
+}
+
+type TransformationReport struct {
+	Profile string
+	Passed  bool
+	Cases   []TransformationCase
+}
+
+var ErrParseRefused error
+
+type ClaimScope struct { Left, Right, Subject, Boundary string }
+func BoundedClaim(profile string, cases []Case, scope ClaimScope) Claim
 func ValidateFixture(fixture map[string]any) ([]diagnostic.Diagnostic, error)
 func ValidateProcessor(compilation processor.Compilation) ([]diagnostic.Diagnostic, error)
 func ValidateModularReport(report ModularControlEvidence, owners []ModularOwnerObservation) ([]diagnostic.Diagnostic, error)
+type ModularOwnerObservation struct { EffectID, ReceiptRef, Disposition string; EvidenceRefs []string }
+type ModularControlEvidence struct {
+ Obligation string
+ SelectedObligations, ClaimedEffectKinds, ExcludedEffectKinds []string
+ ArtifactDigests map[string]string
+ Support []map[string]any
+ ExpectedCalls, ActualCalls map[string]int
+ OwnerOutcomes map[string]string
+ OwnerObservations []ModularOwnerObservation
+ Reopened bool
+ ExactReplays int
+ ReplayedAfterReopen bool
+ RefusalCauses []string
+}
+type ParticipantPolicyAssumptions struct {
+ OrderModel string `json:"order_model"`
+ SchedulerClass string `json:"scheduler_class"`
+ EnvironmentClass string `json:"environment_class"`
+ Nondeterminism string `json:"nondeterminism"`
+ TerminationAndProgress string `json:"termination_and_progress"`
+ Timing string `json:"timing"`
+ Probability string `json:"probability"`
+ PartialOrder string `json:"partial_order"`
+}
+type ParticipantPolicyBinding struct {
+ Obligation string `json:"obligation"`
+ Claim Claim `json:"claim"`
+ ParticipantRef string `json:"participant_ref"`
+ AudienceRef string `json:"audience_ref"`
+ MemoryScope string `json:"memory_scope"`
+ PolicyID string `json:"policy_id"`
+ PolicyRevision string `json:"policy_revision"`
+ PolicyDecisionRef string `json:"policy_decision_ref"`
+ DecisionCutRef string `json:"decision_cut_ref"`
+ Assumptions ParticipantPolicyAssumptions `json:"assumptions"`
+ DeclassificationScheduleRef *string `json:"declassification_schedule_ref"`
+ CounterexampleRef *string `json:"counterexample_ref"`
+}
+type MixedComponentCoordinate struct {
+ ComponentID string `json:"component_id"`
+ TargetName string `json:"target_name"`
+ BackendName string `json:"backend_name"`
+ BackendVersion string `json:"backend_version"`
+ ManifestDigest string `json:"manifest_digest"`
+ EnvelopeID *string `json:"envelope_id"`
+ EnvelopeDigest *string `json:"envelope_digest"`
+ ConfigurationDigest *string `json:"configuration_digest"`
+}
+type MixedServiceCoordinate struct { Role string `json:"role"`; ServiceRef string `json:"service_ref"`; Version string `json:"version"`; Digest string `json:"digest"` }
+type MixedEvidenceRecord struct { Position int `json:"position"`; Kind string `json:"kind"`; ProducerRef string `json:"producer_ref"`; Digest string `json:"digest"`; Status *string `json:"status"`; EvidenceRefs []string `json:"evidence_refs"` }
+type MixedBackendCaseBinding struct {
+ Subject string `json:"subject"`
+ Condition string `json:"condition"`
+ ObligationRef *string `json:"obligation_ref"`
+ ProfileID *string `json:"profile_id"`
+ ProfileRevision *string `json:"profile_revision"`
+ ProfileDigest *string `json:"profile_digest"`
+ PlanID *string `json:"plan_id"`
+ PlanEntryID *string `json:"plan_entry_id"`
+ RunID *string `json:"run_id"`
+ BindingID *string `json:"binding_id"`
+ BindingDigest *string `json:"binding_digest"`
+ TimeModelRef *string `json:"time_model_ref"`
+ TimeModelDigest *string `json:"time_model_digest"`
+ SourceClock *string `json:"source_clock"`
+ DestinationClock *string `json:"destination_clock"`
+ MappingRef *string `json:"mapping_ref"`
+ OrderingBasis *string `json:"ordering_basis"`
+ TemporalCoupling *string `json:"temporal_coupling"`
+ MappingLossRef *string `json:"mapping_loss_ref"`
+ ExpectedState *string `json:"expected_state"`
+ ObservedState *string `json:"observed_state"`
+ ControlPolicies []string `json:"control_policies"`
+ Components []MixedComponentCoordinate `json:"components"`
+ Services []MixedServiceCoordinate `json:"services"`
+ Evidence []MixedEvidenceRecord `json:"evidence"`
+}
+
+func (c *Checker) ManifestDigest(manifest binding.BackendManifestV2) (string, error)
+func (c *Checker) RelationProfile(id, revision string) (Claim, string, error)

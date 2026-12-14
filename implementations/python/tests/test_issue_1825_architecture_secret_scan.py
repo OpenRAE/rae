@@ -9,10 +9,11 @@ from pathlib import Path
 import pytest
 
 
-def test_validator_decision_checksum_exception_is_narrow() -> None:
+@pytest.mark.parametrize("decision", ["issue-1788-validator-key-decision.md", "issue-1796-public-api-proposal.md"])
+def test_validator_decision_checksum_exception_is_narrow(decision: str) -> None:
     repo = Path(__file__).resolve().parents[3]
     config = tomllib.loads((repo / ".gitleaks.toml").read_text(encoding="utf-8"))
-    field = '"docs/decisions/issue-1788-validator-key-decision.md": '
+    field = f'"docs/decisions/{decision}": '
     checksum = "0123456789abcdef" * 4
     entry = field + f'"{checksum}"'
     matches = [item for item in config["allowlists"] if any(re.search(pattern, entry) for pattern in item["regexes"])]
@@ -42,6 +43,7 @@ def test_architecture_checksum_exception_preserves_secret_detection(tmp_path: Pa
         f'"existing_api_sha256": "{checksum}"\n'
         f'"docs/decisions/issue-1825-public-go-api.md": "{checksum}"\n'
         f'"docs/decisions/issue-1788-validator-key-decision.md": "{checksum}"\n'
+        f'"docs/decisions/issue-1796-public-api-proposal.md": "{checksum}"\n'
     )
     # Synthetic scanner canaries, never usable credentials. Construct them so
     # this regression source contains no credential-shaped literal.
@@ -111,11 +113,11 @@ def test_architecture_checksum_exception_preserves_secret_detection(tmp_path: Pa
         for item in json.loads(report.read_text(encoding="utf-8"))
     }
     expected = {
-        ("implementations/architecture.json", 4, "generic-api-key"),
         ("implementations/architecture.json", 5, "generic-api-key"),
-        ("implementations/architecture.json", 6, "aws-access-token"),
+        ("implementations/architecture.json", 6, "generic-api-key"),
+        ("implementations/architecture.json", 7, "aws-access-token"),
     }
     for relative in ("other.json", "not-implementations/architecture.json", "implementations/architecture.json.bak"):
-        expected.update((relative, line, "generic-api-key") for line in (1, 2, 3))
+        expected.update((relative, line, "generic-api-key") for line in (1, 2, 3, 4))
     assert expected <= observed
-    assert not any(path == "implementations/architecture.json" and line in (1, 2, 3) for path, line, _ in observed)
+    assert not any(path == "implementations/architecture.json" and line in (1, 2, 3, 4) for path, line, _ in observed)

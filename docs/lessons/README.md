@@ -103,3 +103,8 @@ Use [ADR-115](../decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md)
 Record portable contract findings on the RAES side.
 Record backend-specific adaptation and native-effect findings in the backend repository.
 Cross-link the records when both apply.
+
+For Go integrations, distinguish the portable `conformance` checks from the live `runtime/conformance` probes.
+Record the selected profile, cases, execution basis and exact source revision.
+Keep the report's limitations and cleanup result with the observation.
+A passing disposable fixture is evidence about that fixture; it is not an observation from a production backend.

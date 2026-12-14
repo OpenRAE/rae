@@ -1,0 +1,222 @@
+[
+  {
+    "case_id": "edge-executes",
+    "subject": "edge",
+    "claim": "The admitted edge executes once through its pinned services with separate stage facts.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "succeeded",
+    "digest": "sha256:77326d87828f467ed8783fd9b895f494af7e16f4014f18cc9c861ce8fab7a787"
+  },
+  {
+    "case_id": "edge-time-mapped-incomparable",
+    "subject": "edge",
+    "claim": "A cut whose mapped source passes the destination starts no effect.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "mapped-past-destination",
+    "binding_variant": null,
+    "expected_state": "failed",
+    "digest": "sha256:d29e7a04efff005cedaf206d75ce2fd5b19bcb9b7190d0ed2b3679b1cac6bc5a"
+  },
+  {
+    "case_id": "edge-time-segment-incomparable",
+    "subject": "edge",
+    "claim": "A cut across clock segments starts no effect.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "destination-new-segment",
+    "binding_variant": null,
+    "expected_state": "failed",
+    "digest": "sha256:393056c8fd7a594eacfa18bc7dbbd8bf62f9965f5ac6d3f4f435a70fb971cdb0"
+  },
+  {
+    "case_id": "edge-unbound-refused",
+    "subject": "edge",
+    "claim": "An edge without installed portable services refuses before any call.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": "unbound",
+    "expected_state": null,
+    "digest": "sha256:3e93e2afae97aa642cc5f194eff25f742d5a57366e58700618a933463e4ee4be"
+  },
+  {
+    "case_id": "edge-missing-mapping-refused",
+    "subject": "edge",
+    "claim": "A binding that names an absent mapping refuses before any call.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": "missing-mapping",
+    "expected_state": null,
+    "digest": "sha256:933d68b0ba2a0729cfe13e70956f9c3f8e548d8105c3031864372ef352d913f1"
+  },
+  {
+    "case_id": "edge-reversed-mapping-refused",
+    "subject": "edge",
+    "claim": "A binding that reverses the bound clocks refuses before any call.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": "reversed-mapping",
+    "expected_state": null,
+    "digest": "sha256:1380968aad3ef3e243d8aeaf3a6db29d5547a3f954320a53e7fc1cb41f3efce0"
+  },
+  {
+    "case_id": "edge-undeclared-loss-refused",
+    "subject": "edge",
+    "claim": "A binding that declares another mapping loss refuses before any call.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": "undeclared-loss",
+    "expected_state": null,
+    "digest": "sha256:74a58b410bb2e3cd268f3b6b10f506baecab1ab319a20133cfc0d25791572a1c"
+  },
+  {
+    "case_id": "edge-refused-before-claim",
+    "subject": "edge",
+    "claim": "Withdrawn willingness before the claim leaves an audit-only refusal.",
+    "condition": "willingness-withdrawn",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": null,
+    "digest": "sha256:3fc1b9538d639141296a46acbeaf13a66d9c6cd1c73be520e66d811c10f58bba"
+  },
+  {
+    "case_id": "edge-refused-after-time-grant",
+    "subject": "edge",
+    "claim": "Willingness withdrawn after the grant cancels the operation before the one-use start.",
+    "condition": "willingness-withdrawn",
+    "condition_point": "after-time-grant",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "cancelled",
+    "digest": "sha256:50bcf83dd99e5b9ba17fa6e20406b1df885b36cd68c89c434cec079c787a9cc0"
+  },
+  {
+    "case_id": "edge-start-refused",
+    "subject": "edge",
+    "claim": "A refused start keeps the consumed grant unresolved and creates no later stage.",
+    "condition": "start-refused",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "indeterminate",
+    "digest": "sha256:c186eb445ef154c41cd26f51de83978f92f886d4c39845a2e85056cdaf86963a"
+  },
+  {
+    "case_id": "edge-partial-execution",
+    "subject": "edge",
+    "claim": "Partial execution stays indeterminate and retains its residual state.",
+    "condition": "partial-execution",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "indeterminate",
+    "digest": "sha256:8e078a820b57881436629166b5a5175f9c2827ddbc74c83981832b8cf19089a2"
+  },
+  {
+    "case_id": "edge-missing-delivery",
+    "subject": "edge",
+    "claim": "A missing destination receipt keeps execution and creates no delivery or observation.",
+    "condition": "missing-delivery",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "indeterminate",
+    "digest": "sha256:d992ae653bf3d901c66d0bb15b3b5ca17bfef8dc18a9ab27bcb6afea67251aa6"
+  },
+  {
+    "case_id": "edge-restart-no-reissue",
+    "subject": "edge",
+    "claim": "A reopened store returns the original operation and calls no service again.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "succeeded",
+    "digest": "sha256:1469183999e04d21f191ad2e1ff9ec1b4af0abf4d219fb577a9317b8c8b7a37d"
+  },
+  {
+    "case_id": "handoff-commits",
+    "subject": "handoff",
+    "claim": "A native transfer commits the next phase only after destination-owner readback.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "succeeded",
+    "digest": "sha256:e8c54e31ade312b6317731815ff9db04fa6add620a981eb36278d7a007daab67"
+  },
+  {
+    "case_id": "handoff-stale-transfer",
+    "subject": "handoff",
+    "claim": "A stale transfer fails with source-owner readback and keeps the phase.",
+    "condition": "stale-transfer",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "failed",
+    "digest": "sha256:66c20244b3da64f238e9a7641735d5cf5418f6958aaba66d00b446e1af638535"
+  },
+  {
+    "case_id": "handoff-repeated-transition",
+    "subject": "handoff",
+    "claim": "Repeated attempts fence on the current cut and never transfer twice.",
+    "condition": "stale-transfer",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "succeeded",
+    "digest": "sha256:05359382aa9d1efd3365b78fd84fe40be061fcee42efd44df11760d044410e58"
+  },
+  {
+    "case_id": "control-repeated-cycles",
+    "subject": "control",
+    "claim": "Repeated control cycles advance one revision each and the next action dispatches once.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "succeeded",
+    "digest": "sha256:b98762978f374abad0abe275f83d11ea5712e33386c0d0b8248ea18d6e36043b"
+  },
+  {
+    "case_id": "control-dispatch-refused",
+    "subject": "control",
+    "claim": "A backend refusal at the dispatch boundary fails the action without a control change.",
+    "condition": "dispatch-refused",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": "failed",
+    "digest": "sha256:bbe3bb563baa7cd39700e6f960d6d26e4f4fa7871d769c5a74a71379f0ca3576"
+  },
+  {
+    "case_id": "combination-reusable-control-with-mixed-runtime",
+    "subject": "combination",
+    "claim": "Reusable control combined with a mixed runtime has no supported path.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": null,
+    "digest": "sha256:ce35edf87ef3e49ab1988b7a562a4a89845fd0eeab8e115ba06d6e335abcf9ff"
+  },
+  {
+    "case_id": "combination-distributed-portable-mixed",
+    "subject": "combination",
+    "claim": "A distributed dispatcher combined with portable mixed services has no supported path.",
+    "condition": "nominal",
+    "condition_point": "before-submission",
+    "time_variant": "nominal",
+    "binding_variant": null,
+    "expected_state": null,
+    "digest": "sha256:f4caa0481ca68812e37902361ea9d19165a138bed079e9c99bcffdeca6c5389f"
+  }
+]

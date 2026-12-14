@@ -505,10 +505,10 @@ func checkProviderFinding(t *testing.T, record provider.OperationRecord, expecte
 	findings, _ := record.Status().Diagnostics.Value()
 	for _, finding := range findings {
 		code, _ := finding.Code.Value()
-		if code == "runtime.fixture-provider-advice" {
+		if code == "extension.diagnostic" {
 			address, _ := finding.Address.Value()
-			if !expected || address != "/provider~1fixture~0location" {
-				t.Fatalf("unverified or unescaped advisory: %q", address)
+			if !expected || address != "/diagnostics" {
+				t.Fatalf("unverified or unsafe advisory: %q", address)
 			}
 			return
 		}

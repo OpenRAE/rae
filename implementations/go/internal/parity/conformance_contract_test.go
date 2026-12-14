@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 // The corpus records the portable contract check through the semantic

@@ -1,0 +1,71 @@
+package realization
+
+import (
+	context "context"
+	binding "github.com/OpenRAE/rae/implementations/go/contract/binding"
+	diagnostic "github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
+)
+
+const OutcomeFailed = "failed"
+
+const OutcomePassed = "passed"
+
+const OutcomeSkipped = "skipped"
+
+const OutcomeUnsupported = "unsupported"
+
+func ObservationDiagnostics(request Request, evidence Evidence, strengths map[string]string) []diagnostic.Diagnostic
+
+func OperationInventoryDiagnostics(plan binding.ProvisioningPlanV1, evidence Evidence, strengths map[string]string) []diagnostic.Diagnostic
+
+func RequiredStrengths(envelope binding.RealizationEnvelopeV1) map[string]string
+
+func TransformationDiagnostics(evidence Evidence) []diagnostic.Diagnostic
+
+type Evidence struct {
+	Accepted                      bool
+	AccountedOperations, Changed  []string
+	Expected                      []ExpectedObservation
+	Observations                  []Observation
+	Transformations               []Transformation
+	DriverInvoked, NativeMutated  bool
+	PortableBefore, PortableAfter string
+	NativeBefore, NativeAfter     string
+	BaselineSequence              int64
+	CleanupVerified               bool
+	ResidualState, EvidenceRefs   []string
+	Diagnostics                   []diagnostic.Diagnostic
+}
+
+type ExpectedObservation struct {
+	Address, FieldPath, Concern string
+	Value                       any
+}
+
+type Harness interface {
+	Execute(ctx context.Context, request Request) (Evidence, error)
+}
+
+type Observation struct {
+	Address, FieldPath, Concern, Source string
+	Value                               any
+	OperationID, ProbeDigest            string
+	EnvelopeDigest, ConfigurationDigest string
+	ObserverVersion, Origin             string
+	Sequence                            *int64
+	BindingVerified                     bool
+}
+
+type Request struct {
+	ProbeDigest, ProbeKind              string
+	Payload                             map[string]any
+	Negative                            bool
+	Plan                                *binding.ProvisioningPlanV1
+	EnvelopeDigest, ConfigurationDigest string
+	ObserverVersion                     string
+}
+
+type Transformation struct {
+	Address, Concern, Kind string
+	Disclosed              bool
+}

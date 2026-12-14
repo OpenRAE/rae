@@ -16,3 +16,5 @@ type Error interface {
 	Diagnostics() []Diagnostic
 	Unwrap() error
 }
+
+func FromExtension(input Diagnostic) Diagnostic

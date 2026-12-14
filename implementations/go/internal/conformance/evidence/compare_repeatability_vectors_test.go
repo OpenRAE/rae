@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 type recordedRepeatabilityCase struct {

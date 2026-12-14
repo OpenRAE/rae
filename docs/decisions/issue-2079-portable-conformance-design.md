@@ -255,7 +255,7 @@ A separate Go test group in CI runs `internal/conformance`.
 
 <!-- go-api implementations/go/internal/conformance 813f6ddb079ced099cc9e02098c2688452855b9c89e1807fa9fc4286a26ef216 -->
 
-<!-- go-api implementations/go/internal/conformance/evidence 1870536f303384619a96ba42a9a0e61878adc11c3bc39d88f8010449c48a60b1 -->
+<!-- go-api implementations/go/internal/conformance/evidence 625c258dcc522f713b3a17de7bb3ebd405901dd520bef38d34738d7e7756d6f3 -->
 
 <!-- go-api implementations/go/internal/conformance/realization d9412ebd9866a156cac3b1f8962ae3708b0c5d1556240079e0bb3362c73d88d7 -->
 

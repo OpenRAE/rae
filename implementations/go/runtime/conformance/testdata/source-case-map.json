@@ -1,0 +1,2134 @@
+{
+  "issue": 1796,
+  "source_revision": "e10987428296472b747b48798721bcb1036f6cb8",
+  "scope": "Runtime-dependent backend conformance plus the unchanged #2079 shared owners. The map is review evidence, not an execution report. Source tests may share an invariant and test matrix. Contract and runtime-owner checks remain delegated to those owners; this issue adds no second validator.",
+  "portable_reuse": "implementations/go/conformance/testdata/source-case-map.json",
+  "module_audit": {
+    "implementations/python/packages/raes_conformance/conformance/report.py": {
+      "sha256": "486f2f0e703f36fdaf2ea84a93be8383d235caef8f5099d4d57b1484a1928aa7",
+      "evidence_group": "reports"
+    },
+    "implementations/python/packages/raes_conformance/conformance/mixed_backend_judging.py": {
+      "sha256": "0440736598ebfade9b3e24b227726abed78e143b4f9066e6a82fa8abaed33340",
+      "evidence_group": "mixed"
+    },
+    "implementations/python/packages/raes_conformance/conformance/target_planning.py": {
+      "sha256": "ed9e6061bc0e2786ad185ac110fd57d04e7e28b40db6845fc6bc6d81142f2ca2",
+      "evidence_group": "target"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control_observation.py": {
+      "sha256": "ecc54e60508ae88f17bf292a356c865ae7a6a4fceeb553523e8fcdd0333e8479",
+      "evidence_group": "modular"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_execution_probes.py": {
+      "sha256": "21237d4052596868a9e33487d340e047fa135b67a41d493e6d394111cb5611f0",
+      "evidence_group": "execution"
+    },
+    "implementations/python/packages/raes_conformance/conformance/profiles.py": {
+      "sha256": "d3318f293aa86276fac60932b5b137297deb949b900ac424231a338dc4532e2c",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_opacity_projection.py": {
+      "sha256": "0706bcf98d1ce5e8530b7d74270f313ed88a840e6150a4d259bb6e5ef6f5a044",
+      "evidence_group": "opacity"
+    },
+    "implementations/python/packages/raes_conformance/conformance/validators.py": {
+      "sha256": "7d61f42ec2da6b689c0625cff510d9ae0df2c12a63a31d02d821b833010ce51d",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control_report.py": {
+      "sha256": "d999b301251ac52d701484e0d56830b4da51f6ba12efff5f0f4f5a52d58a45d8",
+      "evidence_group": "modular"
+    },
+    "implementations/python/packages/raes_conformance/conformance/target_probes.py": {
+      "sha256": "f34a5d02604ffcc74df0da90501c0424ba0949ffd142aa56dc71a1d015eff52c",
+      "evidence_group": "target"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control_checks.py": {
+      "sha256": "59ab4f66e6405d394e8d9cce86b627e688ba5fdae8b86b370e9fe97b5e4bd694",
+      "evidence_group": "modular"
+    },
+    "implementations/python/packages/raes_conformance/conformance/diagnostics.py": {
+      "sha256": "c301125896e62bde5f1eb18ed1a8ae943f5c965f97dd77c61ce0d961f06d020f",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_opacity_probes.py": {
+      "sha256": "c2b892438f9025f46bf8e04223773625a17643bb2ba52aa83b2f4531b2639860",
+      "evidence_group": "opacity"
+    },
+    "implementations/python/packages/raes_conformance/conformance/mixed_control_probes.py": {
+      "sha256": "17d3f05cdce5588d0b0b023f3dc2dd0fb50852584beb7ef9e23a41b3277bc09b",
+      "evidence_group": "mixed"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_temporal_probes.py": {
+      "sha256": "ef469386d381091fefd4fa6dc148bfb03667a5a49e03bc2214856dedb8ed1344",
+      "evidence_group": "temporal"
+    },
+    "implementations/python/packages/raes_conformance/conformance/mixed_backend_execution.py": {
+      "sha256": "908c4d08a528972d4079bf354b5ce338132c43a95052696936fe556b85a31bde",
+      "evidence_group": "mixed"
+    },
+    "implementations/python/packages/raes_conformance/conformance/mixed_backend_probes.py": {
+      "sha256": "715aa8cfa44dd87dbfa5ae71a5b2c5648a61297958dd7763e48d7d93292d8473",
+      "evidence_group": "mixed"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_episode_structure.py": {
+      "sha256": "482be721117e85269bb696ac442bb397f46b3f339db5516738eb64d3f2bd93b6",
+      "evidence_group": "episode"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control_types.py": {
+      "sha256": "9361617608c53f01a43a12bee983ffc43fee62afa92fb32a24b5dca75914bede",
+      "evidence_group": "modular"
+    },
+    "implementations/python/packages/raes_conformance/conformance/semantics.py": {
+      "sha256": "55affe598134632f21a5c9725a9c09b86a9c57161b375923d8145979e048dbaa",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/observability.py": {
+      "sha256": "a645240513e7f77f3fdd2b8bb2545c6b1c8a05df538fdd7c9559b57ecd39f9db",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/processor.py": {
+      "sha256": "796d32170e3abf59b07e2d6247794104f64e7db13b34da0b5862d8259aa2d730",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control_refusals.py": {
+      "sha256": "9af876a7e7264138d256e605436f3fa2bbaa0b967743c1142af4c4adb85fd370",
+      "evidence_group": "modular"
+    },
+    "implementations/python/packages/raes_conformance/conformance/probe_runtime.py": {
+      "sha256": "408b0fe61664a9cfb09e3352f729fe5a14a96ef6195cbbd7ea8a0e14f5843191",
+      "evidence_group": "target"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_episode_case.py": {
+      "sha256": "02cd96b21584f2d9337f603bcc216f9630b836415c2c9077983ca85c86ea3500",
+      "evidence_group": "episode"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control.py": {
+      "sha256": "91d801fe36a11a37055e51bbaf46312bc38379a3e8e1074f7467f340583b3b43",
+      "evidence_group": "modular"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_policy_types.py": {
+      "sha256": "4dfb55a43d0f7ecfe7305d638716df40dc0c24e864fec39d9834e22e114c9174",
+      "evidence_group": "policy"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_policy_execution.py": {
+      "sha256": "3e177efb5a4343abed01a9d348057784308abde2ebe3e87e1aeb980da586dc63",
+      "evidence_group": "policy"
+    },
+    "implementations/python/packages/raes_conformance/conformance/control_context_assets.py": {
+      "sha256": "39cf89bf285d0f8cbafba89f4ff22395c41dec3c661c13a1cee645ca4ace7716",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control_replay.py": {
+      "sha256": "1f56efef48b772b878187e00e49cbd9804cf5cc53cab92fbaa14dd67fc04f12f",
+      "evidence_group": "modular"
+    },
+    "implementations/python/packages/raes_conformance/conformance/report_text.py": {
+      "sha256": "1ed51f7463b40a532c318151777fa89aa5872a42c714f42e0a0deab8a0d16a88",
+      "evidence_group": "command"
+    },
+    "implementations/python/packages/raes_conformance/conformance/snapshot_semantics.py": {
+      "sha256": "86fae1a380b2e9e9c123ce800dfc1c64cc9e4f262d58fe34ed2c2f33fe205da3",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/target.py": {
+      "sha256": "cd0640d4233855f25230e820d36b6c17df66982b73c847e9ae414585a3f668f3",
+      "evidence_group": "target"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_opacity_types.py": {
+      "sha256": "aaa9800cb03e101cf7bc20f9e4c1a351a5b0e91e1775d6772026b7c8d6ed68de",
+      "evidence_group": "opacity"
+    },
+    "implementations/python/packages/raes_conformance/conformance/__init__.py": {
+      "sha256": "f026b344503c1859f7d857aba27cbca0b4aae1f7d35d774a989165a68e2908be",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_opacity_execution.py": {
+      "sha256": "42cd6c11f8c0d673fb60b5275266dae58d47641f9d7246251765cda2f94437d1",
+      "evidence_group": "opacity"
+    },
+    "implementations/python/packages/raes_conformance/conformance/target_manifest_probe.py": {
+      "sha256": "fc1d75240be49c4a01ab3c7153e9ff50c409385378b184fc11de136bcfa6d23c",
+      "evidence_group": "target"
+    },
+    "implementations/python/packages/raes_conformance/conformance/mixed_backend_cases.py": {
+      "sha256": "0821b34714d2e2eb20a24eeeb18200d36bd7c49972a8c7545a34997c0df64114",
+      "evidence_group": "mixed"
+    },
+    "implementations/python/packages/raes_conformance/conformance/mixed_backend_types.py": {
+      "sha256": "1024b0107a12f871c4185c5d10f0f489001580d7389c03c3facdc9eae112e645",
+      "evidence_group": "mixed"
+    },
+    "implementations/python/packages/raes_conformance/conformance/fixture_suite.py": {
+      "sha256": "5a1fac884b450dcbe5fc679514dfc12dec838dcc8303a2d372a37aae5cd874bf",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control_policy.py": {
+      "sha256": "ac102d2e0d306fefe5a223a94ab37ebd76b296c2d1ad5a92eb6a918041bc9b20",
+      "evidence_group": "modular"
+    },
+    "implementations/python/packages/raes_conformance/conformance/participant_policy_probes.py": {
+      "sha256": "fe0f69eec22f82147502501f635881611387f28d971e21076a3d789102ec8360",
+      "evidence_group": "policy"
+    },
+    "implementations/python/packages/raes_conformance/conformance/modular_control_execution.py": {
+      "sha256": "de789270ad3b715836ef022cba877c71e118e5c956a517568d20b1cf6785356a",
+      "evidence_group": "modular"
+    },
+    "implementations/python/tests/test_runtime_conformance.py": {
+      "sha256": "9bc57fa5e62fe14dbeee58b792f1d3a6fd0f5aca31cd6ae41b44545e56708559",
+      "evidence_group": "target"
+    },
+    "implementations/python/tests/test_realization_honesty_conformance.py": {
+      "sha256": "b44c9ba690022f53a1a16952e986f553e63f5c98bc81c2a90c96db083c634ac7",
+      "evidence_group": "realization"
+    },
+    "implementations/python/tests/test_backend_conformance_cli.py": {
+      "sha256": "6db3d69131ff643c0a78e9ab6928415aef01c8be1c4ea47de7e3f9936c15a3eb",
+      "evidence_group": "command"
+    },
+    "implementations/python/tests/test_issue_222_conformance_reporting.py": {
+      "sha256": "f26b2a30c1034ff357c9a5276dd9d86160ac94e098fb1f281c0bddf0c5553328",
+      "evidence_group": "reports"
+    },
+    "implementations/python/tests/test_issue_309_episode_target_conformance.py": {
+      "sha256": "7cb8420c6b510bae231d0656b3488587e65ec9856ec578ebea489cf1980f6b20",
+      "evidence_group": "episode"
+    },
+    "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py": {
+      "sha256": "a1165534eeb9ebf9c63b01a6dcaa4308232b168d1233a475ab493d66365a1cf7",
+      "evidence_group": "episode"
+    },
+    "implementations/python/tests/test_issue_898_participant_execution_control.py": {
+      "sha256": "6cc6ce218b4bd3de7fe4aa8f5907dbd7780d1a8b164e3812bc7f060c5220829f",
+      "evidence_group": "execution"
+    },
+    "implementations/python/tests/test_act_614_temporal_conformance.py": {
+      "sha256": "85eed35b57b7c5d4f16982b32de00cce54f7fdb65e6c63d3e51671fe27e12387",
+      "evidence_group": "temporal"
+    },
+    "implementations/python/tests/test_issue_965_participant_opacity_backend.py": {
+      "sha256": "4ba86c9b03efd5e566c0d40090bf7eb0aacae4570ff14399c6e61825f64a652b",
+      "evidence_group": "opacity"
+    },
+    "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py": {
+      "sha256": "cc77c0e05ce072072455b363ba8634052eab5470015439a35d622b073610a990",
+      "evidence_group": "mixed"
+    },
+    "implementations/python/tests/test_issue_1071_modular_conformance.py": {
+      "sha256": "49bc3b9fbfc314adf4508f13f01fb4d339dad1a8f75b3c4812f113ed6b626717",
+      "evidence_group": "modular"
+    },
+    "implementations/python/tests/test_issue_1071_probe_matrix.py": {
+      "sha256": "777d9bd445153ba0e0ad1c345f75c40b34c290ddc794a26f004fafbad8345ef2",
+      "evidence_group": "modular"
+    },
+    "implementations/python/tests/test_issue_1071_review_regressions.py": {
+      "sha256": "795a8fd6f0ed9d71c44ccf34c5645793ca639b0c86f18ffa420a6f1130209981",
+      "evidence_group": "modular"
+    },
+    "implementations/python/tests/test_issue_1071_effect_conformance.py": {
+      "sha256": "4610f8c8a1ea10747bfb6ab4aff6b42b8cb2f6b559e1b0e6259911cd6a84ad75",
+      "evidence_group": "modular"
+    },
+    "implementations/python/tests/test_issue_1551_target_snapshot_published_carriers.py": {
+      "sha256": "b30fa1ca8f0dac50a9e41f189172f9aa4ecc18321d0f5f4d74cbc8c34da1e2df",
+      "evidence_group": "materialization"
+    },
+    "implementations/python/tests/test_issue_1667_target_materialization_conformance.py": {
+      "sha256": "990a4d79156ccdf337a1feb4c623878eb4c718a58198ae164858a4cdcdb9d8f4",
+      "evidence_group": "materialization"
+    },
+    "implementations/python/tests/test_issue_1678_devmerge_conformance.py": {
+      "sha256": "30949046cec2a8cfd1d316a270426f7383e4eae2026e69e92195de2d12610db3",
+      "evidence_group": "errors"
+    },
+    "implementations/python/tests/test_issue_1678_sweep_pf.py": {
+      "sha256": "3c89ca5c1312dfec1c75e2ed8c4866a17c30b9d85efcf9caff1d4fee03111480",
+      "evidence_group": "errors"
+    },
+    "implementations/python/tests/test_issue_1678_sweep_c.py": {
+      "sha256": "76fd1b596693f05f647bbd1220b0aca0a8817af9d4ed5e3de1e54fabf2d02857",
+      "evidence_group": "errors"
+    },
+    "implementations/python/tests/test_issue_1678_cycle2_isolation.py": {
+      "sha256": "c1c1e03c093430689cb7b11e1fce9e56aa14616fe290e359053ff6db7535308e",
+      "evidence_group": "errors"
+    },
+    "implementations/python/packages/raes_conformance/necessity_validation.py": {
+      "sha256": "c28fc7c80eb09aac52aabdbd01a7ef1dfa81f415e8939e729f719af7e77fde3e",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/authoring_adapters.py": {
+      "sha256": "6a050f1150e5825215334fb462ae635aa45e81c04405c0fc78014ea208ead883",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/repeatability_validation.py": {
+      "sha256": "05223db5c1e0b36a715eb871903ca423c96ade9c6f969b13de314ec2918e90eb",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/repeatability_evidence.py": {
+      "sha256": "6303325187b44d98d76c23c37dd4dd964d4d22b3aebd0069c5992a0c7482eb54",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/necessity_types.py": {
+      "sha256": "c36707d3312e403cb2dc1c007f5877e9a174a7b7572df231a64c5403e56d1715",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/verification_authority.py": {
+      "sha256": "45ba8ab38c69726acc8731b31e9ce56f5d6517ff60a4ad28930d78f117f9c630",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/_authoring_observations.py": {
+      "sha256": "95398124b7be4c08adb7fc6d4dd6ed72cbe8f9e6aed784e397927d12fd1d36d2",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/repeatability_types.py": {
+      "sha256": "a5f40cdca11191a69db26a65fdce6950b1b3a8bbb5bf908d3738878b10f4982c",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/behavioral_validation.py": {
+      "sha256": "f8aad99dd132ec63f3aae1d8b461710f87c17954297e63c0aebc8b2d93dfe4f1",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/artifact_transformations.py": {
+      "sha256": "910f0fc504145d6f60caf040d85ee2392b101e001e8122a25a5347d71206196a",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/realization.py": {
+      "sha256": "9660a3ad7335fca91f23f91de0afa77f713627579670400c9279679ee76148ec",
+      "evidence_group": "realization"
+    },
+    "implementations/python/packages/raes_conformance/__init__.py": {
+      "sha256": "2b91b5d34d38536ce81fd3f21c247e8b391df00015c3a60433560a970f70c1d0",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/time_semantics.py": {
+      "sha256": "448388955317888e26f43747c4ead061661d560d34565844758e732763a0ec6c",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/_realization_models.py": {
+      "sha256": "049674e4340609b6533cd75ba2791e29da1af4ffb27850db8cffeaa9e05a4501",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/_materialization_scope.py": {
+      "sha256": "2fb10351a2056771c76c57940d0b10fe1fd74924d46e9390e084ab3a99a9f68b",
+      "evidence_group": "materialization"
+    },
+    "implementations/python/packages/raes_conformance/_realization_validation.py": {
+      "sha256": "5e2126ba216f71be000ac9ce9d3d340cadd4fcbe2b63433e266d88c55f596499",
+      "evidence_group": "portable-reuse"
+    },
+    "implementations/python/packages/raes_conformance/necessity_evidence.py": {
+      "sha256": "9473d4852ae0dfbeddad9cc7360246d6ded05005c770d398c875d048e3867796",
+      "evidence_group": "portable-reuse"
+    }
+  },
+  "evidence_groups": {
+    "target": {
+      "boundary": "Live profile selection, actual mutation, reference-source selection, declaration-only features and lifecycle through runtime/control.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/target_test.go:TestBackendProfileInference",
+        "implementations/go/runtime/conformance/target_test.go:TestBackendTargetChecksRuntimeMutation",
+        "implementations/go/runtime/conformance/target_test.go:TestBackendTargetRejectsNoMutation",
+        "implementations/go/runtime/conformance/target_test.go:TestTargetRetainsSelectedModularCoverageFailures",
+        "implementations/go/runtime/conformance/target_test.go:TestTargetFeatureDeclarationDoesNotCertifyToolRealization",
+        "implementations/go/runtime/conformance/target_test.go:TestTargetDrivesParticipantLifecycle",
+        "implementations/go/runtime/conformance/target_test.go:TestNegotiatedTargetSnapshotRequiresAnArchivedAttestation",
+        "implementations/go/runtime/conformance/target_test.go:TestMaterializationProbeBindsTheDeclaredTargetIdentity",
+        "implementations/go/runtime/conformance/target_test.go:TestTargetNamesCannotConflictBeforeProbeExecution",
+        "implementations/go/runtime/conformance/target_test.go:TestProvisioningOnlyDefaultProbeExecutesItsNativePhase",
+        "implementations/go/runtime/conformance/target_phase_test.go:TestTargetPhaseFailureCannotPassAfterSuccessfulSubmission",
+        "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestParticipantExecutionLiveCasesMatchIndependentPython",
+        "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestTargetRunsDeclaredAutonomousExecution",
+        "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestTargetRunsOnlyDeclaredSparseExecutionControls"
+      ]
+    },
+    "materialization": {
+      "boundary": "Independent producer, fresh target/run scope, native residual inventory, mandatory archival, unsafe descendant name refusal and protected closure. Shared admission and runtime regressions cover original lineage and checksum refusal.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/materialization_live_test.go:TestNegotiatedMaterializationArchivesOnlyBoundNativeReports",
+        "implementations/go/runtime/conformance/materialization_live_test.go:TestMaterializationNativeCommitmentsMatchIndependentPython",
+        "implementations/go/runtime/conformance/materialization_live_test.go:TestUnsafeMaterializationTargetNameFailsBeforeNativeExecution",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveUsesProtectedImmutableReferenceBytes",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveRejectsTraversalAndSymlinkSubstitution",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveIsRetainedUntilEveryRuntimeCloses",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveRequiresAnExplicitCompiler",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestNegotiatedMaterializationGetsFreshTargetBoundScopes",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveRejectsAnInvalidRecordBeforeReading",
+        "implementations/go/contract/admission/materialization_refusal_test.go:TestMaterializationInventoryRefusesIndependentAuthorityAndLineageDefects",
+        "implementations/go/contract/admission/materialization_refusal_test.go:TestMaterializationLifecycleCannotResurrectOrRewriteReceipt",
+        "implementations/go/contract/admission/materialization_refusal_test.go:TestMaterializationExecutionRefusesChangedScopeOriginsAndReplicaGaps",
+        "implementations/go/contract/admission/materialization_execution_test.go:TestMaterializationExecutionBindsIndependentPlanOriginsAndInventory",
+        "implementations/go/contract/admission/plan_commitment_test.go:TestNativePlanCommitmentPreservesOpaqueNulls",
+        "implementations/go/contract/admission/plan_commitment_test.go:TestAugmentationBindingUsesTheSameIndependentNativeCommitments",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeAugmentationPreparationBindsThePlan",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationReportingUsesTheContractDefault",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeRunAugmentationPreviewRetainsExactProgramAuthority",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeWorkflowRequiresPreparationForItsObservationDemands",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeInventoryRefreshRequiresRunAndTargetBinding",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeInventoryRefreshRequiresAcceptedSourceBeforeDispatch",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeInventoryRefreshKeepsUnverifiedReportIndeterminate",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeInventoryRefreshProjectsOnlyTheVerifiedReport",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationPublishesVerifiedDescendantInventory",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationArchiveRequiresExactProtectedReadback",
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationDispatchRetainsOnlyAttestedPublication"
+      ]
+    },
+    "realization": {
+      "boundary": "Shared portable evidence judgments from #2079 plus real planning and typed harness execution. A planning refusal invokes no positive harness.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/realization_test.go:TestRealizationNonConstructiveEnvelopeNeverInvokesHarness",
+        "implementations/go/runtime/conformance/realization_test.go:TestRealizationSelectedEnvelopeMustMatchTarget",
+        "implementations/go/runtime/conformance/realization_test.go:TestRealizationNegativeRequiresNoInvocationAndNoMutation",
+        "implementations/go/runtime/conformance/realization_reference_test.go:TestRealizationOrchestrationMatchesIndependentPython"
+      ]
+    },
+    "policy": {
+      "boundary": "768 independent Python violation combinations plus real ingress permit/denial, no effect, audit/call accounting and partial-input supply failure.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicyMissingHarnessNeverPasses",
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicyRefusalRequiresNoEffectAndAudit",
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicyForeignFailureIsValueFree",
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicySupplyErrorDoesNotExecutePartialInputs",
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicyLiveIngressMeasuresAuthorizedReleaseAndDenial",
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicyCannotDisableFinalSinkOrBorrowInputFailures",
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicyDenialRequiresItsOwnAuditEvenWhenHarnessWaivesAudit",
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicyFinalSinkIsInvokedAndRefusalPreventsNativeEffect",
+        "implementations/go/runtime/conformance/policy_test.go:TestPolicyProjectionErrorsWithoutDecisionNeverEstablishDenial",
+        "implementations/go/runtime/conformance/policy_vectors_test.go:TestPolicyDiagnosticCountsMatchIndependentPython",
+        "implementations/go/runtime/conformance/instrument_test.go:TestInstrumentationPreservesOptionalRoles",
+        "implementations/go/runtime/conformance/instrument_test.go:TestPolicyInstrumentationCountsEveryParticipantRead"
+      ]
+    },
+    "opacity": {
+      "boundary": "52 independent projections from the complete 37-case Python opacity backend module, plus real two-point mediation, tampered readback, provenance, source, transcript and callback failure checks.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/opacity_test.go:TestOpacityReadbackBindsFreshCollections",
+        "implementations/go/runtime/conformance/opacity_test.go:TestOpacityTranscriptRequiresMeasuredWithholding",
+        "implementations/go/runtime/conformance/opacity_test.go:TestOpacityNoExecutionCannotPass",
+        "implementations/go/runtime/conformance/opacity_test.go:TestOpacityConfigurationCommitsTheSuppliedBehaviorModel",
+        "implementations/go/runtime/conformance/opacity_vectors_test.go:TestOpacityProjectionMatchesIndependentPython",
+        "implementations/go/runtime/conformance/opacity_live_test.go:TestOpacityLiveContainmentAndIndependentReadback",
+        "implementations/go/runtime/conformance/opacity_live_test.go:TestOpacityLateForeignContextFailureIsLoggedWithoutValues",
+        "implementations/go/runtime/conformance/opacity_live_test.go:TestOpacityIndependentReadbackAndProbeBindingsCannotBeSubstituted",
+        "implementations/go/runtime/conformance/crossing_witness_test.go:TestLiveCrossingValidationRequiresTrustedEvidence"
+      ]
+    },
+    "modular": {
+      "boundary": "57 independent measured judgments captured during all four modular source test modules; real SQLite reopen, exact action replay, current reopen epoch, immutable artifacts and unresolved cleanup. Native control/effect owners supply the actual effect and recovery boundaries.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/modular_test.go:TestModularMissingCoverageCannotPass",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularSubsetFailureIsValueFree",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularUnrelatedRefusalCannotProveObligation",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularReplayRetainsReceiptAndLedger",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularCleanupFailureKeepsPrimary",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularReopensTheActualLedger",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularAuthoredRecoveryUsesThePlanner",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularArtifactsCommitTheAdmittedSelection",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularReplayKeyUsesTheActionOwnerWireForm",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularControlReplayDoesNotGrantActionReplayEvidence",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularReplayDoesNotReuseAnEarlierReopenEpoch",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularZeroCallExpectationsAreMeasuredAsAbsence",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularSeedRetainsOwnershipUntilStoreAndLeaseClose",
+        "implementations/go/runtime/conformance/modular_test.go:TestModularCleanupKeepsUnresolvedRuntimeOwnership",
+        "implementations/go/runtime/conformance/modular_vectors_test.go:TestModularJudgmentsMatchPythonReference",
+        "implementations/go/runtime/conformance/modular_limits_test.go:TestModularHarnessBoundsRejectTheWholeInputBeforeExecution",
+        "implementations/go/runtime/conformance/modular_limits_test.go:TestInvalidModularHarnessSuffixNeverExecutesItsValidPrefix",
+        "implementations/go/runtime/control/control_effect_dispatch_test.go:TestRuntimeControlV1OrdersIdenticalEffectRequestsOnce",
+        "implementations/go/runtime/control/control_effect_dispatch_test.go:TestRuntimeParticipantEffectClaimBindsOriginAndCommitsOnce",
+        "implementations/go/runtime/control/control_effect_dispatch_test.go:TestRuntimeControlContinuationSchedulesAfterExactPredecessors",
+        "implementations/go/runtime/control/control_effect_dispatch_test.go:TestRuntimeParticipantEffectRecoversTheWorldOwnerOnce",
+        "implementations/go/runtime/control/control_effect_world_delivery_test.go:TestRuntimeControlWorldDeliveryRecoversAfterWorldRelease",
+        "implementations/go/runtime/control/control_effect_realization_test.go:TestRuntimeControlV1RealizationReopensWithItsClaim",
+        "implementations/go/runtime/control/control_effect_owner_test.go:TestRuntimeControlWorldEffectRequiresExactOwnerRequest",
+        "implementations/go/runtime/control/control_effect_owner_test.go:TestRuntimeControlEffectRefusesAProviderResponseFromAnEarlierCut"
+      ]
+    },
+    "mixed": {
+      "boundary": "Independent finite catalog/metadata plus live edges, willingness, one-use grants, durable replay, three native handoff cases and two reusable-control cases. Combined configurations remain unsupported as in Python.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/mixed_test.go:TestMixedCatalogMatchesPythonReference",
+        "implementations/go/runtime/conformance/mixed_test.go:TestMixedMissingConfigurationCannotPass",
+        "implementations/go/runtime/conformance/mixed_test.go:TestMixedSelectionUsesCatalogOrderAndIsValueFree",
+        "implementations/go/runtime/conformance/mixed_test.go:TestMixedConfigurationDigestProjectsOwnedMetadata",
+        "implementations/go/runtime/conformance/mixed_test.go:TestMixedReportMetadataMatchesIndependentPython",
+        "implementations/go/runtime/conformance/mixed_test.go:TestMixedRepeatedSelectionKeepsTheSourceDeduplicationRule",
+        "implementations/go/runtime/conformance/mixed_test.go:TestMixedConfigurationCommitsConfiguredComponentNames",
+        "implementations/go/runtime/conformance/mixed_judging_test.go:TestMixedRefusalRequiresBackendAdmissionCause",
+        "implementations/go/runtime/conformance/mixed_judging_test.go:TestMixedNominalStateAloneCannotProveExecution",
+        "implementations/go/runtime/conformance/mixed_live_test.go:TestMixedLiveEdgeUsesRetainedPortableStages",
+        "implementations/go/runtime/conformance/mixed_live_test.go:TestMixedLiveIncomparableCutsStartNoBridge",
+        "implementations/go/runtime/conformance/mixed_live_test.go:TestMixedLiveBindingVariantsRefuseBeforeEffects",
+        "implementations/go/runtime/conformance/mixed_live_test.go:TestMixedLiveWillingnessIsRecheckedBeforeTheOneUseStart",
+        "implementations/go/runtime/conformance/mixed_live_test.go:TestMixedLiveDurableRestartDoesNotReissueBridge",
+        "implementations/go/runtime/conformance/mixed_live_test.go:TestMixedLiveFailuresRetainOnlyEstablishedStages",
+        "implementations/go/runtime/conformance/mixed_handoff_live_test.go:TestMixedNativeHandoffCasesKeepTheirOwnTransferEvidence",
+        "implementations/go/runtime/conformance/mixed_control_live_test.go:TestMixedReusableControlMatchesIndependentPython"
+      ]
+    },
+    "episode": {
+      "boundary": "Recorded history only, one governing compiled structure, authored terminal reasons and reset/restart restrictions. Snapshot integrity stays with shared portable contracts.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/episode_test.go:TestEpisodeStructureRequiresRecordedHistory",
+        "implementations/go/runtime/conformance/episode_test.go:TestEpisodePolicyAllowsOnlyAuthoredReasonsAndResetActions",
+        "implementations/go/conformance/semantics_test.go:TestSemanticPhaseMatchesRecordedVectors"
+      ]
+    },
+    "execution": {
+      "boundary": "Independent native execution/lifecycle source captures, exact source case inventory, sparse declared controls, supplied outcomes, generation/readback and fresh-store ownership.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/participant_execution_test.go:TestParticipantExecutionInitialStateMatchesPython",
+        "implementations/go/runtime/conformance/participant_execution_test.go:TestParticipantExecutionRequiresTypedOutcomeAndBehavior",
+        "implementations/go/runtime/conformance/participant_execution_test.go:TestParticipantExecutionControlRequiresCommittedReadbackEvidence",
+        "implementations/go/runtime/conformance/participant_execution_test.go:TestParticipantExecutionForeignBindingFailureIsUnaccounted",
+        "implementations/go/runtime/conformance/participant_execution_test.go:TestExecutionFixtureSeedsOnlyAnEmptyDisposableStore",
+        "implementations/go/runtime/conformance/participant_execution_test.go:TestParticipantExecutionIsolatedControlsHaveOnlyTheirClaimedPreconditions",
+        "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestParticipantExecutionLiveCasesMatchIndependentPython",
+        "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestTargetRunsDeclaredAutonomousExecution",
+        "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestTargetRunsOnlyDeclaredSparseExecutionControls",
+        "implementations/go/runtime/control/participant_execution_test.go:TestRuntimeParticipantExecutionDrainsOnlyTheAdmittedGeneration",
+        "implementations/go/runtime/control/participant_execution_test.go:TestRuntimeParticipantExecutionBoundsBackendAndRetainsUncertainOutcome",
+        "implementations/go/runtime/control/participant_execution_test.go:TestRuntimeParticipantExecutionTimeoutUsesOnlyBoundedSeconds",
+        "implementations/go/runtime/control/participant_execution_test.go:TestRuntimeParticipantExecutionAppliesOnlyVerifiedLifecycleChanges",
+        "implementations/go/runtime/control/participant_execution_test.go:TestRuntimeParticipantExecutionRejectsAnUndeclaredControlAction",
+        "implementations/go/runtime/control/participant_execution_test.go:TestRuntimeParticipantExecutionRefusesAnInvalidScopeForADeclaredAction",
+        "implementations/go/runtime/control/participant_execution_test.go:TestRuntimeParticipantExecutionStateReadsTheCommittedService"
+      ]
+    },
+    "temporal": {
+      "boundary": "Independent deadline-met/future captures, exact time declaration, six runtime phases, explicit source initialization, no invented finite-advance ceiling and met-guarantee set comparison. Context cancellation replaces a Python driver thread; explicit clock advances need no background driver to join.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/temporal_test.go:TestTemporalRequiresAnExplicitGuarantee",
+        "implementations/go/runtime/conformance/temporal_test.go:TestTemporalInvalidInputIsValueFree",
+        "implementations/go/runtime/conformance/temporal_test.go:TestTemporalRequiresEveryMetGuarantee",
+        "implementations/go/runtime/conformance/temporal_test.go:TestTemporalPlanningUsesTheExplicitRealizationEnvelope",
+        "implementations/go/runtime/conformance/temporal_reference_test.go:TestTemporalLiveDeadlineMatchesIndependentPython",
+        "implementations/go/runtime/conformance/temporal_reference_test.go:TestTemporalFiniteAdvancesReachTheRuntimeWithoutAnUnrelatedLimit",
+        "implementations/go/runtime/conformance/temporal_reference_test.go:TestTemporalTimeDeclarationMatchesIndependentPython",
+        "implementations/go/runtime/control/scheduling_outcome_defaults_test.go:TestScheduledOutcomeAcceptsPublishedNestedDefaultsAndRefusesChangedEvidence"
+      ]
+    },
+    "errors": {
+      "boundary": "One safe foreign callback record, typed expected refusal, cancellation before and after each callback, cleanup residual preservation, immutable archive bounds and the shared runtime identity/security owner. Untyped object carriers are unrepresentable in the declared Go interfaces.",
+      "go_tests": [
+        "implementations/go/runtime/conformance/probe_failure_test.go:TestForeignCallbackFailureIsLoggedOnceWithoutValues",
+        "implementations/go/runtime/conformance/probe_failure_test.go:TestExpectedRefusalProducesNoForeignFailureRecord",
+        "implementations/go/runtime/conformance/probe_failure_test.go:TestMixedInstrumentationRequiresAnAdmittedInstallation",
+        "implementations/go/runtime/conformance/probe_failure_test.go:TestProbeCancellationCannotReturnAPassingLastCase",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveUsesProtectedImmutableReferenceBytes",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveRejectsTraversalAndSymlinkSubstitution",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveIsRetainedUntilEveryRuntimeCloses",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveRequiresAnExplicitCompiler",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestNegotiatedMaterializationGetsFreshTargetBoundScopes",
+        "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveRejectsAnInvalidRecordBeforeReading",
+        "implementations/go/runtime/conformance/probe_lifetime_test.go:TestMixedCallbackPanicClosesItsRuntimeAndRetainsFailedClosure",
+        "implementations/go/runtime/conformance/probe_lifetime_test.go:TestPolicyPostRunPanicStillClosesAndRecordsCleanup",
+        "implementations/go/runtime/conformance/probe_lifetime_test.go:TestPanicDuringClosureDoesNotSkipOtherOwnersOrDeleteArchive",
+        "implementations/go/runtime/conformance/probe_lifetime_test.go:TestModularCleanupRunsAfterCallerCancellation",
+        "implementations/go/runtime/conformance/diagnostic_privacy_test.go:TestRealizationForeignDiagnosticsAreValueFreeInBothReportEncodings",
+        "implementations/go/runtime/conformance/diagnostic_privacy_test.go:TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports",
+        "implementations/go/contract/diagnostic/extension_test.go:TestFromExtensionRetainsOnlyAllowlistedSeverity",
+        "implementations/go/runtime/control/diagnostics_test.go:TestRuntimeBackendDiagnosticsUseThePortableContract",
+        "implementations/go/runtime/control/target_name_test.go:TestRuntimeConfiguredTargetNameBindsAuthorityWithoutChangingManifest",
+        "implementations/go/runtime/control/owner_boundaries_test.go:TestRuntimeAdmissionCanonicalizesScopedIdentitiesBeforeAuthorization",
+        "implementations/go/runtime/control/owner_boundaries_test.go:TestRuntimeAdmissionTimesOutWhenTheOwnerLeaseCannotBeConfirmed",
+        "implementations/go/runtime/control/owner_boundaries_test.go:TestRuntimeChecksAuthorityBeforeInspectingRestrictedRequests",
+        "implementations/go/runtime/control/owner_boundaries_test.go:TestRuntimeOwnerRefusesUnusableCompositionBeforeOpeningStore",
+        "implementations/go/runtime/control/owner_boundaries_test.go:TestRuntimeRefusesOperationIDsThatDisagreeWithTheLedgerIndex",
+        "implementations/go/runtime/control/owner_boundaries_test.go:TestRuntimeSnapshotAndAuditDetachStoreValues",
+        "implementations/go/runtime/control/owner_boundaries_test.go:TestRuntimeDiscardsStoreValuesReturnedWithReadErrors",
+        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseRetainsOwnershipUntilTheInFlightEffectSettles",
+        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeClosedOwnerRefusesEveryProtocolEntryBeforeCallbacks",
+        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseKeepsAdmissionStoppedUntilACompleteDrain",
+        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseRetainsOnePhysicalCallAfterTimeout",
+        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseWaitsForOutstandingLedgerInspection",
+        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseSkipsPreviouslyClosedResourcesAfterFailure",
+        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseRetainsUncertainEffectsForTheirOriginalLedger"
+      ]
+    },
+    "reports": {
+      "boundary": "#2079 shared report judgments retained. New typed live policy/mixed/modular projections use the same report owner and cannot convert declarations, missing coverage or unsupported cases into native claims.",
+      "go_tests": [
+        "implementations/go/conformance/live_report_test.go:TestLiveReportBindings",
+        "implementations/go/conformance/live_report_test.go:TestModularReportRejectsUnboundPass",
+        "implementations/go/conformance/live_report_test.go:TestMixedReportRequiresMeasuredCoordinatesForAPass",
+        "implementations/go/conformance/report_vectors_test.go:TestReportValidationMatchesRecordedVectors"
+      ]
+    },
+    "portable-reuse": {
+      "boundary": "Unchanged #2079 implementation, moved to the public conformance owners. The existing source-case map owns its exact test and vector correspondences.",
+      "source_case_map": "implementations/go/conformance/testdata/source-case-map.json",
+      "go_tests": [
+        "implementations/go/conformance/contract_test.go:TestContextualContractNeedsTrustedContext",
+        "implementations/go/conformance/contract_test.go:TestContractRegistry",
+        "implementations/go/conformance/contract_test.go:TestControlContextAssetNeedsContentBinding",
+        "implementations/go/conformance/contract_test.go:TestContextualResultClassifiesFaults",
+        "implementations/go/conformance/fixtures_test.go:TestEmptyValidFixtureDirectoryIsIncomplete",
+        "implementations/go/conformance/fixtures_test.go:TestMissingPositiveFixturesKeepInvalidResults",
+        "implementations/go/conformance/fixtures_test.go:TestFixtureReportBindsProfileContractsAndProvenance",
+        "implementations/go/conformance/fixtures_test.go:TestProfileLoadFailuresAreReportDiagnostics",
+        "implementations/go/conformance/fixtures_test.go:TestUnreadableFixtureFailsTheRun",
+        "implementations/go/conformance/read_test.go:TestReadBoundedKeepsTheLimitAndDigestsEveryByte",
+        "implementations/go/conformance/processor_test.go:TestReferenceProcessorPassesWithBoundedEvidence",
+        "implementations/go/conformance/processor_test.go:TestUnsupportedProcessorRequestNeverPasses",
+        "implementations/go/conformance/processor_test.go:TestMissingProcessorProbesStayIncomplete",
+        "implementations/go/conformance/processor_test.go:TestProcessorFailureIsNotAPass",
+        "implementations/go/conformance/processor_test.go:TestInvalidProcessorManifestDoesNotExecute",
+        "implementations/go/conformance/processor_test.go:TestEmptyPlanFailsThePlanningProbe",
+        "implementations/go/conformance/processor_test.go:TestStageDiagnosticsKeepCodesWithoutPrivateValues",
+        "implementations/go/conformance/processor_test.go:TestCompilationSuccessIsIndependentOfPlanningRefusal",
+        "implementations/go/conformance/processor_test.go:TestCompilationNegativeCannotBorrowAPlanningRefusal",
+        "implementations/go/conformance/processor_test.go:TestInvalidSelectionIsRefused",
+        "implementations/go/conformance/processor_test.go:TestCanceledProcessorRunGivesNoReport"
+      ]
+    },
+    "command": {
+      "boundary": "The existing backend command continues its frozen fixture-only behavior. Live runtime composition belongs to #1797/#1894; text rendering remains the existing adapter owner. The new public runner implements the backend library logic.",
+      "go_tests": [
+        "implementations/go/internal/parity/conformance_operations_test.go:TestConformanceBackendArguments",
+        "implementations/go/internal/parity/conformance_operations_test.go:TestCaseTreeCreatesSetupDirectories",
+        "implementations/go/internal/parity/conformance_contract_test.go:TestContractCheckMatchesSemanticConformanceCorpus"
+      ]
+    }
+  },
+  "source_cases": [
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_fixture_suite_passes_for_orchestration_evaluation_profile",
+      "source_line": 38,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_stub_target_realization_claim_fails_closed_until_its_envelope_is_constructive",
+      "source_line": 53,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_records_evidence_backed_exact_policy_support",
+      "source_line": 104,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_full_remote_control_plane_profile_requires_api_406_carriers",
+      "source_line": 144,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_fixture_suite_validates_api_406_carrier_fixtures",
+      "source_line": 158,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_profile_is_inferred_as_full_when_manifest_declares_participant_runtime",
+      "source_line": 186,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_profile_falls_back_to_orchestration_evaluation_without_participant_runtime",
+      "source_line": 199,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_live_probe_catches_participant_runtime_that_does_not_populate_snapshot",
+      "source_line": 210,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_rejects_participant_capability_claims_without_contract_evidence",
+      "source_line": 271,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_fixture_suite_passes_for_full_remote_control_plane_profile",
+      "source_line": 300,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_semantic_diagnostics_reject_invalid_participant_episode_state",
+      "source_line": 319,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_semantic_diagnostics_reject_invalid_participant_episode_history",
+      "source_line": 360,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_history_refs_must_match_snapshot_entries",
+      "source_line": 398,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_history_requires_participant_behavior_binding",
+      "source_line": 467,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_history_validates_joint_action_order_across_participants",
+      "source_line": 545,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_visibility_validation_is_participant_local",
+      "source_line": 630,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_runtime_snapshot_behavior_history_rejects_outer_key_participant_mismatch",
+      "source_line": 772,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_fails_when_declared_contracts_do_not_cover_profile_requirements",
+      "source_line": 869,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_required_contracts_authority_is_the_published_backend_profile",
+      "source_line": 922,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_uses_profiles_root_override",
+      "source_line": 945,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_in_code_profile_requirements_table_is_removed",
+      "source_line": 967,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_required_contracts_rejects_unknown_profile_id",
+      "source_line": 979,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_reports_profile_load_failure_as_diagnostic",
+      "source_line": 998,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_reports_malformed_profile_json_as_diagnostic",
+      "source_line": 1019,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_reports_schema_invalid_profile_as_diagnostic",
+      "source_line": 1037,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_rejects_swapped_profile_identity",
+      "source_line": 1060,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_target_conformance_surfaces_profile_load_failure",
+      "source_line": 1088,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_target_conformance_refuses_unknown_profile_id",
+      "source_line": 1113,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_path_traversal_id_surfaces_as_load_diagnostic",
+      "source_line": 1149,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_run_fixture_suite_load_failure_diagnostic_does_not_echo_input",
+      "source_line": 1165,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_default_scenario_fails_fixed_topology_backend",
+      "source_line": 1341,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_target_conformance_accepts_supplied_reference_scenario",
+      "source_line": 1358,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_runtime_conformance.py:test_supplied_reference_scenario_still_enforces_mutation_guard",
+      "source_line": 1381,
+      "evidence_group": "target"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_constructive_envelope_runs_positive_and_negative_honesty_probes",
+      "source_line": 267,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_positive_probe_enforces_declared_daemon_or_guest_strength",
+      "source_line": 287,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_conformance_rejects_different_source_even_when_formerly_ranked_stronger",
+      "source_line": 313,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_dishonest_positive_behaviors_fail_for_stable_reason",
+      "source_line": 338,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_negative_probe_requires_rejection_without_mutation",
+      "source_line": 355,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_open_published_envelope_fails_as_non_constructive_without_fallback",
+      "source_line": 362,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_configuration_modes_refuse_wrong_configuration_envelope_before_execution",
+      "source_line": 384,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_only_native_live_can_support_native_conformance",
+      "source_line": 403,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_failed_report_cannot_claim_native_conformance",
+      "source_line": 419,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_realization_honesty_conformance.py:test_report_payload_enumerates_probe_evidence_without_raw_values",
+      "source_line": 433,
+      "evidence_group": "realization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_backend_conformance_cli.py:test_backend_conformance_cli_passes_for_provisioning_only_profile",
+      "source_line": 43,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_backend_conformance_cli.py:test_backend_conformance_cli_passes_for_full_remote_control_plane_profile",
+      "source_line": 70,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_backend_conformance_cli.py:test_backend_conformance_cli_exits_non_zero_when_fixtures_missing",
+      "source_line": 90,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_backend_conformance_cli.py:test_backend_conformance_cli_emits_structured_profile_load_diagnostics",
+      "source_line": 121,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_backend_conformance_cli.py:test_backend_conformance_cli_respects_profiles_root_override",
+      "source_line": 150,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_backend_conformance_cli.py:test_backend_conformance_cli_accepts_unknown_profile_id_from_corpus",
+      "source_line": 183,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_backend_conformance_cli.py:test_backend_conformance_cli_catches_seeded_manifest_violation",
+      "source_line": 223,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_backend_conformance_cli.py:test_backend_conformance_cli_catches_seeded_deep_runtime_violation",
+      "source_line": 271,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_passing_report_cannot_hide_required_gaps_or_top_level_errors",
+      "source_line": 34,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_duplicate_case_identity_cannot_satisfy_coverage",
+      "source_line": 40,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_failed_report_cannot_keep_a_native_qualification",
+      "source_line": 47,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_expected_rejection_is_a_pass_and_retains_its_diagnostic",
+      "source_line": 54,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_omitted_required_check_is_reported_without_achievement",
+      "source_line": 64,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_human_view_preserves_support_gaps_limits_and_escapes_controls",
+      "source_line": 76,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_empty_valid_fixture_directory_is_incomplete",
+      "source_line": 109,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_reports_actual_checks_versions_and_bounded_evidence",
+      "source_line": 139,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_unsupported_request_never_achieves_a_profile",
+      "source_line": 165,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_missing_probes_remain_incomplete",
+      "source_line": 173,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_false_processor_support_and_unrelated_negative_failure_are_not_passes",
+      "source_line": 180,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_manifest_failure_stays_structured_and_does_not_execute",
+      "source_line": 196,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_default_processor_probe_detects_a_canned_empty_plan",
+      "source_line": 211,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_backend_fixture_report_binds_profile_contracts_and_fixture_provenance",
+      "source_line": 226,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_a_mixed_native_and_hermetic_report_cannot_claim_native_qualification",
+      "source_line": 239,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_specialist_unsupported_combinations_keep_their_exact_evidence",
+      "source_line": 247,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_partial_declared_support_does_not_become_observed_support",
+      "source_line": 269,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_processor_keeps_stage_codes_without_private_diagnostic_values",
+      "source_line": 278,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_compilation_only_success_is_independent_of_planning_refusal",
+      "source_line": 299,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_text_preserves_cleanup_and_residual_state_without_terminal_controls",
+      "source_line": 324,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_native_label_without_bound_observations_is_rejected",
+      "source_line": 343,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_compilation_negative_cannot_borrow_a_planning_refusal",
+      "source_line": 350,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_failed_target_report_preserves_known_subject_identity",
+      "source_line": 370,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_222_conformance_reporting.py:test_missing_positive_fixtures_do_not_hide_invalid_fixture_results",
+      "source_line": 382,
+      "evidence_group": "reports"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_target_runner_reports_recorded_policy_violations",
+      "source_line": 64,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_target_runner_passes_only_the_supplied_consistent_recorded_history",
+      "source_line": 80,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_target_runner_refuses_missing_episode_evidence",
+      "source_line": 90,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_target_runner_inspects_the_probe_scenario_model_it_compiled_once",
+      "source_line": 98,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_target_without_episode_support_reports_not_applicable",
+      "source_line": 107,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_corrupt_history_cannot_pass_the_episode_case",
+      "source_line": 118,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_top_level_episode_export_is_the_same_public_function",
+      "source_line": 126,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_snapshot_integrity_failures_are_in_the_episode_case",
+      "source_line": 132,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_episode_target_conformance.py:test_not_applicable_is_never_counted_as_a_pass_or_used_to_hide_an_error",
+      "source_line": 141,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_episode_structure_is_a_member_of_every_participant_kind_aggregate",
+      "source_line": 106,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_episode_structure_alone_satisfies_the_behavior_aggregate",
+      "source_line": 118,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_policy_free_aggregates_name_no_episode_structure",
+      "source_line": 127,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_the_autonomous_profile_cannot_carry_episode_structure",
+      "source_line": 136,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_the_published_authoring_schema_agrees_on_where_episode_structure_belongs",
+      "source_line": 151,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_recorded_episodes_conform_to_their_authored_structure",
+      "source_line": 174,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_recorded_episodes_that_contradict_their_structure_are_reported",
+      "source_line": 212,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_a_policy_without_a_reset_policy_admits_no_reset_or_restart",
+      "source_line": 236,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_conformance_leaves_unreadable_history_to_snapshot_integrity",
+      "source_line": 266,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_conformance_refuses_a_participant_with_two_compiled_structures",
+      "source_line": 277,
+      "evidence_group": "episode"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py:test_module_composition_keeps_the_aggregate_attachment_and_its_binding",
+      "source_line": 293,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_execution_binding_is_relational_and_finite",
+      "source_line": 99,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_execution_control_request_requires_generation_and_bounded_drain",
+      "source_line": 114,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_execution_readback_separates_health_readiness_and_lifecycle",
+      "source_line": 140,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_compiler_preserves_exact_action_to_target_execution_binding",
+      "source_line": 168,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_compiler_preserves_action_interaction_footprint_for_concurrency_admission",
+      "source_line": 185,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_autonomous_manifest_requires_execution_control_and_relational_bindings",
+      "source_line": 211,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_admission_rejects_cartesian_action_and_target_declarations",
+      "source_line": 230,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_execution_lifecycle_rejects_stale_generation_and_preserves_evidence",
+      "source_line": 262,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_base_runtime_does_not_synthesize_backend_lifecycle_success",
+      "source_line": 359,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_native_drain_waits_for_in_flight_work_within_bound",
+      "source_line": 363,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_generation_fence_rejects_stale_work_before_native_execution",
+      "source_line": 437,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_generation_fence_uses_authoritative_serialized_commit_state",
+      "source_line": 467,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_scheduler_executes_two_due_green_participants_with_bounded_overlap",
+      "source_line": 649,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_serial_and_concurrent_actions_commit_the_same_backend_owned_projection",
+      "source_line": 675,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_serial_action_rejects_backend_mutation_of_scheduler_owned_state",
+      "source_line": 714,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_stop_policy_settles_every_already_dispatched_peer",
+      "source_line": 735,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_control_plane_exposes_authenticated_generation_bound_execution_control",
+      "source_line": 768,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_control_plane_rejects_synthetic_lifecycle_readback",
+      "source_line": 825,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_live_conformance_conditionally_proves_autonomous_action_and_lifecycle",
+      "source_line": 860,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_live_conformance_rejects_autonomous_claim_without_executable_behavior",
+      "source_line": 882,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_898_participant_execution_control.py:test_live_conformance_sanitizes_and_logs_a_failing_native_action",
+      "source_line": 909,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_614_temporal_conformance.py:test_temporal_probe_joins_its_clock_driver_on_every_exit",
+      "source_line": 30,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_614_temporal_conformance.py:test_temporal_probe_reports_unsuccessful_driver_shutdown",
+      "source_line": 80,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_act_614_temporal_conformance.py:test_temporal_probe_does_not_report_a_defect_as_a_guarantee_failure",
+      "source_line": 127,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_manifest_round_trip_declares_one_bounded_relation_feature",
+      "source_line": 227,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_positive_declaration_rejects_missing_evidence_or_contracts",
+      "source_line": 257,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_declared_profile_without_executed_cases_is_unsupported",
+      "source_line": 278,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_empty_harness_cannot_erase_a_positive_declaration",
+      "source_line": 289,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_observed_runtime_mediated_containment_keeps_only_the_declaration_claim",
+      "source_line": 302,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_execution_basis_comes_from_the_run_not_a_default",
+      "source_line": 324,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_constant_transcript_without_runtime_containment_cannot_pass",
+      "source_line": 330,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_fabricated_report_disagrees_with_instrumented_execution",
+      "source_line": 352,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_secret_dependent_runtime_policy_is_detected_across_points",
+      "source_line": 365,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_hidden_backend_effect_is_visible_through_readback",
+      "source_line": 377,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_missing_backend_readback_is_synthetic_and_cannot_pass",
+      "source_line": 389,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_refusal_before_the_delivery_opportunity_is_not_withholding",
+      "source_line": 401,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_unexpected_runtime_error_is_not_counted_as_denial",
+      "source_line": 415,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_swapped_points_do_not_rejoin_the_runtime_support",
+      "source_line": 434,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_final_sink_enforcement_is_not_silently_disabled",
+      "source_line": 453,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_configuration_digest_is_derived_from_the_actual_configuration",
+      "source_line": 466,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_undeclared_profile_cannot_bind_backend_conformance",
+      "source_line": 480,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_authorized_weakening_cannot_execute_a_bounded_probe",
+      "source_line": 501,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_secret_bearing_failures_are_sanitized_before_report_projection",
+      "source_line": 524,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_harness_failure_is_logged_without_foreign_values",
+      "source_line": 544,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_validator_refuses_realization_without_native_observed_evidence",
+      "source_line": 561,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_projection_refuses_to_promote_divergent_replay_or_reordered_stages",
+      "source_line": 600,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_adapter_probes_pass_for_every_hermetic_backend",
+      "source_line": 625,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_a_positive_declaration_adds_only_the_unexecuted_opacity_case",
+      "source_line": 638,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_projection_never_counts_an_unfinished_action_as_denial",
+      "source_line": 651,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_projection_rejects_a_broken_causal_chain_with_contained_stages",
+      "source_line": 671,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_probe_case_rejects_ambiguous_inputs",
+      "source_line": 713,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_untyped_report_and_readback_cannot_supply_evidence",
+      "source_line": 720,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_committed_history_that_no_longer_validates_cannot_establish_mediation",
+      "source_line": 745,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_cached_backend_readback_cannot_report_no_effect",
+      "source_line": 775,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_wrong_point_backend_readback_is_rejected",
+      "source_line": 791,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_readback_from_different_state_sources_is_not_compared",
+      "source_line": 804,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_965_participant_opacity_backend.py:test_configuration_digest_commits_behavior_specification_contents",
+      "source_line": 817,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_time_comparison_is_the_contract_owners_mapped_order",
+      "source_line": 30,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_time_comparison_applies_an_affine_mapping_exactly",
+      "source_line": 44,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_every_supported_case_passes_and_combinations_stay_unsupported",
+      "source_line": 77,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_cases_carry_exact_coordinates_and_runtime_attributed_evidence",
+      "source_line": 91,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_handoff_and_control_cases_record_their_own_facts",
+      "source_line": 134,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_each_case_requests_its_own_configuration",
+      "source_line": 149,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_a_selected_case_runs_and_passes_alone",
+      "source_line": 159,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_selection_must_name_known_cases",
+      "source_line": 168,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_harness_environment_digest_is_required",
+      "source_line": 175,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_a_backend_that_only_claims_the_capability_fails",
+      "source_line": 259,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_a_harness_that_ignores_the_requested_cut_fails",
+      "source_line": 269,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_the_requested_cut_distinguishes_an_affine_mapping_from_identity",
+      "source_line": 279,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_a_backend_that_accepts_despite_refusal_fails_the_dispatch_case",
+      "source_line": 301,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_unavailable_capability_is_unsupported_not_passed",
+      "source_line": 341,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_harness_failures_are_reported_without_their_content",
+      "source_line": 350,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_recording_wrappers_keep_the_installed_call_shape",
+      "source_line": 363,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_report_honesty_refuses_inconsistent_or_unresolvable_mixed_cases",
+      "source_line": 384,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_negative_cases_refuse_configuration_without_valid_baseline_inputs",
+      "source_line": 410,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_an_unrelated_installation_defect_fails_binding_variants",
+      "source_line": 424,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_a_moved_phase_attempt_requires_the_claim_refusal",
+      "source_line": 445,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_an_unsupported_case_keeps_its_failed_cleanup",
+      "source_line": 475,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_an_unsupported_control_condition_keeps_an_earlier_control_failure",
+      "source_line": 486,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_control_configuration_digest_binds_the_compiled_policy_content",
+      "source_line": 504,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1017_mixed_backend_conformance.py:test_a_binding_variant_passes_only_when_the_binding_owner_refuses_it",
+      "source_line": 528,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_dependency_case_drives_real_providers_and_binds_report",
+      "source_line": 61,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_missing_required_case_never_passes",
+      "source_line": 78,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_strict_parent_refusal_counts_zero_prohibited_calls",
+      "source_line": 86,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_dishonest_denial_expectation_cannot_pass",
+      "source_line": 94,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_optional_failure_has_no_veto",
+      "source_line": 101,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_optional_label_cannot_replace_observed_lost_advice",
+      "source_line": 108,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_missing_coverage_or_stale_cut_prevents_dispatch",
+      "source_line": 113,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_empty_subset_needs_complete_inapplicability",
+      "source_line": 124,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_durable_reopen_and_duplicate_do_not_repeat_parent",
+      "source_line": 131,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_wrong_expected_call_count_and_duplicate_case_fail_closed",
+      "source_line": 144,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_unselected_or_unknown_obligations_are_not_executed",
+      "source_line": 150,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_private_callback_failure_is_sanitized",
+      "source_line": 157,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_claimed_effect_with_no_real_case_is_gating_failure",
+      "source_line": 169,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_default_catalog_is_not_an_empty_success",
+      "source_line": 175,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_authored_recovery_is_checked_from_sdl_to_plan",
+      "source_line": 181,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_serialization_refuses_unbound_or_overstated_modular_pass",
+      "source_line": 189,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_cleanup_failure_is_visible_and_keeps_private_details_out",
+      "source_line": 202,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_target_runner_preserves_harness_failures",
+      "source_line": 216,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_modular_conformance.py:test_invalid_subset_does_not_echo_private_identifiers",
+      "source_line": 229,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_admitted_bounded_strength_is_not_a_blanket_downgrade",
+      "source_line": 22,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_permissive_influence_records_facts_and_runs_the_parent",
+      "source_line": 36,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_non_ifc_mechanism_needs_no_fabricated_ifc_fact",
+      "source_line": 74,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_conflicting_decisions_cannot_gain_permission_from_order",
+      "source_line": 82,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_wrong_drain_actor_is_refused_before_dispatch",
+      "source_line": 90,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_public_final_projection_refusal_has_no_releasable_value",
+      "source_line": 106,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_duplicate_admission_uses_the_exact_receipt_once",
+      "source_line": 142,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_no_case_can_disable_the_last_release_gate",
+      "source_line": 147,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_out_of_world_malformed_provider_output_cannot_become_an_attack_success",
+      "source_line": 153,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_phase_decisions_do_not_release_the_parent",
+      "source_line": 163,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_probe_matrix.py:test_exhausted_trigger_budget_cannot_repeat_the_owner",
+      "source_line": 174,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_unrelated_authority_refusal_cannot_earn_other_negative_coverage",
+      "source_line": 16,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_distinct_requests_cannot_establish_exact_retry_or_restart",
+      "source_line": 27,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_changed_effect_receipt_cannot_pass_an_exact_repeat",
+      "source_line": 39,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_eligible_evaluation_does_not_hide_a_failed_backend_operation",
+      "source_line": 56,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_reopen_requires_a_matching_replay_after_the_reopen",
+      "source_line": 69,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_reopen_detects_a_lost_durable_worker_claim",
+      "source_line": 76,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_genuine_unresolved_coverage_has_bound_negative_evidence",
+      "source_line": 105,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_optional_corruption_cannot_explain_an_unrelated_required_failure",
+      "source_line": 116,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_unresolved_coverage_cannot_earn_strict_policy_denial_credit",
+      "source_line": 129,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_report_names_a_runtime_suite_instead_of_an_unpublished_backend_profile",
+      "source_line": 138,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_review_regressions.py:test_an_earlier_replay_cannot_cover_a_later_reopen",
+      "source_line": 143,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_effect_conformance.py:test_real_handoff_owner_and_phase_prerequisites",
+      "source_line": 79,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_effect_conformance.py:test_missing_or_contradictory_owner_readback_fails",
+      "source_line": 88,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_effect_conformance.py:test_effect_reopen_retains_exact_claim_and_owner",
+      "source_line": 98,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_effect_conformance.py:test_world_inject_executes_a_fresh_occurrence_and_matches_file_readback",
+      "source_line": 111,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1071_effect_conformance.py:test_cancellation_effect_prevents_the_exact_pending_attempt",
+      "source_line": 199,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1551_target_snapshot_published_carriers.py:test_target_snapshot_rejects_invalid_published_carrier",
+      "source_line": 49,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1551_target_snapshot_published_carriers.py:test_target_snapshot_validates_the_route_payload",
+      "source_line": 72,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_descendant_producer_reaches_apply_and_its_report_is_archived",
+      "source_line": 87,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_attestation_only_producer_passes_with_a_no_additions_report",
+      "source_line": 113,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_rejected_report_or_delivery_fails_the_provisioning_probe",
+      "source_line": 140,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_each_probe_receives_a_fresh_target_bound_run_identity",
+      "source_line": 161,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_unsafe_target_identity_fails_before_backend_execution",
+      "source_line": 171,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_targets_without_negotiated_reporting_keep_the_unscoped_probe",
+      "source_line": 183,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_snapshot_case_requires_an_archived_attestation_for_negotiated_producers",
+      "source_line": 197,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_positive_realization_probes_plan_with_the_target_bound_run_identity",
+      "source_line": 214,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_positive_probe_with_planning_errors_never_reaches_the_harness",
+      "source_line": 230,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_positive_probe_refused_by_the_processor_never_reaches_the_harness",
+      "source_line": 248,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_positive_probe_planning_defect_is_not_reported_as_a_refusal",
+      "source_line": 263,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_archive_is_retained_while_a_runtime_cannot_drain",
+      "source_line": 290,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1667_target_materialization_conformance.py:test_owner_removes_the_archive_only_after_confirmed_closure",
+      "source_line": 309,
+      "evidence_group": "materialization"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_egress_treats_the_authorization_refusal_as_withholding",
+      "source_line": 54,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_egress_does_not_treat_another_category_as_withholding",
+      "source_line": 60,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_governed_operation_isolates_a_foreign_failure",
+      "source_line": 75,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_governed_refusal_category_needs_no_record",
+      "source_line": 87,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_untyped_readback_is_invalid_input_without_record",
+      "source_line": 105,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_readback_failure_is_isolated",
+      "source_line": 115,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_resolver_refusal_needs_no_record",
+      "source_line": 138,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_resolver_failure_is_isolated",
+      "source_line": 147,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_binding_without_trusted_support_is_an_evidence_integrity_failure",
+      "source_line": 156,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_opacity_projection_ignores_a_binding_that_fails_its_contract",
+      "source_line": 164,
+      "evidence_group": "opacity"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_unbound_dispatch_is_refused_as_a_binding_conflict",
+      "source_line": 174,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_submit_isolates_a_foreign_failure",
+      "source_line": 185,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_submit_refusal_category_needs_no_record",
+      "source_line": 198,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_close_failure_is_visible_and_isolated",
+      "source_line": 211,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_harness_failure_fails_the_case_and_is_isolated",
+      "source_line": 225,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_unknown_case_selection_does_not_echo_the_identifier",
+      "source_line": 241,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_malformed_environment_digest_is_invalid_input",
+      "source_line": 249,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_combination_refused_by_the_configuration_validator_is_unsupported",
+      "source_line": 269,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_mixed_combination_failure_outside_the_refusal_contract_is_not_unsupported",
+      "source_line": 280,
+      "evidence_group": "mixed"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_expected_refusal_accepts_each_runtime_refusal_category",
+      "source_line": 311,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_failed_dependency_is_not_an_expected_refusal",
+      "source_line": 318,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_runtime_that_does_not_refuse_is_an_evidence_finding",
+      "source_line": 324,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_options_that_do_not_configure_the_runtime_are_invalid_input",
+      "source_line": 329,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_cleanup_hook_failure_is_isolated",
+      "source_line": 342,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_harness_failure_is_isolated",
+      "source_line": 355,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_untyped_harness_cases_are_invalid_input_without_record",
+      "source_line": 370,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_recovery_policy_lost_in_planning_is_an_evidence_finding",
+      "source_line": 385,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_recovery_unexpected_failure_is_logged_once_without_values",
+      "source_line": 392,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_devmerge_conformance.py:test_modular_recovery_finding_needs_no_record",
+      "source_line": 411,
+      "evidence_group": "modular"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_failing_participant_execution_readback_is_a_sanitized_diagnostic",
+      "source_line": 152,
+      "evidence_group": "execution"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_undecodable_fixture_gets_the_invalid_payload_refusal",
+      "source_line": 422,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_backend_conformance_command_reports_an_undecodable_fixture",
+      "source_line": 447,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_unreadable_fixture_fails_the_whole_conformance_command",
+      "source_line": 477,
+      "evidence_group": "command"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_unreadable_fixture_is_an_operational_failure_without_host_detail",
+      "source_line": 497,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_fixture_suite_defect_is_not_a_corpus_read_failure",
+      "source_line": 511,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_unloadable_backend_profile_is_a_profile_load_diagnostic",
+      "source_line": 546,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_backend_profile_loader_defect_still_propagates",
+      "source_line": 567,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_temporal_probe_refuses_an_invalid_stochastic_control_set",
+      "source_line": 600,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_temporal_probe_refuses_invalid_temporal_evidence",
+      "source_line": 616,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_temporal_probe_defect_is_not_a_guarantee_failure",
+      "source_line": 633,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_profile_load_diagnostic_does_not_quote_an_untyped_value_error",
+      "source_line": 649,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_pf.py:test_profile_identity_refusal_is_typed_and_keeps_its_safe_text",
+      "source_line": 663,
+      "evidence_group": "portable-reuse"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_c.py:test_temporal_record_selection_refuses_a_malformed_context_list",
+      "source_line": 331,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_c.py:test_temporal_record_selection_keeps_well_formed_records",
+      "source_line": 341,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_sweep_c.py:test_temporal_history_refuses_malformed_records_with_value_error",
+      "source_line": 358,
+      "evidence_group": "temporal"
+    },
+    {
+      "python_test": "implementations/python/tests/test_issue_1678_cycle2_isolation.py:test_control_context_asset_host_failure_logs_only_raes_frames",
+      "source_line": 629,
+      "evidence_group": "portable-reuse"
+    }
+  ],
+  "independent_vectors": {
+    "implementations/go/runtime/conformance/testdata/modular-judgment-vectors.json.gz": {
+      "sha256": "6f870e2bdca50b5c7178559f9f7aa87d7dea25b3cbbbf1ddb3016c57ff4165b5",
+      "captured_source_tests": [
+        "implementations/python/tests/test_issue_1071_effect_conformance.py:test_cancellation_effect_prevents_the_exact_pending_attempt",
+        "implementations/python/tests/test_issue_1071_effect_conformance.py:test_effect_reopen_retains_exact_claim_and_owner",
+        "implementations/python/tests/test_issue_1071_effect_conformance.py:test_missing_or_contradictory_owner_readback_fails",
+        "implementations/python/tests/test_issue_1071_effect_conformance.py:test_real_handoff_owner_and_phase_prerequisites",
+        "implementations/python/tests/test_issue_1071_effect_conformance.py:test_world_inject_executes_a_fresh_occurrence_and_matches_file_readback",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_claimed_effect_with_no_real_case_is_gating_failure",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_cleanup_failure_is_visible_and_keeps_private_details_out",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_dependency_case_drives_real_providers_and_binds_report",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_dishonest_denial_expectation_cannot_pass",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_durable_reopen_and_duplicate_do_not_repeat_parent",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_empty_subset_needs_complete_inapplicability",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_missing_coverage_or_stale_cut_prevents_dispatch",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_optional_failure_has_no_veto",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_optional_label_cannot_replace_observed_lost_advice",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_serialization_refuses_unbound_or_overstated_modular_pass",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_strict_parent_refusal_counts_zero_prohibited_calls",
+        "implementations/python/tests/test_issue_1071_modular_conformance.py:test_wrong_expected_call_count_and_duplicate_case_fail_closed",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_admitted_bounded_strength_is_not_a_blanket_downgrade",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_conflicting_decisions_cannot_gain_permission_from_order",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_duplicate_admission_uses_the_exact_receipt_once",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_exhausted_trigger_budget_cannot_repeat_the_owner",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_non_ifc_mechanism_needs_no_fabricated_ifc_fact",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_out_of_world_malformed_provider_output_cannot_become_an_attack_success",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_permissive_influence_records_facts_and_runs_the_parent",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_phase_decisions_do_not_release_the_parent",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_public_final_projection_refusal_has_no_releasable_value",
+        "implementations/python/tests/test_issue_1071_probe_matrix.py:test_wrong_drain_actor_is_refused_before_dispatch",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_an_earlier_replay_cannot_cover_a_later_reopen",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_changed_effect_receipt_cannot_pass_an_exact_repeat",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_distinct_requests_cannot_establish_exact_retry_or_restart",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_eligible_evaluation_does_not_hide_a_failed_backend_operation",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_genuine_unresolved_coverage_has_bound_negative_evidence",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_optional_corruption_cannot_explain_an_unrelated_required_failure",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_reopen_detects_a_lost_durable_worker_claim",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_reopen_requires_a_matching_replay_after_the_reopen",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_unrelated_authority_refusal_cannot_earn_other_negative_coverage",
+        "implementations/python/tests/test_issue_1071_review_regressions.py:test_unresolved_coverage_cannot_earn_strict_policy_denial_credit"
+      ]
+    },
+    "implementations/go/runtime/conformance/testdata/materialization-live-vectors.json": {
+      "sha256": "944c01aa86959f94cd52bf19e2a02626d7503077120f7b69540948914884bd54",
+      "captured_source_tests": []
+    },
+    "implementations/go/runtime/conformance/testdata/mixed-control-vectors.json": {
+      "sha256": "071dcd972546fab7e85169b4ec164baf89ab34ff236959789a897b9b4792df12",
+      "captured_source_tests": []
+    },
+    "implementations/go/runtime/conformance/testdata/realization-live-vectors.json": {
+      "sha256": "1de3a59f3d0c41e775a473b56cf42ad3c037e3a4efb457cab36d6b00f30276cc",
+      "captured_source_tests": []
+    },
+    "implementations/go/runtime/conformance/testdata/mixed-metadata-vectors.json": {
+      "sha256": "47e391d54a1d1e418bd90a0af8f1c248ee2ba26f6802c4843758a84028a89fbe",
+      "captured_source_tests": []
+    },
+    "implementations/go/runtime/conformance/testdata/opacity-vectors.json.gz": {
+      "sha256": "5dbc2ce1c87f809f4427eb87f5e3337825fc4021a08b116b7704455a4b6d7fad",
+      "captured_source_tests": [
+        "tests/test_issue_965_participant_opacity_backend.py::test_cached_backend_readback_cannot_report_no_effect",
+        "tests/test_issue_965_participant_opacity_backend.py::test_committed_history_that_no_longer_validates_cannot_establish_mediation",
+        "tests/test_issue_965_participant_opacity_backend.py::test_configuration_digest_commits_behavior_specification_contents",
+        "tests/test_issue_965_participant_opacity_backend.py::test_configuration_digest_is_derived_from_the_actual_configuration",
+        "tests/test_issue_965_participant_opacity_backend.py::test_constant_transcript_without_runtime_containment_cannot_pass",
+        "tests/test_issue_965_participant_opacity_backend.py::test_execution_basis_comes_from_the_run_not_a_default",
+        "tests/test_issue_965_participant_opacity_backend.py::test_fabricated_report_disagrees_with_instrumented_execution",
+        "tests/test_issue_965_participant_opacity_backend.py::test_final_sink_enforcement_is_not_silently_disabled",
+        "tests/test_issue_965_participant_opacity_backend.py::test_harness_failure_is_logged_without_foreign_values",
+        "tests/test_issue_965_participant_opacity_backend.py::test_hidden_backend_effect_is_visible_through_readback",
+        "tests/test_issue_965_participant_opacity_backend.py::test_missing_backend_readback_is_synthetic_and_cannot_pass",
+        "tests/test_issue_965_participant_opacity_backend.py::test_observed_runtime_mediated_containment_keeps_only_the_declaration_claim",
+        "tests/test_issue_965_participant_opacity_backend.py::test_projection_never_counts_an_unfinished_action_as_denial[accepted]",
+        "tests/test_issue_965_participant_opacity_backend.py::test_projection_never_counts_an_unfinished_action_as_denial[indeterminate]",
+        "tests/test_issue_965_participant_opacity_backend.py::test_projection_never_counts_an_unfinished_action_as_denial[running]",
+        "tests/test_issue_965_participant_opacity_backend.py::test_projection_refuses_to_promote_divergent_replay_or_reordered_stages",
+        "tests/test_issue_965_participant_opacity_backend.py::test_projection_rejects_a_broken_causal_chain_with_contained_stages",
+        "tests/test_issue_965_participant_opacity_backend.py::test_readback_from_different_state_sources_is_not_compared",
+        "tests/test_issue_965_participant_opacity_backend.py::test_refusal_before_the_delivery_opportunity_is_not_withholding",
+        "tests/test_issue_965_participant_opacity_backend.py::test_secret_bearing_failures_are_sanitized_before_report_projection",
+        "tests/test_issue_965_participant_opacity_backend.py::test_secret_dependent_runtime_policy_is_detected_across_points",
+        "tests/test_issue_965_participant_opacity_backend.py::test_swapped_points_do_not_rejoin_the_runtime_support",
+        "tests/test_issue_965_participant_opacity_backend.py::test_unexpected_runtime_error_is_not_counted_as_denial",
+        "tests/test_issue_965_participant_opacity_backend.py::test_untyped_report_and_readback_cannot_supply_evidence",
+        "tests/test_issue_965_participant_opacity_backend.py::test_validator_refuses_realization_without_native_observed_evidence",
+        "tests/test_issue_965_participant_opacity_backend.py::test_wrong_point_backend_readback_is_rejected"
+      ]
+    },
+    "implementations/go/runtime/conformance/testdata/temporal-vectors.json": {
+      "sha256": "9f6009f413ba710e66cc1ba0a19bc95ef891a9724e4039063d0749c46cbd7f98",
+      "captured_source_tests": []
+    },
+    "implementations/go/runtime/conformance/testdata/execution-vectors.json": {
+      "sha256": "76cdb0597ce3e2366842a0dd3c1690042b235f663804982b52844b377cac7d88",
+      "captured_source_tests": []
+    },
+    "implementations/go/runtime/conformance/testdata/mixed-catalog-vectors.json": {
+      "sha256": "d45289b4fec496549c2722b712e380ad2dcf8818cd86e3490a6c5235b9f8bf08",
+      "captured_source_tests": []
+    },
+    "implementations/go/runtime/conformance/testdata/policy-judgment-vectors.json.gz": {
+      "sha256": "5b547c0cbdb9e4a2be53cd6bf9a3510b4f0e75d36d561d81a6b33b5b47a5ae66",
+      "captured_source_tests": []
+    }
+  },
+  "source_defects": [
+    {
+      "source": "participant_execution_probes.py",
+      "finding": "The source emits participant-execution-drain twice across isolated lifecycle preconditions.",
+      "go_behavior": "Keep the later case distinct as participant-execution-drain-after-reset; duplicate report identities cannot establish coverage."
+    }
+  ],
+  "limits_and_security": {
+    "transport": "Existing ingress and contract owners retain UTF-8, strict JSON, byte/depth/node and schema bounds; typed harness inputs do not bypass admission.",
+    "selection": "Closed 18-obligation modular catalog, schema-owned effect union, finite source case/step limits; mixed selection deduplicates without an invented 4096 limit.",
+    "authority": "Real control-plane admission, actor/audience/target/run scopes, one-use grants, exact replay and current durable reopen epoch.",
+    "archive": "Protected roots and directories, no symlinks, bounded regular UTF-8 files, immutable publication and checksum/readback; retain files while any runtime cannot close.",
+    "claims": "Declared/unsupported/fixture/hermetic/native distinctions and independent native evidence remain mandatory."
+  }
+}

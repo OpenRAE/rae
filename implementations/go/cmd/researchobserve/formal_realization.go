@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance/realization"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance/realization"
 	"github.com/OpenRAE/rae/implementations/go/processor"
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/sdl"

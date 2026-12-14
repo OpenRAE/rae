@@ -75,7 +75,7 @@ func observedOutcomeMatches(event map[string]any, input runtimecontract.Particip
 	}
 	normalizeSchedulingActionOutcome(observed)
 	normalizeSchedulingActionOutcome(expected)
-	return sameWire(observed, expected)
+	return sameWire(withoutDefaults("result", observed), withoutDefaults("result", expected))
 }
 
 func normalizeSchedulingTemporalContext(document map[string]any) {

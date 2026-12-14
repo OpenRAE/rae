@@ -69,6 +69,9 @@ func NewTargetWithOptions(manifest binding.BackendManifestV2, components Compone
 	}
 	identity, _ := normalized.Identity.Value()
 	name, _ := identity.Name.Value()
+	if options.Name != "" {
+		name = options.Name
+	}
 	if !validReference(name) || !validReference("target:"+name) || !componentPresent(components.Provisioner) ||
 		!compatibleComposition(normalized, components, options) {
 		return nil, invalidTarget()

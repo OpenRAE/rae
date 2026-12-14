@@ -43,12 +43,12 @@ Before extraction, the `rae` product subset must already have that separation.
 | `contract/validation` | RAE | Existing `New`, `Validator`, `Value`, schema checks, defaults and round trips | #1892 |
 | `contract/admission` | RAE | Existing complete `Validator`, semantic contexts and materialization compiler interfaces; narrow existing artifact and realization operations | #1892; typed participant configuration boundary in #1788 |
 | `contract/concept` | RAE | `AdmitBindings`, `SchemeSnapshot`, `ResolutionOutcome`, `Vocabulary` | #1781 |
-| `contract/diagnostic` | RAE | Shared `Diagnostic`, `Range`, structured `Error` and fault traversal | #1782, #1783 |
+| `contract/diagnostic` | RAE | Shared `Diagnostic`, `Range`, structured `Error`, fault traversal and `FromExtension` | #1782, #1783; [#1796 API decision](issue-1796-extension-diagnostics-api.md) |
 | `sdl` | RAE | Bounded loading, scenario models, admission, instantiation, canonical digest, external concept subjects, artifact requirements and designation resolution | #1782–#1785; public facade #1787 |
 | `sdl/module` | RAE | `LockfileName`, `Lockfile`, `TrustPolicy`, `LoadLockfile`, `ResolveLock` | #1785 |
 | `sdl/language` | RAE | `ApplyEdit`, `Edit`, `EditResult`, `Completions`, `Diagnostics`, `Format` | #1786 |
 | `processor` | RAE | `Compile`, `CompileInstantiated`, `Compilation`, `RuntimeModel`, `TimeModelContract`, `ScenarioComponentOptions`, `ComponentOptions` | #1787 |
-| `processor/planning` | RAE | `Plan`, `PlanWithManifest`, `Result` | #1787 |
+| `processor/planning` | RAE | `Plan`, `PlanWithManifest`, `Result`, `ProvisioningOnly` | #1787, [#1796 API decision](issue-1796-provisioning-projection-api.md) |
 | `processor/trial` | RAE | `Request`, `Compile`, `ScheduledEntry`, `BatchSchedule`, `PlanBatchSchedule` | #1788 |
 | `processor/realization` | RAE | `ProjectConcern`, `ConcernDescriptors`, `HasRequiredObservationSupport` | #1787 |
 | `processor/comparison` | RAE | Pure semantic comparison from sealed artifacts and explicit scopes | #1787 |
@@ -158,6 +158,7 @@ Callers must not reconstruct RAES semantics from that projection.
 `contract/diagnostic.Diagnostic` preserves code, severity, stage, source, pointer and an optional `Range`.
 It also retains the existing domain, address and message fields.
 Ranges retain the existing line and column conventions.
+`FromExtension` replaces untrusted fields with a fixed public record before durable storage or report output.
 Errors preserve diagnostics through standard Go error traversal and the shared fault categories.
 
 Message text does not control consumer behavior.
@@ -797,8 +798,17 @@ Issue #1789 also adds `sdl.InstantiateWithProfile` to preserve the selected anal
 
 ## Backend port additions
 
+Issue #1796 adds the public portable reports and runtime-owned conformance runners.
+The [accepted API decision](issue-1796-public-api-proposal.md) preserves the three existing validation signatures and report behavior.
+The portable packages remain in RAE.
+The live runner uses the `runtime/conformance` path and moves through #1894.
+
 Issue #1790 adds constructor configuration and optional portable backend roles.
 The [accepted API decision](issue-1790-public-api-proposal.md) keeps the existing signatures.
 The [backend design](issue-1790-backend-design.md) assigns each addition to its existing owner.
 The typed declarations and architecture model give the exact exported API.
 Live registration and invocation remain with runtime extraction #1894.
+
+The [issue #1796 target identity decision](issue-1796-target-identity-api.md) adds `control.TargetOptions.Name`.
+An empty name retains the manifest-name default.
+A supplied name binds the configured runtime target without changing its backend manifest identity.

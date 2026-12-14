@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 var testChecker = sync.OnceValues(func() (*conformance.Checker, error) { return conformance.NewChecker("12.0.0") }) //nolint:gochecknoglobals // Immutable test owner shared across tests.

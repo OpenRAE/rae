@@ -126,7 +126,7 @@ Each step advances the clock to the next participant cadence or runs due work th
 A wall deadline grants no right to execute. The scheduler checks the committed coordinate again.
 A driver failure stops admission and commits one failed operation with the pacing-loss service state.
 
-<!-- go-api implementations/go/runtime/control ddc07cb90e3160222255711c442c79f332a61c3a38aab7a580e447b23620e4d7 -->
+<!-- go-api implementations/go/runtime/control c739fe7eac1ff14756735e115cad673d950dfb237e969bf96a661076b14f49e6 -->
 
 `MixedBackendService` carries one authenticated `MixedServiceIdentity`, declared contracts, and exactly one installed role.
 The binding requires independent bridge, coordinator, and reader implementations.
@@ -182,3 +182,15 @@ The child request commits to the control identity and to the evidence digest.
 The internal `delivery.AbsenceResolutionCommitment` computes this commitment for the store claim check and for the runtime.
 The parent record and its reservation do not change. A valid child releases the reservation for later admission.
 A changed cut, a reused parent key, or unverified evidence causes a refusal.
+
+Issue #1796 adds the approved optional `TargetOptions.Name` field.
+The admitted target scope uses this configured name, or the manifest name when absent.
+The backend manifest retains its original identity and commitment.
+See the [target identity decision](issue-1796-target-identity-api.md).
+
+## Extension diagnostic privacy
+
+Backend result diagnostics use the [shared approved projection](issue-1796-extension-diagnostics-api.md) before operation status or returned apply results leave the runtime.
+The existing schema and count limits still apply. Malformed results remain refused.
+Codes and messages from extensions do not become public runtime diagnostics.
+Runtime-owned terminal records and the fixed clock-driver failure record retain their existing safe diagnostics.

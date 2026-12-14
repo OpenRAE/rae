@@ -523,7 +523,7 @@ Issue #2079 adds the behavior-history entry points that the conformance fixture 
 
 <!-- go-api implementations/go/processor/realization 221eb6dcce12c91448327698c337c009d8da99af1ca923bae1e30024c0bfcd65 -->
 
-<!-- go-api implementations/go/processor/planning 0306387273a6f4ee45380b87ceb73e22ac159036d76089c2d0f01840c1d62650 -->
+<!-- go-api implementations/go/processor/planning 12f2f4a9c6dfde4b18205e383641d1ce7b54ba0557b68e99077db49f06523757 -->
 
 ### Participant resource measures
 
@@ -1170,3 +1170,13 @@ It ports the Python `compile_participant_invocation_tools` function.
 The autonomous compile and this function use the same relation code.
 The caller supplies the implementation selection and the tool-action limits.
 The result grants no schedule, no scheduler state and no effect authority.
+
+## Provisioning-only projection for issue 1796
+
+The approved `planning.ProvisioningOnly` function accepts only a native execution plan.
+The planning owner retains its model, manifest, scope, context and provisioning phase.
+It returns an independent handle with empty orchestration and evaluation phases.
+It excludes diagnostics and resource counts for those two domains.
+
+It retains all other diagnostics. The input plan remains unchanged.
+See the [approved API decision](issue-1796-provisioning-projection-api.md).
