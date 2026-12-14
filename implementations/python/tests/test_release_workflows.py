@@ -2079,6 +2079,37 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert '"go-test:${GO_TEST_RESULT}"' in gate["run"]
 
 
+def test_go_conformance_packages_have_one_execution_group() -> None:
+    groups = _load(CANONICAL_PATH)["jobs"]["go-test"]["strategy"]["matrix"]["include"]
+    product = [group for group in groups if group["module"] == "product"]
+
+    def owners(package: str) -> list[str]:
+        return [
+            group["group"]
+            for group in product
+            if any(
+                package == pattern.removesuffix("/...")
+                or pattern.endswith("/...")
+                and package.startswith(pattern.removesuffix("..."))
+                for pattern in group["packages"].split()
+            )
+        ]
+
+    for package in (
+        "./conformance",
+        "./conformance/realization",
+        "./runtime/conformance",
+        "./internal/conformance/evidence",
+    ):
+        assert owners(package) == ["conformance"], package
+    runtime = REPO_ROOT / "implementations" / "go" / "runtime"
+    for path in runtime.iterdir():
+        if path.name != "conformance" and path.is_dir() and any(path.glob("*.go")):
+            package = "./runtime/" + path.name
+            assert owners(package) == ["runtime"], package
+    assert owners("./internal/runtime/delivery") == ["runtime"]
+
+
 def test_go_race_lanes_run_only_before_a_merge_into_main() -> None:
     """Race lanes run for main; other pull requests and pushes run coverage only."""
 

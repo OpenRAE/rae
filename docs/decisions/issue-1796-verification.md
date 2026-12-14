@@ -156,3 +156,11 @@ Each record in a backend result gets this safe form. This includes refusals buil
 The tests still check failed outcomes, unchanged refused snapshots, tool history and exact advisory counts.
 Attachment refusals still make no dispatch.
 Direct runtime settlement records keep their runtime codes.
+
+The next runtime job reached its 25-minute limit without an assertion failure.
+It also ran the new conformance probes. The conformance job still selected the old internal path only.
+
+Use the existing conformance job for public portable, runtime and internal conformance packages.
+List the other runtime owners in the runtime job. Keep all package tests, coverage and existing time limits.
+Check that every product package belongs to exactly one test group.
+The local inventory check assigns all 70 product packages exactly once. The four targeted workflow policy tests pass.
