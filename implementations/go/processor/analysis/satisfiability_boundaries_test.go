@@ -73,7 +73,7 @@ func TestSatisfiabilityPrivateVariableGrammar(t *testing.T) {
 		t.Fatalf("private reference lost: %v", occurrences)
 	}
 	for _, input := range []string{"${__private}", "${kit.__private}", "${bad..x}"} {
-		if variableToken.MatchString(input) {
+		if len(sdl.VariableNames(input)) != 0 {
 			t.Fatalf("invalid reference accepted: %s", input)
 		}
 	}

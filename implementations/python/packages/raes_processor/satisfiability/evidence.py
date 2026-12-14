@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from enum import Enum
 from typing import Annotated, Literal
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 from raes.canonical import (
     INSTANTIATED_SNAPSHOT_PROFILE,
     InstantiatedScenarioSnapshot,
@@ -18,6 +19,7 @@ from raes.phase_contracts import ResolvedImportProvenance, SemanticDigest
 from raes_contracts.canonical import canonical_contract_digest, canonical_json_bytes
 from raes_contracts.contracts.base import ContractModel, PrefixedDigestString
 from raes_contracts.diagnostics import DiagnosticModel
+from raes_contracts.identifiers import qualified_property_names_schema, require_qualified_identifier
 from raes_contracts.source_identity import SourceArtifactIdentityModel
 
 _Z3_SOLVER_VERSION = "4.16.0.0"  # NOSONAR -- pinned z3-solver package version, not an IP address
@@ -25,6 +27,7 @@ _Z3_SOLVER_VERSION = "4.16.0.0"  # NOSONAR -- pinned z3-solver package version, 
 JSONScalar = str | int | bool
 ClauseId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9._:-]*$", max_length=256)]
 SymbolId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9._:-]*$", max_length=256)]
+_LEGACY_VARIABLE_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*$"
 
 
 class ConstraintSort(str, Enum):
@@ -54,9 +57,22 @@ class ConstraintSymbolModel(ContractModel):
     """One canonically ordered finite-domain symbol."""
 
     symbol_id: SymbolId
-    variable: str = Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]*$", max_length=128)
+    variable: str = Field(
+        max_length=128,
+        json_schema_extra={
+            "allOf": [{"anyOf": [{"pattern": _LEGACY_VARIABLE_PATTERN}, qualified_property_names_schema()]}],
+        },
+    )
     sort: ConstraintSort
     domain: tuple[JSONScalar, ...] = Field(min_length=1, max_length=256)
+
+    @field_validator("variable")
+    @classmethod
+    def _validate_variable(cls, value: str) -> str:
+        # Preserve historical local names while admitting native composed identities.
+        if re.fullmatch(_LEGACY_VARIABLE_PATTERN, value) is not None:
+            return value
+        return require_qualified_identifier(value, field_name="constraint variable")
 
     @model_validator(mode="after")
     def _validate_domain(self) -> ConstraintSymbolModel:

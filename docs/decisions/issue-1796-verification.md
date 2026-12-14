@@ -194,3 +194,6 @@ One test uses its scope expression directly.
 The opacity result builder derives observations and diagnostics from the measured pair, with six arguments instead of nine.
 These changes preserve the measured evidence, diagnostic fields and report judgments.
 Fresh hosted checks must confirm the repaired revision.
+
+Base synchronization also retained the merged satisfiability variable-name fix.
+The architecture source commitments and generated component view bind both changes.
