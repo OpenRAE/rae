@@ -4,7 +4,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -82,7 +81,10 @@ func TestCIFuzzAndMutationLanes(t *testing.T) {
 }
 
 func TestMutationBaselineDeadlinePreservesExplicitMutantTimeout(t *testing.T) {
-	goTool := filepath.Join(runtime.GOROOT(), "bin", "go")
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Fatal(err)
+	}
 	root := ciFixture(t)
 	write(t, root, productDir+"/sample.go", "package sample\n")
 	commit(t, root, "production change")
@@ -112,9 +114,14 @@ func TestDeadline(t *testing.T) {
 	if err := os.Chmod(filepath.Join(scratch, "gremlins"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	state := ciRun{runner: runner{dir: root, scratch: scratch}, base: "HEAD~1", toolchain: true}
+	state := ciRun{dir: root, scratch: scratch, base: "HEAD~1", toolchain: true}
 	if got := state.mutateModule(t.Context(), filepath.Join(root, productDir)); got.Status != statusPassed {
-		output, err := os.ReadFile(filepath.Join(root, productDir, "deadline.log"))
+		handle, err := os.OpenRoot(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = handle.Close() }()
+		output, err := handle.ReadFile(filepath.Join(productDir, "deadline.log"))
 		t.Fatalf("baseline or explicit mutant deadline failed: %+v; output %s (%v)", got, output, err)
 	}
 }
