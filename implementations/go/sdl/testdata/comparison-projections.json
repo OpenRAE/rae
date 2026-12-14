@@ -1197,11 +1197,11 @@
   },
   {
     "name": "progressive",
-    "source": "name: sample\nsemantic_revision: raes-progressive-semantics/v1\n",
+    "source": "name: sample\nsemantic_revision: raes-progressive-semantics/v2\n",
     "revision": "1",
     "Name": "sample",
     "Version": "*",
-    "CanonicalDigest": "sha256:d592c9b43bd8f10a19636d07c5cc51228ad8d58e9f960c0080eece25064b1433",
+    "CanonicalDigest": "sha256:c3a6dbea45f81b653fe3db0a15635a10c651dcf7af71b91fa98ce5b073af0466",
     "Structural": {
       "declarations": {
         "nodes": [],
@@ -1295,11 +1295,11 @@
   },
   {
     "name": "progressive",
-    "source": "name: sample\nsemantic_revision: raes-progressive-semantics/v1\n",
+    "source": "name: sample\nsemantic_revision: raes-progressive-semantics/v2\n",
     "revision": "2",
     "Name": "sample",
     "Version": "*",
-    "CanonicalDigest": "sha256:0a7d9fdc6b0045ec9faca2faf90d1af6bf25fec789f62d54280f3ee8a0c2ec28",
+    "CanonicalDigest": "sha256:b984e649a1df212daebfaccd2e7c63298c170b0ea86277d27bff766545535822",
     "Structural": {
       "declarations": {
         "nodes": [],
@@ -1346,7 +1346,7 @@
     },
     "Semantic": {
       "name": "sample",
-      "semantic_revision": "raes-progressive-semantics/v1"
+      "semantic_revision": "raes-progressive-semantics/v2"
     },
     "Subjects": [],
     "Imports": []

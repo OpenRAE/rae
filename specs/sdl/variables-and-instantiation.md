@@ -48,6 +48,20 @@ variable-name grammar above. Two placeholder positions are distinguished:
    `host-${index}`). On instantiation each token is replaced by the **string**
    form of the variable's value and the surrounding text is preserved.
 
+Under `raes-progressive-semantics/v2`, embedded numeric tokens use their
+[RFC 8785 JSON encoding](https://www.rfc-editor.org/rfc/rfc8785.html#section-3.2.2.3).
+`1`, `1.0` and `1e0` each render as `1`.
+`1.5` renders as `1.5`; signed zero renders as `0`.
+Boolean tokens retain `True` and `False`; string tokens retain their text.
+Whole-field substitution retains its typed input and remains subject to field validation.
+
+Numeric bindings MUST survive canonical decoding and encoding inside the existing numeric domain.
+An integral float such as `1e20` becomes an unsupported integer after canonical decoding.
+Binding MUST refuse it before emitting an instantiated artifact.
+Module binding and finite derivation images use the same numeric renderer and domain.
+Repeated tokens use the same selected binding.
+These are parameter constraints, not permission for backend model selection.
+
 A placeholder **MUST NOT** appear in an identifier-defining map key
 ([document-model.md §6](document-model.md)); variables parameterise values, not
 identities.
@@ -84,6 +98,8 @@ Each chosen value is then checked:
 5. its type **MUST** match the variable's `type`, else a **type-mismatch error**;
 6. if `allowed_values` is set, the value **MUST** be a member, else an
    **allowed-values error**.
+
+Numeric bindings and every finite alternative also MUST pass the canonical-domain check in §2.
 
 Across the whole parameter mapping:
 

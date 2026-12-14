@@ -65,7 +65,7 @@ class SDLSemanticMigrationContext(ContractModel):
 
     source_digest: str = Field(pattern=r"^sha256:[a-f0-9]{64}$")
     source_revision: Literal["raes-legacy-semantics/384e8b19"] = "raes-legacy-semantics/384e8b19"
-    target_revision: Literal["raes-progressive-semantics/v1"] = "raes-progressive-semantics/v1"
+    target_revision: Literal["raes-progressive-semantics/v2"] = "raes-progressive-semantics/v2"
     adopt_recursive_constraints: Literal[True]
     admission_contract: Literal["backend-realization-preparation-v1"]
     observation_contract: Literal["observation-demand-v1"]

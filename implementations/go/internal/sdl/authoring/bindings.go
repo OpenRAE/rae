@@ -126,6 +126,9 @@ func bindingCandidate(name string, definition, parameters map[string]any) (any, 
 	if !variableType(candidate, text(definition[termType])) || !allowedValue(candidate, array(definition[allowedValuesField])) {
 		return nil, false, importError(parameterRefusedCode)
 	}
+	if err := substitutionDomain(candidate, array(definition[allowedValuesField])); err != nil {
+		return nil, false, importError(parameterRefusedCode)
+	}
 	return candidate, true, nil
 }
 func variableType(value any, kind string) bool {
@@ -226,7 +229,7 @@ func (s *substitution) inlineToken(token, name string) (string, error) {
 		if !ok {
 			return "", importError(parameterRefusedCode)
 		}
-		token = pythonScalar(replacement)
+		return substitutionScalar(replacement)
 	}
 	return token, nil
 }

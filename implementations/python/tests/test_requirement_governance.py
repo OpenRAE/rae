@@ -122,6 +122,24 @@ def test_detect_requirement_uid_from_branch_name() -> None:
     assert detect_requirement_uid("feature/no-uid-here") is None
 
 
+@pytest.mark.parametrize(
+    ("path", "allowed"),
+    [
+        ("implementations/go/internal/sdl/authoring/substitution_scalar.go", True),
+        ("implementations/go/sdl/numeric_derivations_test.go", True),
+        ("implementations/go/contract/binding/instantiated-scenario-v1_generated.go", True),
+        ("implementations/go/internal/contract/corpus/data/0014", True),
+        ("implementations/go/runtime/control/provider_admission.go", False),
+        ("implementations/go/unowned/driver.go", False),
+    ],
+)
+def test_sdl_language_native_ownership_keeps_runtime_boundary(path, allowed):
+    policy = requirement_governance.load_policy(REPO_ROOT)
+    match = requirement_governance.match_phase(policy, "DSL-101")
+    failures = requirement_governance._check_path_ownership(policy, match, [path], requirement_uid="DSL-101")
+    assert (not failures) is allowed
+
+
 def test_ground_control_http_client_bounds_external_requests(monkeypatch) -> None:
     observed: dict[str, float] = {}
 
