@@ -1439,6 +1439,8 @@ jobs:
         if: ${{ inputs.exhaustive-mutations }}
         working-directory: ${{ matrix.path }}
         env:
+          # Bound baseline coverage without replacing explicit mutant timeouts.
+          GOFLAGS: -mod=readonly -p=1 -timeout=30m
           GOGC: "10"
           RAES_TEST_SOURCE_ROOT: ${{ github.workspace }}
           MERGE_BASE: ${{ steps.base.outputs.merge_base }}
