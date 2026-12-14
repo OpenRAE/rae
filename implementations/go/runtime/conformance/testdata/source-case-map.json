@@ -340,6 +340,11 @@
         "implementations/go/runtime/conformance/target_test.go:TestTargetNamesCannotConflictBeforeProbeExecution",
         "implementations/go/runtime/conformance/target_test.go:TestProvisioningOnlyDefaultProbeExecutesItsNativePhase",
         "implementations/go/runtime/conformance/target_phase_test.go:TestTargetPhaseFailureCannotPassAfterSuccessfulSubmission",
+        "implementations/go/runtime/conformance/phase_boundary_test.go:TestTargetBoundaryPhaseRequiresAcceptanceAndRetainedSuccess",
+        "implementations/go/runtime/conformance/phase_boundary_test.go:TestTemporalBoundaryRequiresProgressAndCompleteNativePhases",
+        "implementations/go/runtime/conformance/report_boundary_test.go:TestPolicyBoundaryOnlyTheReleasedFeatureBecomesEstablished",
+        "implementations/go/runtime/conformance/report_boundary_test.go:TestRealizationBoundaryRequiresEnvelopeHarnessAndNativeBasis",
+        "implementations/go/runtime/conformance/report_boundary_test.go:TestTargetBoundaryIncludesModularDiagnosticsAndPreservesCancellation",
         "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestParticipantExecutionLiveCasesMatchIndependentPython",
         "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestTargetRunsDeclaredAutonomousExecution",
         "implementations/go/runtime/conformance/participant_execution_reference_test.go:TestTargetRunsOnlyDeclaredSparseExecutionControls"
@@ -357,6 +362,8 @@
         "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveRequiresAnExplicitCompiler",
         "implementations/go/runtime/conformance/probe_archive_test.go:TestNegotiatedMaterializationGetsFreshTargetBoundScopes",
         "implementations/go/runtime/conformance/probe_archive_test.go:TestProbeArchiveRejectsAnInvalidRecordBeforeReading",
+        "implementations/go/runtime/conformance/archive_boundary_test.go:TestArchiveBoundaryRejectsInvalidSourceAndClosedOwnership",
+        "implementations/go/runtime/conformance/archive_boundary_test.go:TestArchiveBoundaryDetectsSameSizeByteReplacement",
         "implementations/go/contract/admission/materialization_refusal_test.go:TestMaterializationInventoryRefusesIndependentAuthorityAndLineageDefects",
         "implementations/go/contract/admission/materialization_refusal_test.go:TestMaterializationLifecycleCannotResurrectOrRewriteReceipt",
         "implementations/go/contract/admission/materialization_refusal_test.go:TestMaterializationExecutionRefusesChangedScopeOriginsAndReplicaGaps",
@@ -400,7 +407,10 @@
         "implementations/go/runtime/conformance/policy_test.go:TestPolicyProjectionErrorsWithoutDecisionNeverEstablishDenial",
         "implementations/go/runtime/conformance/policy_vectors_test.go:TestPolicyDiagnosticCountsMatchIndependentPython",
         "implementations/go/runtime/conformance/instrument_test.go:TestInstrumentationPreservesOptionalRoles",
-        "implementations/go/runtime/conformance/instrument_test.go:TestPolicyInstrumentationCountsEveryParticipantRead"
+        "implementations/go/runtime/conformance/instrument_test.go:TestPolicyInstrumentationCountsEveryParticipantRead",
+        "implementations/go/runtime/conformance/instrument_boundary_test.go:TestInstrumentationBoundaryPreservesEveryOptionalParticipantRole",
+        "implementations/go/runtime/conformance/instrument_boundary_test.go:TestInstrumentationBoundaryPreservesEveryOptionalProvisionerRole",
+        "implementations/go/runtime/conformance/instrument_forwarding_test.go:TestInstrumentationBoundaryDelegatesWithoutInventingEffects"
       ]
     },
     "opacity": {
@@ -414,7 +424,10 @@
         "implementations/go/runtime/conformance/opacity_live_test.go:TestOpacityLiveContainmentAndIndependentReadback",
         "implementations/go/runtime/conformance/opacity_live_test.go:TestOpacityLateForeignContextFailureIsLoggedWithoutValues",
         "implementations/go/runtime/conformance/opacity_live_test.go:TestOpacityIndependentReadbackAndProbeBindingsCannotBeSubstituted",
-        "implementations/go/runtime/conformance/crossing_witness_test.go:TestLiveCrossingValidationRequiresTrustedEvidence"
+        "implementations/go/runtime/conformance/crossing_witness_test.go:TestLiveCrossingValidationRequiresTrustedEvidence",
+        "implementations/go/runtime/conformance/opacity_boundary_test.go:TestOpacityBoundaryMissingOrFailedHarnessCannotEstablishExecution",
+        "implementations/go/runtime/conformance/opacity_boundary_test.go:TestOpacityBoundaryRequiresProfileBindingAndVerifiedCleanup",
+        "implementations/go/runtime/conformance/opacity_boundary_test.go:TestOpacityBoundaryInvalidOwnerCannotInitializeAPoint"
       ]
     },
     "modular": {
@@ -437,6 +450,18 @@
         "implementations/go/runtime/conformance/modular_vectors_test.go:TestModularJudgmentsMatchPythonReference",
         "implementations/go/runtime/conformance/modular_limits_test.go:TestModularHarnessBoundsRejectTheWholeInputBeforeExecution",
         "implementations/go/runtime/conformance/modular_limits_test.go:TestInvalidModularHarnessSuffixNeverExecutesItsValidPrefix",
+        "implementations/go/runtime/conformance/modular_boundary_test.go:TestModularBoundaryReplayCannotReplaceControlEvidence",
+        "implementations/go/runtime/conformance/modular_boundary_test.go:TestModularBoundaryInvalidCommandsCannotProveRefusalCause",
+        "implementations/go/runtime/conformance/modular_boundary_test.go:TestModularBoundaryCallbacksCannotInventStepsOrCleanup",
+        "implementations/go/runtime/conformance/modular_boundary_test.go:TestModularBoundaryReplayRejectsChangedCallsAndEffects",
+        "implementations/go/runtime/conformance/modular_boundary_test.go:TestModularBoundaryArtifactsBindRetainedEffectsAndSupport",
+        "implementations/go/runtime/conformance/modular_boundary_test.go:TestModularBoundaryClaimRequiresOwnerRecordAndMatchingCause",
+        "implementations/go/runtime/conformance/modular_boundary_test.go:TestModularBoundaryIndependentRefusalCannotHideAnEffect",
+        "implementations/go/runtime/conformance/modular_observation_test.go:TestModularBoundaryObserversRetainOnlyEstablishedResolution",
+        "implementations/go/runtime/conformance/modular_observation_test.go:TestModularBoundaryStageFailureMarksEveryRequestedSlot",
+        "implementations/go/runtime/conformance/modular_observation_test.go:TestModularBoundaryInstallationDoesNotReplaceProviderMap",
+        "implementations/go/runtime/conformance/modular_preflight_boundary_test.go:TestModularBoundarySelectionAndCaseBudgetsFailClosed",
+        "implementations/go/runtime/conformance/modular_preflight_boundary_test.go:TestModularBoundaryRefusesExternalOwnershipAndDisabledFinalSink",
         "implementations/go/runtime/control/control_effect_dispatch_test.go:TestRuntimeControlV1OrdersIdenticalEffectRequestsOnce",
         "implementations/go/runtime/control/control_effect_dispatch_test.go:TestRuntimeParticipantEffectClaimBindsOriginAndCommitsOnce",
         "implementations/go/runtime/control/control_effect_dispatch_test.go:TestRuntimeControlContinuationSchedulesAfterExactPredecessors",
@@ -466,7 +491,10 @@
         "implementations/go/runtime/conformance/mixed_live_test.go:TestMixedLiveDurableRestartDoesNotReissueBridge",
         "implementations/go/runtime/conformance/mixed_live_test.go:TestMixedLiveFailuresRetainOnlyEstablishedStages",
         "implementations/go/runtime/conformance/mixed_handoff_live_test.go:TestMixedNativeHandoffCasesKeepTheirOwnTransferEvidence",
-        "implementations/go/runtime/conformance/mixed_control_live_test.go:TestMixedReusableControlMatchesIndependentPython"
+        "implementations/go/runtime/conformance/mixed_control_live_test.go:TestMixedReusableControlMatchesIndependentPython",
+        "implementations/go/runtime/conformance/mixed_combination_boundary_test.go:TestMixedBoundaryCombinationRefusalsCannotBecomeNativeClaims",
+        "implementations/go/runtime/conformance/mixed_combination_boundary_test.go:TestMixedBoundaryUnsupportedCombinationClosesAnOpenedOwner",
+        "implementations/go/runtime/conformance/mixed_control_boundary_test.go:TestMixedBoundaryReusableHooksCannotEstablishUnrealizedConditions"
       ]
     },
     "episode": {
@@ -474,6 +502,7 @@
       "go_tests": [
         "implementations/go/runtime/conformance/episode_test.go:TestEpisodeStructureRequiresRecordedHistory",
         "implementations/go/runtime/conformance/episode_test.go:TestEpisodePolicyAllowsOnlyAuthoredReasonsAndResetActions",
+        "implementations/go/runtime/conformance/episode_boundary_test.go:TestEpisodeBoundaryRecordedHistoryUsesOneAuthoredPolicy",
         "implementations/go/conformance/semantics_test.go:TestSemanticPhaseMatchesRecordedVectors"
       ]
     },
@@ -508,6 +537,8 @@
         "implementations/go/runtime/conformance/temporal_reference_test.go:TestTemporalLiveDeadlineMatchesIndependentPython",
         "implementations/go/runtime/conformance/temporal_reference_test.go:TestTemporalFiniteAdvancesReachTheRuntimeWithoutAnUnrelatedLimit",
         "implementations/go/runtime/conformance/temporal_reference_test.go:TestTemporalTimeDeclarationMatchesIndependentPython",
+        "implementations/go/runtime/conformance/temporal_boundary_test.go:TestTemporalBoundaryFailedAdvanceCannotEstablishGuarantees",
+        "implementations/go/runtime/conformance/temporal_boundary_test.go:TestTemporalBoundaryRequiresAnExactNonemptyGuaranteeSet",
         "implementations/go/runtime/control/scheduling_outcome_defaults_test.go:TestScheduledOutcomeAcceptsPublishedNestedDefaultsAndRefusesChangedEvidence"
       ]
     },
@@ -530,6 +561,12 @@
         "implementations/go/runtime/conformance/probe_lifetime_test.go:TestModularCleanupRunsAfterCallerCancellation",
         "implementations/go/runtime/conformance/diagnostic_privacy_test.go:TestRealizationForeignDiagnosticsAreValueFreeInBothReportEncodings",
         "implementations/go/runtime/conformance/diagnostic_privacy_test.go:TestTemporalSuccessfulWarningIsValueFreeInStatusAndReports",
+        "implementations/go/runtime/conformance/readback_boundary_test.go:TestOpacityBoundaryFailedReadbackCannotSupplyAnObservation",
+        "implementations/go/runtime/conformance/readback_boundary_test.go:TestOpacityBoundaryIngressRequiresBothOperationStatusReads",
+        "implementations/go/runtime/conformance/readback_boundary_test.go:TestTargetBoundaryLifecycleDoesNotTreatSubmittedFailuresAsSuccess",
+        "implementations/go/runtime/conformance/evidence_failure_boundary_test.go:TestEvidenceBoundaryRequiresEveryDurableRead",
+        "implementations/go/runtime/conformance/evidence_failure_boundary_test.go:TestEvidenceBoundaryRefusalExpectationRequiresARefusal",
+        "implementations/go/runtime/conformance/evidence_failure_boundary_test.go:TestEvidenceBoundaryInvalidReplayCannotBecomeStableEvidence",
         "implementations/go/contract/diagnostic/extension_test.go:TestFromExtensionRetainsOnlyAllowlistedSeverity",
         "implementations/go/runtime/control/diagnostics_test.go:TestRuntimeBackendDiagnosticsUseThePortableContract",
         "implementations/go/runtime/control/target_name_test.go:TestRuntimeConfiguredTargetNameBindsAuthorityWithoutChangingManifest",
@@ -555,7 +592,15 @@
         "implementations/go/conformance/live_report_test.go:TestLiveReportBindings",
         "implementations/go/conformance/live_report_test.go:TestModularReportRejectsUnboundPass",
         "implementations/go/conformance/live_report_test.go:TestMixedReportRequiresMeasuredCoordinatesForAPass",
-        "implementations/go/conformance/report_vectors_test.go:TestReportValidationMatchesRecordedVectors"
+        "implementations/go/conformance/report_vectors_test.go:TestReportValidationMatchesRecordedVectors",
+        "implementations/go/conformance/live_boundary_test.go:TestPortableBoundaryRejectsNonJSONAndUnadmittedCommitments",
+        "implementations/go/conformance/live_boundary_test.go:TestPortableBoundaryRefinementsRetainTheirOwnSourceAndEvidence",
+        "implementations/go/conformance/live_boundary_test.go:TestPortableBoundaryProcessorRequiresAuthenticCompilation",
+        "implementations/go/conformance/live_boundary_test.go:TestPortableBoundaryModularOwnerAndMeasurementValidation",
+        "implementations/go/conformance/live_boundary_test.go:TestPortableBoundaryReplayRequiresRetainedLedger",
+        "implementations/go/conformance/live_boundary_test.go:TestPortableBoundaryRefusalRequiresMatchingCause",
+        "implementations/go/conformance/fixture_boundary_test.go:TestPortableFixtureBoundaryUnreadableBytesFailTheRun",
+        "implementations/go/conformance/fixture_boundary_test.go:TestPortableFixtureBoundaryProfileFailuresNeverDisclosePayload"
       ]
     },
     "portable-reuse": {

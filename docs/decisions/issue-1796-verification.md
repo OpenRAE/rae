@@ -171,3 +171,15 @@ The capture and its expected judgments are unchanged.
 
 All test jobs then passed. The product Go gate found import-order errors in 13 files affected by the package move.
 The configured formatter sorted these imports. The repair changes no other code.
+
+The product coverage gate then reported 89.5%, below its 90% floor.
+Targeted boundary tests now exercise durable replay, required owner reads, callback failures and exact optional backend roles.
+They also check mixed and temporal refusals, protected archive bytes, failed phase outcomes and report evidence.
+Action replay alone still cannot prove modular control. Failed status reads and unresolved cleanup cannot supply passing observations.
+
+The tests retain the source expectations and use the existing independent captures.
+All source-case test references resolve. The source inventory still has 283 Python tests, 80 source files and 10 captures.
+
+The local coverage union uses the retained hosted profile and only the new targeted tests.
+The Go coverage tool projects 90.0% for that union. Hosted CI must confirm coverage for the published revision.
+The coverage floor and production code are unchanged by this repair.
