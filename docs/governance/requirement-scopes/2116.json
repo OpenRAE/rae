@@ -79,6 +79,24 @@
     "implementations/go/contract/admission/testdata/full-admission-verdicts.json": [
       "DSL-101"
     ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-000.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-001.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-002.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-process-limits.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/sdl-constructors.json": [
+      "DSL-101"
+    ],
     "implementations/go/contract/binding/instantiated-scenario-snapshot-v1_generated.go": [
       "DSL-101"
     ],
@@ -86,6 +104,9 @@
       "DSL-101"
     ],
     "implementations/go/contract/binding/instantiated-scenario-v1_generated.go": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/validation/sdl-field-patterns.json": [
       "DSL-101"
     ],
     "implementations/go/internal/contract/corpus/data/0007": [
@@ -137,6 +158,9 @@
       "DSL-101"
     ],
     "implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/contract/sdlrules/testdata/runtime-inventory.json": [
       "DSL-101"
     ],
     "implementations/go/internal/parity/corpus_test.go": [
