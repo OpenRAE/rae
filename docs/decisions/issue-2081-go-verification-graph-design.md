@@ -82,6 +82,7 @@ Scoped tokens limit credential exposure across the download and finalization bou
 Release integrity still depends on the reviewed pin and the approved release publisher.
 Targeted workflow tests check pin consistency, credential placement, and installation order.
 Released-runner replay checks the finalizer against the existing delivery records.
+
 The authorized manual path handles historical human waivers while the Actions-token defect remains in Ground Control #2141.
 
 These changes use the existing private `ciRun.mutateModule` owner and public `verification.Run` entry.
