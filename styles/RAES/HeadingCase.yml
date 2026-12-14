@@ -18,6 +18,8 @@ exceptions:
   - Reproducible Agentic Environments System
   - Release
   - Please
+  - PostgreSQL
   - SDL
   - SARIF
+  - TLS
   - Vale

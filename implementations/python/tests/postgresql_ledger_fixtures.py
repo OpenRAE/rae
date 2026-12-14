@@ -22,6 +22,7 @@ def ledger_configuration(database: str):
     # Disposable fixture credentials; no production data or identities.
     return PostgreSQLStoreConfiguration(
         host=os.environ["RAES_TEST_PG_HOST"],
+        port=int(os.environ.get("RAES_TEST_PG_PORT", "5432")),
         database=database,
         user="rae_ledger",
         password=SecretStr("integration-only"),
@@ -29,36 +30,31 @@ def ledger_configuration(database: str):
     )
 
 
-def _service_connection():
-    import psycopg
+def service_session(database: str = _SERVICE_DATABASE):
+    """Open an administrative ledger session on the CI service, outside any store."""
 
-    configuration = ledger_configuration(_SERVICE_DATABASE)
-    return psycopg.connect(
-        host=configuration.host,
-        dbname=configuration.database,
-        user=configuration.user,
-        password=configuration.password.get_secret_value(),
-        autocommit=True,
-    )
+    from raes_runtime.control_plane_store_postgresql_session import open_ledger_session
+
+    return open_ledger_session(ledger_configuration(database))
 
 
 @contextmanager
 def disposable_ledger_database() -> Iterator[str]:
     """Create one empty ledger database and drop it after the test."""
 
-    from psycopg import sql
+    from pg8000.native import identifier
 
     database = f"{_SERVICE_DATABASE}_{uuid4().hex}"
-    with _service_connection() as connection:
-        connection.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
+    with service_session() as session:
+        session.execute(f"CREATE DATABASE {identifier(database)}")
     try:
         yield database
     finally:
-        with _service_connection() as connection:
+        with service_session() as session:
             # A crashed child process can leave a session open until the server
             # sees the closed socket. End every session before the drop.
-            connection.execute(
+            session.execute(
                 "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()",
                 (database,),
             )
-            connection.execute(sql.SQL("DROP DATABASE IF EXISTS {}").format(sql.Identifier(database)))
+            session.execute(f"DROP DATABASE IF EXISTS {identifier(database)}")
