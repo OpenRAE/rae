@@ -1,6 +1,6 @@
 {
-  "reference_commit": "f63667bc38467a892f30ac35fdf4dd45ab795b95",
-  "reference_package_sha256": "a87d96ac398db591beb478b1f89ef2661f73f8c552430af7414ae35596ba0779",
+  "reference_commit": "bb8461f1031368a408c5280bfa0012e9c3dcb170",
+  "reference_package_sha256": "f50e32fac35e95deb9724c0ec7d92a19ca2c8670957f6281528c49a191f9d3b6",
   "dependencies": {
     "PyYAML": "6.0.3",
     "pydantic": "2.12.5",

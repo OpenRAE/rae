@@ -450,6 +450,10 @@ ownership:
   # profile and assurance records #307 amends, and its issue scope. Other ^DSL-
   # requirements stay in the shared phase (#1510).
   participant-episode-policy-language:
+    - implementations/go/internal/sdl/authoring/testdata/provenance.json
+    # These constructor facts retain their cases and refresh only the Python source reference.
+    - implementations/go/contract/admission/testdata/sdl-constructors.json
+    - implementations/go/contract/validation/sdl-field-patterns.json
     # The closure validator edit updates the source-package digest of unchanged shared-rule inputs.
     - implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz
     # Issue #2118 binds closure validation and its architecture to the episode owners.
