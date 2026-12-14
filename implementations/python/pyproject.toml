@@ -67,8 +67,8 @@ docs = [
     "sphinx-reredirects==1.1.0",
 ]
 distributed = [
-    "psycopg[binary]==3.3.9",
-    "temporalio==1.36.1",
+    "psycopg[binary]==3.3.10",
+    "temporalio==1.38.0",
 ]
 
 [project.scripts]
