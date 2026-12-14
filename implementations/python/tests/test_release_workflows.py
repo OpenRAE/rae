@@ -1141,12 +1141,16 @@ def _expression_tokens(expression: str) -> list[tuple[str, str]]:
 
 
 def _codeql_value(expression: str, base: str, ref: str, enabled: str = "true") -> Any:
-    """Evaluate the GitHub expression subset that the CodeQL workflow uses.
+    context = {"github.base_ref": base, "github.ref_name": ref, "vars.CODEQL_ADVANCED_ENABLED": enabled}
+    return _workflow_value(expression, context)
+
+
+def _workflow_value(expression: str, context: dict[str, Any]) -> Any:
+    """Evaluate the GitHub expression subset that the workflows use.
 
     The subset is string literals, context names, ==, !=, && and || with parentheses.
     String equality ignores case, and && and || return an operand, as in GitHub Actions.
     """
-    context = {"github.base_ref": base, "github.ref_name": ref, "vars.CODEQL_ADVANCED_ENABLED": enabled}
     tokens = _expression_tokens(expression.removeprefix("${{").removesuffix("}}").strip())
     position = 0
 
@@ -1981,7 +1985,7 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     )
     mutation = next(step for step in go["steps"] if "gremlins unleash" in step.get("run", ""))
     sandbox = _named_step(go, "Prepare the pinned test sandbox for mutation coverage")
-    assert sandbox["if"] == "${{ inputs.exhaustive-mutations }}"
+    assert sandbox["if"] == "${{ needs.trust-ref.outputs.mutation-tests == 'true' }}"
     assert sandbox["run"].strip() == 'docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"'
     assert go["steps"].index(sandbox) < go["steps"].index(mutation)
     assert mutation["env"]["RAES_TEST_SOURCE_ROOT"] == "${{ github.workspace }}"
@@ -2002,22 +2006,61 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     assert gremlins == {"unleash": {"threshold": {"efficacy": 99.99, "mutant-coverage": 99.99}}}
 
 
-def test_go_mutation_diagnostics_require_manual_dispatch_with_an_exact_base() -> None:
+@pytest.mark.parametrize(
+    ("event", "head", "base", "state", "repository", "enabled"),
+    [
+        ("pull_request", "dev", "main", "open", "OpenRAE/rae", True),
+        ("pull_request", "feature", "dev", "open", "OpenRAE/rae", False),
+        ("pull_request", "feature", "main", "open", "OpenRAE/rae", False),
+        ("pull_request", "dev", "go-cutover", "open", "OpenRAE/rae", False),
+        ("pull_request", "main", "dev", "open", "OpenRAE/rae", False),
+        ("pull_request", "dev", "main", "closed", "OpenRAE/rae", False),
+        ("pull_request", "dev", "main", "open", "fork/rae", False),
+        ("workflow_dispatch", "dev", "main", "open", "OpenRAE/rae", False),
+        ("push", "dev", "main", "open", "OpenRAE/rae", False),
+        ("merge_group", "dev", "main", "open", "OpenRAE/rae", False),
+        ("release", "dev", "main", "open", "OpenRAE/rae", False),
+        ("schedule", "dev", "main", "open", "OpenRAE/rae", False),
+        ("workflow_call", "dev", "main", "open", "OpenRAE/rae", False),
+        ("pull_request_target", "dev", "main", "open", "OpenRAE/rae", False),
+    ],
+)
+def test_go_mutations_run_only_on_open_promotion_pull_requests(
+    event: str, head: str, base: str, state: str, repository: str, enabled: bool
+) -> None:
+    expression = _load(CANONICAL_PATH)["jobs"]["trust-ref"]["outputs"]["mutation-tests"]
+    context = {
+        "github.event_name": event,
+        "github.head_ref": head,
+        "github.base_ref": base,
+        "github.event.pull_request.state": state,
+        "github.event.pull_request.head.repo.full_name": repository,
+        "github.repository": "OpenRAE/rae",
+    }
+    assert _workflow_value(expression, context) is enabled
+
+
+def test_go_mutations_have_no_manual_or_reusable_input_override() -> None:
     workflow = _load(CI_PATH)
-    dispatch = workflow["on"]["workflow_dispatch"]["inputs"]["mutation-base"]
-    assert dispatch["type"] == "string"
-    assert dispatch["default"] == ""
+    assert "mutation-base" not in workflow["on"]["workflow_dispatch"]["inputs"]
     canonical = workflow["jobs"]["canonical"]["with"]
-    assert (
-        canonical["exhaustive-mutations"]
-        == "${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base != '' }}"
+    assert "exhaustive-mutations" not in canonical
+    assert "mutation-base" not in canonical
+    assert canonical["base-rev"] == "${{ github.event.pull_request.base.sha || github.event.before || github.sha }}"
+    reusable = _load(CANONICAL_PATH)
+    assert "exhaustive-mutations" not in reusable["on"]["workflow_call"]["inputs"]
+    assert "mutation-base" not in reusable["on"]["workflow_call"]["inputs"]
+    go = reusable["jobs"]["go"]
+    for name in (
+        "Prepare the pinned test sandbox for mutation coverage",
+        "Build the locked mutation tool",
+        "Test the mutations of the changed lines",
+    ):
+        assert _named_step(go, name)["if"] == "${{ needs.trust-ref.outputs.mutation-tests == 'true' }}"
+    comparison = _named_step(go, "Resolve the comparison base")
+    assert comparison["env"]["REQUESTED_BASE_SHA"] == (
+        "${{ needs.trust-ref.outputs.mutation-tests == 'true' && github.event.pull_request.base.sha || inputs.base-rev }}"
     )
-    assert canonical["base-rev"].startswith(
-        "${{ (github.event_name == 'workflow_dispatch' && inputs.mutation-base) || "
-    )
-    gate = _named_step(_load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base")
-    assert gate["if"] == "${{ inputs.exhaustive-mutations }}"
-    assert gate["env"] == {"REQUESTED_BASE": "${{ inputs.base-rev }}", "CANDIDATE": "${{ inputs.ref }}"}
 
 
 def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
@@ -2029,7 +2072,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
     assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 60 || 25 }}"
-    assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
+    assert go["timeout-minutes"] == "${{ needs.trust-ref.outputs.mutation-tests == 'true' && 360 || 25 }}"
     temporal = _named_step(tests, "Fetch and verify the Temporal coverage fixture")
     run_group = _named_step(tests, "Run the package group")
     assert temporal["if"] == "matrix.group == 'runtime' && matrix.mode == 'coverage'"
