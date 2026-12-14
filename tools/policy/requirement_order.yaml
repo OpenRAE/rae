@@ -495,10 +495,15 @@ ownership:
     - implementations/go/contract/binding
     - implementations/go/internal/contract/corpus
     - implementations/go/contract/admission/testdata/expanded-model-inputs.json
+    - implementations/go/contract/admission/testdata/enum-model-boundaries-06.json
+    - implementations/go/contract/admission/testdata/full-admission-cases-01.json
+    - implementations/go/contract/admission/testdata/full-admission-cases-02.json
+    - implementations/go/contract/admission/testdata/full-admission-verdicts.json
+    - implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz
     - implementations/go/internal/parity/corpus_test.go
     - implementations/go/processor/comparison/testdata/reference.json
     - implementations/go/processor/comparison/testdata/source-case-map.json
-    - contracts/fixtures/sdl
+    - contracts/fixtures/sdl/sdl-semantic-migration-context-v1
     - implementations/architecture.json
     - implementations/tooling/go/arch/consumer_contracts_test.go
     - docs/develop/go-architecture.md

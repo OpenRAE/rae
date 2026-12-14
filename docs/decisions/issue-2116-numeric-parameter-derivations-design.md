@@ -284,3 +284,9 @@ Current comparison and migration fixtures select `/v2` and carry newly derived i
 Retained `/v1` input captures remain unchanged.
 The existing model recorder supplies current refusal verdicts for those retained inputs.
 The parity test adapter expects the approved current-only refusal while retaining each original captured verdict and input.
+
+The native fixture registry covers the two current migration-context fixtures.
+The native SDL owner checks their exact bytes, published schema and full admission result.
+The older structural captures remain unchanged in the parity corpus.
+Retained optional-field cases also record current revision refusals.
+The shared-rule recorder refreshes its source package digest without changing case data.

@@ -61,7 +61,19 @@
     "implementations/architecture.json": [
       "DSL-101"
     ],
+    "implementations/go/contract/admission/testdata/enum-model-boundaries-06.json": [
+      "DSL-101"
+    ],
     "implementations/go/contract/admission/testdata/expanded-model-inputs.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/full-admission-cases-01.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/full-admission-cases-02.json": [
+      "DSL-101"
+    ],
+    "implementations/go/contract/admission/testdata/full-admission-verdicts.json": [
       "DSL-101"
     ],
     "implementations/go/contract/binding/instantiated-scenario-snapshot-v1_generated.go": [
@@ -121,6 +133,9 @@
     "implementations/go/internal/contract/corpus/data/0022": [
       "DSL-101"
     ],
+    "implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz": [
+      "DSL-101"
+    ],
     "implementations/go/internal/parity/corpus_test.go": [
       "DSL-101"
     ],
@@ -140,6 +155,9 @@
       "DSL-101"
     ],
     "implementations/go/internal/sdl/authoring/migration.go": [
+      "DSL-101"
+    ],
+    "implementations/go/internal/sdl/authoring/native_owner_fixtures_test.go": [
       "DSL-101"
     ],
     "implementations/go/internal/sdl/authoring/parameter_images.go": [

@@ -12088,7 +12088,7 @@
     "docs/decisions/issue-1800-research-instruments-design.md": "c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8",
     "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee",
     "docs/decisions/issue-1795-participant-runtime-design.md": "1b07fdb2860247923394fdb79d47c61aab203a2aeaa7b4bf0f039aef4644ff57",
-    "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": "74bfda0432b6fbca8409af23259c4385b41e7287382ba4a12ad8885135a46de7"
+    "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": "0acda46b0f9123acd2618ecc598573b9c9240b3b4b88d3eb62ac841d461146d9"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",
