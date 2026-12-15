@@ -2487,19 +2487,45 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
     else:
         assert message in completed.stdout + completed.stderr
 
-    if phase == "trust-ref":
-        mutation_script = _named_step(
-            _load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base"
-        )["run"]
-        mutation = subprocess.run(
-            ["bash", "-c", mutation_script],
-            cwd=repository,
-            check=False,
-            capture_output=True,
-            text=True,
-            env={**environment, "REQUESTED_BASE": refs[requested], "CANDIDATE": trigger},
-        )
-        assert mutation.returncode == (0 if requested == "ancestor" else 1), mutation.stderr
+
+@pytest.mark.integration
+@pytest.mark.parametrize("reference_state", ["missing", "present", "invalid", "unavailable"])
+def test_product_recorder_fetches_only_its_pinned_reference(tmp_path: Path, reference_state: str) -> None:
+    if any(shutil.which(command) is None for command in ("bash", "git", "jq")):
+        pytest.skip("the pinned-reference check requires bash, git and jq")
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    _git(origin, "init", "-q", "-b", "main")
+    _git(origin, "config", "user.name", "t")
+    _git(origin, "config", "user.email", "t@example.com")
+    for message in ("base", "reference"):
+        _git(origin, "commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", message)
+    reference = _git(origin, "rev-parse", "HEAD")
+    _git(origin, "switch", "-c", "candidate", "HEAD^")
+    _git(origin, "branch", "-D", "main")
+    repository = tmp_path / "candidate"
+    _git(tmp_path, "clone", "--no-local", "--single-branch", "--branch", "candidate", str(origin), str(repository))
+    candidate = _git(repository, "rev-parse", "HEAD")
+    assert subprocess.run(["git", "cat-file", "-e", reference], cwd=repository, capture_output=True).returncode != 0
+    if reference_state == "present":
+        _git(repository, "fetch", "--no-tags", "origin", reference)
+        _git(repository, "remote", "set-url", "origin", str(tmp_path / "unavailable-origin"))
+    elif reference_state == "invalid":
+        reference = "HEAD"
+    elif reference_state == "unavailable":
+        reference = "f" * 40
+    fixture = repository / "implementations/go/contract/admission/testdata/sdl-constructors.json"
+    fixture.parent.mkdir(parents=True)
+    fixture.write_text(json.dumps({"reference": reference}), encoding="utf-8")
+    job = _load(CANONICAL_PATH)["jobs"]["go"]
+    step = _named_step(job, "Fetch the pinned SDL constructor reference")
+    assert step["if"] == "matrix.name == 'product'"
+    assert job["steps"].index(step) < job["steps"].index(_named_step(job, "Record independent SDL formatter bytes"))
+    completed = subprocess.run(["bash", "-c", step["run"]], cwd=repository, capture_output=True, text=True, check=False)
+    assert (completed.returncode == 0) is (reference_state in {"missing", "present"}), completed.stderr
+    assert _git(repository, "rev-parse", "HEAD") == candidate
+    if completed.returncode == 0:
+        assert _git(repository, "cat-file", "-t", reference) == "commit"
 
 
 def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> None:

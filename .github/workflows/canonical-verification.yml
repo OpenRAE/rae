@@ -1288,6 +1288,16 @@ jobs:
             --output "${RUNNER_TEMP}/retained-model-inputs/parity-decoded"
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.parity_storage scan "${RUNNER_TEMP}/retained-model-inputs/parity-decoded"
+      - name: Fetch the pinned SDL constructor reference
+        if: matrix.name == 'product'
+        run: |
+          set -euo pipefail
+          # A squash merge can leave this immutable source pin outside branch history.
+          reference="$(jq -er '.reference | select(type == "string" and test("^[0-9a-f]{40}$"))' \
+            implementations/go/contract/admission/testdata/sdl-constructors.json)"
+          if ! git cat-file -e "${reference}^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "${reference}"
+          fi
       - name: Record independent SDL formatter bytes
         if: matrix.name == 'product'
         run: |
