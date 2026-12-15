@@ -31169,7 +31169,7 @@
     "semantic_revision": {
       "anyOf": [
         {
-          "const": "raes-progressive-semantics/v1",
+          "const": "raes-progressive-semantics/v2",
           "type": "string"
         },
         {

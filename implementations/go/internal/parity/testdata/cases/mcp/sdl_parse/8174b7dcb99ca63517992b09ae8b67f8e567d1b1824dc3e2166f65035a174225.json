@@ -11,18 +11,6 @@
         "text": {
           "diagnostics": [
             {
-              "code": "sdl.model.invalid",
-              "path": "/imports",
-              "range": {
-                "end": {
-                  "column": 12,
-                  "line": 3
-                },
-                "start": {
-                  "column": 10,
-                  "line": 3
-                }
-              },
               "severity": "error",
               "stage": "parse"
             }
@@ -38,18 +26,6 @@
       "result": {
         "diagnostics": [
           {
-            "code": "sdl.model.invalid",
-            "path": "/imports",
-            "range": {
-              "end": {
-                "column": 12,
-                "line": 3
-              },
-              "start": {
-                "column": 10,
-                "line": 3
-              }
-            },
             "severity": "error",
             "stage": "parse"
           }

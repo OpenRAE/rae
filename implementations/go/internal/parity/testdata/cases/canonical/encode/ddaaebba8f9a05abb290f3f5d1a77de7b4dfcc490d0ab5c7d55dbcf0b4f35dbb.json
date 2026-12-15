@@ -2,13 +2,13 @@
   "args": [],
   "command": "encode",
   "files": {
-    "value.json": "sha256:7c995e7f10dd5cd42d5d7b3028e9cdde8491a9f13562d73569fb86b14fce682a"
+    "value.json": "sha256:66703ca92f2830af0178769da839f11f6077d1e07e0e4055d7006c3bb856a66f"
   },
   "name": "contracts/fixtures/sdl/sdl-semantic-migration-context-v1/valid/explicit-adoption",
   "result": {
-    "jcs": "sha256:bfdbd10e33f7aa9290af10d81b474527e132bb6b8689ec41d08d9634dbd70849",
-    "sorted_ascii": "sha256:bfdbd10e33f7aa9290af10d81b474527e132bb6b8689ec41d08d9634dbd70849",
-    "sorted_unicode": "sha256:bfdbd10e33f7aa9290af10d81b474527e132bb6b8689ec41d08d9634dbd70849"
+    "jcs": "sha256:f424095b54558a67bafc2393baea1ebae64559eb7037e8192fb6fe348e85fd67",
+    "sorted_ascii": "sha256:f424095b54558a67bafc2393baea1ebae64559eb7037e8192fb6fe348e85fd67",
+    "sorted_unicode": "sha256:f424095b54558a67bafc2393baea1ebae64559eb7037e8192fb6fe348e85fd67"
   },
   "surface": "canonical"
 }

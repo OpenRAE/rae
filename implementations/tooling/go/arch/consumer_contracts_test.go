@@ -406,7 +406,7 @@ import s "github.com/OpenRAE/rae/implementations/go/sdl"
 func use() {
  limits := s.Limits{MaxInputBytes:1,MaxScalarBytes:1,MaxComposedBytes:1,MaxDepth:1,MaxNodes:1,MaxAliases:1,MaxExpandedNodes:1,MaxImports:1,MaxComposedNodes:1,MaxCompositionDepth:1,MaxNamespaceDepth:1}
  _ = limits.Validate()
- options := s.ParseOptions{Limits:limits,SourceFormat:s.SourceFormat,MigrationPolicy:s.AcceptMigration,RequiredSemanticRevision:"raes-progressive-semantics/v1"}
+ options := s.ParseOptions{Limits:limits,SourceFormat:s.SourceFormat,MigrationPolicy:s.AcceptMigration,RequiredSemanticRevision:"raes-progressive-semantics/v2"}
  _ = options.Validate()
  _, _ = s.Parse([]byte("name: x"),options)
 }`},

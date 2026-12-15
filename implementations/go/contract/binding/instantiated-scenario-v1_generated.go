@@ -285,7 +285,7 @@ type dc7b82ee48e34805e6b9f15 struct {
 	Reason         Field[string]                  "json:\"reason,omitzero\""
 }
 
-type dc7b82ee48e38ae7f3f5fa1 dc7b82ee48eac530acc2d54
+type dc7b82ee48e38ae7f3f5fa1 dc7b82ee48e8124f61ae32c
 
 type dc7b82ee48e3b325762c12c dc7b82ee48edec2ed0851a6
 
@@ -434,6 +434,11 @@ type dc7b82ee48e7e1faa29b26b dc7b82ee48e1986997ff45d
 
 type dc7b82ee48e7ed618067685 dc7b82ee48ebd00621656bb
 
+type dc7b82ee48e8124f61ae32c struct {
+	FieldPointer Field[string]            "json:\"field_pointer,omitzero\""
+	Segments     Field[[]json.RawMessage] "json:\"segments,omitzero\""
+}
+
 type dc7b82ee48e851d78d70d80 struct {
 	Basis                Field[dc7b82ee48efd1f56ecb7c2] "json:\"basis,omitzero\""
 	Description          Field[string]                  "json:\"description,omitzero\""
@@ -577,11 +582,6 @@ type dc7b82ee48eab736aeb2921 struct {
 	RelatedActions   Field[[]string]                "json:\"related_actions,omitzero\""
 	SharedStateRefs  Field[[]string]                "json:\"shared_state_refs,omitzero\""
 	Target           Field[string]                  "json:\"target,omitzero\""
-}
-
-type dc7b82ee48eac530acc2d54 struct {
-	FieldPointer Field[string]            "json:\"field_pointer,omitzero\""
-	Segments     Field[[]json.RawMessage] "json:\"segments,omitzero\""
 }
 
 type dc7b82ee48eac5fc1c20c61 dc7b82ee48ea7e4c0fd7b57

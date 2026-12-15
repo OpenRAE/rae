@@ -13,7 +13,7 @@ import (
 
 const progressiveMigrationProfile = "adopt-progressive-sdl-semantics/v1"
 const legacyRevision = "raes-legacy-semantics/384e8b19"
-const progressiveRevision = "raes-progressive-semantics/v1"
+const progressiveRevision = "raes-progressive-semantics/v2"
 
 type sentinelDecision struct {
 	Pointer        string  `json:"pointer"`

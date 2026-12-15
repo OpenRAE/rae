@@ -6074,7 +6074,7 @@
       "dir": "implementations/go/internal/sdl/authoring",
       "layer": "sdl",
       "public": true,
-      "doc": "Immutable SDL construction, composition, semantic admission, concrete binding, recorded selection, transformations and migration.",
+      "doc": "Immutable SDL construction, composition, semantic admission, concrete binding, recorded selection, transformations and migration. Numeric parameter text uses JCS under raes-progressive-semantics/v2.",
       "imports": [
         "implementations/go/base/canonjson",
         "implementations/go/base/digest",
@@ -15507,7 +15507,8 @@
     "docs/decisions/issue-1800-research-instruments-design.md": "c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8",
     "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee",
     "docs/decisions/issue-1795-participant-runtime-design.md": "69ffde08c88b2532c60f2e2973c74073c8dd3256cac9f1eae25e9968e169f0c3",
-    "docs/decisions/issue-1796-public-api-proposal.md": "a5f6f3c717e85e8af97b33177e60aab33e66203439332dcfe056ba612254354d"
+    "docs/decisions/issue-1796-public-api-proposal.md": "a5f6f3c717e85e8af97b33177e60aab33e66203439332dcfe056ba612254354d",
+    "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": "548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",

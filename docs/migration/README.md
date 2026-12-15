@@ -18,7 +18,7 @@ Use new content identities.
 | Your source | Task and target |
 | --- | --- |
 | The source has removed classification fields. | [Move classifications](external-classifications.md) to native SDL plus `external-concept-bindings/v1`. |
-| The source uses old implicit policy. | [Adopt progressive semantics](progressive-semantics.md) through an explicit `raes-progressive-semantics/v1` context. |
+| The source uses old implicit policy. | [Adopt progressive semantics](progressive-semantics.md) through an explicit `raes-progressive-semantics/v2` context. |
 | The source uses `Agent.entity` or `Objective.agent/entity`. | [Migrate identity and assignment](participant-identity.md) to affiliations, owner, and assigned participant. |
 | The source has fixed-coordinate mixed control. | [Convert to a finite script](mixed-control-finite-script-conversion.md) under `mixed-control-policy-occurrence/rev1`. |
 | A reference fails eligibility checks. | [Rewrite intended references](reference-eligibility.md) using the current purpose catalogue. |

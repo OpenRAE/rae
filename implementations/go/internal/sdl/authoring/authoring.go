@@ -298,7 +298,7 @@ func (p *Parser) decodeDocument(raw []byte, name, policy string, imported bool) 
 	if err != nil {
 		return nil, err
 	}
-	if revision, present := object(parsed.Value())["semantic_revision"]; present && revision != "raes-progressive-semantics/v1" {
+	if revision, present := object(parsed.Value())["semantic_revision"]; present && revision != progressiveRevision {
 		return nil, invalid()
 	}
 	value := object(parsed.NormalizedValue())
