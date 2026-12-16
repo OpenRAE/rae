@@ -8,8 +8,10 @@ from typing import TYPE_CHECKING
 
 from raes_contracts.errors import ConflictError, EvidenceIntegrityError
 
+from .control_plane_store_postgresql_session import ledger_sqlstate
+
 if TYPE_CHECKING:
-    from psycopg import Connection
+    from .control_plane_store_postgresql_session import PostgreSQLLedgerSession as Connection
 
 POSTGRES_LEDGER_SCHEMA_VERSION = "5"
 # The columns that the ledger queries read in each table. Every supported schema version has the core columns.
@@ -32,9 +34,7 @@ _TABLE_COLUMNS = "SELECT attname FROM pg_attribute WHERE attrelid = to_regclass(
 _LOST_COLUMN = "PostgreSQL ledger is missing a required table or column"
 
 
-def require_ledger_tables(
-    connection: Connection[tuple[object, ...]], *, projection: bool, namespace: str | None = None
-) -> None:
+def require_ledger_tables(connection: Connection, *, projection: bool, namespace: str | None = None) -> None:
     """Refuse a ledger that misses a table or a column that its schema requires.
 
     The bootstrap creates all ledger tables in one transaction. A ledger without any of
@@ -54,7 +54,7 @@ def require_ledger_tables(
 
 
 def _require_ledger_columns(
-    connection: Connection[tuple[object, ...]], tables: Mapping[str, frozenset[str]], *, allow_absent: bool
+    connection: Connection, tables: Mapping[str, frozenset[str]], *, allow_absent: bool
 ) -> None:
     """Refuse a table that lost a column that the ledger queries read (EvidenceIntegrityError)."""
 
@@ -68,16 +68,16 @@ def _require_ledger_columns(
 def refuse_corrupted_ledger() -> Iterator[None]:
     """Change a PostgreSQL report of a damaged page into ``EvidenceIntegrityError``."""
 
-    # PostgreSQL reports a damaged table page or index page with SQLSTATE XX001 or XX002.
-    from psycopg.errors import DataCorrupted, IndexCorrupted
-
     try:
         yield
-    except (DataCorrupted, IndexCorrupted) as exc:
-        raise EvidenceIntegrityError("PostgreSQL ledger storage is damaged") from exc
+    except Exception as exc:
+        # PostgreSQL reports a damaged table page or index page with SQLSTATE XX001 or XX002.
+        if ledger_sqlstate(exc) in {"XX001", "XX002"}:
+            raise EvidenceIntegrityError("PostgreSQL ledger storage is damaged") from exc
+        raise
 
 
-def initialize_schema(connection: Connection[tuple[object, ...]], *, namespace: str | None = None) -> None:
+def initialize_schema(connection: Connection, *, namespace: str | None = None) -> None:
     # A bootstrap statement must not reach a damaged existing table; an absent table is created below.
     columns = {f"{namespace}.{name}": value for name, value in LEDGER_COLUMNS.items()} if namespace else LEDGER_COLUMNS
     _require_ledger_columns(connection, columns, allow_absent=True)
@@ -105,7 +105,7 @@ def initialize_schema(connection: Connection[tuple[object, ...]], *, namespace: 
         initialize_projection_schema(connection, namespace=namespace)
 
 
-def initialize_projection_schema(connection: Connection[tuple[object, ...]], *, namespace: str | None = None) -> None:
+def initialize_projection_schema(connection: Connection, *, namespace: str | None = None) -> None:
     # A bootstrap statement must not reach a damaged existing table; an absent table is created below.
     columns = (
         {f"{namespace}.{name}": value for name, value in PROJECTION_COLUMNS.items()}

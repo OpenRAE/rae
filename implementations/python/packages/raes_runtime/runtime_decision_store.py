@@ -16,8 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from sqlite3 import Connection as SQLiteConnection
 
-    from psycopg import Connection as PostgreSQLConnection
-
+    from .control_plane_store_postgresql_session import PostgreSQLLedgerSession as PostgreSQLConnection
     from .runtime_decisions import RuntimeDecision
 
 
@@ -53,7 +52,7 @@ class SQLRuntimeDecisionStoreMixin:
     _decision_placeholder = "?"
 
     @contextmanager
-    def _decision_transaction(self) -> Iterator[SQLiteConnection | PostgreSQLConnection[tuple[object, ...]]]:
+    def _decision_transaction(self) -> Iterator[SQLiteConnection | PostgreSQLConnection]:
         with self._connection() as connection:
             cut = transaction(connection) if self._decision_placeholder == "?" else connection.transaction()
             with cut:
@@ -118,7 +117,7 @@ class SQLRuntimeDecisionStoreMixin:
             return inserted
 
 
-def initialize_runtime_decisions(connection: SQLiteConnection | PostgreSQLConnection[tuple[object, ...]]) -> None:
+def initialize_runtime_decisions(connection: SQLiteConnection | PostgreSQLConnection) -> None:
     connection.execute(
         "CREATE TABLE IF NOT EXISTS runtime_decisions(decision_id TEXT PRIMARY KEY, "
         "payload TEXT NOT NULL, digest TEXT NOT NULL)"

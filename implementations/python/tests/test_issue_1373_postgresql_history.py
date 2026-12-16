@@ -176,11 +176,9 @@ def test_named_catalog_checks_refuse_public_and_temporary_decoys(monkeypatch):
             connection.execute("DROP TABLE trial_one.raes_ledger_audit")
         original = store._connect
 
-        def with_decoy(**options):
-            connection = original(**options)
+        def with_decoy():
+            connection = original()
             connection.execute("CREATE TEMP TABLE raes_ledger_audit(sequence BIGINT, payload TEXT, digest TEXT)")
-            if not options.get("autocommit"):
-                connection.commit()
             return connection
 
         monkeypatch.setattr(store, "_connect", with_decoy)

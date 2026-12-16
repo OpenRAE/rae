@@ -147,6 +147,38 @@ Named stores do not copy or relocate legacy records.
 
 Bootstrap refuses a ledger with a live owner or another bootstrap transaction.
 
+### Replace the PostgreSQL driver
+
+Issue #2137 replaces Psycopg with pg8000 1.31.8 (BSD 3-Clause License) in the `distributed` extra.
+Ledger data, schema version 5, namespaces, and store identities do not change.
+No data migration is necessary.
+
+The ledger no longer reads libpq environment variables, password files, service files, or default certificate files.
+Before upgrade, move these inputs into `PostgreSQLStoreConfiguration`:
+
+1. Set `password` from the value that `PGPASSWORD` or a password file supplied.
+2. Set `sslrootcert` to the trust anchor file from `PGSSLROOTCERT` or `~/.postgresql/root.crt`.
+3. Set `sslcert` and `sslkey` to the client certificate and key from `PGSSLCERT` and `PGSSLKEY`, or from the default `postgresql.crt` and `postgresql.key` files.
+4. Set `sslpassword` for a protected client key.
+5. Set `sslcrl` or `sslcrldir` to the revocation lists from `PGSSLCRL`, `PGSSLCRLDIR`, or `~/.postgresql/root.crl`.
+6. Set `ssl_min_protocol_version` to `TLSv1.3` when `PGSSLMINPROTOCOLVERSION` is `TLSv1.3`.
+7. Remove `PGSERVICE`, and move the service settings into the configuration.
+
+Without `sslrootcert`, `verify-full` and `verify-ca` use the system trust store.
+`require` verifies the server chain only when `sslrootcert` is set.
+Revocation lists need server chain verification.
+Each certificate in the chain must have a revocation list from its issuer, as in libpq.
+A revocation list file or directory must not contain certificates.
+
+Certificates must satisfy strict X.509 checks.
+`connect_timeout_ms` now applies with millisecond precision.
+
+The ledger refuses to connect when a libpq security input is present and the matching setting is absent.
+These inputs are `PGSSLROOTCERT`, `PGSSLCRL`, `PGSSLCRLDIR`, the default root certificate and revocation list files, and a `TLSv1.3` value of `PGSSLMINPROTOCOLVERSION`.
+The driver cannot restrict authentication methods or require channel binding.
+Thus the ledger also refuses to connect when `PGREQUIREAUTH`, `PGCHANNELBINDING=require`, or `PGSERVICE` is set.
+Use `verify-full` with a trusted `sslrootcert` to authenticate the server before the client sends a password.
+
 ## Failure and recovery
 
 The [existing execution policy](../../specs/sdl/execution-recovery.md) remains authoritative.

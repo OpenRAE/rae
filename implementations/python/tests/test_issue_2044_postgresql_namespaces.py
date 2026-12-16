@@ -39,13 +39,14 @@ def test_named_store_identity_is_distinct_and_legacy_digest_is_unchanged():
 def test_every_connection_selects_only_the_configured_namespace(monkeypatch, namespace):
     cluster = database(monkeypatch)
     store = PostgreSQLControlPlaneStore(configuration(namespace=namespace))
-    for autocommit in (False, True):
-        connection = store._connect(autocommit=autocommit)
+    for _ in range(2):
+        session = store._connect()
         try:
-            assert connection.namespace == (namespace or "public")
-            assert connection.statements[0] == (f'SET search_path TO "{namespace or "public"}", pg_temp', ())
+            driver = cluster.connections[-1]
+            assert driver.namespace == (namespace or "public")
+            assert driver.statements[0] == (f'SET search_path TO "{namespace or "public"}", pg_temp', ())
         finally:
-            connection.close()
+            session.close()
     assert all(connection.closed for connection in cluster.connections)
 
 
@@ -57,13 +58,38 @@ class Database:
         self.locks = {}
         self.connections = []
 
-    def connect(self, **options):
+    def connect(self, _configuration):
         connection = Connection(self)
         self.connections.append(connection)
         return connection
 
 
+class _Cursor:
+    """The DB-API cursor shape of the provider's driver, over the scripted ledger."""
+
+    def __init__(self, connection):
+        self.connection = connection
+        self.description = None
+        self.rowcount = -1
+        self._rows = []
+
+    def execute(self, statement, args=()):
+        self._rows = self.connection.execute(statement, tuple(args)).fetchall()
+        self.description = [("value",)]
+        self.rowcount = len(self._rows)
+
+    def fetchall(self):
+        return tuple(list(row) for row in self._rows)
+
+    def close(self):
+        pass
+
+
 class Connection(_LedgerConnection):
+    """A driver connection: the real ledger session sends every statement through ``cursor()``."""
+
+    autocommit = False
+
     def __init__(self, cluster):
         self.cluster = cluster
         self.lock_key = None
@@ -74,8 +100,8 @@ class Connection(_LedgerConnection):
     def _ledger(self):
         return self.cluster.ledgers.setdefault(self.namespace, _LedgerDatabase({"schema-version": "5"}))
 
-    def commit(self):
-        pass
+    def cursor(self):
+        return _Cursor(self)
 
     def close(self):
         if self.cluster.locks.get(self.lock_key) is self:
@@ -83,9 +109,20 @@ class Connection(_LedgerConnection):
         super().close()
 
     def execute(self, statement, params=()):
-        if not isinstance(statement, str):
-            statement = statement.as_string()
         self.statements.append((statement, params))
+        if statement == "BEGIN":
+            self._pending = dict(self.database.metadata)
+            return _Rows([])
+        if statement in {"COMMIT", "ROLLBACK"}:
+            if statement == "COMMIT":
+                self.database.metadata = self._pending
+            self._pending = None
+            return _Rows([])
+        if statement.startswith(("SAVEPOINT ", "RELEASE SAVEPOINT ", "ROLLBACK TO SAVEPOINT ")):
+            return _Rows([])
+        if statement.startswith("INSERT INTO raes_ledger_metadata(key, value) VALUES (%s, %s), (%s, %s)"):
+            self._pending.update(zip(params[::2], params[1::2], strict=True))
+            return _Rows([])
         if statement.startswith("SET search_path TO "):
             self.namespace = statement.split('"')[1]
             self.database = self._ledger()
@@ -107,10 +144,10 @@ class Connection(_LedgerConnection):
 
 
 def database(monkeypatch):
-    import psycopg
+    from raes_runtime import control_plane_store_postgresql_session as sessions
 
     cluster = Database()
-    monkeypatch.setattr(psycopg, "connect", cluster.connect)
+    monkeypatch.setattr(sessions, "connect_driver", cluster.connect)
     return cluster
 
 
@@ -135,7 +172,7 @@ def test_connection_binding_isolates_admission_and_owner_locks(monkeypatch):
         for store in stores:
             with store._connection():
                 pass
-        cluster.locks.pop(leases[1]._connection.lock_key)
+        cluster.locks.pop(next(key for key, holder in cluster.locks.items() if holder.namespace == "trial_one"))
         with pytest.raises(OperationalError, match="ownership has ended"), stores[1]._connection():
             pytest.fail("lost lease allowed access")
     finally:
@@ -183,7 +220,7 @@ def test_store_can_reacquire_after_an_intervening_owner(monkeypatch):
 )
 def test_direct_scope_validation_precedes_connection(monkeypatch, field, value):
     store = PostgreSQLControlPlaneStore(configuration())
-    monkeypatch.setattr(store, "_connect", lambda **_: pytest.fail("invalid scope reached connection"))
+    monkeypatch.setattr(store, "_connect", lambda: pytest.fail("invalid scope reached connection"))
     with pytest.raises((TypeError, ValueError), match="scope"):
         store.admit_runtime(**{"target_scope": "target:test", "run_scope": "run:one", field: value})
 
