@@ -7,13 +7,14 @@ Both changes belong at the existing tool launch boundaries.
 
 ## Go mutation baseline
 
-`ci.yml` passes `mutation-base` to `canonical-verification.yml` on manual dispatch.
-Only the mutation job uses that comparison base.
+CI runs mutation tests only on open `dev` to `main` pull requests from this repository.
+The reusable workflow derives this decision from the original GitHub event.
+Manual dispatch and reusable inputs cannot enable mutation tests.
+Mutation selection uses the pull request base commit.
 Regression replay and other checks keep the ordinary `base-rev` comparison.
-Reusing the historical mutation ancestor for regression replay can select tests for APIs absent from that ancestor.
 
-The `trust-ref` job admits the candidate and requires a full commit ID for a
-strict ancestor. The native entry point is `goverify mutation` through
+The `trust-ref` job admits the candidate before verification jobs start.
+The native entry point is `goverify mutation` through
 `internal/verification.Run`, `ciRun.selectBase`, and `ciRun.mutateModule`.
 Reuse its runner context checks, Git revision resolution, and modeled module
 inventory. The runner context checks select a lane. The hosted runner and its
@@ -23,7 +24,7 @@ Set a finite Go test timeout in `GOFLAGS` for the Gremlins child in each lane.
 Use the same duration in both bindings. A 30-minute timeout is a starting point
 for hosted validation under `GOGC=10`. It applies per package test binary.
 
-The 360-minute diagnostic job limit also covers the rest of the job and the
+The 360-minute promotion mutation job limit also covers the rest of the job and the
 mutants. Keep `-mod=readonly` in the same `GOFLAGS` value. The native runner
 builds an allowlisted child environment in `commandEnvironment`. Apply the
 setting to the mutation command, with one effective `GOFLAGS` value.
@@ -58,7 +59,7 @@ to assert the corresponding step setting and its scope.
 
 ## Runtime race prerequisite
 
-The historical diagnostic also runs the required race tests before mutations.
+The historical diagnostic ran the required race tests before mutations.
 Run `49229930707` exhausted the runtime package's cumulative 40-minute deadline while its current test was one second old.
 Earlier tests were passing. The log reported no data race.
 
@@ -147,11 +148,15 @@ Sources at the inspected v1.14.0 revision:
 
 ## Acceptance boundaries
 
-- Use ordinary PR CI and Sonar for the repair. Use a separate hosted mutation
-  run against `531f123b3a91bf4a0e0e69863ca420d07e65b3ed`, the parent of the
-  #2104 squash commit. The diff for the repair alone omits the original Go port.
-  Select a ref carrying the repair workflow and its `mutation-base` input.
-  Record the candidate SHA and require a completed mutation result.
+- Use ordinary PR CI and Sonar for the repair.
+  Run mutation acceptance only on the open `dev` to `main` promotion pull request.
+  Feature pull requests, pushes, merge events, schedules, and manual runs cannot enable mutation tests.
+  Verify the promotion comparison base and the completed result there.
+- The historical [diagnostic run](https://github.com/OpenRAE/rae/actions/runs/49241121779) reached the six-hour job limit in both modules.
+  Baseline coverage completed before mutation execution began.
+  Partial results reported 35 surviving mutations and 72 mutations without test coverage.
+  These partial results do not establish completed mutation acceptance.
+  The promotion-only policy does not waive the historical test findings.
 - Use the authorized manual finalization path for #2104 with the verified v1.14.0 release.
   The current issue thread
   has both the [waiver](https://github.com/OpenRAE/rae/issues/1794#issuecomment-7606424878)

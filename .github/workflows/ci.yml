@@ -28,11 +28,6 @@ on:
     types: [checks_requested]
   workflow_dispatch:
     inputs:
-      mutation-base:
-        description: Run changed-line mutation diagnostics against this exact ancestor commit
-        required: false
-        default: ""
-        type: string
       refresh-parity-inputs:
         description: Collect new public regression inputs for reviewed corpus promotion
         required: false
@@ -104,8 +99,6 @@ jobs:
       # pushes, so the token below is never exposed to fork or Dependabot pull
       # request contexts. Only a user with write access can queue a merge group.
       sonar-enabled: true
-      exhaustive-mutations: ${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base != '' }}
-      mutation-base: ${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base || '' }}
       refresh-parity-inputs: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh-parity-inputs || false }}
       # Go race tests run before a merge into main: on pull requests to main,
       # main and tag pushes, and manual runs. Other pull requests, the dev merge

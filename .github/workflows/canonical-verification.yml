@@ -35,16 +35,6 @@ on:
         required: false
         default: false
         type: boolean
-      exhaustive-mutations:
-        description: Explicitly run mutation diagnostics outside normal PR admission
-        required: false
-        default: false
-        type: boolean
-      mutation-base:
-        description: Exact ancestor SHA used only for mutation diagnostics
-        required: false
-        default: ""
-        type: string
       refresh-parity-inputs:
         description: Explicitly replace the recorded regression input snapshot
         required: false
@@ -98,6 +88,12 @@ jobs:
     timeout-minutes: 5
     outputs:
       go-modules: ${{ steps.go-modules.outputs.paths }}
+      # Derive mutation admission from the original event, never a caller input.
+      mutation-tests: >-
+        ${{ github.event_name == 'pull_request'
+        && github.event.pull_request.state == 'open'
+        && github.head_ref == 'dev' && github.base_ref == 'main'
+        && github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -123,21 +119,6 @@ jobs:
           fi
           echo "Refusing ${REQUESTED_REF}: it is not the triggering commit ${TRIGGER_SHA} or in its history" >&2
           exit 1
-      - name: Require an exact mutation comparison base
-        if: ${{ inputs.exhaustive-mutations }}
-        env:
-          REQUESTED_BASE: ${{ inputs.mutation-base }}
-          CANDIDATE: ${{ inputs.ref }}
-        run: |
-          set -euo pipefail
-          if [[ ! "${REQUESTED_BASE}" =~ ^[0-9a-f]{40}$ ]] ||
-             [ "${REQUESTED_BASE}" = "${CANDIDATE}" ] ||
-             [ "$(git cat-file -t "${REQUESTED_BASE}")" != commit ] ||
-             ! git merge-base --is-ancestor "${REQUESTED_BASE}" "${CANDIDATE}"; then
-            echo "Mutation diagnostics require the full SHA of an earlier candidate ancestor" >&2
-            exit 1
-          fi
-          echo "Mutation comparison base: ${REQUESTED_BASE}"
       - name: Read the admitted Go module paths
         id: go-modules
         env:
@@ -979,8 +960,8 @@ jobs:
 
   # The Go lanes of each Go module (ADR-123): tidy and verified dependencies,
   # strict lint, the repository analyzers, tests with the coverage floor and
-  # the regression-test check. Race tests run when the caller sets race-tests. Exhaustive mutation diagnostics are
-  # opt-in; the separate scheduled sweep is delivered by issue #1898.
+  # the regression-test check. Race tests run when the caller sets race-tests.
+  # Mutation tests run only on open dev-to-main pull requests.
   # The Go toolchain and tools come from their locks.
   go-test:
     name: Go tests (${{ matrix.module }}, ${{ matrix.group }}, ${{ matrix.mode }}, ${{ matrix.partition }})
@@ -1216,7 +1197,7 @@ jobs:
     needs: [trust-ref, go-test, go-proof, go-model-check, governance-parity]
     runs-on: ubuntu-24.04
     # Tests run in bounded groups; this job retains every module-level gate.
-    timeout-minutes: ${{ inputs.exhaustive-mutations && 360 || 25 }}
+    timeout-minutes: ${{ needs.trust-ref.outputs.mutation-tests == 'true' && 360 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -1263,10 +1244,10 @@ jobs:
             ./cmd/raesvet
           echo "${RUNNER_TEMP}/go-tools" >> "${GITHUB_PATH}"
       - name: Prepare the pinned test sandbox for mutation coverage
-        if: ${{ inputs.exhaustive-mutations }}
+        if: ${{ needs.trust-ref.outputs.mutation-tests == 'true' }}
         run: docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
-      - name: Build the locked mutation tool for explicit diagnostics
-        if: ${{ inputs.exhaustive-mutations }}
+      - name: Build the locked mutation tool
+        if: ${{ needs.trust-ref.outputs.mutation-tests == 'true' }}
         run: |
           go -C implementations/tooling/go build -o "${RUNNER_TEMP}/go-tools/" \
             github.com/go-gremlins/gremlins/cmd/gremlins
@@ -1311,6 +1292,16 @@ jobs:
             --output "${RUNNER_TEMP}/retained-model-inputs/parity-decoded"
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.parity_storage scan "${RUNNER_TEMP}/retained-model-inputs/parity-decoded"
+      - name: Fetch the pinned SDL constructor reference
+        if: matrix.name == 'product'
+        run: |
+          set -euo pipefail
+          # A squash merge can leave this immutable source pin outside branch history.
+          reference="$(jq -er '.reference | select(type == "string" and test("^[0-9a-f]{40}$"))' \
+            implementations/go/contract/admission/testdata/sdl-constructors.json)"
+          if ! git cat-file -e "${reference}^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "${reference}"
+          fi
       - name: Record independent SDL formatter bytes
         if: matrix.name == 'product'
         run: |
@@ -1478,25 +1469,25 @@ jobs:
       - name: Resolve the comparison base
         id: base
         env:
-          REQUESTED_BASE_SHA: ${{ inputs.exhaustive-mutations && inputs.mutation-base || inputs.base-rev }}
-          EXHAUSTIVE_MUTATIONS: ${{ inputs.exhaustive-mutations }}
+          REQUESTED_BASE_SHA: ${{ needs.trust-ref.outputs.mutation-tests == 'true' && github.event.pull_request.base.sha || inputs.base-rev }}
+          EXHAUSTIVE_MUTATIONS: ${{ needs.trust-ref.outputs.mutation-tests == 'true' }}
         run: |
           base="${REQUESTED_BASE_SHA}"
           if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
             if [[ "${EXHAUSTIVE_MUTATIONS}" == 'true' ]]; then
-              echo "Specify a comparison base commit for the mutation test run." >&2
+              echo "The pull request comparison base is unavailable." >&2
               exit 1
             fi
             base="$(git rev-parse HEAD^)"
           fi
           merge_base="$(git merge-base "${base}" HEAD)"
           if [[ "${EXHAUSTIVE_MUTATIONS}" == 'true' && "${merge_base}" == "$(git rev-parse HEAD)" ]]; then
-            echo "The mutation test range has no changes. Specify an earlier comparison base commit." >&2
+            echo "The promotion mutation range contains no changes." >&2
             exit 1
           fi
           echo "merge_base=${merge_base}" >> "${GITHUB_OUTPUT}"
       - name: Test the mutations of the changed lines
-        if: ${{ inputs.exhaustive-mutations }}
+        if: ${{ needs.trust-ref.outputs.mutation-tests == 'true' }}
         working-directory: ${{ matrix.path }}
         env:
           # Bound baseline coverage without replacing explicit mutant timeouts.
