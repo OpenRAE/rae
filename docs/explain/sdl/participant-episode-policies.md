@@ -56,10 +56,47 @@ A second policy selecting that participant by name or role is rejected.
 
 A condition holds only when every named assertion holds.
 To express alternatives, declare one condition per assertion.
-A truncation condition cannot reuse a completion condition's exact assertion set.
+A truncation condition cannot reuse a completion condition's resolved assertion set.
+Each assertion identity contains its proposition reference, role, and polarity.
+Omitted polarity means `positive`.
+A second assertion name, different description, or different evidence requirement does not change that identity.
+
+Order and repeated aliases do not change a condition's set.
+Opposite polarity, different roles, and distinct propositions remain distinct.
+This comparison does not prove that different conditions cannot hold together.
+
 The condition's evidence requirements together back the change of state.
 The checks require each named requirement to exist.
 They do not check which record it captures.
+
+## Interpret simultaneous conditions
+
+The bound realization policy uses one admitted state cut for one episode generation.
+Only evidenced conditions can become candidates.
+It must declare a choice before adoption when different reasons compete.
+The same inputs must give the same result.
+This includes completion, timeout, truncation, and three-way ties.
+There is no default priority in `episode_policy`.
+
+Map order, condition names, and callback arrival cannot choose the result.
+Without an applicable choice, no unique closure reason is established.
+Multiple conditions for one reason still produce one terminal transition.
+
+Completion exactly at a deadline's full end coordinate is on time.
+A later microstep at the same tick can be late.
+Deadline equality alone does not establish timeout.
+
+If completion and an eligible timeout coincide, use the bound policy's declared choice.
+For example, a policy that declares completion priority selects `completed` at that common cut.
+The same choice resolves completion against an independently satisfied truncation condition.
+Another declared policy can select a different eligible reason.
+
+The selected reason needs the existing evidence and history relation.
+Interruption retains its separate external authority and history order.
+
+Compilation records these conditions as intent.
+It does not evaluate them or implement their selection rule.
+See the [normative closure rules](../../../specs/sdl/sections.md#participant-episode-structure) for evidence, assertion-role, and time boundaries.
 
 ## Declare reset intent
 
