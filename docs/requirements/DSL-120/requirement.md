@@ -1,7 +1,7 @@
 ---
 id: DSL-120
 title: "Participant Episode Structure And Termination Surface"
-status: DRAFT
+status: ACTIVE
 type: FUNCTIONAL
 priority: MUST
 created_at: 2026-04-05T01:39:32.895216Z
@@ -52,3 +52,9 @@ Primary-source refresh shows that participant-supporting ecosystems frequently t
 - TESTS → TEST `implementations/python/tests/test_issue_1885_explicitness_work.py` (DSL-120 policy-free compilation retains its semantic fingerprints.)
 - TESTS → TEST `implementations/python/tests/test_issue_989_versioned_evidence.py` (DSL-120 absent-policy normalization retains the complete capture dimension in compilation fingerprints.)
 - TESTS → TEST `implementations/python/tests/test_sdl_diagnostic_boundary.py` (DSL-120 composed checks retain the validator's error and advisory boundary.)
+- IMPLEMENTS → GITHUB_ISSUE `2118` (Reject closure aliases and define ties.)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/semantic_episode_policies.go` (Check assertion meaning in Go.)
+- IMPLEMENTS → SPEC `specs/formal/participant-episode-model/README.md` (Define closure choices, time, and external interruption.)
+- TESTS → TEST `implementations/python/tests/test_issue_2118_episode_closure.py` (Check aliases, polarity, order, evidence, imports, and binding.)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/episode_closure_test.go` (Check Go closure meaning and bound refs.)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/rewrite.go` (Keep module refs within their own namespace.)

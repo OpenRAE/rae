@@ -207,7 +207,7 @@ func (c *composition) importDocument(raw []byte, name string) (*Document, map[st
 	if err != nil {
 		return nil, nil, err
 	}
-	if err = c.parser.checkModuleEffectTargets(child); err != nil {
+	if err = c.parser.checkModuleReferenceTargets(child); err != nil {
 		return nil, nil, err
 	}
 	return child, value, nil

@@ -6074,7 +6074,7 @@
       "dir": "implementations/go/internal/sdl/authoring",
       "layer": "sdl",
       "public": true,
-      "doc": "Immutable SDL construction, composition, semantic admission, concrete binding, recorded selection, transformations and migration. Numeric parameter text uses JCS under raes-progressive-semantics/v2.",
+      "doc": "Immutable SDL construction, composition, semantic admission including resolved episode condition identity, concrete binding, recorded selection, transformations and migration. Numeric parameter text uses JCS under raes-progressive-semantics/v2.",
       "imports": [
         "implementations/go/base/canonjson",
         "implementations/go/base/digest",

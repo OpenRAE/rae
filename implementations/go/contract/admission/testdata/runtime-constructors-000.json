@@ -1,5 +1,5 @@
 {
-  "reference": "e6354e3fd9314fdbe9026bcd5f952a2ccc0f3a9d",
+  "reference": "598586e871e19e2a661849758fd6f9b522b407b0",
   "cases": [
     {"name":"ContainerImageBuildProvenance.runtime-baseline","pointer":"#/$defs/ContainerImageBuildProvenance","accepted":true},
     {"name":"ContainerImageBuildProvenance.base_image-null","pointer":"#/$defs/ContainerImageBuildProvenance","accepted":false,"changes":[{"path":["base_image"],"value":null}]},

@@ -1,0 +1,119 @@
+{
+  "schema_version": "requirement-scope/v1",
+  "issue_number": 2118,
+  "primary_requirement_uid": "DSL-120",
+  "requirement_uids": [
+    "DSL-120",
+    "SEM-222"
+  ],
+  "bindings": {
+    "docs/decisions/issue-2118-episode-closure-design.md": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "docs/decisions/issue-2118-episode-closure-preflight.md": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "docs/develop/go-architecture.md": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "docs/explain/sdl/participant-episode-policies.md": [
+      "DSL-120"
+    ],
+    "docs/governance/requirement-scopes/2118.json": [
+      "DSL-120"
+    ],
+    "docs/requirements/DSL-120/requirement.md": [
+      "DSL-120"
+    ],
+    "docs/requirements/SEM-222/requirement.md": [
+      "SEM-222"
+    ],
+    "implementations/architecture.json": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-000.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-001.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors-002.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-constructors.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/runtime-process-limits.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/admission/testdata/sdl-constructors.json": [
+      "DSL-120"
+    ],
+    "implementations/go/contract/validation/sdl-field-patterns.json": [
+      "DSL-120"
+    ],
+    "implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz": [
+      "DSL-120"
+    ],
+    "implementations/go/internal/contract/sdlrules/testdata/runtime-inventory.json": [
+      "DSL-120"
+    ],
+    "implementations/go/internal/sdl/authoring/episode_closure_test.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/internal/sdl/authoring/imports.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/internal/sdl/authoring/rewrite.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/internal/sdl/authoring/semantic_episode_policies.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/internal/sdl/authoring/semantic_interactions.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/internal/sdl/authoring/semantic_objectives.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/internal/sdl/authoring/terms.go": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/go/internal/sdl/authoring/testdata/provenance.json": [
+      "DSL-120"
+    ],
+    "implementations/go/internal/sdl/source/testdata/reference.json": [
+      "DSL-120"
+    ],
+    "implementations/python/packages/raes/validator/_participant_episode_policies.py": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "implementations/python/tests/test_issue_2118_episode_closure.py": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "specs/formal/participant-episode-model/README.md": [
+      "DSL-120",
+      "SEM-222"
+    ],
+    "specs/sdl/sections.md": [
+      "DSL-120"
+    ],
+    "tools/policy/requirement_order.yaml": [
+      "DSL-120",
+      "SEM-222"
+    ]
+  }
+}

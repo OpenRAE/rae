@@ -450,6 +450,33 @@ ownership:
   # profile and assurance records #307 amends, and its issue scope. Other ^DSL-
   # requirements stay in the shared phase (#1510).
   participant-episode-policy-language:
+    - implementations/go/internal/contract/sdlrules/testdata/runtime-inventory.json
+    - implementations/go/contract/admission/testdata/runtime-process-limits.json
+    - implementations/go/contract/admission/testdata/runtime-constructors-000.json
+    - implementations/go/contract/admission/testdata/runtime-constructors-001.json
+    - implementations/go/contract/admission/testdata/runtime-constructors-002.json
+    - implementations/go/contract/admission/testdata/runtime-constructors.json
+    - implementations/go/internal/sdl/authoring/testdata/provenance.json
+    # These constructor facts retain their cases and refresh only the Python source reference.
+    - implementations/go/contract/admission/testdata/sdl-constructors.json
+    - implementations/go/contract/validation/sdl-field-patterns.json
+    - implementations/go/internal/sdl/source/testdata/reference.json
+    # The closure validator edit updates the source-package digest of unchanged shared-rule inputs.
+    - implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz
+    # Issue #2118 binds closure validation and its architecture to the episode owners.
+    - docs/decisions/issue-2118-episode-closure-design.md
+    - docs/decisions/issue-2118-episode-closure-preflight.md
+    - docs/develop/go-architecture.md
+    - implementations/architecture.json
+    - implementations/go/internal/sdl/authoring/semantic_episode_policies.go
+    - implementations/go/internal/sdl/authoring/rewrite.go
+    - implementations/go/internal/sdl/authoring/imports.go
+    - implementations/go/internal/sdl/authoring/semantic_interactions.go
+    - implementations/go/internal/sdl/authoring/terms.go
+    - implementations/go/internal/sdl/authoring/semantic_objectives.go
+    - implementations/go/internal/sdl/authoring/episode_closure_test.go
+    - docs/governance/requirement-scopes/2118.json
+    - specs/formal/participant-episode-model/README.md
     - contracts/concept-authority
     - contracts/fixtures/backend-manifest
     - contracts/fixtures/concept-authority
@@ -1396,6 +1423,18 @@ ownership:
     - implementations/python/packages/raes_runtime/participant_submission_options.py
     - implementations/python/tests/test_issue_1016_mixed_runtime_coordination.py
   semantics-expansion:
+    # Issue #2118 binds closure validation and its architecture to the episode owners.
+    - docs/decisions/issue-2118-episode-closure-design.md
+    - docs/decisions/issue-2118-episode-closure-preflight.md
+    - docs/develop/go-architecture.md
+    - implementations/architecture.json
+    - implementations/go/internal/sdl/authoring/semantic_episode_policies.go
+    - implementations/go/internal/sdl/authoring/rewrite.go
+    - implementations/go/internal/sdl/authoring/imports.go
+    - implementations/go/internal/sdl/authoring/semantic_interactions.go
+    - implementations/go/internal/sdl/authoring/terms.go
+    - implementations/go/internal/sdl/authoring/semantic_objectives.go
+    - implementations/go/internal/sdl/authoring/episode_closure_test.go
     # Issue #1354 semantic publication; formal specs/tests already belong here.
     # The crossing model and its offline execution mapping share this formal boundary.
     - implementations/formal/participant_crossing
