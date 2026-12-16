@@ -200,11 +200,11 @@ func verifyRuntimeCredentialPublication(t *testing.T, planned, returned, want st
 		t.Fatalf("credential-bearing result settled as %q at revision %d", state, store.snapshot.Revision)
 	}
 	if state == stateSucceeded {
-		checkCredentialFinding(t, store.records[id], address)
+		checkCredentialFinding(t, store.records[id])
 	}
 }
 
-func checkCredentialFinding(t *testing.T, record provider.OperationRecord, address string) {
+func checkCredentialFinding(t *testing.T, record provider.OperationRecord) {
 	t.Helper()
 	if bytes.Contains(record.JSON(), []byte("synthetic-fixture-")) {
 		t.Fatal("an account diagnostic disclosed the fixture value")
@@ -215,7 +215,7 @@ func checkCredentialFinding(t *testing.T, record provider.OperationRecord, addre
 	}
 	message, _ := findings[0].Message.Value()
 	location, _ := findings[0].Address.Value()
-	if message != "Backend reported an account credential diagnostic." || location != "/"+address {
+	if message != "An extension reported a diagnostic." || location != "/diagnostics" {
 		t.Fatalf("credential diagnostic reported %q at %q", message, location)
 	}
 }

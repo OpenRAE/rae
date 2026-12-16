@@ -317,7 +317,7 @@ Thus a nested union member without its tag is refused in a fragment, as in a who
 The architecture model records the typed interface of each package.
 Each line below commits this design to that interface.
 
-<!-- go-api implementations/go/contract/diagnostic b2c94c0e94d12f7029268c3edf96e7b88e6b97b192f658bc256dd30736c839b2 -->
+<!-- go-api implementations/go/contract/diagnostic cb1983b6b7d76eb6795757a887e1ee825d346541f7fb365ab8a4e145b265e932 -->
 
 <!-- go-api implementations/go/contract/concept bdcaf168c37cae7ee3f7cbe11b03bebab32ef2ac11fb7f2dc17a365806ae689a -->
 
@@ -411,3 +411,13 @@ Each input limit, security check, error case and defect case in the Python tests
 - [ADR-124](adrs/adr-124-go-architecture-model.md)
 
 Issue #1787 adds `AdmitComparisonProfile` to re-admit a copied profile through the same closed decoder and normalized digest owner before analysis.
+
+## Extension diagnostics for issue 1796
+
+The approved `diagnostic.FromExtension` function removes untrusted diagnostic values before durable storage or report output.
+It returns code `extension.diagnostic`, domain `extension`, address `/diagnostics` and a fixed message.
+It retains only an allowlisted severity. Unknown severity becomes `error`.
+It drops every other field.
+
+Trusted compiler diagnostics and runner-authored report diagnostics keep their existing projections.
+See the [API decision](issue-1796-extension-diagnostics-api.md).

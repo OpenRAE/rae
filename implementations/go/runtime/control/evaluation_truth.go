@@ -5,6 +5,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/result"
 )
@@ -25,6 +26,16 @@ func (p *runtimeOwner) admitRuntimeResult(predecessor binding.RuntimeSnapshotV1,
 		polarity, _ := truth.AssertionPolarity.Value()
 		if address != bound || !truthMatchesSnapshot(admitted.Snapshot, address, proposition, string(basis), string(polarity)) {
 			return runtimecontract.ApplyResult{}, fault.New(fault.EvidenceIntegrity, "runtime-proposition-truth-invalid", nil)
+		}
+	}
+	notices, err := admitBackendFindings(nil, admitted.Diagnostics)
+	if err != nil {
+		return runtimecontract.ApplyResult{}, err
+	}
+	if notices != nil {
+		admitted.Diagnostics = make([]diagnostic.Diagnostic, len(notices))
+		for i, notice := range notices {
+			admitted.Diagnostics[i] = diagnostic.Diagnostic{Code: notice.Code, Domain: notice.Domain, Address: notice.Address, Message: notice.Message, Severity: notice.Severity}
 		}
 	}
 	return admitted, nil

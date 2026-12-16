@@ -54,6 +54,7 @@ type Components struct {
 
 // TargetOptions supplies independent recovery and observation providers.
 type TargetOptions struct {
+	Name             string
 	RecoveryObserver backend.RecoveryObserver
 	Observation      ObservationProvider
 }

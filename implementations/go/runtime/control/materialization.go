@@ -328,18 +328,18 @@ func (p *runtimeOwner) archiveMaterialization(ctx context.Context, source []byte
 	if err != nil {
 		return binding.MaterializationArchiveRecordV1{}, err
 	}
-	proof := materializationArchiveProof{MaterializationCompiler: p.materialization.compiler, source: source}
-	accepted, err := p.validator.Validate(materializationArchiveContract, raw, snapshotLimits(), proof)
-	if err != nil {
-		return binding.MaterializationArchiveRecordV1{}, err
-	}
 	var detached binding.MaterializationArchiveRecordV1
 	if decodeErr := json.Unmarshal(raw, &detached); decodeErr != nil {
 		return binding.MaterializationArchiveRecordV1{}, decodeErr
 	}
 	retained, err := p.materialization.archive.ReadMaterialization(ctx, detached)
-	if err != nil || !bytes.Equal(retained, source) {
+	if err != nil || p.verifyMaterializationArchiveContent(source, retained) != nil {
 		return binding.MaterializationArchiveRecordV1{}, invalidCommand()
+	}
+	proof := materializationArchiveProof{MaterializationCompiler: p.materialization.compiler, source: retained}
+	accepted, err := p.validator.Validate(materializationArchiveContract, raw, snapshotLimits(), proof)
+	if err != nil {
+		return binding.MaterializationArchiveRecordV1{}, err
 	}
 	value, err := accepted.Transport()
 	admitted, ok := value.(binding.MaterializationArchiveRecordV1)
@@ -420,4 +420,32 @@ func materializationPredecessor(snapshot binding.RuntimeSnapshotV1) ([]byte, err
 	document, _ := value.(map[string]any)
 	delete(document, keySchemaVersion)
 	return json.Marshal(document)
+}
+
+// Rendering may change a submission's bytes. Retained bytes must still describe
+// the complete admitted content and provenance, before their record is admitted.
+func (p *runtimeOwner) verifyMaterializationArchiveContent(source, retained []byte) error {
+	if bytes.Equal(source, retained) {
+		return nil
+	}
+	if _, err := runtimecontract.NewMaterializationSubmission(retained); err != nil {
+		return invalidCommand()
+	}
+	original, err := p.compileBoundMaterialization(admission.MaterializationCompileRequest{ContractID: materializedContract, Source: slices.Clone(source)})
+	if err != nil {
+		return err
+	}
+	archived, err := p.compileBoundMaterialization(admission.MaterializationCompileRequest{ContractID: materializedContract, Source: slices.Clone(retained)})
+	if err != nil {
+		return err
+	}
+	for _, full := range [][]byte{original.FullDocument, archived.FullDocument} {
+		if err := p.validator.CheckPortable(materializedContract, full, snapshotLimits()); err != nil {
+			return err
+		}
+	}
+	if !sameCarrier(json.RawMessage(original.FullDocument), json.RawMessage(archived.FullDocument)) {
+		return invalidCommand()
+	}
+	return nil
 }

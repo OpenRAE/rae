@@ -8,7 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 // commandConformance is the command group of the conformance runners.

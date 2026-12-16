@@ -24,6 +24,45 @@ The default backend manifest is the reference dry-run planning declaration.
 `--manifest` selects a local backend declaration for planning.
 No backend operation runs.
 
+## Go library owners
+
+The Go `conformance` package owns portable fixture checks, processor checks, claims and JSON reports.
+Its `conformance/realization` subpackage owns realization probe records and evidence checks.
+The runtime-dependent runner is `runtime/conformance.Runner`.
+The [public API decision](../../decisions/issue-1796-public-api-proposal.md) describes this separation.
+
+`Runner.CheckTarget` drives a disposable backend through the runtime control plane.
+`CheckModular` selects modular obligations and effect kinds.
+`CheckMixed` selects cases from the fixed mixed-backend catalog.
+`CheckTemporal` executes an explicit scenario and finite clock advances.
+These methods return the portable case and report types.
+`Checker.EncodeReport` validates a report before it produces JSON.
+
+The embedding application supplies the target components, authority, identity and trusted policy owners.
+It also owns native setup and cleanup.
+Typed harnesses supply case inputs and independent observations.
+The runner constructs the runtime, counts backend calls and reads retained operations to determine the verdict.
+A declaration, a refused operation or an absent harness does not establish an executed capability.
+
+The Go command retains its local fixture and manifest checks.
+Live library probes do not make that command execute backend operations.
+The runtime release composes the command from the public owners through issue #1894.
+
+The Go policy runner requires a final-sink flow-control resolver.
+A harness cannot disable that enforcement or waive audit evidence for a denial.
+A negative case requires a new policy decision for the selected participant, episode and operation, plus the corresponding operation audit record.
+Input, conflict and integrity errors do not establish policy enforcement.
+
+The Go runner checks both receipt acceptance and retained execution state for orchestration and evaluation.
+Submission alone cannot establish successful execution.
+Backend and harness diagnostics use code `extension.diagnostic` with fixed public text and address.
+Only error, warning or info severity is retained. Private extension fields do not enter operation status or report output.
+
+Go provisioning-only probes retain the compiled source and native provisioning plan.
+They exclude orchestration and evaluation through the planning owner.
+
+## Python processor adapter
+
 The installed Python API accepts another explicit processor implementation.
 That implementation supplies `manifest_payload()` and `realize()`.
 `realize()` returns the existing portable `ReferenceProcessorResult`.

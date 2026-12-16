@@ -54,10 +54,9 @@ func (p *runtimeOwner) tryClockDriverFailure(ctx context.Context, identity Ident
 		return true, err
 	}
 	findings := []diagnostic.Diagnostic{{Code: clockDriverFailedCode, Domain: participantDomain, Address: "runtime.participant-clock-driver", Severity: severityError, Message: "Participant clock driver terminated unexpectedly."}}
-	notices, err := admitBackendFindings(nil, findings)
-	if err != nil {
-		return true, err
-	}
+	// This fixed diagnostic is authored by the runtime, not an extension.
+	finding := findings[0]
+	notices := []portableDiagnostic{{Code: finding.Code, Domain: finding.Domain, Address: pointerAddress(finding.Address), Message: finding.Message, Severity: finding.Severity}}
 	record, err := p.claimClockDriverFailure(ctx, identity)
 	if err != nil {
 		return true, err

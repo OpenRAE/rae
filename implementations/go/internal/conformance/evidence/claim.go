@@ -3,7 +3,7 @@ package evidence
 import (
 	"slices"
 
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 )
 
 // claimTerms are the comparison-specific terms of claim admission.

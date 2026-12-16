@@ -3,8 +3,8 @@ package evidence
 import (
 	"slices"
 
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
 )
 
 // CompareNecessity evaluates one admitted finite binary but-for necessity

@@ -25,7 +25,7 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 		return binding.OperationReceiptV1{}, err
 	}
 	input, err := runtimecontract.ParticipantActionInputFor(command.action)
-	if err != nil || !p.participantInstalled() {
+	if err != nil || !p.governedActionConfigured(input) {
 		return binding.OperationReceiptV1{}, invalidCommand()
 	}
 	participant := input.ParticipantAddress
@@ -348,4 +348,10 @@ func (p *runtimeOwner) publishActionCrossing(ctx context.Context, baseline provi
 		crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalAtomicCommit, Revision: baseline.Revision + 1})
 	}
 	return err
+}
+
+// Selected mixed-control actions need a live proposal authorizer. Installed
+// approval authority is checked again after loading the snapshot.
+func (p *runtimeOwner) governedActionConfigured(input runtimecontract.ParticipantActionInput) bool {
+	return p.participantInstalled() && (p.mixed == nil || input.ValidatedSelection == nil)
 }
