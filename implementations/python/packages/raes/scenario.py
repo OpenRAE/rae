@@ -218,7 +218,7 @@ class ScenarioContent(LegacyClassificationGuard):
         exclude_if=lambda value: value is None,
         json_schema_extra={"x-raes-realization-dimension": False},
     )
-    semantic_revision: Literal["raes-progressive-semantics/v1"] | None = Field(
+    semantic_revision: Literal["raes-progressive-semantics/v2"] | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
         json_schema_extra={"x-raes-realization-dimension": False},

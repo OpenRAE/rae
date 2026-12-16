@@ -142,8 +142,14 @@ runtime scalar and is unique across capability constraints and derivations.
 
 `resolve_json_pointer(I, d.field_pointer) =json render(d, B(P))` MUST hold.
 `render` preserves the input type for a single whole-field parameter segment;
-otherwise it concatenates literal segments and the canonical substitution's
-string conversion of each selected input. Namespace rewriting prefixes every
+otherwise it concatenates literal segments and the substitution text of each selected input.
+Under `raes-progressive-semantics/v2`, numeric substitution text is its RFC 8785 JSON encoding.
+Thus `1`, `1.0` and `1e0` render as `1`; signed zero renders as `0`.
+String and boolean conversion is unchanged.
+
+A numeric binding MUST remain inside the existing canonical numeric domain after canonical decoding.
+If it does not, binding MUST fail before emitting an instance.
+The same rule applies to module parameters and finite derivation images. Namespace rewriting prefixes every
 parameter identity and the addressed declaration, never literal content.
 
 This evidence preserves constrained specificity and processor provenance.

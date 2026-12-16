@@ -5609,31 +5609,31 @@
       "contract": "sdl-semantic-migration-context-v1",
       "case_file": "cases/schema/validate/8ed89677656875a1e430041c4cf157938b086345d11f3810f823d98906c3f04c.json",
       "input_sha256": "aa91f42c0e2b98ec94cff36c3a0d2a2b9ee31f049c7ebefb4d6c1089e0970fb5",
-      "admitted": true
+      "admitted": false
     },
     {
       "contract": "sdl-semantic-migration-context-v1",
       "case_file": "cases/schema/validate/f7d1a60437571e0ebf08305f7f5fc9289d005cd2b69e6e908e3f9a25434a6e1d.json",
       "input_sha256": "c167af81bf79d225af1b886038651c118c459f0d19e24480662523b6c5eedccf",
-      "admitted": true
+      "admitted": false
     },
     {
       "contract": "sdl-semantic-migration-context-v1",
       "case_file": "cases/schema/validate/8c7fb502c8fa4737bffa59590c54da732c1045157c531a2c925e26347858aa15.json",
       "input_sha256": "df1f7f7542a8722dd4e619908d4fb036763c8223f811d8224aa79782ca5584ac",
-      "admitted": true
+      "admitted": false
     },
     {
       "contract": "sdl-semantic-migration-context-v1",
       "case_file": "cases/schema/validate/ab57a42204bfe370100c11113f65cb746b7e5ed4ee9a92ec6bd19a27f201418a.json",
       "input_sha256": "b31444bf2173124e290868ee32275fd519729dcdcb4dc6105a927d2a4aa0c5dc",
-      "admitted": true
+      "admitted": false
     },
     {
       "contract": "sdl-semantic-migration-context-v1",
       "case_file": "cases/schema/validate/a577f6bb1f4e040eca634e6f7e96c37912039b6f5a919db871bdb09195ff68ed.json",
       "input_sha256": "7c995e7f10dd5cd42d5d7b3028e9cdde8491a9f13562d73569fb86b14fce682a",
-      "admitted": true
+      "admitted": false
     },
     {
       "contract": "semantic-comparison-request-v1",

@@ -131,6 +131,35 @@ Design commitments:
   declared conditions, propositions, temporal contracts, and evidence.
   The realized terminal *reason* is an ADR-013 runtime fact. A condition maps to a
   terminal reason only through an explicit, evidence-bearing transition.
+- **Resolved condition identity.** A condition is a conjunction of resolved
+  `(proposition_ref, role, polarity)` assertion identities. Omitted polarity is
+  `positive`. Completion and truncation cannot use equal identity sets.
+  Names, descriptions, alias multiplicity, assertion order, and evidence names
+  cannot distinguish those sets. Distinct proposition declarations remain distinct.
+  This bounded comparison does not prove general predicate disjointness.
+- **Simultaneous closure candidates.** Evaluate evidenced candidates at one
+  admitted state cut for one participant and episode generation.
+  Unknown, unsupported, or missing evidence cannot establish satisfaction.
+  Assertion roles retain their independently defined occurrence and interval semantics.
+  A proposed closure cannot establish the postcondition needed to justify itself.
+  Multiple satisfied conditions for one reason produce one terminal transition.
+  For different reasons, the bound realization policy must declare deterministic
+  selection before adoption. Cover completion/truncation, completion/timeout,
+  timeout/truncation, and three-way ties. There is no default priority.
+  Declaration order, condition names, map iteration, and callback arrival cannot decide.
+  Without an applicable rule, no unique closure reason is established.
+  The selected reason and deriving authority require the existing evidence and history relation.
+- **Completion at a temporal boundary.** Establish timeout eligibility through
+  the [shared-time contract](../time-model/README.md#temporal-constraints) before selection.
+  Completion at a deadline's full end coordinate is on time.
+  A later microstep at that tick can violate the deadline.
+  Equality alone does not establish timeout.
+  If an independent timeout is also eligible, the declared selection rule applies.
+  Point windows exclude their end; activity intervals can finish there.
+  Duration is an exact tick difference. A partial observation horizon cannot prove timeout.
+- **Interruption authority.** Interruption remains an external authorized
+  control transition under the existing episode history order.
+  It is not an authored condition or a fallback for unresolved competing reasons.
 - **Episode terminal reason vs participant/objective/scenario outcome.** Per
   ADR-022 these remain distinct: a participant may complete its episode while
   the objective fails, or be truncated while the scenario continues. A relation

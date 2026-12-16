@@ -3,11 +3,12 @@
 ## Versions and purpose
 
 Source: `raes-legacy-semantics/384e8b19 source bytes`.
-Target: `raes-progressive-semantics/v1 with current admission and observation contracts`.
+Target: `raes-progressive-semantics/v2 with current admission and observation contracts`.
 
 ## Before you start
 
-Use RAES 11.0.2. Retain the original source and every linked binding document.
+Use a revision that implements `raes-progressive-semantics/v2`.
+Retain the original source and every linked binding document.
 Obtain the author's explicit adoption decisions before constructing the context.
 Resolve each authored sentinel and any removed classification first.
 The helper returns a new artifact.
@@ -43,7 +44,7 @@ assert result.succeeded
 current_source = render_sdl_source(result.output).content
 ```
 
-The result carries `semantic_revision: raes-progressive-semantics/v1`.
+The result carries `semantic_revision: raes-progressive-semantics/v2`.
 It does not invent an OS or runtime. Save the report with the result. It records adoption,
 not equivalence or backend readiness. Unsupported old shapes need their owning
 migration or author correction before target admission succeeds.
@@ -119,3 +120,31 @@ Correct the source-bound decision and repeat conversion; do not relabel an old d
 No native cleanup is needed for conversion.
 Read [the revision specification](../../specs/evolution/progressive-semantics.md)
 and [the artifact explanation](../public/concepts.md).
+
+## Numeric parameter adoption
+
+Source: `raes-progressive-semantics/v1`.
+Target: `raes-progressive-semantics/v2`.
+This is a manual, author-approved adoption of changed numeric interpolation.
+The current reader refuses a carried `/v1` revision.
+
+1. Retain the original source, its exact byte digest, and its selected snapshots.
+2. Compare numeric interpolations with the [current rendering rules](../../specs/sdl/variables-and-instantiation.md#2-reference-syntax).
+3. To preserve a selected model name, replace its interpolation with the exact selected string.
+4. Change the source revision to `raes-progressive-semantics/v2`.
+5. Adopt each imported module independently and use the same revision throughout the graph.
+6. Validate and instantiate the revised source.
+7. Seal the result and read its canonical bytes with the new digest.
+8. Reissue dependent digest-bound artifacts from the admitted result.
+
+For example, `/v1` can select `model-1e-06` from `model-${v}` with `v = 1e-6`.
+Under `/v2`, that interpolation selects `model-0.000001`.
+To keep the earlier choice, author the literal `model-1e-06` before adopting `/v2`.
+Do not relabel an old snapshot or modify its derivation evidence to force admission.
+The source-byte digest changes when spelling changes; the new artifact receives its own identity.
+The authored semantic digest preserves numeric value, not source spelling.
+
+The existing legacy adoption helper does not migrate `/v1` snapshots or preserve selected names automatically.
+No automatic `/v1` to `/v2` rewrite is provided.
+The retained artifacts support rollback with their original consumer.
+The current consumer does not execute `/v1` semantics.

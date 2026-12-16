@@ -30,7 +30,7 @@ func (m *semanticModel) checkParticipantInteractions(c *semanticCollector) {
 		}
 	}
 }
-func (p *Parser) checkModuleEffectTargets(document *Document) error {
+func (p *Parser) checkModuleReferenceTargets(document *Document) error {
 	model, err := p.newSemanticModel(document)
 	if err != nil {
 		return err
@@ -40,6 +40,7 @@ func (p *Parser) checkModuleEffectTargets(document *Document) error {
 	}
 	collector := newSemanticCollector(document)
 	model.checkEffectTargets(&collector)
+	model.checkModuleEpisodeResetAuthorities(&collector)
 	if len(collector.errors) != 0 {
 		return &semanticError{findings: collector.errors}
 	}

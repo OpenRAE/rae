@@ -396,3 +396,17 @@ Current state: identified gap. Honest portability requires normative semantics f
 - TESTS → TEST `implementations/python/tests/test_issue_298_descriptor_profiles.py` (Descriptor owner, composition, planning and runtime admission)
 - IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/realization_structure/_scope_index.py` (Budgeted evaluation-local scope lookup)
 - TESTS → TEST `implementations/python/tests/test_issue_1759_runtime_constraint_budget.py` (Default-budget application conformance and finite scope work)
+
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/substitution_scalar.go` (Render numbers and check their bounds.)
+
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/instantiation_provenance.go` (Check derived fields.)
+
+- TESTS → TEST `implementations/go/sdl/numeric_derivations_test.go` (Check saved numbers and their revision.)
+
+- TESTS → TEST `implementations/python/tests/test_issue_2116_numeric_derivations.py` (Check saved numbers, finite choices and typed values.)
+
+- DOCUMENTS → DOCUMENTATION `docs/decisions/issue-2116-numeric-parameter-derivations-design.md` (Define number identity and revisions.)
+
+- IMPLEMENTS → GITHUB_ISSUE `2116` (Keep derived number fields.)
+
+- TESTS → TEST `implementations/go/internal/parity/corpus_test.go` (Check old revision refusals.)

@@ -4390,7 +4390,7 @@
     "contract": "sdl-semantic-migration-context-v1",
     "case_file": "cases/schema/validate/8ed89677656875a1e430041c4cf157938b086345d11f3810f823d98906c3f04c.json",
     "input_sha256": "aa91f42c0e2b98ec94cff36c3a0d2a2b9ee31f049c7ebefb4d6c1089e0970fb5",
-    "admitted": true,
+    "admitted": false,
     "name": "sentinel_decisions",
     "changes": [
       {
@@ -4433,7 +4433,7 @@
     "contract": "sdl-semantic-migration-context-v1",
     "case_file": "cases/schema/validate/8ed89677656875a1e430041c4cf157938b086345d11f3810f823d98906c3f04c.json",
     "input_sha256": "aa91f42c0e2b98ec94cff36c3a0d2a2b9ee31f049c7ebefb4d6c1089e0970fb5",
-    "admitted": true,
+    "admitted": false,
     "name": "sentinel_decisions/0/rationale",
     "changes": [
       {
@@ -4450,7 +4450,7 @@
     "contract": "sdl-semantic-migration-context-v1",
     "case_file": "cases/schema/validate/8ed89677656875a1e430041c4cf157938b086345d11f3810f823d98906c3f04c.json",
     "input_sha256": "aa91f42c0e2b98ec94cff36c3a0d2a2b9ee31f049c7ebefb4d6c1089e0970fb5",
-    "admitted": true,
+    "admitted": false,
     "name": "rationale",
     "changes": [
       {
@@ -4493,7 +4493,7 @@
     "contract": "sdl-semantic-migration-context-v1",
     "case_file": "cases/schema/validate/f7d1a60437571e0ebf08305f7f5fc9289d005cd2b69e6e908e3f9a25434a6e1d.json",
     "input_sha256": "c167af81bf79d225af1b886038651c118c459f0d19e24480662523b6c5eedccf",
-    "admitted": true,
+    "admitted": false,
     "name": "sentinel_decisions/0/rationale",
     "changes": [
       {
@@ -4510,7 +4510,7 @@
     "contract": "sdl-semantic-migration-context-v1",
     "case_file": "cases/schema/validate/f7d1a60437571e0ebf08305f7f5fc9289d005cd2b69e6e908e3f9a25434a6e1d.json",
     "input_sha256": "c167af81bf79d225af1b886038651c118c459f0d19e24480662523b6c5eedccf",
-    "admitted": true,
+    "admitted": false,
     "name": "rationale",
     "changes": [
       {

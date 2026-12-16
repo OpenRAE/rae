@@ -7,6 +7,7 @@ import copy
 import importlib
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -164,6 +165,29 @@ def test_runtime_helpers_check_both_files_without_overwriting(helper_files, caps
     assert [path.read_bytes() for path in paths] == incorrect
     assert capsys.readouterr().err.count("runtime helper results differ") == 2
     assert module.record_runtime_helpers(False) == 0
+    assert [path.read_bytes() for path in paths] == originals
+
+
+@pytest.mark.parametrize("tree_changed", [False, True])
+def test_runtime_helpers_verify_the_pinned_tree_after_squash(helper_files, monkeypatch, tree_changed: bool) -> None:
+    module, paths = helper_files
+    originals = [path.read_bytes() for path in paths]
+    reference = json.loads(originals[0])["reference"]
+    monkeypatch.setattr(module, "reference_revision", lambda: "b" * 40)
+    calls = []
+
+    def compare(arguments, **kwargs):
+        calls.append(arguments)
+        assert kwargs["cwd"] == module.ROOT
+        return subprocess.CompletedProcess(arguments, int(tree_changed))
+
+    monkeypatch.setattr(module.subprocess, "run", compare)
+    if tree_changed:
+        with pytest.raises(ValueError, match="reference commit differs"):
+            module.record_runtime_helpers(True)
+    else:
+        assert module.record_runtime_helpers(True) == 0
+    assert calls == [["git", "diff", "--quiet", reference, "--", "implementations/python/packages/raes"]]
     assert [path.read_bytes() for path in paths] == originals
 
 

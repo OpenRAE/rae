@@ -118,7 +118,7 @@ func (m *semanticModel) checkObjectiveAssertionRoles(c *semanticCollector) {
 			switch {
 			case !present:
 				c.report(owner, fmt.Sprintf("Objective '%s' success assertion '%s' not in assertions section", row.name, ref))
-			case string(fieldValue(value.Role)) != "invariant" && string(fieldValue(value.Role)) != rolePostcondition:
+			case string(fieldValue(value.Role)) != roleInvariant && string(fieldValue(value.Role)) != rolePostcondition:
 				c.report(owner, fmt.Sprintf("Objective '%s' success assertion '%s' must be an invariant or postcondition", row.name, ref))
 			}
 		}
