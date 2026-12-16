@@ -1989,6 +1989,7 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     assert sandbox["run"].strip() == 'docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"'
     assert go["steps"].index(sandbox) < go["steps"].index(mutation)
     assert mutation["env"]["RAES_TEST_SOURCE_ROOT"] == "${{ github.workspace }}"
+    assert mutation["env"].get("GOFLAGS") == "-mod=readonly -p=1 -timeout=30m"
     assert mutation["env"]["GIT_CONFIG_KEY_0"] == "diff.relative"
     assert mutation["env"]["GIT_CONFIG_VALUE_0"] == "true"
     # The job runs pull request code, so it must not receive a secret.
@@ -2063,6 +2064,26 @@ def test_go_mutations_have_no_manual_or_reusable_input_override() -> None:
     )
 
 
+def test_phase_e_uses_verified_release_and_scoped_tokens() -> None:
+    job = _load(WORKFLOWS / "ground-control-phase-e.yml")["jobs"]["finalize"]
+    download = _named_step(job, "Download grndctl")
+    install = _named_step(job, "Verify and install grndctl")
+    checkout = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@"))
+    finalize = _named_step(job, "Finalize the merged delivery")
+    # v1.13.2 bypassed completion validation; v1.14.0 restores the full finalizer.
+    assert "gh release download v1.14.0 " in download["run"]
+    assert "--pattern grndctl-1.14.0.tgz" in download["run"]
+    assert "?ref=f6314768a83882aadb14275df7b4b204b970c9f6" in download["run"]
+    assert "3a32b181166192ebf72bad95f8fb118f844fb514506f22fd3a816ea7ef3bc154 grndctl-1.14.0.tgz" in install["run"]
+    assert "e98badeca806598d9322e774393d3221bdf656dc7e3756953fb7ccf2373973c4 package-lock.json" in install["run"]
+    assert install["run"].index("sha256sum --check --strict") < install["run"].index("tar -xzf grndctl-1.14.0.tgz")
+    assert "npm ci --omit=dev --ignore-scripts --no-audit --no-fund" in install["run"]
+    assert job["steps"].index(download) < job["steps"].index(install) < job["steps"].index(checkout)
+    assert download["env"] == {"GH_TOKEN": "${{ secrets.GROUND_CONTROL_READ_TOKEN }}"}
+    assert finalize["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert 'finalize-merged-pr --pr "$PR"' in finalize["run"]
+
+
 def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     """Module coverage includes SDK calls, and missing or duplicate packages cannot pass."""
 
@@ -2071,10 +2092,13 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     go = jobs["go"]
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
-    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 60 || 25 }}"
+    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && (matrix.group == 'runtime' && 80 || 60) || 25 }}"
     assert go["timeout-minutes"] == "${{ needs.trust-ref.outputs.mutation-tests == 'true' && 360 || 25 }}"
     temporal = _named_step(tests, "Fetch and verify the Temporal coverage fixture")
     run_group = _named_step(tests, "Run the package group")
+    assert run_group["env"]["TEST_GROUP"] == "${{ matrix.group }}"
+    assert 'if [ "${TEST_GROUP}" = runtime ]; then' in run_group["run"]
+    assert "test_timeout=55m" in run_group["run"]
     assert temporal["if"] == "matrix.group == 'runtime' && matrix.mode == 'coverage'"
     assert "--artifact-id temporal-cli-runtime-test" in temporal["run"]
     assert "implementations.tooling.runtime_execution_ci" in temporal["run"]
