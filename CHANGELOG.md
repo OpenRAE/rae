@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 PRs do **not** edit this file directly. release-please maintains it from the
 Conventional Commit history on `main` (#684).
 
+## [0.14.0](https://github.com/OpenRAE/rae/compare/v0.13.0...v0.14.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **runtime:** replace the PostgreSQL ledger driver with pg8000 ([#2139](https://github.com/OpenRAE/rae/issues/2139))
+
+### Bug Fixes
+
+* **ci:** enforce promotion-only mutation policy on dev ([#2145](https://github.com/OpenRAE/rae/issues/2145)) ([e0e4911](https://github.com/OpenRAE/rae/commit/e0e49110afef2b172a82f19f5afe4008aa1d0bf2))
+* **ci:** enforce promotion-only mutation workflow policy ([e0e4911](https://github.com/OpenRAE/rae/commit/e0e49110afef2b172a82f19f5afe4008aa1d0bf2))
+* **runtime:** replace the PostgreSQL ledger driver with pg8000 ([#2139](https://github.com/OpenRAE/rae/issues/2139)) ([9822a1c](https://github.com/OpenRAE/rae/commit/9822a1c5ce5e93e0dd7a7e2311296868222d24d0))
+
 ## [13.0.0](https://github.com/OpenRAE/rae/compare/v12.0.0...v13.0.0) (2026-12-09)
 
 
