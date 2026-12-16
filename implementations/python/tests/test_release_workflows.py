@@ -1141,12 +1141,16 @@ def _expression_tokens(expression: str) -> list[tuple[str, str]]:
 
 
 def _codeql_value(expression: str, base: str, ref: str, enabled: str = "true") -> Any:
-    """Evaluate the GitHub expression subset that the CodeQL workflow uses.
+    context = {"github.base_ref": base, "github.ref_name": ref, "vars.CODEQL_ADVANCED_ENABLED": enabled}
+    return _workflow_value(expression, context)
+
+
+def _workflow_value(expression: str, context: dict[str, Any]) -> Any:
+    """Evaluate the GitHub expression subset that the workflows use.
 
     The subset is string literals, context names, ==, !=, && and || with parentheses.
     String equality ignores case, and && and || return an operand, as in GitHub Actions.
     """
-    context = {"github.base_ref": base, "github.ref_name": ref, "vars.CODEQL_ADVANCED_ENABLED": enabled}
     tokens = _expression_tokens(expression.removeprefix("${{").removesuffix("}}").strip())
     position = 0
 
@@ -1981,7 +1985,7 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     )
     mutation = next(step for step in go["steps"] if "gremlins unleash" in step.get("run", ""))
     sandbox = _named_step(go, "Prepare the pinned test sandbox for mutation coverage")
-    assert sandbox["if"] == "${{ inputs.exhaustive-mutations }}"
+    assert sandbox["if"] == "${{ needs.trust-ref.outputs.mutation-tests == 'true' }}"
     assert sandbox["run"].strip() == 'docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"'
     assert go["steps"].index(sandbox) < go["steps"].index(mutation)
     assert mutation["env"]["RAES_TEST_SOURCE_ROOT"] == "${{ github.workspace }}"
@@ -2002,22 +2006,61 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     assert gremlins == {"unleash": {"threshold": {"efficacy": 99.99, "mutant-coverage": 99.99}}}
 
 
-def test_go_mutation_diagnostics_require_manual_dispatch_with_an_exact_base() -> None:
+@pytest.mark.parametrize(
+    ("event", "head", "base", "state", "repository", "enabled"),
+    [
+        ("pull_request", "dev", "main", "open", "OpenRAE/rae", True),
+        ("pull_request", "feature", "dev", "open", "OpenRAE/rae", False),
+        ("pull_request", "feature", "main", "open", "OpenRAE/rae", False),
+        ("pull_request", "dev", "go-cutover", "open", "OpenRAE/rae", False),
+        ("pull_request", "main", "dev", "open", "OpenRAE/rae", False),
+        ("pull_request", "dev", "main", "closed", "OpenRAE/rae", False),
+        ("pull_request", "dev", "main", "open", "fork/rae", False),
+        ("workflow_dispatch", "dev", "main", "open", "OpenRAE/rae", False),
+        ("push", "dev", "main", "open", "OpenRAE/rae", False),
+        ("merge_group", "dev", "main", "open", "OpenRAE/rae", False),
+        ("release", "dev", "main", "open", "OpenRAE/rae", False),
+        ("schedule", "dev", "main", "open", "OpenRAE/rae", False),
+        ("workflow_call", "dev", "main", "open", "OpenRAE/rae", False),
+        ("pull_request_target", "dev", "main", "open", "OpenRAE/rae", False),
+    ],
+)
+def test_go_mutations_run_only_on_open_promotion_pull_requests(
+    event: str, head: str, base: str, state: str, repository: str, enabled: bool
+) -> None:
+    expression = _load(CANONICAL_PATH)["jobs"]["trust-ref"]["outputs"]["mutation-tests"]
+    context = {
+        "github.event_name": event,
+        "github.head_ref": head,
+        "github.base_ref": base,
+        "github.event.pull_request.state": state,
+        "github.event.pull_request.head.repo.full_name": repository,
+        "github.repository": "OpenRAE/rae",
+    }
+    assert _workflow_value(expression, context) is enabled
+
+
+def test_go_mutations_have_no_manual_or_reusable_input_override() -> None:
     workflow = _load(CI_PATH)
-    dispatch = workflow["on"]["workflow_dispatch"]["inputs"]["mutation-base"]
-    assert dispatch["type"] == "string"
-    assert dispatch["default"] == ""
+    assert "mutation-base" not in workflow["on"]["workflow_dispatch"]["inputs"]
     canonical = workflow["jobs"]["canonical"]["with"]
-    assert (
-        canonical["exhaustive-mutations"]
-        == "${{ github.event_name == 'workflow_dispatch' && inputs.mutation-base != '' }}"
+    assert "exhaustive-mutations" not in canonical
+    assert "mutation-base" not in canonical
+    assert canonical["base-rev"] == "${{ github.event.pull_request.base.sha || github.event.before || github.sha }}"
+    reusable = _load(CANONICAL_PATH)
+    assert "exhaustive-mutations" not in reusable["on"]["workflow_call"]["inputs"]
+    assert "mutation-base" not in reusable["on"]["workflow_call"]["inputs"]
+    go = reusable["jobs"]["go"]
+    for name in (
+        "Prepare the pinned test sandbox for mutation coverage",
+        "Build the locked mutation tool",
+        "Test the mutations of the changed lines",
+    ):
+        assert _named_step(go, name)["if"] == "${{ needs.trust-ref.outputs.mutation-tests == 'true' }}"
+    comparison = _named_step(go, "Resolve the comparison base")
+    assert comparison["env"]["REQUESTED_BASE_SHA"] == (
+        "${{ needs.trust-ref.outputs.mutation-tests == 'true' && github.event.pull_request.base.sha || inputs.base-rev }}"
     )
-    assert canonical["base-rev"].startswith(
-        "${{ (github.event_name == 'workflow_dispatch' && inputs.mutation-base) || "
-    )
-    gate = _named_step(_load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base")
-    assert gate["if"] == "${{ inputs.exhaustive-mutations }}"
-    assert gate["env"] == {"REQUESTED_BASE": "${{ inputs.base-rev }}", "CANDIDATE": "${{ inputs.ref }}"}
 
 
 def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
@@ -2029,7 +2072,7 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
     assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && 60 || 25 }}"
-    assert go["timeout-minutes"] == "${{ inputs.exhaustive-mutations && 360 || 25 }}"
+    assert go["timeout-minutes"] == "${{ needs.trust-ref.outputs.mutation-tests == 'true' && 360 || 25 }}"
     temporal = _named_step(tests, "Fetch and verify the Temporal coverage fixture")
     run_group = _named_step(tests, "Run the package group")
     assert temporal["if"] == "matrix.group == 'runtime' && matrix.mode == 'coverage'"
@@ -2444,19 +2487,45 @@ def test_trusted_ref_gate_admits_only_the_triggering_history(
     else:
         assert message in completed.stdout + completed.stderr
 
-    if phase == "trust-ref":
-        mutation_script = _named_step(
-            _load(CANONICAL_PATH)["jobs"]["trust-ref"], "Require an exact mutation comparison base"
-        )["run"]
-        mutation = subprocess.run(
-            ["bash", "-c", mutation_script],
-            cwd=repository,
-            check=False,
-            capture_output=True,
-            text=True,
-            env={**environment, "REQUESTED_BASE": refs[requested], "CANDIDATE": trigger},
-        )
-        assert mutation.returncode == (0 if requested == "ancestor" else 1), mutation.stderr
+
+@pytest.mark.integration
+@pytest.mark.parametrize("reference_state", ["missing", "present", "invalid", "unavailable"])
+def test_product_recorder_fetches_only_its_pinned_reference(tmp_path: Path, reference_state: str) -> None:
+    if any(shutil.which(command) is None for command in ("bash", "git", "jq")):
+        pytest.skip("the pinned-reference check requires bash, git and jq")
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    _git(origin, "init", "-q", "-b", "main")
+    _git(origin, "config", "user.name", "t")
+    _git(origin, "config", "user.email", "t@example.com")
+    for message in ("base", "reference"):
+        _git(origin, "commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", message)
+    reference = _git(origin, "rev-parse", "HEAD")
+    _git(origin, "switch", "-c", "candidate", "HEAD^")
+    _git(origin, "branch", "-D", "main")
+    repository = tmp_path / "candidate"
+    _git(tmp_path, "clone", "--no-local", "--single-branch", "--branch", "candidate", str(origin), str(repository))
+    candidate = _git(repository, "rev-parse", "HEAD")
+    assert subprocess.run(["git", "cat-file", "-e", reference], cwd=repository, capture_output=True).returncode != 0
+    if reference_state == "present":
+        _git(repository, "fetch", "--no-tags", "origin", reference)
+        _git(repository, "remote", "set-url", "origin", str(tmp_path / "unavailable-origin"))
+    elif reference_state == "invalid":
+        reference = "HEAD"
+    elif reference_state == "unavailable":
+        reference = "f" * 40
+    fixture = repository / "implementations/go/contract/admission/testdata/sdl-constructors.json"
+    fixture.parent.mkdir(parents=True)
+    fixture.write_text(json.dumps({"reference": reference}), encoding="utf-8")
+    job = _load(CANONICAL_PATH)["jobs"]["go"]
+    step = _named_step(job, "Fetch the pinned SDL constructor reference")
+    assert step["if"] == "matrix.name == 'product'"
+    assert job["steps"].index(step) < job["steps"].index(_named_step(job, "Record independent SDL formatter bytes"))
+    completed = subprocess.run(["bash", "-c", step["run"]], cwd=repository, capture_output=True, text=True, check=False)
+    assert (completed.returncode == 0) is (reference_state in {"missing", "present"}), completed.stderr
+    assert _git(repository, "rev-parse", "HEAD") == candidate
+    if completed.returncode == 0:
+        assert _git(repository, "cat-file", "-t", reference) == "commit"
 
 
 def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> None:

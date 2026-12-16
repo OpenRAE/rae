@@ -294,8 +294,13 @@ at least one of the following:
 - `truncation_conditions` is keyed by local condition identifiers that differ
   from the terminal ones. Each names the invariant or postcondition assertions
   whose evidenced truth ends the episode as `truncated`, and it carries no
-  `terminal_reason`. Its assertion set must differ from that of every
-  `completed` condition, so one evidenced fact never ends an episode as both.
+  `terminal_reason`. Its resolved assertion set must differ from that of every
+  `completed` condition. Each assertion identity contains its proposition reference,
+  role, and polarity. Omitted polarity means `positive`. Assertion names,
+  descriptions, list order, repeated aliases, and evidence requirement names do
+  not distinguish these sets. Distinct proposition declarations remain distinct.
+  This check does not solve general predicate equivalence or prove that different
+  conditions cannot hold together.
 - `reset_policy` names the admitted `reset`/`restart` control actions and the
   ADR-095 participant-memory scope across the reset boundary. An
   `episode_local_reset` scope also names a `memory_reset_authority_ref`, and a
@@ -315,8 +320,40 @@ A condition holds only when every assertion it names holds. Every condition
 and the reset policy name the evidence requirements that together back the
 transition. Semantic validation requires each named requirement to be
 declared; it does not check which record the requirement captures.
-`interrupted` is never authored, because interruption is externally induced. A participant is governed by at most one episode policy,
-because realized episodes are keyed by participant.
+Unresolved assertion or proposition references defer the dependent comparison
+until instantiation. Invalid or missing members cannot produce a partial comparison key.
+
+Evaluate eligible closure conditions against one admitted state cut for one
+participant and episode generation. Only evidenced satisfaction establishes a candidate.
+Assertion roles retain their occurrence, interval, and exit-cut meanings.
+A postcondition needs an independently defined owning occurrence and exit cut;
+the proposed closure cannot prove its own prerequisite.
+Multiple satisfied conditions with one reason produce one terminal transition.
+
+When different reasons compete, the bound realization policy must define a
+deterministic selection rule before adoption. It must cover completion versus
+truncation, completion versus timeout, timeout versus truncation, and a three-way tie.
+This surface defines no default priority or authored priority field.
+Declaration order, condition names, map iteration, and callback arrival cannot decide the result.
+
+Without an applicable selection rule, no unique closure reason is established.
+Do not silently choose the first condition or record multiple terminal transitions.
+The selected reason and deriving authority require the existing evidence and history relation.
+
+Timeout eligibility follows the [shared-time contract](../formal/time-model/README.md#temporal-constraints) before selection.
+A deadline includes its full end coordinate: completion exactly there is on time.
+A later microstep at the same tick can violate that deadline.
+Deadline equality alone does not establish timeout.
+If another timeout is independently eligible, its competition with completion uses the declared selection rule.
+
+Point windows exclude their end; an activity interval can finish there.
+A duration specifies an exact tick difference, not a general maximum elapsed time.
+An incomplete observation horizon does not prove timeout.
+
+`interrupted` is never authored, because interruption is externally induced.
+Use its existing authorized control transition and episode history order.
+Interruption is not a fallback for an unresolved selection or another name for truncation or timeout.
+A participant is governed by at most one episode policy, because realized episodes are keyed by participant.
 
 The record holds
 references only. It rejects realized episode coordinates such as episode

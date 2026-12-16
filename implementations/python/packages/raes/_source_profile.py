@@ -14,7 +14,7 @@ from yaml.nodes import ScalarNode
 
 SDL_SOURCE_FORMAT = "sdl-yaml/v1"
 SDL_CANONICAL_PROFILE = "raes-sdl-semantic/v2"
-PROGRESSIVE_SDL_REVISION = "raes-progressive-semantics/v1"
+PROGRESSIVE_SDL_REVISION = "raes-progressive-semantics/v2"
 
 
 class SDLMigrationPolicy(str, Enum):

@@ -96,7 +96,7 @@ def test_unsupported_owner_projection_cannot_claim_compatibility():
         SemanticComparisonProfileModel.model_validate(data)
 
 
-@pytest.mark.parametrize("revision", ["", "semantic_revision: raes-progressive-semantics/v1\n"])
+@pytest.mark.parametrize("revision", ["", "semantic_revision: raes-progressive-semantics/v2\n"])
 def test_progressive_source_requires_current_owner_projection(revision):
     scenario = parse_sdl("name: current\n" + revision)
     with pytest.raises(InvalidInputError, match="projection"):

@@ -212,12 +212,8 @@ func resolveInstantiation(value map[string]any, order map[string][]string, param
 			continue
 		}
 		candidate = instantiationNumber(candidate)
-		if !variableType(candidate, text(definition[termType])) {
-			messages = append(messages, fmt.Sprintf("Variable '%s' expects type '%s', got %s.", name, text(definition[termType]), pythonType(candidate)))
-			continue
-		}
-		if !allowedValue(candidate, array(definition[allowedValuesField])) {
-			messages = append(messages, fmt.Sprintf("Variable '%s' does not satisfy its allowed_values constraint.", name))
+		if message := instantiationValueMessage(name, definition, candidate); message != "" {
+			messages = append(messages, message)
 			continue
 		}
 		values[name] = candidate
@@ -232,6 +228,19 @@ func resolveInstantiation(value map[string]any, order map[string][]string, param
 		return nil, nil, instantiationRefusal(messages...)
 	}
 	return values, bindings, nil
+}
+
+func instantiationValueMessage(name string, definition map[string]any, candidate any) string {
+	if !variableType(candidate, text(definition[termType])) {
+		return fmt.Sprintf("Variable '%s' expects type '%s', got %s.", name, text(definition[termType]), pythonType(candidate))
+	}
+	if !allowedValue(candidate, array(definition[allowedValuesField])) {
+		return fmt.Sprintf("Variable '%s' does not satisfy its allowed_values constraint.", name)
+	}
+	if err := substitutionDomain(candidate, array(definition[allowedValuesField])); err != nil {
+		return fmt.Sprintf("Variable '%s' is outside the canonical snapshot numeric domain.", name)
+	}
+	return ""
 }
 
 func instantiationCandidate(name string, definition, parameters map[string]any) (any, string, bool) {

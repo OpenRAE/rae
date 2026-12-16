@@ -10,7 +10,7 @@
     "parts": [
       {
         "path": "implementations/go/processor/comparison/testdata/reference.json",
-        "sha256": "37cf22036d7b6ac8a45220feff649773e9e3662ff923bfdb147c1cdce57e03ac"
+        "sha256": "3ac40ff7e4cb85bf12cb1813823d9c838f4e42998cc2a7bea35bca2384136924"
       },
       {
         "path": "implementations/go/processor/comparison/testdata/reference-2.json",
@@ -21,7 +21,7 @@
   },
   "source_sha256": {
     "implementations/python/tests/test_semantic_comparison.py": "2b3285e5018b498110fa0384a9c8bba6faf5f1bd7fba3cee31d923297dd6bdd4",
-    "implementations/python/tests/test_issue_1210_semantic_comparison.py": "9a77605ab2d94077cdd6a689302df9f065275cd30fb1fb7624e4ec53b043ee99",
+    "implementations/python/tests/test_issue_1210_semantic_comparison.py": "86405ab28ebf41ef1f6b02fcef9fbeec0f1b15e07bc7af17453e35f1cdf62413",
     "implementations/python/tests/test_exp_731_evidence_requirement_refinement.py": "8f208f2d6131495705018fd88b13efe4178d37530d7a4c9bf6722789e0998366",
     "implementations/python/tests/test_candidate_synthesis.py": "ef30d3b14c56679a98faa91fb4c6819119c887f64e5b639f8edafe9581ae59c1",
     "implementations/python/tests/test_issue_1298_http_method_identity.py": "eea581531f33a9babaa7acec9c3252b8e71c2313dcd8ed5ca616189fded9a892"

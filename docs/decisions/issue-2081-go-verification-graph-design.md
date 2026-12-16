@@ -36,12 +36,11 @@ The product checks require the solver, both oracle files, and the PostgreSQL fix
 The graph stops product test stages if these inputs are missing.
 The current CI package groups and coverage reducer stay authoritative through #1804.
 
-The CI workflow accepts `mutation-base` only on manual dispatch.
-Supply the full commit ID of an earlier commit in the history of the candidate.
-The workflow rejects other comparison bases before it starts the verification jobs.
-It runs the existing changed-line mutation diagnostic with the locked tool and thresholds.
-Normal PR and push events keep mutation diagnostics disabled.
-Issue #1898 owns the scheduled full-module sweep.
+CI runs mutation tests only for open `dev` to `main` pull requests from this repository.
+The reusable workflow derives this decision from the original GitHub event.
+There is no manual mutation dispatch input or reusable-workflow override.
+Mutation selection uses the pull request base commit, locked tool, and numeric thresholds.
+Feature pull requests, pushes, merge events, releases, schedules, and manual runs do not enable mutation tests.
 
 Mutation workers test private module copies.
 The test setup receives the source checkout in `RAES_TEST_SOURCE_ROOT`.
@@ -504,9 +503,10 @@ The reviewed model SHA-256 is `0927874839027a8b4c772c5298ab013f90c8386b705a2e0fe
 ### Hosted acceptance evidence
 
 After publication, verify the required CI jobs, Go CodeQL artifact, and SonarCloud on the exact candidate.
-Dispatch the mutation diagnostic on that commit with the verified integration ancestor as `mutation-base`.
-Verify that each module with changed production Go source passes the locked mutation thresholds.
-Use these results before pre-merge readiness.
+Mutation acceptance runs on the open `dev` to `main` promotion pull request.
+Verify that each module with changed production Go source passes the locked mutation thresholds there.
+Use those results before promotion readiness.
+Manual dispatch cannot start mutation tests.
 
 ## References
 

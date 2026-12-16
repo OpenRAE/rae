@@ -21,6 +21,7 @@ from ._errors import SDLInstantiationError, SDLValidationError
 from ._mapping_scopes import HASHMAP_SECTIONS
 from .canonical import canonical_sdl_digest
 from .explicitness import ExplicitnessRecord, derive_instantiated_explicitness
+from .parameter_derivations import substitution_scalar_text
 from .phase_contracts import (
     BindingOrigin,
     CapabilityConstraint,
@@ -107,6 +108,12 @@ def _variable_constraint_error(name: str, value: JSONLike, variable: Variable) -
         error = f"Variable '{name}' expects type '{variable.type.value}', got {type(value).__name__}."
     elif variable.allowed_values and value not in variable.allowed_values:
         error = f"Variable '{name}' does not satisfy its allowed_values constraint."
+    elif isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            for candidate in [value, *variable.allowed_values]:
+                substitution_scalar_text(candidate)
+        except ValueError:
+            error = f"Variable '{name}' is outside the canonical snapshot numeric domain."
     return error
 
 
@@ -189,7 +196,7 @@ def _substitute_value(
         if variable_name not in variable_values:
             unresolved_refs.add(variable_name)
             return match.group(0)
-        return str(variable_values[variable_name])
+        return substitution_scalar_text(variable_values[variable_name])
 
     return VARIABLE_TOKEN_RE.sub(replace_token, value)
 

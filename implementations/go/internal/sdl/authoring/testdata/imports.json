@@ -161,7 +161,7 @@
     "name": "revision-mismatch",
     "files": {
       "main.yaml": "name: root\nimports:\n- source: local:module.yaml\n  namespace: demo\n  version: \">=1,<2\"\n",
-      "module.yaml": "name: module\nmodule: {id: example/demo, version: \"1.2\", exports: {nodes: [web]}}\nnodes: {web: {type: compute}}\nsemantic_revision: raes-progressive-semantics/v1\n"
+      "module.yaml": "name: module\nmodule: {id: example/demo, version: \"1.2\", exports: {nodes: [web]}}\nnodes: {web: {type: compute}}\nsemantic_revision: raes-progressive-semantics/v2\n"
     },
     "supplied": false,
     "accepted": false,

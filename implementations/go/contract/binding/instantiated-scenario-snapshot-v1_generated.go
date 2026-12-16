@@ -242,7 +242,7 @@ type dda50c1269e34805e6b9f15 struct {
 	Reason         Field[string]                  "json:\"reason,omitzero\""
 }
 
-type dda50c1269e38ae7f3f5fa1 dda50c1269eac530acc2d54
+type dda50c1269e38ae7f3f5fa1 dda50c1269e8124f61ae32c
 
 type dda50c1269e3b325762c12c dda50c1269edec2ed0851a6
 
@@ -391,6 +391,11 @@ type dda50c1269e7e1faa29b26b dda50c1269e1986997ff45d
 
 type dda50c1269e7ed618067685 dda50c1269ebd00621656bb
 
+type dda50c1269e8124f61ae32c struct {
+	FieldPointer Field[string]            "json:\"field_pointer,omitzero\""
+	Segments     Field[[]json.RawMessage] "json:\"segments,omitzero\""
+}
+
 type dda50c1269e851d78d70d80 struct {
 	Basis                Field[dda50c1269efd1f56ecb7c2] "json:\"basis,omitzero\""
 	Description          Field[string]                  "json:\"description,omitzero\""
@@ -507,6 +512,54 @@ type dda50c1269e9f83b9643ce9 string
 
 type dda50c1269ea5c3b5271565 dda50c1269ef9f670438498
 
+type dda50c1269ea6faef8a5748 struct {
+	Accounts                   Field[map[string]dda50c1269ea5c3b5271565] "json:\"accounts,omitzero\""
+	ActionContracts            Field[map[string]dda50c1269e9571f5167bdf] "json:\"action_contracts,omitzero\""
+	Agents                     Field[map[string]dda50c1269e27a99448a614] "json:\"agents,omitzero\""
+	Assertions                 Field[map[string]dda50c1269edb566ce6bdef] "json:\"assertions,omitzero\""
+	AugmentationScope          Field[json.RawMessage]                    "json:\"augmentation_scope,omitzero\""
+	BehaviorSpecifications     Field[map[string]dda50c1269e4c4b8b26b3c4] "json:\"behavior_specifications,omitzero\""
+	Clocks                     Field[map[string]dda50c1269e5c10faea6952] "json:\"clocks,omitzero\""
+	Conditions                 Field[map[string]dda50c1269e53f4d6e7afac] "json:\"conditions,omitzero\""
+	Content                    Field[map[string]dda50c1269e3f59002ee214] "json:\"content,omitzero\""
+	ControlContextAssets       Field[map[string]json.RawMessage]         "json:\"control_context_assets,omitzero\""
+	DeploymentCells            Field[map[string]dda50c1269ef53404433db1] "json:\"deployment_cells,omitzero\""
+	DeploymentTenants          Field[map[string]dda50c1269e594318fac279] "json:\"deployment_tenants,omitzero\""
+	Description                Field[string]                             "json:\"description,omitzero\""
+	Entities                   Field[map[string]dda50c1269e7c58ce3f172e] "json:\"entities,omitzero\""
+	Events                     Field[map[string]dda50c1269e65250ec304db] "json:\"events,omitzero\""
+	EvidenceRequirements       Field[map[string]dda50c1269ec7e0fae4e8e0] "json:\"evidence_requirements,omitzero\""
+	ExecutionPolicy            Field[json.RawMessage]                    "json:\"execution_policy,omitzero\""
+	Features                   Field[map[string]dda50c1269ea88c7988733d] "json:\"features,omitzero\""
+	ForwardingAgents           Field[[]json.RawMessage]                  "json:\"forwarding_agents,omitzero\""
+	GeneratedArtifacts         Field[map[string]dda50c1269e5885db53c377] "json:\"generated_artifacts,omitzero\""
+	IdentityDomains            Field[map[string]dda50c1269ec0d581d33701] "json:\"identity_domains,omitzero\""
+	IdentityFacades            Field[map[string]dda50c1269ed7d338c33991] "json:\"identity_facades,omitzero\""
+	IdentityForests            Field[map[string]dda50c1269e9135409c1fe9] "json:\"identity_forests,omitzero\""
+	Infrastructure             Field[map[string]dda50c1269e3bae1938ad65] "json:\"infrastructure,omitzero\""
+	Injects                    Field[map[string]dda50c1269e8e7c50e0bebe] "json:\"injects,omitzero\""
+	InstantiationProvenance    Field[dda50c1269e3b325762c12c]            "json:\"instantiation_provenance,omitzero\""
+	Name                       Field[string]                             "json:\"name,omitzero\""
+	Nodes                      Field[map[string]dda50c1269ed48f07368499] "json:\"nodes,omitzero\""
+	Objectives                 Field[map[string]json.RawMessage]         "json:\"objectives,omitzero\""
+	ObservationBoundaries      Field[map[string]dda50c1269e022f5bbc273e] "json:\"observation_boundaries,omitzero\""
+	OutcomeInterpretationRules Field[map[string]dda50c1269e2f798cf7ab3a] "json:\"outcome_interpretation_rules,omitzero\""
+	PersistentVolumes          Field[map[string]dda50c1269e751811fd3799] "json:\"persistent_volumes,omitzero\""
+	Propositions               Field[map[string]dda50c1269e05a5738435b8] "json:\"propositions,omitzero\""
+	Relationships              Field[map[string]dda50c1269ef6cd76472e38] "json:\"relationships,omitzero\""
+	SafeState                  Field[json.RawMessage]                    "json:\"safe_state,omitzero\""
+	Scripts                    Field[map[string]dda50c1269e4584e85e24d2] "json:\"scripts,omitzero\""
+	SemanticRevision           Field[json.RawMessage]                    "json:\"semantic_revision,omitzero\""
+	Stories                    Field[map[string]dda50c1269e72646f29b366] "json:\"stories,omitzero\""
+	TemporalConstraints        Field[map[string]dda50c1269e56848dacebe6] "json:\"temporal_constraints,omitzero\""
+	TimeDomainMappings         Field[map[string]dda50c1269eac5fc1c20c61] "json:\"time_domain_mappings,omitzero\""
+	TimeDomains                Field[map[string]dda50c1269eaaa1a2f3ccc4] "json:\"time_domains,omitzero\""
+	TimeProgressionPolicies    Field[map[string]dda50c1269e61ecb73c1fd2] "json:\"time_progression_policies,omitzero\""
+	TrialParallelism           Field[json.RawMessage]                    "json:\"trial_parallelism,omitzero\""
+	Version                    Field[string]                             "json:\"version,omitzero\""
+	Workflows                  Field[map[string]dda50c1269e3fb72dcec5be] "json:\"workflows,omitzero\""
+}
+
 type dda50c1269ea7cec53d702f string
 
 type dda50c1269ea7e4c0fd7b57 struct {
@@ -534,11 +587,6 @@ type dda50c1269eab736aeb2921 struct {
 	RelatedActions   Field[[]string]                "json:\"related_actions,omitzero\""
 	SharedStateRefs  Field[[]string]                "json:\"shared_state_refs,omitzero\""
 	Target           Field[string]                  "json:\"target,omitzero\""
-}
-
-type dda50c1269eac530acc2d54 struct {
-	FieldPointer Field[string]            "json:\"field_pointer,omitzero\""
-	Segments     Field[[]json.RawMessage] "json:\"segments,omitzero\""
 }
 
 type dda50c1269eac5fc1c20c61 dda50c1269ea7e4c0fd7b57
@@ -614,7 +662,7 @@ type dda50c1269ec7e0fae4e8e0 dda50c1269e267e5a35a454
 
 type dda50c1269ec8a23712e820 dda50c1269e1a7310affe46
 
-type dda50c1269ecba3ad773fbd dda50c1269ee5b9df875e02
+type dda50c1269ecba3ad773fbd dda50c1269ea6faef8a5748
 
 type dda50c1269ecbfe42db551c string
 
@@ -746,54 +794,6 @@ type dda50c1269ee462ef24dd1a struct {
 	RedactionPolicy        Field[string]                    "json:\"redaction_policy,omitzero\""
 	ViewRules              Field[[]dda50c1269ebf6ab81d56df] "json:\"view_rules,omitzero\""
 	ViewTransitions        Field[[]dda50c1269e2bd8b02e99e9] "json:\"view_transitions,omitzero\""
-}
-
-type dda50c1269ee5b9df875e02 struct {
-	Accounts                   Field[map[string]dda50c1269ea5c3b5271565] "json:\"accounts,omitzero\""
-	ActionContracts            Field[map[string]dda50c1269e9571f5167bdf] "json:\"action_contracts,omitzero\""
-	Agents                     Field[map[string]dda50c1269e27a99448a614] "json:\"agents,omitzero\""
-	Assertions                 Field[map[string]dda50c1269edb566ce6bdef] "json:\"assertions,omitzero\""
-	AugmentationScope          Field[json.RawMessage]                    "json:\"augmentation_scope,omitzero\""
-	BehaviorSpecifications     Field[map[string]dda50c1269e4c4b8b26b3c4] "json:\"behavior_specifications,omitzero\""
-	Clocks                     Field[map[string]dda50c1269e5c10faea6952] "json:\"clocks,omitzero\""
-	Conditions                 Field[map[string]dda50c1269e53f4d6e7afac] "json:\"conditions,omitzero\""
-	Content                    Field[map[string]dda50c1269e3f59002ee214] "json:\"content,omitzero\""
-	ControlContextAssets       Field[map[string]json.RawMessage]         "json:\"control_context_assets,omitzero\""
-	DeploymentCells            Field[map[string]dda50c1269ef53404433db1] "json:\"deployment_cells,omitzero\""
-	DeploymentTenants          Field[map[string]dda50c1269e594318fac279] "json:\"deployment_tenants,omitzero\""
-	Description                Field[string]                             "json:\"description,omitzero\""
-	Entities                   Field[map[string]dda50c1269e7c58ce3f172e] "json:\"entities,omitzero\""
-	Events                     Field[map[string]dda50c1269e65250ec304db] "json:\"events,omitzero\""
-	EvidenceRequirements       Field[map[string]dda50c1269ec7e0fae4e8e0] "json:\"evidence_requirements,omitzero\""
-	ExecutionPolicy            Field[json.RawMessage]                    "json:\"execution_policy,omitzero\""
-	Features                   Field[map[string]dda50c1269ea88c7988733d] "json:\"features,omitzero\""
-	ForwardingAgents           Field[[]json.RawMessage]                  "json:\"forwarding_agents,omitzero\""
-	GeneratedArtifacts         Field[map[string]dda50c1269e5885db53c377] "json:\"generated_artifacts,omitzero\""
-	IdentityDomains            Field[map[string]dda50c1269ec0d581d33701] "json:\"identity_domains,omitzero\""
-	IdentityFacades            Field[map[string]dda50c1269ed7d338c33991] "json:\"identity_facades,omitzero\""
-	IdentityForests            Field[map[string]dda50c1269e9135409c1fe9] "json:\"identity_forests,omitzero\""
-	Infrastructure             Field[map[string]dda50c1269e3bae1938ad65] "json:\"infrastructure,omitzero\""
-	Injects                    Field[map[string]dda50c1269e8e7c50e0bebe] "json:\"injects,omitzero\""
-	InstantiationProvenance    Field[dda50c1269e3b325762c12c]            "json:\"instantiation_provenance,omitzero\""
-	Name                       Field[string]                             "json:\"name,omitzero\""
-	Nodes                      Field[map[string]dda50c1269ed48f07368499] "json:\"nodes,omitzero\""
-	Objectives                 Field[map[string]json.RawMessage]         "json:\"objectives,omitzero\""
-	ObservationBoundaries      Field[map[string]dda50c1269e022f5bbc273e] "json:\"observation_boundaries,omitzero\""
-	OutcomeInterpretationRules Field[map[string]dda50c1269e2f798cf7ab3a] "json:\"outcome_interpretation_rules,omitzero\""
-	PersistentVolumes          Field[map[string]dda50c1269e751811fd3799] "json:\"persistent_volumes,omitzero\""
-	Propositions               Field[map[string]dda50c1269e05a5738435b8] "json:\"propositions,omitzero\""
-	Relationships              Field[map[string]dda50c1269ef6cd76472e38] "json:\"relationships,omitzero\""
-	SafeState                  Field[json.RawMessage]                    "json:\"safe_state,omitzero\""
-	Scripts                    Field[map[string]dda50c1269e4584e85e24d2] "json:\"scripts,omitzero\""
-	SemanticRevision           Field[json.RawMessage]                    "json:\"semantic_revision,omitzero\""
-	Stories                    Field[map[string]dda50c1269e72646f29b366] "json:\"stories,omitzero\""
-	TemporalConstraints        Field[map[string]dda50c1269e56848dacebe6] "json:\"temporal_constraints,omitzero\""
-	TimeDomainMappings         Field[map[string]dda50c1269eac5fc1c20c61] "json:\"time_domain_mappings,omitzero\""
-	TimeDomains                Field[map[string]dda50c1269eaaa1a2f3ccc4] "json:\"time_domains,omitzero\""
-	TimeProgressionPolicies    Field[map[string]dda50c1269e61ecb73c1fd2] "json:\"time_progression_policies,omitzero\""
-	TrialParallelism           Field[json.RawMessage]                    "json:\"trial_parallelism,omitzero\""
-	Version                    Field[string]                             "json:\"version,omitzero\""
-	Workflows                  Field[map[string]dda50c1269e3fb72dcec5be] "json:\"workflows,omitzero\""
 }
 
 type dda50c1269ee75455512926 dda50c1269e020e9755f14c

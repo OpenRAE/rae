@@ -9,16 +9,14 @@
     "content": [
       {
         "text": {
-          "scenario": {
-            "advisories": [],
-            "description_present": false,
-            "name": "old",
-            "populated_sections": {},
-            "source_diagnostics": [],
-            "version": "*"
-          },
-          "semantic_validation": "performed",
-          "status": "parsed"
+          "diagnostics": [
+            {
+              "severity": "error",
+              "stage": "parse"
+            }
+          ],
+          "stage": "parse",
+          "status": "invalid"
         },
         "type": "text"
       }
@@ -26,16 +24,14 @@
     "is_error": false,
     "structured_content": {
       "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "old",
-          "populated_sections": {},
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
+        "diagnostics": [
+          {
+            "severity": "error",
+            "stage": "parse"
+          }
+        ],
+        "stage": "parse",
+        "status": "invalid"
       }
     }
   },

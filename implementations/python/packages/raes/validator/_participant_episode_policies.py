@@ -14,11 +14,11 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from raes_contracts.propositions import AssertionRole
+from raes_contracts.propositions import AssertionPolarity, AssertionRole
 from raes_contracts.variable_references import is_variable_ref
 
 from .._reference_targetability import ReferencePurpose
-from ..participant_episode_policy import ParticipantEpisodeTimeoutCondition
+from ..participant_episode_policy import ParticipantEpisodeCompletionCondition, ParticipantEpisodeTimeoutCondition
 from ..semantics.participant_behavior import select_participants
 from ..time_model import TemporalConstraintKind
 
@@ -133,8 +133,44 @@ class EpisodePolicyValidator:
             condition_label = f"{label} truncation condition '{condition_id}'"
             self._verify_closure_assertions(condition_label, condition.assertion_refs)
             self._verify_episode_evidence(condition_label, condition.evidence_requirement_refs)
+        self._verify_closure_disjointness(label, policy)
         if policy.reset_policy is not None:
             self._verify_episode_reset_policy(f"{label} reset policy", policy.reset_policy)
+
+    def _resolved_assertions(
+        self, refs: Iterable[str]
+    ) -> frozenset[tuple[str, AssertionRole, AssertionPolarity]] | None:
+        identities = set()
+        for ref in refs:
+            assertion = self._s.assertions.get(ref)
+            if (
+                is_variable_ref(ref)
+                or assertion is None
+                or assertion.role not in _CLOSURE_ROLES
+                or is_variable_ref(assertion.proposition)
+                or assertion.proposition not in self._s.propositions
+            ):
+                return None
+            identities.add((assertion.proposition, assertion.role, assertion.polarity))
+        return frozenset(identities)
+
+    def _verify_closure_disjointness(self, label: str, policy: object) -> None:
+        completions = {
+            key
+            for condition in policy.terminal_conditions.values()
+            if isinstance(condition, ParticipantEpisodeCompletionCondition)
+            and (key := self._resolved_assertions(condition.assertion_refs)) is not None
+        }
+        aliases = sorted(
+            condition_id
+            for condition_id, condition in policy.truncation_conditions.items()
+            if (key := self._resolved_assertions(condition.assertion_refs)) is not None and key in completions
+        )
+        if aliases:
+            self._err(
+                f"{label} truncation conditions must not reuse the resolved assertions of a completion condition: "
+                + ", ".join(aliases)
+            )
 
     def _verify_episode_reset_policy(self, label: str, reset_policy: object) -> None:
         # The ADR-095 reset authority must be exactly one declared targetable element.

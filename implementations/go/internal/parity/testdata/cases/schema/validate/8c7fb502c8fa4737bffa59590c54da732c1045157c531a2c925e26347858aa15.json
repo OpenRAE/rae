@@ -8,7 +8,7 @@
   },
   "name": "regression/500413af96c4ee618310cfe2827c60435f02d2c896de61782d64c2c74ccfba33",
   "result": {
-    "valid": true
+    "valid": false
   },
   "surface": "schema"
 }
