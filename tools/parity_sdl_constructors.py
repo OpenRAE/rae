@@ -225,10 +225,11 @@ def record_runtime_helpers(check: bool) -> int:
         ROOT / "implementations/go/contract/admission/testdata/runtime-process-limits.json",
     )
     documents = [json.loads(path.read_bytes()) for path in paths]
-    reference = reference_revision()
+    reference = documents[0]["reference"]
     for document in documents:
         if document["reference"] != reference:
             raise ValueError("runtime helper reference commit differs from the fixture")
+    verify_reference_tree(reference)
     inventory, limits = documents
     record_runtime_inventory(inventory)
     record_runtime_process_limits(limits)

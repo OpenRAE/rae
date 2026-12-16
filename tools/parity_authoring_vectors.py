@@ -53,6 +53,7 @@ from raes.validator._variation_satisfiability import (
 from raes_contracts.realization_structure import validate_realization_value
 from raes_contracts.runtime_value_limits import MATERIALIZATION_VALUE_LIMITS
 
+from tools.parity_sdl_constructors import verify_reference_tree
 from tools.parity_storage import read_blob, read_document
 
 MAIN_SOURCE = "main.yaml"
@@ -501,7 +502,12 @@ def record_presentation(check: bool) -> bool:
     for name, record in (("imports.json", imports), ("versions.json", versions)):
         rows = json.loads((VECTORS / name).read_bytes())
         valid = write_or_check(name, record(rows), check) and valid
-    return write_or_check("provenance.json", provenance(), check) and valid
+    reference = provenance()
+    if check:
+        expected = json.loads((VECTORS / "provenance.json").read_bytes())
+        verify_reference_tree(expected["reference_commit"])
+        reference["reference_commit"] = expected["reference_commit"]
+    return write_or_check("provenance.json", reference, check) and valid
 
 
 if __name__ == "__main__":

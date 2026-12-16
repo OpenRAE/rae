@@ -39,7 +39,9 @@ GO_JOBS = ("go", "go-test", "go-architecture")
 ARCHITECTURE_MODEL_LIMIT = 4 * 1024 * 1024
 # The compiler-cycle proof runs exactly this command, so each module must run it.
 COMPILER_COMMAND = "go build ./..."
-_UNIFORM_CONDITION = re.compile(r"\$\{\{\s*inputs\.[a-z0-9-]+\s*\}\}")
+_UNIFORM_CONDITION = re.compile(
+    r"\$\{\{\s*(?:inputs\.[a-z0-9-]+|needs\.[a-z0-9-]+\.outputs\.[a-z0-9-]+\s*==\s*'true')\s*\}\}"
+)
 _SAFE_NAME = re.compile(r"[a-z0-9-]+")
 
 
@@ -99,7 +101,7 @@ def _steps(job: Mapping[str, Any], job_name: str) -> list[Mapping[str, Any]]:
 def _selected_modules(condition: object, key: str, modules: set[str]) -> set[str] | None:
     """Return the modules that a step condition admits, or None when unsupported."""
     text = "" if condition is None else str(condition).strip()
-    # No condition, or a workflow input, gates the lane for every module alike.
+    # Workflow inputs and job outputs gate the lane for every module alike.
     selected: set[str] | None = set(modules) if not text or _UNIFORM_CONDITION.fullmatch(text) else None
     match = re.fullmatch(rf"(?:\$\{{\{{\s*)?matrix\.{key}\s*(==|!=)\s*'([a-z0-9-]+)'(?:\s*\}}\}})?", text)
     if match is not None:
