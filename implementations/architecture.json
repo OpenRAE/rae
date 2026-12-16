@@ -12134,7 +12134,7 @@
     "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee",
     "docs/decisions/issue-1795-participant-runtime-design.md": "5ebfd740b4bf5406670d84f57f859243b167135152fb2e441c8b99a812ee62e5",
     "docs/decisions/issue-1798-crossing-observation-decision.md": "445360a4696db82eda2c081ea59fd239ac8d1cec609dbf8d3db9c4eee1268087",
-    "docs/decisions/issue-1798-go-crossing-design.md": "2aff933b80888625795352571c9bb5eca63185db7f1ba3ef9b543781747e20e3",
+    "docs/decisions/issue-1798-go-crossing-design.md": "15defda574f54c16cef2633cab307594dcd0bae02fdbc2f656524208a95041ea",
     "docs/decisions/issue-1798-go-crossing-preflight.md": "ca6bbf481f8f9cb482099afb66ca8573df076cf007d18676a5d90bebaf974eb8",
     "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": "548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86"
   },

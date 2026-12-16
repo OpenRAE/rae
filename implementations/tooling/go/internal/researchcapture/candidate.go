@@ -131,7 +131,7 @@ func (s evidenceStore) captureFileReader(prepared map[string][]byte) func(string
 		if data, ok := prepared[name]; ok {
 			return data, nil
 		}
-		return s.file(name, documentLimit, true)
+		return s.file(name, s.replayInputReadLimit(name), true)
 	}
 }
 

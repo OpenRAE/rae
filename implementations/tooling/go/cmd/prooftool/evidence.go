@@ -25,8 +25,8 @@ const (
 	proofRepository  = "OpenRAE/rae"
 	toolingModule    = "implementations/tooling/go"
 	productModule    = "implementations/go"
-	productVersion   = "v0.0.0-20261107025834-4554a4e2554b"
-	productRevision  = "4554a4e2554bf6bf9a63a5407a6e5ffccf50c9aa"
+	productVersion   = "v0.0.0-20261214060204-8fb99e09c780"
+	productRevision  = "8fb99e09c7808d9da8e2246e36f1be74acb3c03d"
 	proofPackage     = "./cmd/prooftool"
 	buildRecordLimit = 32 << 20
 )

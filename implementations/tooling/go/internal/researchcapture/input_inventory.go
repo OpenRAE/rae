@@ -87,7 +87,7 @@ func (c *replayInputCollector) visit(ctx context.Context, name string, entry fs.
 	return c.pin(name)
 }
 func (c *replayInputCollector) pin(name string) error {
-	raw, err := c.store.file(name, documentLimit, true)
+	raw, err := c.store.file(name, c.store.replayInputReadLimit(name), true)
 	if err != nil {
 		return err
 	}

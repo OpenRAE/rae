@@ -68,6 +68,8 @@ This keeps provider imports within the runtime layer and preserves the repositor
 The tooling module pins the product library to the immutable base revision `8fb99e09c7808d9da8e2246e36f1be74acb3c03d`.
 Its earlier pin predates the live-source crossing profile rule.
 Use the base implementation of that rule. Preserve the current profile bytes.
+The proof producer identifies this same module version and full commit in its build-source record.
+A regression check compares that identity with the selected tooling module dependency.
 
 ## Source identity and capture lifecycle
 
@@ -108,6 +110,9 @@ These groups hold the machine check, corpus, multiple-operation model, and runti
 Preparation checks the Go build inputs and module checksums for all three commands.
 The existing input inventory supplies the source and fixture bytes to the private replay bundle.
 Crossing inputs exclude parity captures and historical schema tombstones.
+Crossing replay source files retain the model collector's 16 MiB per-file limit and 128 MiB total limit.
+Replay inventories, capture documents, and produced artifacts retain their 2 MiB document limit.
+Other capture families keep their existing limits.
 
 The crossing collection response carries artifact bytes and a separate replay report.
 Its transport limit is 128 MiB; each artifact retains its own 2 MiB limit.

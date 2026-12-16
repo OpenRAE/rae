@@ -2531,8 +2531,12 @@ def test_product_recorder_fetches_only_its_pinned_reference(tmp_path: Path, refe
 def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> None:
     workflow = _load(CANONICAL_PATH)
     job = workflow["jobs"]["native-research-capture"]
-    assert job["needs"] == "trust-ref"
-    assert set(job["strategy"]["matrix"]["family"]) == {"formal-semantic-validation", "specification-coverage"}
+    assert job["needs"] == ["trust-ref", "generic-tool-local-inputs"]
+    assert set(job["strategy"]["matrix"]["family"]) == {
+        "formal-semantic-validation",
+        "specification-coverage",
+        "participant-crossing",
+    }
     build = _named_step(job, "Build and independently pin the native producer inputs")
     collect = _named_step(job, "Collect native observations from the pinned build")
     replay = _named_step(job, "Replay and export the source-bound native candidate")
@@ -2569,5 +2573,10 @@ def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> 
         assert collect["env"][key].startswith("${{ steps.build.outputs.")
         assert key in collect["run"]
     gate = workflow["jobs"]["gate"]
+    for key in ("PROOF_SHA256", "PROOF_CLOSURE_SHA256", "PROOF_CACHE_ROOT"):
+        assert collect["env"][key].startswith("${{ steps.build.outputs.")
+        assert key in collect["run"]
+    assert '--build-closure "${build}/proof-closure.json=${PROOF_CLOSURE_SHA256}"' in collect["run"]
+    assert '"${build}/prooftool" mcrl2 check-installation' in build["run"]
     assert "native-research-capture" in gate["needs"]
     assert gate["steps"][0]["env"]["NATIVE_RESEARCH_RESULT"] == "${{ needs.native-research-capture.result }}"

@@ -202,3 +202,49 @@ func crossingProtocolFixture(t *testing.T) []byte {
 	script := []byte("#!/bin/sh\ninput=$(cat)\ncase \"$input\" in *'\"mode\":\"collect\"'*) printf '%s\\n' '" + string(collection) + "';; *) printf '%s\\n' '" + string(replay) + "';; esac\n")
 	return script
 }
+
+func TestCrossingReplayInputsKeepSourceAndArtifactLimitsSeparate(t *testing.T) {
+	root := t.TempDir()
+	store := openRetainedStore(t, root, crossingFamily)
+	const name = "implementations/go/internal/sdl/authoring/testdata/reference.json"
+	data := make([]byte, documentLimit+1)
+	writeCaptureFile(t, root, name, data)
+	collector := replayInputCollector{store: store, pins: map[string]string{}}
+	if err := collector.pin(name); err != nil {
+		t.Fatal(err)
+	}
+	inventory, err := canonical(document{versionField: 1, "files": []any{document{pathField: name, sha256Field: digest(data)}}}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeCaptureFile(t, root, "prepared/inputs.json", inventory)
+	pins, err := store.replayInputPins(captureOptions{replayInputs: "prepared/inputs.json", replayInputsSHA: digest(inventory)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	export, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = export.Close() }()
+	files, err := copyPinnedFiles(export, pins, store.captureFileReader(nil))
+	if err != nil || len(files) != 1 || files[0].SHA256 != digest(data) {
+		t.Fatalf("source replay/export failed: %v", err)
+	}
+	legacy := openRetainedStore(t, root, testFormalFamily)
+	if _, err = legacy.captureFileReader(nil)(name); err == nil {
+		t.Fatal("legacy document limit changed")
+	}
+	artifact := store.family.folder() + "/artifacts/oversized.json"
+	writeCaptureFile(t, root, artifact, data)
+	if _, err = store.captureFileReader(nil)(artifact); err == nil {
+		t.Fatal("crossing artifact limit changed")
+	}
+	writeCaptureFile(t, root, name, make([]byte, (16<<20)+1))
+	if err = collector.pin(name); err == nil {
+		t.Fatal("oversized source accepted by inventory")
+	}
+	if _, err = store.captureFileReader(nil)(name); err == nil {
+		t.Fatal("oversized source accepted by export")
+	}
+}

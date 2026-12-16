@@ -20,6 +20,7 @@ from raes_runtime.control_plane_store_snapshots import _snapshot_payload
 from raes_runtime.manager import RuntimeManager
 from raes_runtime.observation_execution import ConfiguredObservationRuntime
 from raes_runtime.operation_command_commitment import native_command_commitment
+from raes_runtime.operation_supervision_configuration import OperationSupervisionConfiguration
 from raes_runtime.registry import RuntimeTarget
 from test_issue_1212_observation_demand import _runtime_capability, _runtime_capability_id, _selector
 from test_issue_1241_materialization_context import attesting_plan
@@ -171,6 +172,9 @@ def test_provider_apply_preserves_materialization_submission(tmp_path, outcome):
         store=provider.store,
         materialization_archive=archive,
         run_scope="run:run-1",
+        # Artifact validation shares the provider's end-to-end budget. This
+        # case checks retained evidence and allows for coverage worker load.
+        supervision=OperationSupervisionConfiguration(execution_ms=120000),
     ) as runtime:
         execution = plan(model, manifest, scope=PlanScope(target_name=selected.name, run_id="run-1"))
         assert execution.is_valid, execution.diagnostics

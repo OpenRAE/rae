@@ -72,7 +72,7 @@ func (s evidenceStore) replayInputSize(name, sha string) (int, error) {
 	if err := s.requireUnlinkedInput(name); err != nil {
 		return 0, err
 	}
-	data, err := s.file(name, documentLimit, true)
+	data, err := s.file(name, s.replayInputReadLimit(name), true)
 	if err != nil || digest(data) != sha {
 		return 0, refusal("replay input differs from its approved bytes")
 	}
@@ -98,4 +98,13 @@ func approvedReplayInputFor(family, name string) bool {
 }
 func crossingReplayInputFile(name string) bool {
 	return strings.HasSuffix(name, ".go") || strings.HasSuffix(name, ".json") || strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, "/go.mod") || strings.HasSuffix(name, "/go.sum") || strings.HasSuffix(name, ".md")
+}
+
+// Crossing source material uses the model collector's file bound. Evidence
+// artifacts and every other capture family retain the document bound.
+func (s evidenceStore) replayInputReadLimit(name string) int64 {
+	if s.family.name == crossingFamily && approvedSource(name) {
+		return 16 << 20
+	}
+	return documentLimit
 }

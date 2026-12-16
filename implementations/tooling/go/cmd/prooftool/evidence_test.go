@@ -12,8 +12,8 @@ func TestProofBuildSourceIdentities(t *testing.T) {
 	t.Parallel()
 
 	const modulePath = "github.com/OpenRAE/rae/implementations/go"
-	const lockedVersion = "v0.0.0-20261107025834-4554a4e2554b"
-	const revision = "4554a4e2554bf6bf9a63a5407a6e5ffccf50c9aa"
+	const lockedVersion = "v0.0.0-20261214060204-8fb99e09c780"
+	const revision = "8fb99e09c7808d9da8e2246e36f1be74acb3c03d"
 	const otherVersion = "v0.0.0-20261107025834-0123456789ab"
 	record := buildInputRecord{Revision: strings.Repeat("a", 40), Modules: []buildModule{
 		{Path: modulePath, Version: lockedVersion},
@@ -118,5 +118,27 @@ func TestProofInputsRejectBytesChangedAfterCommit(t *testing.T) {
 	pin.SHA256 = bytesDigest(modified)
 	if err := verifyGitInputs(t.Context(), root, revision, []materialPin{pin}); err == nil {
 		t.Fatal("post-build bytes were attributed to the committed revision")
+	}
+}
+
+func TestProofProductIdentityMatchesSelectedModule(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile(filepath.Join(proofTestCheckout, toolingModule, "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	productPath := "github.com/" + proofRepository + "/" + productModule
+	selected := ""
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 2 && fields[0] == productPath {
+			selected = fields[1]
+		}
+	}
+	if selected == "" || selected != productVersion {
+		t.Fatalf("proof source version %q differs from selected module %q", productVersion, selected)
+	}
+	if len(productRevision) != 40 || !strings.HasSuffix(selected, "-"+productRevision[:12]) {
+		t.Fatal("proof product revision differs from the selected pseudo-version")
 	}
 }
