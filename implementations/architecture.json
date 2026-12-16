@@ -15283,6 +15283,7 @@
       "public": false,
       "doc": "Native command for the research and evaluation instruments from issue 1800.",
       "imports": [
+        "implementations/go/base/fault",
         "implementations/go/base/ingress",
         "implementations/tooling/go/governance"
       ],
