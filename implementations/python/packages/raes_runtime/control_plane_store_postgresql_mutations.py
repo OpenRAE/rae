@@ -28,16 +28,14 @@ from .operation_invocation_ledger import control_record_is_supervisory, supervis
 from .operation_ledger_transactions import require_supervision_cut
 
 if TYPE_CHECKING:
-    from psycopg import Connection
     from raes_contracts.runtime_state import OperationAdmissionContext, RuntimeSnapshot
 
     from .control_plane_store import AuditEvent, ControlPlaneOperationRecord, TerminalCommitMode
     from .control_plane_store_postgresql import PostgreSQLControlPlaneStore
+    from .control_plane_store_postgresql_session import PostgreSQLLedgerSession as Connection
 
 
-def expected_state(
-    store: PostgreSQLControlPlaneStore, connection: Connection[tuple[object, ...]], revision: int
-) -> SnapshotState:
+def expected_state(store: PostgreSQLControlPlaneStore, connection: Connection, revision: int) -> SnapshotState:
     require_snapshot_revision(revision)
     current = store._load_snapshot_state(connection)
     if current.revision != revision:
@@ -47,7 +45,7 @@ def expected_state(
 
 def save_snapshot(
     store: PostgreSQLControlPlaneStore,
-    connection: Connection[tuple[object, ...]],
+    connection: Connection,
     snapshot: RuntimeSnapshot,
     *,
     expected_revision: int,
@@ -60,7 +58,7 @@ def save_snapshot(
 
 def find_by_idempotency(
     _store: PostgreSQLControlPlaneStore,
-    connection: Connection[tuple[object, ...]],
+    connection: Connection,
     key: str,
     *,
     context: OperationAdmissionContext | None = None,
@@ -84,7 +82,7 @@ def find_by_idempotency(
 
 def claim_record(
     store: PostgreSQLControlPlaneStore,
-    connection: Connection[tuple[object, ...]],
+    connection: Connection,
     record: ControlPlaneOperationRecord,
     *,
     legacy_request_fingerprint: str = "",
@@ -122,7 +120,7 @@ def claim_record(
 
 
 def save_record(
-    store: PostgreSQLControlPlaneStore, connection: Connection[tuple[object, ...]], record: ControlPlaneOperationRecord
+    store: PostgreSQLControlPlaneStore, connection: Connection, record: ControlPlaneOperationRecord
 ) -> None:
     existing = _stored_record(store, connection, record.receipt.operation_id)
     if contracts._require_operation_record_transition(existing, record):
@@ -131,7 +129,7 @@ def save_record(
 
 def require_retry(
     store: PostgreSQLControlPlaneStore,
-    connection: Connection[tuple[object, ...]],
+    connection: Connection,
     snapshot: RuntimeSnapshot,
     record: ControlPlaneOperationRecord,
     event: AuditEvent,
@@ -156,7 +154,7 @@ def require_retry(
 
 def commit_terminal_operation(
     store: PostgreSQLControlPlaneStore,
-    connection: Connection[tuple[object, ...]],
+    connection: Connection,
     snapshot: RuntimeSnapshot,
     record: ControlPlaneOperationRecord,
     *,
@@ -185,7 +183,7 @@ def commit_terminal_operation(
 
 def commit_invocation_transition(
     store: PostgreSQLControlPlaneStore,
-    connection: Connection[tuple[object, ...]],
+    connection: Connection,
     expected: ControlPlaneOperationRecord,
     record: ControlPlaneOperationRecord,
     *,
@@ -204,7 +202,7 @@ def commit_invocation_transition(
 
 def commit_participant_transition(
     store: PostgreSQLControlPlaneStore,
-    connection: Connection[tuple[object, ...]],
+    connection: Connection,
     *,
     expected_history_heads: Mapping[str, str | None],
     expected_revision: int,
@@ -234,7 +232,7 @@ def commit_participant_transition(
 
 
 def _stored_record(
-    store: PostgreSQLControlPlaneStore, connection: Connection[tuple[object, ...]], identity: str
+    store: PostgreSQLControlPlaneStore, connection: Connection, identity: str
 ) -> ControlPlaneOperationRecord | None:
     reader = getattr(store, "_load_record", None)
     return reader(connection, identity) if reader is not None else store._load_records(connection).get(identity)

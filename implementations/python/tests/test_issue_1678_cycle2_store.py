@@ -10,7 +10,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
-import psycopg
+import pg8000.dbapi
 import pytest
 from raes_contracts.errors import ConflictError, EvidenceIntegrityError, OperationalError
 from raes_operations import run_artifacts
@@ -316,34 +316,39 @@ class _Connection:
 def _admitted_postgresql_store(monkeypatch: pytest.MonkeyPatch) -> PostgreSQLControlPlaneStore:
     store = PostgreSQLControlPlaneStore(PostgreSQLStoreConfiguration(host="ledger", database="raes", user="raes"))
     store._owner = SimpleNamespace(closed=False, assert_owner=lambda: None)
-    monkeypatch.setattr(store, "_connect", lambda **_options: _Connection())
+    monkeypatch.setattr(store, "_connect", _Connection)
     return store
 
 
-@pytest.mark.parametrize("corruption", [psycopg.errors.DataCorrupted, psycopg.errors.IndexCorrupted])
-def test_postgresql_ledger_corruption_is_an_integrity_failure(
-    monkeypatch: pytest.MonkeyPatch, corruption: type[Exception]
-) -> None:
+def _driver_error(sqlstate: str) -> pg8000.dbapi.DatabaseError:
+    return pg8000.dbapi.DatabaseError({"S": "ERROR", "C": sqlstate, "M": "synthetic"})
+
+
+@pytest.mark.parametrize("sqlstate", ["XX001", "XX002"])
+def test_postgresql_ledger_corruption_is_an_integrity_failure(monkeypatch: pytest.MonkeyPatch, sqlstate: str) -> None:
     store = _admitted_postgresql_store(monkeypatch)
+    corruption = _driver_error(sqlstate)
     with pytest.raises(EvidenceIntegrityError, match="PostgreSQL ledger") as caught, store._connection():
-        raise corruption("damaged page")
-    assert isinstance(caught.value.__cause__, corruption)
+        raise corruption
+    assert caught.value.__cause__ is corruption
 
 
 def test_postgresql_connection_keeps_other_driver_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     store = _admitted_postgresql_store(monkeypatch)
-    with pytest.raises(psycopg.errors.SerializationFailure), store._connection():
-        raise psycopg.errors.SerializationFailure("retry")
+    serialization = _driver_error("40001")
+    with pytest.raises(pg8000.dbapi.DatabaseError) as caught, store._connection():
+        raise serialization
+    assert caught.value is serialization
 
 
 class _CorruptedCatalog(_Connection):
     def execute(self, *_arguments: object) -> object:
-        raise psycopg.errors.DataCorrupted("damaged page")
+        raise _driver_error("XX001")
 
 
 def test_postgresql_bootstrap_classifies_ledger_corruption(monkeypatch: pytest.MonkeyPatch) -> None:
     store = PostgreSQLControlPlaneStore(PostgreSQLStoreConfiguration(host="ledger", database="raes", user="raes"))
-    monkeypatch.setattr(store, "_connect", lambda **_options: _CorruptedCatalog())
+    monkeypatch.setattr(store, "_connect", _CorruptedCatalog)
     with pytest.raises(EvidenceIntegrityError, match="PostgreSQL ledger storage is damaged"):
         store.initialize_schema()
 

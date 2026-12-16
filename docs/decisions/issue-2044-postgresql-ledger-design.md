@@ -19,7 +19,7 @@ Each connection selects only its ledger schema, then `pg_temp`.
 PostgreSQL implicitly searches `pg_catalog` first.
 No connection inherits a user-specific or public fallback path.
 
-The provider quotes identifiers with `psycopg.sql.Identifier`.
+The provider quotes identifiers with the driver's identifier function, `pg8000.native.identifier()` since #2137.
 It continues to bind values as query parameters.
 
 Explicit `initialize_schema()` creates the named schema and existing ledger tables in one transaction.
@@ -114,7 +114,7 @@ The existing shared-engine resource claim remains authoritative.
 - [PostgreSQL 17 schemas](https://www.postgresql.org/docs/17/ddl-schemas.html), sections 5.10.3–5.10.6: trusted schema lookup and grants.
 - [PostgreSQL 17 locking](https://www.postgresql.org/docs/17/explicit-locking.html), section 13.3.5: session and transaction advisory locks.
 - [PostgreSQL 17 client defaults](https://www.postgresql.org/docs/17/runtime-config-client.html), search_path: catalog and temporary schema resolution.
-- [Psycopg SQL composition](https://www.psycopg.org/psycopg3/docs/api/sql.html), Psycopg 3.3 API, pinned runtime 3.3.9: quoted identifiers.
+- [pg8000 1.31.8](https://pypi.org/project/pg8000/1.31.8/): quoted identifiers. Issue #2137 replaced the original Psycopg 3.3.9 mechanics.
 - [Unit of Work](https://www.cosmicpython.com/book/chapter_06_uow.html), 2020, chapter 6: reuse existing transaction boundaries.
 
 The design review checks terminology, sentence length, brevity, and explanation purpose against the repository style guide.

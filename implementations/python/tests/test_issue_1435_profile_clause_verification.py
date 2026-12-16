@@ -196,7 +196,7 @@ class _LedgerDatabase:
         self.lock_holder: object | None = None
         self.connections: list[_LedgerConnection] = []
 
-    def connect(self, *, autocommit: bool = False) -> _LedgerConnection:
+    def connect(self) -> _LedgerConnection:
         connection = _LedgerConnection(self)
         self.connections.append(connection)
         return connection
@@ -231,14 +231,6 @@ class _LedgerConnection:
         finally:
             self._pending = None
 
-    @contextmanager
-    def cursor(self):
-        yield self
-
-    def executemany(self, statement: str, rows) -> None:
-        assert statement.startswith("INSERT INTO raes_ledger_metadata")
-        self._pending.update(rows)
-
     def execute(self, statement: str, params: tuple[object, ...] = ()) -> _Rows:
         if statement.startswith("SELECT pg_try_advisory_lock"):
             if self.database.lock_holder is None:
@@ -252,6 +244,9 @@ class _LedgerConnection:
         if statement.startswith("SELECT attname FROM pg_attribute"):
             # Admission reads the columns of each ledger table. This ledger has all of them.
             return _Rows([(name,) for name in {**LEDGER_COLUMNS, **PROJECTION_COLUMNS}[params[0]]])
+        if statement.startswith("INSERT INTO raes_ledger_metadata(key, value) VALUES (%s, %s), (%s, %s)"):
+            self._pending.update(zip(params[::2], params[1::2], strict=True))
+            return _Rows([])
         if statement.startswith("SELECT key, value FROM raes_ledger_metadata"):
             return _Rows(sorted(self._pending.items()))
         if statement.startswith("INSERT INTO raes_ledger_metadata(key, value) VALUES ('owner-generation'"):
