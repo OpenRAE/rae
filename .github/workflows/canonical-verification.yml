@@ -1031,6 +1031,10 @@ jobs:
       GOFLAGS: -mod=readonly
       GOWORK: "off"
     steps:
+      - name: Configure an anonymous Docker client for public test images
+        run: |
+          public_docker_config="$(mktemp -d "${RUNNER_TEMP}/public-docker.XXXXXX")"
+          printf 'DOCKER_CONFIG=%s\n' "${public_docker_config}" >> "${GITHUB_ENV}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
@@ -1239,6 +1243,10 @@ jobs:
       GOFLAGS: -mod=readonly
       GOWORK: "off"
     steps:
+      - name: Configure an anonymous Docker client for public test images
+        run: |
+          public_docker_config="$(mktemp -d "${RUNNER_TEMP}/public-docker.XXXXXX")"
+          printf 'DOCKER_CONFIG=%s\n' "${public_docker_config}" >> "${GITHUB_ENV}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
@@ -1562,6 +1570,10 @@ jobs:
       GOTOOLCHAIN: local
       GOWORK: "off"
     steps:
+      - name: Configure an anonymous Docker client for public test images
+        run: |
+          public_docker_config="$(mktemp -d "${RUNNER_TEMP}/public-docker.XXXXXX")"
+          printf 'DOCKER_CONFIG=%s\n' "${public_docker_config}" >> "${GITHUB_ENV}"
       - name: Checkout the reviewed toolchain bootstrap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1587,12 +1599,6 @@ jobs:
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
           docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
-      - name: Diagnose the public image pull without stored credentials
-        if: ${{ failure() && matrix.path == 'implementations/go' }}
-        run: |
-          pull_config="$(mktemp -d "${RUNNER_TEMP}/anonymous-pull.XXXXXX")"
-          trap 'rm -rf -- "${pull_config}"' EXIT
-          docker --config "${pull_config}" pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
       - name: Checkout the workflow launcher
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
