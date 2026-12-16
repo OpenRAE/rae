@@ -110,7 +110,15 @@ func augmentationBinding(v *Validator, report, plan any, contract string, manife
 		return factoryErr
 	}
 	delete(snapshot, termSchemaVersion)
-	planDigest, err := jsonDigest(map[string]any{fieldDomain: map[string]string{termProvisioningPlanV1: termProvisioning, termOrchestrationPlanV1: termOrchestration, termEvaluationPlanV1: termEvaluation}[contract], termPlan: augmentationPlanProjection(plan, contract)})
+	projected, err := nativePlanCommitmentProjection(v, contract, plan)
+	if err != nil {
+		return err
+	}
+	snapshot, err = materializationPredecessorProjection(snapshot)
+	if err != nil {
+		return err
+	}
+	planDigest, err := jsonDigest(map[string]any{fieldDomain: map[string]string{termProvisioningPlanV1: termProvisioning, termOrchestrationPlanV1: termOrchestration, termEvaluationPlanV1: termEvaluation}[contract], termPlan: projected})
 	if err != nil {
 		return err
 	}

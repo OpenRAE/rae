@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance/realization"
+	"github.com/OpenRAE/rae/implementations/go/conformance/realization"
 )
 
 func TestFormalParticipantReferencePairsExecuteNativeChecks(t *testing.T) {

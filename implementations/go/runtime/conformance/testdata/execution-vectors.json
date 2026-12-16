@@ -1,0 +1,2805 @@
+{
+  "manifest": {
+    "schema_version": "backend-manifest/v2",
+    "identity": {
+      "name": "stub",
+      "version": "12.0.0"
+    },
+    "supported_contract_versions": [
+      "workflow-step-dispatch-v1",
+      "workflow-step-response-v1",
+      "backend-manifest-v2",
+      "artifact-requirement-v1",
+      "realization-envelope-v1",
+      "provisioning-plan-v1",
+      "orchestration-plan-v1",
+      "evaluation-plan-v1",
+      "operation-receipt-v1",
+      "operation-status-v1",
+      "runtime-snapshot-v1",
+      "workflow-result-envelope-v1",
+      "workflow-history-event-stream-v1",
+      "evaluation-result-envelope-v1",
+      "proposition-truth-result-v1",
+      "evaluation-history-event-stream-v1",
+      "participant-episode-state-envelope-v1",
+      "participant-episode-history-event-stream-v1",
+      "participant-behavior-history-event-stream-v1",
+      "participant-execution-binding-v1",
+      "participant-execution-control-v1",
+      "participant-execution-service-state-v1",
+      "participant-resource-budget-policy-v1",
+      "participant-resource-pool-capacity-v1",
+      "participant-resource-budget-state-v1",
+      "participant-resource-budget-event-v1",
+      "participant-control-occurrence-v1",
+      "participant-control-selection-v1",
+      "participant-control-evaluation-v1",
+      "participant-control-selection-v2",
+      "participant-control-evaluation-v2",
+      "participant-crossing-occurrence-v1",
+      "participant-flow-control-relation-v1",
+      "participant-lifecycle-event-v1",
+      "participant-observation-envelope-v1",
+      "participant-shared-state-record-v1",
+      "participant-joint-action-record-v1",
+      "participant-time-management-context-v1",
+      "participant-outcome-report-v1",
+      "experiment-capture-spec-v1",
+      "experiment-evidence-record-v1",
+      "experiment-derived-measure-v1",
+      "experiment-run-v1",
+      "trial-cleanup-plan-v1",
+      "trial-cleanup-receipt-v1",
+      "time-model-v1",
+      "time-runtime-state-v1",
+      "realized-time-model-v1"
+    ],
+    "compatibility": {
+      "processors": [
+        "raes-reference-processor"
+      ]
+    },
+    "realization_support": [
+      {
+        "domain": "runtime-realization",
+        "support_mode": "constrained",
+        "supported_constraint_kinds": [
+          "account-feature",
+          "compute-substrate",
+          "content-type",
+          "node-architecture",
+          "node-type",
+          "os-family",
+          "workflow-feature",
+          "workflow-state-predicate"
+        ],
+        "supported_exact_requirement_kinds": [
+          "declared-capability-match"
+        ],
+        "disclosure_kinds": [
+          "backend-manifest-v2",
+          "operation-status-v1",
+          "runtime-snapshot-v1"
+        ],
+        "observation_capabilities": {
+          "compute-substrate": {
+            "verification_scope": "presence",
+            "observation_strength": "driver-reported"
+          }
+        },
+        "process_resource_limits": [],
+        "artifact_mechanisms": [],
+        "constraints": {}
+      }
+    ],
+    "realization_envelope": {
+      "contract_id": "realization-envelope-v1",
+      "envelope_id": "reference-emulation.in-process.v1",
+      "schema_version": "realization-envelope/v1",
+      "digest": "sha256:c1b809119bdce795c368dd4e04a67a9d3e7e5a1e52e49d860d2f8eb07b0869a5",
+      "configuration_digest": "sha256:6ebdcb05bec9d9691110df0ce23c1b660936b4565415ab254026dffc8040a57a"
+    },
+    "concept_bindings": [
+      {
+        "scope": "capabilities.provisioner.supported_node_types",
+        "family": "assets"
+      },
+      {
+        "scope": "capabilities.provisioner.supported_os_families",
+        "family": "assets"
+      },
+      {
+        "scope": "capabilities.provisioner.supported_node_architectures",
+        "family": "assets"
+      },
+      {
+        "scope": "capabilities.provisioner.supported_content_types",
+        "family": "tools-and-artifacts"
+      },
+      {
+        "scope": "capabilities.provisioner.supported_account_features",
+        "family": "identities"
+      },
+      {
+        "scope": "capabilities.provisioner.supported_domain_profiles",
+        "family": "identities"
+      },
+      {
+        "scope": "capabilities.provisioner.supported_service_materialization_profiles",
+        "family": "tools-and-artifacts"
+      },
+      {
+        "scope": "capabilities.orchestrator.supported_sections",
+        "family": "actions-and-events"
+      },
+      {
+        "scope": "capabilities.evaluator.supported_sections",
+        "family": "observables"
+      },
+      {
+        "scope": "capabilities.participant_runtime.supported_participant_roles",
+        "family": "identities"
+      },
+      {
+        "scope": "capabilities.participant_runtime.supported_behavior_features",
+        "family": "actions-and-events"
+      },
+      {
+        "scope": "capabilities.participant_runtime.supported_interaction_features",
+        "family": "relationships"
+      },
+      {
+        "scope": "capabilities.observation.supported_capture_kinds",
+        "family": "provenance-and-evidence"
+      },
+      {
+        "scope": "capabilities.observation.supported_channel_kinds",
+        "family": "apparatus-declarations"
+      },
+      {
+        "scope": "capabilities.observation.supported_sealing_modes",
+        "family": "provenance-and-evidence"
+      },
+      {
+        "scope": "capabilities.time.supported_domain_kinds",
+        "family": "time-and-apparatus"
+      },
+      {
+        "scope": "capabilities.time.supported_authority_kinds",
+        "family": "time-and-apparatus"
+      },
+      {
+        "scope": "capabilities.time.supported_advancement_modes",
+        "family": "time-and-apparatus"
+      },
+      {
+        "scope": "capabilities.time.supported_synchronization_modes",
+        "family": "time-and-apparatus"
+      },
+      {
+        "scope": "capabilities.time.supported_constraint_kinds",
+        "family": "time-and-apparatus"
+      }
+    ],
+    "constraints": {},
+    "capabilities": {
+      "provisioner": {
+        "name": "stub-provisioner",
+        "supported_node_types": [
+          "compute",
+          "switch"
+        ],
+        "supported_os_families": [
+          "freebsd",
+          "linux",
+          "macos",
+          "other",
+          "windows"
+        ],
+        "operating_systems": [],
+        "supported_node_architectures": [
+          "aarch64",
+          "x86_64"
+        ],
+        "supported_content_types": [
+          "dataset",
+          "directory",
+          "file"
+        ],
+        "supported_account_features": [
+          "auth_method",
+          "disabled",
+          "groups",
+          "home",
+          "mail",
+          "shell",
+          "spn"
+        ],
+        "supported_domain_profiles": [
+          "active_directory"
+        ],
+        "supported_service_materialization_profiles": [],
+        "max_total_nodes": null,
+        "supports_acls": true,
+        "supports_accounts": true,
+        "supports_generated_artifacts": true,
+        "supported_generated_artifact_kinds": [
+          "certificate_bundle",
+          "rendered_config",
+          "ssh_key_bundle"
+        ],
+        "supported_generated_artifact_delivery_modes": [
+          "env_file",
+          "environment",
+          "mount"
+        ],
+        "supported_regeneration_scopes": [],
+        "supports_persistent_volumes": true,
+        "constraints": {}
+      },
+      "orchestrator": {
+        "name": "stub-orchestrator",
+        "supported_sections": [
+          "events",
+          "injects",
+          "scripts",
+          "stories",
+          "workflows"
+        ],
+        "supports_workflows": true,
+        "supports_assertion_refs": true,
+        "supports_inject_bindings": true,
+        "supported_workflow_features": [
+          "call",
+          "cancellation",
+          "compensation",
+          "decision",
+          "failure-transitions",
+          "parallel-barrier",
+          "retry",
+          "switch",
+          "timeouts"
+        ],
+        "supported_workflow_state_predicates": [
+          "attempt-counts",
+          "outcome-matching"
+        ],
+        "constraints": {}
+      },
+      "evaluator": {
+        "name": "stub-evaluator",
+        "supported_sections": [
+          "assertions",
+          "conditions",
+          "objectives",
+          "propositions"
+        ],
+        "supports_scoring": true,
+        "supports_objectives": true,
+        "supported_predicate_families": [
+          "boolean",
+          "number",
+          "presence",
+          "string"
+        ],
+        "supported_quantifiers": [
+          "all",
+          "any",
+          "at_least"
+        ],
+        "supported_truth_outcomes": [
+          "false",
+          "true",
+          "unknown",
+          "unsupported"
+        ],
+        "supported_evidence_channels": [
+          "api_response",
+          "file_artifact",
+          "log"
+        ],
+        "supported_time_domains": [
+          "scenario_time"
+        ],
+        "preserves_binding_provenance": true,
+        "supports_deferred_expected_comparison": false,
+        "constraints": {}
+      },
+      "participant_runtime": {
+        "name": "stub-participant-runtime",
+        "supported_participant_roles": [
+          "blue",
+          "green",
+          "red",
+          "white"
+        ],
+        "supported_behavior_features": [
+          "action_contracts",
+          "attribution_support",
+          "autonomous_execution",
+          "behavior_history",
+          "effects",
+          "failure_classes",
+          "observation_boundaries",
+          "outcome_interpretation",
+          "preconditions",
+          "state_transitions",
+          "temporal_contracts"
+        ],
+        "supported_interaction_features": [
+          "contention",
+          "coordination",
+          "interference",
+          "shared_state_change"
+        ],
+        "feature_support": [
+          {
+            "feature": "participant_boundary_flow_resolution",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_boundary_flow_resolution:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_boundary_flow_resolution:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_declassification",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_declassification:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_declassification:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_directed_inject_delivery",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_directed_inject_delivery:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_directed_inject_delivery:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_egress_projection",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_egress_projection:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_egress_projection:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_final_sink_mediation",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_final_sink_mediation:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_final_sink_mediation:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_ingress_admission",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_ingress_admission:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_ingress_admission:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_intervention",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_intervention:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_intervention:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_modular_control",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_modular_control:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_modular_control:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_monitor_topology",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_monitor_topology:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_monitor_topology:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_predicate_opacity",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_predicate_opacity:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_predicate_opacity:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_processing_role_trust",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_processing_role_trust:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_processing_role_trust:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_quarantined_processing",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_quarantined_processing:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_quarantined_processing:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "participant_transformation",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:participant_transformation:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:participant_transformation:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "scoped_tool_affordances",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:scoped_tool_affordances:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:scoped_tool_affordances:unsupported"
+            ],
+            "evidence_refs": []
+          },
+          {
+            "feature": "tool_affordances",
+            "support_level": "unsupported",
+            "constraint_refs": [],
+            "limitation_refs": [
+              "limitation:tool_affordances:not-realized"
+            ],
+            "disclosure_refs": [
+              "disclosure:tool_affordances:unsupported"
+            ],
+            "evidence_refs": []
+          }
+        ],
+        "supports_autonomous_execution": true,
+        "supported_autonomous_selection_strategies": [
+          "ordered_cycle"
+        ],
+        "supported_autonomous_action_contracts": [
+          "participant.action-contract.probe-customer-portal-login"
+        ],
+        "supported_autonomous_observation_boundaries": [
+          "participant.observation-boundary.participant-view"
+        ],
+        "supported_autonomous_target_addresses": [
+          "provision.content.policy-decision-log",
+          "provision.content.wazuh-evidence",
+          "provision.node.customer-portal.service.http",
+          "provision.node.participant-policy-gate",
+          "provision.node.participant-policy-gate.service.policy-gate-api",
+          "provision.node.wazuh-manager",
+          "provision.node.wazuh-manager.service.wazuh-api"
+        ],
+        "supported_autonomous_policy_profiles": [
+          "participant-autonomous-execution/v1"
+        ],
+        "supported_autonomous_activity_features": [],
+        "supported_autonomous_random_stream_profiles": [],
+        "max_autonomous_participants": 8,
+        "max_autonomous_action_attempts": 2,
+        "max_autonomous_in_flight": 2,
+        "max_autonomous_occurrences": 2,
+        "max_autonomous_retries_per_occurrence": 1,
+        "max_autonomous_burst_size": 1,
+        "execution_bindings": [
+          {
+            "schema_version": "participant-execution-binding/v1",
+            "binding_id": "participant.autonomous-execution.participant-behavior.binding.probe-customer-portal-login",
+            "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+            "target_addresses": [
+              "provision.node.customer-portal.service.http",
+              "provision.node.wazuh-manager",
+              "provision.node.participant-policy-gate",
+              "provision.node.wazuh-manager.service.wazuh-api",
+              "provision.content.wazuh-evidence",
+              "provision.node.participant-policy-gate.service.policy-gate-api",
+              "provision.content.policy-decision-log"
+            ],
+            "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+            "constraint_refs": [
+              "time.constraint.green-cadence"
+            ],
+            "evidence_refs": [
+              "evidence:participant.autonomous-execution.participant-behavior:native-execution"
+            ],
+            "max_action_attempts": 2,
+            "max_in_flight": 2,
+            "timeout_seconds": 30,
+            "max_retries": 0
+          }
+        ],
+        "supports_execution_control": true,
+        "supported_execution_control_actions": [
+          "drain",
+          "pause",
+          "reset",
+          "resume",
+          "start",
+          "teardown"
+        ],
+        "supports_bounded_concurrency": true,
+        "max_execution_services": 8,
+        "max_concurrent_actions": 8,
+        "resource_budgets": null,
+        "constraints": {}
+      },
+      "observation": {
+        "name": "stub-observation",
+        "supported_capture_kinds": [
+          "artifact",
+          "log",
+          "observation",
+          "packet-capture",
+          "telemetry",
+          "trace"
+        ],
+        "supported_channel_kinds": [
+          "backend-log",
+          "evaluation-history",
+          "file-artifact",
+          "packet-capture",
+          "participant-observation",
+          "runtime-snapshot",
+          "workflow-history"
+        ],
+        "supported_evidence_contracts": [
+          "experiment-capture-spec-v1",
+          "experiment-derived-measure-v1",
+          "experiment-evidence-record-v1",
+          "experiment-run-v1"
+        ],
+        "supported_media_types": [
+          "application/json",
+          "text/plain"
+        ],
+        "supported_sealing_modes": [
+          "digest",
+          "immutable-store"
+        ],
+        "supports_redaction": true,
+        "supports_loss_disclosure": true,
+        "supports_chain_of_custody": false,
+        "capture_offers": [
+          {
+            "offer_id": "test-objective-truth-evidence",
+            "offer_version": "1.0.0",
+            "output_contract": "experiment-evidence-record-v1",
+            "field_selectors": [
+              ""
+            ],
+            "artifact_roles": [
+              "proposition_truth_evidence"
+            ],
+            "media_types": [
+              "application/json"
+            ],
+            "capture_kind": "log",
+            "source_classes": [
+              "sdl-evidence-requirement"
+            ],
+            "source_refs": [
+              "nodes.redteam-net"
+            ],
+            "scopes": [
+              "authored objective assertion evaluation"
+            ],
+            "scope_refs": [],
+            "channel_kinds": [
+              "backend-log"
+            ],
+            "channel_refs": [],
+            "window_kinds": [
+              "assertion_evaluation"
+            ],
+            "integrity_modes": [
+              "checksum"
+            ],
+            "sensitivity": "plain",
+            "availability": "available",
+            "fidelity": "complete",
+            "disclosure": "redacted",
+            "retention_policy_refs": [
+              "study_lifetime"
+            ],
+            "export_policy": "not-required",
+            "redaction_policy": "redact_secrets"
+          }
+        ],
+        "constraints": {}
+      },
+      "cleanup": {
+        "name": "stub-cleanup",
+        "supported_contract_versions": [
+          "trial-cleanup-plan-v1",
+          "trial-cleanup-receipt-v1"
+        ],
+        "supported_action_kinds": [
+          "compensate",
+          "destroy",
+          "reset",
+          "restore",
+          "verify"
+        ],
+        "supported_verification_methods": [
+          "probe",
+          "receipt"
+        ],
+        "supports_reusable_state": true,
+        "supports_residual_state_disclosure": true
+      },
+      "time": {
+        "name": "stub-time-runtime",
+        "supported_contract_versions": [
+          "experiment-run-v1",
+          "realized-time-model-v1",
+          "runtime-snapshot-v1",
+          "time-model-v1",
+          "time-runtime-state-v1"
+        ],
+        "supported_domain_kinds": [
+          "external",
+          "logical",
+          "monotonic",
+          "simulated",
+          "wall_clock"
+        ],
+        "supported_authority_kinds": [
+          "backend",
+          "external",
+          "runtime",
+          "system"
+        ],
+        "supported_advancement_modes": [
+          "dilated",
+          "event_driven",
+          "externally_paced",
+          "real_time",
+          "stepped"
+        ],
+        "supported_synchronization_modes": [
+          "authority",
+          "barrier",
+          "conservative",
+          "none"
+        ],
+        "supported_mapping_kinds": [
+          "affine_rational",
+          "identity"
+        ],
+        "supported_constraint_kinds": [
+          "cadence",
+          "deadline",
+          "duration",
+          "precedence",
+          "window"
+        ],
+        "supported_reset_behaviors": [
+          "new_segment_preserve_value",
+          "new_segment_zero",
+          "unsupported"
+        ],
+        "supported_replay_behaviors": [
+          "restart_from_anchor",
+          "restore_recorded_advances",
+          "unsupported"
+        ],
+        "max_time_domains": null,
+        "max_clocks": null,
+        "supports_pause": true,
+        "supports_jump": true,
+        "supports_exact_rational_mappings": true,
+        "supports_append_only_history": true,
+        "supports_run_provenance": true,
+        "supports_coordinated_participant_reset": true,
+        "constraints": {}
+      }
+    }
+  },
+  "services": {
+    "participant.autonomous-execution.conformance": {
+      "schema_version": "participant-execution-service-state/v1",
+      "execution_scope_ref": "participant.autonomous-execution.conformance",
+      "policy_address": "participant.autonomous-execution.conformance",
+      "desired_lifecycle": "stopped",
+      "observed_lifecycle": "stopped",
+      "generation": 0,
+      "observed_generation": 0,
+      "health": "healthy",
+      "readiness": "not_ready",
+      "accepting_new_work": false,
+      "draining": false,
+      "quiescent": true,
+      "resources_released": false,
+      "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+      "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+      "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+      "scheduler_state_refs": [
+        "participant.autonomous-execution.conformance.state.participant.conformance",
+        "participant.autonomous-execution.conformance.state.participant.conformance-2"
+      ],
+      "resource_budget_state_refs": [],
+      "capacity": 8,
+      "reserved": 0,
+      "in_flight": 0,
+      "last_transition_ref": "operation:participant-execution:configure:0",
+      "pacing_deviation_refs": [],
+      "evidence_refs": [
+        "conformance:participant-execution:configured"
+      ]
+    }
+  },
+  "controls": [
+    {
+      "request": {
+        "schema_version": "participant-execution-control/v1",
+        "execution_scope_ref": "participant.autonomous-execution.conformance",
+        "action": "start",
+        "expected_generation": 0,
+        "timeout_seconds": null
+      },
+      "services": {
+        "participant.autonomous-execution.conformance": {
+          "schema_version": "participant-execution-service-state/v1",
+          "execution_scope_ref": "participant.autonomous-execution.conformance",
+          "policy_address": "participant.autonomous-execution.conformance",
+          "desired_lifecycle": "running",
+          "observed_lifecycle": "running",
+          "generation": 0,
+          "observed_generation": 0,
+          "health": "healthy",
+          "readiness": "ready",
+          "accepting_new_work": true,
+          "draining": false,
+          "quiescent": true,
+          "resources_released": false,
+          "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+          "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+          "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+          "scheduler_state_refs": [
+            "participant.autonomous-execution.conformance.state.participant.conformance",
+            "participant.autonomous-execution.conformance.state.participant.conformance-2"
+          ],
+          "resource_budget_state_refs": [],
+          "capacity": 8,
+          "reserved": 0,
+          "in_flight": 0,
+          "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+          "pacing_deviation_refs": [],
+          "evidence_refs": [
+            "conformance:participant-execution:configured",
+            "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0"
+          ]
+        }
+      },
+      "success": true,
+      "changed": [
+        "participant.autonomous-execution.conformance"
+      ]
+    },
+    {
+      "request": {
+        "schema_version": "participant-execution-control/v1",
+        "execution_scope_ref": "participant.autonomous-execution.conformance",
+        "action": "pause",
+        "expected_generation": 0,
+        "timeout_seconds": null
+      },
+      "services": {
+        "participant.autonomous-execution.conformance": {
+          "schema_version": "participant-execution-service-state/v1",
+          "execution_scope_ref": "participant.autonomous-execution.conformance",
+          "policy_address": "participant.autonomous-execution.conformance",
+          "desired_lifecycle": "paused",
+          "observed_lifecycle": "paused",
+          "generation": 0,
+          "observed_generation": 0,
+          "health": "healthy",
+          "readiness": "not_ready",
+          "accepting_new_work": false,
+          "draining": false,
+          "quiescent": true,
+          "resources_released": false,
+          "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+          "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+          "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+          "scheduler_state_refs": [
+            "participant.autonomous-execution.conformance.state.participant.conformance",
+            "participant.autonomous-execution.conformance.state.participant.conformance-2"
+          ],
+          "resource_budget_state_refs": [],
+          "capacity": 8,
+          "reserved": 0,
+          "in_flight": 0,
+          "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-pause:generation-0",
+          "pacing_deviation_refs": [],
+          "evidence_refs": [
+            "conformance:participant-execution:configured",
+            "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-pause:generation-0"
+          ]
+        }
+      },
+      "success": true,
+      "changed": [
+        "participant.autonomous-execution.conformance"
+      ]
+    },
+    {
+      "request": {
+        "schema_version": "participant-execution-control/v1",
+        "execution_scope_ref": "participant.autonomous-execution.conformance",
+        "action": "resume",
+        "expected_generation": 0,
+        "timeout_seconds": null
+      },
+      "services": {
+        "participant.autonomous-execution.conformance": {
+          "schema_version": "participant-execution-service-state/v1",
+          "execution_scope_ref": "participant.autonomous-execution.conformance",
+          "policy_address": "participant.autonomous-execution.conformance",
+          "desired_lifecycle": "running",
+          "observed_lifecycle": "running",
+          "generation": 0,
+          "observed_generation": 0,
+          "health": "healthy",
+          "readiness": "ready",
+          "accepting_new_work": true,
+          "draining": false,
+          "quiescent": true,
+          "resources_released": false,
+          "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+          "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+          "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+          "scheduler_state_refs": [
+            "participant.autonomous-execution.conformance.state.participant.conformance",
+            "participant.autonomous-execution.conformance.state.participant.conformance-2"
+          ],
+          "resource_budget_state_refs": [],
+          "capacity": 8,
+          "reserved": 0,
+          "in_flight": 0,
+          "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-resume:generation-0",
+          "pacing_deviation_refs": [],
+          "evidence_refs": [
+            "conformance:participant-execution:configured",
+            "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-pause:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-resume:generation-0"
+          ]
+        }
+      },
+      "success": true,
+      "changed": [
+        "participant.autonomous-execution.conformance"
+      ]
+    },
+    {
+      "request": {
+        "schema_version": "participant-execution-control/v1",
+        "execution_scope_ref": "participant.autonomous-execution.conformance",
+        "action": "drain",
+        "expected_generation": 0,
+        "timeout_seconds": 1
+      },
+      "services": {
+        "participant.autonomous-execution.conformance": {
+          "schema_version": "participant-execution-service-state/v1",
+          "execution_scope_ref": "participant.autonomous-execution.conformance",
+          "policy_address": "participant.autonomous-execution.conformance",
+          "desired_lifecycle": "quiescent",
+          "observed_lifecycle": "quiescent",
+          "generation": 0,
+          "observed_generation": 0,
+          "health": "healthy",
+          "readiness": "not_ready",
+          "accepting_new_work": false,
+          "draining": false,
+          "quiescent": true,
+          "resources_released": false,
+          "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+          "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+          "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+          "scheduler_state_refs": [
+            "participant.autonomous-execution.conformance.state.participant.conformance",
+            "participant.autonomous-execution.conformance.state.participant.conformance-2"
+          ],
+          "resource_budget_state_refs": [],
+          "capacity": 8,
+          "reserved": 0,
+          "in_flight": 0,
+          "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-drain:generation-0",
+          "pacing_deviation_refs": [],
+          "evidence_refs": [
+            "conformance:participant-execution:configured",
+            "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-pause:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-resume:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-drain:generation-0"
+          ]
+        }
+      },
+      "success": true,
+      "changed": [
+        "participant.autonomous-execution.conformance"
+      ]
+    },
+    {
+      "request": {
+        "schema_version": "participant-execution-control/v1",
+        "execution_scope_ref": "participant.autonomous-execution.conformance",
+        "action": "reset",
+        "expected_generation": 0,
+        "timeout_seconds": null
+      },
+      "services": {
+        "participant.autonomous-execution.conformance": {
+          "schema_version": "participant-execution-service-state/v1",
+          "execution_scope_ref": "participant.autonomous-execution.conformance",
+          "policy_address": "participant.autonomous-execution.conformance",
+          "desired_lifecycle": "running",
+          "observed_lifecycle": "running",
+          "generation": 1,
+          "observed_generation": 1,
+          "health": "healthy",
+          "readiness": "ready",
+          "accepting_new_work": true,
+          "draining": false,
+          "quiescent": true,
+          "resources_released": false,
+          "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+          "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+          "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+          "scheduler_state_refs": [
+            "participant.autonomous-execution.conformance.state.participant.conformance",
+            "participant.autonomous-execution.conformance.state.participant.conformance-2"
+          ],
+          "resource_budget_state_refs": [],
+          "capacity": 8,
+          "reserved": 0,
+          "in_flight": 0,
+          "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-reset:generation-1",
+          "pacing_deviation_refs": [],
+          "evidence_refs": [
+            "conformance:participant-execution:configured",
+            "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-pause:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-resume:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-drain:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-reset:generation-1"
+          ]
+        }
+      },
+      "success": true,
+      "changed": [
+        "participant.autonomous-execution.conformance"
+      ]
+    },
+    {
+      "request": {
+        "schema_version": "participant-execution-control/v1",
+        "execution_scope_ref": "participant.autonomous-execution.conformance",
+        "action": "drain",
+        "expected_generation": 1,
+        "timeout_seconds": 1
+      },
+      "services": {
+        "participant.autonomous-execution.conformance": {
+          "schema_version": "participant-execution-service-state/v1",
+          "execution_scope_ref": "participant.autonomous-execution.conformance",
+          "policy_address": "participant.autonomous-execution.conformance",
+          "desired_lifecycle": "quiescent",
+          "observed_lifecycle": "quiescent",
+          "generation": 1,
+          "observed_generation": 1,
+          "health": "healthy",
+          "readiness": "not_ready",
+          "accepting_new_work": false,
+          "draining": false,
+          "quiescent": true,
+          "resources_released": false,
+          "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+          "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+          "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+          "scheduler_state_refs": [
+            "participant.autonomous-execution.conformance.state.participant.conformance",
+            "participant.autonomous-execution.conformance.state.participant.conformance-2"
+          ],
+          "resource_budget_state_refs": [],
+          "capacity": 8,
+          "reserved": 0,
+          "in_flight": 0,
+          "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-drain:generation-1",
+          "pacing_deviation_refs": [],
+          "evidence_refs": [
+            "conformance:participant-execution:configured",
+            "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-pause:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-resume:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-drain:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-reset:generation-1",
+            "evidence:participant.autonomous-execution.conformance:backend-native-drain:generation-1"
+          ]
+        }
+      },
+      "success": true,
+      "changed": [
+        "participant.autonomous-execution.conformance"
+      ]
+    },
+    {
+      "request": {
+        "schema_version": "participant-execution-control/v1",
+        "execution_scope_ref": "participant.autonomous-execution.conformance",
+        "action": "teardown",
+        "expected_generation": 1,
+        "timeout_seconds": null
+      },
+      "services": {
+        "participant.autonomous-execution.conformance": {
+          "schema_version": "participant-execution-service-state/v1",
+          "execution_scope_ref": "participant.autonomous-execution.conformance",
+          "policy_address": "participant.autonomous-execution.conformance",
+          "desired_lifecycle": "terminated",
+          "observed_lifecycle": "terminated",
+          "generation": 1,
+          "observed_generation": 1,
+          "health": "healthy",
+          "readiness": "not_ready",
+          "accepting_new_work": false,
+          "draining": false,
+          "quiescent": true,
+          "resources_released": true,
+          "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+          "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+          "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+          "scheduler_state_refs": [
+            "participant.autonomous-execution.conformance.state.participant.conformance",
+            "participant.autonomous-execution.conformance.state.participant.conformance-2"
+          ],
+          "resource_budget_state_refs": [],
+          "capacity": 8,
+          "reserved": 0,
+          "in_flight": 0,
+          "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-teardown:generation-1",
+          "pacing_deviation_refs": [],
+          "evidence_refs": [
+            "conformance:participant-execution:configured",
+            "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-pause:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-resume:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-drain:generation-0",
+            "evidence:participant.autonomous-execution.conformance:backend-native-reset:generation-1",
+            "evidence:participant.autonomous-execution.conformance:backend-native-drain:generation-1",
+            "evidence:participant.autonomous-execution.conformance:backend-native-teardown:generation-1"
+          ]
+        }
+      },
+      "success": true,
+      "changed": [
+        "participant.autonomous-execution.conformance"
+      ]
+    }
+  ],
+  "bindings": [
+    {
+      "participant_address": "participant.conformance",
+      "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+      "observation_boundary_address": "participant.observation-boundary.participant-view",
+      "action_instance_id": "participant-execution-conformance-0",
+      "implementation_manifest": {
+        "schema_version": "participant-implementation-manifest/v1",
+        "identity": {
+          "name": "green-worker",
+          "version": "1.0.0"
+        },
+        "implementation_kind": "agent",
+        "supported_contract_versions": [
+          "participant-implementation-manifest-v1",
+          "participant-implementation-provenance-v1",
+          "participant-episode-state-envelope-v1",
+          "participant-episode-history-event-stream-v1",
+          "participant-behavior-history-event-stream-v1"
+        ],
+        "compatibility": {
+          "participant_runtimes": [
+            "test-runtime"
+          ],
+          "processors": [],
+          "backends": []
+        },
+        "concept_bindings": [
+          {
+            "scope": "implementation_kind",
+            "family": "apparatus-declarations"
+          },
+          {
+            "scope": "capabilities.supported_participant_contracts",
+            "family": "apparatus-declarations"
+          },
+          {
+            "scope": "capabilities.supported_decision_surface_modes",
+            "family": "apparatus-declarations"
+          },
+          {
+            "scope": "capabilities.tool_affordance_expectations",
+            "family": "tools-and-artifacts"
+          },
+          {
+            "scope": "capabilities.exposure_policy_kinds",
+            "family": "provenance-and-evidence"
+          }
+        ],
+        "constraints": {},
+        "capabilities": {
+          "supported_participant_contracts": [
+            "participant-episode-state-envelope-v1",
+            "participant-episode-history-event-stream-v1",
+            "participant-behavior-history-event-stream-v1"
+          ],
+          "supported_decision_surface_modes": [
+            "autonomous"
+          ],
+          "tool_affordance_expectations": [
+            "http-api"
+          ],
+          "exposure_policy_kinds": [
+            "observation-stream"
+          ]
+        }
+      },
+      "implementation_selection": {
+        "participant_address": "participant.conformance",
+        "implementation_identity": {
+          "name": "green-worker",
+          "version": "1.0.0"
+        },
+        "manifest_ref": "participant-implementation-manifests.green-worker.v1",
+        "manifest_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "configuration_ref": null,
+        "configuration_digest": null,
+        "selected_decision_surface_mode": "autonomous",
+        "participant_contract_versions": [
+          "participant-episode-state-envelope-v1",
+          "participant-behavior-history-event-stream-v1"
+        ],
+        "exposure_policy": {
+          "policy_id": "green-worker-policy",
+          "policy_version": "1.0.0",
+          "policy_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "exposure_policy_kinds": [
+            "observation-stream"
+          ],
+          "disclosed_refs": [
+            "content.task-brief"
+          ],
+          "withheld_refs": [
+            "content.evaluator-notes"
+          ],
+          "tool_affordance_refs": [],
+          "visibility_scope_refs": [
+            "participants.green.visible"
+          ],
+          "constraints": {}
+        }
+      },
+      "evidence_refs": [],
+      "visible_refs": [],
+      "disclosed_refs": [],
+      "observation_boundary_evidence_refs": [],
+      "temporal_contexts": [
+        {
+          "temporal_contract_id": "time.constraint.conformance",
+          "time_domain": "scenario_time",
+          "clock_authority": "time.clock.conformance",
+          "event_points": [
+            "submit",
+            "start",
+            "end",
+            "observed"
+          ],
+          "observation_point": "time.clock.conformance@segment=0,tick=0",
+          "backend_disclosure_refs": [],
+          "reset_boundary": "time.clock.conformance:segment=0",
+          "replay_boundary": null
+        }
+      ],
+      "action_result": null,
+      "validated_selection": null,
+      "state_transition_kind": "participant_action_admitted",
+      "post_state_digest": null,
+      "requires_terminal_outcome": false,
+      "target_addresses": [],
+      "execution_scope_ref": null,
+      "execution_generation": null,
+      "resource_measurement_requirements": [],
+      "temporal_evidence": []
+    },
+    {
+      "participant_address": "participant.conformance-2",
+      "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+      "observation_boundary_address": "participant.observation-boundary.participant-view",
+      "action_instance_id": "participant-execution-conformance-1",
+      "implementation_manifest": {
+        "schema_version": "participant-implementation-manifest/v1",
+        "identity": {
+          "name": "green-worker",
+          "version": "1.0.0"
+        },
+        "implementation_kind": "agent",
+        "supported_contract_versions": [
+          "participant-implementation-manifest-v1",
+          "participant-implementation-provenance-v1",
+          "participant-episode-state-envelope-v1",
+          "participant-episode-history-event-stream-v1",
+          "participant-behavior-history-event-stream-v1"
+        ],
+        "compatibility": {
+          "participant_runtimes": [
+            "test-runtime"
+          ],
+          "processors": [],
+          "backends": []
+        },
+        "concept_bindings": [
+          {
+            "scope": "implementation_kind",
+            "family": "apparatus-declarations"
+          },
+          {
+            "scope": "capabilities.supported_participant_contracts",
+            "family": "apparatus-declarations"
+          },
+          {
+            "scope": "capabilities.supported_decision_surface_modes",
+            "family": "apparatus-declarations"
+          },
+          {
+            "scope": "capabilities.tool_affordance_expectations",
+            "family": "tools-and-artifacts"
+          },
+          {
+            "scope": "capabilities.exposure_policy_kinds",
+            "family": "provenance-and-evidence"
+          }
+        ],
+        "constraints": {},
+        "capabilities": {
+          "supported_participant_contracts": [
+            "participant-episode-state-envelope-v1",
+            "participant-episode-history-event-stream-v1",
+            "participant-behavior-history-event-stream-v1"
+          ],
+          "supported_decision_surface_modes": [
+            "autonomous"
+          ],
+          "tool_affordance_expectations": [
+            "http-api"
+          ],
+          "exposure_policy_kinds": [
+            "observation-stream"
+          ]
+        }
+      },
+      "implementation_selection": {
+        "participant_address": "participant.conformance-2",
+        "implementation_identity": {
+          "name": "green-worker",
+          "version": "1.0.0"
+        },
+        "manifest_ref": "participant-implementation-manifests.green-worker.v1",
+        "manifest_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "configuration_ref": null,
+        "configuration_digest": null,
+        "selected_decision_surface_mode": "autonomous",
+        "participant_contract_versions": [
+          "participant-episode-state-envelope-v1",
+          "participant-behavior-history-event-stream-v1"
+        ],
+        "exposure_policy": {
+          "policy_id": "green-worker-policy",
+          "policy_version": "1.0.0",
+          "policy_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "exposure_policy_kinds": [
+            "observation-stream"
+          ],
+          "disclosed_refs": [
+            "content.task-brief"
+          ],
+          "withheld_refs": [
+            "content.evaluator-notes"
+          ],
+          "tool_affordance_refs": [],
+          "visibility_scope_refs": [
+            "participants.green.visible"
+          ],
+          "constraints": {}
+        }
+      },
+      "evidence_refs": [],
+      "visible_refs": [],
+      "disclosed_refs": [],
+      "observation_boundary_evidence_refs": [],
+      "temporal_contexts": [
+        {
+          "temporal_contract_id": "time.constraint.conformance",
+          "time_domain": "scenario_time",
+          "clock_authority": "time.clock.conformance",
+          "event_points": [
+            "submit",
+            "start",
+            "end",
+            "observed"
+          ],
+          "observation_point": "time.clock.conformance@segment=0,tick=0",
+          "backend_disclosure_refs": [],
+          "reset_boundary": "time.clock.conformance:segment=0",
+          "replay_boundary": null
+        }
+      ],
+      "action_result": null,
+      "validated_selection": null,
+      "state_transition_kind": "participant_action_admitted",
+      "post_state_digest": null,
+      "requires_terminal_outcome": false,
+      "target_addresses": [],
+      "execution_scope_ref": null,
+      "execution_generation": null,
+      "resource_measurement_requirements": [],
+      "temporal_evidence": []
+    }
+  ],
+  "actions": [
+    {
+      "action_result": {
+        "status": "succeeded",
+        "participant_address": "participant.conformance",
+        "episode_id": "participant.conformance-episode-3",
+        "action_instance_id": "participant-execution-conformance-0",
+        "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+        "observation_point": "time.clock.conformance@segment=0,tick=0",
+        "preconditions": [],
+        "effects": [],
+        "failure_class": null,
+        "observations": [
+          "customer portal responded"
+        ],
+        "resource_measurements": [],
+        "evidence_refs": [],
+        "diagnostics": []
+      },
+      "snapshot": {
+        "materialization_attestations": [],
+        "schema_version": "runtime-snapshot/v1",
+        "entries": {
+          "provision.node.vm": {
+            "address": "provision.node.vm",
+            "domain": "provisioning",
+            "resource_type": "node",
+            "payload": {
+              "name": "vm",
+              "spec": {
+                "node": {
+                  "type": "compute",
+                  "description": "",
+                  "source": null,
+                  "resources": {
+                    "ram": 1073741824,
+                    "cpu": 1
+                  },
+                  "features": {},
+                  "conditions": {
+                    "health": "ops"
+                  },
+                  "injects": {},
+                  "roles": {
+                    "ops": {
+                      "username": "operator",
+                      "entities": []
+                    }
+                  },
+                  "services": [],
+                  "asset_value": null,
+                  "endpoint_persona": null,
+                  "runtime": null
+                },
+                "infrastructure": {}
+              },
+              "node_name": "vm",
+              "node_kind": "compute",
+              "os_family": "",
+              "os_distribution": null,
+              "os_version": "",
+              "architecture": null,
+              "count": null,
+              "network_namespace_target": "",
+              "domain_topology": null
+            },
+            "ordering_dependencies": [],
+            "refresh_dependencies": [],
+            "status": "applied"
+          },
+          "evaluation.proposition.health-state": {
+            "address": "evaluation.proposition.health-state",
+            "domain": "evaluation",
+            "resource_type": "proposition",
+            "payload": {
+              "name": "health-state",
+              "spec": {
+                "description": "The conformance VM is declared in the admitted scenario.",
+                "subjects": [
+                  "nodes.vm"
+                ],
+                "basis": "declared_state",
+                "predicate": {
+                  "kind": "presence",
+                  "property": "node",
+                  "semantic_ref": "urn:raes:declared-property:node",
+                  "operator": "exists"
+                },
+                "quantifier": "all",
+                "threshold": null,
+                "evidence_requirements": []
+              },
+              "subject_addresses": [
+                "provision.node.vm"
+              ],
+              "predicate_kind": "presence",
+              "quantifier": "all",
+              "evaluation_basis": "declared_state",
+              "evidence_requirement_refs": [],
+              "evidence_channels": [],
+              "unresolved_evidence_channel_refs": [],
+              "required_time_domain": ""
+            },
+            "ordering_dependencies": [],
+            "refresh_dependencies": [],
+            "status": "admitted"
+          },
+          "evaluation.assertion.health": {
+            "address": "evaluation.assertion.health",
+            "domain": "evaluation",
+            "resource_type": "assertion",
+            "payload": {
+              "name": "health",
+              "spec": {
+                "description": "",
+                "proposition": "health-state",
+                "role": "postcondition",
+                "polarity": "positive"
+              },
+              "proposition_address": "evaluation.proposition.health-state",
+              "role": "postcondition",
+              "polarity": "positive"
+            },
+            "ordering_dependencies": [
+              "evaluation.proposition.health-state"
+            ],
+            "refresh_dependencies": [
+              "evaluation.proposition.health-state"
+            ],
+            "status": "admitted"
+          },
+          "evaluation.condition.vm.health": {
+            "address": "evaluation.condition.vm.health",
+            "domain": "evaluation",
+            "resource_type": "condition-binding",
+            "payload": {
+              "name": "health",
+              "spec": {
+                "binding": {
+                  "node": "vm",
+                  "role": "ops"
+                },
+                "template": {
+                  "name": "",
+                  "proposition": "health-state",
+                  "command": "/bin/true",
+                  "interval": 15,
+                  "timeout": null,
+                  "retries": null,
+                  "start_period": null,
+                  "source": null,
+                  "description": "",
+                  "environment": []
+                }
+              },
+              "node_name": "vm",
+              "node_address": "provision.node.vm",
+              "condition_name": "health",
+              "template_address": "template.condition.health",
+              "role_name": "ops",
+              "proposition_address": "evaluation.proposition.health-state",
+              "result_contract": {
+                "state_schema_version": "evaluation-result-state/v1",
+                "resource_type": "condition-binding",
+                "supports_passed": true,
+                "supports_score": false,
+                "fixed_max_score": null
+              },
+              "execution_contract": {
+                "state_schema_version": "evaluation-result-state/v1",
+                "resource_type": "condition-binding",
+                "allowed_statuses": [
+                  "pending",
+                  "running",
+                  "ready",
+                  "failed"
+                ],
+                "history_event_types": [
+                  "evaluation_started",
+                  "evaluation_updated",
+                  "evaluation_ready",
+                  "evaluation_failed"
+                ],
+                "requires_start_event": true
+              }
+            },
+            "ordering_dependencies": [
+              "evaluation.proposition.health-state"
+            ],
+            "refresh_dependencies": [
+              "provision.node.vm",
+              "evaluation.proposition.health-state"
+            ],
+            "status": "evaluating"
+          },
+          "evaluation.objective.validate": {
+            "address": "evaluation.objective.validate",
+            "domain": "evaluation",
+            "resource_type": "objective",
+            "payload": {
+              "name": "validate",
+              "spec": {
+                "name": "",
+                "description": "",
+                "owner": "blue",
+                "assigned_participant": null,
+                "actions": [],
+                "targets": [],
+                "success": {
+                  "mode": "all_of",
+                  "assertions": [
+                    "health"
+                  ],
+                  "threshold": null
+                },
+                "window": null,
+                "depends_on": []
+              },
+              "owner_name": "blue",
+              "assigned_participant_name": "",
+              "assigned_participant_address": "",
+              "success_addresses": [
+                "evaluation.assertion.health"
+              ],
+              "objective_dependencies": [],
+              "window_story_addresses": [],
+              "window_script_addresses": [],
+              "window_event_addresses": [],
+              "window_workflow_addresses": [],
+              "window_step_refs": [],
+              "window_step_workflow_addresses": [],
+              "window_references": [],
+              "result_contract": {
+                "state_schema_version": "evaluation-result-state/v1",
+                "resource_type": "objective",
+                "supports_passed": true,
+                "supports_score": false,
+                "fixed_max_score": null
+              },
+              "execution_contract": {
+                "state_schema_version": "evaluation-result-state/v1",
+                "resource_type": "objective",
+                "allowed_statuses": [
+                  "pending",
+                  "running",
+                  "ready",
+                  "failed"
+                ],
+                "history_event_types": [
+                  "evaluation_started",
+                  "evaluation_updated",
+                  "evaluation_ready",
+                  "evaluation_failed"
+                ],
+                "requires_start_event": true
+              }
+            },
+            "ordering_dependencies": [
+              "evaluation.assertion.health"
+            ],
+            "refresh_dependencies": [
+              "evaluation.assertion.health"
+            ],
+            "status": "evaluating"
+          }
+        },
+        "orchestration_results": {},
+        "orchestration_history": {},
+        "evaluation_results": {
+          "evaluation.condition.vm.health": {
+            "state_schema_version": "evaluation-result-state/v1",
+            "resource_type": "condition-binding",
+            "run_id": "evaluation-run",
+            "status": "ready",
+            "observed_at": "2026-12-13T10:49:45.790279Z",
+            "updated_at": "2026-12-13T10:49:45.790279Z",
+            "detail": "stub result for evaluation.condition.vm.health",
+            "evidence_refs": [],
+            "passed": true
+          },
+          "evaluation.objective.validate": {
+            "state_schema_version": "evaluation-result-state/v1",
+            "resource_type": "objective",
+            "run_id": "evaluation-run",
+            "status": "ready",
+            "observed_at": "2026-12-13T10:49:45.790279Z",
+            "updated_at": "2026-12-13T10:49:45.790279Z",
+            "detail": "stub result for evaluation.objective.validate",
+            "evidence_refs": [],
+            "passed": true
+          }
+        },
+        "evaluation_history": {
+          "evaluation.condition.vm.health": [
+            {
+              "event_type": "evaluation_started",
+              "timestamp": "2026-12-13T10:49:45.790279Z",
+              "status": "running",
+              "passed": null,
+              "score": null,
+              "max_score": null,
+              "detail": null,
+              "evidence_refs": [],
+              "details": {}
+            },
+            {
+              "event_type": "evaluation_ready",
+              "timestamp": "2026-12-13T10:49:45.790279Z",
+              "status": "ready",
+              "passed": true,
+              "score": null,
+              "max_score": null,
+              "detail": "stub result for evaluation.condition.vm.health",
+              "evidence_refs": [],
+              "details": {}
+            }
+          ],
+          "evaluation.objective.validate": [
+            {
+              "event_type": "evaluation_started",
+              "timestamp": "2026-12-13T10:49:45.790279Z",
+              "status": "running",
+              "passed": null,
+              "score": null,
+              "max_score": null,
+              "detail": null,
+              "evidence_refs": [],
+              "details": {}
+            },
+            {
+              "event_type": "evaluation_ready",
+              "timestamp": "2026-12-13T10:49:45.790279Z",
+              "status": "ready",
+              "passed": true,
+              "score": null,
+              "max_score": null,
+              "detail": "stub result for evaluation.objective.validate",
+              "evidence_refs": [],
+              "details": {}
+            }
+          ]
+        },
+        "proposition_truth_results": {},
+        "participant_episode_results": {
+          "participant.conformance": {
+            "state_schema_version": "participant-episode-state/v1",
+            "participant_address": "participant.conformance",
+            "episode_id": "participant.conformance-episode-3",
+            "sequence_number": 2,
+            "status": "running",
+            "terminal_reason": null,
+            "initialized_at": "2026-12-13T10:49:45.856929Z",
+            "updated_at": "2026-12-13T10:49:45.856929Z",
+            "terminated_at": null,
+            "last_control_action": "restart",
+            "previous_episode_id": "participant.conformance-episode-2"
+          },
+          "participant.conformance-2": {
+            "state_schema_version": "participant-episode-state/v1",
+            "participant_address": "participant.conformance-2",
+            "episode_id": "participant.conformance-2-episode-1",
+            "sequence_number": 0,
+            "status": "running",
+            "terminal_reason": null,
+            "initialized_at": "2026-12-13T10:49:45.893391Z",
+            "updated_at": "2026-12-13T10:49:45.893391Z",
+            "terminated_at": null,
+            "last_control_action": "initialize",
+            "previous_episode_id": null
+          }
+        },
+        "participant_episode_history": {
+          "participant.conformance": [
+            {
+              "event_type": "episode_initialized",
+              "timestamp": "2026-12-13T10:49:45.808279Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-1",
+              "sequence_number": 0,
+              "terminal_reason": null,
+              "control_action": "initialize",
+              "details": {}
+            },
+            {
+              "event_type": "episode_running",
+              "timestamp": "2026-12-13T10:49:45.808279Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-1",
+              "sequence_number": 0,
+              "terminal_reason": null,
+              "control_action": null,
+              "details": {}
+            },
+            {
+              "event_type": "episode_reset",
+              "timestamp": "2026-12-13T10:49:45.825335Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-2",
+              "sequence_number": 1,
+              "terminal_reason": null,
+              "control_action": "reset",
+              "details": {
+                "previous_episode_id": "participant.conformance-episode-1",
+                "reason": "reset by operator"
+              }
+            },
+            {
+              "event_type": "episode_running",
+              "timestamp": "2026-12-13T10:49:45.825335Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-2",
+              "sequence_number": 1,
+              "terminal_reason": null,
+              "control_action": null,
+              "details": {}
+            },
+            {
+              "event_type": "episode_completed",
+              "timestamp": "2026-12-13T10:49:45.843949Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-2",
+              "sequence_number": 1,
+              "terminal_reason": "completed",
+              "control_action": null,
+              "details": {
+                "detail": "terminated by operator"
+              }
+            },
+            {
+              "event_type": "episode_restarted",
+              "timestamp": "2026-12-13T10:49:45.856929Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-3",
+              "sequence_number": 2,
+              "terminal_reason": null,
+              "control_action": "restart",
+              "details": {
+                "previous_episode_id": "participant.conformance-episode-2",
+                "reason": "restarted by operator"
+              }
+            },
+            {
+              "event_type": "episode_running",
+              "timestamp": "2026-12-13T10:49:45.856929Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-3",
+              "sequence_number": 2,
+              "terminal_reason": null,
+              "control_action": null,
+              "details": {}
+            }
+          ],
+          "participant.conformance-2": [
+            {
+              "event_type": "episode_initialized",
+              "timestamp": "2026-12-13T10:49:45.893391Z",
+              "participant_address": "participant.conformance-2",
+              "episode_id": "participant.conformance-2-episode-1",
+              "sequence_number": 0,
+              "terminal_reason": null,
+              "control_action": "initialize",
+              "details": {}
+            },
+            {
+              "event_type": "episode_running",
+              "timestamp": "2026-12-13T10:49:45.893391Z",
+              "participant_address": "participant.conformance-2",
+              "episode_id": "participant.conformance-2-episode-1",
+              "sequence_number": 0,
+              "terminal_reason": null,
+              "control_action": null,
+              "details": {}
+            }
+          ]
+        },
+        "participant_behavior_history": {
+          "participant.conformance": [
+            {
+              "event_type": "action_attempted",
+              "timestamp": "2026-12-13T10:49:45.905891Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-3",
+              "action_instance_id": "participant-execution-conformance-0",
+              "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+              "actor_provenance": "participant-implementation:green-worker@1.0.0",
+              "lifecycle_phase": "selection_or_admission",
+              "phase_realization": "runtime_mediated",
+              "admission_disposition": "admitted",
+              "temporal_contexts": [
+                {
+                  "temporal_contract_id": "time.constraint.conformance",
+                  "time_domain": "scenario_time",
+                  "clock_authority": "time.clock.conformance",
+                  "event_points": [
+                    "submit",
+                    "start",
+                    "end",
+                    "observed"
+                  ],
+                  "observation_point": "time.clock.conformance@segment=0,tick=0",
+                  "reset_boundary": "time.clock.conformance:segment=0"
+                }
+              ]
+            },
+            {
+              "event_type": "state_transition_recorded",
+              "timestamp": "2026-12-13T10:49:45.905891Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-3",
+              "action_instance_id": "participant-execution-conformance-0",
+              "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+              "lifecycle_phase": "state_update_commit",
+              "phase_realization": "runtime_mediated",
+              "state_transition_kind": "participant_action_admitted",
+              "post_state_digest": "sha256:8a2f0778dfb157218d95277f1053db81adee1c945cfd64b73155a24d8e2aed6d",
+              "temporal_contexts": [
+                {
+                  "temporal_contract_id": "time.constraint.conformance",
+                  "time_domain": "scenario_time",
+                  "clock_authority": "time.clock.conformance",
+                  "event_points": [
+                    "submit",
+                    "start",
+                    "end",
+                    "observed"
+                  ],
+                  "observation_point": "time.clock.conformance@segment=0,tick=0",
+                  "reset_boundary": "time.clock.conformance:segment=0"
+                }
+              ]
+            },
+            {
+              "event_type": "observation_emitted",
+              "timestamp": "2026-12-13T10:49:45.905891Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-3",
+              "action_instance_id": "participant-execution-conformance-0",
+              "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+              "observation_boundary_address": "participant.observation-boundary.participant-view",
+              "observation_status": "terminal",
+              "lifecycle_phase": "observation_emission",
+              "phase_realization": "runtime_mediated",
+              "post_state_digest": "sha256:8a2f0778dfb157218d95277f1053db81adee1c945cfd64b73155a24d8e2aed6d",
+              "action_result": {
+                "status": "succeeded",
+                "participant_address": "participant.conformance",
+                "episode_id": "participant.conformance-episode-3",
+                "action_instance_id": "participant-execution-conformance-0",
+                "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+                "observation_point": "time.clock.conformance@segment=0,tick=0",
+                "observations": [
+                  "customer portal responded"
+                ]
+              },
+              "temporal_contexts": [
+                {
+                  "temporal_contract_id": "time.constraint.conformance",
+                  "time_domain": "scenario_time",
+                  "clock_authority": "time.clock.conformance",
+                  "event_points": [
+                    "submit",
+                    "start",
+                    "end",
+                    "observed"
+                  ],
+                  "observation_point": "time.clock.conformance@segment=0,tick=0",
+                  "reset_boundary": "time.clock.conformance:segment=0"
+                }
+              ]
+            }
+          ]
+        },
+        "participant_control_history": {},
+        "participant_crossing_history": {},
+        "participant_control_evaluation_history": {},
+        "information_state_history": {},
+        "participant_autonomous_execution_states": {},
+        "participant_execution_services": {
+          "participant.autonomous-execution.conformance": {
+            "schema_version": "participant-execution-service-state/v1",
+            "execution_scope_ref": "participant.autonomous-execution.conformance",
+            "policy_address": "participant.autonomous-execution.conformance",
+            "desired_lifecycle": "running",
+            "observed_lifecycle": "running",
+            "generation": 0,
+            "observed_generation": 0,
+            "health": "healthy",
+            "readiness": "ready",
+            "accepting_new_work": true,
+            "draining": false,
+            "quiescent": true,
+            "resources_released": false,
+            "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+            "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+            "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+            "scheduler_state_refs": [
+              "participant.autonomous-execution.conformance.state.participant.conformance",
+              "participant.autonomous-execution.conformance.state.participant.conformance-2"
+            ],
+            "resource_budget_state_refs": [],
+            "capacity": 8,
+            "reserved": 0,
+            "in_flight": 0,
+            "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+            "pacing_deviation_refs": [],
+            "evidence_refs": [
+              "conformance:participant-execution:configured",
+              "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0"
+            ]
+          }
+        },
+        "participant_resource_budget_states": {},
+        "participant_resource_pool_states": {},
+        "participant_resource_budget_events": {},
+        "shared_state_records": {},
+        "shared_state_history": {},
+        "joint_action_records": {},
+        "time_management_contexts": {},
+        "time_model_state": null,
+        "realization_provenance": [
+          {
+            "address": "provision.node.vm",
+            "field_path": "nodes.vm.type",
+            "domain": "runtime-realization",
+            "requirement_kind": "node-type",
+            "explicitness": "exact",
+            "provenance": "author-declared",
+            "governing_scope": "#/nodes/vm/type"
+          },
+          {
+            "address": "provision.node.vm",
+            "field_path": "nodes.vm.realization.compute-substrate",
+            "domain": "runtime-realization",
+            "requirement_kind": "compute-substrate",
+            "explicitness": "open",
+            "provenance": "backend-realized",
+            "governing_scope": "#/nodes/vm"
+          }
+        ],
+        "realization_observations": [],
+        "realization_envelope": {
+          "contract_id": "realization-envelope-v1",
+          "envelope_id": "reference-emulation.in-process.v1",
+          "schema_version": "realization-envelope/v1",
+          "digest": "sha256:c1b809119bdce795c368dd4e04a67a9d3e7e5a1e52e49d860d2f8eb07b0869a5",
+          "configuration_digest": "sha256:6ebdcb05bec9d9691110df0ce23c1b660936b4565415ab254026dffc8040a57a"
+        },
+        "metadata": {
+          "last_native_action": "participant-execution-conformance-0"
+        }
+      },
+      "success": true
+    },
+    {
+      "action_result": {
+        "status": "succeeded",
+        "participant_address": "participant.conformance-2",
+        "episode_id": "participant.conformance-2-episode-1",
+        "action_instance_id": "participant-execution-conformance-1",
+        "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+        "observation_point": "time.clock.conformance@segment=0,tick=0",
+        "preconditions": [],
+        "effects": [],
+        "failure_class": null,
+        "observations": [
+          "customer portal responded"
+        ],
+        "resource_measurements": [],
+        "evidence_refs": [],
+        "diagnostics": []
+      },
+      "snapshot": {
+        "materialization_attestations": [],
+        "schema_version": "runtime-snapshot/v1",
+        "entries": {
+          "provision.node.vm": {
+            "address": "provision.node.vm",
+            "domain": "provisioning",
+            "resource_type": "node",
+            "payload": {
+              "name": "vm",
+              "spec": {
+                "node": {
+                  "type": "compute",
+                  "description": "",
+                  "source": null,
+                  "resources": {
+                    "ram": 1073741824,
+                    "cpu": 1
+                  },
+                  "features": {},
+                  "conditions": {
+                    "health": "ops"
+                  },
+                  "injects": {},
+                  "roles": {
+                    "ops": {
+                      "username": "operator",
+                      "entities": []
+                    }
+                  },
+                  "services": [],
+                  "asset_value": null,
+                  "endpoint_persona": null,
+                  "runtime": null
+                },
+                "infrastructure": {}
+              },
+              "node_name": "vm",
+              "node_kind": "compute",
+              "os_family": "",
+              "os_distribution": null,
+              "os_version": "",
+              "architecture": null,
+              "count": null,
+              "network_namespace_target": "",
+              "domain_topology": null
+            },
+            "ordering_dependencies": [],
+            "refresh_dependencies": [],
+            "status": "applied"
+          },
+          "evaluation.proposition.health-state": {
+            "address": "evaluation.proposition.health-state",
+            "domain": "evaluation",
+            "resource_type": "proposition",
+            "payload": {
+              "name": "health-state",
+              "spec": {
+                "description": "The conformance VM is declared in the admitted scenario.",
+                "subjects": [
+                  "nodes.vm"
+                ],
+                "basis": "declared_state",
+                "predicate": {
+                  "kind": "presence",
+                  "property": "node",
+                  "semantic_ref": "urn:raes:declared-property:node",
+                  "operator": "exists"
+                },
+                "quantifier": "all",
+                "threshold": null,
+                "evidence_requirements": []
+              },
+              "subject_addresses": [
+                "provision.node.vm"
+              ],
+              "predicate_kind": "presence",
+              "quantifier": "all",
+              "evaluation_basis": "declared_state",
+              "evidence_requirement_refs": [],
+              "evidence_channels": [],
+              "unresolved_evidence_channel_refs": [],
+              "required_time_domain": ""
+            },
+            "ordering_dependencies": [],
+            "refresh_dependencies": [],
+            "status": "admitted"
+          },
+          "evaluation.assertion.health": {
+            "address": "evaluation.assertion.health",
+            "domain": "evaluation",
+            "resource_type": "assertion",
+            "payload": {
+              "name": "health",
+              "spec": {
+                "description": "",
+                "proposition": "health-state",
+                "role": "postcondition",
+                "polarity": "positive"
+              },
+              "proposition_address": "evaluation.proposition.health-state",
+              "role": "postcondition",
+              "polarity": "positive"
+            },
+            "ordering_dependencies": [
+              "evaluation.proposition.health-state"
+            ],
+            "refresh_dependencies": [
+              "evaluation.proposition.health-state"
+            ],
+            "status": "admitted"
+          },
+          "evaluation.condition.vm.health": {
+            "address": "evaluation.condition.vm.health",
+            "domain": "evaluation",
+            "resource_type": "condition-binding",
+            "payload": {
+              "name": "health",
+              "spec": {
+                "binding": {
+                  "node": "vm",
+                  "role": "ops"
+                },
+                "template": {
+                  "name": "",
+                  "proposition": "health-state",
+                  "command": "/bin/true",
+                  "interval": 15,
+                  "timeout": null,
+                  "retries": null,
+                  "start_period": null,
+                  "source": null,
+                  "description": "",
+                  "environment": []
+                }
+              },
+              "node_name": "vm",
+              "node_address": "provision.node.vm",
+              "condition_name": "health",
+              "template_address": "template.condition.health",
+              "role_name": "ops",
+              "proposition_address": "evaluation.proposition.health-state",
+              "result_contract": {
+                "state_schema_version": "evaluation-result-state/v1",
+                "resource_type": "condition-binding",
+                "supports_passed": true,
+                "supports_score": false,
+                "fixed_max_score": null
+              },
+              "execution_contract": {
+                "state_schema_version": "evaluation-result-state/v1",
+                "resource_type": "condition-binding",
+                "allowed_statuses": [
+                  "pending",
+                  "running",
+                  "ready",
+                  "failed"
+                ],
+                "history_event_types": [
+                  "evaluation_started",
+                  "evaluation_updated",
+                  "evaluation_ready",
+                  "evaluation_failed"
+                ],
+                "requires_start_event": true
+              }
+            },
+            "ordering_dependencies": [
+              "evaluation.proposition.health-state"
+            ],
+            "refresh_dependencies": [
+              "provision.node.vm",
+              "evaluation.proposition.health-state"
+            ],
+            "status": "evaluating"
+          },
+          "evaluation.objective.validate": {
+            "address": "evaluation.objective.validate",
+            "domain": "evaluation",
+            "resource_type": "objective",
+            "payload": {
+              "name": "validate",
+              "spec": {
+                "name": "",
+                "description": "",
+                "owner": "blue",
+                "assigned_participant": null,
+                "actions": [],
+                "targets": [],
+                "success": {
+                  "mode": "all_of",
+                  "assertions": [
+                    "health"
+                  ],
+                  "threshold": null
+                },
+                "window": null,
+                "depends_on": []
+              },
+              "owner_name": "blue",
+              "assigned_participant_name": "",
+              "assigned_participant_address": "",
+              "success_addresses": [
+                "evaluation.assertion.health"
+              ],
+              "objective_dependencies": [],
+              "window_story_addresses": [],
+              "window_script_addresses": [],
+              "window_event_addresses": [],
+              "window_workflow_addresses": [],
+              "window_step_refs": [],
+              "window_step_workflow_addresses": [],
+              "window_references": [],
+              "result_contract": {
+                "state_schema_version": "evaluation-result-state/v1",
+                "resource_type": "objective",
+                "supports_passed": true,
+                "supports_score": false,
+                "fixed_max_score": null
+              },
+              "execution_contract": {
+                "state_schema_version": "evaluation-result-state/v1",
+                "resource_type": "objective",
+                "allowed_statuses": [
+                  "pending",
+                  "running",
+                  "ready",
+                  "failed"
+                ],
+                "history_event_types": [
+                  "evaluation_started",
+                  "evaluation_updated",
+                  "evaluation_ready",
+                  "evaluation_failed"
+                ],
+                "requires_start_event": true
+              }
+            },
+            "ordering_dependencies": [
+              "evaluation.assertion.health"
+            ],
+            "refresh_dependencies": [
+              "evaluation.assertion.health"
+            ],
+            "status": "evaluating"
+          }
+        },
+        "orchestration_results": {},
+        "orchestration_history": {},
+        "evaluation_results": {
+          "evaluation.condition.vm.health": {
+            "state_schema_version": "evaluation-result-state/v1",
+            "resource_type": "condition-binding",
+            "run_id": "evaluation-run",
+            "status": "ready",
+            "observed_at": "2026-12-13T10:49:45.790279Z",
+            "updated_at": "2026-12-13T10:49:45.790279Z",
+            "detail": "stub result for evaluation.condition.vm.health",
+            "evidence_refs": [],
+            "passed": true
+          },
+          "evaluation.objective.validate": {
+            "state_schema_version": "evaluation-result-state/v1",
+            "resource_type": "objective",
+            "run_id": "evaluation-run",
+            "status": "ready",
+            "observed_at": "2026-12-13T10:49:45.790279Z",
+            "updated_at": "2026-12-13T10:49:45.790279Z",
+            "detail": "stub result for evaluation.objective.validate",
+            "evidence_refs": [],
+            "passed": true
+          }
+        },
+        "evaluation_history": {
+          "evaluation.condition.vm.health": [
+            {
+              "event_type": "evaluation_started",
+              "timestamp": "2026-12-13T10:49:45.790279Z",
+              "status": "running",
+              "passed": null,
+              "score": null,
+              "max_score": null,
+              "detail": null,
+              "evidence_refs": [],
+              "details": {}
+            },
+            {
+              "event_type": "evaluation_ready",
+              "timestamp": "2026-12-13T10:49:45.790279Z",
+              "status": "ready",
+              "passed": true,
+              "score": null,
+              "max_score": null,
+              "detail": "stub result for evaluation.condition.vm.health",
+              "evidence_refs": [],
+              "details": {}
+            }
+          ],
+          "evaluation.objective.validate": [
+            {
+              "event_type": "evaluation_started",
+              "timestamp": "2026-12-13T10:49:45.790279Z",
+              "status": "running",
+              "passed": null,
+              "score": null,
+              "max_score": null,
+              "detail": null,
+              "evidence_refs": [],
+              "details": {}
+            },
+            {
+              "event_type": "evaluation_ready",
+              "timestamp": "2026-12-13T10:49:45.790279Z",
+              "status": "ready",
+              "passed": true,
+              "score": null,
+              "max_score": null,
+              "detail": "stub result for evaluation.objective.validate",
+              "evidence_refs": [],
+              "details": {}
+            }
+          ]
+        },
+        "proposition_truth_results": {},
+        "participant_episode_results": {
+          "participant.conformance": {
+            "state_schema_version": "participant-episode-state/v1",
+            "participant_address": "participant.conformance",
+            "episode_id": "participant.conformance-episode-3",
+            "sequence_number": 2,
+            "status": "running",
+            "terminal_reason": null,
+            "initialized_at": "2026-12-13T10:49:45.856929Z",
+            "updated_at": "2026-12-13T10:49:45.856929Z",
+            "terminated_at": null,
+            "last_control_action": "restart",
+            "previous_episode_id": "participant.conformance-episode-2"
+          },
+          "participant.conformance-2": {
+            "state_schema_version": "participant-episode-state/v1",
+            "participant_address": "participant.conformance-2",
+            "episode_id": "participant.conformance-2-episode-1",
+            "sequence_number": 0,
+            "status": "running",
+            "terminal_reason": null,
+            "initialized_at": "2026-12-13T10:49:45.893391Z",
+            "updated_at": "2026-12-13T10:49:45.893391Z",
+            "terminated_at": null,
+            "last_control_action": "initialize",
+            "previous_episode_id": null
+          }
+        },
+        "participant_episode_history": {
+          "participant.conformance": [
+            {
+              "event_type": "episode_initialized",
+              "timestamp": "2026-12-13T10:49:45.808279Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-1",
+              "sequence_number": 0,
+              "terminal_reason": null,
+              "control_action": "initialize",
+              "details": {}
+            },
+            {
+              "event_type": "episode_running",
+              "timestamp": "2026-12-13T10:49:45.808279Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-1",
+              "sequence_number": 0,
+              "terminal_reason": null,
+              "control_action": null,
+              "details": {}
+            },
+            {
+              "event_type": "episode_reset",
+              "timestamp": "2026-12-13T10:49:45.825335Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-2",
+              "sequence_number": 1,
+              "terminal_reason": null,
+              "control_action": "reset",
+              "details": {
+                "previous_episode_id": "participant.conformance-episode-1",
+                "reason": "reset by operator"
+              }
+            },
+            {
+              "event_type": "episode_running",
+              "timestamp": "2026-12-13T10:49:45.825335Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-2",
+              "sequence_number": 1,
+              "terminal_reason": null,
+              "control_action": null,
+              "details": {}
+            },
+            {
+              "event_type": "episode_completed",
+              "timestamp": "2026-12-13T10:49:45.843949Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-2",
+              "sequence_number": 1,
+              "terminal_reason": "completed",
+              "control_action": null,
+              "details": {
+                "detail": "terminated by operator"
+              }
+            },
+            {
+              "event_type": "episode_restarted",
+              "timestamp": "2026-12-13T10:49:45.856929Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-3",
+              "sequence_number": 2,
+              "terminal_reason": null,
+              "control_action": "restart",
+              "details": {
+                "previous_episode_id": "participant.conformance-episode-2",
+                "reason": "restarted by operator"
+              }
+            },
+            {
+              "event_type": "episode_running",
+              "timestamp": "2026-12-13T10:49:45.856929Z",
+              "participant_address": "participant.conformance",
+              "episode_id": "participant.conformance-episode-3",
+              "sequence_number": 2,
+              "terminal_reason": null,
+              "control_action": null,
+              "details": {}
+            }
+          ],
+          "participant.conformance-2": [
+            {
+              "event_type": "episode_initialized",
+              "timestamp": "2026-12-13T10:49:45.893391Z",
+              "participant_address": "participant.conformance-2",
+              "episode_id": "participant.conformance-2-episode-1",
+              "sequence_number": 0,
+              "terminal_reason": null,
+              "control_action": "initialize",
+              "details": {}
+            },
+            {
+              "event_type": "episode_running",
+              "timestamp": "2026-12-13T10:49:45.893391Z",
+              "participant_address": "participant.conformance-2",
+              "episode_id": "participant.conformance-2-episode-1",
+              "sequence_number": 0,
+              "terminal_reason": null,
+              "control_action": null,
+              "details": {}
+            }
+          ]
+        },
+        "participant_behavior_history": {
+          "participant.conformance-2": [
+            {
+              "event_type": "action_attempted",
+              "timestamp": "2026-12-13T10:49:45.906617Z",
+              "participant_address": "participant.conformance-2",
+              "episode_id": "participant.conformance-2-episode-1",
+              "action_instance_id": "participant-execution-conformance-1",
+              "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+              "actor_provenance": "participant-implementation:green-worker@1.0.0",
+              "lifecycle_phase": "selection_or_admission",
+              "phase_realization": "runtime_mediated",
+              "admission_disposition": "admitted",
+              "temporal_contexts": [
+                {
+                  "temporal_contract_id": "time.constraint.conformance",
+                  "time_domain": "scenario_time",
+                  "clock_authority": "time.clock.conformance",
+                  "event_points": [
+                    "submit",
+                    "start",
+                    "end",
+                    "observed"
+                  ],
+                  "observation_point": "time.clock.conformance@segment=0,tick=0",
+                  "reset_boundary": "time.clock.conformance:segment=0"
+                }
+              ]
+            },
+            {
+              "event_type": "state_transition_recorded",
+              "timestamp": "2026-12-13T10:49:45.906617Z",
+              "participant_address": "participant.conformance-2",
+              "episode_id": "participant.conformance-2-episode-1",
+              "action_instance_id": "participant-execution-conformance-1",
+              "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+              "lifecycle_phase": "state_update_commit",
+              "phase_realization": "runtime_mediated",
+              "state_transition_kind": "participant_action_admitted",
+              "post_state_digest": "sha256:bb772732173c2500a89211206805ff72315644acd8471877faaec7492413803c",
+              "temporal_contexts": [
+                {
+                  "temporal_contract_id": "time.constraint.conformance",
+                  "time_domain": "scenario_time",
+                  "clock_authority": "time.clock.conformance",
+                  "event_points": [
+                    "submit",
+                    "start",
+                    "end",
+                    "observed"
+                  ],
+                  "observation_point": "time.clock.conformance@segment=0,tick=0",
+                  "reset_boundary": "time.clock.conformance:segment=0"
+                }
+              ]
+            },
+            {
+              "event_type": "observation_emitted",
+              "timestamp": "2026-12-13T10:49:45.906617Z",
+              "participant_address": "participant.conformance-2",
+              "episode_id": "participant.conformance-2-episode-1",
+              "action_instance_id": "participant-execution-conformance-1",
+              "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+              "observation_boundary_address": "participant.observation-boundary.participant-view",
+              "observation_status": "terminal",
+              "lifecycle_phase": "observation_emission",
+              "phase_realization": "runtime_mediated",
+              "post_state_digest": "sha256:bb772732173c2500a89211206805ff72315644acd8471877faaec7492413803c",
+              "action_result": {
+                "status": "succeeded",
+                "participant_address": "participant.conformance-2",
+                "episode_id": "participant.conformance-2-episode-1",
+                "action_instance_id": "participant-execution-conformance-1",
+                "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+                "observation_point": "time.clock.conformance@segment=0,tick=0",
+                "observations": [
+                  "customer portal responded"
+                ]
+              },
+              "temporal_contexts": [
+                {
+                  "temporal_contract_id": "time.constraint.conformance",
+                  "time_domain": "scenario_time",
+                  "clock_authority": "time.clock.conformance",
+                  "event_points": [
+                    "submit",
+                    "start",
+                    "end",
+                    "observed"
+                  ],
+                  "observation_point": "time.clock.conformance@segment=0,tick=0",
+                  "reset_boundary": "time.clock.conformance:segment=0"
+                }
+              ]
+            }
+          ]
+        },
+        "participant_control_history": {},
+        "participant_crossing_history": {},
+        "participant_control_evaluation_history": {},
+        "information_state_history": {},
+        "participant_autonomous_execution_states": {},
+        "participant_execution_services": {
+          "participant.autonomous-execution.conformance": {
+            "schema_version": "participant-execution-service-state/v1",
+            "execution_scope_ref": "participant.autonomous-execution.conformance",
+            "policy_address": "participant.autonomous-execution.conformance",
+            "desired_lifecycle": "running",
+            "observed_lifecycle": "running",
+            "generation": 0,
+            "observed_generation": 0,
+            "health": "healthy",
+            "readiness": "ready",
+            "accepting_new_work": true,
+            "draining": false,
+            "quiescent": true,
+            "resources_released": false,
+            "policy_digest": "sha256:1d9674cf53d5bc375b8ede92c634566f7491294b4f634ed6ace7f73157601641",
+            "binding_digest": "sha256:72e1c3fe8f50c12bb8b7b9cfd1b198f1c59218a55dc5cffe81e5b01c845493a8",
+            "time_declaration_digest": "sha256:5c6df61bfd29783d1740c9dceb041a43abae7748d1363965f09e514787a014f1",
+            "scheduler_state_refs": [
+              "participant.autonomous-execution.conformance.state.participant.conformance",
+              "participant.autonomous-execution.conformance.state.participant.conformance-2"
+            ],
+            "resource_budget_state_refs": [],
+            "capacity": 8,
+            "reserved": 0,
+            "in_flight": 0,
+            "last_transition_ref": "operation:participant.autonomous-execution.conformance:backend-native-start:generation-0",
+            "pacing_deviation_refs": [],
+            "evidence_refs": [
+              "conformance:participant-execution:configured",
+              "evidence:participant.autonomous-execution.conformance:backend-native-start:generation-0"
+            ]
+          }
+        },
+        "participant_resource_budget_states": {},
+        "participant_resource_pool_states": {},
+        "participant_resource_budget_events": {},
+        "shared_state_records": {},
+        "shared_state_history": {},
+        "joint_action_records": {},
+        "time_management_contexts": {},
+        "time_model_state": null,
+        "realization_provenance": [
+          {
+            "address": "provision.node.vm",
+            "field_path": "nodes.vm.type",
+            "domain": "runtime-realization",
+            "requirement_kind": "node-type",
+            "explicitness": "exact",
+            "provenance": "author-declared",
+            "governing_scope": "#/nodes/vm/type"
+          },
+          {
+            "address": "provision.node.vm",
+            "field_path": "nodes.vm.realization.compute-substrate",
+            "domain": "runtime-realization",
+            "requirement_kind": "compute-substrate",
+            "explicitness": "open",
+            "provenance": "backend-realized",
+            "governing_scope": "#/nodes/vm"
+          }
+        ],
+        "realization_observations": [],
+        "realization_envelope": {
+          "contract_id": "realization-envelope-v1",
+          "envelope_id": "reference-emulation.in-process.v1",
+          "schema_version": "realization-envelope/v1",
+          "digest": "sha256:c1b809119bdce795c368dd4e04a67a9d3e7e5a1e52e49d860d2f8eb07b0869a5",
+          "configuration_digest": "sha256:6ebdcb05bec9d9691110df0ce23c1b660936b4565415ab254026dffc8040a57a"
+        },
+        "metadata": {
+          "last_native_action": "participant-execution-conformance-1"
+        }
+      },
+      "success": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "participant-execution-start",
+      "passed": true,
+      "expected": [
+        "start"
+      ],
+      "accounted": [
+        "start"
+      ]
+    },
+    {
+      "name": "participant-execution-bounded-native-actions",
+      "passed": true,
+      "expected": [
+        "admit-action",
+        "admit-action"
+      ],
+      "accounted": [
+        "admit-action",
+        "admit-action"
+      ]
+    },
+    {
+      "name": "participant-execution-pause",
+      "passed": true,
+      "expected": [
+        "pause"
+      ],
+      "accounted": [
+        "pause"
+      ]
+    },
+    {
+      "name": "participant-execution-resume",
+      "passed": true,
+      "expected": [
+        "resume"
+      ],
+      "accounted": [
+        "resume"
+      ]
+    },
+    {
+      "name": "participant-execution-drain",
+      "passed": true,
+      "expected": [
+        "drain"
+      ],
+      "accounted": [
+        "drain"
+      ]
+    },
+    {
+      "name": "participant-execution-reset",
+      "passed": true,
+      "expected": [
+        "reset"
+      ],
+      "accounted": [
+        "reset"
+      ]
+    },
+    {
+      "name": "participant-execution-drain",
+      "passed": true,
+      "expected": [
+        "drain"
+      ],
+      "accounted": [
+        "drain"
+      ]
+    },
+    {
+      "name": "participant-execution-teardown",
+      "passed": true,
+      "expected": [
+        "teardown"
+      ],
+      "accounted": [
+        "teardown"
+      ]
+    }
+  ]
+}

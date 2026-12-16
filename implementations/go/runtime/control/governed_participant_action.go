@@ -22,7 +22,7 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 		return binding.OperationReceiptV1{}, err
 	}
 	input, err := runtimecontract.ParticipantActionInputFor(command.action)
-	if err != nil || !p.participantInstalled() || p.mixed != nil {
+	if err != nil || !p.governedActionConfigured(input) {
 		return binding.OperationReceiptV1{}, invalidCommand()
 	}
 	participant := input.ParticipantAddress
@@ -327,4 +327,10 @@ func (p *runtimeOwner) publishActionCrossing(ctx context.Context, baseline provi
 		ExpectedHistoryHeads: cut.ExpectedHistoryHeads, ExpectedHead: cut.ExpectedHistoryHeads[crossingHistory+":"+cut.Intent.ParticipantAddress],
 		Record: cut.Record, Audit: cut.Audit,
 	})
+}
+
+// A linked selection needs a live proposal authorizer. A reusable policy alone
+// does not block ordinary actions at the existing governed ingress boundary.
+func (p *runtimeOwner) governedActionConfigured(input runtimecontract.ParticipantActionInput) bool {
+	return p.participantInstalled() && (p.mixed == nil || input.ValidatedSelection == nil)
 }

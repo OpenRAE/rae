@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
 )
 
 // ConformanceRequest selects the processor features to check and the

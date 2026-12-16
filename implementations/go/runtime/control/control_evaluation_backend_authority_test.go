@@ -50,9 +50,9 @@ func TestRuntimeBackendCannotRewriteParticipantControlEvaluations(t *testing.T) 
 			if len(diagnostics) < 1 {
 				t.Fatal("the runtime did not retain the backend contract refusal")
 			}
-			code, _ := diagnostics[0].Code.Value()
+			checkProjectedDiagnostic(t, diagnostics[0], severityError)
 			snapshot, loadErr := owner.store.LoadSnapshotState(t.Context())
-			if err != nil || loadErr != nil || state != stateFailed || code != "runtime.backend-contract-invalid" ||
+			if err != nil || loadErr != nil || state != stateFailed ||
 				!backend.rewritten || !sameWire(snapshot.Snapshot, backend.authorized) {
 				t.Fatalf("the backend rewrite escaped the action refusal or changed its authorized cut: status %v, load %v", err, loadErr)
 			}

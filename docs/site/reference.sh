@@ -45,7 +45,7 @@ while IFS=$'\t' read -r owner package symbols; do
         processor|processor/*) topic=processor ;;
         runtime/*) topic=runtime ;;
         command/*) topic=cli ;;
-        base/*|contract/*|backend|backend/*|conformance) topic=contracts ;;
+        base/*|contract/*|backend|backend/*|conformance|conformance/*) topic=contracts ;;
         *) printf 'No documentation topic for %s.\n' "$package" >&2; exit 1 ;;
     esac
     page="$output/$topic.md"

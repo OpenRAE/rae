@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/OpenRAE/rae/implementations/go/conformance/realization"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance/realization"
 )
 
 func TestFormalParticipantAdaptersRejectAlteredControlFixtures(t *testing.T) {

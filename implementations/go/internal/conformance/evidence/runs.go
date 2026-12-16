@@ -3,9 +3,9 @@ package evidence
 import (
 	"encoding/json"
 
+	"github.com/OpenRAE/rae/implementations/go/conformance"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
-	"github.com/OpenRAE/rae/implementations/go/internal/conformance"
 )
 
 // Run is one admitted experiment run with its task and the evidence inputs

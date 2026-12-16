@@ -1,6 +1,9 @@
 package admission
 
 import (
+	"encoding/json"
+	"maps"
+
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 
@@ -28,10 +31,33 @@ func BackendPreparationCommitments(v *Validator, plan binding.ProvisioningPlanV1
 			previous[key] = nil
 		}
 	}
-	request, err := jsonDigest(map[string]any{fieldDomain: termProvisioning, "plan": augmentationPlanProjection(proposed, termProvisioningPlanV1)})
+	projected, err := nativePlanCommitmentProjection(v, termProvisioningPlanV1, proposed)
+	if err != nil {
+		return "", "", err
+	}
+	request, err := jsonDigest(map[string]any{fieldDomain: termProvisioning, "plan": projected})
 	if err != nil {
 		return "", "", err
 	}
 	predecessor, err := jsonDigest(previous)
 	return request, predecessor, err
+}
+
+// materializationPredecessorProjection completes native snapshot dataclass
+// factories without dropping arbitrary payload nulls or supplied evidence.
+func materializationPredecessorProjection(previous any) (map[string]any, error) {
+	var native binding.RuntimeSnapshotV1
+	if err := json.Unmarshal(augmentationJSON(previous), &native); err != nil {
+		return nil, invalid()
+	}
+	projected := maps.Clone(object(previous))
+	if err := augmentationSnapshotFactories(projected, native); err != nil {
+		return nil, err
+	}
+	for _, key := range []string{"time_model_state", "realization_envelope"} {
+		if _, present := projected[key]; !present {
+			projected[key] = nil
+		}
+	}
+	return projected, nil
 }

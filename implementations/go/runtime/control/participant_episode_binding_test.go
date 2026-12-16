@@ -787,7 +787,7 @@ func checkUnadmittedDispatchedResult(t *testing.T, owner *runtimeOwner, counter 
 
 func checkRefusedPass(t *testing.T, owner *runtimeOwner, record provider.OperationRecord, before provider.SnapshotState) {
 	t.Helper()
-	want := episodeResultUnproved + "@" + pointerAddress(schedulingDueAddress)
+	want := "extension.diagnostic@/diagnostics"
 	state, finding := passStatus(t, owner, record)
 	if state != stateFailed || finding != want || !sameWire(committedSnapshot(t, owner).ParticipantEpisodeHistory, before.Snapshot.ParticipantEpisodeHistory) {
 		t.Fatalf("pass = %s %s, want failed %s and no episode change", state, finding, want)

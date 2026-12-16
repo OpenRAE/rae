@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"maps"
-	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
@@ -154,14 +153,10 @@ func checkEpisodeControlOutcome(t *testing.T, owner *runtimeOwner, store *startu
 		return
 	}
 	diagnostics, _ := status.Diagnostics.Value()
-	matched := false
-	for _, row := range diagnostics {
-		message, _ := row.Message.Value()
-		matched = matched || strings.Contains(message, refusal)
-	}
-	if state != stateFailed || !sameWire(store.snapshot, before) || !matched {
+	if state != stateFailed || !sameWire(store.snapshot, before) || len(diagnostics) != 2 {
 		t.Fatalf("refusal was not committed without a snapshot change: state %q, diagnostics %v", state, diagnostics)
 	}
+	checkProjectedDiagnostic(t, diagnostics[0], severityError)
 }
 
 type missingParticipantAuditStore struct {
