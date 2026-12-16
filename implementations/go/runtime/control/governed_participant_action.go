@@ -12,17 +12,20 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingtrace"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, identity Identity, command governedParticipantActionCommand,
 	key string, base *binding.RuntimeSnapshotV1, expected map[string]*string) (binding.OperationReceiptV1, error) {
+	ctx = crossingtrace.Begin(ctx)
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextCrossingRequest})
 	// The reference claims governed action ingress as one participant crossing.
 	if err := p.authorize(ctx, identity, participantCrossingKind); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	input, err := runtimecontract.ParticipantActionInputFor(command.action)
-	if err != nil || !p.participantInstalled() || p.mixed != nil {
+	if err != nil || !p.participantInstalled() {
 		return binding.OperationReceiptV1{}, invalidCommand()
 	}
 	participant := input.ParticipantAddress
@@ -34,6 +37,9 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
+	if p.governedMixedControlRequiresApproval(input, baseline.Snapshot) {
+		return binding.OperationReceiptV1{}, invalidCommand()
+	}
 	_, arguments, apply, err := p.participantAction(command.action)
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
@@ -42,6 +48,7 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalValidate, Revision: baseline.Revision})
 	commitment, err := p.requestCommitment(participantCrossingKind, map[string]any{
 		keyParticipantCommand: "governed-action", keyArguments: arguments, keyEpisodeID: intent.EpisodeID,
 		keyAudienceScopeRef: intent.AudienceScopeRef, keyControllerRef: intent.ControllerRef, keyAuthorityBasisRefs: intent.AuthorityBasisRefs,
@@ -56,14 +63,8 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 		return binding.OperationReceiptV1{}, err
 	}
 	claim.domain = participantDomain
-	candidate, err := p.projectionCandidate(claim, baseline, participant)
+	candidate, err := p.governedActionCandidate(claim, baseline, participant, expected)
 	if err != nil {
-		return binding.OperationReceiptV1{}, err
-	}
-	if expected != nil && !sameWire(expected, candidate.DecisionHistoryHeads()) {
-		return binding.OperationReceiptV1{}, provider.ErrConflict
-	}
-	if candidate, err = p.withMixedDecisionHead(candidate, baseline.Snapshot); err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
 	prior, err := p.crossingReplay(ctx, baseline.Snapshot, participant, candidate, commitment.exact)
@@ -75,6 +76,18 @@ func (p *runtimeOwner) submitGovernedParticipantAction(ctx context.Context, iden
 	}
 	effect := effectRequest{kind: participantCrossingKind, revision: &baseline.Revision, base: base, key: key, commitment: commitment, apply: apply}
 	return p.applyGovernedParticipantAction(ctx, identity, baseline, candidate, intent, effect, command.action)
+}
+
+//nolint:ireturn // Only the provider owner mints the sealed operation record.
+func (p *runtimeOwner) governedActionCandidate(claim operationClaim, baseline provider.SnapshotState, participant string, expected map[string]*string) (provider.OperationRecord, error) {
+	candidate, err := p.projectionCandidate(claim, baseline, participant)
+	if err != nil {
+		return nil, err
+	}
+	if expected != nil && !sameWire(expected, candidate.DecisionHistoryHeads()) {
+		return nil, provider.ErrConflict
+	}
+	return p.withMixedDecisionHead(candidate, baseline.Snapshot)
 }
 
 // admitGovernedCrossing prepares the crossing of the action, transforms the
@@ -205,7 +218,10 @@ func (p *runtimeOwner) finishActionCrossingAdmission(ctx context.Context, baseli
 	if err != nil {
 		return CrossingCut{}, false, err
 	}
-	controlDetails := cut.Audit.Details
+	controlDetails, err := crossingAuditDetails(cut)
+	if err != nil {
+		return CrossingCut{}, false, err
+	}
 	cut.Audit = invocationAudit(p, cut.Record, "authorize_participant_action", cut.Identity.ActorRef())
 	cut.Audit.Details = maps.Clone(controlDetails)
 	cut.Audit.Timestamp, _ = data.Status.UpdatedAt.Value()
@@ -309,6 +325,7 @@ func (p *runtimeOwner) prepareActionCrossing(ctx context.Context, identity Ident
 	if _, snapshotErr := p.checkedSnapshot(next); snapshotErr != nil || baseline.Revision == math.MaxInt64 {
 		return CrossingCut{}, false, provider.ErrConflict
 	}
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalPrepareRecord, Revision: baseline.Revision})
 	cut := CrossingCut{Intent: intent, Identity: identity, NextSnapshot: next, ExpectedHistoryHeads: candidate.DecisionHistoryHeads(),
 		Record: candidate, Decision: &stages.decision, Disposition: &stages.disposition, GovernedSubject: stages.subject}
 	allowed := stages.disposition == policyPermit
@@ -322,9 +339,13 @@ func (p *runtimeOwner) prepareActionCrossing(ctx context.Context, identity Ident
 func (p *runtimeOwner) publishActionCrossing(ctx context.Context, baseline provider.SnapshotState, cut CrossingCut) error {
 	p.mutation.Lock()
 	defer p.mutation.Unlock()
-	return p.publishParticipantWrite(ctx, provider.Transition{
+	err := p.publishParticipantWrite(ctx, provider.Transition{
 		ParticipantAddress: cut.Intent.ParticipantAddress, ExpectedRevision: baseline.Revision, Snapshot: cut.NextSnapshot,
 		ExpectedHistoryHeads: cut.ExpectedHistoryHeads, ExpectedHead: cut.ExpectedHistoryHeads[crossingHistory+":"+cut.Intent.ParticipantAddress],
 		Record: cut.Record, Audit: cut.Audit,
 	})
+	if err == nil {
+		crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalAtomicCommit, Revision: baseline.Revision + 1})
+	}
+	return err
 }

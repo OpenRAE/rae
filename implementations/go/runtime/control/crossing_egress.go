@@ -11,6 +11,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingtrace"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -30,40 +31,40 @@ func (p *runtimeOwner) DeliverParticipantDirectedView(ctx context.Context, ident
 	if !slices.Contains(scopes, operatorScope) && !slices.Contains(scopes, backendScope) && !slices.Contains(scopes, auditorScope) {
 		return binding.ParticipantStatusViewV1{}, fault.New(fault.Authorization, "runtime-participant-audience-forbidden", nil)
 	}
-	baseline, err := p.loadSnapshot(ctx)
-	if err != nil {
-		return binding.ParticipantStatusViewV1{}, err
+	baseline, baselineErr := p.loadSnapshot(ctx)
+	if baselineErr != nil {
+		return binding.ParticipantStatusViewV1{}, baselineErr
 	}
-	subject, episode, projection, err := p.directedViewSubject(view, baseline, participant)
-	if err != nil {
-		return binding.ParticipantStatusViewV1{}, err
+	subject, episode, projection, baselineErr := p.directedViewSubject(view, baseline, participant)
+	if baselineErr != nil {
+		return binding.ParticipantStatusViewV1{}, baselineErr
 	}
-	intent, err := projectionIntent(baseline.Snapshot, participant, episode, projection, subject, *evidence)
-	if err != nil {
-		return binding.ParticipantStatusViewV1{}, err
+	intent, baselineErr := projectionIntent(baseline.Snapshot, participant, episode, projection, subject, *evidence)
+	if baselineErr != nil {
+		return binding.ParticipantStatusViewV1{}, baselineErr
 	}
-	raw, err := json.Marshal(view)
-	if err != nil {
-		return binding.ParticipantStatusViewV1{}, err
+	raw, baselineErr := json.Marshal(view)
+	if baselineErr != nil {
+		return binding.ParticipantStatusViewV1{}, baselineErr
 	}
-	claim, err := p.projectionClaim(identity, intent, key)
-	if err != nil {
-		return binding.ParticipantStatusViewV1{}, err
+	claim, baselineErr := p.projectionClaim(identity, intent, key)
+	if baselineErr != nil {
+		return binding.ParticipantStatusViewV1{}, baselineErr
 	}
-	candidate, err := p.projectionCandidate(claim, baseline, participant)
-	if err != nil {
-		return binding.ParticipantStatusViewV1{}, err
+	candidate, baselineErr := p.projectionCandidate(claim, baseline, participant)
+	if baselineErr != nil {
+		return binding.ParticipantStatusViewV1{}, baselineErr
 	}
-	intent.Subject, err = p.directedProjectionSubject(subject)
-	if err != nil {
-		return binding.ParticipantStatusViewV1{}, err
+	intent.Subject, baselineErr = p.directedProjectionSubject(subject)
+	if baselineErr != nil {
+		return binding.ParticipantStatusViewV1{}, baselineErr
 	}
-	retained, _, err := p.deliverCrossingProjection(ctx, identity, baseline, intent, candidate, participantProjection{Contract: statusViewContract, Payload: raw}, nil)
-	if err != nil {
-		return binding.ParticipantStatusViewV1{}, err
+	retained, _, baselineErr := p.deliverCrossingProjection(ctx, identity, baseline, intent, candidate, participantProjection{Contract: statusViewContract, Payload: raw}, nil)
+	if baselineErr != nil {
+		return binding.ParticipantStatusViewV1{}, baselineErr
 	}
 	var output binding.ParticipantStatusViewV1
-	if err := json.Unmarshal(retained, &output); err != nil {
+	if checkErr := json.Unmarshal(retained, &output); checkErr != nil {
 		return binding.ParticipantStatusViewV1{}, invalidCommand()
 	}
 	return output, nil
@@ -146,6 +147,8 @@ func (p *runtimeOwner) projectionCandidate(claim operationClaim, baseline provid
 
 func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity Identity, baseline provider.SnapshotState,
 	intent CrossingIntent, candidate provider.OperationRecord, projection participantProjection, pin *injectDeliverySpec) ([]byte, binding.OperationReceiptV1, error) {
+	ctx = crossingtrace.Begin(ctx)
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextCrossingRequest, Revision: baseline.Revision})
 	if prior, err := p.crossingReplay(ctx, baseline.Snapshot, intent.ParticipantAddress, candidate, ""); err != nil || prior != nil {
 		if err != nil {
 			return nil, binding.OperationReceiptV1{}, err
@@ -158,9 +161,10 @@ func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity I
 	if json.Unmarshal(projection.Payload, &carrier) != nil || carrier.SourceSnapshot != snapshotRevisionPrefix+strconv.FormatInt(baseline.Revision, 10) {
 		return nil, binding.OperationReceiptV1{}, provider.ErrStaleBaseSnapshot
 	}
-	policy, err := p.resolveCrossing(ctx, baseline, intent)
-	if err != nil {
-		return nil, binding.OperationReceiptV1{}, err
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalValidate, Revision: baseline.Revision})
+	policy, policyErr := p.resolveCrossing(ctx, baseline, intent)
+	if policyErr != nil {
+		return nil, binding.OperationReceiptV1{}, policyErr
 	}
 	if pin != nil {
 		document, _ := policy.resolution.Policy.Document().(map[string]any)
@@ -168,13 +172,14 @@ func (p *runtimeOwner) deliverCrossingProjection(ctx context.Context, identity I
 			return nil, binding.OperationReceiptV1{}, provider.ErrConflict
 		}
 	}
-	cut, err := p.prepareProjectionCut(ctx, identity, baseline, intent, candidate, policy, projection)
-	if err != nil {
-		return nil, binding.OperationReceiptV1{}, err
+	cut, policyErr := p.prepareProjectionCut(ctx, identity, baseline, intent, candidate, policy, projection)
+	if policyErr != nil {
+		return nil, binding.OperationReceiptV1{}, policyErr
 	}
-	committed, err := p.commitProjectionCut(ctx, baseline, cut)
-	if err != nil {
-		return nil, binding.OperationReceiptV1{}, err
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalPrepareRecord, Revision: baseline.Revision})
+	committed, policyErr := p.commitProjectionCut(ctx, baseline, cut)
+	if policyErr != nil {
+		return nil, binding.OperationReceiptV1{}, policyErr
 	}
 	return projectionResult(committed, projection.Contract)
 }
@@ -193,6 +198,10 @@ func (p *runtimeOwner) commitProjectionCut(ctx context.Context, baseline provide
 		if err = p.verifyLiveCrossingReplayOpacity(ctx, participant, committed); err != nil {
 			return nil, err
 		}
+	}
+	if provider.RecordsEqual(committed, cut.Record) {
+		crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalAtomicCommit, Revision: baseline.Revision + 1})
+		observeCommittedProjection(ctx, baseline, cut.NextSnapshot, participant)
 	}
 	return committed, nil
 }
@@ -298,21 +307,23 @@ func (p *runtimeOwner) appendCrossingDelivery(ctx context.Context, baseline bind
 func (p *runtimeOwner) finalizeProjectionCut(cut CrossingCut, state string, projection participantProjection) (CrossingCut, error) {
 	data := provider.OperationData(cut.Record)
 	controlReason := cut.Audit.Reason
-	controlDetails := cut.Audit.Details
-	reason := projectionAuditReason(*cut.Disposition, state, controlReason)
-	if err := setField(&data.Status.State, state); err != nil {
+	controlDetails, err := crossingAuditDetails(cut)
+	if err != nil {
 		return CrossingCut{}, err
 	}
-	if err := setField(&data.Status.ChangedAddresses, []string{cut.Intent.ParticipantAddress}); err != nil {
-		return CrossingCut{}, err
+	reason := projectionAuditReason(*cut.Disposition, state, controlReason)
+	if stateErr := setField(&data.Status.State, state); stateErr != nil {
+		return CrossingCut{}, stateErr
+	}
+	if changedErr := setField(&data.Status.ChangedAddresses, []string{cut.Intent.ParticipantAddress}); changedErr != nil {
+		return CrossingCut{}, changedErr
 	}
 	if state == stateFailed {
 		findings := []portableDiagnostic{crossingDenialDiagnostic(cut.Intent.ParticipantAddress, reason, controlReason)}
-		if err := setField(&data.Status.Diagnostics, terminalDiagnostics(settlement{state: state, diagnostics: findings})); err != nil {
-			return CrossingCut{}, err
+		if diagnosticsErr := setField(&data.Status.Diagnostics, terminalDiagnostics(settlement{state: state, diagnostics: findings})); diagnosticsErr != nil {
+			return CrossingCut{}, diagnosticsErr
 		}
 	}
-	var err error
 	data.DecisionHistoryHeads = cut.ExpectedHistoryHeads
 	data.ResultHistoryHeads, err = participantHistoryHeads(cut.NextSnapshot, cut.Intent.ParticipantAddress)
 	if err != nil {
@@ -437,14 +448,14 @@ func (p *runtimeOwner) admitFlowSinkRelation(ctx context.Context, resolved FlowS
 	if err != nil {
 		return relation, err
 	}
-	if _, err := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(context.Context) (struct{}, error) {
-		_, err := p.validator.Validate("participant-flow-control-relation-v1", raw, snapshotLimits(), resolved.Context)
-		return struct{}{}, err
-	}); err != nil {
-		return relation, err
+	if _, callErr := boundedCall(ctx, p, execution.Control, p.supervision.Admission, func(context.Context) (struct{}, error) {
+		_, validationErr := p.validator.Validate("participant-flow-control-relation-v1", raw, snapshotLimits(), resolved.Context)
+		return struct{}{}, validationErr
+	}); callErr != nil {
+		return relation, callErr
 	}
-	if err := json.Unmarshal(raw, &relation); err != nil {
-		return relation, err
+	if decodeErr := json.Unmarshal(raw, &relation); decodeErr != nil {
+		return relation, decodeErr
 	}
 	return relation, nil
 }
@@ -527,4 +538,59 @@ func isolateFlowCrossing(cut CrossingCut, decisionBytes []byte) (CrossingCut, er
 	isolated.Decision = &decision
 	isolated.Disposition = new(*cut.Disposition)
 	return isolated, nil
+}
+
+// crossingAuditDetails binds the store audit to its actual admitted decision.
+func crossingAuditDetails(cut CrossingCut) (map[string]any, error) {
+	if cut.Decision == nil {
+		return nil, invalidCommand()
+	}
+	raw, ok := cut.Decision.Occurrence.Value()
+	var decision struct {
+		ID string `json:"decision_id"`
+	}
+	if !ok || json.Unmarshal(raw, &decision) != nil || decision.ID == "" {
+		return nil, invalidCommand()
+	}
+	details := maps.Clone(cut.Audit.Details)
+	if details == nil {
+		details = map[string]any{}
+	}
+	details["crossing_decision_id"] = decision.ID
+	return details, nil
+}
+
+// observeCommittedProjection records only occurrence rows whose publication the
+// owner has confirmed. It never completes a path from model transitions.
+func observeCommittedProjection(ctx context.Context, before provider.SnapshotState, after binding.RuntimeSnapshotV1, participant string) {
+	if !crossingtrace.Enabled(ctx) {
+		return
+	}
+	previous, _ := before.Snapshot.ParticipantCrossingHistory.Value()
+	current, _ := after.ParticipantCrossingHistory.Value()
+	rows := current[participant]
+	if len(rows) < len(previous[participant]) {
+		crossingtrace.Invalidate(ctx)
+		return
+	}
+	for _, row := range rows[len(previous[participant]):] {
+		raw, ok := row.Occurrence.Value()
+		var occurrence struct {
+			Stage string `json:"stage"`
+		}
+		if !ok || json.Unmarshal(raw, &occurrence) != nil {
+			crossingtrace.Invalidate(ctx)
+			return
+		}
+		phase := ""
+		switch occurrence.Stage {
+		case crossingTraceTextDelivered:
+			phase = "crossing.delivery"
+		case "observed":
+			phase = "crossing.observation"
+		}
+		if phase != "" {
+			crossingtrace.Record(ctx, crossingtrace.Event{Phase: phase, Revision: before.Revision + 1})
+		}
+	}
 }

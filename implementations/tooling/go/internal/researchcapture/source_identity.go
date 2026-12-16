@@ -17,3 +17,10 @@ func RecordedSourceValid(data []byte) bool {
 		digestPattern.MatchString(text(state["implementation_digest"])) &&
 		(state["checkout_state"] == checkoutClean || state["checkout_state"] == checkoutModified)
 }
+
+// SourceDigest binds source bytes using the capture owner's existing release
+// rule. Only its exact marked version literal is normalized; other bytes remain
+// bound. The function performs no filesystem access.
+func SourceDigest(name string, data []byte) (string, error) {
+	return releaseSourceDigest(name, data)
+}

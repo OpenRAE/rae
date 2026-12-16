@@ -1,0 +1,12 @@
+{
+  "schema_version": "participant-crossing-capture-protocol/v1",
+  "family": "participant-crossing",
+  "profile": "participant-crossing-dpbb-finite-v1@rev2",
+  "multiple_operation_profile": "participant-crossing-multi-operation-dpbb-finite-v1@rev1",
+  "artifact_groups": ["machine", "corpus", "multi", "mapping"],
+  "artifact_bytes": 2097152,
+  "transport_bytes": 134217728,
+  "producer_wall_seconds": 2400,
+  "runtime_equivalence": "not-established",
+  "backend_conformance": "not-established"
+}

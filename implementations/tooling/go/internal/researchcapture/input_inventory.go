@@ -11,15 +11,15 @@ func (s evidenceStore) prepareReplayInputs(ctx context.Context, opts captureOpti
 	if opts.inputOutput == "" || !safePath(opts.inputOutput) || path.Clean(opts.inputOutput) != opts.inputOutput {
 		return "", usageError("inputs requires a new repository-relative output file")
 	}
-	roots := opts.inputRoots
-	if len(roots) == 0 {
-		roots = []string{s.family.folder(), "contracts", "examples", "specs", "docs/explain", "docs/decisions", "docs/research/primary", "docs/research/inject-readback-first-sync-evidence", "implementations/python/tests", "implementations/python/packages"}
-	}
+	roots := s.replayInputRoots(opts)
 	collector := replayInputCollector{store: s, pins: map[string]string{}}
 	for _, root := range roots {
 		if err := collector.walk(ctx, root); err != nil {
 			return "", err
 		}
+	}
+	if err := collector.authorities(); err != nil {
+		return "", err
 	}
 	pins := collector.pins
 	rows := make([]any, 0, len(pins))
@@ -47,7 +47,7 @@ type replayInputCollector struct {
 }
 
 func (c *replayInputCollector) walk(ctx context.Context, root string) error {
-	if !safePath(root) || path.Clean(root) != root || !approvedReplayInput(path.Join(root, "input")) {
+	if !safePath(root) || path.Clean(root) != root || !approvedReplayInputFor(c.store.family.name, path.Join(root, "input")) {
 		return refusal("replay input root is outside the data allowlist")
 	}
 	if err := c.store.requireUnlinkedInput(root); err != nil {
@@ -62,7 +62,7 @@ func (c *replayInputCollector) visit(ctx context.Context, name string, entry fs.
 	if walkErr != nil {
 		return walkErr
 	}
-	if strings.HasPrefix(entry.Name(), ".") || entry.Name() == "__pycache__" {
+	if replayInputIgnored(c.store.family.name, name, entry.Name()) {
 		if entry.IsDir() {
 			return fs.SkipDir
 		}
@@ -72,13 +72,16 @@ func (c *replayInputCollector) visit(ctx context.Context, name string, entry fs.
 	if entry.IsDir() {
 		checkName = path.Join(name, "input")
 	}
-	if !approvedReplayInput(checkName) {
+	if !approvedReplayInputFor(c.store.family.name, checkName) {
 		return refusal("unsafe replay input path")
 	}
 	if entry.Type()&fs.ModeSymlink != 0 {
 		return refusal("replay data tree contains a symbolic link")
 	}
 	if entry.IsDir() || strings.HasSuffix(name, ".pyc") || c.pins[name] != "" {
+		return nil
+	}
+	if c.store.family.name == crossingFamily && !crossingReplayInputFile(name) {
 		return nil
 	}
 	return c.pin(name)
@@ -93,5 +96,30 @@ func (c *replayInputCollector) pin(name string) error {
 		return refusal("replay data inventory exceeds its budget")
 	}
 	c.pins[name] = digest(raw)
+	return nil
+}
+
+func (s evidenceStore) replayInputRoots(opts captureOptions) []string {
+	if len(opts.inputRoots) > 0 {
+		return opts.inputRoots
+	}
+	if s.family.name == crossingFamily {
+		return []string{"implementations/go", "implementations/tooling/go", "implementations/tooling/schemas", "contracts", "specs/formal/participant-semantics", "docs/research/participant-crossing/protocols", "tools/policy"}
+	}
+	return []string{s.family.folder(), "contracts", "examples", "specs", "docs/explain", "docs/decisions", "docs/research/primary", "docs/research/inject-readback-first-sync-evidence", "implementations/python/tests", "implementations/python/packages"}
+}
+func replayInputIgnored(family, name, base string) bool {
+	return family == crossingFamily && (name == "implementations/go/internal/parity/testdata" || name == "contracts/schema-publication/tombstones") || strings.HasPrefix(base, ".") || base == "__pycache__"
+}
+
+func (c *replayInputCollector) authorities() error {
+	if c.store.family.name != crossingFamily {
+		return nil
+	}
+	for _, name := range []string{".ground-control.yaml", "docs/governance/requirement-scopes/972.json", "implementations/tooling/artifacts.lock.json", "implementations/tooling/profiles/development-profiles.json", "implementations/tooling/selector-bindings.json", "implementations/tooling/admission-policy.json"} {
+		if err := c.pin(name); err != nil {
+			return err
+		}
+	}
 	return nil
 }

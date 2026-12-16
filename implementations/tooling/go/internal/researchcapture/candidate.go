@@ -31,7 +31,12 @@ func (s evidenceStore) recordCandidate(ctx context.Context, opts captureOptions)
 	for name, data := range files {
 		prepared[path.Join(path.Dir(record.path), name)] = data
 	}
-	if _, replayErr := s.compareReplay(ctx, record, opts, "source-bound", prepared, object(run["replay"])); replayErr != nil {
+	if s.family.name == crossingFamily {
+		if err = s.crossingArtifactFiles(record, opts, prepared); err != nil {
+			return "", err
+		}
+	}
+	if _, replayErr := s.compareReplay(ctx, record, opts, "source-bound", prepared, object(run[replayCommand])); replayErr != nil {
 		return "", replayErr
 	}
 	receipt := path.Join(s.family.folder(), "capture-records", record.revision+".json")
@@ -100,16 +105,16 @@ func (s evidenceStore) evidencePins(record captureRecord) (map[string]string, er
 	pins := map[string]string{
 		record.path: record.digest,
 	}
-	if record.manifest["observation_run"] != nil {
-		pins[path.Join(path.Dir(record.path), runFile)] = text(record.manifest["observation_run"])
-		pins[path.Join(path.Dir(record.path), sourceInventoryFile)] = text(record.manifest["source_inventory"])
+	if record.manifest[crossingCaptureTextObservationRun] != nil {
+		pins[path.Join(path.Dir(record.path), runFile)] = text(record.manifest[crossingCaptureTextObservationRun])
+		pins[path.Join(path.Dir(record.path), sourceInventoryFile)] = text(record.manifest[crossingCaptureTextSourceInventory])
 	}
 	for _, field := range []string{snapshotLabel, analysisLabel, "protocol", corpusLabel} {
 		if name := text(record.manifest[field+"_path"]); name != "" {
 			pins[name] = text(record.manifest[field+"_sha256"])
 		}
 	}
-	for _, raw := range values(record.manifest["artifacts"]) {
+	for _, raw := range values(record.manifest[crossingCaptureTextArtifacts]) {
 		artifact := object(raw)
 		pins[text(artifact[pathField])] = text(artifact[sha256Field])
 	}

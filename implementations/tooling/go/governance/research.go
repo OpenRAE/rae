@@ -23,15 +23,17 @@ var errResearchInputLimit = errors.New("research input exceeds its byte limit")
 // ResearchRequest selects a research instrument and its explicit inputs.
 // Tool and evidence paths come from the caller, never from candidate records.
 type ResearchRequest struct {
-	Tool           string
-	Root           string
-	Mode           string
-	NotePath       string
-	ObserverPath   string
-	ObserverSHA256 string
-	SolverPath     string
-	SolverSHA256   string
-	ManifestPath   string
+	Tool            string
+	Root            string
+	Mode            string
+	NotePath        string
+	ObserverPath    string
+	ObserverSHA256  string
+	SolverPath      string
+	SolverSHA256    string
+	ManifestPath    string
+	ProofToolPath   string
+	ProofToolSHA256 string
 }
 
 // CheckResearch evaluates one native research instrument against a repository.
@@ -40,7 +42,7 @@ func CheckResearch(ctx context.Context, request ResearchRequest) (Report, error)
 		return Report{}, err
 	}
 	switch request.Tool {
-	case formalValidationTool, specificationCoverageTool, semanticCoverageTool, behavioralClaimsTool, scientificCompletenessTool, sdlLineageTool, exampleLibraryTool, sdlCatalogTool, relatedWorkTool, dslEvaluationTool:
+	case crossingCaptureFamily, crossingMappingTool, crossingTextParticipantCrossingMachineCheck, "participant-crossing-counterexample-corpus", "participant-crossing-models", crossingTextParticipantCrossingMultiModels, formalValidationTool, specificationCoverageTool, semanticCoverageTool, behavioralClaimsTool, scientificCompletenessTool, sdlLineageTool, exampleLibraryTool, sdlCatalogTool, relatedWorkTool, dslEvaluationTool:
 	default:
 		return Report{}, errors.New("unknown research instrument")
 	}
@@ -52,6 +54,9 @@ func CheckResearch(ctx context.Context, request ResearchRequest) (Report, error)
 		return Report{}, err
 	}
 	defer func() { _ = repo.root.Close() }()
+	if request.Tool == crossingCaptureFamily {
+		return checkCrossingCapture(ctx, repo, request)
+	}
 	if request.Mode == researchCaptureReplayMode {
 		report, native, err := replayNativeResearchCapture(ctx, repo, request)
 		if err != nil || native {
@@ -59,6 +64,13 @@ func CheckResearch(ctx context.Context, request ResearchRequest) (Report, error)
 		}
 	}
 	switch request.Tool {
+	case crossingMappingTool:
+		return checkCrossingMapping(ctx, repo, request)
+	case crossingTextParticipantCrossingMachineCheck, "participant-crossing-counterexample-corpus":
+		return checkCrossingNative(ctx, repo, request)
+	case "participant-crossing-models", crossingTextParticipantCrossingMultiModels:
+		_, err := buildCrossingModelBundle(ctx, repo, request.Tool == crossingTextParticipantCrossingMultiModels)
+		return crossingModelReport(err)
 	case formalValidationTool:
 		if request.Mode == researchCaptureReplayMode {
 			return replayFormalCapture(ctx, repo, request)
@@ -89,7 +101,7 @@ func CheckResearch(ctx context.Context, request ResearchRequest) (Report, error)
 }
 
 func validateResearchMode(request ResearchRequest) error {
-	if request.ManifestPath != "" && request.Mode != researchCaptureReplayMode {
+	if request.ManifestPath != "" && request.Mode != researchCaptureReplayMode && request.Mode != crossingCollectMode {
 		return errors.New("an explicit manifest requires capture replay mode")
 	}
 	switch request.Mode {
@@ -103,10 +115,12 @@ func validateResearchMode(request ResearchRequest) error {
 		if request.Tool == relatedWorkTool {
 			return nil
 		}
+	case crossingCollectMode:
+		if request.Tool == crossingCaptureFamily && request.ManifestPath == crossingCaptureProtocol {
+			return nil
+		}
 	case researchCaptureReplayMode:
-		if (request.Tool == specificationCoverageTool || request.Tool == formalValidationTool) &&
-			filepath.IsLocal(request.ManifestPath) && path.Clean(request.ManifestPath) == request.ManifestPath &&
-			strings.HasPrefix(request.ManifestPath, "docs/research/"+request.Tool+"/") {
+		if validResearchCaptureRequest(request) {
 			return nil
 		}
 	}
@@ -208,4 +222,14 @@ func researchVerdict(repo *repository, findings []Finding) (Report, error) {
 		result.ExitCode = 1
 	}
 	return result, nil
+}
+
+func validResearchCaptureRequest(request ResearchRequest) bool {
+	if !filepath.IsLocal(request.ManifestPath) || path.Clean(request.ManifestPath) != request.ManifestPath {
+		return false
+	}
+	if request.Tool == crossingCaptureFamily {
+		return strings.HasPrefix(request.ManifestPath, "docs/research/participant-crossing/captures/")
+	}
+	return (request.Tool == specificationCoverageTool || request.Tool == formalValidationTool) && strings.HasPrefix(request.ManifestPath, "docs/research/"+request.Tool+"/")
 }

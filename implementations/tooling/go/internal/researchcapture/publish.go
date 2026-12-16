@@ -124,6 +124,9 @@ func (s evidenceStore) writePublication(ctx context.Context, index *evidenceInve
 
 func (s evidenceStore) publicationState(index *evidenceInventory, selected string) (releaseNumber, string, error) {
 	var greatest releaseNumber
+	if s.family.name == crossingFamily {
+		greatest = releaseNumber{"0", "0", "0"}
+	}
 	for _, record := range index.records {
 		if !record.captured() && compareRelease(record.number, greatest) > 0 {
 			greatest = record.number

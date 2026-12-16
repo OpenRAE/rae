@@ -53,3 +53,21 @@ func TestCaptureReplayVersionTwoAdmitsOnlyPinnedNamedTools(t *testing.T) {
 		})
 	}
 }
+
+func TestCrossingCaptureReplayRequiresItsIndependentProofTool(t *testing.T) {
+	pin := strings.Repeat("a", 64)
+	header := `{"version":2,"family":"participant-crossing","mode":"collect","bundle_root":"/bundle","manifest_path":"docs/research/participant-crossing/protocols/v1.json","source_roots":{"OpenRAE/rae":"/bundle"},"tools":`
+	tools := `{"observer":{"path":"/tools/observer","sha256":"` + pin + `"},"proof":{"path":"/tools/proof","sha256":"` + pin + `"}}`
+	request, err := readCaptureReplay(strings.NewReader(header + tools + `}`))
+	if err != nil || request.ProofToolPath != "/tools/proof" || request.Mode != "capture-collect" {
+		t.Fatalf("%+v %v", request, err)
+	}
+	for _, invalid := range []string{strings.Replace(tools, `"proof"`, `"other"`, 1), strings.Replace(tools, `/tools/proof`, `/tmp/proof`, 1), `{"observer":{"path":"/tools/observer","sha256":"` + pin + `"}}`} {
+		if _, err = readCaptureReplay(strings.NewReader(header + invalid + `}`)); err == nil {
+			t.Fatal("unapproved crossing tools admitted")
+		}
+	}
+	if _, err = readCaptureReplay(strings.NewReader(strings.ReplaceAll(header, "participant-crossing", "formal-semantic-validation") + tools + `}`)); err == nil {
+		t.Fatal("proof tool admitted for another family")
+	}
+}

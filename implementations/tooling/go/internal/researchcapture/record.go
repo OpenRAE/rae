@@ -3,8 +3,10 @@ package researchcapture
 import (
 	"bytes"
 	"context"
+	"io/fs"
 	"maps"
 	"path"
+	"strings"
 )
 
 const snapshotReference = "@snapshot"
@@ -32,6 +34,25 @@ func (s evidenceStore) record(ctx context.Context, opts captureOptions) (string,
 	if err != nil {
 		return "", err
 	}
+	if s.family.name == crossingFamily {
+		prepared := map[string][]byte{}
+		for name, raw := range files {
+			prepared[path.Join(path.Dir(record.path), name)] = raw
+		}
+		if err = s.crossingArtifactFiles(record, opts, prepared); err != nil {
+			return "", err
+		}
+		run, err := decodeDocument(files[runFile], documentLimit)
+		if err != nil {
+			return "", err
+		}
+		if _, err = s.compareReplay(ctx, record, opts, "source-bound", prepared, object(run[replayCommand])); err != nil {
+			return "", err
+		}
+		if err = s.writeCrossingArtifacts(record, prepared); err != nil {
+			return "", err
+		}
+	}
 	if err := s.writeCapture(path.Dir(record.path), files); err != nil {
 		return "", err
 	}
@@ -42,6 +63,9 @@ func (s evidenceStore) record(ctx context.Context, opts captureOptions) (string,
 }
 
 func (s evidenceStore) prepareRecord(ctx context.Context, opts captureOptions) (captureRecord, map[string][]byte, error) {
+	if s.family.name == crossingFamily {
+		return s.prepareCrossingRecord(ctx, opts)
+	}
 	if (opts.snapshot == "") != (opts.analysis == "") {
 		return captureRecord{}, nil, refusal("a fresh capture requires snapshot and analysis together")
 	}
@@ -83,8 +107,8 @@ func (s evidenceStore) prepareCapture(ctx context.Context, template captureRecor
 		if freshErr := s.freshCapture(ctx, template.path, manifest, files, opts); freshErr != nil {
 			return nil, nil, freshErr
 		}
-	} else if manifest["observation_run"] != nil {
-		for name, field := range map[string]string{runFile: "observation_run", sourceInventoryFile: "source_inventory"} {
+	} else if manifest[crossingCaptureTextObservationRun] != nil {
+		for name, field := range map[string]string{runFile: crossingCaptureTextObservationRun, sourceInventoryFile: crossingCaptureTextSourceInventory} {
 			raw, readErr := s.file(path.Join(path.Dir(template.path), name), documentLimit, true)
 			if readErr != nil || digest(raw) != manifest[field] {
 				return nil, nil, refusal("Go capture provenance pin is stale")
@@ -97,7 +121,7 @@ func (s evidenceStore) prepareCapture(ctx context.Context, template captureRecor
 		return nil, nil, err
 	}
 	manifest[revisionKey] = id
-	manifest["snapshot_path"] = path.Join(s.captureDir(id), snapshotFile)
+	manifest[crossingCaptureTextSnapshotPath] = path.Join(s.captureDir(id), snapshotFile)
 	manifest["analysis_path"] = path.Join(s.captureDir(id), analysisFile)
 	files[manifestFile], err = canonical(manifest, true)
 	return manifest, files, err
@@ -115,10 +139,10 @@ func (s evidenceStore) freshCapture(ctx context.Context, template string, manife
 	if artifactErr := s.replaceArtifacts(manifest, opts.artifacts); artifactErr != nil {
 		return artifactErr
 	}
-	delete(manifest, "observation_run")
-	delete(manifest, "source_inventory")
+	delete(manifest, crossingCaptureTextObservationRun)
+	delete(manifest, crossingCaptureTextSourceInventory)
 	files[snapshotFile], files[analysisFile] = newSnapshot, analysis
-	state := object(snapshot["source_state"])
+	state := object(snapshot[crossingCaptureTextSourceState])
 	if state[profileField] == goProfile {
 		if observationErr := s.attachGoObservation(ctx, template, manifest, state, files, opts); observationErr != nil {
 			return observationErr
@@ -133,7 +157,7 @@ func (s evidenceStore) freshCapture(ctx context.Context, template string, manife
 		}
 		files[analysisFile] = analysis
 	}
-	manifest["snapshot_sha256"], manifest["analysis_sha256"] = digest(newSnapshot), digest(analysis)
+	manifest[crossingCaptureTextSnapshotSHA256], manifest[crossingCaptureTextAnalysisSHA256] = digest(newSnapshot), digest(analysis)
 	return nil
 }
 
@@ -149,17 +173,17 @@ func (s evidenceStore) attachGoObservation(ctx context.Context, template string,
 	if err != nil {
 		return err
 	}
-	if opts.instrumentSHA != "" && run["producer_sha256"] != opts.instrumentSHA {
+	if opts.instrumentSHA != "" && run[crossingCaptureTextProducerSHA256] != opts.instrumentSHA {
 		return refusal("Go observation does not bind the selected replay instrument")
 	}
-	manifest["source_inventory"] = opts.sourceInventorySHA
+	manifest[crossingCaptureTextSourceInventory] = opts.sourceInventorySHA
 	if err := s.checkObservation(run, template, manifest, state, files[snapshotFile], files[analysisFile]); err != nil {
 		return err
 	}
-	if err := s.checkSourceInventory(ctx, inventory, state, text(run["producer_sha256"]), opts.moduleCache, true); err != nil {
+	if err := s.checkSourceInventory(ctx, inventory, state, text(run[crossingCaptureTextProducerSHA256]), opts.moduleCache, true); err != nil {
 		return err
 	}
-	manifest["observation_run"] = digest(rawRun)
+	manifest[crossingCaptureTextObservationRun] = digest(rawRun)
 	files[runFile], files[sourceInventoryFile] = rawRun, rawInventory
 	return nil
 }
@@ -168,7 +192,7 @@ func (s evidenceStore) replaceArtifacts(manifest document, replacements map[stri
 	if len(replacements) == 0 {
 		return nil
 	}
-	rows := values(manifest["artifacts"])
+	rows := values(manifest[crossingCaptureTextArtifacts])
 	if len(rows) == 0 {
 		return refusal("capture template has no artifact pins to replace")
 	}
@@ -196,7 +220,7 @@ func (s evidenceStore) replaceArtifacts(manifest document, replacements map[stri
 	if matches != len(replacements) {
 		return refusal("a replacement artifact must name one unique template artifact")
 	}
-	manifest["artifacts"] = result
+	manifest[crossingCaptureTextArtifacts] = result
 	return nil
 }
 
@@ -216,10 +240,8 @@ func (s evidenceStore) writeCapture(target string, files map[string][]byte) erro
 		return err
 	}
 	defer func() { _ = s.repo.RemoveAll(stage) }()
-	for _, name := range sortedPaths(files) {
-		if err := s.createSized(path.Join(stage, name), files[name]); err != nil {
-			return err
-		}
+	if err := s.writeCaptureFiles(stage, files); err != nil {
+		return err
 	}
 	if err := s.syncDir(stage); err != nil {
 		return err
@@ -234,8 +256,21 @@ func (s evidenceStore) writeCapture(target string, files map[string][]byte) erro
 }
 
 func (s evidenceStore) matchCapture(target string, files map[string][]byte) error {
-	entries, err := s.entries(target, false)
-	if err != nil || len(entries) != len(files) {
+	count := 0
+	err := fs.WalkDir(s.repo.FS(), target, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !captureEntryExpected(target, name, entry, files) {
+			return refusal("an immutable capture identity already contains different bytes")
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		count++
+		return nil
+	})
+	if err != nil || count != len(files) {
 		return refusal("an immutable capture identity already contains different bytes")
 	}
 	for _, name := range sortedPaths(files) {
@@ -265,4 +300,43 @@ func (s evidenceStore) writeRetention(target, identity string, manifest []byte) 
 		return refusal("capture retention record differs from its immutable manifest")
 	}
 	return nil
+}
+
+func (s evidenceStore) writeCaptureFiles(stage string, files map[string][]byte) error {
+	for _, name := range sortedPaths(files) {
+		if !safePath(name) || path.Clean(name) != name {
+			return refusal("unsafe capture file path")
+		}
+		if err := s.ensureDir(path.Dir(path.Join(stage, name))); err != nil {
+			return err
+		}
+		if err := s.createSized(path.Join(stage, name), files[name]); err != nil {
+			return err
+		}
+		if err := s.syncDir(path.Dir(path.Join(stage, name))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func captureEntryExpected(target, name string, entry fs.DirEntry, files map[string][]byte) bool {
+	if entry.Type()&fs.ModeSymlink != 0 {
+		return false
+	}
+	if entry.IsDir() {
+		if name == target {
+			return true
+		}
+		relative := strings.TrimPrefix(name, target+"/") + "/"
+		for file := range files {
+			if strings.HasPrefix(file, relative) {
+				return true
+			}
+		}
+		return false
+	}
+	relative := strings.TrimPrefix(name, target+"/")
+	_, ok := files[relative]
+	return ok && entry.Type().IsRegular()
 }

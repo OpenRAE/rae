@@ -60,6 +60,8 @@ func researchFlags(args []string, stderr io.Writer) (governance.ResearchRequest,
 	flags.StringVar(&request.ObserverSHA256, "observer-sha256", "", "SHA-256 of the admitted Go observer")
 	flags.StringVar(&request.SolverPath, "solver-path", "", "absolute path to the admitted analysis solver")
 	flags.StringVar(&request.SolverSHA256, "solver-sha256", "", "independent SHA-256 of the admitted analysis solver")
+	flags.StringVar(&request.ProofToolPath, "proof-tool-path", "", "absolute path to the admitted proof adapter")
+	flags.StringVar(&request.ProofToolSHA256, "proof-tool-sha256", "", "independent SHA-256 of the admitted proof adapter")
 	report := flags.Bool("report", false, "print the read-only semantic coverage inventory")
 	render := flags.Bool("render-publication", false, "print the read-only related-work publication block")
 	asJSON := flags.Bool("json", false, "emit machine-readable findings")
@@ -87,6 +89,9 @@ const claimsTool = "behavioral-relation-claims"
 
 func renderResearch(report governance.Report, asJSON bool, tool string, stdout, stderr io.Writer) error {
 	if report.Text != "" {
+		if report.ExitCode != 0 && (tool == "participant-crossing-models" || tool == "participant-crossing-multi-models") {
+			stdout = stderr
+		}
 		_, err := fmt.Fprintln(stdout, report.Text)
 		return err
 	}

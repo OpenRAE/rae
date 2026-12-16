@@ -14,6 +14,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingtrace"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	runtimestore "github.com/OpenRAE/rae/implementations/go/runtime/store"
 )
@@ -182,7 +183,13 @@ func TestRuntimeGovernedActionRejectsSnapshotChangedByIngressResolver(t *testing
 	resolver := &snapshotAdvancingGovernedPolicy{governedTestPolicy: policy, store: store, revision: before.Revision, next: next}
 	owner.crossing = resolver
 
-	receipt, err := owner.Submit(t.Context(), identity, request)
+	ctx, recorder := crossingtrace.Start(t.Context())
+	receipt, err := owner.Submit(ctx, identity, request)
+	events, complete := recorder.Finish()
+	if !complete {
+		t.Fatal("settled refusal lost its observation")
+	}
+	requireChangedCutTrace(t, events)
 	if !errors.Is(err, provider.ErrStaleBaseSnapshot) || receipt.OperationId.Present() {
 		t.Fatalf("governed admission on a changed cut = %v, %v, want stale-snapshot refusal without a receipt", receipt, err)
 	}
@@ -429,4 +436,20 @@ func governedActionFixture(t *testing.T, validator *admission.Validator) runtime
 		t.Fatal(err)
 	}
 	return request
+}
+
+func requireChangedCutTrace(t *testing.T, events []crossingtrace.Event) {
+	t.Helper()
+	changed := false
+	for _, event := range events {
+		if event.Phase == "runtime.state-cut.changed" {
+			changed = true
+		}
+		if event.Phase == "policy.cut.advance" {
+			t.Fatal("callback write was reordered into an idle policy advance")
+		}
+	}
+	if !changed {
+		t.Fatal("actual callback-time state change was not observed")
+	}
 }

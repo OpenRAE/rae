@@ -11,6 +11,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingtrace"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -91,6 +92,11 @@ func (p *runtimeOwner) crossingStages(ctx context.Context, baseline provider.Sna
 	if err != nil {
 		return crossingSequence{}, err
 	}
+	phase := "crossing.transform"
+	if policy.resolution.RequiredOperation != nil && *policy.resolution.RequiredOperation == declassification {
+		phase = "crossing.declassify"
+	}
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: phase, Decision: crossingTransform, Revision: baseline.Revision})
 	result.rows = append(result.rows, transformed)
 	result.transformed = &transformed
 	transformation := policy.resolution.Transformation

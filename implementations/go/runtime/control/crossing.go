@@ -15,6 +15,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingtrace"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -77,11 +78,28 @@ func (p *runtimeOwner) resolveCrossing(ctx context.Context, baseline provider.Sn
 	if err != nil {
 		return crossingPolicyCut{}, err
 	}
+	if crossingtrace.Enabled(ctx) {
+		current, observationErr := p.loadSnapshot(ctx)
+		if observationErr != nil {
+			crossingtrace.Invalidate(ctx)
+		} else if current.Revision != baseline.Revision {
+			crossingtrace.Record(ctx, crossingtrace.Event{Phase: "runtime.state-cut.changed", Revision: current.Revision})
+		}
+	}
 	resolution, err = p.bindCrossingOpacity(ctx, baseline.Snapshot, intent.ParticipantAddress, resolution)
 	if err != nil {
 		return crossingPolicyCut{}, err
 	}
-	return p.crossingGates(baseline.Snapshot, intent, resolution)
+	cut, err := p.crossingGates(baseline.Snapshot, intent, resolution)
+	if err == nil {
+		crossingtrace.Record(ctx, crossingtrace.Event{Phase: "internal.resolve-capability", Revision: baseline.Revision})
+		phase := "crossing.decision.permit"
+		if cut.disposition == policyDeny || cut.disposition == policyUnsupported {
+			phase = "crossing.decision." + cut.disposition
+		}
+		crossingtrace.Record(ctx, crossingtrace.Event{Phase: phase, Decision: cut.disposition, Revision: baseline.Revision})
+	}
+	return cut, err
 }
 
 func (p *runtimeOwner) resolveCrossingPolicy(ctx context.Context, snapshot binding.RuntimeSnapshotV1, intent CrossingIntent) (CrossingResolution, error) {
@@ -98,6 +116,9 @@ func (p *runtimeOwner) resolveCrossingPolicy(ctx context.Context, snapshot bindi
 	if err != nil || admission.CheckFragment(resolution.Policy, admission.CrossingPolicy) != nil || !validReference(resolution.ReasonCode) {
 		return CrossingResolution{}, fault.New(fault.Conflict, crossingPolicyUnavailable, nil)
 	}
+	document, _ := resolution.Policy.Document().(map[string]any)
+	cut, _ := document["decision_cut_ref"].(string)
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: "internal.resolve-policy-cut", Cut: cut})
 	return resolution, nil
 }
 
@@ -379,8 +400,8 @@ func crossingDeliveryEvents(decision binding.ParticipantCrossingOccurrenceV1, tr
 	if !delivered {
 		return []binding.ParticipantCrossingOccurrenceV1{attempt}, nil
 	}
-	delivery, err := build("delivered", order+2, map[string]any{"attempt_ref": attemptID,
-		"delivery_id": "crossing-delivery." + operationID(), "delivery_order": order + 2, keyDisposition: "delivered"})
+	delivery, err := build(crossingTraceTextDelivered, order+2, map[string]any{"attempt_ref": attemptID,
+		"delivery_id": "crossing-delivery." + operationID(), "delivery_order": order + 2, keyDisposition: crossingTraceTextDelivered})
 	if err != nil {
 		return nil, err
 	}

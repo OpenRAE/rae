@@ -71,18 +71,13 @@ func readCaptureReplay(input io.Reader) (governance.ResearchRequest, error) {
 	if !ok {
 		return governance.ResearchRequest{}, invalid
 	}
-	count := len(object)
-	if request.Version == 1 && (count != 6 || len(request.Tools) != 0) || request.Version == 2 && (count != 7 || len(request.Tools) < 1 || len(request.Tools) > 2) || request.Version != 1 && request.Version != 2 {
-		return governance.ResearchRequest{}, invalid
-	}
-	if request.Family != specificationCoverageTool && request.Family != "formal-semantic-validation" ||
-		request.Mode != "recorded" && request.Mode != "source-bound" || !filepath.IsAbs(request.Root) ||
-		len(request.SourceRoots) != 1 || request.SourceRoots["OpenRAE/rae"] != request.Root ||
-		!filepath.IsLocal(request.Manifest) || path.Clean(request.Manifest) != request.Manifest ||
-		!strings.HasPrefix(request.Manifest, "docs/research/"+request.Family+"/") {
+	if !captureReplayEnvelopeValid(request, len(object)) {
 		return governance.ResearchRequest{}, invalid
 	}
 	result := governance.ResearchRequest{Tool: request.Family, Root: request.Root, Mode: "capture-replay", ManifestPath: request.Manifest}
+	if request.Mode == "collect" {
+		result.Mode = "capture-collect"
+	}
 	return captureReplayTools(request, result)
 }
 
@@ -96,14 +91,36 @@ func captureReplayTools(request captureReplayRequest, result governance.Research
 		switch name {
 		case "observer":
 			result.ObserverPath, result.ObserverSHA256 = tool.Path, tool.SHA256
+		case "proof":
+			if request.Family != crossingCaptureTextParticipantCrossing {
+				return governance.ResearchRequest{}, invalid
+			}
+			result.ProofToolPath, result.ProofToolSHA256 = tool.Path, tool.SHA256
 		case "solver":
 			result.SolverPath, result.SolverSHA256 = tool.Path, tool.SHA256
 		default:
 			return governance.ResearchRequest{}, invalid
 		}
 	}
+	if request.Family == crossingCaptureTextParticipantCrossing && (request.Version != 2 || result.ProofToolPath == "" || result.SolverPath != "") {
+		return governance.ResearchRequest{}, invalid
+	}
 	if request.Version == 2 && result.ObserverPath == "" {
 		return governance.ResearchRequest{}, invalid
 	}
 	return result, nil
+}
+
+func captureReplayEnvelopeValid(request captureReplayRequest, count int) bool {
+	if request.Version == 1 && (count != 6 || len(request.Tools) != 0) || request.Version == 2 && (count != 7 || len(request.Tools) < 1 || len(request.Tools) > 3) || request.Version != 1 && request.Version != 2 {
+		return false
+	}
+	if request.Family != specificationCoverageTool && request.Family != "formal-semantic-validation" && request.Family != crossingCaptureTextParticipantCrossing ||
+		request.Mode != "recorded" && request.Mode != "source-bound" && (request.Family != crossingCaptureTextParticipantCrossing || request.Mode != "collect") || !filepath.IsAbs(request.Root) ||
+		len(request.SourceRoots) != 1 || request.SourceRoots["OpenRAE/rae"] != request.Root ||
+		!filepath.IsLocal(request.Manifest) || path.Clean(request.Manifest) != request.Manifest ||
+		!strings.HasPrefix(request.Manifest, "docs/research/"+request.Family+"/") {
+		return false
+	}
+	return true
 }

@@ -548,7 +548,7 @@ Go candidates stay outside the active Python evidence index until #1804.
 
 <!-- go-api implementations/go/cmd/researchobserve dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
 
-<!-- go-api implementations/tooling/go/internal/researchcapture 1a4b8bb34960f5df65db45615fd724b44fcbfe048725ea2a39e79442a00e0162 -->
+<!-- go-api implementations/tooling/go/internal/researchcapture 41df8815dd27587ca55a7411be98cf4c78125740439c36344358cc48555e7d18 -->
 
 ## Review corrections
 
@@ -564,3 +564,12 @@ Preserve arbitrary-size integers and exact binary floating-point comparisons.
 
 Count aggregation retains integer observations and sums before floating-point promotion.
 Stored aggregate comparisons preserve one-unit differences above `2^53`.
+
+
+## Crossing capture source identity extension
+
+The [#1798 design](issue-1798-go-crossing-design.md) adds the crossing capture family.
+The internal capture owner exposes `SourceDigest(name string, data []byte) (string, error)`.
+It reuses the existing source digest rule, including the marked release version exception.
+The mapper uses this helper so a version bump cannot rewrite the recorded model subject.
+The helper reads no file. It adds no product API.

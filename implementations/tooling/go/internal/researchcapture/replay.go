@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"os"
@@ -28,18 +29,18 @@ func equalCaptureJSON(left, right any) bool {
 }
 
 func (s evidenceStore) checkObservation(run document, template string, manifest, state document, snapshot, analysis []byte) error {
-	if !hasKeys(run, versionField, "family", "producer_sha256", "collected_at", "source_state_sha256", "source_inventory_sha256",
-		templatePathField, "template_sha256", "snapshot_sha256", "analysis_sha256", "artifacts", "replay") ||
-		run[versionField] != json.Number("1") || run["family"] != s.family.name ||
-		run["source_inventory_sha256"] != manifest["source_inventory"] ||
-		!digestPattern.MatchString(text(run["producer_sha256"])) || run[templatePathField] != template {
+	if !hasKeys(run, versionField, crossingCaptureTextFamily, crossingCaptureTextProducerSHA256, "collected_at", crossingCaptureTextSourceStateSHA256, crossingCaptureTextSourceInventorySHA256,
+		templatePathField, "template_sha256", crossingCaptureTextSnapshotSHA256, crossingCaptureTextAnalysisSHA256, crossingCaptureTextArtifacts, replayCommand) ||
+		run[versionField] != json.Number("1") || run[crossingCaptureTextFamily] != s.family.name ||
+		run[crossingCaptureTextSourceInventorySHA256] != manifest[crossingCaptureTextSourceInventory] ||
+		!digestPattern.MatchString(text(run[crossingCaptureTextProducerSHA256])) || run[templatePathField] != template {
 		return refusal("Go observation run identity is invalid")
 	}
 	stateBytes, err := canonical(state, false)
-	if err != nil || run["source_state_sha256"] != digest(stateBytes) ||
-		run["snapshot_sha256"] != digest(snapshot) || run["analysis_sha256"] != digest(analysis) ||
-		!equalCaptureJSON(run["artifacts"], manifest["artifacts"]) ||
-		!validReplayReport(object(run["replay"])) {
+	if err != nil || run[crossingCaptureTextSourceStateSHA256] != digest(stateBytes) ||
+		run[crossingCaptureTextSnapshotSHA256] != digest(snapshot) || run[crossingCaptureTextAnalysisSHA256] != digest(analysis) ||
+		!equalCaptureJSON(run[crossingCaptureTextArtifacts], manifest[crossingCaptureTextArtifacts]) ||
+		!validReplayReport(object(run[replayCommand])) {
 		return refusal("Go observation run pins differ from the prepared capture")
 	}
 	snapshotDoc, err := decodeDocument(snapshot, documentLimit)
@@ -57,7 +58,7 @@ func (s evidenceStore) checkObservation(run document, template string, manifest,
 }
 
 func referencesPreparedSnapshot(analysis document) bool {
-	if reference, found := analysis["snapshot_path"]; found {
+	if reference, found := analysis[crossingCaptureTextSnapshotPath]; found {
 		return reference != snapshotReference
 	}
 	for _, value := range values(object(analysis["claim"])["evidence_artifacts"]) {
@@ -116,7 +117,7 @@ func (s evidenceStore) expectedReplay(ctx context.Context, record captureRecord,
 	if err != nil {
 		return nil, err
 	}
-	state := object(snapshot["source_state"])
+	state := object(snapshot[crossingCaptureTextSourceState])
 	if state[profileField] != goProfile {
 		if mode == "source-bound" {
 			return nil, refusal("source-bound replay requires a Go capture")
@@ -128,13 +129,13 @@ func (s evidenceStore) expectedReplay(ctx context.Context, record captureRecord,
 		return nil, err
 	}
 	run, rawRun, err := s.json(path.Join(path.Dir(record.path), runFile), documentLimit)
-	if err != nil || digest(rawRun) != record.manifest["observation_run"] || run["producer_sha256"] != opts.instrumentSHA {
+	if err != nil || digest(rawRun) != record.manifest[crossingCaptureTextObservationRun] || run[crossingCaptureTextProducerSHA256] != opts.instrumentSHA {
 		return nil, refusal("Go observation does not bind the selected replay instrument")
 	}
 	if observationErr := s.checkObservation(run, text(run[templatePathField]), record.manifest, state, rawSnapshot, analysis); observationErr != nil {
 		return nil, observationErr
 	}
-	if record.manifest["source_inventory"] != opts.sourceInventorySHA {
+	if record.manifest[crossingCaptureTextSourceInventory] != opts.sourceInventorySHA {
 		return nil, refusal("Go capture requires the approved source inventory and digest")
 	}
 	inventory, _, err := s.readSourceInventory(path.Join(path.Dir(record.path), sourceInventoryFile), opts.sourceInventorySHA)
@@ -144,7 +145,7 @@ func (s evidenceStore) expectedReplay(ctx context.Context, record captureRecord,
 	if err := s.checkSourceInventory(ctx, inventory, state, opts.instrumentSHA, opts.moduleCache, mode == "source-bound"); err != nil {
 		return nil, err
 	}
-	return object(run["replay"]), nil
+	return object(run[replayCommand]), nil
 }
 
 func validReplayReport(report document) bool {
@@ -239,6 +240,16 @@ func addLegacyCase(cases document, id, verdict, scope string, measures document)
 }
 
 func (s evidenceStore) invokeInstrument(ctx context.Context, record captureRecord, mode string, opts captureOptions, prepared map[string][]byte) (document, error) {
+	report, err := s.invokeInstrumentPayload(ctx, record, mode, opts, prepared)
+	if err != nil {
+		return nil, err
+	}
+	if !validReplayReport(report) {
+		return nil, refusal("research replay instrument returned an invalid result")
+	}
+	return report, nil
+}
+func (s evidenceStore) invokeInstrumentPayload(ctx context.Context, record captureRecord, mode string, opts captureOptions, prepared map[string][]byte) (document, error) {
 	stage, err := os.MkdirTemp("", "raes-research-replay-")
 	if err != nil {
 		return nil, err
@@ -260,7 +271,7 @@ func (s evidenceStore) invokeInstrument(ctx context.Context, record captureRecor
 	if stageErr := s.stageReplayBundle(ctx, bundle, record, prepared, inputs); stageErr != nil {
 		return nil, stageErr
 	}
-	envelope := document{versionField: 1, "family": s.family.name, "mode": mode, "bundle_root": bundleMount,
+	envelope := document{versionField: 1, crossingCaptureTextFamily: s.family.name, "mode": mode, "bundle_root": bundleMount,
 		"manifest_path": record.path, "source_roots": document{referenceRepo: bundleMount}}
 	if len(tools) != 0 {
 		envelope[versionField], envelope["tools"] = 2, tools
@@ -269,12 +280,33 @@ func (s evidenceStore) invokeInstrument(ctx context.Context, record captureRecor
 	if err != nil || len(request) > documentLimit {
 		return nil, refusal("research replay request exceeds the verification bound")
 	}
-	child, err := runInstrument(ctx, replaySandbox(bundle, producer, toolMounts...), request)
+	if s.family.name == crossingFamily {
+		proofMounts, mountErr := crossingProofMounts(bundle, opts)
+		if mountErr != nil {
+			return nil, mountErr
+		}
+		toolMounts = append(toolMounts, proofMounts...)
+	}
+	return s.runReplayInstrument(ctx, replaySandbox(bundle, producer, toolMounts...), request)
+}
+
+func (s evidenceStore) runReplayInstrument(ctx context.Context, command []string, request []byte) (document, error) {
+	var err error
+	var child []byte
+	if s.family.name == crossingFamily {
+		child, err = runInstrumentBounded(ctx, command, request, 2400, crossingTransportLimit)
+	} else {
+		child, err = runInstrument(ctx, command, request)
+	}
 	if err != nil {
 		return nil, err
 	}
-	report, err := decodeDocument(child, documentLimit)
-	if err != nil || !validReplayReport(report) {
+	limit := documentLimit
+	if s.family.name == crossingFamily {
+		limit = crossingTransportLimit
+	}
+	report, err := decodeDocument(child, limit)
+	if err != nil {
 		return nil, refusal("research replay instrument returned an invalid result")
 	}
 	return report, nil
@@ -282,16 +314,16 @@ func (s evidenceStore) invokeInstrument(ctx context.Context, record captureRecor
 
 func (s evidenceStore) replaySourcePins(record captureRecord, prepared map[string][]byte) (document, map[string]string, error) {
 	load := s.captureFileReader(prepared)
-	snapshot, err := loadPinnedJSON(load, text(record.manifest["snapshot_path"]), text(record.manifest["snapshot_sha256"]))
+	snapshot, err := loadPinnedJSON(load, text(record.manifest[crossingCaptureTextSnapshotPath]), text(record.manifest[crossingCaptureTextSnapshotSHA256]))
 	if err != nil {
 		return nil, nil, err
 	}
-	state := object(snapshot["source_state"])
+	state := object(snapshot[crossingCaptureTextSourceState])
 	if state[profileField] != goProfile {
 		return state, nil, nil
 	}
 	name := path.Join(path.Dir(record.path), sourceInventoryFile)
-	inventory, err := loadPinnedJSON(load, name, text(record.manifest["source_inventory"]))
+	inventory, err := loadPinnedJSON(load, name, text(record.manifest[crossingCaptureTextSourceInventory]))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -404,13 +436,16 @@ func (w *limitedOutput) Write(value []byte) (int, error) {
 }
 
 func runInstrument(ctx context.Context, args []string, request []byte) ([]byte, error) {
-	limited, cancel := context.WithTimeout(ctx, 600*time.Second)
+	return runInstrumentBounded(ctx, args, request, 600, documentLimit)
+}
+func runInstrumentBounded(ctx context.Context, args []string, request []byte, seconds, outputLimit int) ([]byte, error) {
+	limited, cancel := context.WithTimeout(ctx, time.Duration(seconds)*time.Second)
 	defer cancel()
-	limits := []string{"--as=4294967296", "--cpu=600", "--nproc=4096", "--nofile=256", "--fsize=67108864", "--core=0", "--", "/usr/bin/bwrap"}
+	limits := []string{"--as=4294967296", fmt.Sprintf("--cpu=%d", seconds), "--nproc=4096", "--nofile=256", "--fsize=67108864", "--core=0", "--", "/usr/bin/bwrap"}
 	cmd := exec.CommandContext(limited, "/usr/bin/prlimit", append(limits, args...)...) // #nosec G204 -- Fixed sandbox and resource limits with a staged bundle and instrument.
 	cmd.Env = []string{}
 	cmd.Stdin = bytes.NewReader(request)
-	output, diagnostic := limitedOutput{limit: documentLimit}, limitedOutput{limit: 64 << 10}
+	output, diagnostic := limitedOutput{limit: outputLimit}, limitedOutput{limit: 64 << 10}
 	cmd.Stdout, cmd.Stderr = &output, &diagnostic
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }

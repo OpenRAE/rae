@@ -199,6 +199,8 @@ jobs:
     needs: trust-ref
     runs-on: ubuntu-24.04
     outputs:
+      go-crossing-observer-sha256: ${{ steps.go-proof.outputs.crossing_observer_sha256 }}
+      go-crossing-instrument-sha256: ${{ steps.go-proof.outputs.crossing_instrument_sha256 }}
       go-proof-revision: ${{ steps.go-proof.outputs.revision }}
       go-proof-binary-sha256: ${{ steps.go-proof.outputs.binary_sha256 }}
       go-proof-coverage-binary-sha256: ${{ steps.go-proof.outputs.coverage_binary_sha256 }}
@@ -238,11 +240,16 @@ jobs:
           go_tool="${kit}/$(jq -er .path "${kit}/go.json")/bin/go"
           "${go_tool}" -C implementations/tooling/go mod download
           "${go_tool}" -C implementations/tooling/go mod verify
+          "${go_tool}" -C implementations/go mod download
+          "${go_tool}" -C implementations/go mod verify
           export GOPROXY=off GOSUMDB=off
           "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/prooftool" ./cmd/prooftool
           "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true \
             -cover -covermode=atomic -coverpkg=./... -o "${proof}/prooftool-coverage" ./cmd/prooftool
+          "${go_tool}" -C implementations/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/crossingobserve" ./internal/runtime/cmd/crossingobserve
           "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/researchcapture" ./cmd/researchcapture
+          "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true \
+            -cover -covermode=atomic -coverpkg=./... -o "${proof}/researchcheck-coverage" ./cmd/researchcheck
           "${go_tool}" -C implementations/tooling/go test -c -trimpath -covermode=atomic -coverpkg=./... \
             -o "${proof}/qualification.test" ./install
           "${go_tool}" -C implementations/tooling/go test -c -trimpath -covermode=atomic -coverpkg=./... \
@@ -259,6 +266,8 @@ jobs:
           grep -Fx 'participant-opacity-proof: the proof binary differs from the build of the approved inputs' \
             "${RUNNER_TEMP}/coverage-proof-refusal.log"
           {
+            printf 'crossing_observer_sha256=%s\n' "$(sha256sum "${proof}/crossingobserve" | cut -d ' ' -f 1)"
+            printf 'crossing_instrument_sha256=%s\n' "$(sha256sum "${proof}/researchcheck-coverage" | cut -d ' ' -f 1)"
             printf 'revision=%s\n' "$(git rev-parse --verify HEAD)"
             printf 'binary_sha256=%s\n' "$(sha256sum "${proof}/prooftool" | cut -d ' ' -f 1)"
             printf 'coverage_binary_sha256=%s\n' "$(sha256sum "${proof}/prooftool-coverage" | cut -d ' ' -f 1)"
@@ -385,7 +394,7 @@ jobs:
   go-model-check:
     needs: [generic-tool-local-inputs, go-proof-build]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -448,6 +457,27 @@ jobs:
             "${model_tool}" mcrl2 compare --mode bisim --left "${proof}/empty.aut" --right "${proof}/${right}.aut" \
               | cmp "${proof}/python-decision.json" -
           done
+      - name: Check the complete Go crossing corpus and baseline
+        env:
+          BUILD_REVISION: ${{ needs.go-proof-build.outputs.go-proof-revision }}
+          PROOF_SHA256: ${{ needs.go-proof-build.outputs.go-proof-binary-sha256 }}
+          INSTRUMENT_SHA256: ${{ needs.go-proof-build.outputs.go-crossing-instrument-sha256 }}
+          OBSERVER_SHA256: ${{ needs.go-proof-build.outputs.go-crossing-observer-sha256 }}
+        run: |
+          set -euo pipefail
+          proof="${RUNNER_TEMP}/go-proof"
+          test "$(git rev-parse --verify HEAD)" = "${BUILD_REVISION}"
+          printf '%s  %s\n' "${PROOF_SHA256}" "${proof}/prooftool" | sha256sum --check --strict
+          printf '%s  %s\n' "${INSTRUMENT_SHA256}" "${proof}/researchcheck-coverage" | sha256sum --check --strict
+          chmod u+x "${proof}/prooftool" "${proof}/researchcheck-coverage"
+          GOCOVERDIR="${RUNNER_TEMP}/go-model-coverage" "${proof}/researchcheck-coverage" \
+            --tool participant-crossing-machine-check --repo-root . \
+            --proof-tool-path "${proof}/prooftool" --proof-tool-sha256 "${PROOF_SHA256}"
+          printf '%s  %s\n' "${OBSERVER_SHA256}" "${proof}/crossingobserve" | sha256sum --check --strict
+          chmod u+x "${proof}/crossingobserve"
+          GOCOVERDIR="${RUNNER_TEMP}/go-model-coverage" "${proof}/researchcheck-coverage" \
+            --tool participant-crossing-runtime-mapping --repo-root . \
+            --observer-path "${proof}/crossingobserve" --observer-sha256 "${OBSERVER_SHA256}"
       - name: Carry covered model-tool execution
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -2043,13 +2073,13 @@ jobs:
           retention-days: 1
 
   native-research-capture:
-    needs: trust-ref
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    needs: [trust-ref, generic-tool-local-inputs]
+    runs-on: ${{ matrix.family == 'participant-crossing' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    timeout-minutes: ${{ matrix.family == 'participant-crossing' && 120 || 25 }}
     strategy:
       fail-fast: false
       matrix:
-        family: [formal-semantic-validation, specification-coverage]
+        family: [formal-semantic-validation, specification-coverage, participant-crossing]
     defaults:
       run:
         working-directory: candidate
@@ -2094,14 +2124,28 @@ jobs:
         with:
           enable-cache: false
           version: "0.13.4"
+      - name: Receive the locked crossing checker archive
+        if: matrix.family == 'participant-crossing'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: canonical-generic-tool-inputs-${{ inputs.ref }}
+          path: candidate/.canonical-tool-inputs
       - name: Install and verify the research replay sandbox
+        env:
+          FAMILY: ${{ matrix.family }}
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
-          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          packages=(bubblewrap util-linux dpkg libc6 libstdc++6 libgcc-s1)
+          if [[ "${FAMILY}" != participant-crossing ]]; then packages+=(apparmor-profiles); fi
+          sudo apt-get install --no-install-recommends -y "${packages[@]}"
+          if [[ "${FAMILY}" != participant-crossing ]]; then
+            sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          fi
           bwrap --unshare-net --unshare-pid --unshare-ipc --unshare-uts --die-with-parent \
             --ro-bind / / --dev /dev --proc /proc /usr/bin/true
       - name: Install the locked Go toolchain and analysis solver
+        env:
+          FAMILY: ${{ matrix.family }}
         working-directory: workflow-source
         run: |
           kit="${RUNNER_TEMP}/go-kit"
@@ -2111,29 +2155,52 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          if [[ "${FAMILY}" != participant-crossing ]]; then
           solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
           echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
+          fi
       - name: Build and independently pin the native producer inputs
         id: build
+        env:
+          FAMILY: ${{ matrix.family }}
         run: |
           build="${RUNNER_TEMP}/native-research-build"
           mkdir -m 700 "${build}"
-          go -C implementations/go build -trimpath -o "${build}/researchobserve" ./cmd/researchobserve
+          observer_command=./cmd/researchobserve
+          if [[ "${FAMILY}" = participant-crossing ]]; then observer_command=./internal/runtime/cmd/crossingobserve; fi
+          go -C implementations/go build -trimpath -o "${build}/researchobserve" "${observer_command}"
           go -C implementations/tooling/go build -trimpath -o "${build}/researchcheck" ./cmd/researchcheck
           go -C "${GITHUB_WORKSPACE}/workflow-source/implementations/tooling/go" build -trimpath -o "${build}/researchcapture" ./cmd/researchcapture
-          go -C implementations/go list -deps -json ./cmd/researchobserve > "${build}/observer-closure.json"
+          go -C implementations/go list -deps -json "${observer_command}" > "${build}/observer-closure.json"
           go -C implementations/tooling/go list -deps -json ./cmd/researchcheck > "${build}/instrument-closure.json"
           for name in researchobserve researchcheck researchcapture observer-closure.json instrument-closure.json; do
             identity="$(sha256sum -- "${build}/${name}")"
             printf '%s_sha256=%s\n' "${name//./_}" "${identity%% *}" >> "${GITHUB_OUTPUT}"
           done
-          solver_identity="$(sha256sum -- "${RAES_TEST_Z3}")"
-          printf 'solver_sha256=%s\n' "${solver_identity%% *}" >> "${GITHUB_OUTPUT}"
+          if [[ "${FAMILY}" = participant-crossing ]]; then
+            go -C implementations/tooling/go build -trimpath -o "${build}/prooftool" ./cmd/prooftool
+            go -C implementations/tooling/go list -deps -json ./cmd/prooftool > "${build}/proof-closure.json"
+            proof_identity="$(sha256sum -- "${build}/prooftool")"
+            printf 'proof_sha256=%s\n' "${proof_identity%% *}" >> "${GITHUB_OUTPUT}"
+            closure_identity="$(sha256sum -- "${build}/proof-closure.json")"
+            printf 'proof_closure_sha256=%s\n' "${closure_identity%% *}" >> "${GITHUB_OUTPUT}"
+            "${build}/prooftool" mcrl2 acquire --local-input .canonical-tool-inputs/archives/mcrl2/mcrl2-202607.0_x86_64.deb
+            "${build}/prooftool" mcrl2 check-installation
+            printf 'proof_cache_root=%s\n' "${PWD}/.cache/raes-sdl/tooling/installations" >> "${GITHUB_OUTPUT}"
+          else
+            solver_identity="$(sha256sum -- "${RAES_TEST_Z3}")"
+            printf 'solver_sha256=%s\n' "${solver_identity%% *}" >> "${GITHUB_OUTPUT}"
+          fi
           printf 'module_cache=%s\n' "$(go env GOMODCACHE)" >> "${GITHUB_OUTPUT}"
           printf 'revision=%s\n' "$(git rev-parse --verify HEAD)" >> "${GITHUB_OUTPUT}"
           sha256sum -- "${build}/researchobserve" "${build}/researchcheck" "${build}/researchcapture" \
-            "${build}/observer-closure.json" "${build}/instrument-closure.json" "${RAES_TEST_Z3}" > "${build}/SHA256SUMS"
+            "${build}/observer-closure.json" "${build}/instrument-closure.json" > "${build}/SHA256SUMS"
+          if [[ "${FAMILY}" = participant-crossing ]]; then
+            sha256sum -- "${build}/prooftool" "${build}/proof-closure.json" >> "${build}/SHA256SUMS"
+          else
+            sha256sum -- "${RAES_TEST_Z3}" >> "${build}/SHA256SUMS"
+          fi
           git rev-parse --verify HEAD > "${build}/revision.txt"
           git -C "${GITHUB_WORKSPACE}/workflow-source" rev-parse --verify HEAD > "${build}/workflow-revision.txt"
       - name: Collect native observations from the pinned build
@@ -2146,27 +2213,38 @@ jobs:
           OBSERVER_CLOSURE_SHA256: ${{ steps.build.outputs.observer-closure_json_sha256 }}
           INSTRUMENT_CLOSURE_SHA256: ${{ steps.build.outputs.instrument-closure_json_sha256 }}
           MODULE_CACHE: ${{ steps.build.outputs.module_cache }}
+          PROOF_SHA256: ${{ steps.build.outputs.proof_sha256 }}
+          PROOF_CLOSURE_SHA256: ${{ steps.build.outputs.proof_closure_sha256 }}
+          PROOF_CACHE_ROOT: ${{ steps.build.outputs.proof_cache_root }}
         run: |
           build="${RUNNER_TEMP}/native-research-build"
           inventory=".cache/native-research/${FAMILY}/replay-inputs.json"
           "${build}/researchcapture" inputs "${FAMILY}" --output "${inventory}" > "${build}/inputs.json"
           input_identity="$(jq -er .sha256 "${build}/inputs.json")"
+          tool_flags=()
+          if [[ "${FAMILY}" = participant-crossing ]]; then
+            tool_flags+=(--proof "${build}/prooftool" --proof-sha256 "${PROOF_SHA256}" --proof-cache-root "${PROOF_CACHE_ROOT}"
+              --build-closure "${build}/proof-closure.json=${PROOF_CLOSURE_SHA256}")
+          else
+            tool_flags+=(--solver "${RAES_TEST_Z3}" --solver-sha256 "${SOLVER_SHA256}")
+          fi
           "${build}/researchcapture" prepare "${FAMILY}" \
             --output-dir ".cache/native-research/${FAMILY}/prepared" --module-cache "${MODULE_CACHE}" \
             --build-closure "${build}/observer-closure.json=${OBSERVER_CLOSURE_SHA256}" \
             --build-closure "${build}/instrument-closure.json=${INSTRUMENT_CLOSURE_SHA256}" \
             --instrument "${build}/researchcheck" --instrument-sha256 "${INSTRUMENT_SHA256}" \
             --observer "${build}/researchobserve" --observer-sha256 "${OBSERVER_SHA256}" \
-            --solver "${RAES_TEST_Z3}" --solver-sha256 "${SOLVER_SHA256}" \
+            "${tool_flags[@]}" \
             --replay-inputs "${inventory}" --replay-inputs-sha256 "${input_identity}" > "${build}/prepared.json"
-          jq -er 'to_entries[] | "\(.key)=\(.value)"' "${build}/prepared.json" >> "${GITHUB_OUTPUT}"
+          jq -er 'to_entries[] | select(.key != "artifact_replacements") | "\(.key)=\(.value)"' "${build}/prepared.json" >> "${GITHUB_OUTPUT}"
+          printf 'artifact_replacements=%s\n' "$(jq -c '.artifact_replacements // []' "${build}/prepared.json")" >> "${GITHUB_OUTPUT}"
           printf 'replay_inputs=%s\nreplay_inputs_sha256=%s\n' "${inventory}" "${input_identity}" >> "${GITHUB_OUTPUT}"
       - name: Replay and export the source-bound native candidate
         id: native-capture
         working-directory: workflow-source
         env:
           PRODUCER_CHECKOUT: ${{ github.workspace }}/candidate
-          ARTIFACT_REPLACEMENTS: "[]"
+          ARTIFACT_REPLACEMENTS: ${{ steps.prepare.outputs.artifact_replacements }}
           REVISION: ${{ steps.build.outputs.revision }}
           CAPTURE_TOOL: ${{ runner.temp }}/native-research-build/researchcapture
           CAPTURE_TOOL_SHA256: ${{ steps.build.outputs.researchcapture_sha256 }}
@@ -2184,6 +2262,9 @@ jobs:
           OBSERVER_SHA256: ${{ steps.build.outputs.researchobserve_sha256 }}
           SOLVER: ${{ env.RAES_TEST_Z3 }}
           SOLVER_SHA256: ${{ steps.build.outputs.solver_sha256 }}
+          PROOF: ${{ matrix.family == 'participant-crossing' && format('{0}/native-research-build/prooftool', runner.temp) || '' }}
+          PROOF_SHA256: ${{ steps.build.outputs.proof_sha256 }}
+          PROOF_CACHE_ROOT: ${{ steps.build.outputs.proof_cache_root }}
           REPLAY_INPUTS: ${{ steps.prepare.outputs.replay_inputs }}
           REPLAY_INPUTS_SHA256: ${{ steps.prepare.outputs.replay_inputs_sha256 }}
         run: bash "${GITHUB_WORKSPACE}/workflow-source/.github/actions/research-capture/candidate.sh"

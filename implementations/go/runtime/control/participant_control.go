@@ -13,6 +13,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
+	"github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingtrace"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -99,6 +100,10 @@ func (p *runtimeOwner) recordParticipantControl(ctx context.Context, identity Id
 			return binding.OperationReceiptV1{}, fault.New(fault.Authorization, "runtime-participant-controller-forbidden", nil)
 		}
 		return binding.OperationReceiptV1{}, invalidCommand()
+	}
+	if componentPresent(p.crossing) && evidence != nil {
+		ctx = crossingtrace.Begin(ctx)
+		crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextCrossingRequest})
 	}
 	input, _ := intent.Document().(map[string]any)
 	spec, transition, state, err := p.selectControlTransition(identity, participant, input)
@@ -268,6 +273,7 @@ func (p *runtimeOwner) controlIngress(ctx context.Context, request controlRecord
 	if err != nil {
 		return CrossingCut{}, nil, "", err
 	}
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalValidate, Revision: baseline.Revision})
 	policy, err := p.resolveCrossing(ctx, baseline, intent)
 	if err != nil {
 		return CrossingCut{}, nil, "", err
@@ -280,6 +286,7 @@ func (p *runtimeOwner) controlIngress(ctx context.Context, request controlRecord
 	if err != nil {
 		return CrossingCut{}, nil, "", err
 	}
+	crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalPrepareRecord, Revision: baseline.Revision})
 	cut := CrossingCut{Intent: intent, Identity: request.identity, NextSnapshot: next, Record: candidate,
 		ExpectedHistoryHeads: candidate.DecisionHistoryHeads(), Decision: &stages.decision, Disposition: &stages.disposition, GovernedSubject: stages.subject}
 	if stages.disposition != policyPermit {
@@ -377,6 +384,9 @@ func (p *runtimeOwner) publishControlDecision(ctx context.Context, baseline prov
 		if err = p.verifyLiveCrossingReplayOpacity(ctx, participant, retained); err != nil {
 			return binding.OperationReceiptV1{}, err
 		}
+	}
+	if cut.Decision != nil && provider.RecordsEqual(retained, record) {
+		crossingtrace.Record(ctx, crossingtrace.Event{Phase: crossingTraceTextInternalAtomicCommit, Revision: baseline.Revision + 1})
 	}
 	return retained.Receipt(), nil
 }

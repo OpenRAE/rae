@@ -110,6 +110,13 @@ type evidenceInventory struct {
 }
 
 func (s evidenceStore) inventory(ctx context.Context, action string) (*evidenceInventory, error) {
+	if s.family.name == crossingFamily {
+		return s.crossingInventory(ctx, action)
+	}
+	return s.publishedInventory(ctx, action)
+}
+
+func (s evidenceStore) publishedInventory(ctx context.Context, action string) (*evidenceInventory, error) {
 	paths, err := s.indexPaths(action == recordCommand)
 	if err != nil {
 		return nil, err
@@ -262,7 +269,7 @@ func (s evidenceStore) history(index *evidenceInventory) (map[string]bool, error
 
 func captureIdentity(manifest map[string]any) (string, error) {
 	pins := maps.Clone(manifest)
-	for _, name := range []string{revisionKey, "snapshot_path", "analysis_path"} {
+	for _, name := range []string{revisionKey, crossingCaptureTextSnapshotPath, "analysis_path"} {
 		delete(pins, name)
 	}
 	body, err := canonical(pins, false)
@@ -282,7 +289,7 @@ func (s evidenceStore) checkAddress(record captureRecord) error {
 		return refusal("new research evidence must use a content-addressed capture identity")
 	}
 	dir := s.captureDir(id)
-	if record.path != path.Join(dir, manifestFile) || record.manifest["snapshot_path"] != path.Join(dir, snapshotFile) ||
+	if record.path != path.Join(dir, manifestFile) || record.manifest[crossingCaptureTextSnapshotPath] != path.Join(dir, snapshotFile) ||
 		record.manifest["analysis_path"] != path.Join(dir, analysisFile) {
 		return refusal("capture documents must stay in their unique capture directory")
 	}
@@ -291,10 +298,10 @@ func (s evidenceStore) checkAddress(record captureRecord) error {
 		return err
 	}
 	expected := []string{manifestFile, snapshotFile, analysisFile}
-	if (record.manifest["observation_run"] != nil) != (record.manifest["source_inventory"] != nil) {
+	if (record.manifest[crossingCaptureTextObservationRun] != nil) != (record.manifest[crossingCaptureTextSourceInventory] != nil) {
 		return refusal("Go capture requires both observation and source inventory pins")
 	}
-	if record.manifest["observation_run"] != nil {
+	if record.manifest[crossingCaptureTextObservationRun] != nil {
 		expected = append(expected, runFile, sourceInventoryFile)
 	}
 	if len(entries) != len(expected) {
@@ -375,7 +382,7 @@ func (s evidenceStore) retainedHistory(ctx context.Context, index *evidenceInven
 func (s evidenceStore) checkPins(record captureRecord) error {
 	manifest := record.manifest
 	for _, label := range []string{snapshotLabel, analysisLabel, "protocol", corpusLabel} {
-		if _, exists := manifest[label+"_path"]; !exists && label == corpusLabel && s.family.name != formalFamily {
+		if _, exists := manifest[label+"_path"]; !exists && (label == corpusLabel && s.family.name != formalFamily) {
 			continue
 		}
 		data, err := s.pinned(manifest, label)
@@ -386,13 +393,13 @@ func (s evidenceStore) checkPins(record captureRecord) error {
 			return err
 		}
 	}
-	for _, raw := range values(manifest["artifacts"]) {
+	for _, raw := range values(manifest[crossingCaptureTextArtifacts]) {
 		artifact := object(raw)
 		if err := s.checkDigest(text(artifact[pathField]), text(artifact[sha256Field])); err != nil {
 			return err
 		}
 	}
-	if manifest["observation_run"] != nil {
+	if manifest[crossingCaptureTextObservationRun] != nil {
 		return s.checkStoredObservation(record)
 	}
 	return nil
@@ -402,7 +409,7 @@ func (s evidenceStore) checkStoredObservation(record captureRecord) error {
 	manifest := record.manifest
 	dir := path.Dir(record.path)
 	load := s.captureFileReader(nil)
-	run, err := loadPinnedJSON(load, path.Join(dir, runFile), text(manifest["observation_run"]))
+	run, err := loadPinnedJSON(load, path.Join(dir, runFile), text(manifest[crossingCaptureTextObservationRun]))
 	if err != nil {
 		return err
 	}
@@ -418,13 +425,13 @@ func (s evidenceStore) checkStoredObservation(record captureRecord) error {
 	if err != nil {
 		return err
 	}
-	inventory, _, err := s.readSourceInventory(path.Join(dir, sourceInventoryFile), text(manifest["source_inventory"]))
+	inventory, _, err := s.readSourceInventory(path.Join(dir, sourceInventoryFile), text(manifest[crossingCaptureTextSourceInventory]))
 	if err != nil {
 		return err
 	}
-	state := object(doc["source_state"])
-	if !validGoSourceState(state) || inventory["producer_sha256"] != run["producer_sha256"] ||
-		inventory["source_state_sha256"] != run["source_state_sha256"] {
+	state := object(doc[crossingCaptureTextSourceState])
+	if !validGoSourceState(state) || inventory[crossingCaptureTextProducerSHA256] != run[crossingCaptureTextProducerSHA256] ||
+		inventory[crossingCaptureTextSourceStateSHA256] != run[crossingCaptureTextSourceStateSHA256] {
 		return refusal("Go capture provenance does not bind the recorded producer and sources")
 	}
 	return s.checkObservation(run, text(run[templatePathField]), manifest, state, snapshot, analysis)

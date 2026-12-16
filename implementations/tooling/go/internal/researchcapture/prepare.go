@@ -64,7 +64,7 @@ func (s evidenceStore) prepareNative(ctx context.Context, opts captureOptions) (
 		return "", refusal("native preparation requires passing replay observations")
 	}
 	collected := s.now().UTC().Format(time.RFC3339Nano)
-	snapshot, err := canonical(document{profileField: nativeSnapshotProfile, "source_state": state, "captured_at": collected, templatePathField: template.path, templateSHA256Field: template.digest, "replay": replay}, true)
+	snapshot, err := canonical(document{profileField: nativeSnapshotProfile, crossingCaptureTextSourceState: state, "captured_at": collected, templatePathField: template.path, templateSHA256Field: template.digest, replayCommand: replay}, true)
 	if err != nil {
 		return "", err
 	}
@@ -72,7 +72,7 @@ func (s evidenceStore) prepareNative(ctx context.Context, opts captureOptions) (
 	if err != nil {
 		return "", err
 	}
-	analysis, err := canonical(document{profileField: nativeAnalysisProfile, "snapshot_path": snapshotReference, templatePathField: template.path, templateSHA256Field: template.digest, "report_sha256": digest(reportBytes)}, true)
+	analysis, err := canonical(document{profileField: nativeAnalysisProfile, crossingCaptureTextSnapshotPath: snapshotReference, templatePathField: template.path, templateSHA256Field: template.digest, "report_sha256": digest(reportBytes)}, true)
 	if err != nil {
 		return "", err
 	}
@@ -84,7 +84,7 @@ func (s evidenceStore) prepareNative(ctx context.Context, opts captureOptions) (
 	if err != nil {
 		return "", err
 	}
-	run, err := canonical(document{versionField: 1, "family": s.family.name, "producer_sha256": opts.instrumentSHA, "collected_at": collected, "source_state_sha256": digest(stateBytes), "source_inventory_sha256": digest(inventoryBytes), templatePathField: template.path, templateSHA256Field: template.digest, "snapshot_sha256": digest(snapshot), "analysis_sha256": digest(analysis), "artifacts": template.manifest["artifacts"], "replay": replay}, true)
+	run, err := canonical(document{versionField: 1, crossingCaptureTextFamily: s.family.name, crossingCaptureTextProducerSHA256: opts.instrumentSHA, "collected_at": collected, crossingCaptureTextSourceStateSHA256: digest(stateBytes), crossingCaptureTextSourceInventorySHA256: digest(inventoryBytes), templatePathField: template.path, templateSHA256Field: template.digest, crossingCaptureTextSnapshotSHA256: digest(snapshot), crossingCaptureTextAnalysisSHA256: digest(analysis), crossingCaptureTextArtifacts: template.manifest[crossingCaptureTextArtifacts], replayCommand: replay}, true)
 	if err != nil {
 		return "", err
 	}
@@ -92,7 +92,7 @@ func (s evidenceStore) prepareNative(ctx context.Context, opts captureOptions) (
 	if err = s.writePrepared(ctx, opts.outputDir, files); err != nil {
 		return "", err
 	}
-	result, err := canonical(document{"template": template.path, snapshotLabel: path.Join(opts.outputDir, snapshotFile), analysisLabel: path.Join(opts.outputDir, analysisFile), "observation_run": path.Join(opts.outputDir, runFile), "source_inventory": path.Join(opts.outputDir, sourceInventoryFile), "source_inventory_sha256": digest(inventoryBytes)}, false)
+	result, err := canonical(document{"template": template.path, snapshotLabel: path.Join(opts.outputDir, snapshotFile), analysisLabel: path.Join(opts.outputDir, analysisFile), crossingCaptureTextObservationRun: path.Join(opts.outputDir, runFile), crossingCaptureTextSourceInventory: path.Join(opts.outputDir, sourceInventoryFile), crossingCaptureTextSourceInventorySHA256: digest(inventoryBytes)}, false)
 	return string(result), err
 }
 func replayPassed(report document) bool {
@@ -148,7 +148,7 @@ func (s evidenceStore) prepareSourceState(ctx context.Context, opts captureOptio
 	if err != nil {
 		return nil, nil, err
 	}
-	inventory := document{versionField: json.Number("1"), "producer_sha256": opts.instrumentSHA, "source_state_sha256": digest(raw), "project_files": projectRows, "module_sources": moduleRows}
+	inventory := document{versionField: json.Number("1"), crossingCaptureTextProducerSHA256: opts.instrumentSHA, crossingCaptureTextSourceStateSHA256: digest(raw), "project_files": projectRows, "module_sources": moduleRows}
 	if err = s.checkSourceInventory(ctx, inventory, state, opts.instrumentSHA, opts.moduleCache, true); err != nil {
 		return nil, nil, err
 	}
@@ -227,7 +227,11 @@ func (b *nativeBuildInputs) collect(ctx context.Context) error {
 			return err
 		}
 	}
-	for _, command := range []string{"github.com/OpenRAE/rae/implementations/go/cmd/researchobserve", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/researchcheck"} {
+	required := []string{"github.com/OpenRAE/rae/implementations/go/cmd/researchobserve", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/researchcheck"}
+	if b.store.family.name == crossingFamily {
+		required = []string{"github.com/OpenRAE/rae/implementations/go/internal/runtime/cmd/crossingobserve", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/researchcheck", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/prooftool"}
+	}
+	for _, command := range required {
 		if !b.commands[command] {
 			return refusal("Go build closures omit a native research command")
 		}

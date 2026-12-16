@@ -28,7 +28,7 @@ func (s evidenceStore) replayInputPins(options captureOptions) (map[string]strin
 	for _, value := range rows {
 		row := object(value)
 		name, sha := text(row[pathField]), text(row[sha256Field])
-		if !hasKeys(row, pathField, sha256Field) || !approvedReplayInput(name) || !digestPattern.MatchString(sha) || pins[name] != "" {
+		if !hasKeys(row, pathField, sha256Field) || !approvedReplayInputFor(s.family.name, name) || !digestPattern.MatchString(sha) || pins[name] != "" {
 			return nil, refusal("replay input path or identity is invalid or repeated")
 		}
 		size, err := s.replayInputSize(name, sha)
@@ -77,4 +77,25 @@ func (s evidenceStore) replayInputSize(name, sha string) (int, error) {
 		return 0, refusal("replay input differs from its approved bytes")
 	}
 	return len(data), nil
+}
+
+func approvedReplayInputFor(family, name string) bool {
+	if approvedReplayInput(name) {
+		return true
+	}
+	if family != crossingFamily || !safePath(name) || path.Clean(name) != name {
+		return false
+	}
+	if name == ".ground-control.yaml" || name == "implementations/tooling/artifacts.lock.json" || name == "implementations/tooling/selector-bindings.json" || name == "implementations/tooling/admission-policy.json" || name == "implementations/tooling/profiles/development-profiles.json" {
+		return true
+	}
+	for _, prefix := range []string{"implementations/go/", "implementations/tooling/go/", "implementations/tooling/schemas/", "profiles/", "tools/policy/"} {
+		if strings.HasPrefix(name, prefix) {
+			return true
+		}
+	}
+	return false
+}
+func crossingReplayInputFile(name string) bool {
+	return strings.HasSuffix(name, ".go") || strings.HasSuffix(name, ".json") || strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, "/go.mod") || strings.HasSuffix(name, "/go.sum") || strings.HasSuffix(name, ".md")
 }

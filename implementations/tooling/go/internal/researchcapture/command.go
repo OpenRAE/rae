@@ -28,9 +28,12 @@ type family struct {
 }
 
 const formalFamily = "formal-semantic-validation"
+const crossingFamily = "participant-crossing"
 
 func evidenceFamily(name string) (family, bool) {
 	switch name {
+	case crossingFamily:
+		return family{name, "participant-crossing-capture-index/v1", ""}, true
 	case formalFamily:
 		return family{name, "formal-semantic-validation-bundle-index/v2", "db52f783eac308e56840346989dbc57adc17b27bfab10d308676b9b849871f17"}, true
 	case "specification-coverage":
@@ -50,6 +53,7 @@ type captureOptions struct {
 	template, snapshot, analysis, observation, instrument, instrumentSHA, sourceProfile string
 	sourceInventory, sourceInventorySHA, moduleCache                                    string
 	exportDir                                                                           string
+	proof, proofSHA, proofCache                                                         string
 	observer, observerSHA, solver, solverSHA                                            string
 	replayInputs, replayInputsSHA                                                       string
 	artifacts                                                                           map[string]string
@@ -133,8 +137,8 @@ func parseCaptureOptions(action string, args []string) (captureOptions, error) {
 		flags.StringVar(&options.sourceInventory, "source-inventory", "", "approved Go source inventory")
 		options.sourceFlags(flags)
 		flags.Func("artifact", "replacement ARTIFACT_ID=PATH", options.addArtifact)
+		options.instrumentFlags(flags)
 		if action == candidateCommand {
-			options.instrumentFlags(flags)
 			flags.StringVar(&options.exportDir, "export-dir", "", "new absolute directory for the candidate artifact")
 		}
 	case publishCommand, replayCommand:
@@ -169,6 +173,9 @@ func (options *captureOptions) instrumentFlags(flags *flag.FlagSet) {
 	flags.StringVar(&options.observerSHA, "observer-sha256", "", "approved native observer binary digest")
 	flags.StringVar(&options.solver, "solver", "", "approved native solver executable")
 	flags.StringVar(&options.solverSHA, "solver-sha256", "", "approved native solver binary digest")
+	flags.StringVar(&options.proof, "proof", "", "approved native proof adapter executable")
+	flags.StringVar(&options.proofSHA, "proof-sha256", "", "independent proof adapter binary digest")
+	flags.StringVar(&options.proofCache, "proof-cache-root", "", "absolute qualified proof installation namespace")
 	flags.StringVar(&options.replayInputs, "replay-inputs", "", "repository-relative pinned replay input inventory")
 	flags.StringVar(&options.replayInputsSHA, "replay-inputs-sha256", "", "independent replay input inventory digest")
 }
@@ -202,6 +209,9 @@ func captureCommand(ctx context.Context, path, action string, family family, arg
 	if err != nil {
 		return "", err
 	}
+	if family.name != crossingFamily && (opts.proof != "" || opts.proofSHA != "" || opts.proofCache != "") {
+		return "", usageError("proof tools require the participant-crossing family")
+	}
 	root, err := filepath.Abs(path)
 	if err != nil {
 		return "", err
@@ -211,28 +221,38 @@ func captureCommand(ctx context.Context, path, action string, family family, arg
 		return "", refusal("research evidence repository is unavailable")
 	}
 	defer func() { _ = repo.Close() }()
+	if family.name == crossingFamily && opts.sourceProfile == "" {
+		opts.sourceProfile = goProfile
+	}
 	store := evidenceStore{root: root, repo: repo, family: family, now: time.Now} //nolint:forbidigo // The CLI supplies the system clock to the evidence store.
+	return store.executeCapture(ctx, action, opts, out)
+}
+
+func (s evidenceStore) executeCapture(ctx context.Context, action string, opts captureOptions, out io.Writer) (string, error) {
 	if action == inputsCommand {
-		return store.prepareReplayInputs(ctx, opts)
+		return s.prepareReplayInputs(ctx, opts)
 	}
 	if action == prepareCommand {
-		return store.prepareNative(ctx, opts)
+		if s.family.name == crossingFamily {
+			return s.prepareCrossing(ctx, opts)
+		}
+		return s.prepareNative(ctx, opts)
 	}
 	if action == verifyCommand || action == replayCommand {
-		return "", store.read(ctx, action, opts, out)
+		return "", s.read(ctx, action, opts, out)
 	}
-	unlock, err := store.familyLock(ctx)
+	unlock, err := s.familyLock(ctx)
 	if err != nil {
 		return "", err
 	}
 	defer unlock()
 	if action == recordCommand {
-		return store.record(ctx, opts)
+		return s.record(ctx, opts)
 	}
 	if action == candidateCommand {
-		return store.recordCandidate(ctx, opts)
+		return s.recordCandidate(ctx, opts)
 	}
-	return store.publish(ctx, opts)
+	return s.publish(ctx, opts)
 }
 
 func (s evidenceStore) read(ctx context.Context, action string, opts captureOptions, out io.Writer) error {

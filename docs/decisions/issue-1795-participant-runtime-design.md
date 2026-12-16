@@ -182,3 +182,14 @@ The child request commits to the control identity and to the evidence digest.
 The internal `delivery.AbsenceResolutionCommitment` computes this commitment for the store claim check and for the runtime.
 The parent record and its reservation do not change. A valid child releases the reservation for later admission.
 A changed cut, a reused parent key, or unverified evidence causes a refusal.
+
+## Governed actions with mixed control
+
+The maintainer approved the [#1798 admission extension](issue-1798-go-crossing-design.md#approved-runtime-admission-extension).
+The installed model and retained control history determine whether an action needs linked approval.
+Declared or retained proposals, approvals, and denials cause refusal even without a supplied selection.
+Legacy declarations also keep their refusal.
+
+Other unselected actions can proceed.
+The existing crossing, final-sink, provider, claim, and owner checks still apply.
+Selected actions with mixed control retain their refusal until the runtime can verify linked approval.

@@ -21,6 +21,9 @@ fi
 if [[ -n "${SOLVER:-}${SOLVER_SHA256:-}" ]]; then
   tool_flags+=(--solver "${SOLVER:-}" --solver-sha256 "${SOLVER_SHA256:-}")
 fi
+if [[ -n "${PROOF:-}${PROOF_SHA256:-}${PROOF_CACHE_ROOT:-}" ]]; then
+  tool_flags+=(--proof "${PROOF:-}" --proof-sha256 "${PROOF_SHA256:-}" --proof-cache-root "${PROOF_CACHE_ROOT:-}")
+fi
 if [[ -n "${REPLAY_INPUTS:-}${REPLAY_INPUTS_SHA256:-}" ]]; then
   tool_flags+=(--replay-inputs "${REPLAY_INPUTS:-}" --replay-inputs-sha256 "${REPLAY_INPUTS_SHA256:-}")
 fi
