@@ -1587,6 +1587,12 @@ jobs:
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
           docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
+      - name: Diagnose the public image pull without stored credentials
+        if: ${{ failure() && matrix.path == 'implementations/go' }}
+        run: |
+          pull_config="$(mktemp -d "${RUNNER_TEMP}/anonymous-pull.XXXXXX")"
+          trap 'rm -rf -- "${pull_config}"' EXIT
+          docker --config "${pull_config}" pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
       - name: Checkout the workflow launcher
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -2212,6 +2218,13 @@ jobs:
           printf 'des (0, 1, 2)\n(0,"crossing.request",1)\n' > "${build}/calibration-left.aut"
           printf 'des (0, 2, 3)\n(0,"internal",1)\n(1,"crossing.request",2)\n' > "${build}/calibration-right.aut"
           isolation=(--unshare-net --unshare-pid --unshare-ipc --unshare-uts --die-with-parent --new-session --clearenv)
+          printf 'Host security label:\n'
+          cat /proc/self/attr/current
+          printf '\nHost namespace restrictions:\n'
+          cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns /proc/sys/user/max_user_namespaces
+          printf 'Outer sandbox security label:\n'
+          bwrap "${isolation[@]}" --ro-bind / / --dev /dev --proc /proc \
+            /usr/bin/cat /proc/self/attr/current
           # Check namespace setup separately so a host refusal retains its diagnostic.
           bwrap "${isolation[@]}" --ro-bind / / --dev /dev --proc /proc \
             /usr/bin/bwrap "${isolation[@]}" --ro-bind / / --dev /dev --proc /proc /usr/bin/true
