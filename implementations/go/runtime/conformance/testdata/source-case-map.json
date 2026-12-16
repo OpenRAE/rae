@@ -381,7 +381,10 @@
         "implementations/go/runtime/control/materialization_test.go:TestRuntimeInventoryRefreshProjectsOnlyTheVerifiedReport",
         "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationPublishesVerifiedDescendantInventory",
         "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationArchiveRequiresExactProtectedReadback",
-        "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationDispatchRetainsOnlyAttestedPublication"
+        "implementations/go/runtime/control/materialization_test.go:TestRuntimeMaterializationDispatchRetainsOnlyAttestedPublication",
+        "implementations/go/runtime/conformance/archive_storage_boundary_test.go:TestArchiveBoundaryStorageRejectsUnprotectedBytes",
+        "implementations/go/runtime/conformance/archive_storage_boundary_test.go:TestArchiveBoundaryPublicationRetainsExactIdentity",
+        "implementations/go/runtime/conformance/archive_storage_boundary_test.go:TestArchiveBoundaryClosedStorageCannotPublish"
       ]
     },
     "realization": {
@@ -410,7 +413,10 @@
         "implementations/go/runtime/conformance/instrument_test.go:TestPolicyInstrumentationCountsEveryParticipantRead",
         "implementations/go/runtime/conformance/instrument_boundary_test.go:TestInstrumentationBoundaryPreservesEveryOptionalParticipantRole",
         "implementations/go/runtime/conformance/instrument_boundary_test.go:TestInstrumentationBoundaryPreservesEveryOptionalProvisionerRole",
-        "implementations/go/runtime/conformance/instrument_forwarding_test.go:TestInstrumentationBoundaryDelegatesWithoutInventingEffects"
+        "implementations/go/runtime/conformance/instrument_forwarding_test.go:TestInstrumentationBoundaryDelegatesWithoutInventingEffects",
+        "implementations/go/runtime/conformance/policy_operation_boundary_test.go:TestPolicyBoundaryOperationReadbackPreservesFailure",
+        "implementations/go/runtime/conformance/policy_operation_boundary_test.go:TestPolicyBoundarySetupFailureStopsTheProbe",
+        "implementations/go/runtime/conformance/policy_operation_boundary_test.go:TestPolicyBoundaryProjectionRequiresEgressAndKnownOperation"
       ]
     },
     "opacity": {
@@ -494,7 +500,9 @@
         "implementations/go/runtime/conformance/mixed_control_live_test.go:TestMixedReusableControlMatchesIndependentPython",
         "implementations/go/runtime/conformance/mixed_combination_boundary_test.go:TestMixedBoundaryCombinationRefusalsCannotBecomeNativeClaims",
         "implementations/go/runtime/conformance/mixed_combination_boundary_test.go:TestMixedBoundaryUnsupportedCombinationClosesAnOpenedOwner",
-        "implementations/go/runtime/conformance/mixed_control_boundary_test.go:TestMixedBoundaryReusableHooksCannotEstablishUnrealizedConditions"
+        "implementations/go/runtime/conformance/mixed_control_boundary_test.go:TestMixedBoundaryReusableHooksCannotEstablishUnrealizedConditions",
+        "implementations/go/runtime/conformance/mixed_condition_boundary_test.go:TestMixedBoundaryConditionHooksRequireObservedRealization",
+        "implementations/go/runtime/conformance/mixed_condition_boundary_test.go:TestMixedBoundaryRepeatedHandoffRequiresConditionEvidence"
       ]
     },
     "episode": {
@@ -583,7 +591,10 @@
         "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseRetainsOnePhysicalCallAfterTimeout",
         "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseWaitsForOutstandingLedgerInspection",
         "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseSkipsPreviouslyClosedResourcesAfterFailure",
-        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseRetainsUncertainEffectsForTheirOriginalLedger"
+        "implementations/go/runtime/control/owner_close_test.go:TestRuntimeCloseRetainsUncertainEffectsForTheirOriginalLedger",
+        "implementations/go/runtime/conformance/archive_storage_boundary_test.go:TestArchiveBoundaryStorageRejectsUnprotectedBytes",
+        "implementations/go/runtime/conformance/archive_storage_boundary_test.go:TestArchiveBoundaryPublicationRetainsExactIdentity",
+        "implementations/go/runtime/conformance/archive_storage_boundary_test.go:TestArchiveBoundaryClosedStorageCannotPublish"
       ]
     },
     "reports": {

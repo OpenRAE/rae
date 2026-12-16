@@ -197,3 +197,10 @@ Fresh hosted checks must confirm the repaired revision.
 
 Base synchronization also retained the merged satisfiability variable-name fix.
 The architecture source commitments and generated component view bind both changes.
+
+The next product gate reported 89.9% Go coverage after base synchronization.
+New boundary tests cover policy operation readback, setup failure, mixed condition hooks and protected archive storage.
+They require observed outcomes and retained bytes before a probe can claim success.
+
+The retained hosted profile and targeted test profile project 90.0% with the Go coverage tool.
+The coverage floor and production code are unchanged. Fresh hosted checks must confirm the new revision.
