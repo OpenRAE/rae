@@ -172,14 +172,31 @@ It grants no fresh budget when clock/command continuity is unavailable.
 
 ## Optional distributed delivery
 
-Install the `distributed` Python extra for the Temporal SDK and PostgreSQL
-client. The local composition does not require either service. The host sets up
+Install the `distributed` Python extra for the Temporal SDK and the pg8000
+PostgreSQL driver (BSD 3-Clause License). The local composition does not require either service. The host sets up
 and runs an approved self-hosted Temporal service. It also owns a separate RAE
 ledger database and role. This package provisions neither.
 
 Construct `PostgreSQLControlPlaneStore(PostgreSQLStoreConfiguration(...))` from
 host-owned connection settings. The default TLS mode is `verify-full`.
 Credentials use `SecretStr`, never a request, URL or process argument.
+
+Set `sslrootcert` to the trust anchors of the server certificate.
+Without `sslrootcert`, `verify-full` and `verify-ca` use the system trust store.
+Set `sslcert` and `sslkey` together to send a client certificate.
+Set `sslpassword` to decrypt a protected client key.
+Each new connection reads these files, so replaced files apply to new connections.
+
+`require` verifies the server chain only when `sslrootcert` is set.
+Set `sslcrl` or `sslcrldir` to check certificate revocation; they need server chain verification.
+Set `ssl_min_protocol_version` to `TLSv1.3` to refuse TLS 1.2.
+No TLS mode falls back to plaintext.
+
+The ledger does not read libpq environment variables or default files.
+It refuses to connect when a libpq security input has no matching setting.
+It also refuses `PGREQUIREAUTH`, `PGCHANNELBINDING=require`, and `PGSERVICE`.
+See [Replace the PostgreSQL driver](https://github.com/OpenRAE/rae/blob/main/docs/migration/runtime-lifetime.md#replace-the-postgresql-driver).
+
 Call `initialize_schema()` explicitly with a schema-owning credential to bootstrap
 the store.
 
