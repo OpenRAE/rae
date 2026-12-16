@@ -110,7 +110,9 @@ These groups hold the machine check, corpus, multiple-operation model, and runti
 Preparation checks the Go build inputs and module checksums for all three commands.
 The existing input inventory supplies the source and fixture bytes to the private replay bundle.
 Crossing inputs exclude parity captures and historical schema tombstones.
+
 Crossing replay source files retain the model collector's 16 MiB per-file limit and 128 MiB total limit.
+The same source-file bound applies to compiled project files and authenticated module entries.
 Replay inventories, capture documents, and produced artifacts retain their 2 MiB document limit.
 Other capture families keep their existing limits.
 
@@ -190,13 +192,14 @@ CI owns full suites, fuzzing, mutation testing, and complete regression coverage
 The maintainer expanded #1798 on 2026-12-15 to repair the provider parity case.
 A mixed-control binding no longer blocks every governed action.
 The runtime determines approval applicability from its installed model and retained control history.
-A declared proposal, approval, or denial transition requires linked approval.
-A retained proposal, approval, or denial also requires it, regardless of the supplied selection.
-
-Legacy control declarations and selected actions keep their conservative refusal.
+Legacy control declarations, finite-script approval transitions, and selected actions keep their conservative refusal.
 The runtime refuses these forms until it can verify linked approval.
-Other unselected actions use the existing crossing and provider checks.
-Omitting a selection cannot bypass an installed approval policy.
+A retained proposal, approval, or denial also requires refusal, regardless of the supplied selection.
+
+A reusable policy edge declares a permission, not an occurrence or an action requirement.
+An unselected action with no retained proposal or decision uses the existing crossing and provider checks.
+This follows [MC-02 and MC-05](../../specs/formal/participant-semantics/reusable-mixed-control.md).
+Omitting a selection cannot bypass a retained proposal's approval boundary.
 
 The runtime still checks the principal, audience, declared action, authority, policy, and current snapshot.
 It then admits final-sink and provider decisions before it claims an effect.

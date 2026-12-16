@@ -199,8 +199,9 @@ Runtime-owned terminal records and the fixed clock-driver failure record retain 
 
 The maintainer approved the [#1798 admission extension](issue-1798-go-crossing-design.md#approved-runtime-admission-extension).
 The installed model and retained control history determine whether an action needs linked approval.
-Declared or retained proposals, approvals, and denials cause refusal even without a supplied selection.
-Legacy declarations also keep their refusal.
+Retained proposals, approvals, and denials cause refusal even without a supplied selection.
+A reusable permission alone does not require every action to have a proposal.
+Legacy declarations and finite-script approval transitions also keep their refusal.
 
 Other unselected actions can proceed.
 The existing crossing, final-sink, provider, claim, and owner checks still apply.

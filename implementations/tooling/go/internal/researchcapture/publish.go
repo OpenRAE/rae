@@ -74,6 +74,10 @@ func (s evidenceStore) git(ctx context.Context, args ...string) (string, error) 
 }
 
 func (s evidenceStore) gitBytes(ctx context.Context, args ...string) ([]byte, error) {
+	return s.gitBytesWithin(ctx, documentLimit, args...)
+}
+
+func (s evidenceStore) gitBytesWithin(ctx context.Context, limit int64, args ...string) ([]byte, error) {
 	bounded, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	prefix := []string{"-C", s.root, "--no-replace-objects", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"}
@@ -84,8 +88,8 @@ func (s evidenceStore) gitBytes(ctx context.Context, args ...string) ([]byte, er
 	if err != nil || command.Start() != nil {
 		return nil, refusal("Git evidence command could not start")
 	}
-	output, readErr := io.ReadAll(io.LimitReader(pipe, documentLimit+1))
-	if readErr != nil || len(output) > documentLimit {
+	output, readErr := io.ReadAll(io.LimitReader(pipe, limit+1))
+	if readErr != nil || int64(len(output)) > limit {
 		_ = command.Process.Kill()
 		_ = command.Wait()
 		return nil, refusal("Git evidence command returned oversized or unreadable output")

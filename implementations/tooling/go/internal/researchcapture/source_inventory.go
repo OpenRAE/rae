@@ -78,7 +78,7 @@ func (s evidenceStore) checkModuleSources(ctx context.Context, state document, p
 		return nil, refusal("Go offline module cache is unavailable")
 	}
 	defer func() { _ = root.Close() }()
-	offline := evidenceStore{root: cache, repo: root}
+	offline := evidenceStore{root: cache, repo: root, family: s.family}
 	locks, err := s.sourceModuleLocks(ctx, state, pins)
 	if err != nil {
 		return nil, err
@@ -204,7 +204,7 @@ func (s evidenceStore) admitModuleSource(locks map[[3]string]bool, row document,
 		return moduleSourceInput{}, refusal("Go module source has an invalid module version")
 	}
 	directory := escapedName + "@" + escapedVersion
-	data, err := s.file(path.Join(directory, file), documentLimit, true)
+	data, err := s.file(path.Join(directory, file), s.sourceFileReadLimit(), true)
 	remaining -= len(data)
 	sha := digest(data)
 	if err != nil || remaining < 0 || sha != row[sha256Field] {

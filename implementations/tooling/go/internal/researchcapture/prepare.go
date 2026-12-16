@@ -299,7 +299,7 @@ func (b *nativeBuildInputs) projectInput(name string) error {
 	if b.project[name] != "" {
 		return nil
 	}
-	data, err := b.store.file(name, documentLimit, true)
+	data, err := b.store.file(name, b.store.sourceFileReadLimit(), true)
 	if err != nil {
 		return err
 	}
@@ -329,7 +329,7 @@ func (b *nativeBuildInputs) moduleInput(mod *buildModule, absolute string) error
 	}
 	defer func() { _ = cache.Close() }()
 	offline := evidenceStore{root: b.opts.moduleCache, repo: cache}
-	data, err := offline.file(filepath.ToSlash(cacheRelative), documentLimit, true)
+	data, err := offline.file(filepath.ToSlash(cacheRelative), b.store.sourceFileReadLimit(), true)
 	if err != nil {
 		return err
 	}
@@ -351,7 +351,7 @@ func (b *nativeBuildInputs) projectRows(revision string) ([]any, []any, [][3]str
 	var tuples [][3]string
 	total := 0
 	for _, name := range sortedPaths(b.project) {
-		data, err := b.store.file(name, documentLimit, true)
+		data, err := b.store.file(name, b.store.sourceFileReadLimit(), true)
 		if err != nil {
 			return nil, nil, nil, 0, err
 		}

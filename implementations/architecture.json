@@ -15551,9 +15551,9 @@
     "docs/decisions/issue-1789-processor-analysis-design.md": "dcee3543129394d5fe9bd78c05aa347d9ef1b1b90ce9605502f1e67b55b057a2",
     "docs/decisions/issue-1800-research-instruments-design.md": "46279e8ebf95d46c6b4aad8fd214efa9bd29b3425c5d0d35847c369034222fb3",
     "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee",
-    "docs/decisions/issue-1795-participant-runtime-design.md": "cb56300c575186ac5148900db2a1b9f814b19cb0060691b4296030abf80ad042",
+    "docs/decisions/issue-1795-participant-runtime-design.md": "ec553e002844befbfd1bf3de606c24d42b9d249d0b2b32e5fab4ccccaa6f7aa7",
     "docs/decisions/issue-1798-crossing-observation-decision.md": "445360a4696db82eda2c081ea59fd239ac8d1cec609dbf8d3db9c4eee1268087",
-    "docs/decisions/issue-1798-go-crossing-design.md": "15defda574f54c16cef2633cab307594dcd0bae02fdbc2f656524208a95041ea",
+    "docs/decisions/issue-1798-go-crossing-design.md": "b2bf7cc7f8901d22ee8320de574ccaa9a4f2f6baed6af5eda6039b883ace76a0",
     "docs/decisions/issue-1798-go-crossing-preflight.md": "ca6bbf481f8f9cb482099afb66ca8573df076cf007d18676a5d90bebaf974eb8",
     "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": "548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86",
     "docs/decisions/issue-1796-public-api-proposal.md": "a5f6f3c717e85e8af97b33177e60aab33e66203439332dcfe056ba612254354d"

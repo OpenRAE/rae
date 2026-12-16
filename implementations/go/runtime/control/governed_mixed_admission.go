@@ -47,7 +47,12 @@ func governedModelRequiresApproval(rows map[string]any, participant string) bool
 			continue
 		}
 		var policy controlPolicy
-		if json.Unmarshal(spec.Policy, &policy) != nil || governedTransitionsRequireApproval(policy.Transitions) {
+		if json.Unmarshal(spec.Policy, &policy) != nil {
+			return true
+		}
+		// A reusable permission is not an occurrence. Retained proposals are checked
+		// by the caller independently of optional client selection evidence.
+		if policy.Form != "reusable-policy" && governedTransitionsRequireApproval(policy.Transitions) {
 			return true
 		}
 	}

@@ -1,6 +1,7 @@
 package researchcapture
 
 import (
+	"archive/zip"
 	"encoding/base64"
 	"encoding/json"
 	"maps"
@@ -10,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/mod/sumdb/dirhash"
 )
 
 func crossingPreparationFixture(t *testing.T) (evidenceStore, captureOptions) {
@@ -247,4 +250,108 @@ func TestCrossingReplayInputsKeepSourceAndArtifactLimitsSeparate(t *testing.T) {
 	if _, err = store.captureFileReader(nil)(name); err == nil {
 		t.Fatal("oversized source accepted by export")
 	}
+}
+
+func TestCrossingCompiledProjectSourcesUseTheSourceFileBound(t *testing.T) {
+	store, opts := crossingPreparationFixture(t)
+	const relative = "implementations/go/internal/runtime/cmd/crossingobserve/reference.json"
+	writeCaptureFile(t, store.root, relative, make([]byte, documentLimit+1))
+	for name := range opts.buildClosures {
+		raw := readCaptureFile(t, filepath.Dir(name), filepath.Base(name))
+		var closure []byte
+		decoder := json.NewDecoder(strings.NewReader(string(raw)))
+		for decoder.More() {
+			var row buildPackage
+			if err := decoder.Decode(&row); err != nil {
+				t.Fatal(err)
+			}
+			if strings.HasSuffix(row.ImportPath, "/crossingobserve") {
+				row.EmbedFiles = []string{"reference.json"}
+			}
+			encoded, err := json.Marshal(row)
+			if err != nil {
+				t.Fatal(err)
+			}
+			closure = append(append(closure, encoded...), '\n')
+		}
+		writeCaptureFile(t, filepath.Dir(name), filepath.Base(name), closure)
+		opts.buildClosures[name] = digest(closure)
+	}
+	captureGit(t, store.root, "add", ".")
+	captureGit(t, store.root, "commit", "--quiet", "-m", "Bind large compiled source fixture")
+	state, inventory, err := store.prepareSourceState(t.Context(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.checkSourceInventory(t.Context(), inventory, state, opts.instrumentSHA, opts.moduleCache, true); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCrossingCompiledModuleSourcesKeepArchiveAuthentication(t *testing.T) {
+	store := openRetainedStore(t, t.TempDir(), crossingFamily)
+	cacheRoot := t.TempDir()
+	data := make([]byte, documentLimit+1)
+	checksum := crossingSourceModuleArchive(t, cacheRoot, data)
+	const moduleName = "example.org/large"
+	const version = "v1.0.0"
+	directory := filepath.Join(cacheRoot, moduleName+"@"+version)
+	writeCaptureFile(t, directory, "input.go", data)
+	builder := nativeBuildInputs{store: store, opts: captureOptions{moduleCache: cacheRoot}, modules: map[[4]string]document{}}
+	module := buildModule{Path: moduleName, Version: version, Sum: checksum, Dir: directory}
+	if err := builder.moduleInput(&module, filepath.Join(directory, "input.go")); err != nil {
+		t.Fatal(err)
+	}
+	offline := openRetainedStore(t, cacheRoot, crossingFamily)
+	row := builder.modules[[4]string{moduleName, version, checksum, "input.go"}]
+	rows := []any{row}
+	locks := map[[3]string]bool{{moduleName, version, checksum}: true}
+	if _, err := offline.readModuleSources(locks, rows, sourceLimit); err != nil {
+		t.Fatal(err)
+	}
+	legacy := openRetainedStore(t, cacheRoot, testFormalFamily)
+	if _, err := legacy.readModuleSources(locks, rows, sourceLimit); err == nil {
+		t.Fatal("legacy source limit changed")
+	}
+	changed := make([]byte, len(data)+1)
+	copy(changed, data)
+	changed[len(data)] = 'x'
+	writeCaptureFile(t, directory, "input.go", changed)
+	row[sha256Field] = digest(changed)
+	if _, err := offline.readModuleSources(locks, rows, sourceLimit); err == nil {
+		t.Fatal("altered module bytes bypassed archive authentication")
+	}
+}
+
+func crossingSourceModuleArchive(t *testing.T, root string, data []byte) string {
+	t.Helper()
+	file := filepath.Join(root, "cache/download/example.org/large/@v/v1.0.0.zip")
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	output, err := os.Create(file) // #nosec G304 -- A fixed private fixture path.
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := zip.NewWriter(output)
+	for name, raw := range map[string][]byte{"go.mod": []byte("module example.org/large\n"), "input.go": data} {
+		entry, entryErr := writer.Create("example.org/large@v1.0.0/" + name)
+		if entryErr != nil {
+			t.Fatal(entryErr)
+		}
+		if _, entryErr = entry.Write(raw); entryErr != nil {
+			t.Fatal(entryErr)
+		}
+	}
+	if err = writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = output.Close(); err != nil {
+		t.Fatal(err)
+	}
+	checksum, err := dirhash.HashZip(file, dirhash.Hash1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return checksum
 }

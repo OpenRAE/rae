@@ -104,7 +104,7 @@ func crossingReplayInputFile(name string) bool {
 // artifacts and every other capture family retain the document bound.
 func (s evidenceStore) replayInputReadLimit(name string) int64 {
 	if s.family.name == crossingFamily && approvedSource(name) {
-		return 16 << 20
+		return s.sourceFileReadLimit()
 	}
 	return documentLimit
 }

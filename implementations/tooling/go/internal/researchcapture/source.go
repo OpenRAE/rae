@@ -263,13 +263,13 @@ func approvedSource(name string) bool {
 
 func (s evidenceStore) goSourceBytes(ctx context.Context, state document, name string, current bool) ([]byte, error) {
 	if state["checkout_state"] != checkoutClean {
-		return s.file(name, documentLimit, true)
+		return s.file(name, s.sourceFileReadLimit(), true)
 	}
-	recorded, err := s.gitBytes(ctx, "show", "--end-of-options", text(state["base_revision"])+":"+name)
+	recorded, err := s.gitBytesWithin(ctx, s.sourceFileReadLimit(), "show", "--end-of-options", text(state["base_revision"])+":"+name)
 	if err != nil || !current {
 		return recorded, err
 	}
-	live, err := s.file(name, documentLimit, true)
+	live, err := s.file(name, s.sourceFileReadLimit(), true)
 	if err != nil || !equalSourceBytes(name, recorded, live) {
 		return nil, refusal("Go source differs from its clean checkout revision")
 	}
@@ -286,4 +286,13 @@ func equalSourceBytes(name string, recorded, live []byte) bool {
 	recordedSHA, recordedErr := releaseSourceDigest(name, recorded)
 	liveSHA, liveErr := releaseSourceDigest(name, live)
 	return recordedErr == nil && liveErr == nil && recordedSHA == liveSHA
+}
+
+// Compiled source files and capture documents have distinct bounds. Crossing
+// retains the model collector's bound across project and module source reads.
+func (s evidenceStore) sourceFileReadLimit() int64 {
+	if s.family.name == crossingFamily {
+		return 16 << 20
+	}
+	return documentLimit
 }

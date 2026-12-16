@@ -15,9 +15,10 @@ import (
 )
 
 type verifiedModuleArchive struct {
-	reader *zip.ReadCloser
-	files  map[string]*zip.File
-	prefix string
+	reader    *zip.ReadCloser
+	files     map[string]*zip.File
+	prefix    string
+	fileLimit int64
 }
 
 // A large module archive and its small compiled source closure have different
@@ -51,7 +52,7 @@ func (s evidenceStore) openModuleArchive(directory, name, version, expected stri
 	if err != nil {
 		return nil, err
 	}
-	result := &verifiedModuleArchive{reader: reader, files: map[string]*zip.File{}, prefix: name + "@" + version + "/"}
+	result := &verifiedModuleArchive{reader: reader, files: map[string]*zip.File{}, prefix: name + "@" + version + "/", fileLimit: s.sourceFileReadLimit()}
 	for _, file := range reader.File {
 		result.files[file.Name] = file
 	}
@@ -62,7 +63,7 @@ func (archive *verifiedModuleArchive) check(name string, data []byte) error {
 		return nil
 	}
 	file := archive.files[archive.prefix+name]
-	if file == nil || file.UncompressedSize64 > documentLimit || !strings.HasPrefix(file.Name, archive.prefix) {
+	if file == nil || archive.fileLimit < 0 || file.UncompressedSize64 > uint64(archive.fileLimit) || !strings.HasPrefix(file.Name, archive.prefix) {
 		return refusal("Go source is absent from the authenticated module archive")
 	}
 	input, err := file.Open()
@@ -70,7 +71,7 @@ func (archive *verifiedModuleArchive) check(name string, data []byte) error {
 		return err
 	}
 	defer func() { _ = input.Close() }()
-	original, err := io.ReadAll(io.LimitReader(input, documentLimit+1))
+	original, err := io.ReadAll(io.LimitReader(input, archive.fileLimit+1))
 	if err != nil || !bytes.Equal(original, data) {
 		return refusal("Go module source differs from its authenticated archive entry")
 	}
