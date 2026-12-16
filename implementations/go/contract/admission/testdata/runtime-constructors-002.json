@@ -1,5 +1,5 @@
 {
-  "reference": "bb8461f1031368a408c5280bfa0012e9c3dcb170",
+  "reference": "e6354e3fd9314fdbe9026bcd5f952a2ccc0f3a9d",
   "cases": [
     {"name":"RuntimeSecurityMonitoringListener.service-empty","pointer":"#/$defs/RuntimeSecurityMonitoringListener","accepted":true,"changes":[{"path":["service"],"value":""}]},
     {"name":"RuntimeSecurityMonitoringListener.service-blank","pointer":"#/$defs/RuntimeSecurityMonitoringListener","accepted":true,"changes":[{"path":["service"],"value":" "}]},
