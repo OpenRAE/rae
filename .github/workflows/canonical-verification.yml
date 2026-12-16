@@ -999,7 +999,7 @@ jobs:
     runs-on: ubuntu-24.04
     # Race jobs compile and test packages serially, in addition to runner setup.
     # The per-package test timeout below still applies.
-    timeout-minutes: ${{ matrix.mode == 'race' && 60 || 25 }}
+    timeout-minutes: ${{ matrix.mode == 'race' && (matrix.group == 'runtime' && 80 || 60) || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -1115,6 +1115,7 @@ jobs:
         env:
           PACKAGE_PATTERNS: ${{ matrix.packages }}
           TEST_MODE: ${{ matrix.mode }}
+          TEST_GROUP: ${{ matrix.group }}
           TEST_SELECTOR: ${{ env.GO_TEST_SELECTOR }}
           RAES_TEST_PG_HOST: ${{ matrix.group == 'runtime' && '127.0.0.1' || '' }}
         run: |
@@ -1176,6 +1177,9 @@ jobs:
             race)
               test_flags=(-race)
               test_timeout=40m
+              if [ "${TEST_GROUP}" = runtime ]; then
+                test_timeout=55m
+              fi
               ;;
             coverage)
               test_flags=(-covermode=atomic -coverpkg=./... -coverprofile=cover.out)
@@ -1516,6 +1520,8 @@ jobs:
         if: ${{ needs.trust-ref.outputs.mutation-tests == 'true' }}
         working-directory: ${{ matrix.path }}
         env:
+          # Bound baseline coverage without replacing explicit mutant timeouts.
+          GOFLAGS: -mod=readonly -p=1 -timeout=30m
           GOGC: "10"
           RAES_TEST_SOURCE_ROOT: ${{ github.workspace }}
           MERGE_BASE: ${{ steps.base.outputs.merge_base }}

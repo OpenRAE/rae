@@ -70,9 +70,9 @@ jobs:
           fi
           mkdir "$RUNNER_TEMP/grndctl"
           cd "$RUNNER_TEMP/grndctl"
-          gh release download v1.12.0 --repo autarchy-ai/Ground-Control --pattern grndctl-1.12.0.tgz
+          gh release download v1.14.0 --repo autarchy-ai/Ground-Control --pattern grndctl-1.14.0.tgz
           gh api -H 'Accept: application/vnd.github.raw+json' \
-            'repos/autarchy-ai/Ground-Control/contents/mcp/ground-control/package-lock.json?ref=4b0bb6eea0082bda66c5e610495eb4bb59937467' \
+            'repos/autarchy-ai/Ground-Control/contents/mcp/ground-control/package-lock.json?ref=f6314768a83882aadb14275df7b4b204b970c9f6' \
             > package-lock.json
       # Both digests are checked before extraction. npm runs in the extracted release, outside
       # the checkout, and runs no lifecycle scripts.
@@ -81,10 +81,10 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/grndctl"
           printf '%s  %s\n' \
-            67ab2945bd35ef107b2d4c4cbd60d1f66307e57199615bfdabf7f5c6dcbb31e5 grndctl-1.12.0.tgz \
-            664227a394b6b196b4b692db0ae8eee2134d0b735628230c11f5ab0b2646145e package-lock.json \
+            3a32b181166192ebf72bad95f8fb118f844fb514506f22fd3a816ea7ef3bc154 grndctl-1.14.0.tgz \
+            e98badeca806598d9322e774393d3221bdf656dc7e3756953fb7ccf2373973c4 package-lock.json \
             | sha256sum --check --strict
-          tar -xzf grndctl-1.12.0.tgz
+          tar -xzf grndctl-1.14.0.tgz
           mv package-lock.json package/
           cd package
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund

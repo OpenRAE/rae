@@ -80,6 +80,69 @@ func TestCIFuzzAndMutationLanes(t *testing.T) {
 	expectStage(t, got, laneMutation+"/"+toolingDir, statusSkipped)
 }
 
+func TestMutationBaselineDeadlinePreservesExplicitMutantTimeout(t *testing.T) {
+	root, goTool := goDeadlineFixture(t)
+	scratch := t.TempDir()
+	quotedGo := "'" + strings.ReplaceAll(goTool, "'", "'\"'\"'") + "'"
+	write(t, scratch, "gremlins", "#!/bin/sh\nset -eu\nexec > deadline.log 2>&1\n"+
+		quotedGo+" mod download\n"+
+		"WANT_TIMEOUT=30m "+quotedGo+" test -count=1 -run '^TestDeadline$' .\n"+
+		"WANT_TIMEOUT=1m "+quotedGo+" test -count=1 -timeout=1m -run '^TestDeadline$' .\n")
+	// #nosec G302 -- This private test helper must be owner-executable.
+	if err := os.Chmod(filepath.Join(scratch, "gremlins"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	state := ciRun{dir: root, scratch: scratch, base: "HEAD~1", toolchain: true}
+	if got := state.mutateModule(t.Context(), filepath.Join(root, productDir)); got.Status != statusPassed {
+		handle, err := os.OpenRoot(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = handle.Close() }()
+		output, err := handle.ReadFile(filepath.Join(productDir, "deadline.log"))
+		t.Fatalf("baseline or explicit mutant deadline failed: %+v; output %s (%v)", got, output, err)
+	}
+}
+
+func TestProductRaceDeadlineAllowsCompleteModule(t *testing.T) {
+	root, goTool := goDeadlineFixture(t)
+	t.Setenv("PATH", filepath.Dir(goTool)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	state := ciRun{dir: root, productInputs: true}
+	if got := state.race(t.Context(), filepath.Join(root, productDir)); got.Status != statusPassed {
+		t.Fatalf("product race deadline failed: %+v", got)
+	}
+}
+
+func goDeadlineFixture(t *testing.T) (string, string) {
+	t.Helper()
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := ciFixture(t)
+	write(t, root, productDir+"/sample.go", "package sample\n")
+	commit(t, root, "production change")
+	write(t, root, productDir+"/deadline_test.go", `package sample
+import (
+ "os"
+ "testing"
+ "time"
+)
+func TestDeadline(t *testing.T) {
+ timeout := os.Getenv("WANT_TIMEOUT")
+ if timeout == "" { timeout = "55m" }
+ want, err := time.ParseDuration(timeout)
+ if err != nil { t.Fatal(err) }
+ deadline, ok := t.Deadline()
+ remaining := time.Until(deadline)
+ if !ok || remaining < want-5*time.Second || remaining > want {
+  t.Fatalf("deadline remaining %s, want %s", remaining, want)
+ }
+}
+`)
+	return root, goTool
+}
+
 func ciFixture(t *testing.T) string {
 	t.Helper()
 	for key, value := range map[string]string{

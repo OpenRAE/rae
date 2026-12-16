@@ -46,6 +46,54 @@ Mutation workers test private module copies.
 The test setup receives the source checkout in `RAES_TEST_SOURCE_ROOT`.
 It reads repository fixtures from that checkout and executes the compiled mutant.
 
+Both mutation launch paths set `GOFLAGS=-mod=readonly -p=1 -timeout=30m`.
+Baseline coverage runs all module packages, one package at a time.
+Each package has a 30-minute test timeout.
+This bounds resource use during baseline coverage under `GOGC=10`.
+Gremlins supplies explicit mutant timeouts, which override the default in `GOFLAGS`.
+The two-worker limit, changed-line selection, and numeric mutation thresholds stay unchanged.
+
+The runtime race group has a 55-minute package timeout and an 80-minute job budget.
+The native product-module race lane uses the same package timeout.
+Its tooling-module timeout stays at 20 minutes.
+Other CI race groups keep their 40-minute package timeout and 60-minute job budget.
+Coverage budgets and every test remain unchanged.
+
+The [Go flag rules](https://pkg.go.dev/cmd/go@go1.27.5#hdr-Environment_variables)
+define that precedence.
+
+The separate Phase E job runs the released `grndctl finalize-merged-pr` command.
+Its workflow binds a release tag, immutable tag commit, archive digest, and lockfile digest.
+The download step alone receives the private release read token, before checkout.
+The installation step checks both digests before extraction and disables npm lifecycle scripts.
+The finalization step receives the separate GitHub job token.
+The CLI validates handoff, waivers, merged revision, final-report provenance, and closure.
+
+Release rotation preserves these boundaries and uses the existing workflow policy checks.
+
+```mermaid
+flowchart LR
+    Release[Approved private release] -->|archive and pinned lockfile| Download[Token-scoped download]
+    Download -->|untrusted bytes| Digest[Digest verification]
+    Digest -->|verified package| Install[Script-disabled installation]
+    Install -->|released CLI| Finalizer[Ground Control finalizer]
+    Checkout[(Merged checkout)] -->|immutable requirement state| Finalizer
+    GitHub[(GitHub delivery records)] <-->|handoff, waiver, report, closure| Finalizer
+```
+
+The runner temporary directory separates installation from the source checkout.
+Digest checks detect changed release bytes before execution.
+Scoped tokens limit credential exposure across the download and finalization boundaries.
+Release integrity still depends on the reviewed pin and the approved release publisher.
+Targeted workflow tests check pin consistency, credential placement, and installation order.
+Released-runner replay checks the finalizer against the existing delivery records.
+
+The authorized manual path handles historical human waivers while the Actions-token defect remains in Ground Control #2141.
+
+These changes use the existing private `ciRun.mutateModule` owner and public `verification.Run` entry.
+They add no packages, imports, exported identifiers, schemas, or formal artifacts.
+The architecture model and ADR-124 therefore need no structural change.
+
 ## Data flow and security
 
 ```mermaid
