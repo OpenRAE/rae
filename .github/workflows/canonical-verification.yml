@@ -2199,6 +2199,23 @@ jobs:
           fi
           git rev-parse --verify HEAD > "${build}/revision.txt"
           git -C "${GITHUB_WORKSPACE}/workflow-source" rev-parse --verify HEAD > "${build}/workflow-revision.txt"
+      - name: Calibrate the nested crossing proof sandbox
+        if: matrix.family == 'participant-crossing'
+        run: |
+          build="${RUNNER_TEMP}/native-research-build"
+          printf 'des (0, 1, 2)\n(0,"crossing.request",1)\n' > "${build}/calibration-left.aut"
+          printf 'des (0, 2, 3)\n(0,"internal",1)\n(1,"crossing.request",2)\n' > "${build}/calibration-right.aut"
+          isolation=(--unshare-net --unshare-pid --unshare-ipc --unshare-uts --die-with-parent --new-session --clearenv)
+          # Check namespace setup separately so a host refusal retains its diagnostic.
+          bwrap "${isolation[@]}" --ro-bind / / --dev /dev --proc /proc \
+            /usr/bin/bwrap "${isolation[@]}" --ro-bind / / --dev /dev --proc /proc /usr/bin/true
+          prlimit --as=4294967296 --cpu=60 --nproc=4096 --nofile=256 --fsize=67108864 --core=0 -- \
+            bwrap "${isolation[@]}" --ro-bind / / --dev /dev --proc /proc \
+            --size 134217728 --tmpfs /tmp --chdir "${PWD}" \
+            "${build}/prooftool" --repo-root "${PWD}" mcrl2 compare \
+            --left "${build}/calibration-left.aut" --right "${build}/calibration-right.aut" \
+            --mode dpbranching-bisim > "${build}/nested-calibration.json"
+          jq -e '.equivalent == true and .formula == null' "${build}/nested-calibration.json"
       - name: Collect native observations from the pinned build
         id: prepare
         env:

@@ -2580,6 +2580,14 @@ def test_native_research_capture_binds_the_trusted_build_and_required_gate() -> 
     assert "apparmor-profiles" in sandbox["run"]
     assert "sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict" in sandbox["run"]
     assert "sysctl" not in sandbox["run"]
+    calibration = _named_step(job, "Calibrate the nested crossing proof sandbox")
+    assert calibration["if"] == "matrix.family == 'participant-crossing'"
+    assert job["steps"].index(build) < job["steps"].index(calibration) < job["steps"].index(collect)
+    assert '--ro-bind / /' in calibration["run"]
+    assert '--unshare-net --unshare-pid --unshare-ipc --unshare-uts' in calibration["run"]
+    assert '--as=4294967296 --cpu=60' in calibration["run"]
+    assert '--mode dpbranching-bisim' in calibration["run"]
+    assert ".equivalent == true" in calibration["run"]
     assert replay["run"] == 'bash "${GITHUB_WORKSPACE}/workflow-source/.github/actions/research-capture/candidate.sh"'
     assert job["defaults"]["run"]["working-directory"] == "candidate"
     candidate = _named_step(job, "Checkout the candidate research sources")

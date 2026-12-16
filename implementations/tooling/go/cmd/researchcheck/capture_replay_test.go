@@ -3,9 +3,30 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 )
+
+func TestCaptureReplayFailureReportsOnlyTheClassifiedCode(t *testing.T) {
+	for _, spec := range []struct {
+		err  error
+		want string
+	}{
+		{fmt.Errorf("private wrapper: %w", fault.New(fault.Operational, "crossing-proof-adapter-failed", errors.New("private payload"))), "researchcheck: capture replay failed: crossing-proof-adapter-failed\n"},
+		{errors.New("private payload"), "researchcheck: capture replay could not complete\n"},
+		{nil, "researchcheck: capture replay could not complete\n"},
+	} {
+		var stderr bytes.Buffer
+		writeCaptureReplayFailure(&stderr, spec.err)
+		if stderr.String() != spec.want {
+			t.Fatalf("diagnostic = %q, want %q", stderr.String(), spec.want)
+		}
+	}
+}
 
 func TestCaptureReplayRefusesMalformedRequests(t *testing.T) {
 	t.Parallel()

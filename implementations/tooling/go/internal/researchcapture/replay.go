@@ -15,6 +15,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 )
 
 const bundleMount = "/bundle"
@@ -451,7 +453,18 @@ func runInstrumentBounded(ctx context.Context, args []string, request []byte, se
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = time.Second
 	if err := cmd.Run(); err != nil {
-		return nil, refusal("research replay instrument failed, timed out, or exceeded its output bound")
+		return nil, instrumentFailure(diagnostic.data.String())
 	}
 	return output.data.Bytes(), nil
+}
+
+func instrumentFailure(diagnostic string) error {
+	const prefix = "researchcheck: capture replay failed: "
+	if strings.HasPrefix(diagnostic, prefix) && strings.HasSuffix(diagnostic, "\n") {
+		code := strings.TrimSuffix(strings.TrimPrefix(diagnostic, prefix), "\n")
+		if candidate := fault.New(fault.Operational, code, nil); !errors.Is(candidate, fault.ErrDefinition) {
+			return refusal("research replay instrument failed: " + code)
+		}
+	}
+	return refusal("research replay instrument failed, timed out, or exceeded its output bound")
 }

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
@@ -42,13 +43,21 @@ func runCaptureReplay(ctx context.Context, input io.Reader, stdout, stderr io.Wr
 	}
 	report, err := governance.CheckResearch(ctx, request)
 	if err != nil || report.Text == "" {
-		_, _ = fmt.Fprintln(stderr, "researchcheck: capture replay could not complete")
+		writeCaptureReplayFailure(stderr, err)
 		return 1
 	}
 	if _, err := fmt.Fprintln(stdout, report.Text); err != nil {
 		return 1
 	}
 	return 0
+}
+
+func writeCaptureReplayFailure(stderr io.Writer, err error) {
+	if classified, ok := errors.AsType[*fault.Error](err); ok {
+		_, _ = fmt.Fprintln(stderr, "researchcheck: capture replay failed:", classified.Code())
+		return
+	}
+	_, _ = fmt.Fprintln(stderr, "researchcheck: capture replay could not complete")
 }
 
 func readCaptureReplay(input io.Reader) (governance.ResearchRequest, error) {
