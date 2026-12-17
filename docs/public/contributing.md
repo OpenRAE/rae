@@ -1,4 +1,4 @@
-# Improve RAES
+# Improve OpenRAE
 
 Prepare a checkout, run a targeted check, and submit a pull request through
 [the contribution guide](https://github.com/OpenRAE/rae/blob/main/CONTRIBUTING.md).

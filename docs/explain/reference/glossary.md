@@ -5,10 +5,10 @@ published schemas, source code, and ADRs.
 
 ## System And Environments
 
-**RAES**
-: Reproducible Agentic Environments System, the overall system of
+**OpenRAE**
+: Open Reproducible Agentic Environments, the overall system of
   specifications, contracts, reference implementations, examples, and
-  assurance material in this repository. RAES is broader than its SDL, any one
+  assurance material in this repository. OpenRAE is broader than its SDL, any one
   backend, and any one application domain.
 
 **Agentic environment**
@@ -22,7 +22,7 @@ published schemas, source code, and ADRs.
 : Preservation and connection of authored intent, deterministic or governed
   variation, realization inputs, participant behavior and observations,
   apparatus identity, provenance, evidence, replay boundaries, and conformance
-  results so a bounded reproduction attempt can be made and assessed. RAES does
+  results so a bounded reproduction attempt can be made and assessed. OpenRAE does
   not guarantee deterministic runtime behavior, equal outcomes, exact replay,
   scientific validity, or reproducibility.
 
@@ -35,9 +35,9 @@ published schemas, source code, and ADRs.
 
 ## Authoring And SDL
 
-**RAES SDL**
+**OpenRAE SDL**
 : The YAML-based scenario description language implemented in this repository.
-  It starts from the Open Cyber Range SDL surface and adds RAES-specific
+  It starts from the Open Cyber Range SDL surface and adds OpenRAE-specific
   sections and semantics. See [Open Cyber Range SDL](https://documentation.opencyberrange.ee/docs/sdl/).
 
 **SDL document**
@@ -98,7 +98,7 @@ published schemas, source code, and ADRs.
   criteria.
 
 **Workflow**
-: A control graph over objectives and workflow steps. RAES workflow semantics
+: A control graph over objectives and workflow steps. OpenRAE workflow semantics
   are owned by this repository; CACAO is prior art for playbook workflow
   structure. See [CACAO Security Playbooks v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf).
 
@@ -200,10 +200,10 @@ published schemas, source code, and ADRs.
 
 **Backend conformance**
 : The contract and fixture discipline used to check that backend-facing
-  declarations and results satisfy published RAES contracts.
+  declarations and results satisfy published OpenRAE contracts.
 
 **Surface**
-: A named, bounded, contract-bearing scope of an RAES artifact or apparatus to
+: A named, bounded, contract-bearing scope of an OpenRAE artifact or apparatus to
   which governed vocabularies and concept bindings apply. The normative
   definition, including the one-surface-versus-two decision rule, lives in
   `specs/concept-authority/concept-authority.md`.

@@ -15,7 +15,7 @@ def _write(path: Path, content: str) -> None:
 
 def _seed_positioning_surfaces(repo_root: Path) -> None:
     primary_copy = """
-Reproducible Agentic Environments System (RAES) supports reproducible agentic
+Open Reproducible Agentic Environments (OpenRAE) supports reproducible agentic
 environments. An agentic environment is a declared and realized setting in
 which participants receive observations, take actions, interact, and are
 evaluated under stated controls.
@@ -24,7 +24,7 @@ Cyber, AI security, AI safety, testing, research, and evaluation are
 non-exhaustive application areas. The general model can support additional
 domains through domain-specific profiles and catalogs.
 
-RAES preserves authored scenario intent, governed variation, realized
+OpenRAE preserves authored scenario intent, governed variation, realized
 environment details, participant behavior, observations, evidence, provenance,
 replay boundaries, and conformance results for a bounded reproduction attempt.
 It does not guarantee deterministic runtime behavior, equal outcomes, exact
@@ -44,7 +44,7 @@ replay, or reproducibility.
     _write(
         repo_root / "examples/library/catalog.yaml",
         "description: >\n"
-        "  Domain-neutral RAES agentic-environment authoring library for examples,\n"
+        "  Domain-neutral OpenRAE agentic-environment authoring library for examples,\n"
         "  templates, and reusable patterns.\n",
     )
     _write(
@@ -53,7 +53,7 @@ replay, or reproducibility.
     )
     _write(
         repo_root / "docs/public/conf.py",
-        'project = "Reproducible Agentic Environments System"\nhtml_title = "RAES Documentation"\n',
+        'project = "Open Reproducible Agentic Environments"\nhtml_title = "OpenRAE Documentation"\n',
     )
     _write(
         repo_root / "implementations/python/packages/raes_mcp/server.py",
@@ -92,7 +92,7 @@ def test_positioning_check_reports_missing_claim_boundary(tmp_path: Path) -> Non
     _seed_positioning_surfaces(tmp_path)
     _write(
         tmp_path / "docs/public/concepts.md",
-        "Reproducible Agentic Environments System guarantees exact replay.\n",
+        "Open Reproducible Agentic Environments guarantees exact replay.\n",
     )
 
     failures = validate_project_positioning(tmp_path)

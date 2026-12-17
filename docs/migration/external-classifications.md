@@ -9,7 +9,7 @@ Target: `Current sdl-authoring-input-v1 plus external-concept-bindings/v1 sideca
 
 ## Before you start
 
-Use RAES 11.0.2 and retain exact source bytes and existing sidecars.
+Use OpenRAE 11.0.2 and retain exact source bytes and existing sidecars.
 Supply independently pinned scheme snapshots.
 Supply explicit assertion dimensions.
 

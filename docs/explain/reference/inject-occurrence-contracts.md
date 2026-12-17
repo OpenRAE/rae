@@ -194,7 +194,7 @@ A backend that executes inject occurrences declares `inject-occurrence-v1` and
 `require_inject_occurrence_provider` checks both declarations and the
 installed call shapes without invoking anything. Inject-binding support and a
 successful plan start are not this declaration (EI-06). The stub test double
-does not declare these contracts. RAES ships no executing provider; a backend
+does not declare these contracts. OpenRAE ships no executing provider; a backend
 distribution supplies one (see
 [ADR-115](../../decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md)).
 

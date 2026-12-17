@@ -4,7 +4,7 @@ Admit one child tool action, execute it once, and retain its checked outcome.
 
 ## Before you start
 
-Use RAES 11.0.2 with a host-owned runtime and the exact selected participant implementation.
+Use OpenRAE 11.0.2 with a host-owned runtime and the exact selected participant implementation.
 Keep the admitted episode, manifest, selection, scope, and trusted identity.
 Install the live-cut resolver, action implementation, and evidence owners.
 
@@ -12,7 +12,7 @@ Choose the v1 or v2 composition below before constructing the request.
 Dispatch grants permission for a native effect. Use only an authorized target and verified cleanup procedure.
 This guide supplies an integration procedure; it does not install a tool runtime.
 
-RAES checks each tool call before it can have effects. Each child has its own
+OpenRAE checks each tool call before it can have effects. Each child has its own
 ID, a grant to act once, a typed result, and a saved history.
 
 Choose one of two ways to host tool calls:
@@ -48,7 +48,7 @@ for each action and implementation, and the concurrent-call limit:
 An absent or null call count leaves the number of calls unrestricted.
 
 Each offer must cover all shared-time contract digests for its action.
-RAES checks that the claimed method exists. V1 also needs support for
+OpenRAE checks that the claimed method exists. V1 also needs support for
 autonomous execution.
 
 ## Invoke a retained delivery
@@ -61,11 +61,11 @@ the participant.
 
 Install the delivery resolver's `resolve_invocation_cut(invocation, request,
 snapshot)` method. It returns a typed `ParticipantControlLiveCut` for the
-child request and current order, grants, scopes, and evidence. RAES
+child request and current order, grants, scopes, and evidence. OpenRAE
 checks the cut against its authority and control rules.
 
 The participant runtime implements
-`ParticipantDeliveryInvocationRuntime.invoke_delivery`. RAES passes a detached
+`ParticipantDeliveryInvocationRuntime.invoke_delivery`. OpenRAE passes a detached
 typed context and a `ParticipantDeliveryToolActionPort`. Return a
 `ParticipantDeliveryInvocationOutcomeModel`; the outer result cannot replace
 runtime history or claim a child's success.
@@ -108,7 +108,7 @@ It needs no outer action. If the outer call fails or is cancelled, the child
 history stays.
 
 Read child state with `get_operation(action_id)` and history through the
-existing participant history views. After a restart, RAES uses saved bindings to settle
+existing participant history views. After a restart, OpenRAE uses saved bindings to settle
 children. It never repeats an effect. Use the existing recovery process to
 resolve unknown effects.
 

@@ -4,7 +4,7 @@ Classification: FM2, relation and assurance semantics.
 
 ## Scope and authority
 
-This specification governs the meaning of RAES claims about validation,
+This specification governs the meaning of OpenRAE claims about validation,
 conformance, realization, comparison, refinement, equivalence, participant
 visibility, multi-agent interaction, and empirical adequacy. It prevents a
 weaker observation from being reported as a stronger behavioral result.
@@ -178,7 +178,7 @@ Assurance axes are independent:
 | Axis | Question |
 | --- | --- |
 | definition | Is the relation defined precisely? |
-| checker | Does RAES implement a deciding or falsifying checker? |
+| checker | Does OpenRAE implement a deciding or falsifying checker? |
 | bounded test | What named finite cases exercise it? |
 | model check | Was a pinned finite model exhaustively explored within declared bounds? |
 | proof | Is a universal obligation independently proved? |

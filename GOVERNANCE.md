@@ -3,13 +3,13 @@
 This page explains who decides project scope and accepts changes.
 Use [CONTRIBUTING.md](CONTRIBUTING.md) for setup and pull request steps.
 
-RAES is a maintainer-led open source project. The maintainer sets project
+OpenRAE is a maintainer-led open source project. The maintainer sets project
 scope, accepts changes, manages releases, and protects the repository's
 normative specifications and contracts.
 
 ## Propose a change
 
-Open an issue before changing RAES SDL meaning, published contracts, processor
+Open an issue before changing OpenRAE SDL meaning, published contracts, processor
 behavior, backend conformance, or project governance. Describe the user need,
 current boundary, examples, compatibility effect, and evidence that can test
 the change.

@@ -26,7 +26,7 @@ The operation adds no composition engine, lock schema or scenario type.
 ```mermaid
 flowchart LR
     caller([Consumer process])
-    subgraph raes [RAES parse: no host access]
+    subgraph raes [OpenRAE parse: no host access]
         capture[1 Capture sources]
         decode[2 Decode SDL bytes]
         compose[3 Compose imports]

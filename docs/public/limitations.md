@@ -1,8 +1,8 @@
 # Check current limits
 
-Read these limits before you choose RAES for a study or an app.
+Read these limits before you choose OpenRAE for a study or an app.
 
-- RAES is an academic and engineering project, not a managed service.
+- OpenRAE is an academic and engineering project, not a managed service.
 - The repository does not include a production deployment backend.
 - A valid SDL file may request features that a chosen backend does not
   support.

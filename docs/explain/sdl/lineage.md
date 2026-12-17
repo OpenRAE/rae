@@ -1,6 +1,6 @@
 # Lineage and Prior Work
 
-RAES is not designed as a clean-room language. It is a consolidation layer over
+OpenRAE is not designed as a clean-room language. It is a consolidation layer over
 cyber range SDLs, adversary emulation formats, agent-evaluation environments,
 runtime architectures, and security event schemas that solve adjacent parts of
 the same problem.
@@ -8,7 +8,7 @@ the same problem.
 This page is a short map of the main influences. It is not a provenance or
 compatibility claim, and it is not an exhaustive bibliography. For design
 rationale, see [Design Precedents](precedents.md). For a dimension-by-dimension
-comparison against precedent systems, including where those systems lead RAES, see
+comparison against precedent systems, including where those systems lead OpenRAE, see
 [Related-Work Comparison](related-work-comparison.md).
 
 The normative audit record is
@@ -16,15 +16,15 @@ The normative audit record is
 It distinguishes intellectual lineage from artifact/code derivation and from
 implementation examples, pins source revisions and bibliographic identities,
 and records directional compatibility and notice disposition. An influence
-listed on this page is not, by itself, a claim that RAES adopted syntax,
+listed on this page is not, by itself, a claim that OpenRAE adopted syntax,
 semantics, examples, or code from that source.
 
 ## Specification Surface
 
 - [Open Cyber Range SDL](https://documentation.opencyberrange.ee/docs/sdl/reference/)
-  is the closest direct SDL precedent. RAES starts from its author-facing
+  is the closest direct SDL precedent. OpenRAE starts from its author-facing
   section surface, including logical nodes, infrastructure, features,
-  conditions, entities, injects, events, scripts, and stories. RAES keeps the
+  conditions, entities, injects, events, scripts, and stories. OpenRAE keeps the
   logical scenario surface separate from backend realization instead of
   treating the SDL as a deployment format, and per
   [ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md) it
@@ -45,7 +45,7 @@ semantics, examples, or code from that source.
   informs variables, objective composition, workflow graph structure, and the
   distinction between authored playbook intent and concrete execution.
 - [STIX 2.1](https://docs.oasis-open.org/cti/stix/v2.1/stix-v2.1.html)
-  informs typed directed relationships and cross-object references. RAES adapts
+  informs typed directed relationships and cross-object references. OpenRAE adapts
   that pattern for scenario elements rather than threat-intelligence objects.
 - CyRIS, KYPO, OCR, VSDL, and CRACK are prior scenario-definition systems.
   Their strongest shared lesson is that scenario meaning must be more than a
@@ -53,7 +53,7 @@ semantics, examples, or code from that source.
 - SBOM standards such as [CycloneDX](https://cyclonedx.org/specification/overview/)
   and [SPDX](https://spdx.dev/use/specifications/) inform the runtime software
   component identity vocabulary: component type, version, purl/CPE, hashes, and
-  package or manifest lineage are useful portable facts. RAES adapts those
+  package or manifest lineage are useful portable facts. OpenRAE adapts those
   identity concepts under `Node.runtime.software_components`; it does not import
   raw SBOM documents, scanner output, or invocation/capability semantics into
   the SDL schema.
@@ -76,14 +76,14 @@ observed gap in APTL's TechVault AD inventory. It is not a clean-room
 invention, but it also is not a clone of any one directory or attack-graph
 format.
 
-RAES relies on prior work in four different ways:
+OpenRAE relies on prior work in four different ways:
 
 - **Scenario-language precedents:** top-level `accounts` keeps the CyRIS account
   placement lineage. CyRIS implements `add_account`/`modify_account` as
   host/user management operations in code
   ([modules.py](https://github.com/crond-jaist/cyris/blob/8b65a30581cdd8e126c7b1fa26db2a4b770b7f17/main/modules.py)),
-  so RAES continues to treat `accounts` as curated scenario/provisioning
-  resources. RAES does not infer a full directory service from those accounts.
+  so OpenRAE continues to treat `accounts` as curated scenario/provisioning
+  resources. OpenRAE does not infer a full directory service from those accounts.
 - **Primary industry standards:** LDAP/X.500 ([RFC 4510](https://www.rfc-editor.org/rfc/rfc4510),
   [RFC 4512](https://www.rfc-editor.org/rfc/rfc4512)), Kerberos
   ([RFC 4120](https://www.rfc-editor.org/rfc/rfc4120)), SCIM
@@ -98,19 +98,19 @@ RAES relies on prior work in four different ways:
   terminology for authorities, naming contexts, realms, issuers, tenants,
   subjects, groups, attributes, policy inputs, federation boundaries,
   attribute-based authorization, and zero-trust identity/resource boundaries.
-  RAES adapts their shared concepts, not their full protocol objects.
+  OpenRAE adapts their shared concepts, not their full protocol objects.
 - **Primary access-control literature:** Lampson's
   [access matrix](https://doi.org/10.1145/775265.775268), Saltzer and
   Schroeder's [protection principles](https://doi.org/10.1109/PROC.1975.9939),
   Ferraiolo/Kuhn [RBAC](https://www.nist.gov/publications/role-based-access-controls),
   Sandhu et al.'s [RBAC96 model](https://doi.org/10.1109/2.485845), and NIST
   ABAC support the separation among subject, attribute, policy, relationship,
-  and authority boundary. That is why RAES models policies and
+  and authority boundary. That is why OpenRAE models policies and
   membership/trust/federation edges as first-class records instead of storing
   them only as prose or untyped relationship properties.
 - **Downstream/evidence precedents:** BloodHound/OpenGraph validates the
   usefulness of node/edge identity graphs for attack-path analysis, while OCSF,
-  UCO, and CASE are evidence and concept-authority influences. RAES does not
+  UCO, and CASE are evidence and concept-authority influences. OpenRAE does not
   make any of them the canonical runtime inventory schema: BloodHound graphs
   are downstream analysis overlays, OCSF is telemetry/event-oriented, and
   UCO/CASE are concept/evidence vocabularies broader than the SDL authoring
@@ -129,10 +129,10 @@ private, the Garg et al. preprint citation is also snapshotted in-repo under
 so the reference is verifiable from the repository alone.
 
 The design deliberately keeps provider-stable identifiers as data rather than
-as RAES reference identity. AD SIDs/objectGUIDs, LDAP DNs/entryUUIDs, SCIM
+as OpenRAE reference identity. AD SIDs/objectGUIDs, LDAP DNs/entryUUIDs, SCIM
 `id`/`externalId`, SAML NameIDs, and OIDC `iss` + `sub` values are preserved in
 specific fields or bounded attributes when needed for translation/evidence, but
-the portable RAES references are stable `*_id` symbols scoped by the scenario
+the portable OpenRAE references are stable `*_id` symbols scoped by the scenario
 and authority. Within one authority those ids share a single local namespace,
 so an id cannot be reused across service, subject, policy, relationship, and
 authority records. This matches the verification/validation posture in the
@@ -164,32 +164,32 @@ authority.
   [forest-root guidance](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/selecting-the-forest-root-domain)
   also makes the root an explicit, durable member of the forest. These are the
   product precedents for explicit forest membership, root identity, and typed
-  trust edges. RAES does not clone AD DS schemas, automatic intra-forest trust,
+  trust edges. OpenRAE does not clone AD DS schemas, automatic intra-forest trust,
   administrative groups, sites, or replication behavior.
 - **Federation lineage:** OpenID Connect, SAML, SCIM, and NIST SP 800-63C-4,
   already cited for identity-authority semantics, motivate separating a
   directory authority from the facade that exposes a federation protocol.
-  RAES preserves portable direction, mapping intent, and claim ownership while
+  OpenRAE preserves portable direction, mapping intent, and claim ownership while
   leaving clients, credentials, provider mapper documents, and realized issuer
   state to deployment and evidence surfaces.
 - **Placement lineage:** TOSCA's
   [`HostedOn` relationship](https://docs.oasis-open.org/tosca/TOSCA-Simple-Profile-YAML/v1.1/TOSCA-Simple-Profile-YAML-v1.1.html)
   is the direct topology precedent for preserving a logical node while
-  expressing placement on a distinct host. RAES narrows that idea to an
+  expressing placement on a distinct host. OpenRAE narrows that idea to an
   explicit carrier relation and kernel-boundary intent. It does not adopt
   TOSCA lifecycle operations or imply container namespace sharing.
 - **Multi-tenancy lineage:** Kubernetes
   [multi-tenancy guidance](https://kubernetes.io/docs/concepts/security/multi-tenancy/)
   distinguishes tenant identity, control-plane and data-plane isolation,
   default-deny network policy, node isolation, workload identity, persistent
-  storage boundaries, and deliberately shared services. RAES uses those
+  storage boundaries, and deliberately shared services. OpenRAE uses those
   distinctions to keep cell membership, cross-tenant posture, authentication,
   mutable-state ownership, and reset ownership separate. A deployment cell is
   not a Kubernetes namespace, cluster, cloud project, subnet, quota boundary,
   or proof that isolation was realized.
 
 The resulting forest, facade, tenant, cell, endpoint-persona, and shared-service
-vocabularies are RAES-native authoring contracts. The cited systems are
+vocabularies are OpenRAE-native authoring contracts. The cited systems are
 intellectual and implementation precedents, not schema authorities or
 compatibility targets. Provider adapters still own allocation and
 materialization; realized-form disclosures and evidence still own claims that
@@ -203,13 +203,13 @@ gap for DNS authoritative and recursive runtime inventory. It is not a clone
 of any one DNS server configuration language, provider API, or DNS telemetry
 format.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model scenario topology, deployable services/features, and validation or
   deployment concerns. They do not expose a portable first-class DNS zone,
-  RRset, resolver-policy, or DNSSEC-posture inventory that RAES could reuse
-  directly, so RAES introduces a typed node-scoped runtime surface rather than
+  RRset, resolver-policy, or DNSSEC-posture inventory that OpenRAE could reuse
+  directly, so OpenRAE introduces a typed node-scoped runtime surface rather than
   encoding the state inside `Node.services`, `runtime.applications`,
   `runtime.network`, or raw content files.
 - **Primary DNS standards:** DNS concepts and record wire semantics come from
@@ -225,22 +225,22 @@ RAES relies on prior work in four ways:
   follows [RFC 2136](https://www.rfc-editor.org/rfc/rfc2136), and extension
   types are bounded by the
   [IANA DNS Parameters](https://www.iana.org/assignments/dns-parameters/dns-parameters.xhtml)
-  registry. RAES adapts shared protocol concepts rather than importing raw
+  registry. OpenRAE adapts shared protocol concepts rather than importing raw
   zone-file syntax.
 - **Server and configuration precedents:** BIND, NSD, Knot DNS, PowerDNS,
   CoreDNS, Terraform DNS providers, DNSControl, octoDNS, Kubernetes DNS, and
-  Consul DNS show the recurring implementation facts RAES must preserve:
+  Consul DNS show the recurring implementation facts OpenRAE must preserve:
   authoritative zones, RRsets, forwarders, recursion controls, transfer policy,
   dynamic updates, DNSSEC validation/signing posture, and evidence sources.
   These references are implementation lineage, not schema authority.
 - **Evidence and downstream consumers:** OCSF/ECS DNS fields, Zeek DNS logs,
   STIX domain-name objects, passive DNS, provider APIs, AXFR/IXFR captures,
   and backend inspect payloads remain evidence or downstream translation
-  concerns. RAES records bounded runtime inventory and evidence refs; it does
+  concerns. OpenRAE records bounded runtime inventory and evidence refs; it does
   not make query telemetry or raw server config the SDL model.
 
 Observed DNS names are preserved as data and are not case-folded. Portable
-RAES references are stable `dns_service_id`, `zone_id`, and `rrset_id` symbols.
+OpenRAE references are stable `dns_service_id`, `zone_id`, and `rrset_id` symbols.
 This follows the same validation posture used elsewhere in SDL: the model
 states which protocol facts it can preserve, and it leaves server-specific
 syntax as evidence rather than smuggling that syntax into untyped fields.
@@ -251,40 +251,40 @@ The `runtime.security_monitoring_managers` surface is issue #428's response to
 an observed gap for SIEM and security-monitoring manager inventory. It is not a
 clone of Wazuh, Splunk, Elastic Security, Security Onion, Microsoft Sentinel,
 or any one event schema. It is a portable node-scoped runtime inventory for the
-manager facts that surrounding RAES surfaces cannot own.
+manager facts that surrounding OpenRAE surfaces cannot own.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, tasks, validation, and
   deployment concerns. None expose a portable first-class security-monitoring
-  manager inventory. RAES therefore adds a typed `Node.runtime` surface rather
+  manager inventory. OpenRAE therefore adds a typed `Node.runtime` surface rather
   than encoding manager state inside `Node.services`, `runtime.processes`,
   `runtime.service_manager_units`, `runtime.filesystem_inventory`, or raw
   content files.
 - **Log-management and security-monitoring literature:** NIST SP 800-92 frames
   computer security log management as infrastructure and processes for
-  collection, analysis, storage, maintenance, and operational use. RAES adapts
+  collection, analysis, storage, maintenance, and operational use. OpenRAE adapts
   that infrastructure/process split by recording manager identity, listeners,
   modules, agents, groups, content corpora, settings, and evidence refs without
   making log telemetry itself the SDL runtime inventory.
 - **Implementation precedents:** Wazuh demonstrates the recurring manager
-  concepts RAES must preserve: a central manager/server, agent connection and
+  concepts OpenRAE must preserve: a central manager/server, agent connection and
   enrollment services, an analysis engine, manager API, agent groups and shared
   configuration, rules, decoders, queues, integrations, and manager components.
   These are implementation lineage and evidence sources, not schema authority.
 - **Event and detection-content precedents:** OCSF is vendor-neutral event
   schema lineage, and Sigma is portable detection-rule lineage. They justify a
-  product-neutral posture for content and telemetry vocabulary. RAES records a
+  product-neutral posture for content and telemetry vocabulary. OpenRAE records a
   bounded parsed detection-definition manifest for loaded definitions, but it
   does not import OCSF events, raw Sigma rule bodies, Wazuh XML, SIEM queries,
   or alert records into SDL as first-class runtime records.
 
-Portable RAES references are stable `security_monitoring_manager_id`, `listener_id`,
+Portable OpenRAE references are stable `security_monitoring_manager_id`, `listener_id`,
 `component_id`, `agent_id`, `group_id`, `content_id`, `definition_id`, and
 `setting_id` symbols. Native manager identifiers, daemon names, file names,
 ruleset ids, rule ids, decoder names, agent labels, and API ids are preserved
-as observed data or evidence when needed, but they are not automatically RAES
+as observed data or evidence when needed, but they are not automatically OpenRAE
 reference identity. Manager settings such as passwords, enrollment secrets, API
 tokens, shared keys, keytabs, or private keys may be scenario values; explicit
 `redacted`/`operator_secret` classifications omit raw values when the author
@@ -304,17 +304,17 @@ authored services, host-published port bindings, protocol-specific runtime
 inventories, or scanner output. It is the bounded node-scoped place for generic
 known listener facts: bind endpoint, port, transport, address family, listener
 scope, owner, readiness evidence, and provenance. These facts need not arrive
-as a complete endpoint tuple. RAES preserves omission, explicit empty values,
+as a complete endpoint tuple. OpenRAE preserves omission, explicit empty values,
 open vocabulary values, and private exact values rather than converting them
 into wildcard binds or inferred observations; an operation that needs a usable
 endpoint owns the later completeness check.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, tasks, validation, and
   deployment concerns. They do not expose a portable first-class observed
-  listener inventory with bind-address/interface semantics. RAES therefore
+  listener inventory with bind-address/interface semantics. OpenRAE therefore
   adds a typed `Node.runtime` surface instead of hiding bind state in
   `Node.services`, `runtime.network.published_ports`, `runtime.applications`,
   or free-text descriptions.
@@ -324,7 +324,7 @@ RAES relies on prior work in four ways:
   units such as
   [`ListenStream=` and `ListenDatagram=`](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html)
   show the operational split between a socket endpoint and the service it can
-  activate. RAES adapts that separation through `service`, `process_ref`, and
+  activate. OpenRAE adapts that separation through `service`, `process_ref`, and
   listener endpoint fields without importing systemd unit syntax.
 - **Container and orchestrator precedents:** Docker
   [port publishing](https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports/)
@@ -333,7 +333,7 @@ RAES relies on prior work in four ways:
   [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/),
   and readiness/liveness/startup
   [probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/).
-  RAES keeps in-node listener state, host publication, and readiness evidence
+  OpenRAE keeps in-node listener state, host publication, and readiness evidence
   as adjacent but distinct runtime facts.
 - **Evidence and telemetry precedents:** Nmap
   [XML output](https://nmap.org/book/output-formats-xml-output.html) can
@@ -344,7 +344,7 @@ RAES relies on prior work in four ways:
   product-neutral checks for endpoint terminology. They remain evidence and
   downstream translation lineage rather than SDL schema authority.
 
-Portable RAES references are stable listener ids under
+Portable OpenRAE references are stable listener ids under
 `nodes.<node>.runtime.service_listeners.<listener_id>`. Native process names,
 PIDs, scanner table names, service-manager unit names, and probe strings remain
 observed data or evidence unless the author explicitly uses them in bounded ref
@@ -361,21 +361,21 @@ enabled app-layer parser families, loaded rule-source inventories, network
 zoning/address-set variables, bounded output streams, reload/control channels,
 and evidence refs.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, tasks, validation, and
   deployment concerns. None expose a portable first-class detection-engine
-  inventory. RAES therefore adds a typed `Node.runtime` surface rather than
+  inventory. OpenRAE therefore adds a typed `Node.runtime` surface rather than
   encoding engine state inside `Node.services`, `runtime.network_sensors`,
   `runtime.filesystem_inventory`, `runtime.software_components`, or prose
   relationships.
 - **IDS/NDR tooling:** Suricata, Snort, Zeek, Security Onion, and NDR products
-  show recurring engine facts RAES must preserve: parser coverage, rule or IOC
+  show recurring engine facts OpenRAE must preserve: parser coverage, rule or IOC
   sources, address sets, output streams, reload controls, and evidence refs.
   These references are implementation lineage, not schema authority.
 - **Telemetry and rule-content precedents:** OCSF, ECS, STIX, Sigma, YARA, and
-  vendor rule formats inform vocabulary boundaries. RAES does not replace
+  vendor rule formats inform vocabulary boundaries. OpenRAE does not replace
   those schemas or inline their events, rules, packets, or IOC payloads.
 - **Evidence discipline:** raw rules, alerts, packet captures, IOC exports,
   config files, and backend inspect payloads remain evidence artifacts or
@@ -392,12 +392,12 @@ GRANT surface (that stays `runtime.database_services`). Its defining addition is
 the resource-scoped permission grant — role → actions → resource pattern — that
 neither adjacent surface can own.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, and validation/deployment
   concerns. None expose a portable first-class application-internal RBAC store,
-  so RAES adds a typed node-scoped seam rather than overloading
+  so OpenRAE adds a typed node-scoped seam rather than overloading
   `runtime.identity_authorities`, `runtime.database_services`, or
   `runtime.applications`.
 - **Primary RBAC and ABAC standards:** Ferraiolo and Kuhn's
@@ -414,7 +414,7 @@ RAES relies on prior work in four ways:
   the authorization, not declared on the model.
 - **Product RBAC precedents:** OpenSearch Security, Elasticsearch security,
   Cassandra `system_auth`, Redis ACLs, Kibana/OpenSearch Dashboards roles,
-  MISP/TheHive/Cortex role catalogs, and Shuffle RBAC show recurring facts RAES
+  MISP/TheHive/Cortex role catalogs, and Shuffle RBAC show recurring facts OpenRAE
   must preserve: principals with reserved/hidden flags, named roles,
   resource-scoped grants, role mappings, and tenants. These are implementation
   lineage, not schema authority.
@@ -433,12 +433,12 @@ cadence plus run-state only; inputs, outputs, and trigger targets belong to the
 referencing forwarding agent, and an event-triggered task is a trigger
 relationship rather than a recurrence.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, and validation/deployment
   concerns. None expose a portable first-class product-neutral scheduled-job
-  cadence, so RAES adds a typed node-scoped seam rather than overloading
+  cadence, so OpenRAE adds a typed node-scoped seam rather than overloading
   `runtime.service_manager_units` (systemd-scoped) or the forwarding agent.
 - **Primary recurrence standards:** POSIX.1-2017
   [crontab](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/crontab.html)
@@ -449,7 +449,7 @@ RAES relies on prior work in four ways:
   [`systemd.timer`](https://www.freedesktop.org/software/systemd/man/systemd.timer.html)
   and Kubernetes
   [CronJob](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)
-  show recurring scheduler facts RAES must preserve as cadence and run-state.
+  show recurring scheduler facts OpenRAE must preserve as cadence and run-state.
   These are implementation lineage, not schema authority.
 - **Run-state observability:** NIST
   [SP 800-92](https://csrc.nist.gov/publications/detail/sp/800-92/final)
@@ -474,12 +474,12 @@ have their own admission requirements. Search-index mappings and templates are c
 with counts, summaries, digests, refs, and evidence pointers rather than as raw
 backend JSON bodies.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, and validation/deployment
   concerns. None expose a portable first-class non-relational datastore logical
-  state, so RAES adds a typed node-scoped seam rather than overloading
+  state, so OpenRAE adds a typed node-scoped seam rather than overloading
   `runtime.database_services` (irreducibly relational), `Node.services`
   (transport), or `runtime.software_components` (component identity).
 - **Primary data-model and consensus standards:** Codd's relational model
@@ -498,7 +498,7 @@ RAES relies on prior work in four ways:
   [RESP3](https://github.com/redis/redis-specifications/blob/master/protocol/RESP3.md)
   / [ACL](https://redis.io/docs/management/security/acl/) /
   [persistence](https://redis.io/docs/management/persistence/) show recurring
-  facts RAES must preserve: keyspaces with replication strategy/factor, search
+  facts OpenRAE must preserve: keyspaces with replication strategy/factor, search
   shard/replica geometry, and RDB/AOF/eviction persistence. These are
   implementation lineage, not schema authority.
 - **Hardening and transport discipline:** NIST
@@ -522,7 +522,7 @@ client/peer endpoint inventory. The Elasticsearch/OpenSearch
 [Nodes Info API](https://www.elastic.co/guide/en/elasticsearch/reference/current/cluster-nodes-info.html)
 reports each of these per node; the client/peer listener split is structural
 across the search-cluster tech class (OpenSearch http/transport, Cassandra
-native/internode, Redis client/cluster-bus), which is why RAES types an
+native/internode, Redis client/cluster-bus), which is why OpenRAE types an
 engine-neutral `role` taxonomy rather than engine-named address fields.
 
 ## Security-Platform Application Semantics
@@ -536,7 +536,7 @@ current authority is a provider-neutral, composable `capabilities` collection.
 `platform_kind` and `content_objects` remain deprecated compatible input and
 neither implies the other.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Internal and scenario-language precedents:** ADR-032 is the direct internal
   precedent: an Active Directory scenario produced a provider-neutral
@@ -544,7 +544,7 @@ RAES relies on prior work in four ways:
   Range SDL, CyRIS, KYPO, VSDL, and CRACK model topology, deployable
   services/features, and validation/deployment concerns but do not define a
   portable application-capability inventory. TOSCA and CAMP distinguish
-  capabilities, requirements, artifacts, and configuration. RAES applies that
+  capabilities, requirements, artifacts, and configuration. OpenRAE applies that
   separation at its existing node-runtime boundary rather than claiming format
   compatibility or overloading `runtime.applications` (HTTP routes) and
   `runtime.software_components` (component identity).
@@ -563,14 +563,14 @@ RAES relies on prior work in four ways:
   [SP 800-61r2](https://csrc.nist.gov/publications/detail/sp/800-61/rev-2/final)
   / [r3](https://csrc.nist.gov/pubs/sp/800/61/r3/final) frames incident
   handling. These sources motivate separate functional roles; none defines a
-  required RAES product profile. Initial authored content and portable
+  required OpenRAE product profile. Initial authored content and portable
   search-index field-schema state stay under top-level `content` and the closed
   `service_materialization` profiles per ADR-088. Native field types and mapping
   bodies do not cross that boundary.
 - **Automation and presentation precedents:** OASIS
   [CACAO v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.html)
   and [OpenC2](https://docs.oasis-open.org/openc2/oc2ls/v1.0/oc2ls-v1.0.html)
-  separate playbooks, commands, agents, and targets. RAES therefore records
+  separate playbooks, commands, agents, and targets. OpenRAE therefore records
   `workflow_automation` and `analysis_execution` capability roles without
   importing playbook/action execution semantics. NIST
   [SP 800-92](https://csrc.nist.gov/publications/detail/sp/800-92/final) and
@@ -584,12 +584,12 @@ RAES relies on prior work in four ways:
   policy does not become an application capability, and raw bodies,
   credentials, and key material remain outside the surface.
 
-The six initial capability kinds are RAES-native semantic categories:
+The six initial capability kinds are OpenRAE-native semantic categories:
 `threat_intelligence_management`, `intelligence_exchange`, `case_management`,
 `analysis_execution`, `workflow_automation`, and `analytics_presentation`.
 Products such as MISP, OpenCTI, TheHive, Cortex, Shuffle, and Kibana are examples
 and evidence only. The lineage is inspirational rather than a derivation or
-compatibility claim; the normative authority remains the RAES contract and
+compatibility claim; the normative authority remains the OpenRAE contract and
 ADR-049.
 
 ## Forwarding And Intel-Sync Agent Semantics
@@ -605,12 +605,12 @@ historical `require_profile_for_agent_kind` guard: `agent_kind` does not require
 a particular deployment recipe, and composed or partial pipelines are valid.
 Supplied references and protection rules remain binding.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, and validation/deployment
   concerns. None expose a portable first-class forwarding-agent shipping
-  inventory, so RAES adds typed node-scoped and scenario-level seams rather than
+  inventory, so OpenRAE adds typed node-scoped and scenario-level seams rather than
   overloading the manager surface, the detection-engine surface, or
   `runtime.scheduled_jobs` (cadence-only).
 - **Primary log-transport standards:** The syslog family —
@@ -635,7 +635,7 @@ RAES relies on prior work in four ways:
 - **Forwarder implementation lineage:** Elastic
   [Beats](https://www.elastic.co/beats/) and the
   [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) show the
-  recurring source/transform/ship/buffer facts RAES preserves (tailed inputs,
+  recurring source/transform/ship/buffer facts OpenRAE preserves (tailed inputs,
   pipelines, exporters, back-pressure queues). These are implementation lineage,
   not schema authority; enrollment identities carry only their closed
   classification lattice, while forwarding settings use explicit redaction
@@ -654,12 +654,12 @@ children) referencing that shell. Issue #1207 removed the historical
 filename test. Partial interface knowledge is valid; actual selected privileged
 operations still require independent authorization and supported access.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, and validation/deployment
   concerns. None expose a portable first-class container-spawn authority
-  inventory, so RAES adds a typed node-scoped seam referencing the existing
+  inventory, so OpenRAE adds a typed node-scoped seam referencing the existing
   `runtime.local_control_interfaces` shell rather than duplicating it.
 - **Primary runtime and orchestration standards:** The OCI
   [Runtime Spec](https://github.com/opencontainers/runtime-spec) and
@@ -681,7 +681,7 @@ RAES relies on prior work in four ways:
   execution.
 - **Engine API lineage:** The
   [Docker Engine API](https://docs.docker.com/engine/api/) shows the spawn /
-  lifecycle surface (container create/start/stop, image references) RAES records
+  lifecycle surface (container create/start/stop, image references) OpenRAE records
   as inventory. This is implementation lineage, not schema authority; the spawn
   contract is referenced through `control_interface_ref`, never duplicating the
   control-interface shell.
@@ -694,13 +694,13 @@ a clone of any one file-sharing protocol or ACL vocabulary, and the
 expected-but-absent extension to `runtime.filesystem_inventory` follows
 the same posture.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and
   CRACK model scenario topology, deployable services/features, and
   validation/deployment concerns. None expose a portable first-class
-  share-permission/passdb inventory that RAES could reuse directly, which
-  is why RAES introduces a typed node-scoped seam rather than encoding the
+  share-permission/passdb inventory that OpenRAE could reuse directly, which
+  is why OpenRAE introduces a typed node-scoped seam rather than encoding the
   state inside `Node.services` or `runtime.applications`.
 - **Primary protocol and filesystem-permission standards:** Microsoft's
   [MS-SMB2](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/5606ad47-5ee0-437a-817e-70c366052962),
@@ -716,7 +716,7 @@ RAES relies on prior work in four ways:
   and [NFSv4.1 (RFC 8881)](https://www.rfc-editor.org/rfc/rfc8881) supply
   terminology for shares/exports, share-level access modes, passdb
   semantics, anonymous and guest subjects, POSIX vs. Windows ACL
-  families, and NFSv4 ACEs. RAES adapts their shared concepts (subject, resource,
+  families, and NFSv4 ACEs. OpenRAE adapts their shared concepts (subject, resource,
   action, effect, basis) rather than importing any single vendor ACL
   algebra. The access-control literature already cited above
   (Lampson, Saltzer/Schroeder, RBAC96, NIST ABAC) justifies that
@@ -724,9 +724,9 @@ RAES relies on prior work in four ways:
 - **Resource-relation modeling:** Pang et al.'s
   [Zanzibar: Google's Consistent, Global Authorization System](https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/)
   (USENIX ATC 2019) is design input for portable relationship-tuple
-  authorization. RAES uses it as a cross-check that bounded
+  authorization. OpenRAE uses it as a cross-check that bounded
   subject/relation/resource records are workable at scale; it is not
-  forced into the SDL as a global authorization framework, and RAES does
+  forced into the SDL as a global authorization framework, and OpenRAE does
   not encode share access only as relationship edges.
 - **Evidence and downstream consumers:** OCSF, UCO, CASE, STIX, and SBOM
   standards remain evidence/event/concept influences (already discussed
@@ -748,21 +748,21 @@ The `runtime.mail_services` surface is issue #420's response to a gap observed
 while encoding the APTL TechVault mailserver container. It is not a clone of
 Postfix, Dovecot, Docker Mailserver, or an RFC object tree. It is a portable
 node-scoped runtime inventory for mail-service logical facts that surrounding
-RAES surfaces cannot own.
+OpenRAE surfaces cannot own.
 
-RAES relies on prior work in four ways:
+OpenRAE relies on prior work in four ways:
 
 - **Scenario-language precedents:** Open Cyber Range SDL, CyRIS, KYPO, VSDL, and CRACK
   model topology, deployable services/features, accounts, tasks, and
   validation/deployment concerns. None expose a portable first-class
-  mail-server logical-state inventory, which is why RAES adds a typed
+  mail-server logical-state inventory, which is why OpenRAE adds a typed
   `Node.runtime` surface rather than encoding SMTP/IMAP state inside
   `Node.services`, `runtime.applications`, filesystem entries, content, or
   generic accounts.
 - **Protocol and service concepts:** SMTP transport/delivery, message
   submission, IMAP access, POP3/LMTP/Sieve extension points, TLS/STARTTLS
   posture, mailboxes, aliases, domains, queues, and MTA/MDA configuration
-  supply terminology. RAES adapts these as provider-neutral fields for
+  supply terminology. OpenRAE adapts these as provider-neutral fields for
   listeners, capabilities, auth mechanisms, mailbox state, routing, queues, and
   settings.
 - **Evidence and redaction lineage:** Mailserver discovery output, `postconf`
@@ -791,7 +791,7 @@ RAES relies on prior work in four ways:
   validator (see validation.md).
 
 The result preserves the same V&V posture as database and file-service runtime
-surfaces: RAES states which mail concepts are stable enough to compare and
+surfaces: OpenRAE states which mail concepts are stable enough to compare and
 which dynamic queue/log/config details remain evidence or bounded settings.
 
 ## Participant Semantics
@@ -805,11 +805,11 @@ which dynamic queue/log/config details remain evidence or bounded settings.
 - POMDP, Dec-POMDP, POSG, and Markov-game literature — with
   [Bernstein, Givan, Immerman, and Zilberstein's complexity result](https://doi.org/10.1287/moor.27.4.819.297)
   and [Oliehoek and Amato's Dec-POMDP monograph](https://doi.org/10.1007/978-3-319-28929-8)
-  as anchors — is the theoretical lineage behind RAES's insistence that
+  as anchors — is the theoretical lineage behind OpenRAE's insistence that
   participant-visible observations are not world truth, and that
   multi-participant behavior cannot be reduced to a single centralized state
   stream. [Mean-field game theory](https://doi.org/10.1007/s11537-007-0657-8)
-  covers the population-limit regime RAES records as mean-field nodes.
+  covers the population-limit regime OpenRAE records as mean-field nodes.
 - Interpreted systems
   ([Fagin, Halpern, Moses, Vardi](https://mitpress.mit.edu/9780262562003/reasoning-about-knowledge/)),
   [dynamic epistemic logic](https://doi.org/10.1007/978-1-4020-5839-4), and
@@ -819,7 +819,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   [Goguen-Meseguer noninterference](https://doi.org/10.1109/SP.1982.10014) and
   [Sabelfeld-Sands declassification](https://doi.org/10.3233/JCS-2009-0352)
   ground the hidden-truth boundary and disclosure-rule semantics.
-- SEM-230 adopts that lineage through RAES-native artifacts rather than source
+- SEM-230 adopts that lineage through OpenRAE-native artifacts rather than source
   syntax or wire compatibility. The normative participant-policy model is
   `specs/formal/participant-semantics/information-flow-control.md`; the
   machine-readable relation is `policy-noninterference` in behavioral taxonomy
@@ -827,7 +827,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   `participant-information-flow-policy`. Existing `W`, `V`, qualified `H`,
   `X`, participant action/admission, visibility transition, ordering, marking,
   controller, authority, evidence, and provenance objects remain the mapped
-  RAES carriers. No generic participant-message or policy payload is derived
+  OpenRAE carriers. No generic participant-message or policy payload is derived
   from either publication.
 - The derivation is deliberately compositional. Fagin, Halpern, Moses, and
   Vardi supply participant-local information-state/indistinguishability
@@ -838,10 +838,10 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   hyperproperties; and Bohannon et al. supply the reactive strategy-sensitive
   information-flow precedent. Lamport happened-before, Winskel event
   structures, and Mazurkiewicz trace theory enter indirectly through the
-  already governed ADR-054 visible-order model. RAES extends those sources
+  already governed ADR-054 visible-order model. OpenRAE extends those sources
   only with participant/audience, exact-cut policy-decision, participant-memory,
   controller/authority, marking, and evidence/provenance coordinates needed to
-  bind existing RAES carriers. It does not fork their settled definitions.
+  bind existing OpenRAE carriers. It does not fork their settled definitions.
 - Delivery status is definition-complete, catalogued, policy-checked, and
   bounded-tested over finite open-loop and adaptive-strategy cases. Evidence
   is the SEM-230 formal specification,
@@ -854,7 +854,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   simulation, refinement, bisimulation, epistemic indistinguishability, timed
   security, or probabilistic security.
 - Issue #810 and SEM-231 adapt the predicate-opacity literature through
-  RAES-native possible-point and relation-profile coordinates. Bryans et al.
+  OpenRAE-native possible-point and relation-profile coordinates. Bryans et al.
   supply the predicate/observation kernel; Schoepe and Sabelfeld supply its
   one-sided knowledge characterization, symmetric variant, and exact
   noninterference boundary; Lin and Saboori-Hadjicostis supply current,
@@ -873,7 +873,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   `docs/research/participant-opacity/`, and the four bounded structural cases
   in `test_sem_231_participant_predicate_opacity.py` and
   `test_issue_810_participant_opacity_design.py`.
-- RAES keeps opacity distinct from SEM-230 policy noninterference,
+- OpenRAE keeps opacity distinct from SEM-230 policy noninterference,
   participant-projected-history equality, epistemic indistinguishability,
   trace equivalence, and bisimulation. Issue #961 delivers the closed baseline
   profile and bounded checker. Issue #962 delivers a distinct explicit-state
@@ -885,7 +885,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   remaining independent lanes.
 - Issue #811 and SEM-232 adapt van Glabbeek and Weijland's branching
   bisimulation and van Glabbeek, Luttik, and Trčka's explicit-divergence
-  treatment to the bounded RAES participant-crossing kernel. The exact mapping
+  treatment to the bounded OpenRAE participant-crossing kernel. The exact mapping
   is ADR-100,
   `specs/formal/participant-semantics/participant-crossing-bisimulation.md`,
   `divergence-preserving-branching-bisimulation` and the
@@ -915,7 +915,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   Issue #976 also separates each retained record's subject identity from its
   execution provenance, following the SLSA provenance split. The result is not
   an unbounded proof and does not cover the multi-operation profile.
-- RAES does not derive whole-runtime or backend equivalence, policy
+- OpenRAE does not derive whole-runtime or backend equivalence, policy
   noninterference, or opacity from this design. Runtime realization and
   backend conformance remain separate axes; noninterference and opacity
   require their own profile-matching preservation theorem.
@@ -930,7 +930,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   and participant-control distinctions; it adds no external derivation claim.
 - ACT-617 applies the already adopted SEM-230/ADR-085 control and ordering
   lineage to authored mixed-control behavior without introducing another
-  external derivation. The exact RAES mapping is
+  external derivation. The exact OpenRAE mapping is
   `ParticipantBehaviorSpecification.mixed_control` for the revisioned policy,
   keyed typed controller states for participant/controller, authority, scope,
   validity, revocation, and evidence coordinates, keyed typed control
@@ -954,7 +954,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   and source audit remain unchanged.
 - DSL-142 composes the existing orchestration-inject, participant-observation,
   SEM-230 information-flow, ACT-617 mixed-control, shared-time, and evidence
-  lineages without introducing another external derivation. The exact RAES
+  lineages without introducing another external derivation. The exact OpenRAE
   mapping is
   `ParticipantBehaviorSpecification.participant_inject_deliveries`: one
   participant, the original inject and event/script/story occurrence
@@ -985,7 +985,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   episodes, and multi-agent interaction. ADR-090's reviewed ROS 2, FMI, HLA,
   TENA, and OpenSCENARIO sources remain the precedent for shared clock
   authority, progression, lifecycle, and scheduler coordination.
-  `ParticipantBehaviorSpecification.autonomous_execution` is RAES-native: it
+  `ParticipantBehaviorSpecification.autonomous_execution` is OpenRAE-native: it
   binds ordinary participant/action/observation declarations to those existing
   shared-time declarations and participant implementation provenance.
 - The exact DSL-437 authority is ADR-092 and
@@ -998,16 +998,16 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   driving for runtime-authority clocks, manifest-admitted transactional
   clock/participant reset, lifecycle reporting, and durable/API/conformance
   clock/episode/scheduler consistency on both save and load. Externally paced
-  autonomous policies remain rejected until RAES governs a portable
+  autonomous policies remain rejected until OpenRAE governs a portable
   backend-to-runtime transition driver. The
   focused evidence is in `test_dsl_437_benign_participant_execution.py`,
   `test_dsl_437_evaluation_authority.py`, and
   `test_dsl_437_snapshot_durability_conformance.py`. The ledger records exact
   semantic source boundaries for the participant-interface and shared-time
-  concerns. The coordinated reset method is an RAES backend transaction
+  concerns. The coordinated reset method is an OpenRAE backend transaction
   obligation, not a claim that replacing a local snapshot reverses native
   backend effects.
-  RAES does not claim CybORG, Gymnasium, PettingZoo, OpenSpiel, ROS, FMI, HLA,
+  OpenRAE does not claim CybORG, Gymnasium, PettingZoo, OpenSpiel, ROS, FMI, HLA,
   TENA, or OpenSCENARIO compatibility and does not derive a source wire schema.
   Historical files remain ordinary initial service state; injects remain
   exercise orchestration; stochastic participant implementations remain
@@ -1018,7 +1018,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   outcome, and control-plane operation status distinct. FMI Scheduled
   Execution, gRPC health checking, Google long-running operations, Kubernetes
   generation-bound conditions, and TOSCA lifecycle interfaces are operational
-  design precedents only. RAES retains its own contracts and requires exact
+  design precedents only. OpenRAE retains its own contracts and requires exact
   action-to-target bindings, generation-checked lifecycle/readback, bounded
   RUN-308 concurrency evidence, existing operation receipts/statuses, and
   existing time-state/provenance. It claims no wire, API, lifecycle-token, or
@@ -1052,18 +1052,18 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   [unified emulation-simulation training environment](https://arxiv.org/abs/2304.01244)
   are the cyber-agent environment precedents. They show the value of explicit
   action/observation/reward/episode interfaces, and also expose the
-  sim-to-emulation gap that RAES must record through realization disclosure and
+  sim-to-emulation gap that OpenRAE must record through realization disclosure and
   evidence provenance.
 - The participant interactive-access declaration has a narrower,
   revision-pinned lineage. CyRIS 1.2 explicitly marks an entry guest but infers
   SSH/RDP realization from OS family; CybORG v3.0 places explicit
-  host/user/session-type bindings under an agent. RAES adapts explicit
+  host/user/session-type bindings under an agent. OpenRAE adapts explicit
   participant-local binding while rejecting OS inference, established-session
   state, locators, ports, and raw credentials. Exact source boundaries and
   divergences are recorded in the lineage ledger and participant
   interactive-access research note.
 - SEM-219's executable tool-affordance binding adopts no new external syntax.
-  It maps the existing RAES `scenario-content` reference model
+  It maps the existing OpenRAE `scenario-content` reference model
   (`tools-and-artifacts`) to optional tool identity, existing participant
   action contracts to affordance meaning and complete SEM-211 constraints,
   `agents.*` plus behavior-specification refs to participant-local authored
@@ -1101,7 +1101,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   is derived from authoritative `episode_running` state while the new
   episode's behavior history is empty. Later epochs are derived from terminal
   participant observations, but retain their complete sequence prefix or
-  causal frontier rather than collapsing that cut into the epoch number. RAES
+  causal frontier rather than collapsing that cut into the epoch number. OpenRAE
   maps the three portable selection forms to the participant-only view; maps
   governed action meaning to compiled action-contract addresses; maps
   applicability to explicit SEM-211 eligibility; and keeps derivation,
@@ -1142,7 +1142,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   they do not prove universal refinement, bisimulation, or noninterference.
 - API-409 adopts the existing participant-runtime, ACT-617 mixed-control, and
   SEM-220 decision-surface authorities without introducing a generic external
-  message or policy language. RAES maps one proposal, approval, denial,
+  message or policy language. OpenRAE maps one proposal, approval, denial,
   external direction, intervention, handoff, override, or cancellation fact
   to the closed `participant-control-occurrence-v1` carrier; preserves the
   unchanged `ParticipantRuntimeBaseEnvelopeModel`; and binds each occurrence
@@ -1168,7 +1168,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   API-406 participant-runtime, API-409 control-occurrence, SEM-211 action,
   SEM-220/226 decision-surface and exposure, DSL-142 participant-inject,
   experiment-evidence, provenance, marking, and visible-order authorities. The
-  exact RAES mapping is the closed
+  exact OpenRAE mapping is the closed
   `participant-crossing-occurrence-v1` family and its unchanged
   `ParticipantRuntimeBaseEnvelopeModel`: each requested, decided, transformed,
   disclosed, delivery-attempted, delivered, observed, or audited fact has its
@@ -1205,8 +1205,8 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   XACML's deny-first decision/obligation separation maps to the rule that
   capability never grants policy authority; and OGC conformance classes map to
   named finite evidence cases and explicit nonclaims. No one source supplies
-  the complete RAES vector.
-- The exact RAES mapping is the existing
+  the complete OpenRAE vector.
+- The exact OpenRAE mapping is the existing
   `capabilities.participant_runtime.feature_support` entry with
   `unsupported < disclosed_weak < bounded < exact`, separate constraint,
   limitation, disclosure, and evidence references, the six governed ingress,
@@ -1233,7 +1233,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
 - RUN-310 composes the same participant-interface, append-only event-history,
   mixed-control, information-flow, and access-control lineage into live
   supervisory mediation; it introduces no new external semantic source. The
-  exact RAES/RAES SDL mapping is trusted
+  exact OpenRAE/OpenRAE SDL mapping is trusted
   `ParticipantBehaviorSpecificationRuntime.controller_states` and
   `control_transitions` for policy authority, closed
   `Participant*ControlIntent` models for caller-owned intent,
@@ -1295,7 +1295,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   executable participant-policy evidence is organized as attempted refutation
   within a declared bound. Backend conformance testing practice contributes the
   separation between a declared capability and an executed probe.
-- The exact RAES artifact mapping is the SEM-230 test-local bounded model and
+- The exact OpenRAE artifact mapping is the SEM-230 test-local bounded model and
   `policy_noninterference_holds()` for the semantic lane; the shipped RUN-319
   `ParticipantCrossingIntent`, `ParticipantCrossingPolicyResolver`,
   deny-first API-423 gates, `RuntimeSnapshot.participant_crossing_history`, and
@@ -1337,7 +1337,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   derivation or compatibility claim, so the lineage ledger and source audit
   remain unchanged.
 - Issue #802 applies the already adopted SEM-230/API-423/RUN-319 lineage to
-  migration without importing another external model. The exact RAES mapping
+  migration without importing another external model. The exact OpenRAE mapping
   is the legacy/current distinction retained before
   `RuntimeSnapshot.participant_crossing_history` defaults apply; API-407
   feature strength plus backend-profile and trusted-resolver selection for
@@ -1401,13 +1401,13 @@ which dynamic queue/log/config details remain evidence or bounded settings.
 ## Benchmark And Experiment Lineage
 
 - [Cybench](https://arxiv.org/abs/2408.08926) and
-  [AutoPenBench](https://arxiv.org/abs/2410.03225) inform RAES's treatment of
+  [AutoPenBench](https://arxiv.org/abs/2410.03225) inform OpenRAE's treatment of
   task descriptions, starter files, evaluators, subtasks, gold steps,
   milestones, human assistance, and repeated runs as experiment artifacts.
-  RAES does not adopt flag capture or milestone completion as the complete
+  OpenRAE does not adopt flag capture or milestone completion as the complete
   outcome model; those are inputs to explicit interpretation rules.
 - [CAIBench](https://arxiv.org/abs/2510.24317) motivates integrated offensive,
-  defensive, privacy, and cyber-physical evaluation surfaces. RAES adapts this
+  defensive, privacy, and cyber-physical evaluation surfaces. OpenRAE adapts this
   as role-neutral multi-participant semantics and privacy/redaction disclosure,
   not as a bundled meta-benchmark score.
 - General agent-evaluation critiques such as
@@ -1415,7 +1415,7 @@ which dynamic queue/log/config details remain evidence or bounded settings.
   [Benchmarking Practices in LLM-driven Offensive Security](https://arxiv.org/abs/2504.10112)
   motivate holdout discipline, anti-contamination controls, scaffold
   disclosure, baseline disclosure, cost/resource traces, and standardized run
-  records. RAES records these as provenance and information-boundary concerns
+  records. OpenRAE records these as provenance and information-boundary concerns
   so downstream studies can audit what a participant actually could observe.
 
 ### Adaptive difficulty, sequential intervention, and simulation experiments
@@ -1445,11 +1445,11 @@ make cross-alternative random-stream reuse an explicit design choice rather
 than an accidental continuation. Sargent's V&V discipline keeps intended use,
 implementation verification, and model/measurement validation distinct.
 
-RAES adopts those lessons as a versioned and digest-bound source definition
+OpenRAE adopts those lessons as a versioned and digest-bound source definition
 plus exact evidence instance; a sealed policy and decision history;
 forward-only interventions; distinct fixed/adaptive/scaffolded allocations;
 new identity for a changed-scenario follow-up; explicit random-stream
-relationships; and analysis/validity disclosures. RAES does not adopt an
+relationships; and analysis/validity disclosures. OpenRAE does not adopt an
 item-response model, dynamic-treatment estimator, curriculum optimizer, DDA
 controller, or simulation algorithm, and it claims no universal difficulty
 scale, competence estimate, causal policy effect, pedagogical benefit, or
@@ -1467,7 +1467,7 @@ disposition do not change.
   ["When and How to Develop Domain-Specific Languages"](https://doi.org/10.1145/1118890.1118892),
   and Kosar, Bohra, and Mernik's
   ["Domain-Specific Languages: A Systematic Mapping Study"](https://doi.org/10.1016/j.infsof.2015.11.001)
-  inform RAES's treatment of language adequacy as an evidence claim. A language
+  inform OpenRAE's treatment of language adequacy as an evidence claim. A language
   can be domain-aware and formally specified while still failing on ambiguity,
   usability, effectiveness, maintainability, or domain-expert reviewability.
 - Issue #346 tracks this as a dedicated evidence gate. It is related to
@@ -1486,7 +1486,7 @@ disposition do not change.
 - [SISO Cyber DEM](https://cdn.ymaws.com/www.sisostandards.org/resource/resmgr/standards_products/siso-std-025-2023_cyberdem.pdf)
   and Cyber FOM are cyber-specific simulation-interoperability precedents.
 - Lamport logical clocks, HLA time management, Time Warp, DEVS, SimPy, ROS 2
-  time, ns-3 realtime mode, and FMI inform RAES's separation of timestamp,
+  time, ns-3 realtime mode, and FMI inform OpenRAE's separation of timestamp,
   ordering, clock authority, pacing, synchronization, and causality.
 - [Fidge](https://doi.org/10.1109/ICDCS.1988.12501)/[Mattern](https://www.vs.inf.ethz.ch/publ/papers/VirtTimeGlobStates.pdf)
   vector time and the
@@ -1504,7 +1504,7 @@ disposition do not change.
 - [Berenson et al.'s ANSI SQL isolation critique](https://doi.org/10.1145/223784.223785)
   and [Adya's generalized isolation theory](https://hdl.handle.net/1721.1/8703)
   anchor the shared-state isolation-guarantee vocabulary.
-- Halpern-Pearl structural causality informs RAES's treatment of attribution:
+- Halpern-Pearl structural causality informs OpenRAE's treatment of attribution:
   a participant action followed by an alert is not automatically a causal
   explanation without an evidence basis.
   [Chockler-Halpern responsibility and blame](https://doi.org/10.1613/jair.1391)
@@ -1523,18 +1523,18 @@ federation object model derived from it.
 
 - **Adopted as precedent.** Cyber DEM's typed cyber-object and directed
   relationship vocabulary, and its attack/defend/recon effect taxonomy, are
-  precedent for RAES treating typed relationships
+  precedent for OpenRAE treating typed relationships
   ([ADR-052](../../decisions/adrs/adr-052-typed-runtime-relationship-subtypes.md))
-  and observed runtime objects as first-class. RAES adopts the *concept* of a
+  and observed runtime objects as first-class. OpenRAE adopts the *concept* of a
   typed cyber-object vocabulary, not the Cyber DEM object set or its identifiers.
-- **Out of scope.** RAES does not adopt Cyber DEM as its scenario model or the
+- **Out of scope.** OpenRAE does not adopt Cyber DEM as its scenario model or the
   Cyber FOM as its backend contract. Cyber DEM is consumed at runtime by
-  federates; RAES keeps an authored scenario surface separate from any runtime
+  federates; OpenRAE keeps an authored scenario surface separate from any runtime
   exchange model, and does not treat HLA federation conformance as equivalent to
-  RAES backend conformance.
-- **Where it leads RAES.** Because the Cyber FOM inherits IEEE 1516 HLA time
-  management and multi-vendor federation, it is more mature than RAES on
-  federated time and standardized interoperability. RAES's time-authoring
+  OpenRAE backend conformance.
+- **Where it leads OpenRAE.** Because the Cyber FOM inherits IEEE 1516 HLA time
+  management and multi-vendor federation, it is more mature than OpenRAE on
+  federated time and standardized interoperability. OpenRAE's time-authoring
   surface is partial and explicitly incomplete. This is detailed in the
   [Related-Work Comparison](related-work-comparison.md).
 
@@ -1551,7 +1551,7 @@ Issue #813 adds an edition-pinned composition lineage:
   one HLA federation.
 - [ACTING EDL-FG](https://arxiv.org/abs/2605.12170) separates infrastructure,
   screenplay, injects, participant interaction, federation, telemetry, and
-  assessment and names hybrid simulated/emulated components. RAES adopts the
+  assessment and names hybrid simulated/emulated components. OpenRAE adopts the
   separation, not the recent preprint's schema.
 - [FMI 3.0.2](https://fmi-standard.org/docs/3.0.2/) leaves the
   co-simulation algorithm outside the standard, while
@@ -1568,7 +1568,7 @@ Issue #813 adds an edition-pinned composition lineage:
   multi-architecture engineering and interoperability-readiness evidence
   separate from actual interoperability.
 
-The RAES mapping is ADR-102, SEM-234, and ASR-537. Portable SDL remains
+The OpenRAE mapping is ADR-102, SEM-234, and ASR-537. Portable SDL remains
 backend-neutral. Admitted trial intent allocates stable participant runtime,
 controlled-scope, action-family, observation-source, and crossing refs to
 apparatus components. Every composition edge binds authority, mapping,
@@ -1586,7 +1586,7 @@ CybORG's published simulation-to-emulation experiment reports 139 successful
 evaluations out of 210 and includes simulation-only observation failures.
 CyGIL reports one bounded 50-of-50 emulation evaluation while retaining
 unknown-transition and heuristic-switching limits. These are empirical
-transfer precedents, not equivalence claims. RAES therefore keeps bounded
+transfer precedents, not equivalence claims. OpenRAE therefore keeps bounded
 conformance, interoperability readiness, empirical transfer, trace inclusion,
 bisimulation, IFC/noninterference, and backend equivalence distinct.
 
@@ -1600,19 +1600,19 @@ profile.
 
 - [MITRE ATT&CK](https://www.mitre.org/news-insights/publication/mitre-attck-design-and-philosophy),
   MITRE CALDERA, Atomic Red Team, and OpenC2 are adversary-emulation and
-  command/response precedents. RAES treats them as behavior and execution
+  command/response precedents. OpenRAE treats them as behavior and execution
   sources that scenarios may bind to, not as replacements for the SDL.
-  From OpenC2 specifically, RAES borrows the command/response principle — an
+  From OpenC2 specifically, OpenRAE borrows the command/response principle — an
   action requested against a target with a status-bearing response — but does
   not adopt OpenC2's action/target/argument payload structures as SDL or
   runtime-contract schema.
 - OCSF is the preferred lineage for normalized security event and finding
-  structure. RAES uses that style for observations and evidence without making
+  structure. OpenRAE uses that style for observations and evidence without making
   raw telemetry equal to participant-visible state.
 
-## What RAES Adds
+## What OpenRAE Adds
 
-RAES separates authored scenario meaning, processor/runtime contracts, backend
+OpenRAE separates authored scenario meaning, processor/runtime contracts, backend
 realization, participant implementations, live state, and archival
 evidence/provenance. The participant-semantics design extends that separation:
 actions, observations, visibility, causality, temporal behavior, and outcomes
@@ -1621,7 +1621,7 @@ participants without collapsing into any one backend or learning API.
 
 ### Shared Time Authority
 
-The RAES shared time model has explicit external lineage but is not a translated
+The OpenRAE shared time model has explicit external lineage but is not a translated
 copy of any one framework:
 
 - ROS 2 contributes the separation of system, steady/monotonic, and externally
@@ -1635,7 +1635,7 @@ copy of any one framework:
 - OpenSCENARIO contributes the separation of lifecycle, triggers, actions, and
   simulation-time predicates.
 
-RAES adds backend-neutral authored declarations, exact rational mappings,
+OpenRAE adds backend-neutral authored declarations, exact rational mappings,
 ordinary SDL subject references, canonical compilation, and segment-preserving
 runtime control. It does not claim ROS, FMI, HLA, TENA, or OpenSCENARIO
 conformance through those generic declarations.
@@ -1658,7 +1658,7 @@ conformance through those generic declarations.
   and the [NSA cross-domain program](https://www.nsa.gov/Cybersecurity/Partnership/National-Cross-Domain-Strategy-Management-Office/)
   supply the controlled-interface, complete-mediation, content/metadata
   inspection, default-deny, and lifecycle-assurance precedents for a final
-  boundary. RAES adopts their semantic discipline, not a fixed military label
+  boundary. OpenRAE adopts their semantic discipline, not a fixed military label
   vocabulary, operating-system API, guard product profile, or accreditation
   claim.
 - [TaintDroid](https://www.usenix.org/conference/osdi10/taintdroid-information-flow-tracking-system-realtime-privacy-monitoring)
@@ -1672,11 +1672,11 @@ conformance through those generic declarations.
   for independent confidentiality/integrity labels, conservative propagation,
   and deterministic action policy.
 - [CaMeL](https://arxiv.org/abs/2503.18813) supplies the trusted-control and
-  untrusted-data separation, quarantine, and capability precedent. RAES keeps
+  untrusted-data separation, quarantine, and capability precedent. OpenRAE keeps
   model topology and prompt separation apparatus-specific.
 - [SAMOS](https://research.ibm.com/publications/securing-mcp-based-agent-workflows)
   supplies the session-flow and complete tool-call interception precedent.
-  RAES does not require MCP and places portable authority at the final
+  OpenRAE does not require MCP and places portable authority at the final
   external-action or disclosure sink.
 - [AgentDojo](https://proceedings.neurips.cc/paper_files/paper/2024/hash/97091a5177d8dc64b1da8bf3e1f6fb54-Abstract-Datasets_and_Benchmarks_Track.html),
   [AI Control](https://arxiv.org/abs/2312.06942), and
@@ -1751,11 +1751,11 @@ also distinguishes runtime editing, shields and policy composition.
 [Shield Synthesis](https://arxiv.org/abs/1501.02573) and
 [Carter's composition thesis](https://digitalcommons.usf.edu/etd/4006/)
 were rechecked at their abstracts on 2026-09-20: they motivate explicit
-correction and composition boundaries, without supplying a proof for RAES.
+correction and composition boundaries, without supplying a proof for OpenRAE.
 
 The non-security teaching-influence powerset, deterministic mandatory/advisory
 conjunction, independently admitted injects, retry identity and causal budgets
-are RAES design choices. They neither broaden SEM-233's confidentiality/integrity
+are OpenRAE design choices. They neither broaden SEM-233's confidentiality/integrity
 product nor claim that every mechanism is IFC. The
 [finite witnesses](../../research/modular-participant-control/semantic-verification.md)
 are bounded semantic falsification, not an installed provider, runtime,

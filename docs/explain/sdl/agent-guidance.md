@@ -1,6 +1,6 @@
 # Agent Guidance Profile
 
-RAES exposes a machine-readable guidance profile for agents and operators. The
+OpenRAE exposes a machine-readable guidance profile for agents and operators. The
 profile gives agents stable rule ids for scope boundaries, invariants, review
 priorities, and safe-operating expectations.
 
@@ -17,13 +17,13 @@ The profile id is `raes-agent-guidance`; the MCP tool name is
 Before this profile, agent guidance was split across repository instructions,
 MCP tool descriptions, ADRs, policy files, and explanatory docs. An agent could
 read those sources, but it had no single structured payload that said what
-boundaries and review rules apply before authoring or operating against RAES
+boundaries and review rules apply before authoring or operating against OpenRAE
 SDL.
 
 With the guidance profile, users get:
 
 - stable ids for scope and safety rules agents can cite in plans or reviews
-- a shared contributor/operator vocabulary for what RAES tools can and cannot
+- a shared contributor/operator vocabulary for what OpenRAE tools can and cannot
   do
 - source references back to the docs, ADRs, policy files, and code that ground
   each rule
@@ -83,7 +83,7 @@ A conservative agent workflow is:
 1. Call `raes_tool_surface` to discover the available tool families.
 2. Call `raes_agent_guidance` for current boundaries and review priorities.
 3. Call `raes_intended_use_profiles` to select the intended claim scope and
-   inspect current RAES delivery blockers.
+   inspect current OpenRAE delivery blockers.
 4. Use `sdl_overview` and `sdl_section_reference` for SDL structure.
 5. Use language-service tools for small edits and diagnostics.
 6. Use `sdl_validate`, `sdl_design_assessment`, `sdl_plan`, and

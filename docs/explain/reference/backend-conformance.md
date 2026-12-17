@@ -237,7 +237,7 @@ The standard terms are grounded in `docs/explain/sdl/lineage.md`, ADR-020,
 ADR-022, and `specs/formal/participant-semantics/`. Exercise roles map to the
 existing `white`/`green`/`red`/`blue` framing vocabulary. Behavior terms map to
 the action, observation, state-transition, failure, temporal, attribution, and
-outcome semantics that RAES already models. Interaction terms map to the
+outcome semantics that OpenRAE already models. Interaction terms map to the
 SEM-209 coordination, contention, interference, and shared-state classes.
 
 Standard terms are not accepted as prose-only promises. Target conformance
@@ -402,7 +402,7 @@ provenance, so an invalid published carrier fails the case with
 passes.
 
 A single hard-coded scenario wrongly assumes that *every* backend can realize
-it. Fixed-topology emulation backends map RAES nodes onto a pre-built
+it. Fixed-topology emulation backends map OpenRAE nodes onto a pre-built
 environment. These backends and bounded simulation backends legitimately
 cannot realize an arbitrary scenario. But they still honor the provisioning
 contract. Thus `run_target_conformance` accepts an optional
@@ -438,7 +438,7 @@ redaction-gated atomic artifact path.
 
 The published open libvirt-qemu envelopes are deliberately reported as
 non-constructive. A caller-selected happy path cannot substitute for them.
-RAES ships no concrete backend; see
+OpenRAE ships no concrete backend; see
 [ADR-115](../../decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md).
 
 Contract, adapter, native-daemon, and guest conformance remain distinct

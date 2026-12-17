@@ -1,7 +1,7 @@
 # Typed domain profiles
 
 Typed domain profiles let standard and private domain structure travel through
-RAES contracts without making every domain a core catalog, every backend
+OpenRAE contracts without making every domain a core catalog, every backend
 choice an authoring obligation, or profile data executable. The reference
 contract and offline admission engine live in
 `raes_contracts.domain_profiles`.

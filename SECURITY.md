@@ -9,7 +9,7 @@ Do not report suspected vulnerabilities through public GitHub issues.
 
 Use [GitHub private vulnerability reporting](https://github.com/OpenRAE/rae/security/advisories/new) when it is available.
 If it is unavailable, email **security@autarchy.ai**.
-Put `RAES SDL security report` in the subject or first line.
+Put `OpenRAE SDL security report` in the subject or first line.
 
 Include enough detail to reproduce and assess the issue:
 
@@ -40,7 +40,7 @@ for archived third-party material often belongs in the upstream project.
 
 ## Know what to expect
 
-RAES has one maintainer and no security response SLA. Reports are reviewed as
+OpenRAE has one maintainer and no security response SLA. Reports are reviewed as
 time allows. A small example helps the maintainer assess current code,
 published contracts, and documented workflows.
 

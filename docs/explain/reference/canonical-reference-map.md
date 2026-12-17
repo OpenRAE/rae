@@ -1,7 +1,7 @@
 # Canonical Reference Map
 
-This page identifies the current repository locations for Reproducible Agentic
-Environments System (RAES) and RAES SDL reference material. RAES is the overall
+This page identifies the current repository locations for Open Reproducible Agentic
+Environments (OpenRAE) and OpenRAE SDL reference material. OpenRAE is the overall
 system for agentic environments; SDL is its authored scenario language. This
 page is an index, not a replacement for the linked artifacts.
 
@@ -19,11 +19,11 @@ page is an index, not a replacement for the linked artifacts.
 - Reviewers: use the authority boundary, ADRs, and documentation style guide
   to distinguish normative claims from explanatory prose.
 
-## RAES Lifecycle And Boundaries
+## OpenRAE Lifecycle And Boundaries
 
 | Surface | Current reference |
 |---------|-------------------|
-| RAES and agentic-environment terminology | [`glossary.md`](glossary.md) |
+| OpenRAE and agentic-environment terminology | [`glossary.md`](glossary.md) |
 | Current system boundary and entrypoints | [`docs/public/index.md`](../../public/index.md) |
 | Authored scenario language | [`docs/explain/sdl/index.md`](../sdl/index.md) |
 | Instantiation, planning, and realization path | [`docs/explain/sdl/runtime-architecture.md`](../sdl/runtime-architecture.md) |

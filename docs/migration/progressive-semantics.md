@@ -7,7 +7,7 @@ Target: `raes-progressive-semantics/v1 with current admission and observation co
 
 ## Before you start
 
-Use RAES 11.0.2. Retain the original source and every linked binding document.
+Use OpenRAE 11.0.2. Retain the original source and every linked binding document.
 Obtain the author's explicit adoption decisions before constructing the context.
 Resolve each authored sentinel and any removed classification first.
 The helper returns a new artifact.

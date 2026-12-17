@@ -3,13 +3,13 @@
 ## Scope
 
 This specification defines `semantic-projection-report/v1`, the portable
-report contract for projecting governed native RAES predicate results onto the
+report contract for projecting governed native OpenRAE predicate results onto the
 scheme-neutral external concept bindings defined by
 `external-concept-bindings/v1`.
 
 A projection is a derived view over exact, explicitly supplied artifacts. It
 does not make an external concept executable, give a scheme authority over
-native RAES meaning, or alter a transition system. The selected native
+native OpenRAE meaning, or alter a transition system. The selected native
 predicate continues to be owned by its declaration, validation, proposition,
 evidence, or verification contract.
 

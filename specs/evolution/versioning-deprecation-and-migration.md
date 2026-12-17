@@ -1,6 +1,6 @@
 # Versioning, deprecation, and migration governance
 
-This specification sets the rules for RAES ecosystem evolution.
+This specification sets the rules for OpenRAE ecosystem evolution.
 It implements the joint design for GOV-901, GOV-902, and GOV-903.
 
 ## Scope
@@ -37,7 +37,7 @@ Both backward and forward compatibility hold.
 The consumer accepts that shape.
 
 **Semantic equivalence** concerns input that is accepted.
-It preserves the same RAES meaning.
+It preserves the same OpenRAE meaning.
 
 **Behavioral compatibility** concerns runtime, CLI, API, validation, or conformance behavior.
 That behavior stays within the documented contract.

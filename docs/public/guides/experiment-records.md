@@ -4,7 +4,7 @@ Produce a bundle that accounts for every started run, including runs with missin
 
 ## Before you start
 
-Use the Python runtime in RAES 11.0.2.
+Use the Python runtime in OpenRAE 11.0.2.
 Keep the `RuntimeControlPlane` that admitted your experiment, its `experiment_id`, stores, and installed evidence owners.
 The caller needs the original experiment's actor scope.
 An experiment ID alone grants no access.

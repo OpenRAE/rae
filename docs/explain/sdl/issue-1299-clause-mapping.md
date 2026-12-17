@@ -62,7 +62,7 @@ than requiring one globally complete endpoint tuple.
 
 ## Known limitation
 
-RAES does not currently define one transport-neutral operation that consumes
+OpenRAE does not currently define one transport-neutral operation that consumes
 every `runtime.service_listeners` entry as a complete endpoint. Completeness is
 therefore intentionally local to a selected backend operation or a report that
 claims complete endpoint coverage. Adding such an operation requires an

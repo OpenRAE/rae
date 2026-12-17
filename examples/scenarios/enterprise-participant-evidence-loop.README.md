@@ -6,7 +6,7 @@ A runtime/backend binding is a later step.
 It declares a red workbench, DMZ portal, and internal database.
 It also declares Wazuh evidence and optional participant policy provenance.
 
-Local parsing and compilation need RAES.
+Local parsing and compilation need OpenRAE.
 Native execution needs a backend.
 That backend must supply a participant implementation, realize the application, and produce evidence.
 The file supplies no coding-agent runner.
@@ -89,10 +89,10 @@ It must not require backend-private keys in this scenario.
 
 ## Historical libvirt evidence artifact (#615)
 
-RAES 7.0.0 and earlier bundled `raes libvirt evidence validate` for this scenario.
+OpenRAE 7.0.0 and earlier bundled `raes libvirt evidence validate` for this scenario.
 Issue #967 removed the producer with the bundled libvirt backend.
 See the [concrete-backend migration](../../docs/migration/concrete-backends.md).
-RAES now ships no producer for that historical artifact.
+OpenRAE now ships no producer for that historical artifact.
 A realizing backend distribution owns its artifact and claims.
 
 The historical artifact covered compilation and deterministic execution of the participant contract.
@@ -106,7 +106,7 @@ It established no full semantic equivalence.
 These links identify the original evidence work.
 They give no current support guarantee:
 
-- RAES scenario: [OpenRAE/rae#598](https://github.com/OpenRAE/rae/issues/598).
+- OpenRAE scenario: [OpenRAE/rae#598](https://github.com/OpenRAE/rae/issues/598).
 - Participant binding: [OpenRAE/rae#599](https://github.com/OpenRAE/rae/issues/599).
 - Two-backend proof: [OpenRAE/rae#600](https://github.com/OpenRAE/rae/issues/600), formerly associated with `examples/corpus/reference-demonstration/`.
 - Libvirt participant runtime: [OpenRAE/rae#614](https://github.com/OpenRAE/rae/issues/614).

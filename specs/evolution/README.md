@@ -1,7 +1,7 @@
 # Evolution governance
 
 Find the exact versioning, compatibility, deprecation, removal, and migration rules here.
-These references are normative RAES ecosystem policy.
+These references are normative OpenRAE ecosystem policy.
 
 The governing decision is
 [ADR-075](../../docs/decisions/adrs/adr-075-ecosystem-versioning-deprecation-and-migration-governance.md).

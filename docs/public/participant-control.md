@@ -1,7 +1,7 @@
 # Control participant input and output
 
 Select a task that sets what may cross a participant boundary and retains the right evidence.
-These routes describe RAES 11.0.2. Each route needs the exact compiled policy and installed owners.
+These routes describe OpenRAE 11.0.2. Each route needs the exact compiled policy and installed owners.
 A manifest declaration alone does not install enforcement.
 
 ## Before you start
@@ -144,7 +144,7 @@ without an allowed probe result is `unsupported`. It is not conformant.
 
 The stub test double declares all six participant-policy features
 `unsupported`. Some tests use stronger manifests. Those tests do not make the
-stub a native implementation. RAES ships no concrete backend. Start with the
+stub a native implementation. OpenRAE ships no concrete backend. Start with the
 [backend guide](backends.md). Then read the
 [feature-admission implementation](https://github.com/OpenRAE/rae/blob/main/implementations/python/packages/raes_backend_protocols/participant_feature_admission.py),
 and

@@ -219,7 +219,7 @@ the complete authored policy. Exact runtime configuration verification MUST
 reject omitted policies, changed modes, missing replicas and missing or changed
 keys. Unsupported execution MUST be refused before effects. A backend that
 advertises the runtime concern MUST still reject any unsupported policy through
-its validation interface. RAES adds no provider implementation or qualification.
+its validation interface. OpenRAE adds no provider implementation or qualification.
 
 GCP replication policy is immutable. A backend MUST qualify existing-resource
 handling and MUST NOT silently replace a secret to satisfy changed intent.
@@ -270,7 +270,7 @@ It contains at most 1024 distinct references.
 Each reference contains 1 to 2048 characters and MUST NOT be blank.
 
 Subject ownership need not equal the logging scope.
-RAES MUST retain each exemption in the binding runtime requirement.
+OpenRAE MUST retain each exemption in the binding runtime requirement.
 Runtime admission MUST honor protocol rejection before effectful invocation.
 
 The reference does not create a principal or an access grant.
@@ -294,12 +294,12 @@ audit_logs:
 ```
 
 These records remain configuration in the `runtime-identity-authorities` concern.
-RAES defines the support, refusal, and result obligations at the backend protocol boundary.
+OpenRAE defines the support, refusal, and result obligations at the backend protocol boundary.
 Runtime admission MUST reject unsupported exact requirements before effectful invocation.
 
 A protocol validation rejection MUST also prevent that invocation.
 A general identity support declaration MUST NOT remove or weaken an audit requirement.
-RAES result validation MUST detect missing rules and changed exemptions.
+OpenRAE result validation MUST detect missing rules and changed exemptions.
 
 Conforming results MUST preserve the binding configuration and its declared closure semantics.
 No destination, selector, or additional infrastructure is implied by these fields.
@@ -308,7 +308,7 @@ Scope ownership alone grants no right to change a shared cloud policy.
 Provider identity identifies the described cloud domain, not a concrete backend implementation.
 Service names and log types MUST NOT select a backend, SDK, provider API, or credential source in core.
 Concrete implementations depend on this contract and own their native mappings and qualification.
-RAES acceptance does not depend on any concrete backend implementing this term.
+OpenRAE acceptance does not depend on any concrete backend implementing this term.
 [ADR-115](../../docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md) governs that dependency direction.
 
 Recording configuration is separate from access policy, access observations, and experiment evidence.

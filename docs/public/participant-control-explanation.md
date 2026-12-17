@@ -1,6 +1,6 @@
 # Understand participant-control boundaries
 
-This explanation describes the Python implementation in RAES 11.0.2.
+This explanation describes the Python implementation in OpenRAE 11.0.2.
 For a task, use [control participant input and output](participant-control.md).
 The cited specifications and decisions retain normative authority.
 
@@ -14,7 +14,7 @@ how the reference runtime orchestrates them. Publishing these contracts does not
 It does not execute the provider's requests. The runtime invokes only
 providers an operator constructed and bound to the admitted selection. It
 commits the composed decision before any backend effect or delivery. It
-dispatches an admitted effect only through the RAES operation that already owns
+dispatches an admitted effect only through the OpenRAE operation that already owns
 it. An effect acts for the principal whose operation admitted it.
 The caller that later requests dispatch does not replace that principal.
 
@@ -246,7 +246,7 @@ retains the seven-case binding and its explicit nonclaims.
 
 ## Read the finite participant-crossing result
 
-RAES has one reproduced finite result for the
+OpenRAE has one reproduced finite result for the
 `divergence-preserving-branching-bisimulation` relation.
 The result compares two formal models.
 Both describe one participant crossing.

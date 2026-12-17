@@ -6,7 +6,7 @@
 
 Source: original selection/evaluation and provider/v1 contracts.
 Target: v2 contracts negotiated separately under `participant-control-applicability/rev1`.
-This reference applies to Python RAES 11.0.2.
+This reference applies to Python OpenRAE 11.0.2.
 Each contract keeps its own identity and obligations.
 This page supplies no converter. It installs nothing.
 

@@ -37,13 +37,13 @@ READER_PURPOSES = (
 )
 FIRST_ROUTE_PAGES = ("quickstart", "research", "citation")
 STABLE_HEADINGS = (
-    "What RAES provides",
+    "What OpenRAE provides",
     "Validate your first scenario",
     "Run a scenario on a backend",
     "Package and share scenarios",
     "Choose your route",
     "Know the limits",
-    "Cite RAES",
+    "Cite OpenRAE",
 )
 
 # A console block that feeds a script to `python -` through a heredoc, then the

@@ -2,14 +2,14 @@
 
 ## Scope
 
-This specification defines how RAES behavior specifications may be related to
+This specification defines how OpenRAE behavior specifications may be related to
 versioned external vocabularies for autonomous services and agents under
 ACT-611.
 
 It composes two existing authorities:
 
-- ADR-067 and the participant behavior model own native RAES behavior meaning;
-- `external-concept-bindings/v1` owns portable assertions about exact RAES
+- ADR-067 and the participant behavior model own native OpenRAE behavior meaning;
+- `external-concept-bindings/v1` owns portable assertions about exact OpenRAE
   subjects and arbitrary external concepts.
 
 ACT-611 adds source snapshots and examples at that composition boundary. It
@@ -38,7 +38,7 @@ Each `concept_id` is the full normative IRI, such as
 case-fold, translate, merge, or deduplicate these identifiers.
 
 `Application` and `Service` are ActivityStreams Actor/Object types. They are
-not members of this behavior scheme, do not become RAES participant types, and
+not members of this behavior scheme, do not become OpenRAE participant types, and
 do not prove that an authored behavior is autonomous.
 
 <!-- vale RAES.HeadingCase = NO -->
@@ -116,7 +116,7 @@ Conservative behavior bindings use `related-to` and `annotates` with explicit
 loss and limitations. Stronger `equivalent-to`, `aligns`, `refines`, or
 `constrains` claims require independent review support. Even a resolved
 `constrains` assertion has no validation effect unless an existing governed
-RAES consumer independently owns that constraint.
+OpenRAE consumer independently owns that constraint.
 
 External terms never replace or create:
 

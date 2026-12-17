@@ -1,7 +1,7 @@
-# Author RAES SDL
+# Author OpenRAE SDL
 
 Create a scenario that passes local semantic validation.
-Use RAES 11.0.2 and Python 3.14. You need write access to a local SDL file.
+Use OpenRAE 11.0.2 and Python 3.14. You need write access to a local SDL file.
 This task changes only that file; it needs no runtime identity or backend permission.
 
 ## Author and check the scenario
@@ -29,7 +29,7 @@ Then compile the scenario and read its plan.
 The published schemas and normative specifications remain the authority for
 accepted fields and meaning:
 
-- [SDL schema for RAES 11.0.2](https://github.com/OpenRAE/rae/tree/v11.0.2/contracts/schemas/sdl)
+- [SDL schema for OpenRAE 11.0.2](https://github.com/OpenRAE/rae/tree/v11.0.2/contracts/schemas/sdl)
 - [SDL document and source rules](https://github.com/OpenRAE/rae/blob/v11.0.2/specs/sdl/document-model.md)
 - [Exact section catalog](https://github.com/OpenRAE/rae/blob/v11.0.2/specs/sdl/sections.md)
 - [Reference resolution rules](https://github.com/OpenRAE/rae/blob/v11.0.2/specs/sdl/references.md)

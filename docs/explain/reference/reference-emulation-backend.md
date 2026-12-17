@@ -1,6 +1,6 @@
 # Reference Emulation Backend (Removed)
 
-RAES 7.0.0 was the last release to bundle the reference emulation backend
+OpenRAE 7.0.0 was the last release to bundle the reference emulation backend
 (`raes_reference_backend`, RUN-314). Issue #967 removed it, together with the
 libvirt backend.
 [ADR-115](../../decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md)
@@ -10,7 +10,7 @@ records the decision. It supersedes
 A backend distribution now owns concrete realization. For a personal local
 backend, use [LilRAE](https://github.com/OpenRAE/lilrae).
 
-RAES keeps these surfaces for backend authors:
+OpenRAE keeps these surfaces for backend authors:
 
 - the backend protocols and the backend manifest;
 - the published contracts, profiles, realization envelopes, and fixtures;

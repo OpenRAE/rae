@@ -2,7 +2,7 @@
 
 An issue that changes artifacts owned by different requirements can record a
 reviewed delivery scope in `docs/governance/requirement-scopes/<issue>.json`.
-This is repository workflow authority, not a public RAES data contract.
+This is repository workflow authority, not a public OpenRAE data contract.
 Requirement statements and traceability remain in `docs/requirements/`;
 phase prerequisites and ownership remain in `tools/policy/requirement_order.yaml`.
 

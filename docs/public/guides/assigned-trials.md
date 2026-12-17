@@ -4,7 +4,7 @@ Execute one original plan entry on another trusted host and return checked obser
 
 ## Before you start
 
-Use RAES 11.0.2 on both hosts.
+Use OpenRAE 11.0.2 on both hosts.
 Keep the original `TrialRealizationInputs`, processor commitments, and a separate store for each run.
 Install the selected target, settings, capture, execution, and cleanup owners on each host.
 Authorize the coordinator and worker identities through the host application.
@@ -228,6 +228,6 @@ Failed cleanup keeps capacity occupied. Unknown effects require the original own
 Do not allocate a new attempt to recover a lost reply.
 
 External transport and native execution remain unverified by these portable examples.
-Qualification needs the exact backend release, RAES pairing, installed services, authorized delivery, readback, and cleanup evidence.
+Qualification needs the exact backend release, OpenRAE pairing, installed services, authorized delivery, readback, and cleanup evidence.
 Read the {py:class}`AssignedTrial <raes_runtime.runtime_assigned_trial.AssignedTrial>`
 and [runtime lifetime explanation](https://github.com/OpenRAE/rae/blob/main/docs/decisions/issue-1629-shared-runtime-design.md).

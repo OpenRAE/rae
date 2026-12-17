@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the domain-neutral, evidence-bounded RAES positioning surfaces."""
+"""Validate the domain-neutral, evidence-bounded OpenRAE positioning surfaces."""
 
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ def _validate_entrypoints(
     surfaces: dict[str, str],
     failures: list[PolicyFailure],
 ) -> None:
-    full_name = "reproducible agentic environments system"
+    full_name = "open reproducible agentic environments"
     for relative_path in PRIMARY_ENTRYPOINTS:
         text = surfaces[relative_path]
         missing = _missing_terms(text, (full_name, "agentic environment"))
@@ -115,17 +115,17 @@ def _validate_entrypoints(
             failures.append(
                 PolicyFailure(
                     RULE_FRAMING,
-                    "primary entrypoint must introduce RAES and agentic environments",
+                    "primary entrypoint must introduce OpenRAE and agentic environments",
                     relative_path,
                 )
             )
 
     for relative_path in SUPPORTING_DOCS:
-        if _missing_terms(surfaces[relative_path], ("RAES",)):
+        if _missing_terms(surfaces[relative_path], ("OpenRAE",)):
             failures.append(
                 PolicyFailure(
                     RULE_FRAMING,
-                    "supporting entrypoint must connect its subject to RAES",
+                    "supporting entrypoint must connect its subject to OpenRAE",
                     relative_path,
                 )
             )
@@ -183,11 +183,11 @@ def _validate_structured_metadata(repo_root: Path, failures: list[PolicyFailure]
     conf_text = _read_required(repo_root, conf_path, failures)
     project_name = _literal_assignment(conf_text, "project")
     html_title = _literal_assignment(conf_text, "html_title")
-    if project_name != "Reproducible Agentic Environments System" or html_title != "RAES Documentation":
+    if project_name != "Open Reproducible Agentic Environments" or html_title != "OpenRAE Documentation":
         failures.append(
             PolicyFailure(
                 RULE_METADATA,
-                "Sphinx metadata must identify the RAES system and documentation surface",
+                "Sphinx metadata must identify the OpenRAE system and documentation surface",
                 conf_path,
             )
         )

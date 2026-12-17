@@ -1,7 +1,7 @@
 # Modular control conformance
 
 ASR-538 publishes a finite runner for the shared runtime boundary.
-Install RAES in the backend's test environment.
+Install OpenRAE in the backend's test environment.
 Import the runner from `raes_conformance.conformance`.
 The runner needs no checkout tests or pytest.
 

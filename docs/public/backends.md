@@ -1,12 +1,12 @@
 # Check a backend boundary
 
 Check the packaged fixtures before you integrate a live target.
-RAES owns portable SDL, processing, runtime admission, contracts, and conformance.
+OpenRAE owns portable SDL, processing, runtime admission, contracts, and conformance.
 The backend owner manages native resources, credentials, allocation, and teardown.
 
 ## Before you start
 
-Use Python 3.14 and an installed RAES 11.0.2 package.
+Use Python 3.14 and an installed OpenRAE 11.0.2 package.
 Run `python -m pip install raes==11.0.2` inside your virtual environment if needed.
 Installation contacts your configured package source and writes that environment.
 The fixture check below needs no backend identity or native resource permissions.
@@ -66,13 +66,13 @@ A documentation fixture check supplies none of those facts.
 ## Select an external owner
 
 [LilRAE](https://github.com/OpenRAE/lilrae) owns its backend distribution and native lifecycle.
-Choose a LilRAE release with an explicitly supported RAES pairing.
-RAES 7.0.0 was the last release with bundled reference and libvirt backends.
+Choose a LilRAE release with an explicitly supported OpenRAE pairing.
+OpenRAE 7.0.0 was the last release with bundled reference and libvirt backends.
 The [concrete-backend migration](https://github.com/OpenRAE/rae/blob/main/docs/migration/concrete-backends.md)
-records removed imports and commands. RAES supplies no replacement libvirt deployment command.
+records removed imports and commands. OpenRAE supplies no replacement libvirt deployment command.
 
 OpenRAE/env-packs owns pack authoring and distribution.
-Shifter and other adapters retain their own repositories, setup, and evidence boundaries.
+BigRAE and other adapters retain their own repositories, setup, and evidence boundaries.
 No external backend is qualified by the fixture report above.
 Native integration remains unverified here.
 It needs the exact release pairing and installation.

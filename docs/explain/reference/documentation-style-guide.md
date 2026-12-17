@@ -10,9 +10,9 @@ release or specified commit. Give limits and uncertainty beside each claim.
 
 ## Stripe documentation is the editorial exemplar
 
-[Stripe Documentation](https://docs.stripe.com/) is the example for RAES public
+[Stripe Documentation](https://docs.stripe.com/) is the example for OpenRAE public
 documentation. Its pages take the reader from a task to a visible result.
-Keep RAES terms, evidence boundaries, semantics, and visual identity.
+Keep OpenRAE terms, evidence boundaries, semantics, and visual identity.
 
 Read these official examples:
 
@@ -30,11 +30,11 @@ Read these official examples:
 
 Use these examples for the order of information. Do not copy text, brand assets,
 theme code, product concepts, or API conventions. Do not suggest that Stripe
-gives approval to RAES.
+gives approval to OpenRAE.
 
-### Translate the pattern into RAES
+### Translate the pattern into OpenRAE
 
-| Stripe pattern | RAES rule |
+| Stripe pattern | OpenRAE rule |
 | --- | --- |
 | Task-oriented title | Give the action and its result: "Validate your first scenario." |
 | Short outcome-led opening | Give the result first. Then explain the system. |
@@ -68,7 +68,7 @@ Do not start with an abstract description:
 
 Start with the task and result:
 
-> Validate an SDL file from Python. If the file is valid, RAES returns a
+> Validate an SDL file from Python. If the file is valid, OpenRAE returns a
 > `Scenario` that your code can inspect.
 
 Do not put a command and its meaning in separate sections:
@@ -134,7 +134,7 @@ Do not replace it with an unpinned download or a personal installation.
 | Vale | [vale-cli/vale v3.15.2](https://github.com/vale-cli/vale/tree/v3.15.2) | MIT. Use `tools/vale_tool.py` and `implementations/tooling/artifacts.lock.json`. |
 | Shared package | [doc-tools v0.1.0](https://github.com/OpenRAE/doc-tools/tree/v0.1.0) | MIT. The artifact lock pins the archive and installed assets. |
 | STE checker | [ste-cli v0.10.1](https://github.com/TudorAndrei/ste-cli/tree/v0.10.1) | MIT. The artifact lock pins each supported platform. |
-| RAES styles | `styles/RAES/` and `.vale.ini` at the checked-out revision | Repository MIT license. The checkout includes local rules and vocabulary. |
+| OpenRAE styles | `styles/RAES/` and `.vale.ini` at the checked-out revision | Repository MIT license. The checkout includes local rules and vocabulary. |
 | docutils | 0.22.4 in `implementations/python/uv.lock` | Public domain with file-specific exceptions in `COPYING.rst`. Use the frozen docs environment. |
 | Sphinx and MyST | 9.1.0 and 5.0.0 in the same lock | BSD-2-Clause and MIT. Use the frozen docs environment. |
 
@@ -344,7 +344,7 @@ the PR. A source-only review does not show rendered accessibility.
 - Use present tense for current behavior.
 - Use normative language only for repository rules, specifications, contracts,
   and policies.
-- Use prior art as evidence or lineage. Do not use it as authority for RAES semantics.
+- Use prior art as evidence or lineage. Do not use it as authority for OpenRAE semantics.
 
 ## Prohibited content
 
@@ -414,11 +414,11 @@ when a document cites several sources.
 
 ## Terminology
 
-- Explain RAES-specific terms at first use. Explain terms with more than one
+- Explain OpenRAE-specific terms at first use. Explain terms with more than one
   meaning in the literature.
-- Use each RAES term with the same meaning as the specs, contracts, and code.
+- Use each OpenRAE term with the same meaning as the specs, contracts, and code.
 - When you cite a source, keep the external concept's name.
-- Do not import semantics from cited systems unless the RAES document gives
+- Do not import semantics from cited systems unless the OpenRAE document gives
   the adopted subset or difference.
 - Keep authored scenario meaning, processor behavior, backend behavior,
   runtime state, and evidence artifacts separate.
@@ -437,5 +437,5 @@ when a document cites several sources.
 - Does the document give current repository behavior?
 - Does each external claim cite a primary source?
 - Does the text give limits and exclusions?
-- Does each RAES term have the same meaning as the specs, contracts, and code?
+- Does each OpenRAE term have the same meaning as the specs, contracts, and code?
 - Is the text free from promotional and forward-looking language?

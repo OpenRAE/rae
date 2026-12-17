@@ -4,7 +4,7 @@ Status: normative
 
 Decision: [ADR-077](../../docs/decisions/adrs/adr-077-associated-artifact-manifest-boundary.md)
 
-This specification defines the portable RAES contract for non-semantic
+This specification defines the portable OpenRAE contract for non-semantic
 artifacts associated with a scenario, sealed scenario snapshot, or experiment
 artifact. The normative machine-readable surface is
 `associated-artifact-manifest-v1` under
@@ -153,4 +153,4 @@ They validate the parent and every staged payload.
 They derive the set digest instead of trusting a supplied value.
 They retain the manifest with verified bytes and reverify before use unless storage guarantees make that redundant.
 A caller-supplied package digest may remain as untrusted metadata.
-It cannot become RAES conformance or trust evidence unless it equals the validator-derived set digest.
+It cannot become OpenRAE conformance or trust evidence unless it equals the validator-derived set digest.

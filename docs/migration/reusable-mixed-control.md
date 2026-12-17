@@ -2,7 +2,7 @@
 
 # Reusable mixed-control compatibility reference
 
-This reference applies to Python RAES 11.0.2.
+This reference applies to Python OpenRAE 11.0.2.
 The source is fixed-coordinate declarations and `participant-control-occurrence-v1`.
 The target is `mixed-control-policy-occurrence/rev1` with `participant-control-occurrence-v2`.
 Each contract keeps its own identity and obligations.

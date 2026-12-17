@@ -9,7 +9,7 @@ labels. A route is never labelled verified because a client can read
 `devcontainer.json`.
 
 The container is optional. Native setup, described in
-[Contribute to RAES](../../CONTRIBUTING.md), stays fully supported.
+[Contribute to OpenRAE](../../CONTRIBUTING.md), stays fully supported.
 
 ## Verification scope
 

@@ -7,7 +7,7 @@ WebDAV support, or create a new concept-authority surface.
 ## Decision and ownership
 
 `RuntimeApplicationRoute.methods` is a collection of HTTP wire-method
-identities. It is not a closed RAES enum, a governed `x-<owner>:<term>`
+identities. It is not a closed OpenRAE enum, a governed `x-<owner>:<term>`
 vocabulary, an application capability list, an authorization grant, or an
 executor operation selector. The owning contract remains ADR-026 and
 `raes/runtime_application.py`; the published SDL schemas must express the same

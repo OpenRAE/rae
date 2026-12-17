@@ -1,4 +1,4 @@
-# Contribute to RAES
+# Contribute to OpenRAE
 
 Use this guide to prepare a checkout, check a change, and submit a pull request.
 Start with [setup](#set-up-the-repository), then run a

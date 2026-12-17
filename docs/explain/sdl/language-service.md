@@ -1,6 +1,6 @@
 # SDL Language-Service Tools
 
-RAES exposes SDL-aware language-service helpers for agents and editor-like
+OpenRAE exposes SDL-aware language-service helpers for agents and editor-like
 authoring surfaces. These helpers sit above raw YAML editing: they reuse the
 same parser, normalizer, semantic validator, and SDL symbol model as the rest
 of the repository.

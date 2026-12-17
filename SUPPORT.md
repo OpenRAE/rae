@@ -1,7 +1,7 @@
 # Get support
 
 Use this guide to report a reproducible problem or propose a focused change.
-RAES SDL has community support on a best-effort basis.
+OpenRAE SDL has community support on a best-effort basis.
 
 ## Choose a route
 

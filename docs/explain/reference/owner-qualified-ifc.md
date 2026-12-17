@@ -113,5 +113,5 @@ and [selective downgrading](https://www.cs.cornell.edu/jif/doc/jif-3.3.0/languag
 and the cited [Fides](https://arxiv.org/html/2505.23643v2) and
 [CaMeL](https://arxiv.org/html/2503.18813v2) papers. They inform independent
 coordinates, scoped authority and instrumentation/threat-model limits. This
-finite RAES profile does not implement Jif's complete principal-relative DLM or
+finite OpenRAE profile does not implement Jif's complete principal-relative DLM or
 inherit those systems' guarantees.

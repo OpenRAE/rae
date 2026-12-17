@@ -1,20 +1,20 @@
 ---
-name: RAES Asset Inventory
-about: Capture participant-discoverable asset evidence and map it to RAES.
+name: OpenRAE Asset Inventory
+about: Capture participant-discoverable asset evidence and map it to OpenRAE.
 title: "[INVENTORY] <scenario>: <asset>"
 labels: enhancement
 assignees: ""
 ---
 
-# RAES Asset Inventory Issue Template
+# OpenRAE Asset Inventory Issue Template
 
 Copy this file, or the body below, into a downstream backend repository's
 `.github/ISSUE_TEMPLATE/` tree when that repository needs an issue form for
-inventorying realized scenario assets against the RAES methodology.
+inventorying realized scenario assets against the OpenRAE methodology.
 
 ## Methodology Authority
 
-Use the RAES participant-discoverable asset inventory methodology as the
+Use the OpenRAE participant-discoverable asset inventory methodology as the
 authority:
 
 - Methodology:
@@ -97,9 +97,9 @@ Before completion:
 - [ ] No `needs_gap_triage` mapping remains.
 - [ ] Every evidence file is referenced by a fact, provenance entry,
       correspondence check, or capture-limit fact.
-- [ ] Every `blocked_by_raes_gap` row links an RAES issue.
+- [ ] Every `blocked_by_raes_gap` row links an OpenRAE issue.
 - [ ] Every `blocked_by_aptl_gap` row links a downstream backend issue.
-- [ ] Correspondence checks describe how later encoding work will compare RAES
+- [ ] Correspondence checks describe how later encoding work will compare OpenRAE
       surfaces against fresh realized evidence.
 
 ## Validation
@@ -118,7 +118,7 @@ changed code, docs, templates, or committed evidence.
 ## Completion Claim
 
 This issue is complete only when every participant-discoverable fact in scope
-is captured, mapped to RAES, or blocked by a linked RAES/downstream issue with
+is captured, mapped to OpenRAE, or blocked by a linked OpenRAE/downstream issue with
 an explicit limitation. Evidence bundles, scanner output, screenshots,
 summaries, and backend support limits are proof inputs only; they do not
-replace RAES specification or explicit gap records.
+replace OpenRAE specification or explicit gap records.
