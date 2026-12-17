@@ -21,13 +21,25 @@ var consoleBinary = sync.OnceValues(func() (string, error) { //nolint:gochecknog
 	if err != nil {
 		return "", err
 	}
-	output := filepath.Join(module, "../../.cache/issue-1797-cli/raes")
+	environment := append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOSUMDB=off")
+	name := "raes"
+	args := []string{"build", "-mod=readonly"}
+	if consoleCoverageDirectory() != "" {
+		coverageArgs, _, coverageErr := consoleCoverageBuild(module, environment, "")
+		if coverageErr != nil {
+			return "", coverageErr
+		}
+		args = append(args, coverageArgs...)
+		name += "-covered-" + consoleCoverageMode()
+	}
+	output := filepath.Join(module, "../../.cache/issue-1797-cli", name)
 	if err = os.MkdirAll(filepath.Dir(output), 0o700); err != nil {
 		return "", err
 	}
-	command := exec.Command("go", "build", "-mod=readonly", "-ldflags", "-X github.com/OpenRAE/rae/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./cmd/raes") //nolint:gosec // One shared build uses fixed source arguments and outlives individual replay cancellation.
+	args = append(args, "-ldflags", "-X github.com/OpenRAE/rae/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./cmd/raes")
+	command := exec.Command("go", args...) // One shared build uses fixed source arguments and outlives individual replay cancellation.
 	command.Dir = module
-	command.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOSUMDB=off")
+	command.Env = environment
 	if err = command.Run(); err != nil {
 		return "", errors.New("composed console build failed")
 	}
@@ -46,6 +58,9 @@ func runComposedConsole(ctx context.Context, dir string, args []string, stdin []
 	command.Dir = dir
 	command.Stdin = bytes.NewReader(stdin)
 	command.Env = os.Environ()
+	if coverage := consoleCoverageDirectory(); coverage != "" {
+		command.Env = append(command.Env, "GOCOVERDIR="+coverage)
+	}
 	if solver := os.Getenv("RAES_TEST_Z3"); solver != "" {
 		command.Env = append(command.Env, "RAES_Z3="+solver)
 	}

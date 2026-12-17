@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -63,5 +64,47 @@ func TestRootGroupHelpMatchesItsOwnCommandScope(t *testing.T) {
 		if row.status == 0 && strings.Contains(out.String(), "--version") {
 			t.Fatal("group help advertised a root-only option")
 		}
+	}
+}
+
+func TestRootOptionsKeepUsageErrorsAndVersionFallback(t *testing.T) {
+	t.Setenv("_RAES_COMPLETE", "")
+	for _, row := range []struct {
+		args   []string
+		status int
+		want   string
+	}{
+		{nil, 2, "Usage: raes"},
+		{[]string{"--", "--version"}, 2, ""},
+		{[]string{"--unknown"}, 2, ""},
+		{[]string{"--log-level"}, 2, ""},
+		{[]string{"--log-level=critical", "--version"}, 0, "raes 0.0.0+unknown\n"},
+	} {
+		var out, diagnostics bytes.Buffer
+		status := Run(t.Context(), row.args, authoring.Streams{Out: &out, Err: &diagnostics}, "")
+		if status != row.status || !strings.Contains(out.String(), row.want) {
+			t.Fatalf("%q: status=%d output=%q diagnostics=%q", row.args, status, out.String(), diagnostics.String())
+		}
+	}
+	for _, args := range [][]string{{"--help"}, {"--unknown"}} {
+		if status := Run(t.Context(), args, authoring.Streams{Out: brokenOutput{}, Err: brokenOutput{}}, "1.2.3"); status != 70 {
+			t.Fatalf("unwritable usage output: status=%d", status)
+		}
+	}
+}
+
+type panickingOutput struct{}
+
+func (panickingOutput) Write([]byte) (int, error) { panic("private output panic") }
+
+func TestRootRestoresLoggingAfterAnUnexpectedOutputPanic(t *testing.T) {
+	t.Setenv("_RAES_COMPLETE", "")
+	previous := slog.Default()
+	var diagnostics bytes.Buffer
+	if status := Run(t.Context(), []string{"--version"}, authoring.Streams{Out: panickingOutput{}, Err: &diagnostics}, "1.2.3"); status != 70 {
+		t.Fatalf("unexpected output panic: status=%d", status)
+	}
+	if slog.Default() != previous || strings.Contains(diagnostics.String(), "private output panic") {
+		t.Fatal("unexpected output panic changed host logging or disclosed foreign text")
 	}
 }

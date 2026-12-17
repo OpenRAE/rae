@@ -57,6 +57,16 @@ func TestRefusalsKeepTheirRouteSpecificPublicLabels(t *testing.T) {
 		{"/participants/participant.example/status", "participant", 404, "participant not found"},
 		{"/participants/participant.example/episodes/a/history", "participant", 404, "participant episode not found"},
 		{"/participants/participant.example/episodes/terminate", "participant", 400, "invalid terminal_reason"},
+		{"/runtime/progress", "runtime", 404, "runtime execution not found"},
+		{"/runtime/progress", "runtime", 409, "runtime execution conflict"},
+		{"/operations/example/controls", "supervision", 409, "operation supervision conflict"},
+		{"/operations/example/controls", "supervision", 503, "operation supervision unavailable"},
+		{"/injects/deliver", "inject", 403, "delivery forbidden"},
+		{"/unclassified", "", 400, "invalid request"},
+		{"/unclassified", "", 404, "not found"},
+		{"/unclassified", "", 409, "operation conflict"},
+		{"/unclassified", "", 413, "request too large"},
+		{"/unclassified", "", 422, "request validation failed"},
 	} {
 		got := responseDetail(route{path: row.path, family: row.family}, row.status)
 		if got != row.detail {

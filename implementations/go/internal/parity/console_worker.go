@@ -63,7 +63,7 @@ func buildConsoleWorker() (consoleBuild, error) {
 	packages := ""
 	if consoleCoverageDirectory() != "" {
 		var coverageArgs []string
-		coverageArgs, packages, err = consoleCoverageBuild(module, environment)
+		coverageArgs, packages, err = consoleCoverageBuild(module, environment, "github.com/OpenRAE/rae/implementations/go/internal/testdata/consoleworker")
 		if err != nil {
 			return consoleBuild{}, err
 		}
@@ -83,7 +83,7 @@ func buildConsoleWorker() (consoleBuild, error) {
 	return consoleBuild{output, packages}, nil
 }
 
-func consoleCoverageBuild(module string, environment []string) ([]string, string, error) {
+func consoleCoverageBuild(module string, environment []string, extraPackage string) ([]string, string, error) {
 	// Inventory package names without loading dependencies outside this test group.
 	list := exec.Command("go", "list", "-find", "./...") //nolint:noctx // Shared fixture construction outlives one corpus invocation.
 	list.Dir, list.Env = module, environment
@@ -94,9 +94,13 @@ func consoleCoverageBuild(module string, environment []string) ([]string, string
 		return nil, "", fmt.Errorf("console coverage package inventory failed: %s: %w", strings.TrimSpace(diagnostic.String()), err)
 	}
 	product := strings.Join(strings.Fields(string(packages)), ",")
-	// The main package must be instrumented for Go's process-exit collector.
-	// Its fixture statements are removed when its data joins the product data.
-	selected := product + ",github.com/OpenRAE/rae/implementations/go/internal/testdata/consoleworker"
+	// Published mains are in the product inventory. A test driver's main must
+	// also be instrumented for Go's process-exit collector; its statements are
+	// removed when its data joins the product data.
+	selected := product
+	if extraPackage != "" {
+		selected += "," + extraPackage
+	}
 	return []string{"-cover", "-covermode=" + consoleCoverageMode(), "-coverpkg=" + selected}, product, nil
 }
 
