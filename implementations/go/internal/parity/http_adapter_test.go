@@ -213,6 +213,7 @@ func TestHTTPRedirectsTrailingSlashWithoutCleaningOtherPaths(t *testing.T) {
 		location string
 	}{
 		{"/health/live/?query=retained", 307, "/health/live?query=retained"},
+		{"/operations/arbitrary/", 307, "/operations/arbitrary"},
 		{"/health/live/?", 307, "/health/live?"},
 		{"/health/live/?next=https%3A%2F%2Fattacker.example&next=second", 307, "/health/live?next=https%3A%2F%2Fattacker.example&next=second"},
 		{"//attacker.example/health/live/", 404, ""},
@@ -221,10 +222,14 @@ func TestHTTPRedirectsTrailingSlashWithoutCleaningOtherPaths(t *testing.T) {
 		response := httptest.NewRecorder()
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, row.path, nil)
 		request.Host = "attacker.example"
+		request.SetPathValue("operation_id", "caller-value")
 		request.Header.Set("Forwarded", "proto=https;host=forged.example")
 		request.Header.Set("X-Forwarded-Proto", "https")
 		request.Header.Set("X-Forwarded-Host", "forged.example")
 		handler.ServeHTTP(response, request)
+		if request.PathValue("operation_id") != "caller-value" {
+			t.Fatal("redirect probe mutated the original request path values")
+		}
 		if response.Code != row.status || response.Header().Get("Location") != row.location || response.Header().Get("Cache-Control") != "no-store" {
 			t.Errorf("%q: status=%d location=%q", row.path, response.Code, response.Header().Get("Location"))
 		}

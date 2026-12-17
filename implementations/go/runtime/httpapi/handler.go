@@ -140,7 +140,7 @@ func (s *handlerState) serveRequest(w http.ResponseWriter, r *http.Request) {
 		s.serveOpenAPI(w)
 		return
 	}
-	selected, allowed := s.match(r)
+	selected, values, allowed := s.match(r.Method, r.URL.Path)
 	if selected == nil {
 		if len(allowed) == 0 && s.redirectSlash(w, r) {
 			return
@@ -152,6 +152,9 @@ func (s *handlerState) serveRequest(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 404, "Not Found")
 		}
 		return
+	}
+	for key, value := range values {
+		r.SetPathValue(key, value)
 	}
 	principal, ok := s.admitRequest(w, r, selected)
 	if !ok {
@@ -264,15 +267,13 @@ func (s *handlerState) redirectSlash(w http.ResponseWriter, r *http.Request) boo
 		return false
 	}
 	// Probe only the route inventory; do not copy credentials or the request origin.
-	u := &url.URL{Path: r.URL.Path, RawQuery: r.URL.RawQuery, ForceQuery: r.URL.ForceQuery}
-	redirect := &http.Request{Method: r.Method, URL: u}
+	u := url.URL{Path: r.URL.Path, RawQuery: r.URL.RawQuery, ForceQuery: r.URL.ForceQuery}
 	if strings.HasSuffix(u.Path, "/") {
 		u.Path = strings.TrimRight(u.Path, "/")
 	} else {
 		u.Path += "/"
 	}
-	u.RawPath = ""
-	selected, allowed := s.match(redirect)
+	selected, _, allowed := s.match(r.Method, u.Path)
 	if selected == nil && len(allowed) == 0 && u.Path != "/openapi.json" {
 		return false
 	}
@@ -434,24 +435,21 @@ func (h *Handler) Close() error {
 	return nil
 }
 
-func (s *handlerState) match(r *http.Request) (*route, []string) {
+func (s *handlerState) match(method, path string) (*route, map[string]string, []string) {
 	allowed := []string{}
 	for index := range s.routes {
 		candidate := &s.routes[index]
-		values, ok := matchPath(candidate.path, r.URL.Path)
+		values, ok := matchPath(candidate.path, path)
 		if !ok {
 			continue
 		}
-		if candidate.method != r.Method {
+		if candidate.method != method {
 			allowed = append(allowed, candidate.method)
 			continue
 		}
-		for key, value := range values {
-			r.SetPathValue(key, value)
-		}
-		return candidate, nil
+		return candidate, values, nil
 	}
-	return nil, allowed
+	return nil, nil, allowed
 }
 func matchPath(pattern, actual string) (map[string]string, bool) {
 	expected := strings.Split(pattern, "/")
