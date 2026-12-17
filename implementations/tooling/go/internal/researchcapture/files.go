@@ -32,10 +32,20 @@ const (
 type document = map[string]any
 
 type evidenceStore struct {
-	root   string
-	repo   *os.Root
-	family family
-	now    func() time.Time
+	root            string
+	repo            *os.Root
+	family          family
+	now             func() time.Time
+	moduleFileLimit int64
+}
+
+func (s evidenceStore) moduleSourceLimit() int64 {
+	// Crossing opts into a fixed compiled-module budget. Other commands keep
+	// their original document-size limit; no input selects an arbitrary bound.
+	if s.moduleFileLimit == 16<<20 {
+		return 16 << 20
+	}
+	return documentLimit
 }
 
 func digest(data []byte) string {

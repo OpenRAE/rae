@@ -334,7 +334,7 @@ func (b *nativeBuildInputs) moduleInput(mod *buildModule, absolute string) error
 	}
 	defer func() { _ = cache.Close() }()
 	offline := evidenceStore{root: b.opts.moduleCache, repo: cache}
-	data, err := offline.file(filepath.ToSlash(cacheRelative), documentLimit, true)
+	data, err := offline.file(filepath.ToSlash(cacheRelative), b.store.moduleSourceLimit(), true)
 	if err != nil {
 		return err
 	}

@@ -69,7 +69,7 @@ func crossingCommand(ctx context.Context, repoPath string, args []string) (strin
 		return "", err
 	}
 	defer func() { _ = root.Close() }()
-	store := evidenceStore{root: rootPath, repo: root, now: time.Now} //nolint:forbidigo // The command binds the system clock; candidates cannot choose it.
+	store := evidenceStore{root: rootPath, repo: root, now: time.Now, moduleFileLimit: 16 << 20} //nolint:forbidigo // The command binds the system clock; candidates cannot choose it.
 	limited, cancel := context.WithTimeout(ctx, 2160*time.Second)
 	defer cancel()
 	coverage, err := crossingCoverage(opts)

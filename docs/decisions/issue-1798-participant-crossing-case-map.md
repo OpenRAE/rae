@@ -24,7 +24,7 @@ They also cover the complete state and ledger shards of each two-operation model
 | #973 reachable prefix, nonempty divergence cycle, unreachable cycle, opposing internal transitions | `TestDivergenceReachabilityAndNonemptyCycle` |
 | #973 and #974 fixed controls, calibrations, missing cases, always-positive checker, unsigned evidence, complete input inventory | `TestMachineRejectsAlwaysPositiveAndIncompleteDecisions`, `TestMachineAdmitsCheckedWitnessFixturesAndClosedClaim` |
 | #973 and #974 rebound sources, tooling validation drift, substituted stage output, missing approved build pins | `internal/researchcapture`: `TestCrossingBuildApprovalRefusesReboundAndUnpinnedSources`, `TestCrossingRefusesSubstitutedAndUnsafeOutputs`, `TestCrossingMappingReusesTheStagedObserver`; existing native source-inventory tests |
-| #973 and #974 immutable evidence, cancellation, collisions, retained bytes | `internal/researchcapture`: `TestCrossingCandidateIsImmutableAndCancelledRunsPublishNothing`; existing candidate and capture lifecycle tests |
+| #973 and #974 immutable evidence, cancellation, collisions, retained bytes | `internal/researchcapture`: `TestCrossingCandidateIsImmutableAndCancelledRunsPublishNothing`, `TestCrossingCompiledModuleSourcesUseTheirOwnBound`; existing candidate and capture lifecycle tests |
 | #973 and #974 native tool absence, AUT input, Boolean protocol, unsupported modes, offline isolation, native failures and limits | Existing `cmd/prooftool` mCRL2 tests from #2084, including `TestAUTAdmission`, `TestMcrl2DecisionProtocol`, `TestMcrl2SandboxBoundary`; the hosted lane runs the pinned checker |
 
 ## Runtime observation checks
