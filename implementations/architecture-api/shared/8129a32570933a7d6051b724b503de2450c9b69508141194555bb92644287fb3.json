@@ -1,0 +1,5 @@
+[
+  "method github.com/OpenRAE/rae/implementations/go/sdl.ProspectiveContent func (github.com/OpenRAE/rae/implementations/go/sdl.ProspectiveContent).JSON() []byte selected=func() []byte",
+  "method github.com/OpenRAE/rae/implementations/go/sdl.ProspectiveContent func (github.com/OpenRAE/rae/implementations/go/sdl.ProspectiveContent).ModelJSON() []byte selected=func() []byte",
+  "type github.com/OpenRAE/rae/implementations/go/sdl.ProspectiveContent constraints[] interface{JSON() []byte; ModelJSON() []byte; prospectiveContent()} comparable=true"
+]

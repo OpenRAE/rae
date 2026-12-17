@@ -1,0 +1,17 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Format(t time.Time) string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.ParseAssumingUTC(text string) (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.ParseOffset(field string, text string) (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.ParseOffsetUTC(text string) (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.ParseRFC3339(field string, text string) (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time, error)",
+  "method *github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time func (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time).Instant() time.Time selected=func() time.Time",
+  "method *github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time func (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time).Offset() time.Duration selected=func() time.Duration",
+  "method *github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time func (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time).String() string selected=func() string",
+  "method github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time func (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time).Instant() time.Time selected=func() time.Time",
+  "method github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time func (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time).Offset() time.Duration selected=func() time.Duration",
+  "method github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time func (github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time).String() string selected=func() string",
+  "package timestamp",
+  "type github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.Time constraints[] struct{} unexported-fields=true comparable=true",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.ErrInput error",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/timestamp.ErrLeap error"
+]

@@ -2,7 +2,6 @@ package parity
 
 import (
 	"maps"
-	"net/http"
 	"slices"
 	"strings"
 	"testing"
@@ -34,14 +33,10 @@ func TestParticipantHTTPCorpusCoverage(t *testing.T) {
 }
 
 func participantCorpusRoute(path string) bool {
-	switch path {
-	case "/injects/deliver",
-		"/operations/{operation_id}/inject-delivery",
-		"/operations/{operation_id}/participant-cancellation",
-		"/operations/{operation_id}/participant-cancellation/dispatch":
-		return true
-	default:
-		return strings.HasPrefix(path, "/participants/") || runtimeHTTPRoutes()[http.MethodGet+" "+path] != nil ||
-			runtimeHTTPRoutes()[http.MethodPost+" "+path] != nil
+	for _, pattern := range controlPlanePatterns {
+		if strings.HasSuffix(pattern, " "+path) {
+			return true
+		}
 	}
+	return false
 }

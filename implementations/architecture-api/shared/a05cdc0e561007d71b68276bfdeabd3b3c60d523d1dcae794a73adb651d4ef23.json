@@ -1,0 +1,11 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Conformant github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Membership = \"conformant\"",
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Nonconformant github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Membership = \"nonconformant\"",
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Unresolved github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Membership = \"unresolved\"",
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Unsupported github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Membership = \"unsupported\"",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Installed(name string) (github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Relation, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.NewDomain(relation github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Relation, lower *string, upper *string, lowerClosed bool, upperClosed bool) (github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Domain, error)",
+  "package softwareversion",
+  "type github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.Relation constraints[] struct{Authority string \"\" embedded=false; ID string \"\" embedded=false; Revision string \"\" embedded=false; Digest string \"\" embedded=false} unexported-fields=false comparable=true",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/softwareversion.ErrInput error"
+]

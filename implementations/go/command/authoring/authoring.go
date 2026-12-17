@@ -21,9 +21,10 @@ type Streams struct {
 
 // Command is one authoring leaf command.
 type Command struct {
-	Path    []string
-	Summary string
-	Run     func(context.Context, []string, Streams) int
+	Parameters []Parameter
+	Path       []string
+	Summary    string
+	Run        func(context.Context, []string, Streams) int
 }
 
 // Commands returns new records, so one host cannot change the registry of
@@ -33,13 +34,32 @@ func Commands() []Command {
 	commands := make([]Command, 0, len(leaves))
 	for _, leaf := range leaves {
 		run := leaf.Run
+		parameters := make([]Parameter, len(leaf.Parameters))
+		for i, p := range leaf.Parameters {
+			parameters[i] = Parameter(p)
+		}
 		commands = append(commands, Command{
-			Path:    append([]string(nil), leaf.Path...),
-			Summary: leaf.Summary,
+			Parameters: parameters,
+			Path:       append([]string(nil), leaf.Path...),
+			Summary:    leaf.Summary,
 			Run: func(ctx context.Context, args []string, streams Streams) int {
 				return run(ctx, args, cli.Streams{In: streams.In, Out: streams.Out, Err: streams.Err})
 			},
 		})
 	}
 	return commands
+}
+
+// Parameter describes one operand or option from the leaf's parser declaration.
+// Kind is text, boolean, choice, or path. An empty Options slice denotes an
+// operand. Default is nil, a string, or a bool. Each registry owns its slices.
+type Parameter struct {
+	Name     string
+	Options  []string
+	Kind     string
+	Default  any
+	Required bool
+	Multiple bool
+	Choices  []string
+	Existing bool
 }

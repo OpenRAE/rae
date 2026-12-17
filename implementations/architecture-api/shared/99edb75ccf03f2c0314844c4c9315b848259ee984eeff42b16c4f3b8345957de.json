@@ -1,0 +1,10 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/conformance/realization.OutcomeFailed untyped string = \"failed\"",
+  "const github.com/OpenRAE/rae/implementations/go/conformance/realization.OutcomePassed untyped string = \"passed\"",
+  "const github.com/OpenRAE/rae/implementations/go/conformance/realization.OutcomeSkipped untyped string = \"skipped\"",
+  "const github.com/OpenRAE/rae/implementations/go/conformance/realization.OutcomeUnsupported untyped string = \"unsupported\"",
+  "func github.com/OpenRAE/rae/implementations/go/conformance/realization.ObservationDiagnostics(request github.com/OpenRAE/rae/implementations/go/conformance/realization.Request, evidence github.com/OpenRAE/rae/implementations/go/conformance/realization.Evidence, strengths map[string]string) []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic",
+  "func github.com/OpenRAE/rae/implementations/go/conformance/realization.OperationInventoryDiagnostics(plan github.com/OpenRAE/rae/implementations/go/contract/binding.ProvisioningPlanV1, evidence github.com/OpenRAE/rae/implementations/go/conformance/realization.Evidence, strengths map[string]string) []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic",
+  "func github.com/OpenRAE/rae/implementations/go/conformance/realization.RequiredStrengths(envelope github.com/OpenRAE/rae/implementations/go/contract/binding.RealizationEnvelopeV1) map[string]string",
+  "func github.com/OpenRAE/rae/implementations/go/conformance/realization.TransformationDiagnostics(evidence github.com/OpenRAE/rae/implementations/go/conformance/realization.Evidence) []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic"
+]

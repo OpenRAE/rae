@@ -1,0 +1,3 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/base/clock.Clock constraints[] func() time.Time comparable=false"
+]

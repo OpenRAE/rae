@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/OpenRAE/rae/implementations/go/command/authoring"
+	"github.com/OpenRAE/rae/implementations/go/runtime/command"
 	"github.com/OpenRAE/rae/implementations/go/runtime/store"
 )
 
@@ -28,7 +30,7 @@ func storeRunner(ctx context.Context, c Case) (json.RawMessage, error) {
 		return nil, err
 	}
 	var stdout bytes.Buffer
-	status := store.RunMaintenance(ctx, args, &stdout, io.Discard)
+	status := command.Run(ctx, append([]string{"runtime", "store"}, args...), authoring.Streams{Out: &stdout, Err: io.Discard}, recordedReleaseVersion)
 	result := struct {
 		ExitCode int     `json:"exit_code"`
 		Stdout   *string `json:"stdout"`

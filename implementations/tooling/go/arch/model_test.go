@@ -166,24 +166,10 @@ func TestLoadRejectsAnInvalidModel(t *testing.T) {
 	}
 }
 
-func TestLoadEnforcesExactSizeAndNestingLimits(t *testing.T) {
-	const limit = 4 * 1024 * 1024
-	model := `{"schema":"raes-go-architecture/v2"}`
-	bounded := model + strings.Repeat(" ", limit-len(model))
-	for _, test := range []struct {
-		content string
-		invalid bool
-	}{{bounded, false}, {bounded + " ", true}} {
-		_, err := Load(fstest.MapFS{"model.json": {Data: []byte(test.content)}}, "model.json")
-		if (err != nil) != test.invalid {
-			t.Errorf("Load(%d bytes) error = %v, want invalid=%t", len(test.content), err, test.invalid)
-		}
-	}
-	for _, depth := range []int{128, 129} {
-		input := strings.Repeat("[", depth) + "0" + strings.Repeat("]", depth)
-		err := uniqueJSON(json.NewDecoder(strings.NewReader(input)), 0)
-		if (err != nil) != (depth > 128) {
-			t.Errorf("uniqueJSON(depth %d) error = %v", depth, err)
-		}
+func TestModelJSONRejectsDeepDuplicateKeys(t *testing.T) {
+	input := strings.Repeat("[", 129) + `{"same":0,"same":1}` + strings.Repeat("]", 129)
+	err := uniqueJSON(json.NewDecoder(strings.NewReader(input)))
+	if err == nil || !strings.Contains(err.Error(), "duplicate") {
+		t.Fatalf("nested duplicate error = %v, want the duplicate-key refusal", err)
 	}
 }

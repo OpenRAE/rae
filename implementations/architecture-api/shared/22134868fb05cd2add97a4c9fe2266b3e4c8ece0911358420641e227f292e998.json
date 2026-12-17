@@ -1,0 +1,5 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/contract/admission.EnvelopeProbeCandidate constraints[] struct{Path string \"\" embedded=false; DomainKind string \"\" embedded=false; Variation string \"\" embedded=false; Digest string \"\" embedded=false; Payload github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment \"\" embedded=false} unexported-fields=false comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/contract/admission.SDLPhaseAdmission constraints[] struct{ContractID string \"\" embedded=false; SourceSHA256 string \"\" embedded=false; Document []byte \"\" embedded=false} unexported-fields=false comparable=false",
+  "type github.com/OpenRAE/rae/implementations/go/contract/admission.SDLPhaseRequest constraints[] struct{ContractID string \"\" embedded=false; Source []byte \"\" embedded=false} unexported-fields=false comparable=false"
+]

@@ -9,7 +9,14 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.parametrize("decision", ["issue-1788-validator-key-decision.md", "issue-1796-public-api-proposal.md"])
+@pytest.mark.parametrize(
+    "decision",
+    [
+        "issue-1788-validator-key-decision.md",
+        "issue-1796-public-api-proposal.md",
+        "issue-1797-runtime-transport-api-proposal.md",
+    ],
+)
 def test_validator_decision_checksum_exception_is_narrow(decision: str) -> None:
     repo = Path(__file__).resolve().parents[3]
     config = tomllib.loads((repo / ".gitleaks.toml").read_text(encoding="utf-8"))

@@ -278,8 +278,8 @@ func (p *runtimeOwner) rejectedExecutionControl(ctx context.Context, identity Id
 	}
 	operation, _ := receipt.OperationId.Value()
 	event := provider.AuditEvent{Timestamp: referenceTimestamp(clock.Read(p.clock)), Action: participantActionKind + "_admission",
-		Identity: identity.ActorRef(), Target: p.targetRef(), OperationID: operation, Reason: "operation-admission-denied",
-		Details: map[string]any{"diagnostic_codes": []string{finding.Code}}}
+		Identity: identity.ActorRef(), Target: p.targetRef(), OperationID: operation, Reason: admissionDeniedReason,
+		Details: map[string]any{diagnosticCodesKey: []string{finding.Code}}}
 	if _, err = storeCall(ctx, p, func(ctx context.Context) (struct{}, error) {
 		return struct{}{}, p.store.AppendAudit(ctx, event)
 	}); err != nil {

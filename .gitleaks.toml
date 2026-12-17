@@ -76,7 +76,7 @@ regexes = ['''zeroKey\s*=\s*"[0-9a-f]{64}"''']
 paths = ['''(^|/)implementations/go/internal/base/randstream/randstream_test\.go$''']
 
 [[allowlists]]
-description = "Issues #1825, #1788 and #1796: SHA-256 checksums of public API snapshots and design decisions, verified by archcheck; not credentials. Only these exact JSON field contexts in the architecture model are exempt from generic-api-key. Other fields, files and scanner rules remain checked."
+description = "Issues #1825, #1788, #1796 and #1797: SHA-256 checksums of public API snapshots and design decisions, verified by archcheck; not credentials. Only these exact JSON field contexts in the architecture model are exempt from generic-api-key. Other fields, files and scanner rules remain checked."
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "match"
@@ -85,5 +85,6 @@ regexes = [
   '''issue-1825-public-go-api\.md":\s*"[0-9a-f]{64}"''',
   '''issue-1788-validator-key-decision\.md":\s*"[0-9a-f]{64}"''',
   '''issue-1796-public-api-proposal\.md":\s*"[0-9a-f]{64}"''',
+  '''issue-1797-runtime-transport-api-proposal\.md":\s*"[0-9a-f]{64}"''',
 ]
 paths = ['''(^|/)implementations/architecture\.json$''']

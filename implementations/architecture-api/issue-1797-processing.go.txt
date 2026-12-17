@@ -1,0 +1,11 @@
+package processing
+import("context";"io/fs")
+
+// Issue 1797: the fixture-only backend command shares this application owner.
+type BackendFixturesRequest struct {
+ Release string
+ Profile string
+ Fixtures fs.FS
+ Profiles fs.FS
+}
+func CheckBackendFixtures(ctx context.Context, request BackendFixturesRequest) (ConformanceReport, error)

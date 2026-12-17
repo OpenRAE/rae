@@ -65,6 +65,7 @@ type runtimeOwner struct {
 	delivery           *injectDeliveryInstallation
 	inject             InjectExecutionResolver
 	injectPlans        sync.Map
+	phasePlans         sync.Map
 	sequences          sync.Map
 	runProgram         sync.Mutex
 	workflowBoundary   chan struct{}

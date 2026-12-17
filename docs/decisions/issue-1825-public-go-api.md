@@ -31,6 +31,11 @@ Runtime packages first develop under `implementations/go/` on `go-cutover`, with
 No released `rae` product depends on those packages.
 Before extraction, the `rae` product subset must already have that separation.
 
+Repository ownership and dependency layers describe separate properties.
+Public packages under `runtime/` belong to runtime, including its adapter and release packages.
+Those packages retain their adapter or base layer and its dependency restrictions.
+The runtime layer remains runtime-owned. Other public paths retain RAE ownership.
+
 | Import suffix | Owner | Operations and type owners | Delivery |
 | --- | --- | --- | --- |
 | `base/fault` | RAE | Existing `Error`, `Category`, `CategoryOf`, `New` and error traversal | #1892 |
@@ -108,8 +113,9 @@ It keeps them in one Go type universe.
 It reuses those package objects for signatures and consumer examples.
 
 For example, an injected `func() time.Time` must retain the same `time.Time` identity as `base/clock.Clock`.
-Each declaration file has a SHA-256 commitment and a 64 KiB bound.
-All declaration reads share a 4 MiB budget.
+Each declaration file has a SHA-256 commitment.
+The loader reuses its parsed declaration between import discovery and type checking.
+CI execution limits apply; metadata has no custom byte or file-count budget.
 
 ## SDL and authoring operations
 

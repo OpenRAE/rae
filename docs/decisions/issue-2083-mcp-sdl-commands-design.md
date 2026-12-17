@@ -272,8 +272,6 @@ The model holds the intended API of each new package.
 <!-- ste-disable STE-5.1 -->
 
 <!-- go-api implementations/go/cmd/raes-mcp dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
-<!-- go-api implementations/go/command/authoring bc87f1d73439c224b64d3aae31f2ef384a748cb364bddf908d5fcd69194120f3 -->
-<!-- go-api implementations/go/internal/adapter/cli 3e6c9d693fa2e3a3b2e2bc5812f6b4bb4118145a01c496f13f9fb981a44e3315 -->
 <!-- go-api implementations/go/internal/adapter/mcp 7bbbff33b805751605e5a4bd5fd55aa9fa6574e47bce39c002aae1314ef9d08f -->
 <!-- go-api implementations/go/internal/app/modules fbe8fd1443c2dbce31d0dd6441bd65c7272def9bce24082befd248c4b3694e9e -->
 <!-- go-api implementations/go/internal/app/processing 87524cb2355a3b26a8c211bb57aafd5f247d2b2e3866641a03e8e8dc1f2bb5fe -->

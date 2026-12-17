@@ -1,0 +1,9 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer.ArrayIndex(token string, length int) (int, bool)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer.EscapeToken(token string) string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer.FromTokens(tokens []string) string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer.IsArrayIndex(token string) bool",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer.Tokens(pointer string) []string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer.UnescapeToken(token string) string",
+  "package jsonpointer"
+]

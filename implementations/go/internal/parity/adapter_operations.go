@@ -79,7 +79,7 @@ func executeCase(ctx context.Context, c Case, inspect func(dir string, code int,
 	if err = runSetup(ctx, leaves, c.Files); err != nil {
 		return err
 	}
-	code, stdout, err := runLeaf(ctx, leaves, c.Args, c.Files["stdin.bin"])
+	code, stdout, err := runComposedConsole(ctx, dir, c.Args, c.Files["stdin.bin"])
 	if err != nil {
 		return err
 	}
@@ -270,7 +270,7 @@ func textOutput(c Case, code int) bool {
 		return true
 	case strings.HasPrefix(c.Key(), "cli semantic "):
 		return optionValue(c.Args, "--output") != termJSON
-	case c.Key() == keyConformance:
+	case c.Key() == keyConformance, c.Key() == "cli conformance backend":
 		return optionValue(c.Args, flagFormat) == termText
 	default:
 		return false

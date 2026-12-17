@@ -728,3 +728,6 @@ adrs:
       - date: 2026-11-25
         ref: "#2020"
         summary: "The shared API snapshot read budget is 32 MiB, because the generated binding declarations grew past 16 MiB."
+      - date: 2026-12-17
+        ref: "#1797"
+        summary: "Share snapshot declarations and parsed fragments. Remove custom metadata resource budgets in favor of CI execution limits. Keep runtime ownership separate from dependency layers."

@@ -1,0 +1,10 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/contract/diagnostic.FromExtension(input github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic) github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic",
+  "method github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error func (error).Error() string selected=func() string",
+  "method github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error func (github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error).Category() github.com/OpenRAE/rae/implementations/go/base/fault.Category selected=func() github.com/OpenRAE/rae/implementations/go/base/fault.Category",
+  "method github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error func (github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error).Code() string selected=func() string",
+  "method github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error func (github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error).Diagnostics() []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic selected=func() []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic",
+  "method github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error func (github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error).Unwrap() error selected=func() error",
+  "package diagnostic",
+  "type github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Error constraints[] interface{Category() github.com/OpenRAE/rae/implementations/go/base/fault.Category; Code() string; Diagnostics() []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic; Unwrap() error; error} comparable=true"
+]

@@ -12,17 +12,13 @@ import (
 // nonce of a new immutable version directory. Validate that coordinate before
 // projecting the nonce out of both observations. The runner never sees the oracle.
 func compareCaseResults(c Case, want, got json.RawMessage) (string, error) {
-	if receiptHTTPCase(c) {
-		expected, err := participantHTTPComparison(want)
-		if err != nil {
-			return "", err
-		}
-		actual, err := participantHTTPComparison(got)
-		if err != nil {
-			return "", err
-		}
-		return compareResults(expected, actual)
+	if c.Surface == "http-trace" {
+		return compareProjected(want, got, httpTraceComparison)
 	}
+	if receiptHTTPCase(c) {
+		return compareProjected(want, got, participantHTTPComparison)
+	}
+
 	if c.Key() == keySatisfiability {
 		expected, err := solverIdentityComparison(want, false)
 		if err != nil {
@@ -94,4 +90,16 @@ func publicationComparison(args []string, raw json.RawMessage) (json.RawMessage,
 	stdout["layout_dir"] = projected
 	result["generated_files"] = map[string]any{path.Join(projected, "index.json"): index}
 	return json.Marshal(result)
+}
+
+func compareProjected(want, got json.RawMessage, project func(json.RawMessage) (json.RawMessage, error)) (string, error) {
+	expected, err := project(want)
+	if err != nil {
+		return "", err
+	}
+	actual, err := project(got)
+	if err != nil {
+		return "", err
+	}
+	return compareResults(expected, actual)
 }

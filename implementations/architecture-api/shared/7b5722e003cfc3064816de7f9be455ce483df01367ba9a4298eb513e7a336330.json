@@ -1,0 +1,6 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/secretref.Valid(id string) bool",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/secretref.Validate(id string) error",
+  "package secretref",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/secretref.ErrID error"
+]

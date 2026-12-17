@@ -1,0 +1,4 @@
+[
+  "method io.Closer func (io.Closer).Close() error selected=func() error",
+  "type io.Closer constraints[] interface{Close() error} comparable=true"
+]

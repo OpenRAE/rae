@@ -1,0 +1,8 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/internal/contract/packaged.MaxBytes untyped int = 8388608",
+  "const github.com/OpenRAE/rae/implementations/go/internal/contract/packaged.MaxDepth untyped int = 64",
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/packaged.Read(source io/fs.FS, schemas *github.com/OpenRAE/rae/implementations/go/contract/validation.Validator, files []github.com/OpenRAE/rae/implementations/go/internal/contract/packaged.File) ([][]byte, error)",
+  "package packaged",
+  "type github.com/OpenRAE/rae/implementations/go/internal/contract/packaged.File constraints[] struct{ContractID string \"\" embedded=false; Path string \"\" embedded=false} unexported-fields=false comparable=true",
+  "var github.com/OpenRAE/rae/implementations/go/internal/contract/packaged.ErrDocument error"
+]

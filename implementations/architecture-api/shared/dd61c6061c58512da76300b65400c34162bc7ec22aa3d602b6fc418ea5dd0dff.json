@@ -1,0 +1,9 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/internal/parity.Schema untyped string = \"raes-parity-corpus/v2\"",
+  "func github.com/OpenRAE/rae/implementations/go/internal/parity.Load(fsys io/fs.FS) ([]github.com/OpenRAE/rae/implementations/go/internal/parity.Case, error)",
+  "method *github.com/OpenRAE/rae/implementations/go/internal/parity.Case func (github.com/OpenRAE/rae/implementations/go/internal/parity.Case).Key() string selected=func() string",
+  "method github.com/OpenRAE/rae/implementations/go/internal/parity.Case func (github.com/OpenRAE/rae/implementations/go/internal/parity.Case).Key() string selected=func() string",
+  "package parity",
+  "type github.com/OpenRAE/rae/implementations/go/internal/parity.Case constraints[] struct{Name string \"\" embedded=false; Surface string \"\" embedded=false; Command string \"\" embedded=false; Args []string \"\" embedded=false; Files map[string][]byte \"\" embedded=false; Result encoding/json.RawMessage \"\" embedded=false} unexported-fields=false comparable=false",
+  "type github.com/OpenRAE/rae/implementations/go/internal/parity.Runner constraints[] func(ctx context.Context, c github.com/OpenRAE/rae/implementations/go/internal/parity.Case) (encoding/json.RawMessage, error) comparable=false"
+]

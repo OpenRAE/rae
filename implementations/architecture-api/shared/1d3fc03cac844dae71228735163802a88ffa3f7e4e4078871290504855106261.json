@@ -1,0 +1,6 @@
+[
+  "func github.com/OpenRAE/rae/implementations/tooling/go/contractgen.Check(output io/fs.FS, want map[string][]byte) error",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/contractgen.Generate(source io/fs.FS) (map[string][]byte, error)",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/contractgen.Resources(source io/fs.FS) (map[string][]byte, error)",
+  "package contractgen"
+]

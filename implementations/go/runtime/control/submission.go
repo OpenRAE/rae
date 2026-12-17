@@ -57,6 +57,8 @@ func (p *runtimeOwner) Submit(ctx context.Context, identity Identity, request Re
 
 func (p *runtimeOwner) submit(ctx context.Context, identity Identity, request Request) (binding.OperationReceiptV1, error) {
 	switch command := request.Command.(type) {
+	case phaseDocumentCommand:
+		return p.submitPhaseDocument(ctx, identity, command, request)
 	case participantCommand:
 		if command.input.ExecutionControl != nil {
 			return p.submitParticipantExecution(ctx, identity, *command.input.ExecutionControl, request)
@@ -80,16 +82,21 @@ func (p *runtimeOwner) submit(ctx context.Context, identity Identity, request Re
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
+	return p.submitPlanEffect(ctx, identity, operation, command.phase)
+}
+
+func (p *runtimeOwner) submitPlanEffect(ctx context.Context, identity Identity, operation effectRequest, phase PlanPhase) (binding.OperationReceiptV1, error) {
 	if operation.workflow != nil {
 		return p.submitWorkflow(ctx, identity, operation)
 	}
 	var receipt binding.OperationReceiptV1
+	var err error
 	if componentPresent(p.target.components.Operations) {
 		receipt, err = p.submitProviderEffect(ctx, identity, operation)
 	} else {
 		receipt, _, err = p.submitEffect(ctx, identity, operation)
 	}
-	if err != nil || command.phase != Evaluation {
+	if err != nil || phase != Evaluation {
 		return receipt, err
 	}
 	return p.releaseReportedParticipants(ctx, identity, receipt)
@@ -136,7 +143,7 @@ func (p *runtimeOwner) bindPlanEffect(command planCommand, effect *effectRequest
 	}
 	switch plan := effect.plan.(type) {
 	case binding.ProvisioningPlanV1:
-		if !command.refresh {
+		if !command.refresh && command.plan != nil {
 			effect.provisioningProof = p.provisioningReadback(command.plan.plan)
 			if err := effect.provisioningProof.admitPlan(plan); err != nil {
 				return err

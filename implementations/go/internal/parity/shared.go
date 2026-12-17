@@ -200,7 +200,7 @@ func readDomain(data json.RawMessage) (domain.Domain, error) { //nolint:ireturn 
 			values[i] = decoded
 		}
 		return domain.Enumeration{Values: values}, nil
-	case "boolean":
+	case booleanParameter:
 		var selection *bool
 		if len(fields.Value) != 0 {
 			if err := json.Unmarshal(fields.Value, &selection); err != nil {

@@ -1,7 +1,6 @@
 package arch
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,22 +10,15 @@ import (
 	"strings"
 )
 
-const (
-	apiFileLimit      = 512_000    // 500 KiB
-	apiTotalLimit     = 33_554_432 // 32 MiB
-	apiFileCountLimit = 64
-)
-
-// Expand bounded repository-owned snapshots before the existing exact checks.
-// The model and the expanded declarations retain their separate read bounds.
+// Expand repository-owned snapshots before the existing exact checks.
 func (m *Model) loadAPIFiles(repo fs.FS) error {
-	remaining := apiTotalLimit
+	cache := map[string][]string{}
 	for index := range m.Packages {
 		pkg := &m.Packages[index]
 		if len(pkg.APIFiles) == 0 {
 			continue
 		}
-		api, err := packageAPIFiles(repo, pkg, &remaining)
+		api, err := packageAPIFiles(repo, pkg, cache)
 		if err != nil {
 			return err
 		}
@@ -35,7 +27,7 @@ func (m *Model) loadAPIFiles(repo fs.FS) error {
 	return nil
 }
 
-func readAPIFile(repo fs.FS, path string, remaining *int) ([]string, error) {
+func readAPIFile(repo fs.FS, path string) ([]string, error) {
 	if !fs.ValidPath(path) || !strings.HasPrefix(path, "implementations/architecture-api/") || !strings.HasSuffix(path, ".json") {
 		return nil, errors.New("unsafe API snapshot path")
 	}
@@ -44,16 +36,8 @@ func readAPIFile(repo fs.FS, path string, remaining *int) ([]string, error) {
 		return nil, err
 	}
 	defer func() { _ = file.Close() }()
-	content, err := io.ReadAll(io.LimitReader(file, apiFileLimit+1))
-	if err != nil {
-		return nil, err
-	}
-	*remaining -= len(content)
-	if len(content) > apiFileLimit || *remaining < 0 {
-		return nil, errors.New("API snapshot read budget exceeded")
-	}
 	var declarations []string
-	decoder := json.NewDecoder(bytes.NewReader(content))
+	decoder := json.NewDecoder(file)
 	if err = decoder.Decode(&declarations); err != nil {
 		return nil, err
 	}
@@ -66,23 +50,32 @@ func readAPIFile(repo fs.FS, path string, remaining *int) ([]string, error) {
 	return declarations, nil
 }
 
-func packageAPIFiles(repo fs.FS, pkg *Package, remaining *int) (map[string][]string, error) {
+func packageAPIFiles(repo fs.FS, pkg *Package, cache map[string][]string) (map[string][]string, error) {
 	if pkg.API != nil {
 		return nil, errors.New("package declares both api and api_files")
 	}
 	api := map[string][]string{}
-	count := 0
 	for config, paths := range pkg.APIFiles {
-		count += len(paths)
-		if len(paths) == 0 || count > apiFileCountLimit {
-			return nil, errors.New("invalid API snapshot file count")
+		if len(paths) == 0 {
+			return nil, errors.New("empty API snapshot file list")
 		}
-		declarations := []string{}
+		parts := make([][]string, 0, len(paths))
+		count := 0
 		for _, path := range paths {
-			rows, err := readAPIFile(repo, path, remaining)
-			if err != nil {
-				return nil, fmt.Errorf("API snapshot: %w", err)
+			rows, found := cache[path]
+			if !found {
+				var err error
+				rows, err = readAPIFile(repo, path)
+				if err != nil {
+					return nil, fmt.Errorf("API snapshot: %w", err)
+				}
+				cache[path] = rows
 			}
+			parts = append(parts, rows)
+			count += len(rows)
+		}
+		declarations := make([]string, 0, count)
+		for _, rows := range parts {
 			declarations = append(declarations, rows...)
 		}
 		// Fragment order is storage detail; repeated rows remain visible.

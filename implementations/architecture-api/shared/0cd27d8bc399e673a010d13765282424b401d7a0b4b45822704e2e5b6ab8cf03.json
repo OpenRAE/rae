@@ -1,0 +1,6 @@
+[
+  "method github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease func (github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease).AssertOwner() error selected=func() error",
+  "method github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease func (github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease).Close() error selected=func() error",
+  "method github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease func (github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease).Closed() bool selected=func() bool",
+  "type github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease constraints[] interface{AssertOwner() error; Close() error; Closed() bool} comparable=true"
+]

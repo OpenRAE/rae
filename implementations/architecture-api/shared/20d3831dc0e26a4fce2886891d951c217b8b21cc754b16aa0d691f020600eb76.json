@@ -1,0 +1,5 @@
+[
+  "method github.com/OpenRAE/rae/implementations/go/sdl/module.Admitter func (github.com/OpenRAE/rae/implementations/go/sdl/module.Admitter).AdmitModule(ctx context.Context, facts github.com/OpenRAE/rae/implementations/go/sdl/module.VerificationFacts) error selected=func(ctx context.Context, facts github.com/OpenRAE/rae/implementations/go/sdl/module.VerificationFacts) error",
+  "type github.com/OpenRAE/rae/implementations/go/sdl/module.Admitter constraints[] interface{AdmitModule(ctx context.Context, facts github.com/OpenRAE/rae/implementations/go/sdl/module.VerificationFacts) error} comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/sdl/module.TrustPolicy = github.com/OpenRAE/rae/implementations/go/sdl/module.Admitter"
+]

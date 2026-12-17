@@ -1,0 +1,4 @@
+[
+  "type github.com/OpenRAE/rae/implementations/tooling/go/governance.LockedObject constraints[] struct{Path string \"\" embedded=false; SHA256 string \"\" embedded=false; Size int64 \"\" embedded=false; Executable bool \"\" embedded=false} unexported-fields=false comparable=true",
+  "type github.com/OpenRAE/rae/implementations/tooling/go/governance.LockedTree constraints[] struct{Format string \"\" embedded=false; ManifestSHA256 string \"\" embedded=false; FileCount int64 \"\" embedded=false; DirectoryCount int64 \"\" embedded=false; SymlinkCount int64 \"\" embedded=false; ExpandedBytes int64 \"\" embedded=false} unexported-fields=false comparable=true"
+]

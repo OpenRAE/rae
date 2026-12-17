@@ -52,7 +52,10 @@ The overview distinguishes consumer importability from internal layer visibility
 The protected asset is the CI architecture verdict.
 Repository metadata and proposed source are untrusted inputs.
 Rooted file access prevents references from escaping through symlinks or traversal.
-Model input is bounded to 4 MiB and 128 nesting levels. Duplicate keys fail.
+CI job timeouts and runner capacity constrain checker execution.
+Metadata growth has no custom byte, file-count, or nesting budgets.
+
+Duplicate keys fail.
 References must name clean relative files.
 
 They cannot trigger commands or downloads.
@@ -144,7 +147,7 @@ Review each interface change before changing its digest.
 <!-- go-api implementations/tooling/go/lint/gotwant 309d62d129a57293322ebc6633d36ee8851422c28453c536ec0ebf9d824f8eeb -->
 <!-- go-api implementations/tooling/go/lint/wrapverb 50e75182197d17658e03c10030be33ddf46f601e7439ddf91911b4e147077370 -->
 
-Contract bindings use the bounded API snapshot storage described in the [contract design](issue-1780-contract-validation-design.md).
+Contract bindings use the shared API snapshot storage described in the [contract design](issue-1780-contract-validation-design.md).
 The complete expanded declarations remain the comparison and commitment input.
 
 ### Shared snapshot fragments
@@ -153,4 +156,12 @@ Packages can refer to shared plaintext API fragments. The loader sorts merged
 rows before exact typed comparison. It keeps duplicate rows so a repeated
 contract declaration still fails comparison. Sharing changes storage only;
 each package retains its complete reachable declarations and design digest.
-The existing snapshot path, file, count, and aggregate bounds apply.
+
+The loader reads and parses each referenced fragment once per model load.
+Packages retain independent declaration lists with shared immutable strings.
+The merge allocates each package list once.
+Repeated references remain visible to exact comparison.
+
+Path, JSON shape, source commitment, and typed API checks remain in force.
+Repository metadata has no custom size, file-count, or nesting budgets.
+CI job timeouts and runner capacity constrain execution.

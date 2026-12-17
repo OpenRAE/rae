@@ -120,6 +120,13 @@ def _run_hygiene(
 def _run_large_file_check(session: nox.Session, paths: Sequence[str]) -> None:
     by_limit: dict[str, list[str]] = {}
     for path in paths:
+        # Architecture declarations and the captured API description retain
+        # syntax, integrity, and secret checks without a metadata size budget.
+        if path.startswith("implementations/architecture-api/") or path in {
+            "implementations/architecture.json",
+            "implementations/go/runtime/httpapi/openapi.json",
+        }:
+            continue
         limit = LARGE_FILE_LIMIT_EXCEPTIONS.get(path, MAX_LARGE_FILE_KB)
         by_limit.setdefault(limit, []).append(path)
     for limit, selected in by_limit.items():

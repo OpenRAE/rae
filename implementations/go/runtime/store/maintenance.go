@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
+
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
@@ -19,19 +22,28 @@ type maintenanceArgs struct {
 func RunMaintenance(ctx context.Context, args []string, output, diagnostics io.Writer) int {
 	request, ok := parseMaintenance(args)
 	if !ok {
-		_, _ = fmt.Fprintln(diagnostics, "usage: raes runtime store {check|backup|restore} --help")
+		if _, err := fmt.Fprintln(diagnostics, "usage: raes runtime store {check|backup|restore} --help"); err != nil {
+			return maintenanceOutputFailure(ctx)
+		}
 		return 2
 	}
 	if request.help {
-		_, _ = fmt.Fprintln(output, "usage: raes runtime store "+maintenanceUsage(request.verb))
+		if _, err := fmt.Fprintln(output, "usage: raes runtime store "+maintenanceUsage(request.verb)); err != nil {
+			return maintenanceOutputFailure(ctx)
+		}
 		return 0
 	}
 	if err := maintain(ctx, request); err != nil {
-		_, _ = fmt.Fprintln(diagnostics, "control-plane-store-"+request.verb+"-failed")
+		if _, known := fault.CategoryOf(err); !known {
+			return maintenanceOutputFailure(ctx)
+		}
+		if _, err := fmt.Fprintln(diagnostics, "control-plane-store-"+request.verb+"-failed"); err != nil {
+			return maintenanceOutputFailure(ctx)
+		}
 		return 1
 	}
 	if _, err := fmt.Fprintln(output, "control-plane-store-"+request.verb+"-succeeded"); err != nil {
-		return 1
+		return maintenanceOutputFailure(ctx)
 	}
 	return 0
 }
@@ -160,4 +172,9 @@ func admitMaintenance(ctx context.Context, request maintenanceArgs) (*durableLed
 		return nil, nil, errors.Join(err, store.Close(), lease.Close()) //nolint:contextcheck // Close the owner even when admission was cancelled.
 	}
 	return store, lease, nil
+}
+
+func maintenanceOutputFailure(ctx context.Context) int {
+	slog.ErrorContext(ctx, "application stopped after an unexpected error")
+	return 70
 }

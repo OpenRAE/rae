@@ -1,0 +1,5 @@
+[
+  "method github.com/OpenRAE/rae/implementations/go/sdl.InstantiatedScenario func (github.com/OpenRAE/rae/implementations/go/sdl.Scenario).Document() map[string]any selected=func() map[string]any",
+  "method github.com/OpenRAE/rae/implementations/go/sdl.InstantiatedScenario func (github.com/OpenRAE/rae/implementations/go/sdl.Scenario).SemanticallyValidated() bool selected=func() bool",
+  "type github.com/OpenRAE/rae/implementations/go/sdl.InstantiatedScenario constraints[] interface{instantiatedScenario(); github.com/OpenRAE/rae/implementations/go/sdl.Scenario} comparable=true"
+]

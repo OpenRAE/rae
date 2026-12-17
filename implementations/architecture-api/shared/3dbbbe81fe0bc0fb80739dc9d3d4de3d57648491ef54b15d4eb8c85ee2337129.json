@@ -1,0 +1,4 @@
+[
+  "func github.com/OpenRAE/rae/implementations/tooling/go/internal/verification.Run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) int",
+  "package verification"
+]
