@@ -17,7 +17,7 @@ func stageReplayTools(stage string, options captureOptions) (map[string]document
 	tools := map[string]document{}
 	mounts := []string{"--dir", "/tools"}
 	for _, spec := range []struct{ name, path, sha string }{
-		{"observer", options.observer, options.observerSHA}, {"solver", options.solver, options.solverSHA},
+		{observerRole, options.observer, options.observerSHA}, {"solver", options.solver, options.solverSHA},
 	} {
 		if spec.path == "" && spec.sha == "" {
 			continue

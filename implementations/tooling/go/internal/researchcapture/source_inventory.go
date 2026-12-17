@@ -33,8 +33,8 @@ func (s evidenceStore) checkSourceInventory(ctx context.Context, inventory, stat
 	modules, hasModules := inventory["module_sources"].([]any)
 	stateBytes, err := canonical(state, false)
 	if err != nil || !validGoSourceState(state) || !hasProject || !hasModules ||
-		!hasKeys(inventory, versionField, "producer_sha256", "source_state_sha256", "project_files", "module_sources") ||
-		inventory[versionField] != json.Number("1") || inventory["producer_sha256"] != producerSHA ||
+		!hasKeys(inventory, versionField, producerSHAField, "source_state_sha256", "project_files", "module_sources") ||
+		inventory[versionField] != json.Number("1") || inventory[producerSHAField] != producerSHA ||
 		inventory["source_state_sha256"] != digest(stateBytes) {
 		return refusal("Go source inventory does not bind the producer and complete source state")
 	}

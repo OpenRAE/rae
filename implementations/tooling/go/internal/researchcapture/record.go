@@ -149,14 +149,14 @@ func (s evidenceStore) attachGoObservation(ctx context.Context, template string,
 	if err != nil {
 		return err
 	}
-	if opts.instrumentSHA != "" && run["producer_sha256"] != opts.instrumentSHA {
+	if opts.instrumentSHA != "" && run[producerSHAField] != opts.instrumentSHA {
 		return refusal("Go observation does not bind the selected replay instrument")
 	}
 	manifest["source_inventory"] = opts.sourceInventorySHA
 	if err := s.checkObservation(run, template, manifest, state, files[snapshotFile], files[analysisFile]); err != nil {
 		return err
 	}
-	if err := s.checkSourceInventory(ctx, inventory, state, text(run["producer_sha256"]), opts.moduleCache, true); err != nil {
+	if err := s.checkSourceInventory(ctx, inventory, state, text(run[producerSHAField]), opts.moduleCache, true); err != nil {
 		return err
 	}
 	manifest["observation_run"] = digest(rawRun)

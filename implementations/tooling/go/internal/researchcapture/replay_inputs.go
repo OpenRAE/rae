@@ -19,8 +19,8 @@ func (s evidenceStore) replayInputPins(options captureOptions) (map[string]strin
 		return nil, refusal("replay input inventory does not match the approved identity")
 	}
 	inventory, err := decodeDocument(raw, documentLimit)
-	rows, list := inventory["files"].([]any)
-	if err != nil || !hasKeys(inventory, versionField, "files") || inventory[versionField] != json.Number("1") || !list || len(rows) > sourceCount {
+	rows, list := inventory[filesField].([]any)
+	if err != nil || !hasKeys(inventory, versionField, filesField) || inventory[versionField] != json.Number("1") || !list || len(rows) > sourceCount {
 		return nil, refusal("replay input inventory is invalid or oversized")
 	}
 	pins := make(map[string]string, len(rows))

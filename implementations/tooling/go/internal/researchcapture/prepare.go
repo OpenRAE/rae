@@ -84,7 +84,7 @@ func (s evidenceStore) prepareNative(ctx context.Context, opts captureOptions) (
 	if err != nil {
 		return "", err
 	}
-	run, err := canonical(document{versionField: 1, "family": s.family.name, "producer_sha256": opts.instrumentSHA, "collected_at": collected, "source_state_sha256": digest(stateBytes), "source_inventory_sha256": digest(inventoryBytes), templatePathField: template.path, templateSHA256Field: template.digest, "snapshot_sha256": digest(snapshot), "analysis_sha256": digest(analysis), "artifacts": template.manifest["artifacts"], "replay": replay}, true)
+	run, err := canonical(document{versionField: 1, "family": s.family.name, producerSHAField: opts.instrumentSHA, "collected_at": collected, "source_state_sha256": digest(stateBytes), sourceInventorySHAField: digest(inventoryBytes), templatePathField: template.path, templateSHA256Field: template.digest, "snapshot_sha256": digest(snapshot), "analysis_sha256": digest(analysis), "artifacts": template.manifest["artifacts"], "replay": replay}, true)
 	if err != nil {
 		return "", err
 	}
@@ -92,7 +92,7 @@ func (s evidenceStore) prepareNative(ctx context.Context, opts captureOptions) (
 	if err = s.writePrepared(ctx, opts.outputDir, files); err != nil {
 		return "", err
 	}
-	result, err := canonical(document{"template": template.path, snapshotLabel: path.Join(opts.outputDir, snapshotFile), analysisLabel: path.Join(opts.outputDir, analysisFile), "observation_run": path.Join(opts.outputDir, runFile), "source_inventory": path.Join(opts.outputDir, sourceInventoryFile), "source_inventory_sha256": digest(inventoryBytes)}, false)
+	result, err := canonical(document{"template": template.path, snapshotLabel: path.Join(opts.outputDir, snapshotFile), analysisLabel: path.Join(opts.outputDir, analysisFile), "observation_run": path.Join(opts.outputDir, runFile), "source_inventory": path.Join(opts.outputDir, sourceInventoryFile), sourceInventorySHAField: digest(inventoryBytes)}, false)
 	return string(result), err
 }
 func replayPassed(report document) bool {
@@ -108,11 +108,15 @@ func replayPassed(report document) bool {
 }
 
 func (s evidenceStore) prepareSourceState(ctx context.Context, opts captureOptions) (document, document, error) {
+	return s.prepareSourceStateFor(ctx, opts, nil)
+}
+
+func (s evidenceStore) prepareSourceStateFor(ctx context.Context, opts captureOptions, required []string) (document, document, error) {
 	revision, posture, err := s.nativeCheckoutIdentity(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	builder := nativeBuildInputs{store: s, opts: opts, project: map[string]string{}, modules: map[[4]string]document{}, commands: map[string]bool{}}
+	builder := nativeBuildInputs{store: s, opts: opts, project: map[string]string{}, modules: map[[4]string]document{}, commands: map[string]bool{}, requiredCommands: required}
 	if err = builder.collect(ctx); err != nil {
 		return nil, nil, err
 	}
@@ -148,7 +152,7 @@ func (s evidenceStore) prepareSourceState(ctx context.Context, opts captureOptio
 	if err != nil {
 		return nil, nil, err
 	}
-	inventory := document{versionField: json.Number("1"), "producer_sha256": opts.instrumentSHA, "source_state_sha256": digest(raw), "project_files": projectRows, "module_sources": moduleRows}
+	inventory := document{versionField: json.Number("1"), producerSHAField: opts.instrumentSHA, "source_state_sha256": digest(raw), "project_files": projectRows, "module_sources": moduleRows}
 	if err = s.checkSourceInventory(ctx, inventory, state, opts.instrumentSHA, opts.moduleCache, true); err != nil {
 		return nil, nil, err
 	}
@@ -209,12 +213,13 @@ func (s evidenceStore) nativeCheckoutIdentity(ctx context.Context) (string, stri
 }
 
 type nativeBuildInputs struct {
-	store    evidenceStore
-	opts     captureOptions
-	project  map[string]string
-	modules  map[[4]string]document
-	commands map[string]bool
-	total    int
+	store            evidenceStore
+	opts             captureOptions
+	project          map[string]string
+	modules          map[[4]string]document
+	commands         map[string]bool
+	requiredCommands []string
+	total            int
 }
 
 func (b *nativeBuildInputs) collect(ctx context.Context) error {
@@ -227,7 +232,11 @@ func (b *nativeBuildInputs) collect(ctx context.Context) error {
 			return err
 		}
 	}
-	for _, command := range []string{"github.com/OpenRAE/rae/implementations/go/cmd/researchobserve", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/researchcheck"} {
+	required := b.requiredCommands
+	if len(required) == 0 {
+		required = []string{"github.com/OpenRAE/rae/implementations/go/cmd/researchobserve", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/researchcheck"}
+	}
+	for _, command := range required {
 		if !b.commands[command] {
 			return refusal("Go build closures omit a native research command")
 		}
@@ -360,7 +369,7 @@ func (b *nativeBuildInputs) projectRows(revision string) ([]any, []any, [][3]str
 			return nil, nil, nil, 0, err
 		}
 		tuples = append(tuples, [3]string{referenceRepo, name, sha})
-		sourceRows = append(sourceRows, document{"repository": referenceRepo, "commit": revision, pathField: name, sha256Field: sha})
+		sourceRows = append(sourceRows, document{repositoryField: referenceRepo, "commit": revision, pathField: name, sha256Field: sha})
 		projectRows = append(projectRows, document{pathField: name, sha256Field: b.project[name]})
 	}
 	return sourceRows, projectRows, tuples, total, nil

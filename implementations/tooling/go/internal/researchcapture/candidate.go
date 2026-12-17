@@ -82,8 +82,8 @@ func (s evidenceStore) exportCandidate(ctx context.Context, record captureRecord
 	if err != nil {
 		return err
 	}
-	inventory, err := canonical(document{"repository": referenceRepo, "revision": revision,
-		"capture_path": record.path, "files": files}, true)
+	inventory, err := canonical(document{repositoryField: referenceRepo, revisionKey: revision,
+		"capture_path": record.path, filesField: files}, true)
 	if err != nil {
 		return err
 	}
