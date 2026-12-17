@@ -59,8 +59,8 @@ flowchart TB
     end
     subgraph RuntimeRepo[Runtime repository - planned]
         Runtime[Shared runtime control plane - implemented in this checkout]
-        HTTP[HTTP adapter - planned]
-        CLI[Combined raes publisher - planned]
+        HTTP[HTTP adapter - implemented in this checkout]
+        CLI[Combined raes command - implemented in this checkout]
     end
     Consumers --> API
     API --> App
@@ -241,6 +241,13 @@ It reviews this overview when source commitments change.
 `archcheck -view` prints the generated section for review; it does not overwrite the overview.
 `archcheck -api` prints actual interfaces for comparison; it does not approve them.
 The existing go-architecture CI job checks documentation and code changes.
+
+The model and API declaration files have no custom byte, file-count, or nesting budgets.
+The generic added-file size check skips these files and the captured OpenAPI description.
+Syntax and secret scans still check them.
+`archcheck` also checks architecture paths, hashes and Go types.
+The checker shares parsed declarations within each model load.
+
 Before running the architecture checker or its consumer API tests, run `go -C implementations/go mod download`.
 
 This prepares the pinned product dependencies for offline type inspection.
