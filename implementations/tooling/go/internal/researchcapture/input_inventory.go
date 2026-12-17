@@ -26,7 +26,7 @@ func (s evidenceStore) prepareReplayInputs(ctx context.Context, opts captureOpti
 	for _, name := range sortedPaths(pins) {
 		rows = append(rows, document{pathField: name, sha256Field: pins[name]})
 	}
-	raw, err := canonical(document{versionField: 1, "files": rows}, true)
+	raw, err := canonical(document{versionField: 1, filesField: rows}, true)
 	if err != nil || len(raw) > documentLimit {
 		return "", refusal("replay data inventory exceeds its document limit")
 	}

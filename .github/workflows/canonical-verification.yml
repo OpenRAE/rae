@@ -192,6 +192,10 @@ jobs:
       go-proof-qualification-sha256: ${{ steps.go-proof.outputs.qualification_sha256 }}
       go-capture-replay-sha256: ${{ steps.go-proof.outputs.capture_replay_sha256 }}
       go-capture-tool-sha256: ${{ steps.go-proof.outputs.capture_tool_sha256 }}
+      go-crossing-capture-sha256: ${{ steps.go-proof.outputs.crossing_capture_sha256 }}
+      go-crossing-model-sha256: ${{ steps.go-proof.outputs.crossing_model_sha256 }}
+      go-crossing-observer-sha256: ${{ steps.go-proof.outputs.crossing_observer_sha256 }}
+      go-crossing-inputs-sha256: ${{ steps.go-proof.outputs.crossing_inputs_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -223,12 +227,21 @@ jobs:
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           go_tool="${kit}/$(jq -er .path "${kit}/go.json")/bin/go"
           "${go_tool}" -C implementations/tooling/go mod download
+          "${go_tool}" -C implementations/go mod download
+          "${go_tool}" -C implementations/go mod verify
           "${go_tool}" -C implementations/tooling/go mod verify
           export GOPROXY=off GOSUMDB=off
           "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/prooftool" ./cmd/prooftool
           "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true \
             -cover -covermode=atomic -coverpkg=./... -o "${proof}/prooftool-coverage" ./cmd/prooftool
           "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/researchcapture" ./cmd/researchcapture
+          "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -cover -covermode=atomic -coverpkg=./... -o "${proof}/researchcapture-crossing" ./cmd/researchcapture
+          "${go_tool}" -C implementations/tooling/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/crossingcheck" -cover -covermode=atomic -coverpkg=./... ./cmd/crossingcheck
+          "${go_tool}" -C implementations/go build -mod=readonly -trimpath -buildvcs=true -o "${proof}/crossingobserve" -cover -covermode=atomic -coverpkg=./... ./internal/runtime/crossingobserve
+          "${go_tool}" -C implementations/tooling/go list -mod=readonly -deps -json ./cmd/crossingcheck ./cmd/researchcapture ./cmd/prooftool > "${proof}/crossing-tooling-closure.json"
+          "${go_tool}" -C implementations/go list -mod=readonly -deps -json ./internal/runtime/crossingobserve > "${proof}/crossing-runtime-closure.json"
+          module_cache="$("${go_tool}" env GOMODCACHE)"
+
           "${go_tool}" -C implementations/tooling/go test -c -trimpath -covermode=atomic -coverpkg=./... \
             -o "${proof}/qualification.test" ./install
           "${go_tool}" -C implementations/tooling/go test -c -trimpath -covermode=atomic -coverpkg=./... \
@@ -236,6 +249,47 @@ jobs:
           go_sha="$(jq -er '.artifacts[] | select(.artifact_id == "go") | .platforms[]
             | select(.platform_id == "linux-x86_64") | .raw_manifest[0].sha256' implementations/tooling/artifacts.lock.json)"
           "${proof}/prooftool" proof inputs --go-executable "${go_tool}" --go-archive-sha256 "${go_sha}" > "${proof}/inputs.json"
+          # Bind the build-approved file bytes, not just go-list package names.
+          uv run --offline --no-sync --project implementations/tooling/python --frozen python - "${proof}" "${module_cache}" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+          root = Path.cwd()
+          cache = Path(sys.argv[2])
+          cache_paths = set()
+          source_fields = ("GoFiles", "CgoFiles", "CFiles", "CXXFiles", "MFiles", "HFiles", "FFiles", "SFiles", "SwigFiles", "SwigCXXFiles", "SysoFiles", "EmbedFiles")
+          locks = ["implementations/go/go.mod", "implementations/go/go.sum",
+                   "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum"]
+          for name in ("crossing-tooling-closure.json", "crossing-runtime-closure.json"):
+              file = Path(sys.argv[1]) / name
+              text = file.read_text()
+              decoder = json.JSONDecoder()
+              rows = []
+              while text.strip():
+                  row, end = decoder.raw_decode(text.lstrip())
+                  text = text.lstrip()[end:]
+                  if row.get("Module", {}).get("Main"):
+                      names = list(locks)
+                      for key in source_fields:
+                          names.extend(str((Path(row["Dir"]) / item).relative_to(root)) for item in row.get(key, []))
+                      row["RAESProjectPins"] = {item: hashlib.sha256((root / item).read_bytes()).hexdigest() for item in names}
+                  elif row.get("Module"):
+                      for key in source_fields:
+                          cache_paths.update(str((Path(row["Dir"]) / item).relative_to(cache)) for item in row.get(key, []))
+                      module_path, version = str(Path(row["Module"]["Dir"]).relative_to(cache)).rsplit("@", 1)
+                      cache_paths.add(f"cache/download/{module_path}/@v/{version}.zip")
+                  if not rows:
+                      row["RAESBuildInputs"] = json.loads((Path(sys.argv[1]) / "inputs.json").read_text())
+                  rows.append(row)
+              file.write_text("".join(json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n" for row in rows))
+          (Path(sys.argv[1]) / "crossing-cache-paths.nul").write_bytes(b"\0".join(item.encode() for item in sorted(cache_paths)) + b"\0")
+          PY
+          tar -C "${module_cache}" -czf "${proof}/crossing-modules.tar.gz" --null --verbatim-files-from -T "${proof}/crossing-cache-paths.nul"
+          (
+            cd "${proof}"
+            sha256sum crossing-tooling-closure.json crossing-runtime-closure.json crossing-modules.tar.gz > crossing-inputs.sha256
+          )
           # A differently built executable must refuse the admitted proof configuration.
           mkdir "${proof}/coverage"
           status=0
@@ -252,6 +306,10 @@ jobs:
             printf 'qualification_sha256=%s\n' "$(sha256sum "${proof}/qualification.test" | cut -d ' ' -f 1)"
             printf 'capture_replay_sha256=%s\n' "$(sha256sum "${proof}/capture-replay.test" | cut -d ' ' -f 1)"
             printf 'capture_tool_sha256=%s\n' "$(sha256sum "${proof}/researchcapture" | cut -d ' ' -f 1)"
+            printf 'crossing_capture_sha256=%s\n' "$(sha256sum "${proof}/researchcapture-crossing" | cut -d ' ' -f 1)"
+            printf 'crossing_model_sha256=%s\n' "$(sha256sum "${proof}/crossingcheck" | cut -d ' ' -f 1)"
+            printf 'crossing_observer_sha256=%s\n' "$(sha256sum "${proof}/crossingobserve" | cut -d ' ' -f 1)"
+            printf 'crossing_inputs_sha256=%s\n' "$(sha256sum "${proof}/crossing-inputs.sha256" | cut -d ' ' -f 1)"
           } >> "${GITHUB_OUTPUT}"
       - name: Carry the Go proof and qualification binaries
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -371,7 +429,7 @@ jobs:
   go-model-check:
     needs: [generic-tool-local-inputs, go-proof-build]
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -434,6 +492,78 @@ jobs:
             "${model_tool}" mcrl2 compare --mode bisim --left "${proof}/empty.aut" --right "${proof}/${right}.aut" \
               | cmp "${proof}/python-decision.json" -
           done
+      - name: Run the Go participant machine check and native mapping
+        env:
+          BUILD_REVISION: ${{ needs.go-proof-build.outputs.go-proof-revision }}
+          CAPTURE_SHA256: ${{ needs.go-proof-build.outputs.go-crossing-capture-sha256 }}
+          PROOF_SHA256: ${{ needs.go-proof-build.outputs.go-proof-binary-sha256 }}
+          MODEL_SHA256: ${{ needs.go-proof-build.outputs.go-crossing-model-sha256 }}
+          OBSERVER_SHA256: ${{ needs.go-proof-build.outputs.go-crossing-observer-sha256 }}
+          INPUTS_SHA256: ${{ needs.go-proof-build.outputs.go-crossing-inputs-sha256 }}
+        run: |
+          set -euo pipefail
+          proof="${RUNNER_TEMP}/go-proof"
+          test "$(git rev-parse --verify HEAD)" = "${BUILD_REVISION}"
+          printf '%s  %s\n' "${CAPTURE_SHA256}" "${proof}/researchcapture-crossing" \
+            "${PROOF_SHA256}" "${proof}/prooftool" "${MODEL_SHA256}" "${proof}/crossingcheck" \
+            "${OBSERVER_SHA256}" "${proof}/crossingobserve" "${INPUTS_SHA256}" "${proof}/crossing-inputs.sha256" | sha256sum --check --strict
+          (cd "${proof}" && sha256sum --check --strict crossing-inputs.sha256)
+          chmod u+x "${proof}/researchcapture-crossing" "${proof}/prooftool" "${proof}/crossingcheck" "${proof}/crossingobserve"
+          module_cache="${HOME}/go/pkg/mod"
+          mkdir -p "${module_cache}"
+          tar -C "${module_cache}" -xzf "${proof}/crossing-modules.tar.gz"
+          archive="${GITHUB_WORKSPACE}/.canonical-tool-inputs/archives/mcrl2/mcrl2-202607.0_x86_64.deb"
+          export GOCOVERDIR="${RUNNER_TEMP}/go-model-coverage"
+          "${proof}/researchcapture-crossing" crossing \
+            --model-tool "${proof}/crossingcheck" --model-tool-sha256 "${MODEL_SHA256}" \
+            --validation-tool "${proof}/crossingcheck" --validation-tool-sha256 "${MODEL_SHA256}" \
+            --proof-tool "${proof}/prooftool" --proof-tool-sha256 "${PROOF_SHA256}" \
+            --runtime-observer "${proof}/crossingobserve" --runtime-observer-sha256 "${OBSERVER_SHA256}" \
+            --coverage-dir "${RUNNER_TEMP}/go-crossing-coverage" \
+            --module-cache "${module_cache}" \
+            --build-closure "${proof}/crossing-tooling-closure.json=$(sha256sum "${proof}/crossing-tooling-closure.json" | cut -d ' ' -f 1)" \
+            --build-closure "${proof}/crossing-runtime-closure.json=$(sha256sum "${proof}/crossing-runtime-closure.json" | cut -d ' ' -f 1)" \
+            --mcrl2-archive "${archive}" --export-dir "${RUNNER_TEMP}/go-crossing-candidate" > "${proof}/crossing-run.json"
+          capture="$(jq -er .path "${proof}/crossing-run.json")"
+          jq -e --arg expected "${CAPTURE_SHA256}" ' .executables.coordinator == $expected' "${capture}/run.json" > /dev/null
+          jq -e '.equivalent == true and .claim != null' "${capture}/machine/result.json" > /dev/null
+      - name: Compare fresh Go graphs with the Python reference
+        run: |
+          set -euo pipefail
+          proof="${RUNNER_TEMP}/go-proof"
+          export GOCOVERDIR="${RUNNER_TEMP}/go-model-coverage"
+          uv run --offline --no-sync --project implementations/python --frozen python - \
+            "$(jq -er .path "${proof}/crossing-run.json")/inputs" "$(jq -er .path "${proof}/crossing-run.json")/multi" <<'PY'
+          import sys
+          from pathlib import Path
+          from implementations.formal.participant_crossing import export, multi_export
+          for producer, target in ((export, Path(sys.argv[1])), (multi_export, Path(sys.argv[2]))):
+              expected = producer.build_bundle(Path.cwd())
+              for name, raw in expected.items():
+                  if name == "manifest.json":
+                      continue  # Manifests intentionally bind different executing sources.
+                  actual = target / name
+                  if not actual.is_file() or actual.read_bytes() != raw:
+                      raise SystemExit(f"Go/Python graph parity failed: {name}")
+          PY
+      - name: Retain the immutable Go crossing candidate for cutover review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-crossing-candidate-${{ inputs.ref }}
+          path: |
+            ${{ runner.temp }}/go-crossing-candidate
+            ${{ runner.temp }}/go-proof/crossing-run.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Combine covered tooling stages
+        run: cp "${RUNNER_TEMP}/go-crossing-coverage/tooling/"cov* "${RUNNER_TEMP}/go-model-coverage/"
+      - name: Carry covered native crossing observations
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-product-execution-coverage-crossing-${{ inputs.ref }}
+          path: ${{ runner.temp }}/go-crossing-coverage/product
+          if-no-files-found: error
+          retention-days: 1
       - name: Carry covered model-tool execution
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1376,11 +1506,18 @@ jobs:
         with:
           pattern: go-tool-execution-coverage-*-${{ inputs.ref }}
           path: ${{ runner.temp }}/go-tool-execution
+      - name: Collect native crossing observation coverage
+        if: matrix.name == 'product'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-product-execution-coverage-crossing-${{ inputs.ref }}
+          path: ${{ runner.temp }}/go-product-execution
       - name: Merge complete module coverage and enforce the floor
         working-directory: ${{ matrix.path }}
         env:
           EXPECTED_GROUPS: ${{ matrix.shards }}
           TOOLING_COVERAGE: ${{ matrix.name == 'tooling' }}
+          PRODUCT_COVERAGE: ${{ matrix.name == 'product' }}
           COVERAGE_REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
@@ -1420,6 +1557,15 @@ jobs:
               fi
               coverage_directories+=("${coverage_directory}")
             done
+          fi
+          if [ "${PRODUCT_COVERAGE}" = true ]; then
+            coverage_directory="${RUNNER_TEMP}/go-product-execution"
+            if ! compgen -G "${coverage_directory}/covmeta.*" > /dev/null ||
+              ! compgen -G "${coverage_directory}/covcounters.*" > /dev/null; then
+              echo "Missing native crossing observation coverage" >&2
+              exit 1
+            fi
+            coverage_directories+=("${coverage_directory}")
           fi
           coverage_inputs="$(printf '%s,' "${coverage_directories[@]}")"
           coverage_inputs="${coverage_inputs%,}"

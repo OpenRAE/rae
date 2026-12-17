@@ -28,11 +28,11 @@ func equalCaptureJSON(left, right any) bool {
 }
 
 func (s evidenceStore) checkObservation(run document, template string, manifest, state document, snapshot, analysis []byte) error {
-	if !hasKeys(run, versionField, "family", "producer_sha256", "collected_at", "source_state_sha256", "source_inventory_sha256",
+	if !hasKeys(run, versionField, "family", producerSHAField, "collected_at", "source_state_sha256", sourceInventorySHAField,
 		templatePathField, "template_sha256", "snapshot_sha256", "analysis_sha256", "artifacts", "replay") ||
 		run[versionField] != json.Number("1") || run["family"] != s.family.name ||
-		run["source_inventory_sha256"] != manifest["source_inventory"] ||
-		!digestPattern.MatchString(text(run["producer_sha256"])) || run[templatePathField] != template {
+		run[sourceInventorySHAField] != manifest["source_inventory"] ||
+		!digestPattern.MatchString(text(run[producerSHAField])) || run[templatePathField] != template {
 		return refusal("Go observation run identity is invalid")
 	}
 	stateBytes, err := canonical(state, false)
@@ -128,7 +128,7 @@ func (s evidenceStore) expectedReplay(ctx context.Context, record captureRecord,
 		return nil, err
 	}
 	run, rawRun, err := s.json(path.Join(path.Dir(record.path), runFile), documentLimit)
-	if err != nil || digest(rawRun) != record.manifest["observation_run"] || run["producer_sha256"] != opts.instrumentSHA {
+	if err != nil || digest(rawRun) != record.manifest["observation_run"] || run[producerSHAField] != opts.instrumentSHA {
 		return nil, refusal("Go observation does not bind the selected replay instrument")
 	}
 	if observationErr := s.checkObservation(run, text(run[templatePathField]), record.manifest, state, rawSnapshot, analysis); observationErr != nil {
@@ -260,7 +260,7 @@ func (s evidenceStore) invokeInstrument(ctx context.Context, record captureRecor
 	if stageErr := s.stageReplayBundle(ctx, bundle, record, prepared, inputs); stageErr != nil {
 		return nil, stageErr
 	}
-	envelope := document{versionField: 1, "family": s.family.name, "mode": mode, "bundle_root": bundleMount,
+	envelope := document{versionField: 1, "family": s.family.name, modeField: mode, "bundle_root": bundleMount,
 		"manifest_path": record.path, "source_roots": document{referenceRepo: bundleMount}}
 	if len(tools) != 0 {
 		envelope[versionField], envelope["tools"] = 2, tools
@@ -415,7 +415,11 @@ func runInstrument(ctx context.Context, args []string, request []byte) ([]byte, 
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = time.Second
-	if err := cmd.Run(); err != nil {
+	if err := cmd.Start(); err != nil {
+		return nil, refusal("research replay instrument could not start")
+	}
+	defer func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }()
+	if err := cmd.Wait(); err != nil {
 		return nil, refusal("research replay instrument failed, timed out, or exceeded its output bound")
 	}
 	return output.data.Bytes(), nil

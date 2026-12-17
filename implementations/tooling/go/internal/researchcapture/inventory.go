@@ -423,7 +423,7 @@ func (s evidenceStore) checkStoredObservation(record captureRecord) error {
 		return err
 	}
 	state := object(doc["source_state"])
-	if !validGoSourceState(state) || inventory["producer_sha256"] != run["producer_sha256"] ||
+	if !validGoSourceState(state) || inventory[producerSHAField] != run[producerSHAField] ||
 		inventory["source_state_sha256"] != run["source_state_sha256"] {
 		return refusal("Go capture provenance does not bind the recorded producer and sources")
 	}

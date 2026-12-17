@@ -74,8 +74,19 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) int {
 	global := flag.NewFlagSet("researchcapture", flag.ContinueOnError)
 	global.SetOutput(stderr)
 	root := global.String("repo-root", ".", "repository root")
-	if err := global.Parse(args); err != nil || global.NArg() < 2 {
+	if err := global.Parse(args); err != nil || global.NArg() < 1 {
 		_, _ = fmt.Fprintln(stderr, "usage: researchcapture [--repo-root DIR] record|verify|replay|publish|candidate|prepare|inputs FAMILY")
+		return 2
+	}
+	if global.Arg(0) == "crossing" {
+		result, err := crossingCommand(ctx, *root, global.Args()[1:])
+		if err == nil {
+			_, err = fmt.Fprintln(out, result)
+		}
+		return captureExit(err, stderr)
+	}
+	if global.NArg() < 2 {
+		_, _ = fmt.Fprintln(stderr, "researchcapture requires an action and family")
 		return 2
 	}
 	action := global.Arg(0)
@@ -165,7 +176,7 @@ func parseCaptureOptions(action string, args []string) (captureOptions, error) {
 func (options *captureOptions) instrumentFlags(flags *flag.FlagSet) {
 	flags.StringVar(&options.instrument, "instrument", "", "approved local family instrument executable")
 	flags.StringVar(&options.instrumentSHA, "instrument-sha256", "", "approved instrument binary digest")
-	flags.StringVar(&options.observer, "observer", "", "approved native observer executable")
+	flags.StringVar(&options.observer, observerRole, "", "approved native observer executable")
 	flags.StringVar(&options.observerSHA, "observer-sha256", "", "approved native observer binary digest")
 	flags.StringVar(&options.solver, "solver", "", "approved native solver executable")
 	flags.StringVar(&options.solverSHA, "solver-sha256", "", "approved native solver binary digest")

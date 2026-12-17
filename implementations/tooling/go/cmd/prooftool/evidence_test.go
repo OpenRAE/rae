@@ -6,15 +6,30 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/mod/modfile"
 )
 
 func TestProofBuildSourceIdentities(t *testing.T) {
 	t.Parallel()
 
 	const modulePath = "github.com/OpenRAE/rae/implementations/go"
-	const lockedVersion = "v0.0.0-20261107025834-4554a4e2554b"
-	const revision = "4554a4e2554bf6bf9a63a5407a6e5ffccf50c9aa"
+	const lockedVersion = "v0.0.0-20261216210907-98e50ccc89f9"
+	const revision = "98e50ccc89f9aa38a9c9d2dbbc26adaa8e1f8429"
 	const otherVersion = "v0.0.0-20261107025834-0123456789ab"
+	raw, err := os.ReadFile("../../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	module, err := modfile.Parse("go.mod", raw, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(module.Require, func(req *modfile.Require) bool {
+		return req.Mod.Path == modulePath && req.Mod.Version == lockedVersion
+	}) {
+		t.Fatal("proof source identity fixture does not match the product dependency")
+	}
 	record := buildInputRecord{Revision: strings.Repeat("a", 40), Modules: []buildModule{
 		{Path: modulePath, Version: lockedVersion},
 		{Path: "example.com/fixture", Version: "v1.0.0"},

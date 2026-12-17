@@ -2271,6 +2271,9 @@ def test_governance_race_partitions_cover_every_test_and_fuzz_seed_once(tmp_path
         "missing-research-metadata",
         "missing-research-counters",
         "tooling-coverage",
+        "product-coverage",
+        "missing-product-metadata",
+        "missing-product-counters",
     ],
 )
 def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_data(
@@ -2316,6 +2319,13 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
             (directory / "covmeta.test").write_text("metadata", encoding="utf-8")
         if defect != f"missing-{exercise}-counters":
             (directory / "covcounters.test").write_text("counters", encoding="utf-8")
+    product = defect in {"product-coverage", "missing-product-metadata", "missing-product-counters"}
+    directory = tmp_path / "go-product-execution"
+    directory.mkdir()
+    if defect != "missing-product-metadata":
+        (directory / "covmeta.test").write_text("metadata", encoding="utf-8")
+    if defect != "missing-product-counters":
+        (directory / "covcounters.test").write_text("counters", encoding="utf-8")
     merged = profiles[:-1] if defect == "missing-statement" else profiles
     (tmp_path / "merged.out").write_text("mode: atomic\n" + "".join(merged), encoding="utf-8")
     (tmp_path / "packages.list").write_text("\n".join(packages) + "\n", encoding="utf-8")
@@ -2337,6 +2347,7 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
         RUNNER_TEMP=str(tmp_path),
         EXPECTED_GROUPS=str(groups),
         TOOLING_COVERAGE="true" if supplemental else "false",
+        PRODUCT_COVERAGE="true" if product else "false",
         COVERAGE_REF="admitted",
         TEST_COVERAGE="89.9" if defect == "below-floor" else "91.0",
     )
@@ -2344,12 +2355,17 @@ def test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_dat
     result = subprocess.run(
         ["bash", "-c", reducer], cwd=tmp_path, env=environment, capture_output=True, text=True, check=False
     )
-    assert (result.returncode == 0) == (defect in {"none", "tooling-coverage"}), result.stdout + result.stderr
+    assert (result.returncode == 0) == (defect in {"none", "tooling-coverage", "product-coverage"}), (
+        result.stdout + result.stderr
+    )
     if result.returncode == 0:
         assert "Go module statement coverage 91.0%" in result.stdout
         inputs = (tmp_path / "merge-inputs").read_text(encoding="utf-8")
         for exercise in ("proof", "mcrl2", "research", "research-replay"):
             assert (f"go-tool-execution-coverage-{exercise}-admitted" in inputs) == supplemental
+        assert ("go-product-execution" in inputs) == product
+    if defect in {"missing-product-metadata", "missing-product-counters"}:
+        assert "Missing native crossing observation coverage" in result.stderr
     if defect in {
         "missing-proof-metadata",
         "missing-mcrl2-counters",

@@ -3720,6 +3720,52 @@
           "implementations/architecture-api/shared/3de4d7d81ea10b423c06665253ddf049e0efbb8fc784014075fae68178318997.json"
         ]
       }
+    },
+    {
+      "dir": "implementations/tooling/go/cmd/crossingcheck",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Private crossing graph generation and independent evidence admission.",
+      "imports": [
+        "implementations/go/base/canonjson",
+        "implementations/go/base/fault",
+        "implementations/go/base/ingress",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/concept",
+        "implementations/go/contract/profile",
+        "implementations/go/contract/validation",
+        "implementations/tooling/go/governance"
+      ],
+      "design": "docs/decisions/issue-1798-participant-crossing-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
+    },
+    {
+      "dir": "implementations/go/internal/runtime/crossingobserve",
+      "layer": "runtime",
+      "public": false,
+      "doc": "Private runtime-bound crossing observations and preservation checks.",
+      "imports": [
+        "implementations/go/base/canonjson",
+        "implementations/go/base/ingress",
+        "implementations/go/backend/stub",
+        "implementations/go/contract/admission",
+        "implementations/go/contract/binding",
+        "implementations/go/contract/runtime",
+        "implementations/go/runtime/control",
+        "implementations/go/runtime/provider",
+        "implementations/go/runtime/store",
+        "implementations/go/runtime/profile"
+      ],
+      "design": "docs/decisions/issue-1798-participant-crossing-design.md",
+      "api": {
+        "linux-amd64": [
+          "package main"
+        ]
+      }
     }
   ],
   "configurations": [
@@ -3774,7 +3820,8 @@
     "docs/decisions/issue-1796-public-api-proposal.md": "a5f6f3c717e85e8af97b33177e60aab33e66203439332dcfe056ba612254354d",
     "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": "548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86",
     "docs/decisions/issue-1797-runtime-transport-api-proposal.md": "e65276e8614a4536f4f387cd79e761fde5fc5d69ff4cb17ae9ffd8a693b60e7e",
-    "docs/decisions/issue-1797-cli-completion-decision.md": "888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea"
+    "docs/decisions/issue-1797-cli-completion-decision.md": "888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea",
+    "docs/decisions/issue-1798-participant-crossing-design.md": "c51a59bc9e8c137ad57eb61b7795123db71c6caed4665e8286fb0eacabd4205e"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",
