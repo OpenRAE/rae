@@ -66,7 +66,7 @@ def _read_retained_submission(
         # A typed archive refusal, such as an invalid retained path or an unreadable file, needs no record.
         raise InventoryAdmissionError(InventoryInvariant.ARCHIVE) from exc
     except Exception as exc:
-        # Isolation (H2): the archive adapter is code behind a protocol that RAES does not own.
+        # Isolation (H2): the archive adapter is code behind a protocol that OpenRAE does not own.
         _LOGGER.exception(
             "materialization archive read failed during inventory admission", exc_info=foreign_failure_record(exc)
         )

@@ -84,7 +84,7 @@ def apply_mixed_backend_action(plane: RuntimeControlPlane, prepared: _PreparedAc
         try:
             result = _validated_native_action(plane, prepared, predecessor, reference.contract_id, reference.digest)
             execution.native_validated = True
-        # Isolation: the backend evidence resolver supplies the native result; log only RAES frames.
+        # Isolation: the backend evidence resolver supplies the native result; log only OpenRAE frames.
         except Exception as exc:
             _LOGGER.exception(
                 "mixed native result did not validate; the action is indeterminate",

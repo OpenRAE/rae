@@ -1,4 +1,4 @@
-"""Typed requests and all-or-none results for RAES transformations."""
+"""Typed requests and all-or-none results for OpenRAE transformations."""
 
 from __future__ import annotations
 

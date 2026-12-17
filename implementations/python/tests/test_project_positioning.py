@@ -57,14 +57,14 @@ replay, or reproducibility.
     )
     _write(
         repo_root / "implementations/python/packages/raes_mcp/server.py",
-        '_INSTRUCTIONS = """Reproducible Agentic Environments System (RAES) '
-        "supports agentic environments. RAES SDL is the authored scenario "
+        '_INSTRUCTIONS = """Open Reproducible Agentic Environments (OpenRAE) '
+        "supports agentic environments. OpenRAE SDL is the authored scenario "
         'language."""\n',
     )
     _write(
         repo_root / "implementations/python/packages/raes_mcp/tools/reference.py",
-        '_OVERVIEW_TEXT = """RAES supports reproducible agentic environments. '
-        "RAES SDL describes authored scenarios; backends produce realized "
+        '_OVERVIEW_TEXT = """OpenRAE supports reproducible agentic environments. '
+        "OpenRAE SDL describes authored scenarios; backends produce realized "
         'environments for bounded reproduction attempts."""\n',
     )
 

@@ -146,7 +146,7 @@ def _bind_concurrent_batch_requests(
         # The binding boundary already logged a backend failure (OperationalError), and a binding
         # refusal is an expected outcome; neither gets a second record.
         if not cancelled and not isinstance(exc, RaesError):
-            # Isolation: request binding reads backend-built objects; log only RAES frames.
+            # Isolation: request binding reads backend-built objects; log only OpenRAE frames.
             _LOGGER.exception(
                 "backend concurrent participant request binding failed", exc_info=foreign_failure_record(exc)
             )
@@ -346,7 +346,7 @@ def _dispatch_attached_concurrent_results(
         _settle_failed_concurrent_dispatch(prepared)
         raise
     except Exception as exc:  # NOSONAR - dispatched work is now indeterminate
-        # Isolation of the backend batch method: log only RAES frames.
+        # Isolation of the backend batch method: log only OpenRAE frames.
         _LOGGER.exception(
             "backend concurrent participant batch failed after dispatch", exc_info=foreign_failure_record(exc)
         )

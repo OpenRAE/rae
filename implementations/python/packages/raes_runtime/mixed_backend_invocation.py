@@ -155,7 +155,7 @@ def prepare_mixed_invocation(
     )
     try:
         _admit(plane, execution)
-    # Isolation: admission probes the backend provider; a failure refuses admission. Log only RAES frames.
+    # Isolation: admission probes the backend provider; a failure refuses admission. Log only OpenRAE frames.
     except Exception as exc:
         _LOGGER.exception("mixed provider admission could not be established", exc_info=foreign_failure_record(exc))
         return None
@@ -264,7 +264,7 @@ def run_mixed_invocation(plane: RuntimeControlPlane, execution: MixedInvocation)
             _dispatch(plane, execution)
     except Exception as exc:
         # Boundary of the mixed invocation: the backend provider, readers and time runtime
-        # are foreign code, so log only RAES frames.
+        # are foreign code, so log only OpenRAE frames.
         poisoned = plane._durability_poisoned
         if poisoned:
             _LOGGER.exception(
@@ -294,7 +294,7 @@ def _admit_running(
 ) -> bool:
     try:
         _admit(plane, execution, record=_reload(plane, execution))
-    # Isolation: admission probes the backend provider. Log only RAES frames.
+    # Isolation: admission probes the backend provider. Log only OpenRAE frames.
     except Exception as exc:
         _LOGGER.exception(
             "mixed provider admission failed for a running invocation", exc_info=foreign_failure_record(exc)

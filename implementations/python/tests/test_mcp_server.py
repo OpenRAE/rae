@@ -912,7 +912,7 @@ class TestOperationTools:
 
         for module in (reference, experiment_authoring):
             installed_location = _InstalledLocation(tmp_path)
-            with pytest.raises(OperationalError, match="could not locate RAES repo root"):
+            with pytest.raises(OperationalError, match="could not locate OpenRAE repo root"):
                 module._find_repo_root(installed_location)
 
 

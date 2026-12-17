@@ -1,4 +1,4 @@
-"""Single seam for resolving the published RAES contract corpus.
+"""Single seam for resolving the published OpenRAE contract corpus.
 
 The ``contracts/`` tree at the repository root is the hand-governed normative
 authority (ADR-009): published schemas, the fixture conformance corpus, backend
@@ -101,7 +101,7 @@ def corpus_root() -> Path:
         return source
     # A packaging defect, not a domain failure (E2). The message names no host path (E7).
     raise RuntimeError(
-        "RAES contract corpus is unavailable: the installed distribution does "
+        "OpenRAE contract corpus is unavailable: the installed distribution does "
         f"not bundle '{_CORPUS_PACKAGE}/{_BUNDLED_DIRNAME}' and no source "
         f"checkout ('{_REPO_MARKER}' + '{_CONTRACTS_DIRNAME}/') was found above "
         f"the '{_CORPUS_PACKAGE}' package. Reinstall a wheel built with the corpus force-include, or "

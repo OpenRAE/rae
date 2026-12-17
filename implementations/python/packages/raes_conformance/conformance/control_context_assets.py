@@ -52,7 +52,7 @@ def _control_context_asset_diagnostics(
         return list(diagnostics)
     except Exception as exc:
         # Isolation of the host resolvers and artifact readers. The validators return refusals as
-        # diagnostics, so an exception is a host failure. Log only its RAES frames; the public diagnostic stays fixed.
+        # diagnostics, so an exception is a host failure. Log only its OpenRAE frames; the public diagnostic stays fixed.
         _LOGGER.exception(
             "participant control-context validation failed in a host resolver or reader",
             exc_info=foreign_failure_record(exc),

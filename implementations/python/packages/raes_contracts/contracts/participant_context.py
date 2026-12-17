@@ -270,7 +270,7 @@ class ParticipantContextViewModel(ContractModel):
             }
         )
         # SEM-216 relational obligations that standard JSON Schema cannot express are published
-        # as RAES semantic invariants so schema-only consumers see the full portable contract and
+        # as OpenRAE semantic invariants so schema-only consumers see the full portable contract and
         # the validator that enforces it (mirrors the experiment-core x-raes-invariants pattern).
         add_raes_invariant(
             json_schema,

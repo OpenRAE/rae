@@ -1,1 +1,1 @@
-"""Neutral external contract surfaces for RAES."""
+"""Neutral external contract surfaces for OpenRAE."""

@@ -25,7 +25,7 @@ def _find_repo_root(start: Path) -> Path:
         if (candidate / ".git").exists() or (candidate / ".ground-control.yaml").exists():
             return candidate
     # An installed distribution has no repository checkout, so the reference documents are unavailable.
-    raise OperationalError(f"could not locate RAES repo root from {start}")
+    raise OperationalError(f"could not locate OpenRAE repo root from {start}")
 
 
 _REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
@@ -117,7 +117,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="sdl_overview",
         description=(
-            "Get a comprehensive overview of the RAES Scenario Description "
+            "Get a comprehensive overview of the OpenRAE Scenario Description "
             "Language (SDL). Returns what the SDL is, its authoring sections, how "
             "parsing/validation works, the variable system, and a complete "
             "minimal example. Start here if you have never seen the SDL before."
@@ -332,18 +332,18 @@ variables:
 """
 
 _OVERVIEW_TEXT = """\
-# RAES Scenario Description Language (SDL) Overview
+# OpenRAE Scenario Description Language (SDL) Overview
 
 ## What is the SDL?
 
-Reproducible Agentic Environments System (RAES) supports agentic environments \
-across non-exhaustive application areas. RAES SDL is the **YAML-based, \
+Open Reproducible Agentic Environments (OpenRAE) supports agentic environments \
+across non-exhaustive application areas. OpenRAE SDL is the **YAML-based, \
 backend-agnostic authored scenario language** within that system. It defines \
 what authored scenarios mean — not how to deploy them. Backend implementations \
 produce realized environments through runtime contracts.
 
 Its topology and exercise-narrative core descends from the Open Cyber Range
-(OCR) SDL. RAES adds composition, participant, evidence, objective, workflow,
+(OCR) SDL. OpenRAE adds composition, participant, evidence, objective, workflow,
 and runtime-inventory semantics; the exact live surface is governed by the
 normative section catalog rather than a historical count.
 

@@ -54,7 +54,7 @@ if TYPE_CHECKING:
 # settlement commits a terminal record with an actor audit. Every write completes
 # before the port answers, so the selected store retains claims, consumed grants
 # and uncertainty across restart. Startup reconciliation classifies a
-# non-terminal record; RAES never repeats the tool effect.
+# non-terminal record; OpenRAE never repeats the tool effect.
 _TERMINAL_STATES = {
     ParticipantToolActionSettlement.COMPLETED: OperationState.SUCCEEDED,
     ParticipantToolActionSettlement.WITHHELD: OperationState.CANCELLED,

@@ -1,4 +1,4 @@
-"""Contract JSON-schema constraint helpers and the RAES semantic-invariant profile models.
+"""Contract JSON-schema constraint helpers and the OpenRAE semantic-invariant profile models.
 
 The SDL schema transforms are in ``raes.schema_contributions``, and the schema
 composition with its validator-locator checks is in ``raes_schemas`` (ADR-121).
@@ -159,7 +159,7 @@ _RAES_SEMANTIC_INVARIANTS_SCHEMA_VERSION = "raes-semantic-invariants/v1"
 
 
 class RaesSemanticInvariantInputModel(ContractModel):
-    """Input contract and instance path required by one RAES semantic invariant."""
+    """Input contract and instance path required by one OpenRAE semantic invariant."""
 
     contract_id: NonEmptyString
     instance_path: JsonInstancePathString
@@ -176,7 +176,7 @@ class RaesSemanticInvariantEntryModel(ContractModel):
 
 
 class RaesSemanticInvariantProfileModel(ContractModel):
-    """Published shape for RAES semantic-invariant annotations."""
+    """Published shape for OpenRAE semantic-invariant annotations."""
 
     schema_version: Literal[_RAES_SEMANTIC_INVARIANTS_SCHEMA_VERSION]
     profile_id: Literal["raes-semantic-invariants-v1"]
@@ -188,7 +188,7 @@ class RaesSemanticInvariantProfileModel(ContractModel):
 
 
 class RaesSemanticInvariantProfileReferenceModel(ContractModel):
-    """Host-schema reference to the RAES semantic-invariant profile."""
+    """Host-schema reference to the OpenRAE semantic-invariant profile."""
 
     id: Literal["raes-semantic-invariants-v1"]
     uri: Literal["https://openrae.github.io/rae/schemas/semantic-invariants/v1"]

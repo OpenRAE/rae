@@ -1,4 +1,4 @@
-"""Closed portable reports for pure RAES artifact transformations."""
+"""Closed portable reports for pure OpenRAE artifact transformations."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ class ArtifactTransformationLossModel(FrozenContractModel):
 class ArtifactTransformationReportModel(FrozenContractModel):
     """Deterministic all-or-none report for one semantic operation."""
 
-    model_config = ConfigDict(title="RAES Artifact Transformation Report v1")
+    model_config = ConfigDict(title="OpenRAE Artifact Transformation Report v1")
 
     schema_version: Literal[ARTIFACT_TRANSFORMATION_REPORT_SCHEMA_VERSION] = (
         ARTIFACT_TRANSFORMATION_REPORT_SCHEMA_VERSION

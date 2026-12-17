@@ -12,7 +12,7 @@ from .base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_
 
 
 class ExperimentReferenceModel(ContractModel):
-    """Typed reference to an experiment-core or adjacent RAES artifact."""
+    """Typed reference to an experiment-core or adjacent OpenRAE artifact."""
 
     ref_kind: Literal[
         "processor",

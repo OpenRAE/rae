@@ -37,7 +37,7 @@ from .participant_runtime import (
 
 
 class EventClassificationModel(ContractModel):
-    """RAES-native normalized event classification tuple (ADR-054)."""
+    """OpenRAE-native normalized event classification tuple (ADR-054)."""
 
     category_uid: int
     category_name: NonEmptyString

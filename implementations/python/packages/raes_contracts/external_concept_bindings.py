@@ -138,7 +138,7 @@ def _subject_resolution(
             binding_id=binding_id,
             outcome=ExternalConceptResolutionOutcome.AMBIGUOUS,
             address=address,
-            message="the exact RAES subject coordinate resolves to multiple supplied candidates",
+            message="the exact OpenRAE subject coordinate resolves to multiple supplied candidates",
         )
     elif len(exact) == 1:
         resolution = None
@@ -158,14 +158,14 @@ def _subject_resolution(
                 binding_id=binding_id,
                 outcome=ExternalConceptResolutionOutcome.STALE,
                 address=address,
-                message="the supplied RAES subject digest does not match the asserted artifact digest",
+                message="the supplied OpenRAE subject digest does not match the asserted artifact digest",
             )
         else:
             resolution = _result(
                 binding_id=binding_id,
                 outcome=ExternalConceptResolutionOutcome.SUBJECT_NOT_FOUND,
                 address=address,
-                message="the exact RAES subject coordinate is unavailable in the supplied local subject index",
+                message="the exact OpenRAE subject coordinate is unavailable in the supplied local subject index",
             )
     return resolution
 

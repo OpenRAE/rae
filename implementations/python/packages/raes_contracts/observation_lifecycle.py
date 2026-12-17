@@ -149,7 +149,7 @@ def _collect_demand(
             # An optional failed collection/protection contributes no evidence.
             # Preserve independently achieved mandatory selector results.
             # Isolation: the producers and the protector are backend-owned observation
-            # runtime code, so the record keeps only the RAES frames (ADR-116 rule H2).
+            # runtime code, so the record keeps only the OpenRAE frames (ADR-116 rule H2).
             _LOGGER.warning(
                 "optional observation selector contributed no evidence after a failure",
                 exc_info=foreign_failure_record(exc),

@@ -45,7 +45,7 @@ guidance:
       audience: [contributor, operator]
       surfaces: [mcp, sdl, processor]
       statement: >-
-        RAES authoring and MCP tools describe, validate, inspect, compile, and
+        OpenRAE authoring and MCP tools describe, validate, inspect, compile, and
         dry-run SDL scenarios. They do not execute participant cyber actions or
         start a live range.
       source_refs:

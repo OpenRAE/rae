@@ -1,4 +1,4 @@
-"""Shared participant episode lifecycle base for RAES backends.
+"""Shared participant episode lifecycle base for OpenRAE backends.
 
 Provides ``BaseParticipantRuntime``, which implements the complete RUN-311
 episode state machine. Backend-specific runtimes subclass this and override
@@ -52,7 +52,7 @@ _TERMINAL_EVENT_FOR_REASON: dict[ParticipantEpisodeTerminalReason, ParticipantEp
 
 
 class BaseParticipantRuntime(ParticipantExecutionRuntimeMixin):
-    """Shared RUN-311 episode lifecycle base for RAES participant runtimes.
+    """Shared RUN-311 episode lifecycle base for OpenRAE participant runtimes.
 
     Implements the full episode state machine (initialize, reset, restart,
     terminate, admit_action) using the RUN-311 invariants that

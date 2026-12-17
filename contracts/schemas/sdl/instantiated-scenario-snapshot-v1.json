@@ -3946,7 +3946,7 @@
     },
     "DockerfileInstruction": {
       "additionalProperties": false,
-      "description": "A structured record of one container build-recipe instruction.\n\nThe instruction is kept as a typed kind plus tokenized ``arguments``\nrather than raw recipe text: raw Dockerfile/shell syntax can contain\n``${...}`` strings that collide with RAES variable substitution.",
+      "description": "A structured record of one container build-recipe instruction.\n\nThe instruction is kept as a typed kind plus tokenized ``arguments``\nrather than raw recipe text: raw Dockerfile/shell syntax can contain\n``${...}`` strings that collide with OpenRAE variable substitution.",
       "properties": {
         "arguments": {
           "items": {
@@ -20820,7 +20820,7 @@
     },
     "RuntimeEnvironmentFile": {
       "additionalProperties": false,
-      "description": "A node runtime env-file delivered from a generated-artifact output.\n\nThe file is an opaque generated-artifact output projected as one runtime\nenvironment input; RAES does not parse or compare its individual key/value\nentries. Authors declare the binding here, on the node, not as a fake\nvariable name and not as an ordinary read-only file mount.\n\n``name`` is a bounded portable identity, not a filesystem path: the compiler\nforwards it as the env-file target in the provisioning projection, so it must\nnot admit path traversal, newlines, or shell metacharacters that could\nredirect the generated secret outside the runtime env-file namespace.",
+      "description": "A node runtime env-file delivered from a generated-artifact output.\n\nThe file is an opaque generated-artifact output projected as one runtime\nenvironment input; OpenRAE does not parse or compare its individual key/value\nentries. Authors declare the binding here, on the node, not as a fake\nvariable name and not as an ordinary read-only file mount.\n\n``name`` is a bounded portable identity, not a filesystem path: the compiler\nforwards it as the env-file target in the provisioning projection, so it must\nnot admit path traversal, newlines, or shell metacharacters that could\nredirect the generated secret outside the runtime env-file namespace.",
       "properties": {
         "description": {
           "default": "",
@@ -33576,7 +33576,7 @@
           }
         }
       ],
-      "description": "Observed service-manager unit state on a realized range node.\n\nEach record carries a stable RAES ``unit_id`` (the reference target), the\nnative ``unit_name`` (e.g. ``sshd.service``), the participant-observable\nlifecycle facts captured by ``systemctl`` (load/active/sub/enabled/result),\nand bounded optional evidence: the unit-file path, an ``ExecStart``\ndescriptor with explicit redaction discipline, the main PID when present,\nand an optional same-node ``Node.services[]`` ref.\n\nThis is observed WHAT-IS state, not provisioning intent or authored\nbehavior; see ADR-035 for the boundary against ``Node.services``,\n``conditions``, ``runtime.processes``, ``runtime.container.init_process``,\n``runtime.operational_policy``, and ``runtime.ssh_servers``.",
+      "description": "Observed service-manager unit state on a realized range node.\n\nEach record carries a stable OpenRAE ``unit_id`` (the reference target), the\nnative ``unit_name`` (e.g. ``sshd.service``), the participant-observable\nlifecycle facts captured by ``systemctl`` (load/active/sub/enabled/result),\nand bounded optional evidence: the unit-file path, an ``ExecStart``\ndescriptor with explicit redaction discipline, the main PID when present,\nand an optional same-node ``Node.services[]`` ref.\n\nThis is observed WHAT-IS state, not provisioning intent or authored\nbehavior; see ADR-035 for the boundary against ``Node.services``,\n``conditions``, ``runtime.processes``, ``runtime.container.init_process``,\n``runtime.operational_policy``, and ``runtime.ssh_servers``.",
       "properties": {
         "active_state": {
           "anyOf": [
@@ -35013,7 +35013,7 @@
     },
     "TemporalConstraint": {
       "additionalProperties": false,
-      "description": "One typed temporal predicate over ordinary RAES subjects.",
+      "description": "One typed temporal predicate over ordinary OpenRAE subjects.",
       "properties": {
         "cadence_ticks": {
           "anyOf": [

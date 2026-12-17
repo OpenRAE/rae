@@ -27,7 +27,7 @@ def _find_repo_root(start: Path) -> Path:
         if (candidate / ".git").exists() or (candidate / ".ground-control.yaml").exists():
             return candidate
     # An installed distribution has no repository checkout, so the example documents are unavailable.
-    raise OperationalError(f"could not locate RAES repo root from {start}")
+    raise OperationalError(f"could not locate OpenRAE repo root from {start}")
 
 
 _REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)

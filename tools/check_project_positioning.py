@@ -220,11 +220,11 @@ def _validate_mcp_metadata(repo_root: Path, failures: list[PolicyFailure]) -> No
     for relative_path, assignment in assignments:
         source = _read_required(repo_root, relative_path, failures)
         value = _literal_assignment(source, assignment)
-        if not value or _missing_terms(value, ("agentic environment", "RAES SDL", "authored scenario")):
+        if not value or _missing_terms(value, ("agentic environment", "OpenRAE SDL", "authored scenario")):
             failures.append(
                 PolicyFailure(
                     RULE_METADATA,
-                    "MCP positioning must distinguish RAES agentic environments from authored RAES SDL scenarios",
+                    "MCP positioning must distinguish OpenRAE agentic environments from authored OpenRAE SDL scenarios",
                     relative_path,
                 )
             )

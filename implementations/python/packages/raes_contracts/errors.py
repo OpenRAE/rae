@@ -1,6 +1,6 @@
-"""Shared RAES exception hierarchy (ADR-116).
+"""Shared OpenRAE exception hierarchy (ADR-116).
 
-Every exception class that RAES defines derives from :class:`RaesError`
+Every exception class that OpenRAE defines derives from :class:`RaesError`
 through one base class. The categories below answer one question for the
 code that catches them: what went wrong. A subsystem family, such as
 ``SDLError``, derives from the category that applies to all of its members,
@@ -16,7 +16,7 @@ because the development container bootstrap imports it with Python 3.12.
 
 
 class RaesError(Exception):
-    """Base class of every exception that RAES raises on purpose."""
+    """Base class of every exception that OpenRAE raises on purpose."""
 
 
 class InvalidInputError(RaesError):

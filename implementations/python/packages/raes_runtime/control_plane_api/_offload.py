@@ -30,7 +30,7 @@ async def run_in_threadpool[T](call: Callable[..., T], *args: object, **kwargs: 
     if outcome.error is not None:
         if isinstance(outcome.error, Exception):
             raise outcome.error
-        # A worker thread cannot stop the server; keep the hidden cause in one value-free record. RAES code
+        # A worker thread cannot stop the server; keep the hidden cause in one value-free record. OpenRAE code
         # raises no interruption in a worker, so the cause is backend or provider code that passed every
         # isolation handler; its type and frames are foreign content.
         _LOGGER.error("control-plane worker ended with an interruption", exc_info=foreign_failure_record(outcome.error))

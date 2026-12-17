@@ -35,7 +35,7 @@ from ._semantic_result import (
 
 
 class TransformProfile(StrEnum):
-    """Closed transformations owned by the RAES semantic layer."""
+    """Closed transformations owned by the OpenRAE semantic layer."""
 
     CANONICAL = "canonical"
     FORMAT = "format"
