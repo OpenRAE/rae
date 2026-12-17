@@ -91,7 +91,7 @@ func consoleCoverageBuild(module string, environment []string) ([]string, string
 	list.Stderr = &diagnostic
 	packages, err := list.Output()
 	if err != nil {
-		return nil, "", fmt.Errorf("console coverage package inventory failed: %w: %s", err, diagnostic.String())
+		return nil, "", fmt.Errorf("console coverage package inventory failed: %s: %w", strings.TrimSpace(diagnostic.String()), err)
 	}
 	product := strings.Join(strings.Fields(string(packages)), ",")
 	// The main package must be instrumented for Go's process-exit collector.

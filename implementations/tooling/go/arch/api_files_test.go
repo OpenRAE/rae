@@ -11,6 +11,7 @@ const apiFixturePath = "implementations/architecture-api/example-01.json"
 
 type snapshotReadCounter struct {
 	fs.FS
+
 	opens map[string]int
 }
 
