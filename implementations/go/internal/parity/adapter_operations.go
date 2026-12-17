@@ -79,11 +79,20 @@ func executeCase(ctx context.Context, c Case, inspect func(dir string, code int,
 	if err = runSetup(ctx, leaves, c.Files); err != nil {
 		return err
 	}
-	code, stdout, err := runComposedConsole(ctx, dir, c.Args, c.Files["stdin.bin"])
+	// Runtime and conformance corpus leaves retain direct executable coverage.
+	// Authoring replays share one process and use its production root dispatcher.
+	if len(c.Args) > 0 && (c.Args[0] == runtimeCommand || c.Args[0] == "conformance") {
+		code, stdout, runErr := runComposedConsole(ctx, dir, c.Args, c.Files["stdin.bin"])
+		if runErr != nil {
+			return runErr
+		}
+		return inspect(dir, code, stdout, generated)
+	}
+	result, err := runCorpusConsole(ctx, dir, c.Args, c.Files["stdin.bin"])
 	if err != nil {
 		return err
 	}
-	return inspect(dir, code, stdout, generated)
+	return inspect(dir, result.Code, result.Stdout, generated)
 }
 
 // runLeaf finds the leaf whose path prefixes args and runs it.

@@ -6,4 +6,5 @@ const (
 	parameterTypeKey  = "param_type"
 	booleanParameter  = "boolean"
 	fixtureTargetName = "stub"
+	runtimeCommand    = "runtime"
 )

@@ -3819,7 +3819,7 @@
     "docs/decisions/issue-1795-participant-runtime-design.md": "69ffde08c88b2532c60f2e2973c74073c8dd3256cac9f1eae25e9968e169f0c3",
     "docs/decisions/issue-1796-public-api-proposal.md": "a5f6f3c717e85e8af97b33177e60aab33e66203439332dcfe056ba612254354d",
     "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": "548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86",
-    "docs/decisions/issue-1797-runtime-transport-api-proposal.md": "e65276e8614a4536f4f387cd79e761fde5fc5d69ff4cb17ae9ffd8a693b60e7e",
+    "docs/decisions/issue-1797-runtime-transport-api-proposal.md": "707eb972e879093510d07ad0783dbed6f0806d5cc851177f26cc21218e881251",
     "docs/decisions/issue-1797-cli-completion-decision.md": "888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea",
     "docs/decisions/issue-1798-participant-crossing-design.md": "c51a59bc9e8c137ad57eb61b7795123db71c6caed4665e8286fb0eacabd4205e"
   },

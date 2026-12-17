@@ -30,7 +30,7 @@ func storeRunner(ctx context.Context, c Case) (json.RawMessage, error) {
 		return nil, err
 	}
 	var stdout bytes.Buffer
-	status := command.Run(ctx, append([]string{"runtime", "store"}, args...), authoring.Streams{Out: &stdout, Err: io.Discard}, recordedReleaseVersion)
+	status := command.Run(ctx, append([]string{runtimeCommand, "store"}, args...), authoring.Streams{Out: &stdout, Err: io.Discard}, recordedReleaseVersion)
 	result := struct {
 		ExitCode int     `json:"exit_code"`
 		Stdout   *string `json:"stdout"`
@@ -42,7 +42,7 @@ func storeRunner(ctx context.Context, c Case) (json.RawMessage, error) {
 }
 
 func storeArguments(root string, original []string) ([]string, error) {
-	if len(original) < 3 || original[0] != "runtime" || original[1] != "store" {
+	if len(original) < 3 || original[0] != runtimeCommand || original[1] != "store" {
 		return nil, errStoreFixture
 	}
 	args := slices.Clone(original[2:])

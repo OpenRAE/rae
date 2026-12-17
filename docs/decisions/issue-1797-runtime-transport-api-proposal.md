@@ -178,7 +178,13 @@ The #1797 design check passed before implementation.
 Later interface additions passed that check before their code changed.
 
 Tests replay all in-scope corpus cases through production HTTP and composed CLI dispatch.
-They cover plan forgery, worker-binding substitution, cross-actor reads, request limits, capacity, cancellation, shutdown, and redacted failures.
+
+Authoring replays share an isolated process so that they can reuse the immutable schema owners.
+Each call uses its own working directory, arguments, and streams.
+Runtime and conformance cases retain direct executable coverage.
+Separate checks compare shared dispatch with the executable and verify process reuse and directory isolation.
+
+The corpus and focused tests cover plan forgery, worker-binding substitution, cross-actor reads, request limits, capacity, cancellation, shutdown, and redacted failures.
 Independent route and OpenAPI checks cover the 43-entry authority matrix.
 Persistent archive tests cover traversal, symbolic links, file modes, conflicting retries, corrupt content, and reopen behavior.
 
