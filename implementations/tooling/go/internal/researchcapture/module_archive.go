@@ -62,7 +62,9 @@ func (archive *verifiedModuleArchive) check(name string, data []byte) error {
 		return nil
 	}
 	file := archive.files[archive.prefix+name]
-	if file == nil || file.UncompressedSize64 > documentLimit || !strings.HasPrefix(file.Name, archive.prefix) {
+	// The admitted source bytes already passed the command's file and aggregate
+	// limits. Read exactly that length from the authenticated archive entry.
+	if file == nil || file.UncompressedSize64 != uint64(len(data)) || !strings.HasPrefix(file.Name, archive.prefix) {
 		return refusal("Go source is absent from the authenticated module archive")
 	}
 	input, err := file.Open()
@@ -70,7 +72,7 @@ func (archive *verifiedModuleArchive) check(name string, data []byte) error {
 		return err
 	}
 	defer func() { _ = input.Close() }()
-	original, err := io.ReadAll(io.LimitReader(input, documentLimit+1))
+	original, err := io.ReadAll(io.LimitReader(input, int64(len(data))+1))
 	if err != nil || !bytes.Equal(original, data) {
 		return refusal("Go module source differs from its authenticated archive entry")
 	}

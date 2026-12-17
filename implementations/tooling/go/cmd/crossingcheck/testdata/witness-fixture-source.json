@@ -1,0 +1,11 @@
+{
+  "repository": "OpenRAE/rae",
+  "revision": "9bb852c406d6444b5b0fdc8c0723bb88693e5bcd",
+  "purpose": "Historical witness syntax used only as independent test input; no current native run is claimed.",
+  "sha256": {
+    "specs/formal/participant-semantics/counterexamples/capture-0d84e8dee714f91e49687194dfb2c5cd648e8455686205e28acab267521bcd5f/hidden-denial.mcf": "85dfd9c4d1d6f5f0a037899d5d17e22c1783412d5630decc221e5da345e7f7eb",
+    "specs/formal/participant-semantics/counterexamples/capture-0d84e8dee714f91e49687194dfb2c5cd648e8455686205e28acab267521bcd5f/hidden-observation.mcf": "4bb173107af665624f8a54d9bf92156cac55eb01ef23635b3ca67cd24402c5d3",
+    "specs/formal/participant-semantics/counterexamples/capture-0d84e8dee714f91e49687194dfb2c5cd648e8455686205e28acab267521bcd5f/removed-delivery.mcf": "1d03d47eda7724d7c168f188b85f4dd0087a0bd0da446d2c9ec7b082d2c0a740",
+    "specs/formal/participant-semantics/counterexamples/capture-0d84e8dee714f91e49687194dfb2c5cd648e8455686205e28acab267521bcd5f/later-cut-replay.mcf": "52d008174d90d64dae535864295de85b170ff3ac39aa5bb4a29f24ea0d889f12"
+  }
+}

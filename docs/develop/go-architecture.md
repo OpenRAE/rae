@@ -220,6 +220,9 @@ Compatibility reasons and parity evidence:
 The architecture check does not alter those semantics.
 The [shared-primitives completion design](../decisions/issue-1779-shared-primitives-completion.md) owns the newly merged base helpers and their compatibility reasons.
 
+The [crossing evidence design](../decisions/issue-1798-participant-crossing-design.md) declares private model and runtime observation commands.
+The shared capture owner coordinates model generation, native comparison, and independent admission through separate offline sandboxes.
+
 ## Maintenance
 
 The [Go verification graph design](../decisions/issue-2081-go-verification-graph-design.md) defines native tooling lanes and their evidence boundary.
@@ -426,6 +429,8 @@ flowchart BT
 | `implementations/go/internal/runtime/delivery` | runtime | false | false | implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/validation, implementations/go/runtime/execution |
 | `implementations/go/runtime/temporal` | runtime | true | true | implementations/go/backend, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/internal/runtime/delivery, implementations/go/runtime/execution |
 | `implementations/go/runtime/conformance` | runtime | true | true | implementations/go/backend, implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/conformance, implementations/go/conformance/realization, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/runtime, implementations/go/contract/validation, implementations/go/processor, implementations/go/processor/planning, implementations/go/sdl, implementations/go/runtime/control, implementations/go/runtime/provider, implementations/go/runtime/store |
+| `implementations/tooling/go/cmd/crossingcheck` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/concept, implementations/go/contract/profile, implementations/go/contract/validation, implementations/tooling/go/governance |
+| `implementations/go/internal/runtime/crossingobserve` | runtime | false | false | implementations/go/base/canonjson, implementations/go/base/ingress, implementations/go/backend/stub, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/runtime, implementations/go/runtime/control, implementations/go/runtime/provider, implementations/go/runtime/store, implementations/go/runtime/profile |
 
 | Consumer repository owner | Module |
 | --- | --- |
@@ -511,6 +516,7 @@ flowchart BT
 | `docs/decisions/issue-1794-participant-semantics-design.md` | `121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee` |
 | `docs/decisions/issue-1795-participant-runtime-design.md` | `69ffde08c88b2532c60f2e2973c74073c8dd3256cac9f1eae25e9968e169f0c3` |
 | `docs/decisions/issue-1796-public-api-proposal.md` | `a5f6f3c717e85e8af97b33177e60aab33e66203439332dcfe056ba612254354d` |
+| `docs/decisions/issue-1798-participant-crossing-design.md` | `c51a59bc9e8c137ad57eb61b7795123db71c6caed4665e8286fb0eacabd4205e` |
 | `docs/decisions/issue-1799-go-governance-design.md` | `f2a344371d8b55fe3c8dc3fcefd7ac6bff8d3ccdedf19242ef2c871c783b65cf` |
 | `docs/decisions/issue-1800-research-instruments-design.md` | `c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8` |
 | `docs/decisions/issue-1825-public-go-api.md` | `0262ef373f5010a349b33432d5501ea5bf09002a648818753fa8c4f8c879e8d3` |
@@ -522,18 +528,18 @@ flowchart BT
 | `docs/decisions/issue-2116-numeric-parameter-derivations-design.md` | `548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base aee39c486fda1198d8bc0a6d506cb86de07fa4784ab6be5e0427a64bda92ae15 -->
-<!-- go-component contract fd00e30fe25685488741e32e4cdeea362a2881a4a6df8e5a1f00140f13699fa2 -->
-<!-- go-component sdl 0868de9dedfe2165c94ae26389f1cebf418045d01615dee3b52681191fe4585b -->
-<!-- go-component processor 01e76d521885f3baf814e6849d35708e518280ab8bab335d584f9cdaedbfd539 -->
-<!-- go-component backend 9584d6161349370b20acfc535a40ede3b0a85296ec9b83ab4f9075e3293e75f4 -->
-<!-- go-component runtime c2ed9881c89591247f17eaaef772161b1d27dfd4f41550d35abecac2d7a27550 -->
-<!-- go-component conformance f3040648030889b6f90d1fd35e44d1d2b9c3961164dbc3aa47958753883a0933 -->
-<!-- go-component app 99626b74c089639b30f222f47ee4211aff5a54d5c296c9bf60c5fedc4b79f7a3 -->
-<!-- go-component adapter 71d45e575cd964c7c99194566d22313f03001fe75d44e3c266700da8164ea8c6 -->
-<!-- go-component command e057d4b8b6ebae148494bb3c4207c92a3f10e0b52029bd7904b73a6f5e981e9e -->
-<!-- go-component parity 6b36baaf61a6e52d143accd01e4fefa3b601b5a024257eb1959f1f24e2ce9605 -->
-<!-- go-component tooling 8cb08838ea5f97957957ad312b210f6ba0c607ebb32ae726825e035e2aeb4d7c -->
+<!-- go-component base dc76b6c3a358dcbc5b1e530d0ce6cf2db3c741a38c7ff0529fed16ae9ba2e694 -->
+<!-- go-component contract 7472615bb8b204e205dc06006d7b0c54e46f7bf21f9b0d5c076a0f06402b15eb -->
+<!-- go-component sdl 2088799f082c1775ae3cf3bcd6d7091e387fcbcecd0bceeb1cab43937c94f694 -->
+<!-- go-component processor fdaf6d559e8f414821d9bbdf3a588c21b8ebc0aa8826bf541154af220642a9b9 -->
+<!-- go-component backend 9b7d21d01ffb33be459129c2303842a41b2922a7c445f41e7cc93264ceca93f3 -->
+<!-- go-component runtime 9adb4cdf19ddcb53fd1fa62bfb8c87f609ebcfa4341323912cdc697622bdd01e -->
+<!-- go-component conformance f7512d5bd031f6128bda0d56aee40b50d135a6310e384a8eb47d0455d0ae36b6 -->
+<!-- go-component app 720a4655d947031eea65ba8bf181001bac4b4136a2de94615a66e8e655a50f0c -->
+<!-- go-component adapter e5c718a692dfdd75f5c1d454e7f9bc806d3dbd1c820584d056e2c2703649464d -->
+<!-- go-component command 0428824b912128c657f24b9911b49958516471fab3ecb89483ce0a7c6889d233 -->
+<!-- go-component parity 5998d953e8802e7fc5dc94a4eee0d5b1b18314a65302bca6f2f6e460d6454a8a -->
+<!-- go-component tooling 229b982556321633b37b2a338e2cbf599d3daedfa78a6d76dec05c07ff97f87f -->
 
 <!-- /go-view -->
 

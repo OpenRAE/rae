@@ -236,7 +236,7 @@ func (s evidenceStore) goSourcePins(ctx context.Context, state document, current
 	for _, raw := range rows {
 		row := object(raw)
 		name := text(row[pathField])
-		if !hasKeys(row, "repository", "commit", pathField, sha256Field) || row["repository"] != referenceRepo ||
+		if !hasKeys(row, repositoryField, "commit", pathField, sha256Field) || row[repositoryField] != referenceRepo ||
 			row["commit"] != state["base_revision"] || !approvedSource(name) || name <= previous {
 			return nil, refusal("Go source inventory contains invalid or duplicate inputs")
 		}

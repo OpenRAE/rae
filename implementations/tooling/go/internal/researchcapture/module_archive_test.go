@@ -52,6 +52,7 @@ func largeModuleArchive(t *testing.T, root, name, version string) (string, map[s
 	for i := range sourceCount {
 		entries[fmt.Sprintf("testdata/%05d.txt", i)] = "reference\n"
 	}
+	entries["generated.go"] = strings.Repeat("// generated source\n", 200000)
 	for relative, text := range entries {
 		entry, createErr := writer.Create(name + "@" + version + "/" + relative)
 		if createErr != nil {
