@@ -187,9 +187,23 @@ func TestAdministrativeParticipantReadsUseReadRolesWithoutControllerAuthority(t 
 		t.Fatal(err)
 	}
 	for _, role := range []string{"operator", "backend", "auditor"} {
-		view, _, err := service.ReadStatus(t.Context(), startupIdentity(role), participant, ParticipantViewScope{})
+		actor := admissionBoundaryIdentity{startupIdentity: startupIdentity("operator"), scopes: []string{"role:" + role}}
+		view, _, err := service.ReadStatus(t.Context(), actor, participant, ParticipantViewScope{})
 		if err != nil || view == nil {
 			t.Fatalf("administrative %s read was refused: %v", role, err)
 		}
+	}
+}
+
+func TestEmptyPlanDocumentRefusesAForeignRun(t *testing.T) {
+	owner, ledger := emptyOwner(t)
+	command, err := PlanDocumentCommand(t.Context(), owner, Provisioning, []byte(`{"operations":[],"realization_authority":[],"run_id":"foreign"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := ledger.snapshot.Revision
+	_, err = owner.Submit(t.Context(), startupIdentity("operator"), Request{Command: command, IdempotencyKey: "foreign-run"})
+	if category, _ := fault.CategoryOf(err); category != fault.Conflict || len(ledger.records) != 0 || ledger.snapshot.Revision != before {
+		t.Fatalf("foreign run: records=%d revision=%d error=%v", len(ledger.records), ledger.snapshot.Revision, err)
 	}
 }

@@ -23,11 +23,17 @@ import (
 
 func emptyOwner(t *testing.T) (*runtimeOwner, *startupStore) {
 	t.Helper()
+	return emptyOwnerForRun(t, "run:default")
+}
+
+func emptyOwnerForRun(t *testing.T, run string) (*runtimeOwner, *startupStore) {
+	t.Helper()
 	store := pendingStore(t, "running")
+	store.run = run
 	clear(store.records)
 	target := &runtimeTarget{name: "stub"}
 	owner, err := newRuntimeOwner(t.Context(), target, Options{
-		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock,
+		Profile: profile.P1, Store: store, Lease: &ownerLease{}, Authority: startupAuthority{}, Clock: testStartupClock, RunScope: run,
 	})
 	if err != nil {
 		t.Fatal(err)
