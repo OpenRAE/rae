@@ -1123,7 +1123,7 @@ jobs:
           - {module: product, group: parity, path: implementations/go, packages: './internal/parity/...'}
           - {module: product, group: processor, path: implementations/go, packages: './processor ./processor/analysis/... ./processor/comparison/... ./processor/planning/... ./processor/realization/... ./sdl/...'}
           - {module: product, group: trial, path: implementations/go, packages: './processor/trial/...'}
-          - {module: product, group: runtime, path: implementations/go, packages: './runtime/control/... ./runtime/execution/... ./runtime/experiment/... ./runtime/profile/... ./runtime/provider/... ./runtime/result/... ./runtime/store/... ./runtime/temporal/... ./internal/runtime/...'}
+          - {module: product, group: runtime, path: implementations/go, packages: './runtime/httpapi/... ./runtime/archive/... ./runtime/command/... ./runtime/release/... ./runtime/control/... ./runtime/execution/... ./runtime/experiment/... ./runtime/profile/... ./runtime/provider/... ./runtime/result/... ./runtime/store/... ./runtime/temporal/... ./internal/runtime/...'}
           - {module: tooling, group: governance, path: implementations/tooling/go, packages: './governance/...'}
           - {module: tooling, group: tooling, path: implementations/tooling/go, packages: './acquire/... ./arch/... ./archive/... ./bootstrap/... ./cmd/... ./contractgen/... ./devtool/... ./install/... ./internal/... ./lint/...'}
     env:
