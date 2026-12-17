@@ -1,0 +1,10 @@
+{
+  "analysis_path": "docs/research/specification-coverage/captures/capture-24c6da81d7df13aff2a63a9900c4177c590d42abff01b50dfb558cd5b8372c9b/analysis.json",
+  "analysis_sha256": "f7ab4049d9c03dccb7d891c6fe725fc2c5fbd158fe6047b0af3992678c94f5b1",
+  "bundle_id": "raes-standardized-specification-coverage",
+  "protocol_path": "docs/research/specification-coverage/protocol-v1.json",
+  "protocol_sha256": "e97a19e643e94c9e589dca823a63c6ce49d3329fe2a3cb888ab630838ed93125",
+  "revision": "capture-24c6da81d7df13aff2a63a9900c4177c590d42abff01b50dfb558cd5b8372c9b",
+  "snapshot_path": "docs/research/specification-coverage/captures/capture-24c6da81d7df13aff2a63a9900c4177c590d42abff01b50dfb558cd5b8372c9b/snapshot.json",
+  "snapshot_sha256": "7ea9bae6c6a15b7efdda171f97fc2a7086e4689fbb48130bd105640f93e48448"
+}
