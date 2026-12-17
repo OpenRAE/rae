@@ -74,7 +74,7 @@ func buildConsoleWorker() (consoleBuild, error) {
 	if err = os.MkdirAll(filepath.Dir(output), 0o700); err != nil {
 		return consoleBuild{}, err
 	}
-	args = append(args, "-ldflags", "-X github.com/OpenRAE/rae/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./internal/parity/testdata/consoleworker")
+	args = append(args, "-ldflags", "-X github.com/OpenRAE/rae/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./internal/testdata/consoleworker")
 	build := exec.Command("go", args...) //nolint:noctx // Fixed fixture source; construction is shared by corpus requests.
 	build.Dir, build.Env = module, environment
 	if err = build.Run(); err != nil {
@@ -96,7 +96,7 @@ func consoleCoverageBuild(module string, environment []string) ([]string, string
 	product := strings.Join(strings.Fields(string(packages)), ",")
 	// The main package must be instrumented for Go's process-exit collector.
 	// Its fixture statements are removed when its data joins the product data.
-	selected := product + ",github.com/OpenRAE/rae/implementations/go/internal/parity/testdata/consoleworker"
+	selected := product + ",github.com/OpenRAE/rae/implementations/go/internal/testdata/consoleworker"
 	return []string{"-cover", "-covermode=" + consoleCoverageMode(), "-coverpkg=" + selected}, product, nil
 }
 
