@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -83,11 +84,14 @@ func buildConsoleWorker() (consoleBuild, error) {
 }
 
 func consoleCoverageBuild(module string, environment []string) ([]string, string, error) {
-	list := exec.Command("go", "list", "./...") //nolint:noctx // Shared fixture construction outlives one corpus invocation.
+	// Inventory package names without loading dependencies outside this test group.
+	list := exec.Command("go", "list", "-find", "./...") //nolint:noctx // Shared fixture construction outlives one corpus invocation.
 	list.Dir, list.Env = module, environment
+	var diagnostic strings.Builder
+	list.Stderr = &diagnostic
 	packages, err := list.Output()
 	if err != nil {
-		return nil, "", errors.New("console coverage package inventory failed")
+		return nil, "", fmt.Errorf("console coverage package inventory failed: %w: %s", err, diagnostic.String())
 	}
 	product := strings.Join(strings.Fields(string(packages)), ",")
 	// The main package must be instrumented for Go's process-exit collector.
