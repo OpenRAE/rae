@@ -112,22 +112,26 @@ type nativeReport struct {
 }
 
 func main() {
-	if len(os.Args) == 2 && os.Args[1] == "record" {
-		cases, err := recordedObservations(context.Background())
+	os.Exit(command(context.Background(), os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+func command(ctx context.Context, args []string, input io.Reader, out, diagnostic io.Writer) int {
+	if len(args) == 1 && args[0] == "record" {
+		cases, err := recordedObservations(ctx)
 		if err == nil {
-			err = json.NewEncoder(os.Stdout).Encode(cases)
+			err = json.NewEncoder(out).Encode(cases)
 		}
 		if err != nil {
-			_, _ = fmt.Fprintln(os.Stderr, "crossingobserve: native recording failed")
-			os.Exit(1)
+			_, _ = fmt.Fprintln(diagnostic, "crossingobserve: native recording failed")
+			return 1
 		}
-		return
+		return 0
 	}
-	if len(os.Args) != 1 {
-		_, _ = fmt.Fprintln(os.Stderr, "crossingobserve: invalid operation")
-		os.Exit(2)
+	if len(args) != 0 {
+		_, _ = fmt.Fprintln(diagnostic, "crossingobserve: invalid operation")
+		return 2
 	}
-	os.Exit(run(context.Background(), os.Stdin, os.Stdout, os.Stderr))
+	return run(ctx, input, out, diagnostic)
 }
 func run(ctx context.Context, input io.Reader, out, diagnostic io.Writer) int {
 	raw, err := io.ReadAll(io.LimitReader(input, (64<<20)+1))

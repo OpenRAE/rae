@@ -26,6 +26,8 @@ They also cover the complete state and ledger shards of each two-operation model
 | #973 and #974 rebound sources, tooling validation drift, substituted stage output, missing approved build pins | `internal/researchcapture`: `TestCrossingBuildApprovalRefusesReboundAndUnpinnedSources`, `TestCrossingRefusesSubstitutedAndUnsafeOutputs`, `TestCrossingMappingReusesTheStagedObserver`; existing native source-inventory tests |
 | #973 and #974 immutable evidence, cancellation, collisions, retained bytes | `internal/researchcapture`: `TestCrossingCandidateIsImmutableAndCancelledRunsPublishNothing`, `TestCrossingCompiledModuleSourcesUseTheirOwnBound`; existing candidate and capture lifecycle tests |
 | #973 and #974 native tool absence, AUT input, Boolean protocol, unsupported modes, offline isolation, native failures and limits | Existing `cmd/prooftool` mCRL2 tests from #2084, including `TestAUTAdmission`, `TestMcrl2DecisionProtocol`, `TestMcrl2SandboxBoundary`; the hosted lane runs the pinned checker |
+| Malformed profiles, incomplete closure, undeclared domains, formula limits, partial checker output and unsafe handoffs | `TestClosedModelDomainsRejectUndeclaredValues`, `TestModelClosureRejectsDuplicateMissingAndUnreachableStates`, `TestFormulaFailureBoundariesPreserveOrderedEvidence`, `TestProfileAndCountBindingsRejectSubstitution`, `TestDecisionInventoryRejectsPartialAndUnexpectedOutput`, `TestStageOutputAndCommandBoundariesRejectUnsafeHandoffs`, `TestStageOutputRequiresExclusiveFlatArtifacts`, `TestStageMetadataAndNestedOutputsRemainClosed` |
+| Replay source substitution, incomplete build approvals, output collisions and failed metadata export | `internal/researchcapture`: `TestCrossingReplayInputsRequireExactApprovedBytes`, `TestCrossingBuildApprovalsRejectMalformedAndOversizedRecords`, `TestCrossingBuildApprovalFilesRequireCompleteRecords`, `TestCrossingStagesRejectIncompleteInventoriesAndCollidingOutputs`, `TestCrossingExportRejectsUnencodableAndOversizedMetadata` |
 
 ## Runtime observation checks
 
@@ -45,6 +47,8 @@ It records no internal phase that the public interfaces do not expose.
 | Retry uses a late audit to certify its starting state | `TestNativeRetryStartingStateRequiresThePriorAudit` |
 | Native public API observations retain their actual identities, support result, commit and operating profile | `TestRecordNativePublicStatusCuts` |
 | Null scalars, unknown fields, incomplete policy-cut coordinates | `TestObservationWireRejectsNullScalarsAndUnknownFields` |
+| Invalid command input, failed output, cancellation, corrupt carrier evidence and store read failures | `TestNativeCommandPreservesFailureProtocol`, `TestNativeCarrierAndCommitBoundariesRejectCorruption`, `TestNativeWireRequiresCompleteBindingsAndIntegerCoordinates`, `TestRecorderPublishesNoCommitEvidenceAfterStoreFailure` |
+| Missing refusal context, changed cut bindings and unowned terminal authorization | `TestRetainedRefusalRequiresCompleteStartingEvidence`, `TestAuthorizationRequiresAnOwnedTerminalCommit` |
 | Callback changes the store; authorization precedes backend execution; backend refusal follows authorization | Existing `runtime/control`: `TestRuntimeGovernedActionRejectsSnapshotChangedByIngressResolver`, `TestRuntimeGovernedActionStoresAuthorizationBeforeDispatch`, `TestRuntimeGovernedActionRetainsBackendRefusalAfterAuthorization` |
 | Transformation and final-sink enforcement | Existing `runtime/control`: `TestRuntimeCrossingTransformsAndCommitsBeforeDisclosure`, `TestRuntimeGovernedActionRefusesWhenItsFinalSinkIsUnverified` |
 
