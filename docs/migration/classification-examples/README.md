@@ -3,7 +3,7 @@
 This page describes retained evidence.
 It is not a classification catalogue or deployment guide.
 The JSON files keep their original source revisions and digests.
-For conversion with OpenRAE 11.0.2, use [move historical classifications](../external-classifications.md).
+To convert with OpenRAE 11.0.2, use [move historical classifications](../external-classifications.md).
 For current authoring, use [the SDL task route](../../public/sdl/index.md).
 
 `techvault.bindings.json` resolves four historical node/route associations against `examples/scenarios/techvault.sdl.yaml`.

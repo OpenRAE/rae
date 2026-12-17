@@ -8,7 +8,7 @@ Target: `raes-progressive-semantics/v1 with current admission and observation co
 ## Before you start
 
 Use OpenRAE 11.0.2. Retain the original source and every linked binding document.
-Obtain the author's explicit adoption decisions before constructing the context.
+Get the author's explicit adoption decisions before you construct the context.
 Resolve each authored sentinel and any removed classification first.
 The helper returns a new artifact.
 It does not rewrite files or invoke a backend.

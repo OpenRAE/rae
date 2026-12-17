@@ -40,8 +40,8 @@ for archived third-party material often belongs in the upstream project.
 
 ## Know what to expect
 
-OpenRAE has one maintainer and no security response SLA. Reports are reviewed as
-time allows. A small example helps the maintainer assess current code,
+OpenRAE has one maintainer. It has no security response SLA. Reports are
+reviewed as time allows. A small example helps the maintainer assess current code,
 published contracts, and documented workflows.
 
 Avoid publishing exploit details until the maintainer has had reasonable time

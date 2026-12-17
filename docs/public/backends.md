@@ -8,7 +8,8 @@ The backend owner manages native resources, credentials, allocation, and teardow
 
 Use Python 3.14 and an installed OpenRAE 11.0.2 package.
 Run `python -m pip install raes==11.0.2` inside your virtual environment if needed.
-Installation contacts your configured package source and writes that environment.
+Installation contacts your configured package source.
+It writes that environment.
 The fixture check below needs no backend identity or native resource permissions.
 It reads the packaged corpus and does not deploy infrastructure.
 
@@ -58,7 +59,7 @@ gives exact portable result and capability rules for that release.
 Read its implementation evidence before treating a schema as proof of native support.
 
 `run_target_conformance(target)` exercises the surface of an explicitly supplied runtime target.
-It can invoke target effects. Obtain resource permissions and a verified cleanup procedure before calling it.
+It can invoke target effects. Get resource permissions and a verified cleanup procedure before you call it.
 Use the backend owner's approved disposable environment.
 Retain original readback, evidence, failures, and cleanup results in that owner's release gate.
 A documentation fixture check supplies none of those facts.

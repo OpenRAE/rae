@@ -8,7 +8,8 @@ It also declares Wazuh evidence and optional participant policy provenance.
 
 Local parsing and compilation need OpenRAE.
 Native execution needs a backend.
-That backend must supply a participant implementation, realize the application, and produce evidence.
+That backend must supply a participant implementation.
+It must also realize the application and produce evidence.
 The file supplies no coding-agent runner.
 It includes no private APTL scenario or TechVault benchmark.
 

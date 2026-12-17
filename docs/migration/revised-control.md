@@ -7,7 +7,8 @@ Target: `Explicit rev1 policy forms and separately negotiated v2 carrier/provide
 
 ## Before you start
 
-Use OpenRAE 11.0.2 with the original source, apparatus selections, histories, stores, and content pins.
+Use OpenRAE 11.0.2.
+Use it with the original source, apparatus selections, histories, stores, and content pins.
 The author decides semantic changes. The runtime operator admits new bindings.
 Backend owners supply native effects, evidence, and cleanup.
 

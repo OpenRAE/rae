@@ -307,8 +307,9 @@ Scope ownership alone grants no right to change a shared cloud policy.
 
 Provider identity identifies the described cloud domain, not a concrete backend implementation.
 Service names and log types MUST NOT select a backend, SDK, provider API, or credential source in core.
-Concrete implementations depend on this contract and own their native mappings and qualification.
-OpenRAE acceptance does not depend on any concrete backend implementing this term.
+Concrete implementations depend on this contract.
+They own their native mappings and qualification.
+OpenRAE acceptance does not depend on any concrete backend that implements this term.
 [ADR-115](../../docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md) governs that dependency direction.
 
 Recording configuration is separate from access policy, access observations, and experiment evidence.
