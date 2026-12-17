@@ -382,7 +382,9 @@ def design_notes(scenario: Any, model: Any, execution_plan: Any) -> list[dict[st
 def claim_assessment(scenario: Any, model: Any, execution_plan: Any) -> dict[str, list[dict[str, str]]]:
     supported = [
         claim(
-            "authoring-syntax", "SDL YAML parses into the closed OpenRAE SDL model.", "parse_sdl completed successfully."
+            "authoring-syntax",
+            "SDL YAML parses into the closed OpenRAE SDL model.",
+            "parse_sdl completed successfully.",
         ),
         claim(
             "semantic-validation",
