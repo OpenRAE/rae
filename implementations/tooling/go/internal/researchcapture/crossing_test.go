@@ -90,17 +90,19 @@ func TestCrossingCandidateIsImmutableAndCancelledRunsPublishNothing(t *testing.T
 	destination := filepath.Join(t.TempDir(), "candidate")
 	opts := crossingOptions{export: destination}
 	inputs := map[string][]byte{"abstract.aut": []byte("original")}
+	comparisons := map[string][]byte{"comparison-baseline.json": []byte("raw decision")}
+	admitted := map[string][]byte{"machine/result.json": []byte("admitted result")}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	state := document{"base_revision": strings.Repeat("a", 40)}
 	pins := map[string]string{"contracts/policy.json": strings.Repeat("b", 64)}
-	if _, err := exportCrossing(ctx, opts, inputs, nil, nil, state, document{}, document{}, document{}, pins); err == nil {
+	if _, err := exportCrossing(ctx, opts, crossingCapture{inputs: inputs, comparisons: comparisons, admitted: admitted, state: state, inventory: document{}, generation: document{}, admission: document{}, pins: pins}); err == nil {
 		t.Fatal("cancelled candidate published")
 	}
 	if _, err := os.Stat(destination); !os.IsNotExist(err) {
 		t.Fatal("partial candidate escaped")
 	}
-	result, exportErr := exportCrossing(t.Context(), opts, inputs, nil, nil, state, document{}, document{}, document{}, pins)
+	result, exportErr := exportCrossing(t.Context(), opts, crossingCapture{inputs: inputs, comparisons: comparisons, admitted: admitted, state: state, inventory: document{}, generation: document{}, admission: document{}, pins: pins})
 	if exportErr != nil {
 		t.Fatal(exportErr)
 	}
@@ -112,8 +114,15 @@ func TestCrossingCandidateIsImmutableAndCancelledRunsPublishNothing(t *testing.T
 	if filepath.Base(capture) != "capture-"+text(report["identity"]) {
 		t.Fatal("capture path is not content addressed")
 	}
+	for name, want := range map[string]string{"comparisons/comparison-baseline.json": "raw decision", "machine/result.json": "admitted result"} {
+		// #nosec G304 G703 -- The closed map names are fixture paths under the private candidate.
+		actual, readErr := os.ReadFile(filepath.Join(capture, name))
+		if readErr != nil || string(actual) != want {
+			t.Fatal("stage output moved or changed during export", name, readErr)
+		}
+	}
 	inputs["abstract.aut"] = []byte("replacement")
-	if _, err := exportCrossing(t.Context(), opts, inputs, nil, nil, state, document{}, document{}, document{}, pins); err == nil {
+	if _, err := exportCrossing(t.Context(), opts, crossingCapture{inputs: inputs, comparisons: comparisons, admitted: admitted, state: state, inventory: document{}, generation: document{}, admission: document{}, pins: pins}); err == nil {
 		t.Fatal("overwrote an immutable candidate")
 	}
 	// #nosec G304 -- destination is the private directory constructed by this test.

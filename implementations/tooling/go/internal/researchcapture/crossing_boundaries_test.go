@@ -167,7 +167,7 @@ func TestCrossingExportRejectsUnencodableAndOversizedMetadata(t *testing.T) {
 		if len(inventory) == 0 {
 			generation["oversized"] = strings.Repeat("x", documentLimit)
 		}
-		if _, err := exportCrossing(t.Context(), opts, nil, nil, nil, document{}, inventory, generation, document{}, nil); err == nil {
+		if _, err := exportCrossing(t.Context(), opts, crossingCapture{state: document{}, inventory: inventory, generation: generation, admission: document{}}); err == nil {
 			t.Fatal("invalid metadata became an immutable candidate")
 		}
 		if _, err := os.Stat(opts.export); !os.IsNotExist(err) {

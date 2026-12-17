@@ -2,6 +2,7 @@ package main
 
 // The closed vocabulary is inert. Each model retains its own transition authority.
 const (
+	errorInvalidProfileDomains           = "invalid profile domains"
 	termAut                              = ".aut"
 	termJSON                             = ".json"
 	termAbstract                         = "abstract"

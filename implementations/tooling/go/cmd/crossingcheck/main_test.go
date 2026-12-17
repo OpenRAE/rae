@@ -14,7 +14,7 @@ import (
 func TestCommandRejectsUnsafeInputWithoutDisclosure(t *testing.T) {
 	for _, args := range [][]string{{}, {"unknown"}, {"--repo-root", "/unavailable/private-value", "generate", "--output-dir", t.TempDir()}} {
 		var out, diagnostic bytes.Buffer
-		if status := run(context.Background(), args, &out, &diagnostic); status == 0 {
+		if run(context.Background(), args, &out, &diagnostic) == 0 {
 			t.Fatal("accepted invalid command")
 		}
 		if bytes.Contains(diagnostic.Bytes(), []byte("private-value")) {

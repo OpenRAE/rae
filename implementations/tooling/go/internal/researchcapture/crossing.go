@@ -18,6 +18,12 @@ type crossingOptions struct {
 	source                                                                     captureOptions
 }
 
+type crossingCapture struct {
+	inputs, admitted, comparisons           map[string][]byte
+	state, inventory, generation, admission document
+	pins                                    map[string]string
+}
+
 func parseCrossing(args []string) (crossingOptions, error) {
 	opts := crossingOptions{source: captureOptions{buildClosures: map[string]string{}}}
 	flags := flag.NewFlagSet("crossing", flag.ContinueOnError)
@@ -132,17 +138,18 @@ func (s evidenceStore) crossingRun(ctx context.Context, opts crossingOptions) (s
 	if err != nil {
 		return "", err
 	}
-	if err = s.appendCrossingMapping(ctx, stage, source, tools[observerRole], tools[crossingValidationRole], opts, admitted, admission); err != nil {
+	capture := crossingCapture{inputs: inputs, admitted: admitted, comparisons: comparisons, state: state, inventory: inventory, generation: generation, admission: admission, pins: pins}
+	if err = s.appendCrossingMapping(ctx, stage, source, tools[observerRole], tools[crossingValidationRole], opts, capture); err != nil {
 		return "", err
 	}
-	if err = appendCrossingMulti(ctx, stage, source, tools[crossingModelRole], tools[crossingValidationRole], opts, admitted, admission); err != nil {
+	if err = appendCrossingMulti(ctx, stage, source, tools[crossingModelRole], tools[crossingValidationRole], opts, capture); err != nil {
 		return "", err
 	}
 	if err = s.checkCrossingSources(ctx, state, inventory, opts, pins); err != nil {
 		return "", err
 	}
-	admission["build_identities"] = builds
-	return exportCrossing(ctx, opts, inputs, admitted, comparisons, state, inventory, generation, admission, pins)
+	capture.admission["build_identities"] = builds
+	return exportCrossing(ctx, opts, capture)
 }
 
 func (s evidenceStore) checkCrossingSources(ctx context.Context, state, inventory document, opts crossingOptions, pins map[string]string) error {
@@ -161,16 +168,16 @@ func (s evidenceStore) checkCrossingSources(ctx context.Context, state, inventor
 	return ctx.Err()
 }
 
-func exportCrossing(ctx context.Context, opts crossingOptions, inputs, admitted, comparisons map[string][]byte, state, inventory, generation, admission document, pins map[string]string) (string, error) {
+func exportCrossing(ctx context.Context, opts crossingOptions, capture crossingCapture) (string, error) {
 	files := map[string][]byte{}
-	for name, raw := range inputs {
+	for name, raw := range capture.inputs {
 		files["inputs/"+name] = raw
 	}
-	for name, raw := range comparisons {
+	for name, raw := range capture.comparisons {
 		files["comparisons/"+name] = raw
 	}
-	maps.Copy(files, admitted)
-	inv, err := canonical(inventory, true)
+	maps.Copy(files, capture.admitted)
+	inv, err := canonical(capture.inventory, true)
 	if err != nil {
 		return "", err
 	}
@@ -179,7 +186,7 @@ func exportCrossing(ctx context.Context, opts crossingOptions, inputs, admitted,
 	if err != nil {
 		return "", err
 	}
-	run := document{"schema": "go-participant-crossing-run/v1", repositoryField: referenceRepo, revisionKey: state["base_revision"], "source_state": state, sourceInventorySHAField: digest(inv), "executables": document{"coordinator": coordinatorSHA, crossingModelRole: opts.modelSHA, crossingValidationRole: opts.validatorSHA, crossingProofRole: opts.proofSHA}, "stages": document{"generation": generation, "comparison_outputs": crossingFilePins(comparisons), "admission": admission}, "admitted_input_sha256": pins, "artifact_sha256": crossingFilePins(files), "authenticity": "unsigned", "runtime_realization": crossingNotEstablished}
+	run := document{"schema": "go-participant-crossing-run/v1", repositoryField: referenceRepo, revisionKey: capture.state["base_revision"], "source_state": capture.state, sourceInventorySHAField: digest(inv), "executables": document{"coordinator": coordinatorSHA, crossingModelRole: opts.modelSHA, crossingValidationRole: opts.validatorSHA, crossingProofRole: opts.proofSHA}, "stages": document{"generation": capture.generation, "comparison_outputs": crossingFilePins(capture.comparisons), "admission": capture.admission}, "admitted_input_sha256": capture.pins, "artifact_sha256": crossingFilePins(files), "authenticity": "unsigned", "runtime_realization": crossingNotEstablished}
 	raw, err := canonical(run, true)
 	if err != nil {
 		return "", err
@@ -211,14 +218,14 @@ func exportCrossing(ctx context.Context, opts crossingOptions, inputs, admitted,
 	if err = publishCandidateDirectory(stage, opts.export); err != nil {
 		return "", refusal("crossing candidate export could not be published")
 	}
-	result, err := canonical(document{pathField: filepath.Join(opts.export, captureName), "identity": identity, revisionKey: state["base_revision"], filesField: crossingFilePins(files)}, false)
+	result, err := canonical(document{pathField: filepath.Join(opts.export, captureName), "identity": identity, revisionKey: capture.state["base_revision"], filesField: crossingFilePins(files)}, false)
 	return string(result), err
 }
 
 func crossingFilePins(files map[string][]byte) document {
 	pins := document{}
 	for name, raw := range files {
-		pins[name] = "sha256:" + digest(raw)
+		pins[name] = sha256Prefix + digest(raw)
 	}
 	return pins
 }
@@ -272,16 +279,16 @@ func checkCrossingObservationOptions(opts crossingOptions) error {
 	return nil
 }
 
-func (s evidenceStore) appendCrossingMapping(ctx context.Context, stage, source, observer, validator string, opts crossingOptions, admitted map[string][]byte, admission document) error {
+func (s evidenceStore) appendCrossingMapping(ctx context.Context, stage, source, observer, validator string, opts crossingOptions, capture crossingCapture) error {
 	if opts.observer != "" {
 		mapping, report, mappingErr := s.crossingMapping(ctx, stage, source, observer, validator, opts)
 		if mappingErr != nil {
 			return mappingErr
 		}
 		for name, raw := range mapping {
-			admitted["mapping/"+name] = raw
+			capture.admitted["mapping/"+name] = raw
 		}
-		admission["runtime_mapping"] = report
+		capture.admission["runtime_mapping"] = report
 	}
 	return nil
 }

@@ -165,7 +165,7 @@ func checkCrossingStageInventory(root *os.Root, files map[string][]byte) error {
 }
 
 func crossingOutputPin(name, sha string) error {
-	if !safePath(name) || path.Clean(name) != name || len(name) > 256 || !strings.HasPrefix(sha, "sha256:") || !digestPattern.MatchString(strings.TrimPrefix(sha, "sha256:")) {
+	if !safePath(name) || path.Clean(name) != name || len(name) > 256 || !strings.HasPrefix(sha, sha256Prefix) || !digestPattern.MatchString(strings.TrimPrefix(sha, sha256Prefix)) {
 		return refusal("crossing stage output pin is invalid")
 	}
 	return nil
@@ -176,7 +176,7 @@ func readCrossingOutput(store evidenceStore, name, sha string, perFile int) ([]b
 		return nil, err
 	}
 	raw, readErr := store.file(name, int64(perFile), true)
-	if readErr != nil || "sha256:"+digest(raw) != sha {
+	if readErr != nil || sha256Prefix+digest(raw) != sha {
 		return nil, refusal("crossing stage output differs from its pin")
 	}
 	return raw, nil

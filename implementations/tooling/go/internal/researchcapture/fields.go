@@ -25,6 +25,9 @@ const crossingProofRole = "proof"
 
 const crossingValidationRole = "validator"
 
+const crossingComparisonPrefix = "comparison-"
+const sha256Prefix = "sha256:"
+
 const (
 	modeField              = "mode"
 	producerSHAField       = "producer_sha256"

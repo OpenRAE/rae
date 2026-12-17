@@ -16,7 +16,7 @@ func runCrossingComparisons(ctx context.Context, root, proof, inputs string) (ma
 		if err != nil {
 			return nil, err
 		}
-		outputs["comparison-"+job.id+".json"] = raw
+		outputs[crossingComparisonPrefix+job.id+".json"] = raw
 	}
 	equivalent, err := crossingDecision(outputs["comparison-baseline.json"])
 	if err != nil {
@@ -29,7 +29,7 @@ func runCrossingComparisons(ctx context.Context, root, proof, inputs string) (ma
 		if err != nil {
 			return nil, err
 		}
-		outputs["comparison-"+job.id+".json"] = raw
+		outputs[crossingComparisonPrefix+job.id+".json"] = raw
 	}
 	return outputs, nil
 }
@@ -48,7 +48,7 @@ func crossingCompare(ctx context.Context, root, proof, inputs string, job crossi
 	if _, decisionErr := crossingDecision(raw); decisionErr != nil {
 		return nil, decisionErr
 	}
-	name := filepath.Join(inputs, "comparison-"+job.id+".json")
+	name := filepath.Join(inputs, crossingComparisonPrefix+job.id+".json")
 	// #nosec G304 -- A fixed comparison name beneath the private generated stage is created exclusively.
 	file, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {

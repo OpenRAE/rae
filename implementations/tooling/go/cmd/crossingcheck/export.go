@@ -244,17 +244,17 @@ func exportModels(ctx context.Context, files map[string][]byte, counts map[strin
 func profileDomainCounts(doc map[string]any) (map[string]int, error) {
 	parameters, ok := doc["parameters"].(map[string]any)
 	if !ok {
-		return nil, invalid("invalid profile domains")
+		return nil, invalid(errorInvalidProfileDomains)
 	}
 	domains, ok := parameters["domains"].(map[string]any)
 	if !ok {
-		return nil, invalid("invalid profile domains")
+		return nil, invalid(errorInvalidProfileDomains)
 	}
 	counts := map[string]int{}
 	for key, v := range domains {
 		domain, valid := v.([]any)
 		if !valid {
-			return nil, invalid("invalid profile domains")
+			return nil, invalid(errorInvalidProfileDomains)
 		}
 		counts[key] = len(domain)
 	}
