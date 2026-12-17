@@ -52,7 +52,7 @@ func httpTrace(ctx context.Context, c Case) (result json.RawMessage, err error) 
 	return json.Marshal(map[string]any{"responses": responses})
 }
 
-func saveTraceBindings(response json.RawMessage, save map[string]string, bindings map[string]string) error {
+func saveTraceBindings(response json.RawMessage, save, bindings map[string]string) error {
 	if len(save) == 0 {
 		return nil
 	}

@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -262,9 +263,9 @@ func (s *handlerState) redirectSlash(w http.ResponseWriter, r *http.Request) boo
 	if r.URL.Path == "/" {
 		return false
 	}
-	redirect := r.Clone(r.Context())
-	u := *r.URL
-	redirect.URL = &u
+	// Probe only the route inventory; do not copy credentials or the request origin.
+	u := &url.URL{Path: r.URL.Path, RawQuery: r.URL.RawQuery, ForceQuery: r.URL.ForceQuery}
+	redirect := &http.Request{Method: r.Method, URL: u}
 	if strings.HasSuffix(u.Path, "/") {
 		u.Path = strings.TrimRight(u.Path, "/")
 	} else {

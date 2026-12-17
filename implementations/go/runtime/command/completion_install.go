@@ -149,10 +149,12 @@ func appendConfiguration(path, line string) error {
 func powershellProfile(ctx context.Context, shell string) ([]byte, error) {
 	args := []string{"-NoProfile", "-NonInteractive", "-Command", "[Console]::Write($PROFILE)"}
 	switch shell {
-	case powershellShell:
-		return exec.CommandContext(ctx, powershellShell, args...).Output()
-	case pwshShell:
-		return exec.CommandContext(ctx, "pwsh", args...).Output()
+	case powershellShell, pwshShell:
+		executable, err := exec.LookPath(shell)
+		if err != nil {
+			return nil, err
+		}
+		return exec.CommandContext(ctx, executable, args...).Output() //nolint:gosec // The operator-selected shell is restricted above and resolved once to an absolute executable.
 	default:
 		return nil, errors.New("unsupported shell")
 	}

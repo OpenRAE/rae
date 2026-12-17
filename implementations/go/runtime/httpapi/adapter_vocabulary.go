@@ -2,6 +2,7 @@ package httpapi
 
 // Retained command and wire vocabulary.
 const (
+	idempotencyKeyHeader  = "Idempotency-Key"
 	effectLane            = "effect"
 	controlLane           = "control"
 	readLane              = "read"

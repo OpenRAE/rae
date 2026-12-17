@@ -77,7 +77,7 @@ func resolveAbsence(f routeContext, r *http.Request, raw []byte) (any, string, i
 	if !decodeBody(raw, &body) || !contextString(body.ControlID) {
 		return nil, "", 422, nil
 	}
-	result, err := f.plane.ResolveBackendAbsence(r.Context(), f.identity, r.PathValue("operation_id"), body.ControlID, r.Header.Get("Idempotency-Key"))
+	result, err := f.plane.ResolveBackendAbsence(r.Context(), f.identity, r.PathValue("operation_id"), body.ControlID, r.Header.Get(idempotencyKeyHeader))
 	return supervisionResult(result, err)
 }
 

@@ -140,7 +140,7 @@ func participantContext(f routeContext, r *http.Request, _ []byte) (any, string,
 }
 
 func (f routeContext) participantScope(r *http.Request, participant string) (control.ParticipantViewScope, int) {
-	scope := control.ParticipantViewScope{IdempotencyKey: r.Header.Get("Idempotency-Key")}
+	scope := control.ParticipantViewScope{IdempotencyKey: r.Header.Get(idempotencyKeyHeader)}
 	if !f.governedViews {
 		return scope, http.StatusOK
 	}
@@ -195,7 +195,7 @@ func participantControl(f routeContext, r *http.Request, raw []byte) (any, strin
 	if err != nil {
 		return nil, "", http.StatusUnprocessableEntity, nil //nolint:nilerr // The HTTP result carries the body refusal.
 	}
-	receipt, err := f.plane.RecordParticipantControl(r.Context(), f.identity, r.PathValue("participant_address"), intent, nil, r.Header.Get("Idempotency-Key"))
+	receipt, err := f.plane.RecordParticipantControl(r.Context(), f.identity, r.PathValue("participant_address"), intent, nil, r.Header.Get(idempotencyKeyHeader))
 	if category, _ := fault.CategoryOf(err); err != nil && category == fault.Authorization {
 		return routeRefusal{detail: forbiddenDetail, audit: control.AdmissionAudit{Action: "record_participant_control", Identity: f.identity.ActorRef(), Reason: "forbidden-subject"}}, "", 403, nil
 	}
@@ -218,7 +218,7 @@ func participantEpisode(f routeContext, r *http.Request, raw []byte) (any, strin
 		return nil, "", status, err
 	}
 	receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{
-		Command: command, IdempotencyKey: r.Header.Get("Idempotency-Key"),
+		Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader),
 	})
 	status, err = participantRuntimeStatus(err, http.StatusConflict)
 	return receipt, "", status, err
@@ -346,7 +346,7 @@ func decodePortableBody(raw []byte, contract string, target any) (int, error) {
 
 // retryKeyConflict reports a retry key header that differs from the body key.
 func retryKeyConflict(r *http.Request, key string) bool {
-	keys := r.Header.Values("Idempotency-Key")
+	keys := r.Header.Values(idempotencyKeyHeader)
 	return len(keys) != 0 && keys[0] != key
 }
 
@@ -455,7 +455,7 @@ func executionControl(f routeContext, r *http.Request, raw []byte) (any, string,
 		return nil, "", status, err
 	}
 	receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{
-		Command: command, IdempotencyKey: r.Header.Get("Idempotency-Key"),
+		Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader),
 	})
 	status, err = participantRefusalStatus(err)
 	return receipt, "", status, err

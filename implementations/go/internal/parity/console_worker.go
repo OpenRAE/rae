@@ -48,6 +48,12 @@ var consoleWorker = struct { //nolint:gochecknoglobals // This synchronized test
 
 var consoleWorkerBinary = sync.OnceValues(buildConsoleWorker) //nolint:gochecknoglobals // The fixture binary is immutable for this test process.
 
+// Resolve the configured Go executable once. Module toolchain selection remains
+// with Go; every build, inventory, and counter merge uses the same executable.
+var consoleGoExecutable = sync.OnceValues(func() (string, error) { //nolint:gochecknoglobals // Fixture builds share one resolved tool executable.
+	return exec.LookPath("go")
+})
+
 func buildConsoleWorker() (consoleBuild, error) {
 	here, err := os.Getwd()
 	if err != nil {
@@ -75,7 +81,11 @@ func buildConsoleWorker() (consoleBuild, error) {
 		return consoleBuild{}, err
 	}
 	args = append(args, "-ldflags", "-X github.com/OpenRAE/rae/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./internal/testdata/consoleworker")
-	build := exec.Command("go", args...) //nolint:noctx // Fixed fixture source; construction is shared by corpus requests.
+	executable, err := consoleGoExecutable()
+	if err != nil {
+		return consoleBuild{}, err
+	}
+	build := exec.Command(executable, args...) //nolint:noctx,gosec // Resolved Go executable and fixed fixture arguments; construction is shared by corpus requests.
 	build.Dir, build.Env = module, environment
 	if err = build.Run(); err != nil {
 		return consoleBuild{}, errors.New("corpus console build failed")
@@ -85,7 +95,11 @@ func buildConsoleWorker() (consoleBuild, error) {
 
 func consoleCoverageBuild(module string, environment []string, extraPackage string) ([]string, string, error) {
 	// Inventory package names without loading dependencies outside this test group.
-	list := exec.Command("go", "list", "-find", "./...") //nolint:noctx // Shared fixture construction outlives one corpus invocation.
+	executable, err := consoleGoExecutable()
+	if err != nil {
+		return nil, "", err
+	}
+	list := exec.Command(executable, "list", "-find", "./...") //nolint:noctx,gosec // The shared resolved Go executable inventories this fixture's module.
 	list.Dir, list.Env = module, environment
 	var diagnostic strings.Builder
 	list.Stderr = &diagnostic
@@ -235,6 +249,10 @@ func stopCorpusConsoleLocked(kill bool) (err error) {
 		return err
 	}
 	// Retain every product statement and exclude only this test driver's main.
-	merge := exec.Command("go", "tool", "covdata", "merge", "-i="+worker.coverageDir, "-o="+worker.coverageDestination, "-pkg="+worker.coveragePackages) //nolint:noctx,gosec // Suite cleanup uses a fixed Go subcommand and fixture-owned coverage paths.
+	executable, err := consoleGoExecutable()
+	if err != nil {
+		return err
+	}
+	merge := exec.Command(executable, "tool", "covdata", "merge", "-i="+worker.coverageDir, "-o="+worker.coverageDestination, "-pkg="+worker.coveragePackages) //nolint:noctx,gosec // Suite cleanup uses a fixed Go subcommand and fixture-owned coverage paths.
 	return merge.Run()
 }

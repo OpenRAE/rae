@@ -102,7 +102,7 @@ func planRoute(phase control.PlanPhase) routeFunc {
 			status, err = participantRefusalStatus(err)
 			return nil, "", status, err
 		}
-		receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{Command: command, IdempotencyKey: r.Header.Get("Idempotency-Key")})
+		receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
 		status, err = participantRefusalStatus(err)
 		return receipt, "", status, err
 	}
@@ -142,7 +142,7 @@ func resolveOperation(f routeContext, r *http.Request, raw []byte) (any, string,
 	if !decodeBody(raw, &body) || body.Disposition != string(control.AcceptCurrentSnapshot) {
 		return nil, "", 422, nil
 	}
-	receipt, err := f.plane.ResolveIndeterminateOperation(r.Context(), f.identity, control.ResolutionRequest{OperationID: r.PathValue("operation_id"), Disposition: control.ResolutionDisposition(body.Disposition), IdempotencyKey: r.Header.Get("Idempotency-Key")})
+	receipt, err := f.plane.ResolveIndeterminateOperation(r.Context(), f.identity, control.ResolutionRequest{OperationID: r.PathValue("operation_id"), Disposition: control.ResolutionDisposition(body.Disposition), IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
 	status := 200
 	if err != nil {
 		status = 409
@@ -215,7 +215,7 @@ func cancelWorkflow(f routeContext, r *http.Request, raw []byte) (any, string, i
 		status, checkErr := participantRefusalStatus(err)
 		return nil, "", status, checkErr
 	}
-	receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{Command: command, IdempotencyKey: r.Header.Get("Idempotency-Key")})
+	receipt, err := f.plane.Submit(r.Context(), f.identity, control.Request{Command: command, IdempotencyKey: r.Header.Get(idempotencyKeyHeader)})
 	status, err := participantRefusalStatus(err)
 	return receipt, "", status, err
 }
@@ -236,7 +236,7 @@ func cancellationRunMatches(plane control.ControlPlane, body binding.WorkflowCan
 }
 
 func reconcileTimeouts(f routeContext, r *http.Request, _ []byte) (any, string, int, error) {
-	receipt, err := control.ReconcileWorkflowTimeouts(r.Context(), f.plane, f.identity, r.Header.Get("Idempotency-Key"))
+	receipt, err := control.ReconcileWorkflowTimeouts(r.Context(), f.plane, f.identity, r.Header.Get(idempotencyKeyHeader))
 	status, err := participantRefusalStatus(err)
 	return receipt, "", status, err
 }

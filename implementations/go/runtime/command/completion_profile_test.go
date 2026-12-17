@@ -160,3 +160,13 @@ func TestPowerShellProfileQueryFailureKeepsForeignOutputPrivate(t *testing.T) {
 		t.Fatalf("profile query failure: status=%d output=%q diagnostics=%q", status, out.String(), diagnostics.String())
 	}
 }
+
+func TestPowerShellProfileRejectsMissingAndUnsupportedExecutables(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, shell := range []string{powershellShell, pwshShell, "unsupported"} {
+		output, err := powershellProfile(t.Context(), shell)
+		if err == nil || len(output) != 0 {
+			t.Fatalf("shell %q: output=%q error=%v", shell, output, err)
+		}
+	}
+}

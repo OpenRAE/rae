@@ -213,6 +213,9 @@ func TestHTTPRedirectsTrailingSlashWithoutCleaningOtherPaths(t *testing.T) {
 		location string
 	}{
 		{"/health/live/?query=retained", 307, "/health/live?query=retained"},
+		{"/health/live/?", 307, "/health/live?"},
+		{"/health/live/?next=https%3A%2F%2Fattacker.example&next=second", 307, "/health/live?next=https%3A%2F%2Fattacker.example&next=second"},
+		{"//attacker.example/health/live/", 404, ""},
 		{"/health//live", 404, ""}, {"/health/../health/live", 404, ""},
 	} {
 		response := httptest.NewRecorder()

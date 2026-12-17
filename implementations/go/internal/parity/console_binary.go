@@ -37,7 +37,11 @@ var consoleBinary = sync.OnceValues(func() (string, error) { //nolint:gochecknog
 		return "", err
 	}
 	args = append(args, "-ldflags", "-X github.com/OpenRAE/rae/implementations/go/runtime/release.version="+recordedReleaseVersion, "-o", output, "./cmd/raes")
-	command := exec.Command("go", args...) // One shared build uses fixed source arguments and outlives individual replay cancellation.
+	executable, err := consoleGoExecutable()
+	if err != nil {
+		return "", err
+	}
+	command := exec.Command(executable, args...) //nolint:gosec // Resolved Go executable and fixed source arguments; the shared build outlives individual replay cancellation.
 	command.Dir = module
 	command.Env = environment
 	if err = command.Run(); err != nil {
