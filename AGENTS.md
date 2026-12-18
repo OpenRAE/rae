@@ -9,6 +9,11 @@ change classification is never permission to run the full suite locally.
 The default nox, `verify-changed`, pre-push and `verify-completion` paths provide
 targeted feedback. `verify` and full-suite lane commands are CI/CD entry points.
 
+Native candidate commands are available through the `go-*` Make targets.
+The reference is [native verification](docs/develop/native-verification.md).
+The prepared hook is `implementations/tooling/hooks/pre-commit`.
+Do not install it or replace active Python commands before #1804.
+
 ## Ground control context
 
 The Ground Control configuration is in `.ground-control.yaml` at the repository

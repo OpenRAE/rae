@@ -15364,6 +15364,7 @@
         "implementations/go/base/clock",
         "implementations/go/base/fault",
         "implementations/tooling/go/arch",
+        "implementations/tooling/go/devtool",
         "implementations/tooling/go/governance"
       ],
       "design": "docs/decisions/issue-2081-go-verification-graph-design.md",

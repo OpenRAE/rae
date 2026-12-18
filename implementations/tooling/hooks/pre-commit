@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Prepared for #1804. The retained Python hook remains active until cutover.
+set -euo pipefail
+
+# Provision the scanner and configuration from the verifier's reviewed revision,
+# outside this checkout. The verifier reads explicit environment paths or local
+# Git settings without includes. It never acquires tools for a commit hook.
+
+# Git can supply an alternate index for a partially staged commit. Snapshot it
+# before clearing repository variables for the explicitly rooted native graph.
+root=$(git rev-parse --show-toplevel)
+index_tree=$(git write-tree)
+while IFS= read -r variable; do
+    unset "$variable"
+done < <(git rev-parse --local-env-vars)
+
+# Activation provisions a verifier built from a reviewed revision on PATH.
+# Do not compile the working tree here: unstaged checker edits are not part
+# of the commit being inspected.
+exec goverify hook-pre-commit -repo-root "$root" -index-tree "$index_tree"

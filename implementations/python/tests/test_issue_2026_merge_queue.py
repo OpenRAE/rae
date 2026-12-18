@@ -153,6 +153,19 @@ def test_merge_queue_gate_requires_its_declaration(tmp_path: Path) -> None:
     assert _rules(tmp_path) == {"merge-policy-shape"}
 
 
+@pytest.mark.parametrize(
+    "condition",
+    [False, "vars.DISABLE_CHECK", "github.event_name != 'merge_group'", "github.event_name == 'merge_group' && false"],
+)
+def test_required_merge_group_producer_rejects_all_job_conditions(tmp_path: Path, condition: object) -> None:
+    root = _policy_repo(tmp_path)
+    path = root / ".github/workflows/ci.yml"
+    workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+    workflow["jobs"]["fuzz"]["if"] = condition
+    path.write_text(yaml.safe_dump(workflow), encoding="utf-8")
+    assert "merge-policy-merge-group" in _rules(root)
+
+
 def test_app_producer_is_admitted_only_without_the_merge_queue(tmp_path: Path) -> None:
     def edit(_root: Path, policy: dict[str, Any]) -> None:
         policy["branches"]["main"]["required_checks"][-1] = {"context": "body-guard", "app": "Example"}

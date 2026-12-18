@@ -1140,11 +1140,6 @@ def _expression_tokens(expression: str) -> list[tuple[str, str]]:
     return tokens
 
 
-def _codeql_value(expression: str, base: str, ref: str, enabled: str = "true") -> Any:
-    context = {"github.base_ref": base, "github.ref_name": ref, "vars.CODEQL_ADVANCED_ENABLED": enabled}
-    return _workflow_value(expression, context)
-
-
 def _workflow_value(expression: str, context: dict[str, Any]) -> Any:
     """Evaluate the GitHub expression subset that the workflows use.
 
@@ -1216,13 +1211,10 @@ def test_codeql_scans_every_language_on_every_target_branch() -> None:
     assert job["strategy"]["matrix"]["language"] == ["actions", "python", "javascript-typescript"]
 
 
-@pytest.mark.parametrize("enabled", ["", "false", "true"])
-def test_codeql_stays_inactive_until_rollout_is_enabled(enabled: str) -> None:
+def test_required_codeql_producer_cannot_be_disabled_by_a_rollout_variable() -> None:
     job = _load(WORKFLOWS / "codeql.yml")["jobs"]["analyze"]
-    assert _codeql_value(job["if"], "dev", "1874-feature", enabled) is (enabled == "true")
-    prefix, label = job["name"].split("}}", 1)
-    assert label == "Analyze (${{ matrix.language }})"
-    assert _codeql_value(prefix + "}}", "dev", "1874-feature", enabled) == ("" if enabled == "true" else "Staged ")
+    assert "if" not in job
+    assert job["name"] == "Analyze (${{ matrix.language }})"
 
 
 def test_codeql_events_and_credentials_preserve_scan_boundaries() -> None:

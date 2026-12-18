@@ -425,7 +425,7 @@ flowchart BT
 | `implementations/go/cmd/researchobserve` | command | false | false | implementations/go/base/canonjson, implementations/go/base/ingress, implementations/go/command/authoring, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/concept, implementations/go/contract/diagnostic, implementations/go/contract/profile, implementations/go/contract/validation, implementations/go/internal/base/pyrepr, implementations/go/conformance, implementations/go/conformance/realization, implementations/go/internal/contract/sdlrules, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source, implementations/go/processor, implementations/go/processor/analysis, implementations/go/processor/planning, implementations/go/sdl |
 | `implementations/tooling/go/internal/researchcapture` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/go/base/ingress |
 | `implementations/tooling/go/cmd/goverify` | tooling | false | false | implementations/tooling/go/internal/verification |
-| `implementations/tooling/go/internal/verification` | tooling | false | false | implementations/go/base/clock, implementations/go/base/fault, implementations/tooling/go/arch, implementations/tooling/go/governance |
+| `implementations/tooling/go/internal/verification` | tooling | false | false | implementations/go/base/clock, implementations/go/base/fault, implementations/tooling/go/arch, implementations/tooling/go/devtool, implementations/tooling/go/governance |
 | `implementations/go/internal/runtime/delivery` | runtime | false | false | implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/validation, implementations/go/runtime/execution |
 | `implementations/go/runtime/temporal` | runtime | true | true | implementations/go/backend, implementations/go/base/clock, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/internal/runtime/delivery, implementations/go/runtime/execution |
 | `implementations/go/runtime/conformance` | runtime | true | true | implementations/go/backend, implementations/go/base/canonjson, implementations/go/base/digest, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/conformance, implementations/go/conformance/realization, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/diagnostic, implementations/go/contract/runtime, implementations/go/contract/validation, implementations/go/processor, implementations/go/processor/planning, implementations/go/sdl, implementations/go/runtime/control, implementations/go/runtime/provider, implementations/go/runtime/store |
@@ -539,7 +539,7 @@ flowchart BT
 <!-- go-component adapter e5c718a692dfdd75f5c1d454e7f9bc806d3dbd1c820584d056e2c2703649464d -->
 <!-- go-component command 0428824b912128c657f24b9911b49958516471fab3ecb89483ce0a7c6889d233 -->
 <!-- go-component parity 5998d953e8802e7fc5dc94a4eee0d5b1b18314a65302bca6f2f6e460d6454a8a -->
-<!-- go-component tooling 229b982556321633b37b2a338e2cbf599d3daedfa78a6d76dec05c07ff97f87f -->
+<!-- go-component tooling 0db6f47ef1febdfaf1e68289351e4940b584871bda57ffe3d92a1a8e54ae7833 -->
 
 <!-- /go-view -->
 

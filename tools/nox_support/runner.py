@@ -27,6 +27,7 @@ from tools.nox_support.config import (
     RUFF_CONFIG,
     VERIFY_PROJECT_SYNCED_ENV,
 )
+from tools.nox_support.hygiene_files import hygiene_snapshot, open_hygiene_file, read_hygiene_file
 from tools.policy.common import git_paths
 from tools.policy.requirement_scope import RequirementScopeError
 from tools.python_closure_profiles import frozen_tool_command
@@ -139,10 +140,11 @@ def _run_project_python(session: nox.Session, script: str, *args: str) -> None:
     )
 
 
-def _run_external_subprocess(*args: str) -> None:
+def _run_external_subprocess(*args: str, cwd: Path | None = None, env: dict[str, str] | None = None) -> None:
     proc = subprocess.run(
         args,
-        cwd=REPO_ROOT,
+        cwd=cwd or REPO_ROOT,
+        env=env,
         text=True,
         capture_output=True,
         check=False,
@@ -329,11 +331,17 @@ def _normalize_paths(paths: Iterable[str]) -> list[str]:
     seen: set[str] = set()
     normalized: list[str] = []
     for raw in paths:
-        path = Path(raw).as_posix().strip("/")
+        if not raw:
+            continue
+        path = Path(raw).as_posix()
         if not path or path.startswith(EXCLUDED_PREFIXES):
             continue
-        absolute = REPO_ROOT / path
-        if not absolute.is_file() or path in seen:
+        if path in seen:
+            continue
+        try:
+            with open_hygiene_file(REPO_ROOT, path):
+                pass
+        except FileNotFoundError:
             continue
         seen.add(path)
         normalized.append(path)
@@ -344,9 +352,10 @@ def _text_paths(paths: list[str]) -> list[str]:
     text_paths: list[str] = []
     for path in paths:
         try:
-            sample = (REPO_ROOT / path).read_bytes()[:8192]
-        except OSError:
-            continue
+            with open_hygiene_file(REPO_ROOT, path) as handle:
+                sample = handle.read(8192)
+        except FileNotFoundError as exc:
+            raise InvalidInputError("selected hygiene input disappeared") from exc
         if b"\x00" in sample:
             continue
         try:
@@ -371,30 +380,45 @@ def _paths_trigger(paths: Iterable[str], prefixes: tuple[str, ...]) -> bool:
 
 
 def _run_pre_commit_hook(_session: nox.Session, command: str, *args: str, paths: list[str]) -> None:
+    git_directory = subprocess.run(
+        ["git", "rev-parse", "--absolute-git-dir"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.removesuffix("\n")
     for batch in _chunked(paths):
-        _run_external_subprocess(
-            *frozen_tool_command(REPO_ROOT, command),
-            *args,
-            *batch,
-        )
+        writable = command in {"trailing-whitespace-fixer", "end-of-file-fixer"}
+        with hygiene_snapshot(REPO_ROOT, batch, writable=writable, attributes=True) as snapshot:
+            environment = dict(os.environ, GIT_DIR=git_directory, GIT_WORK_TREE=str(snapshot))
+            if environment.get("GIT_INDEX_FILE") and not Path(environment["GIT_INDEX_FILE"]).is_absolute():
+                environment["GIT_INDEX_FILE"] = str(REPO_ROOT / environment["GIT_INDEX_FILE"])
+            _run_external_subprocess(
+                *frozen_tool_command(REPO_ROOT, command),
+                *args,
+                "--",
+                *batch,
+                cwd=snapshot,
+                env=environment,
+            )
 
 
 def _run_gitleaks_dir_scan(_session: nox.Session, paths: list[str]) -> None:
-    binary = ensure_gitleaks(REPO_ROOT)
-    with tempfile.TemporaryDirectory(prefix="raes-gitleaks-") as tmpdir:
-        scan_root = Path(tmpdir) / "scan"
-        scan_root.mkdir()
-        for path in paths:
-            source = (REPO_ROOT / path).resolve()
-            target = scan_root / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.symlink_to(source)
+    with (
+        hygiene_snapshot(REPO_ROOT, paths) as scan_root,
+        tempfile.TemporaryDirectory(prefix="raes-gitleaks-config-") as temporary,
+    ):
+        with open_hygiene_file(REPO_ROOT, ".gitleaks.toml") as handle:
+            config_data = read_hygiene_file(handle)
+        config = Path(temporary) / "gitleaks.toml"
+        config.write_bytes(config_data)
+        config.chmod(0o600)
+        binary = ensure_gitleaks(REPO_ROOT)
         _run_external_subprocess(
             str(binary),
             "dir",
             "--config",
-            str(REPO_ROOT / ".gitleaks.toml"),
-            "--follow-symlinks",
+            str(config),
             "--no-banner",
             "--redact",
             "--log-level",

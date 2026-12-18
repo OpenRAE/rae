@@ -24,7 +24,7 @@ func (r runner) localPolicy(ctx context.Context, state *localRun, tool string) s
 
 func (r runner) policySteps(base func() (string, bool)) []step {
 	tools := []string{
-		"tooling-artifact-policy", policyRepo, policyRequirements,
+		"tooling-artifact-policy", "merge-queue-policy", policyRepo, policyRequirements,
 		"adr-immutability", "authority-boundary", "assurance-policy", "schema-publication",
 		"schema-coverage", "json-artifacts", "concept-authority-governance", "contract-requirement-tracing",
 		"identity-cutover", "deprecation-lifecycle", "agent-guidance", "project-positioning", "public-docs",
@@ -45,7 +45,8 @@ func (r runner) policySteps(base func() (string, bool)) []step {
 			return r.checkPolicy(ctx, req)
 		}})
 	}
-	return steps
+	steps = append(steps, step{"conftest-self-verify", r.verifyRego})
+	return append(steps, r.researchSteps("semantic-coverage", "behavioral-relation-claims", "example-library")...)
 }
 
 func (r runner) checkPolicy(ctx context.Context, request governance.Request) stageResult {
@@ -60,6 +61,10 @@ func (r runner) checkPolicy(ctx context.Context, request governance.Request) sta
 		}
 	}
 	report, err := governance.Check(ctx, request)
+	return nativeResult(report, err)
+}
+
+func nativeResult(report governance.Report, err error) stageResult {
 	if err != nil {
 		category, known := fault.CategoryOf(err)
 		reason := "policy could not be evaluated"

@@ -9,6 +9,26 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+func TestRequiredCodeQLPublisherHasNoStagingGate(t *testing.T) {
+	data, err := os.ReadFile("../../../../../.github/workflows/codeql.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var workflow struct {
+		Jobs map[string]map[string]any `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal(data, &workflow); err != nil {
+		t.Fatal(err)
+	}
+	job := workflow.Jobs["analyze"]
+	if _, exists := job["if"]; exists {
+		t.Fatal("required CodeQL producer can be skipped")
+	}
+	if job["name"] != "Analyze (${{ matrix.language }})" {
+		t.Fatal("required CodeQL check names depend on staging state")
+	}
+}
+
 func TestGoCodeQLSourceBoundary(t *testing.T) {
 	data, err := os.ReadFile("../../../../../.github/workflows/codeql.yml")
 	if err != nil {
