@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"syscall"
+
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 )
 
 func init() { //nolint:gochecknoinits // Bind the Unix primitives once while other hosts retain a fail-closed implementation.
@@ -21,12 +23,15 @@ func openUnixNoFollow(root *os.Root, name string, flag int, mode fs.FileMode) (*
 	return root.OpenFile(name, flag|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, mode)
 }
 
-func tryUnixLock(file *os.File) (bool, error) {
+func tryUnixLock(file *os.File) error {
 	err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 	if errors.Is(err, syscall.EWOULDBLOCK) || errors.Is(err, syscall.EAGAIN) {
-		return false, nil
+		return provider.ErrConflict
 	}
-	return err == nil, err
+	if err != nil {
+		return errUnavailableStore
+	}
+	return nil
 }
 
 func ownedUnixFile(info fs.FileInfo) bool {

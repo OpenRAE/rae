@@ -35,6 +35,10 @@ Linux and macOS share `flock`, `O_NOFOLLOW` and file ownership data.
 One source file with the `linux || darwin` constraint binds them in each package.
 Linux alone supplies `renameat2` with `RENAME_NOREPLACE`.
 
+After #1804, `sdl/module` stays in this repository and the runtime packages move to another repository.
+A shared owner for these calls would need a new public package.
+Each package thus keeps its own small binding and returns its own errors.
+
 Windows has no `O_NOFOLLOW`, no owner identifier in its file data, and no permission bits for other users.
 The storage controls need these facts, so Windows storage is refused.
 [ADR-124](adrs/adr-124-go-architecture-model.md) also requires the declared Linux build to cover each production file.

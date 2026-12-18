@@ -25,7 +25,7 @@ func TestUnsupportedHostRefusesTheSQLiteStoreBeforeWriting(t *testing.T) {
 	expectStoreError(t, err, errUnavailableStore)
 	_, err = os.Lstat(path)
 	expectStoreError(t, err, fs.ErrNotExist)
-	expectStoreError(t, tryLock(dir.dir), errUnavailableStore)
+	expectStoreError(t, host.tryLock(dir.dir), errUnavailableStore)
 	info, err := dir.root.Stat(".")
 	expectStoreError(t, err, nil)
 	if safeDirectory(info) || safeFile(info) || host.singleLink(info) {

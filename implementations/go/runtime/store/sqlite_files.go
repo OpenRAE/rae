@@ -177,19 +177,8 @@ func acquireLocal(ctx context.Context, path string, create, strict bool) (*local
 	return owner, nil
 }
 
-func tryLock(file *os.File) error {
-	locked, err := host.tryLock(file)
-	if err != nil {
-		return errUnavailableStore
-	}
-	if !locked {
-		return provider.ErrConflict
-	}
-	return nil
-}
-
 func (l *localOwner) acquire(ctx context.Context) error {
-	if err := tryLock(l.dir); err != nil {
+	if err := host.tryLock(l.dir); err != nil {
 		return err
 	}
 	if _, err := inspectedFile(l.root, lockName, true); err != nil {
@@ -204,7 +193,7 @@ func (l *localOwner) acquire(ctx context.Context) error {
 	if err != nil || !safeFile(l.lockID) || l.lockID.Mode().Perm() != privateFile {
 		return errUnavailableStore
 	}
-	if err := tryLock(l.lock); err != nil {
+	if err := host.tryLock(l.lock); err != nil {
 		return err
 	}
 	return l.check(ctx)
