@@ -795,7 +795,10 @@ def test_release_builds_and_smokes_the_verified_sha_before_publish() -> None:
         assert "--wheelhouse" in smoke
         assert "--offline" in smoke
         assert "uv pip install" not in smoke
-        assert 'source "${GITHUB_WORKSPACE}/trusted-release/implementations/tooling/release-please/python-smoke-sandbox.sh"' in smoke
+        assert (
+            'source "${GITHUB_WORKSPACE}/trusted-release/implementations/tooling/release-please/python-smoke-sandbox.sh"'
+            in smoke
+        )
         assert 'run_release_python_smoke "${SMOKE_VENV}/bin/raes"' in smoke
         assert 'run_release_python_smoke "${SMOKE_VENV}/bin/python"' in smoke
         assert "conformance backend --profile provisioning-only" in smoke
