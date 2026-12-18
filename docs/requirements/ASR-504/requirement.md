@@ -38,3 +38,5 @@ Current state: partially implemented. The repo has strong unit, negative-path, s
 - IMPLEMENTS → GITHUB_ISSUE `7` (ASR-504: Validation Corpus)
 - IMPLEMENTS → PULL_REQUEST `709` (test: add example corpus non-vacuity guard)
 - IMPLEMENTS → TEST `implementations/python/tests/test_scenarios.py` (SDL Example Scenario Tests)
+- TESTS → TEST `implementations/go/sdl/emitted_snapshot_test.go` (Check emitted Go snapshots with their schema and reader)
+- IMPLEMENTS → GITHUB_ISSUE `2130` (Check emitted Go snapshots against their own schema and public reader)
