@@ -1986,7 +1986,14 @@ jobs:
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
           solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
+            - "${kit}/installations" <<'PY'
+          import sys
+          from pathlib import Path
+          from tools.z3_tool import ensure_z3
+
+          print(ensure_z3(installation_root=Path(sys.argv[1])))
+          PY
+          )
           cp -- "${solver}" "${kit}/z3"
           chmod 500 "${kit}/z3"
           echo "RAES_NATIVE_SOLVER=${kit}/z3" >> "${GITHUB_ENV}"
