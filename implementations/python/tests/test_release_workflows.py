@@ -2086,7 +2086,10 @@ def test_go_test_groups_collect_and_merge_complete_module_execution() -> None:
     go = jobs["go"]
     assert tests["needs"] == "trust-ref"
     assert "go-test" in go["needs"]
-    assert tests["timeout-minutes"] == "${{ matrix.mode == 'race' && (matrix.group == 'runtime' && 80 || 60) || 25 }}"
+    assert tests["timeout-minutes"] == (
+        "${{ matrix.mode == 'race' && (matrix.group == 'runtime' && 80 || 60) || "
+        "(matrix.group == 'runtime' && 40 || 25) }}"
+    )
     assert go["timeout-minutes"] == "${{ needs.trust-ref.outputs.mutation-tests == 'true' && 360 || 25 }}"
     temporal = _named_step(tests, "Fetch and verify the Temporal coverage fixture")
     run_group = _named_step(tests, "Run the package group")

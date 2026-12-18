@@ -128,6 +128,7 @@ Keep the Python source-policy and diagnostic cross-checks until cutover.
 The entry-point tests use the existing YAML library to merge the guide's raw steps before native admission.
 They do not build or launch Go from a Python test.
 The retained documentation lane runs the native example tests directly.
+The full runtime coverage job has a 40-minute budget; each package keeps its 20-minute test deadline.
 
 Run the existing architecture design check before implementation.
 Run exact package cases locally; full, race, integration, fuzz, mutation, and coverage gates remain in CI.

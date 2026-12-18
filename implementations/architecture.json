@@ -3832,7 +3832,7 @@
     "docs/decisions/issue-1797-runtime-transport-api-proposal.md": "a196c96e1b6122e47a2044428e0fad854bed2f3ba32753b13344cc0c2daeaf34",
     "docs/decisions/issue-1797-cli-completion-decision.md": "888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea",
     "docs/decisions/issue-1798-participant-crossing-design.md": "c51a59bc9e8c137ad57eb61b7795123db71c6caed4665e8286fb0eacabd4205e",
-    "docs/decisions/issue-1803-go-documentation-design.md": "36b58206db6adc9c17eaca84c71a9e7bcc0544be05c04986dc73b6691cd5f893"
+    "docs/decisions/issue-1803-go-documentation-design.md": "ff7568b5bfa643163ec4674762327853e97bc1d78a97fe1f454118c17fc63b18"
   },
   "consumer_api": {
     "design": "docs/decisions/issue-1825-public-go-api.md",
