@@ -22,8 +22,8 @@ parity. The table shows the facts that it can record.
 | Container process and host settings | Mounts, Linux capabilities, namespace modes, entrypoints, image commands, extra hosts, DNS options, security flags, resource limits, health status and logs, and filesystem inventory | - |
 | Local identity database | `/etc/passwd` users, `/etc/group` groups, and sudo/sudoers grants | - |
 | Software component identity | Component identity below package-manager row granularity | [ADR-034](../../decisions/adrs/adr-034-runtime-software-component-inventory.md) |
-| Container network realization | Per-network aliases and DNS names, hostname/domain identity, endpoint MAC/IP/prefix/gateway, backend network and endpoint identifiers with stability classification, host-published port bindings, and observable backend driver/IPAM detail | [ADR-025](../../decisions/adrs/adr-025-container-network-realization-surface.md) |
-| Application HTTP route/API/UI surface | Route paths and methods, owning service, auth/session requirements, typed request inputs, responses, template/static associations, route-specific vulnerability placement, exposed fixture secrets or diagnostic disclosures, and redirect/error behavior | [ADR-026](../../decisions/adrs/adr-026-application-http-surface-inventory.md) |
+| Container network realization | Per-network aliases and DNS names, hostname/domain identity, and endpoint MAC/IP/prefix/gateway. Backend network and endpoint identifiers with stability classification, host-published port bindings, and observable backend driver/IPAM detail | [ADR-025](../../decisions/adrs/adr-025-container-network-realization-surface.md) |
+| Application HTTP route/API/UI surface | Route paths and methods, owning service, auth/session requirements, typed request inputs, responses, and template/static associations. Route-specific vulnerability placement, exposed fixture secrets or diagnostic disclosures, and redirect/error behavior | [ADR-026](../../decisions/adrs/adr-026-application-http-surface-inventory.md) |
 | Database logical state | Databases, schemas, tables, database-local roles, grants, listeners, settings, and database-access bindings | [ADR-029](../../decisions/adrs/adr-029-database-logical-state-runtime-surface.md) |
 | DNS service logical state | Authoritative zones, RRsets, typed common RDATA, resolver policy, forwarders, DNSSEC posture, dynamic-update posture, logging posture, settings, and evidence refs | [ADR-039](../../decisions/adrs/adr-039-dns-service-runtime-inventory.md) |
 | Network-sensor monitoring posture | Passive or inline NSM/IDS sensor identity, capture mode/interfaces, monitored network refs, and evidence refs | [ADR-042](../../decisions/adrs/adr-042-network-sensor-runtime-monitoring.md) |
@@ -72,13 +72,13 @@ The table lists the current SDL expressiveness gaps.
 
 | Gap | Description | Candidate Precedent |
 |-----|-------------|-------------------|
-| **Hosted registry operations / ecosystem distribution** | OCI-backed module resolution, lockfiles, trust policy, and publishable image-layout packaging exist, but this repository does not operate a shared registry service, signer distribution, or ecosystem-wide discovery policy | Terraform registry, OCI artifact delivery |
-| **Manual compensation APIs / advanced rollback patterns** | SDL workflows support explicit automatic compensation targets, reverse-completion rollback ordering, and cancel/timeout/failure compensation observation, but not manual rollback triggers, nested compensation-of-compensation, or richer exception-style recovery surfaces | CACAO v2.0 workflow types, saga compensation patterns |
+| **Hosted registry operations / ecosystem distribution** | OCI-backed module resolution, lockfiles, trust policy, and publishable image-layout packaging exist. But this repository does not operate a shared registry service, signer distribution, or ecosystem-wide discovery policy | Terraform registry, OCI artifact delivery |
+| **Manual compensation APIs / advanced rollback patterns** | SDL workflows support explicit automatic compensation targets, reverse-completion rollback ordering, and cancel/timeout/failure compensation observation. They do not support manual rollback triggers, nested compensation-of-compensation, or richer exception-style recovery surfaces | CACAO v2.0 workflow types, saga compensation patterns |
 | **Temporal operators** | STIX-style FOLLOWEDBY/WITHIN for time-ordered event assertions | STIX Patterning Language |
-| **Full time and clock model** | The SDL currently exposes timelines, timeouts, and budget-like controls, but it does not provide a full authoring surface for time domains, clock authority, pacing/dilation policy, synchronization mode, or explicit ordering/deadline semantics across different realizations | Time-and-simulation primary references under `research/`, ROS 2 Clock and Time, FMI, ns-3 realtime, DEVS/time-management literature |
-| **Full solver-backed verification** | Global proof-style verification that attack paths are reachable and defenses are consistent is not implemented; the repository uses lightweight semantic modeling, invariants, typed contracts, and selective property/state-machine methods | VSDL SMT solver, CRACK Datalog |
+| **Full time and clock model** | The SDL currently exposes timelines, timeouts, and budget-like controls. It does not provide a full authoring surface for time domains, clock authority, pacing/dilation policy, or synchronization mode. It also does not provide explicit ordering/deadline semantics across different realizations | Time-and-simulation primary references under `research/`, ROS 2 Clock and Time, FMI, ns-3 realtime, DEVS/time-management literature |
+| **Full solver-backed verification** | Global proof-style verification that attack paths are reachable and defenses are consistent is not implemented. The repository uses lightweight semantic modeling, invariants, typed contracts, and selective property/state-machine methods | VSDL SMT solver, CRACK Datalog |
 | **Full participant behavior surface** | The current `agents` section under-expresses richer role-neutral behavior concerns such as tool/affordance declarations, control-context assets, decision-surface exposure policies, episode structure, and benchmark-oriented participant assets | CybORG, OpenRange, Open Trajectory Gym |
-| **Materialized evidence capture and provenance** | SDL has implemented `evidence_requirements` syntax, a published schema, fixtures, and fail-closed validation for portable capture intent. It does not itself materialize captures, prove collection, calculate integrity, retain artifacts, or supply complete run-level provenance and loss reporting; those are processor/backend and experiment-evidence responsibilities | OpenRange, OCSF-informed telemetry models |
+| **Materialized evidence capture and provenance** | SDL has implemented `evidence_requirements` syntax, a published schema, fixtures, and fail-closed validation for portable capture intent. It does not itself materialize captures, prove collection, calculate integrity, or retain artifacts. It does not supply complete run-level provenance and loss reporting. Those are processor/backend and experiment-evidence responsibilities | OpenRange, OCSF-informed telemetry models |
 | **Multi-tenancy** | Multiple independent exercises sharing infrastructure | Locked Shields team-per-subnet model |
 
 ### Ecosystem-layer gaps (outside pure SDL syntax)
@@ -180,8 +180,9 @@ The working citation corpus of the project is in a local `research/` tree that
 git ignores. This tree is the non-normative `research_notes` root in
 [`authority-boundary.yaml`](../../../specs/authority/authority-boundary.yaml).
 It is not part of the published repository. Some references could otherwise be
-checked only from that private corpus or a private Zotero library. The
-repository keeps a snapshot of their citation metadata under
+checked only from that private corpus or a private Zotero library.
+
+The repository keeps a snapshot of their citation metadata under
 [`docs/research/primary/`](../../research/primary/index.md). Thus you can check
 each cited claim from the repository alone. The experiment-core research log
 uses the same rule. It uses published sources only and does not accept

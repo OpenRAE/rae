@@ -34,7 +34,9 @@ the profile data gives for itself.
 `seal_domain_profile_definition()` calculates the definition digest from its
 semantic projection. The calculation does not refer to itself.
 `DomainProfileSchemaModel` binds the embedded schema to its schema ID,
-revision, and digest. This is a separate step. Equal digests prove that the
+revision, and digest.
+
+This is a separate step. Equal digests prove that the
 content is the same. They do not prove trust or semantic equivalence. They do
 not prove support, execution, or observation.
 
@@ -55,17 +57,16 @@ entry points, or the network. It never falls back to a different revision.
 `admit_domain_profile_bindings()` resolves and negotiates the complete binding
 tree. It does this before a caller changes anything. Constraint bindings need
 support for structural and semantic validation. Typed reports need support for
-structural validation and typed reports. Callers can require more operations
+structural validation and typed reports.
+
+Callers can require more operations
 through `DomainProfileAdmissionPolicyModel`. A support row has data only. It
 cannot name a Python object, import path, command, callback, or package
 installer. Semantic handlers and interpreters stay caller code that is
 installed before the run. After admission, the exact semantic-contract
 coordinate selects them.
 
-Each binding admission keeps its exact resolution outcome. Thus callers can
-tell these problems apart: a definition that is not available, an
-incompatible revision, a digest that does not match, a namespace refusal, and
-a coordinate collision. They can do this even when admission maps all of them
+Each binding admission keeps its exact resolution outcome. Thus callers can tell these problems apart. The problems are a definition that is not available, an incompatible revision, and a digest that does not match. They also include a namespace refusal and a coordinate collision. They can do this even when admission maps all of them
 to the common `resolution-refused` safety outcome.
 
 Structural validation is deliberately narrow and inert:
@@ -111,7 +112,9 @@ scanner observed it.
 A backend can make internal choices that the scenario does not mention. An
 example is a private repository or a generator. Such a choice makes no profile
 binding, registry entry, report, or provenance requirement. An author can
-explicitly constrain that detail. A caller can ask for it in a typed report.
+explicitly constrain that detail.
+
+A caller can ask for it in a typed report.
 In these cases, the detail uses the shared contract for coordinates, schemas,
 context, provenance, and support. Then, if required meaning is missing, the
 operation fails honestly. It fails before the backend or the store changes.

@@ -2,7 +2,9 @@
 
 OpenRAE SDL is the language that you write scenarios in for Open Reproducible
 Agentic Environments (OpenRAE). It uses YAML. It describes the declared intent
-for agentic environments. In these settings, participants get observations,
+for agentic environments.
+
+In these settings, participants get observations,
 take actions, and work together. They are evaluated under stated controls. The
 SDL does not depend on one domain. But its strongest current examples and its
 lineage are in cyber.
@@ -63,7 +65,9 @@ shows only part of these concerns. They include decision surfaces of
 participants, hidden benchmark assets, trajectory collections, capture of
 experiment evidence, and the apparatus of participant implementations.
 Research on simulation and co-simulation across domains shows that the time
-model is not a small runtime detail. These items are part of the wider
+model is not a small runtime detail.
+
+These items are part of the wider
 apparatus: clock authority, time domains, pacing, synchronization, and
 guarantees about the realized order. The current SDL syntax shows only a part
 of this surface. It does this through timelines, timeouts, and controls like

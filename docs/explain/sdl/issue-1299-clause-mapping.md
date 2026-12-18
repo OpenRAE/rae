@@ -5,6 +5,7 @@
 `runtime.service_listeners` is a descriptive inventory surface. It does not
 admit endpoints in all cases. Only `service_listener_id` is always required.
 Supplied facts keep their bounds, closed-object shape, and reference integrity.
+
 The checks for known contradictions also stay. Omitted facts stay omitted.
 Some backend operations need a usable endpoint. Some assessments of a complete
 report also need one. Each of these owns its own completeness precondition.

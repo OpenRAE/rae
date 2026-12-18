@@ -137,9 +137,7 @@ TLA+ or Alloy is recommended only when the change introduces or materially
 alters branching, re-entry, concurrency barriers, or cross-layer portability
 guarantees.
 
-**Repo example:** workflow branching/join/retry semantics, including which
-transitions are legal, what state is visible before predicates, and what
-portable outcomes different step kinds may emit.
+**Repo example:** workflow branching, join, and retry semantics. This includes which transitions are legal and what state is visible before predicates. It also includes the portable outcomes that each step kind can emit.
 
 ## Decision matrix
 

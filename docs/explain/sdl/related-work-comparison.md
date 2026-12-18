@@ -46,8 +46,7 @@ levels to get one quality score for all uses.
 
 <!-- related-work-comparison:start -->
 Frozen snapshot: `snapshot-2026-07-13` under protocol `protocol-v1`.
-Scores are axis-specific ordinal evidence levels: 0 absent, 1 limited, 2 substantial, 3 strong;
-`oos` means the axis is outside the system's declared scope and is never treated as zero.
+Scores are axis-specific ordinal evidence levels: 0 absent, 1 limited, 2 substantial, 3 strong. `oos` means the axis is outside the system's declared scope and is never treated as zero.
 
 | Axis | OpenRAE | OCR SDL | CybORG | CACAO 2.0 | Cyber DEM | Cyber FOM | CRACK | VSDL |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -68,8 +67,8 @@ Scores are axis-specific ordinal evidence levels: 0 absent, 1 limited, 2 substan
 
 - **No Overall Winner.** Evidence status: `partial`. No overall winner is supported: the four declared scope strata are analyzed separately, and the scenario-authoring first-ranked system changes across the four declared weight profiles.
 - **Scope Qualified Breadth.** Evidence status: `partial`. Within the four-system scenario-authoring stratum and this frozen rubric, OpenRAE is the sole expressive-breadth leader at level 3. This is the broadest combined surface observed in this corpus; `highest quality` is not supported, and standardization or maturity do not follow from breadth.
-- **Maturity Governance.** Evidence status: `partial`. Against OpenRAE's recorded level 1, CACAO 2.0 and Cyber FOM each record level 3 for governance and community, while CybORG records level 3 and OCR SDL level 2 for implementation maturity. These are axis-specific evidence comparisons, not cross-scope overall rankings or adoption claims.
-- **Sensitivity.** Evidence status: `partial`. Across the declared scenario-authoring profiles, breadth and composition ranks OpenRAE first, formal rigor ranks VSDL first, and maturity and governance ranks OCR SDL first; this observed reversal prohibits a weight-independent winner claim.
+- **Maturity Governance.** Evidence status: `partial`. Against OpenRAE's recorded level 1, CACAO 2.0 and Cyber FOM each record level 3 for governance and community. For implementation maturity, CybORG records level 3 and OCR SDL level 2. These are axis-specific evidence comparisons, not cross-scope overall rankings or adoption claims.
+- **Sensitivity.** Evidence status: `partial`. Across the declared scenario-authoring profiles, breadth and composition ranks OpenRAE first, formal rigor ranks VSDL first, and maturity and governance ranks OCR SDL first. This observed reversal prohibits a weight-independent winner claim.
 
 ### Sensitivity of scenario-authoring rankings
 
@@ -98,7 +97,9 @@ Cell rationales, exact source locators, task walkthroughs, and source digests ar
 
 The matrix is only one view of the extraction snapshot. A level of `3` means
 strong evidence for the rubric of that axis. It does not mean that the system
-is better overall. `Usability` stays at `2` or less. This corpus has
+is better overall.
+
+`Usability` stays at `2` or less. This corpus has
 documentation and walkthroughs of the source. It does not have an independent
 study of authors. Such a study would disclose the population and measure the
 effort, completion, and errors.

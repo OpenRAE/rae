@@ -209,8 +209,9 @@ Implementation guidance:
 
 The separate `external-concept-bindings/v1` contract covers a different case.
 Here, an author or reviewer relates one exact OpenRAE subject to a concept in
-any versioned external scheme. A digest pins the subject. ATT&CK Enterprise
-and NIST CSF fixtures show the same shape and offline resolver for each
+any versioned external scheme. A digest pins the subject.
+
+ATT&CK Enterprise and NIST CSF fixtures show the same shape and offline resolver for each
 scheme. ACT-611 adds to this proof. It binds W3C ActivityStreams Activity types
 and FIPA communicative acts to exact `behavior_specifications.<name>`
 declarations. It does not add an `autonomous_behavior_refs` field or a native
@@ -227,9 +228,7 @@ This assertion surface gives a separate type to each of these items:
 - The review status.
 
 Its locator is inert. Its semantic admission uses only explicit local subjects
-and pinned snapshots. These conditions never cause a live lookup or a fallback
-to the latest version: a missing concept, an old concept, an ambiguous concept,
-a replaced concept, or an unknown concept.
+and pinned snapshots. A missing, old, ambiguous, replaced, or unknown concept never causes a live lookup. It also never causes a fallback to the latest version.
 
 The binding stays descriptive, and people can review it. It is not a native
 manifest `ConceptBinding`. It is not a proposition, an outcome, a realization

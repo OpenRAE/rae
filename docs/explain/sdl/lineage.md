@@ -159,7 +159,9 @@ The design keeps stable identifiers of providers as data on purpose. They are
 not OpenRAE reference identity. Examples are AD SIDs and objectGUIDs, LDAP DNs
 and entryUUIDs, SCIM `id` and `externalId`, SAML NameIDs, and OIDC `iss` plus
 `sub` values. Specific fields or bounded attributes keep them when
-translation or evidence needs them. But the portable OpenRAE references are
+translation or evidence needs them.
+
+But the portable OpenRAE references are
 stable `*_id` symbols. The scenario and the authority scope them. In one
 authority, those IDs share one local namespace. Thus service, subject,
 policy, relationship, and authority records cannot use the same ID.
@@ -217,10 +219,7 @@ deployment configuration of a provider.
   containers share namespaces.
 - **Multi-tenancy lineage:** The Kubernetes
   [multi-tenancy guidance](https://kubernetes.io/docs/concepts/security/multi-tenancy/)
-  separates these items: tenant identity, the isolation of the control plane
-  and the data plane, default-deny network policy, node isolation, workload
-  identity, the boundaries of persistent storage, and services that are
-  shared on purpose. OpenRAE uses those differences to keep these items
+  separates tenant identity, the isolation of the control plane and the data plane, and default-deny network policy. It also separates node isolation, workload identity, the boundaries of persistent storage, and services that are shared on purpose. OpenRAE uses those differences to keep these items
   separate: cell membership, the posture across tenants, authentication, the
   ownership of mutable state, and the ownership of resets. A deployment cell
   is not a Kubernetes namespace, a cluster, a cloud project, a subnet, or a
@@ -287,7 +286,9 @@ OpenRAE uses earlier work in four ways:
 
 The model keeps observed DNS names as data. It does not change their case.
 The portable OpenRAE references are stable `dns_service_id`, `zone_id`, and
-`rrset_id` symbols. This follows the validation posture that the SDL uses
+`rrset_id` symbols.
+
+This follows the validation posture that the SDL uses
 elsewhere. The model states which protocol facts it can keep. It leaves
 syntax specific to a server as evidence. It does not hide that syntax in
 untyped fields.
@@ -337,10 +338,9 @@ OpenRAE uses earlier work in four ways:
 
 The portable OpenRAE references are stable symbols:
 `security_monitoring_manager_id`, `listener_id`, `component_id`, `agent_id`,
-`group_id`, `content_id`, `definition_id`, and `setting_id`. The model keeps
-these native items as observed data or evidence when necessary: manager
-identifiers, daemon names, file names, ruleset IDs, rule IDs, decoder names,
-agent labels, and API IDs. But they are not automatically OpenRAE reference
+`group_id`, `content_id`, `definition_id`, and `setting_id`. When necessary, the model keeps manager identifiers, daemon names, file names, and ruleset IDs as observed data or evidence. It keeps rule IDs, decoder names, agent labels, and API IDs the same way.
+
+But they are not automatically OpenRAE reference
 identity. Manager settings can be scenario values. Examples are passwords,
 enrollment secrets, API tokens, shared keys, keytabs, and private keys.
 Explicit `redacted` and `operator_secret` classifications omit raw values when
@@ -348,10 +348,7 @@ the author marks a value as held back.
 
 The resulting model follows the same V&V posture as the DNS, mail, database,
 file-service, and identity-authority surfaces. It states which manager
-concepts are stable enough to compare, target, and validate. It keeps these
-items as evidence or concerns of downstream translation: configuration
-specific to a vendor, telemetry, the execution of rule engines, and raw rule
-syntax.
+concepts are stable enough to compare, target, and validate. It keeps configuration specific to a vendor and telemetry as evidence or concerns of downstream translation. It keeps the execution of rule engines and raw rule syntax the same way.
 
 ## Generic runtime service listener semantics
 
@@ -382,7 +379,7 @@ OpenRAE uses earlier work in four ways:
 - **Precedents for host and process inventory:** The
   [`listening_ports`](https://fleetdm.com/tables/listening_ports) table of
   osquery keeps the address, the port, the protocol, and the owning PID as
-  separate facts. systemd socket units such as
+  separate facts. The systemd socket units such as
   [`ListenStream=` and `ListenDatagram=`](https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html)
   show the operational split between a socket endpoint and the service that
   it can start. OpenRAE uses that separation through `service`,
@@ -401,18 +398,12 @@ OpenRAE uses earlier work in four ways:
   [XML output](https://nmap.org/book/output-formats-xml-output.html) can
   report the port state and service hints that it observes from a remote
   point. But it cannot by itself prove a local bind address or the owning
-  process. The OpenTelemetry server
-  [address and port attributes](https://opentelemetry.io/docs/specs/semconv/attributes-registry/server/)
-  and the OCSF [network endpoint](https://schema.ocsf.io/) vocabulary are
-  useful checks of endpoint terminology that do not depend on a product. They
+  process. The OpenTelemetry server [address and port attributes](https://opentelemetry.io/docs/specs/semconv/attributes-registry/server/) are a useful check of endpoint terminology that does not depend on a product. The OCSF [network endpoint](https://schema.ocsf.io/) vocabulary is also such a check. They
   stay lineage for evidence and downstream translation. They are not SDL
   schema authority.
 
 The portable OpenRAE references are stable listener IDs under
-`nodes.<node>.runtime.service_listeners.<listener_id>`. These items stay
-observed data or evidence, unless the author explicitly uses them in bounded
-reference fields: native process names, PIDs, the table names of scanners,
-the unit names of service managers, and probe strings. A wildcard bind
+`nodes.<node>.runtime.service_listeners.<listener_id>`. Native process names, PIDs, and the table names of scanners stay observed data or evidence. The unit names of service managers and probe strings stay the same. The exception is when the author explicitly uses them in bounded reference fields. A wildcard bind
 address in the namespace of a container or node is not automatically public
 on the host. Host exposure stays in `runtime.network.published_ports`.
 
@@ -460,8 +451,9 @@ The `runtime.app_authorizations` surface is the SCN-010 response to the
 expressivity gap that occurs most in the corpus. This gap is RBAC inside
 applications. It occurs again in search clusters, key-value stores,
 dashboards, threat-intel platforms, and case-management systems. The surface
-is not a directory with a wire protocol on purpose. That stays in
-`runtime.identity_authorities`. It is also not a surface for the GRANTs of
+is not a directory with a wire protocol on purpose.
+
+That stays in `runtime.identity_authorities`. It is also not a surface for the GRANTs of
 database engines. That stays in `runtime.database_services`. Its defining
 addition is the permission grant scoped to a resource: role → actions →
 resource pattern. Neither nearby surface can own it.
@@ -508,8 +500,9 @@ OpenRAE uses earlier work in four ways:
 The `runtime.scheduled_jobs` surface is the SCN-010 response to a gap. The gap
 was for recurring work scoped to the node (gap IDs MISP-DSS-02 and TIP-004).
 `runtime.service_manager_units` cannot express this work. A cadence loop of an
-ENTRYPOINT in a bare container has no systemd unit. The surface has only
-cadence and run state, on purpose. Inputs, outputs, and trigger targets
+ENTRYPOINT in a bare container has no systemd unit.
+
+The surface has only cadence and run state, on purpose. Inputs, outputs, and trigger targets
 belong to the forwarding agent that refers to the job. A task that an event
 triggers is a trigger relationship. It is not a recurrence.
 
@@ -555,8 +548,9 @@ persistence, and bounded mapping manifests.
 Issue #1207 removed the historical completeness guard
 `require_profile_for_data_model`. The deployment that caused the surface does
 not make those details necessary in each valid description. Supplied
-structural contradictions and references stay checked. Selected operations
-have their own admission requirements. The model captures search-index
+structural contradictions and references stay checked.
+
+Selected operations have their own admission requirements. The model captures search-index
 mappings and templates as bounded manifests. These have counts, summaries,
 digests, references, and evidence pointers. They are not raw backend JSON
 bodies.
@@ -633,8 +627,9 @@ The `runtime.platform_applications` surface is the SCN-010 (DSL-133) response
 to a gap. The gap was for the declared logical state of platform
 applications that participants can see. Issue #956 corrected the original
 model of product categories. That model had an open `platform_kind` and a
-required content profile with the shape of a product. It could not show
-applications with more than one role. It also could not prove the
+required content profile with the shape of a product.
+
+It could not show applications with more than one role. It also could not prove the
 completeness of a configuration. The current authority is a composable
 `capabilities` collection that does not depend on a provider.
 `platform_kind` and `content_objects` stay deprecated compatible input.
@@ -664,8 +659,7 @@ OpenRAE uses earlier work in four ways:
     [TLP 2.0](https://www.first.org/tlp/), MITRE
     [ATT&CK](https://attack.mitre.org/), NIST
     [SP 800-150](https://csrc.nist.gov/publications/detail/sp/800-150/final),
-    and [ISO/IEC 27010](https://www.iso.org/standard/68427.html) separate the
-    concerns of intelligence content, exchange, marking, and sharing.
+    and [ISO/IEC 27010](https://www.iso.org/standard/68427.html) are sources. They separate the concerns of intelligence content, exchange, marking, and sharing.
   - NIST
     [SP 800-61r2](https://csrc.nist.gov/publications/detail/sp/800-61/rev-2/final)
     / [r3](https://csrc.nist.gov/pubs/sp/800/61/r3/final) frames incident
@@ -710,8 +704,9 @@ can observe. This is the spine of source, transform, ship target, and buffer
 of a log-forwarding sidecar and of the intel-sync co-process. Two surfaces
 provably cannot give it its shape. These are the *manager* of SIEM and
 security monitoring (`runtime.security_monitoring_managers`) and the
-detection-engine *consumer* (`runtime.network_detection_engines`). The
-defining addition is a typed inventory of sources, transforms, and targets.
+detection-engine *consumer* (`runtime.network_detection_engines`).
+
+The defining addition is a typed inventory of sources, transforms, and targets.
 Issue #1207 removed the historical guard `require_profile_for_agent_kind`.
 `agent_kind` does not require a specific deployment recipe. Composed or
 partial pipelines are valid. Supplied references and protection rules stay
@@ -764,7 +759,9 @@ The `runtime.orchestration_authorities` surface is the SCN-010 (DSL-137)
 response to a gap. The gap was for the authority to *spawn* containers or
 workloads through a control interface, which participants can observe.
 Examples are a SOAR orchestrator or an analyzer engine that has `docker.sock`
-read-write. `RuntimeControlInterface` types the docker.sock *shell*. But it
+read-write.
+
+`RuntimeControlInterface` types the docker.sock *shell*. But it
 has no field for what the holder can *do*. This surface adds the spawn
 contract, which refers to that shell. The spawn contract is the engine, the
 scope, the spawn templates, the lifecycle policy, and the realized children.
@@ -792,10 +789,7 @@ OpenRAE uses earlier work in four ways:
   and realized children. This surface records that shape as observed state.
 - **Precedents for privilege and hardening:** NIST
   [SP 800-190](https://csrc.nist.gov/publications/detail/sp/800-190/final)
-  (container security) and the 5.x control family of the
-  [CIS Docker Benchmark](https://www.cisecurity.org/benchmark/docker) frame
-  the read-write exposure of `docker.sock` as a privilege escalation equal to
-  host root. MITRE ATT&CK
+  (container security) frames the read-write exposure of `docker.sock` as a privilege escalation equal to host root. The 5.x control family of the [CIS Docker Benchmark](https://www.cisecurity.org/benchmark/docker) frames it the same way. MITRE ATT&CK
   [T1610](https://attack.mitre.org/techniques/T1610/) (Deploy Container) and
   [T1611](https://attack.mitre.org/techniques/T1611/) (Escape to Host) are
   the anchors for the relevance of a declared `host_root_equivalent` posture
@@ -845,9 +839,7 @@ OpenRAE uses earlier work in four ways:
     [security descriptor string format](https://learn.microsoft.com/en-us/windows/win32/secauthz/security-descriptor-string-format).
   - [NFSv4.1 (RFC 8881)](https://www.rfc-editor.org/rfc/rfc8881).
 
-  The terminology covers shares and exports, access modes at share level, the
-  semantics of passdb, anonymous and guest subjects, the POSIX and Windows
-  ACL families, and NFSv4 ACEs. OpenRAE uses their shared concepts: subject,
+  The terminology covers shares and exports, access modes at share level, the semantics of passdb, and anonymous and guest subjects. It also covers the POSIX and Windows ACL families and NFSv4 ACEs. OpenRAE uses their shared concepts: subject,
   resource, action, effect, and basis. It does not import the ACL algebra of
   one vendor. The access-control literature already cited above justifies
   the split of subject, resource, action, policy, and observation. This is
@@ -891,10 +883,7 @@ OpenRAE uses earlier work in four ways:
   is why OpenRAE adds a typed `Node.runtime` surface. It does not encode SMTP
   or IMAP state in `Node.services`, `runtime.applications`, filesystem
   entries, content, or generic accounts.
-- **Protocol and service concepts:** These concepts supply terminology: SMTP
-  transport and delivery, message submission, IMAP access, the extension
-  points of POP3, LMTP, and Sieve, the TLS and STARTTLS posture, mailboxes,
-  aliases, domains, queues, and MTA and MDA configuration. OpenRAE uses them
+- **Protocol and service concepts:** These concepts supply terminology: SMTP transport and delivery, message submission, IMAP access, and the extension points of POP3, LMTP, and Sieve. Others are the TLS and STARTTLS posture, mailboxes, aliases, domains, queues, and MTA and MDA configuration. OpenRAE uses them
   as fields that do not depend on a provider. The fields are for listeners,
   capabilities, authentication mechanisms, mailbox state, routing, queues,
   and settings.
@@ -1228,10 +1217,7 @@ configuration stay evidence or bounded settings.
   Injects stay exercise orchestration. Stochastic participant implementations
   stay governed run apparatus.
 - Issue #898 extends the same DSL-437 lineage across a remote boundary of
-  backend control. It keeps these items separate: authored behavior,
-  participant episodes, the continuation of the scheduler, the lifecycle of
-  the execution service, shared time, the native action outcome, and the
-  status of control-plane operations. These are only operational design
+  backend control. It keeps authored behavior, participant episodes, the continuation of the scheduler, and the lifecycle of the execution service separate. It also keeps shared time, the native action outcome, and the status of control-plane operations separate. These are only operational design
   precedents: FMI Scheduled Execution, gRPC health checks, Google long-running
   operations, Kubernetes conditions bound to generations, and TOSCA lifecycle
   interfaces. OpenRAE keeps its own contracts. It requires these items:
@@ -1376,9 +1362,7 @@ configuration stay evidence or bounded settings.
   - The refinement mappings of Abadi and Lamport, and the simulations of
     Lynch and Vaandrager, are the basis for the directional obligation from
     concrete to abstract.
-  - The I/O automata of Lynch and Tuttle, and the alternating refinement of
-    Alur et al., are the basis for explicit ownership and availability of
-    inputs and outputs. Projected trace inclusion alone lets a backend refuse
+  - The I/O automata of Lynch and Tuttle are a basis for explicit ownership and availability of inputs and outputs. The alternating refinement of Alur et al. is also a basis. Projected trace inclusion alone lets a backend refuse
     a required participant input.
   - Bisimulation stays optional and relative to the projection. It is not
     the default relation for conformance.
@@ -1416,16 +1400,8 @@ configuration stay evidence or bounded settings.
   - Violations of identity, provenance, or markings for transformed
     proposals.
 
-  The delivery is implemented for the Python model, the hand-governed schema,
-  the parity of the generated bundle, valid and invalid fixtures, the
-  accounting of publication, and the API-409 tests of the model, the schema,
-  and the semantics in
-  `implementations/python/tests/test_api_409_participant_control_occurrences.py`.
-  Approval and direction stay separate from SEM-211 admission. These items
-  are explicit nonclaims: admission, execution, result, delivery, observation,
-  audit, runtime mediation, persistence, backend support, authentication, UI
-  and transport behavior, proof of information flow, and the realization of
-  the API-423 crossing policy. The lineage ledger and the source audit stay
+  The delivery is implemented for the Python model, the hand-governed schema, the parity of the generated bundle, and valid and invalid fixtures. It is also implemented for the accounting of publication. The API-409 tests of the model, the schema, and the semantics are in `implementations/python/tests/test_api_409_participant_control_occurrences.py`.
+  Approval and direction stay separate from SEM-211 admission. These items are explicit nonclaims: admission, execution, result, delivery, observation, audit, runtime mediation, and persistence. Backend support, authentication, UI and transport behavior, proof of information flow, and the realization of the API-423 crossing policy are also nonclaims. The lineage ledger and the source audit stay
   unchanged. The reason is that this delivery adds no normative claim of
   external derivation or compatibility.
 - API-423 composes authorities that OpenRAE already took:
@@ -1557,10 +1533,7 @@ configuration stay evidence or bounded settings.
   publication entry. It also includes the in-memory and local-store
   implementation of restart and replay, and
   `implementations/python/tests/test_run_310_supervisory_lifecycle.py`. The
-  tests cover these items: each control kind, negative subject binding, stale
-  state, conflicts of scoped idempotency, append-only integrity, atomic
-  failure, restart, closed HTTP input, and denial without a participant
-  occurrence. This work does not claim that approval proves admission,
+  tests cover each control kind, negative subject binding, stale state, conflicts of scoped idempotency, and append-only integrity. They also cover atomic failure, restart, closed HTTP input, and denial without a participant occurrence. This work does not claim that approval proves admission,
   execution, delivery, observation, or participant visibility. It does not
   rewrite earlier action or controller history. It makes no claim of these
   items:
@@ -1738,10 +1711,7 @@ configuration stay evidence or bounded settings.
   - Inject delivery does not bind the compiled identity of DSL-142 and
     DSL-111 from end to end.
 
-  The work claims none of these items: realization native to a backend,
-  universal noninterference, equality of projected histories, trace inclusion
-  or equivalence, simulation, refinement, strong or weak bisimulation, a model
-  check, or a proof. The lineage ledger and the source audit stay unchanged.
+  The work does not claim realization native to a backend, universal noninterference, equality of projected histories, or trace inclusion or equivalence. It also does not claim simulation, refinement, strong or weak bisimulation, a model check, or a proof. The lineage ledger and the source audit stay unchanged.
   The reason is that the documentation adds neither a normative derivation
   nor a compatibility claim.
 - The research on CALDERA adversary emulation informs the semantics of
@@ -1810,11 +1780,7 @@ The lineage of simulation experiments supplies the engineering boundary:
 
 - MIASE, SED-ML, and experimental frames keep the scenario model separate
   from the procedure that exercises and observes it.
-- L'Ecuyer's work on streams and substreams, and Heikes, Montgomery, and
-  Rardin's
-  [common-random-numbers analysis (1976)](https://doi.org/10.1177/003754977602700301),
-  make the reuse of random streams across alternatives an explicit design
-  choice. It is not an accidental continuation.
+- L'Ecuyer's work on streams and substreams makes the reuse of random streams across alternatives an explicit design choice. Heikes, Montgomery, and Rardin's [common-random-numbers analysis (1976)](https://doi.org/10.1177/003754977602700301) does the same. It is not an accidental continuation.
 - Sargent's V&V discipline keeps intended use, implementation verification,
   and the validation of models and measurements separate.
 
@@ -1868,10 +1834,7 @@ disposition of third-party notices do not change.
 - [SISO Cyber DEM](https://cdn.ymaws.com/www.sisostandards.org/resource/resmgr/standards_products/siso-std-025-2023_cyberdem.pdf)
   and Cyber FOM are precedents for simulation interoperability specific to
   cyber.
-- Lamport logical clocks, HLA time management, Time Warp, DEVS, SimPy, ROS 2
-  time, the realtime mode of ns-3, and FMI inform how OpenRAE separates
-  timestamps, ordering, clock authority, pacing, synchronization, and
-  causality.
+- Lamport logical clocks, HLA time management, Time Warp, DEVS, SimPy, ROS 2 time, the realtime mode of ns-3, and FMI are sources. They inform how OpenRAE separates timestamps, ordering, clock authority, pacing, synchronization, and causality.
 - [Fidge](https://doi.org/10.1109/ICDCS.1988.12501)/[Mattern](https://www.vs.inf.ethz.ch/publ/papers/VirtTimeGlobStates.pdf)
   vector time and the
   [Schwarz-Mattern causality survey](https://doi.org/10.1007/BF02277859) are
@@ -1901,8 +1864,9 @@ disposition of third-party notices do not change.
 (SISO-STD-025-2023) and the
 [Cyber FOM](https://www.sisostandards.org/news/690125/Publication-of-Cyber-FOM-and-SIRL-Users-Guide.htm)
 (SISO-STD-025.3-2024) are different artifacts. This page treats them as
-different. Cyber DEM is a model for the exchange of runtime data. It is a
-shared ontology of cyber objects (Device, System, Service, Network, Data). It
+different. Cyber DEM is a model for the exchange of runtime data.
+
+It is a shared ontology of cyber objects (Device, System, Service, Network, Data). It
 also has typed effect and event types. Simulators use them to exchange cyber
 conditions. The Cyber FOM is the HLA federation object model derived from
 it.
@@ -1982,8 +1946,9 @@ The published experiment of CybORG from simulation to emulation reports 139
 successful evaluations out of 210. It includes failures of observations that
 occur only in simulation. CyGIL reports one bounded emulation evaluation with
 50 successes out of 50. It keeps the limits of unknown transitions and
-heuristic switching. These are empirical precedents of transfer. They are
-not claims of equivalence. Thus OpenRAE keeps these items separate: bounded
+heuristic switching. These are empirical precedents of transfer.
+
+They are not claims of equivalence. Thus OpenRAE keeps these items separate: bounded
 conformance, interoperability readiness, empirical transfer, trace
 inclusion, bisimulation, IFC and noninterference, and backend equivalence.
 
@@ -2043,9 +2008,7 @@ a translated copy of one framework:
 - OpenSCENARIO gives the separation of lifecycle, triggers, actions, and
   predicates on simulation time.
 
-OpenRAE adds these items: authored declarations that are neutral to backends,
-exact rational mappings, ordinary SDL subject references, canonical
-compilation, and runtime control that keeps segments. It does not claim
+OpenRAE adds authored declarations that are neutral to backends, exact rational mappings, and ordinary SDL subject references. It also adds canonical compilation and runtime control that keeps segments. It does not claim
 conformance to ROS, FMI, HLA, TENA, or OpenSCENARIO through those generic
 declarations.
 

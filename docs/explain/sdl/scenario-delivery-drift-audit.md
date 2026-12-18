@@ -21,9 +21,7 @@ The audit applies the rule that
 accepted. Classify by the semantic place of a fact, not by backend syntax.
 Runtime node state does not become a delivery concern only because Docker,
 Compose, Podman, Kubernetes, a harness, or an inspector showed the evidence.
-The delivery mechanics stay these items: the orchestrator, the host kernel,
-the container runtime, the backend adapter, the control plane, the build
-executor, and the local operator state of the host.
+The delivery mechanics stay the orchestrator, the host kernel, the container runtime, and the backend adapter. They also stay the control plane, the build executor, and the local operator state of the host.
 
 The external sources are the current OpenRAE lineage set. The audit does not
 add a new taxonomy:
@@ -144,11 +142,7 @@ databases, identity authorities, and other state that participants can use.
 **Surface:** `docs/explain/sdl/precedents.md`
 
 **Citation:** `docs/explain/sdl/precedents.md:220` states that the current rule
-is semantic and does not depend on syntax. The deliberate-omissions table now
-maps each of these items to its owning surface or to an omission on
-principle: port mappings, volume mounts, Linux capabilities, network
-realization, HTTP application routes, local identity, image provenance, and
-directory and domain identity.
+is semantic and does not depend on syntax. The deliberate-omissions table now maps each of these items to its owning surface or to an omission on principle. The items are port mappings, volume mounts, Linux capabilities, and network realization. They also include HTTP application routes, local identity, image provenance, and directory and domain identity.
 
 **Suspect exclusion or scope language:** The old rule was "looks like
 Docker/Compose config, therefore backend implementation layer." That is the
@@ -174,9 +168,7 @@ The implementation evidence is in
 `implementations/python/packages/raes/runtime_network.py` and the validator
 references near `implementations/python/packages/raes/validator/`.
 
-**Suspect exclusion or scope language:** Host port bindings, aliases, endpoint
-IDs, DNS names, and the driver and IPAM details of the backend can look like
-Docker or Compose deployment fields.
+**Suspect exclusion or scope language:** Host port bindings, aliases, endpoint IDs, and DNS names can look like Docker or Compose deployment fields. The driver and IPAM details of the backend can look the same.
 
 **Boundary analysis:** The current ADR and code classify the observed facts of
 endpoints and host publication as runtime and host exposure on the node. They
@@ -211,10 +203,7 @@ The implementation evidence is in
 
 **Boundary analysis:** The current decisions do not make the old
 classification error. They model runtime facts that participants can observe,
-or that are important for security, under typed runtime surfaces. They
-exclude these items as delivery or evidence concerns: raw Docker and Compose
-inspect payloads, the provisioning behavior of the backend, and argv that has
-secrets.
+or that are important for security, under typed runtime surfaces. They exclude raw Docker and Compose inspect payloads as delivery or evidence concerns. They also exclude the provisioning behavior of the backend and argv that has secrets.
 
 **Disposition:** already-corrected. The audit found no current drift in the
 alignment of ADRs, code, and tests.
@@ -258,9 +247,7 @@ surfaces. The model evidence is in
 `implementations/python/packages/raes/runtime_database.py` and
 `implementations/python/packages/raes/runtime_directory_identity.py`.
 
-**Suspect exclusion or scope language:** These items can look like backend
-payloads of one product: database catalogs, database roles, authority facts
-of LDAP, AD, SCIM, OIDC, SAML, and IAM, and provider identifiers.
+**Suspect exclusion or scope language:** Database catalogs, database roles, and provider identifiers can look like backend payloads of one product. Authority facts of LDAP, AD, SCIM, OIDC, SAML, and IAM can look the same.
 
 **Boundary analysis:** The current decisions keep the identifiers of vendors
 and providers as data. They keep neutral, stable OpenRAE IDs. They keep the
@@ -298,14 +285,13 @@ The implementation evidence is in
 `implementations/python/packages/raes/runtime_service_units.py` and the new
 validator hook in `implementations/python/packages/raes/validator/`.
 
-**Suspect exclusion or scope language:** `systemctl` output, unit-file text,
-journal excerpts, and nearness to the Docker or container-host configuration
-can make this look like a delivery concern of the backend only.
+**Suspect exclusion or scope language:** `systemctl` output, unit-file text, and journal excerpts can make this look like a delivery concern of the backend only. Nearness to the Docker or container-host configuration can do the same.
 
 **Boundary analysis:** The corrected classification is explicit. Some units
 are failed, disabled, static, enabled but not running, or active and exited.
-These are lifecycle facts that participants can observe. The current surfaces
-cannot own their meaning. These surfaces are `Node.services`, `conditions`,
+These are lifecycle facts that participants can observe.
+
+The current surfaces cannot own their meaning. These surfaces are `Node.services`, `conditions`,
 `runtime.processes`, `runtime.container`, `runtime.operational_policy`,
 `runtime.ssh_servers`, packages, software components, content, and the
 filesystem inventory. The surface keeps raw `systemctl`, `journalctl`, and
@@ -360,6 +346,7 @@ state that participants can use, only because the state is not a web route.
 
 **Boundary analysis:** The current ADR-026 does not make that error. It limits
 this surface to HTTP for two reasons. First, the issue required HTTP parity.
+
 Second, nearby concepts already own transport, host publication, source
 files, content, vulnerabilities, and participant visibility. Separate runtime
 surfaces handle the SSH and database examples. This shows separation on
@@ -412,15 +399,11 @@ identity of software components. `docs/explain/sdl/precedents.md:247`
 classifies the identity of software components as state that the runtime
 observes.
 
-**Suspect exclusion or scope language:** Package rows, SBOM identifiers,
-scanner provenance, manifest paths, and installed paths can look like the
-words of a backend, a scanner, or an evidence bundle. They can seem not to be
+**Suspect exclusion or scope language:** Package rows, SBOM identifiers, and scanner provenance can look like the words of a backend, scanner, or evidence bundle. Manifest paths and installed paths can look the same. They can seem not to be
 scenario or runtime semantics.
 
 **Boundary analysis:** ADR-034 keeps the corrected boundary. Observed software
-identity on a realized node is runtime state. But these items do not become
-normative SDL schemas: raw SBOM documents, scanner reports, the output of
-package-manager commands, and the native inspect payloads of the backend.
+identity on a realized node is runtime state. But raw SBOM documents and scanner reports do not become normative SDL schemas. The output of package-manager commands and the native inspect payloads of the backend also do not.
 Thus the current model includes the runtime fact that participants and
 analysis need. It does not take in delivery or evidence machinery.
 
@@ -443,10 +426,7 @@ ADR, the docs, the runtime model, or the tests.
   separate: scenario authoring, apparatus declarations, and evidence and
   provenance.
 
-**Suspect exclusion or scope language:** A reader could think that backend
-capability declarations, runtime support for participants, and runtime
-snapshot contracts are evidence that state that participants can use belongs
-outside the SDL.
+**Suspect exclusion or scope language:** A reader could misread backend capability declarations, runtime support for participants, and runtime snapshot contracts. The reader could think that they show that state that participants can use belongs outside the SDL.
 
 **Boundary analysis:** The checked specs and contracts do the opposite. They
 keep these items separate: authored scenario meaning, backend capability
@@ -528,7 +508,9 @@ about exposed network services were excluded. But the rest of the document,
 the ADRs, the schemas, and the implementation applied the corrected boundary.
 After the recent fixes, the wider ADR, spec, contract, and code surfaces agree
 with ADR-033. This includes the runtime software identity surface of ADR-034.
-Some surfaces stay narrow. Examples are HTTP applications, image provenance,
+Some surfaces stay narrow.
+
+Examples are HTTP applications, image provenance,
 runtime software identity, and the omission of Compose profiles. Their scope
 has a valid reason: semantic owner, provenance, and what participants can use.
 The reason is not that their words look like backend words.

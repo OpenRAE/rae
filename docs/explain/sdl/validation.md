@@ -41,6 +41,7 @@ removed the old passes of the scoring pipeline. These passes were
 internal `_verify_assessment_pipeline` check. The ADR removed them with the
 `metrics`, `evaluations`, `tlos`, and `goals` sections. The validation error
 "references undefined metric/evaluation/TLO/goal" does not exist now.
+
 `conditions` declare executable probes. Objective success refers to invariant
 and postcondition assertions over propositions. Event preconditions use
 precondition assertions. A declared probe does not make its result true.
@@ -57,28 +58,28 @@ passes for vulnerabilities or behavior. See the
 |------|----------------|
 | `verify_content` | Content targets reference existing compute nodes. |
 | `verify_accounts` | Account nodes reference existing compute nodes. |
-| `verify_relationships` | Source and target resolve to any named element in any section, including variables, relationships, content item names, named service bindings, runtime service listener refs, runtime identity-authority refs, runtime DNS refs, runtime network-sensor refs, runtime network detection-engine refs, runtime security-monitoring manager refs, and named ACL rules. Ambiguous bare refs are rejected with qualified alternatives. |
+| `verify_relationships` | Source and target resolve to any named element in any section. These include variables, relationships, content item names, named service bindings, and runtime service listener refs. They also include runtime identity-authority refs, runtime DNS refs, and runtime network-sensor refs. Runtime network detection-engine refs, runtime security-monitoring manager refs, and named ACL rules are also included. Ambiguous bare refs are rejected with qualified alternatives. |
 | `verify_relationship_forwarding_edges` | A relationship `forwarding_edge` resolves `forwarder_ref` to a unique node-hosted or scenario-level runtime forwarding agent; the edge `target_listener_role`/`protocol` must agree with at least one of that agent's ship targets. |
 | `verify_relationship_service_integrations` | A relationship `service_integration` resolves `consumer_ref`/`engine_ref` to platform applications and `auth_principal_ref` to a principal in the engine application's referenced authorization store when `authorization_ref` is set. |
-| `verify_relationship_proxy_upstreams` | A relationship `proxy_upstream` resolves `route_ref` to an application route and the upstream node/service refs; route-level `upstream_target` refs resolve the same way, and when both scopes carry shared target node, target service, and TLS-termination facts they must agree. |
+| `verify_relationship_proxy_upstreams` | A relationship `proxy_upstream` resolves `route_ref` to an application route and the upstream node/service refs. Route-level `upstream_target` refs resolve the same way. When both scopes carry shared target node, target service, and TLS-termination facts, they must agree. |
 | `verify_runtime_service_listeners` | Runtime service listeners resolve optional same-node service refs, process refs, and host-published port correlations. Supplied concrete service/listener port or protocol values must match; missing and open values defer agreement. |
 | `verify_runtime_identity_authorities` | Runtime identity-authority services resolve to same-node service bindings. Local relationship and policy refs resolve within the owning authority across authority, service, subject, policy, and relationship stable ids. |
 | `verify_runtime_dns_services` | Runtime DNS services resolve to same-node service bindings. Configuration, log, and zone-file refs resolve to observed runtime filesystem entries when the node has file inventory. |
-| `verify_runtime_network_sensors` | Runtime network sensors name monitored networks that resolve to switch-backed infrastructure entries and, when runtime endpoint inventory exists on the node, to same-node network endpoint attachments. Configuration, log, and evidence refs resolve to observed runtime filesystem entries when the node has file inventory. |
+| `verify_runtime_network_sensors` | Runtime network sensors name monitored networks that resolve to switch-backed infrastructure entries. When runtime endpoint inventory exists on the node, they also resolve to same-node network endpoint attachments. Configuration, log, and evidence refs resolve to observed runtime filesystem entries when the node has file inventory. |
 | `verify_runtime_network_detection_engines` | Runtime network detection engines resolve optional same-node sensor refs, network-set refs, control-channel service refs, and filesystem-backed configuration/log/evidence/rule/output/control paths. |
 | `verify_runtime_security_monitoring_managers` | Runtime security-monitoring managers and listeners resolve to same-node service bindings. Manager/group/content/detection/setting file refs resolve to observed runtime filesystem entries when the node has file inventory. Agent group member refs, agent group refs, setting component refs, detection content-set refs, and detection correlation refs resolve inside the owning manager. Detection source artifact refs and target refs resolve through the generic named-ref index. |
 | `verify_runtime_app_authorizations` | Runtime application-internal RBAC stores resolve `permission_grants` and `role_mappings` `role_ref` values to roles declared within the same authorization (authorization-local role-permission and user-role assignment integrity). |
 | `verify_runtime_datastore_services` | Runtime datastore services resolve a supplied owning transport `service` to a same-node service binding, and a non-empty, non-variable `authorization_ref` to an `app_authorization` declared on the same node. Partial descriptions are valid; supplied partition contradictions, identities and manifest references remain checked. |
-| `verify_runtime_platform_applications` | Runtime platform applications resolve their owning transport `service` to a same-node service binding, a non-empty, non-variable `authorization_ref` to a same-node `app_authorization`, legacy content-object `references` to sibling `content_object_id` values, and `marking_refs` to sibling `marking_id` values. Provider-neutral capabilities are independently declared, carry stable application-local ids, and may be targeted by qualified refs; neither the deprecated `platform_kind` nor legacy content presence implies a capability or configuration completeness. |
+| `verify_runtime_platform_applications` | Runtime platform applications resolve their owning transport `service` to a same-node service binding. They resolve a non-empty, non-variable `authorization_ref` to a same-node `app_authorization`. They resolve legacy content-object `references` to sibling `content_object_id` values, and `marking_refs` to sibling `marking_id` values. Provider-neutral capabilities are independently declared, carry stable application-local ids, and may be targeted by qualified refs. Neither the deprecated `platform_kind` nor legacy content presence implies a capability or configuration completeness. |
 | `verify_runtime_forwarding_agents` | Runtime forwarding agents resolve each `ship_target`'s `target_node_ref`, when concrete, to a defined node, and a concrete `target_service_ref` to a service on the referenced node (or, for node-hosted agents only, on the owning node). Scenario-level forwarding agents require `target_node_ref` when `target_service_ref` is concrete, and `forwarding_agent_id` values are unique across node-hosted and scenario-level registries. Kind does not require an IOC/reload or buffering recipe; partial and composed pipelines remain valid. |
 | `verify_runtime_orchestration_authorities` | Runtime orchestration authorities resolve a non-empty, non-variable `control_interface_ref` to a `RuntimeControlInterface` declared in the same node's `runtime.local_control_interfaces` (by `control_interface_id`). Omitted interface knowledge is valid. A privilege class or Docker-socket filename does not establish effective authority; selected operations require independent support, prerequisites and authorization. |
-| `verify_runtime_mail_services` | Runtime mail services and listeners resolve optional same-node `Node.services` refs. Listener component refs, mailbox domain/store refs, alias target refs, routing source/target refs, and setting component refs resolve inside the owning mail service. Mailbox account refs resolve to top-level accounts, local-user refs resolve to `runtime.local_identity` when present, and setting source paths resolve to observed runtime filesystem entries when the node has file inventory. |
+| `verify_runtime_mail_services` | Runtime mail services and listeners resolve optional same-node `Node.services` refs. Listener component refs, mailbox domain/store refs, alias target refs, routing source/target refs, and setting component refs resolve inside the owning mail service. Mailbox account refs resolve to top-level accounts, and local-user refs resolve to `runtime.local_identity` when present. Setting source paths resolve to observed runtime filesystem entries when the node has file inventory. |
 | `verify_relationship_mail_access` | A relationship with `mail_access` must target a runtime mail service. Concrete `listener_ref`, `mailbox_ref`, and `domain_ref` values resolve within that target service, while protocol, auth-mechanism, and TLS-mode fields are structurally normalized by the `RelationshipMailAccess` model. |
-| `verify_agents` | Entity references resolve. Starting accounts and initial-knowledge accounts exist in accounts section. Allowed subnets and initial-knowledge subnets must resolve to switch-backed infrastructure entries. Initial-knowledge hosts must resolve to compute nodes. Initial-knowledge services exist in `nodes.*.services[].name`. Interactive-access targets resolve to compute nodes; optional accounts resolve to the same compute node and participant starting accounts; concrete target/channel pairs are unique per participant. |
-| `verify_participant_behavior` | Agent action refs resolve to declared action contracts, observation-boundary refs resolve to declared boundaries, interaction targets resolve to eligible action targets and shared-state refs to resources or relationships, effect target refs that name a declaration name an eligible action target, and boundary view rules/transitions resolve to declared observable, hidden, or evidence refs. |
+| `verify_agents` | Entity references resolve. Starting accounts and initial-knowledge accounts exist in accounts section. Allowed subnets and initial-knowledge subnets must resolve to switch-backed infrastructure entries. Initial-knowledge hosts must resolve to compute nodes. Initial-knowledge services exist in `nodes.*.services[].name`. Interactive-access targets resolve to compute nodes. Optional accounts resolve to the same compute node and participant starting accounts. Concrete target/channel pairs are unique per participant. |
+| `verify_participant_behavior` | Agent action refs resolve to declared action contracts, and observation-boundary refs resolve to declared boundaries. Interaction targets resolve to eligible action targets, and shared-state refs resolve to resources or relationships. Effect target refs that name a declaration name an eligible action target. Boundary view rules/transitions resolve to declared observable, hidden, or evidence refs. |
 | `verify_objectives` | Independent `owner` (entity) and `assigned_participant` (agent) references resolve, with at least one required. Actions always resolve to global action contracts and, when assigned, must also be available to that participant. Targets resolve to eligible objective subjects (participants, organizations, resources, relationships, propositions, and assertions), including qualified service/ACL refs and section-qualified top-level refs. Ambiguous bare refs are rejected with qualified alternatives, and a ref that names only ineligible declarations is rejected with the refused purpose. Success criteria resolve to declared invariant/postcondition assertions. Optional windows share normalized analysis over stories/scripts/events/workflows/workflow-steps and fail closed on dangling or out-of-window refs. Objective dependencies must resolve and stay acyclic. |
-| `verify_workflows` | Workflow `start` and every referenced step must exist. `objective`/`retry` steps must reference declared objectives. Predicate refs must resolve to declared precondition `assertions`/`objectives` (the scoring surfaces were removed per [ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md)), and step-state refs must resolve to prior executable steps whose state is guaranteed to be known before the predicate runs. Workflow graphs must be acyclic and fully reachable from `start`. Parallel joins must be explicit barriers, every explicit branch path must converge on the declared join, branch-local state remains scoped until the join, and post-join predicates may inspect only branch steps guaranteed on every path within their branch before the join. |
-| `verify_participant_outcomes` | Outcome interpretation source and target refs resolve for action contracts, objectives, and workflows. The SEM-215 `reward_signal` / `evaluation_result` interpretation layers remain a governed interpretation relation but no longer bind to any SDL `evaluations` section ([ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md)); runtime conformance grounds emitted interpretation records in action results, event evidence, and participant episode history. |
+| `verify_workflows` | Workflow `start` and every referenced step must exist. `objective`/`retry` steps must reference declared objectives. Predicate refs must resolve to declared precondition `assertions`/`objectives` (the scoring surfaces were removed per [ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md)). Step-state refs must resolve to prior executable steps whose state is guaranteed to be known before the predicate runs. Workflow graphs must be acyclic and fully reachable from `start`. Parallel joins must be explicit barriers, and every explicit branch path must converge on the declared join. Branch-local state remains scoped until the join. Post-join predicates may inspect only branch steps guaranteed on every path within their branch before the join. |
+| `verify_participant_outcomes` | Outcome interpretation source and target refs resolve for action contracts, objectives, and workflows. The SEM-215 `reward_signal` / `evaluation_result` interpretation layers remain a governed interpretation relation. They no longer bind to any SDL `evaluations` section ([ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md)). Runtime conformance grounds emitted interpretation records in action results, event evidence, and participant episode history. |
 | `verify_variables` | Checks that full-value `${var}` placeholders and embedded `${var}` tokens reference declared variables. Structural validation of variable declaration names, typed defaults, and `allowed_values` still happens in the model/schema layer. |
 
 Pydantic structural validation also enforces rules local to the node model.
@@ -118,8 +119,9 @@ The runtime surfaces for observed values share the raw-value helper of
 ADR-056 and ADR-057. Redacted and operator-secret classifications omit raw
 values. ADR-057 replaces the earlier rule that omitted values because of their
 names. A name with the shape of a credential does not reject a value by
-itself. It does not require redaction. The reason is that SDL runtime values
-are facts of the scenario realization.
+itself. It does not require redaction.
+
+The reason is that SDL runtime values are facts of the scenario realization.
 [ADR-057](../../decisions/adrs/adr-057-runtime-secret-name-classifier-boundaries.md)
 records the decision about what can be realized. These items can all be
 recorded when they are facts of the synthetic scenario:
@@ -204,8 +206,9 @@ rules:
 
 The optional `runtime.service_listeners` inventory has model rules and
 semantic rules. Listener IDs are stable, concrete symbols. They are unique in
-the runtime block of a node. A listener is a partial description. Only
-`service_listener_id` is always required. An omitted address, interface, port,
+the runtime block of a node. A listener is a partial description.
+
+Only `service_listener_id` is always required. An omitted address, interface, port,
 protocol, or socket path stays omitted. The legacy protocol default of the
 authored model is still `tcp`. But source rendering omits it when the author
 did not give it. Instantiation provenance does not make that default into an
@@ -226,7 +229,9 @@ These rules apply to the endpoint facts:
 An optional `service` reference on the same node must resolve to
 `Node.services[].name`. Supplied concrete listener port and protocol values
 must each agree with the service. A missing value, a variable, `unknown`, and
-`other` defer only their own comparison. Optional `process_ref` values resolve
+`other` defer only their own comparison.
+
+Optional `process_ref` values resolve
 to `runtime.process` or `runtime.processes` by process name or PID. Each
 optional `published_port_refs` entry still resolves to
 `runtime.network.published_ports`. It resolves by host IP, host port,
@@ -254,10 +259,7 @@ rules:
   aliases, routing rules, queues, and settings are unique in their
   collections. They are also unique across the reference namespace of the
   service.
-- These values are normalized from enums with limits: mail protocols,
-  listener roles, AUTH mechanisms, TLS modes, the kinds of domains, mailboxes,
-  stores, and queues, the mailbox status, the setting provenance, and the
-  value classifications. Full-value variables are allowed.
+- These values are normalized from enums with limits: mail protocols, listener roles, AUTH mechanisms, and TLS modes. Also the kinds of domains, mailboxes, stores, and queues, the mailbox status, the setting provenance, and the value classifications. Full-value variables are allowed.
 - Settings with secrets must omit raw values. They must use redacted or
   operator-secret classifications.
 - The `service` references of services and listeners resolve to transport
@@ -297,11 +299,7 @@ and semantic rules:
   detection definitions, and settings use stable IDs.
 - Manager IDs are unique in the runtime block of a node. Each stable ID local
   to a manager is unique across the manager and its child collections.
-- These values are normalized from enums with limits: implementations,
-  manager kinds, listener roles, component kinds and status values, agent
-  status values, content kinds and formats, detection engines and kinds,
-  operators of field predicates, setting provenance, and value
-  classifications. Full-value variables are allowed where the model permits
+- These values are normalized from enums with limits: implementations, manager kinds, listener roles, component kinds and status values, and agent status values. Also content kinds and formats, detection engines and kinds, operators of field predicates, setting provenance, and value classifications. Full-value variables are allowed where the model permits
   them.
 - Settings can have scenario values, unless they are explicitly classified as
   redacted or operator-secret. Examples are passwords, API tokens,
@@ -571,10 +569,7 @@ structured instructions of the build recipe, and the build arguments. It also
 includes the copied sources, the image-default configuration, the mapping of
 source inputs, and the attestation status.
 
-Wider ecosystem concerns are separate validation domains. Examples are the
-manifests of participant implementations, the contracts for the exposure
-policy of decision surfaces, augmentation disclosure, and the full contract
-surfaces for evidence capture. Do not add them to the validator before the
+Wider ecosystem concerns are separate validation domains. Examples are the manifests of participant implementations and the contracts for the exposure policy of decision surfaces. Other examples are augmentation disclosure and the full contract surfaces for evidence capture. Do not add them to the validator before the
 authored surface or the external contracts exist.
 
 ## Enum normalization convention
@@ -582,14 +577,18 @@ authored surface or the external contracts exist.
 Core enum aliases use the current normalizer. It ignores case and changes
 hyphens to underscores. Whole-field `${var}` references still go through
 instantiation validation. `runtime_values.parse_runtime_enum_or_var` keeps
-that behavior. It uses the shared controlled-vocabulary catalog only for a
+that behavior.
+
+It uses the shared controlled-vocabulary catalog only for a
 declared external identity scope. Valid private `x-<owner>:<term>` tokens stay
 exact. Malformed or unqualified names fail. The diagnostic does not include
 the rejected value.
 
 `GovernedVocabulary` applies the same parser to field adapters. It publishes
 the matching JSON Schema grammar. It admits extensions only for scopes that
-the catalog explicitly owns. Finite operators, grant effects, profile
+the catalog explicitly owns.
+
+Finite operators, grant effects, profile
 discriminators, and sensitivity classes keep their current closed semantics.
 Their schemas admit core aliases and variables. They do not admit any string
 or private operation. Thus a private sensitivity token cannot go around the
@@ -606,8 +605,9 @@ registry of executable tokens.
 
 The current pair `unknown`/`other` stays a legacy rule for the serialization
 and drift of runtime enums. It does **not** decide if a vocabulary accepts
-extensions. The explicit scope policy of the catalog decides that. Some finite
-state and profile enums keep both sentinels to describe knowledge. They still
+extensions. The explicit scope policy of the catalog decides that.
+
+Some finite state and profile enums keep both sentinels to describe knowledge. They still
 reject new operations. The current
 `test_runtime_enums_open_or_closed_not_single_sentinel` guard keeps the legacy
 spelling of the pair. The issue-1206 schema and consumer suites verify the
@@ -617,8 +617,9 @@ An authored `unknown` is knowledge. An `other` without an identity that you
 can recover is also knowledge. The legacy authoring-specificity label `open`
 does not give permission for realization. Recursive compilation emits the
 current knowledge node, which cannot establish conformance. An inherited open
-realization scope gives **omitted** fields to the backend instead. It keeps
-exact descendants binding. DNS `other` with an integer `type_code` stays an
+realization scope gives **omitted** fields to the backend instead.
+
+It keeps exact descendants binding. DNS `other` with an integer `type_code` stays an
 exact numeric identity. This is true also through projection and comparison.
 No conversion can invent an identity for a legacy sentinel. No conversion can
 merge a known private identity into one.
@@ -663,9 +664,7 @@ vocabulary, discriminator, profile, or validation guard:
    ask for experimental telemetry. Keep the evidence duties that are really
    selected.
 7. Keep the supplied integrity and security constraints and the admission of
-   selected operations. A product identity, a socket name, a record with the
-   shape of a profile, or a document that is valid for the schema is not
-   authorization, support, or conformance.
+   selected operations. A product identity or a socket name is not authorization, support, or conformance. A record with the shape of a profile or a document that is valid for the schema is also not.
 8. Record the effect on schema and version, compatibility, migration,
    comparison, and round trips. Use the current identity and profile
    mechanisms again. Keep product data with limits honestly. A bag of
@@ -675,7 +674,9 @@ vocabulary, discriminator, profile, or validation guard:
 required-profile guards for datastores, forwarding, and orchestration. Do not
 put them back from old examples. The current family-invariant lint checks
 guard the wiring only when the model documentation explicitly declares that
-contract. They do not decide if the contract is portable. The test of audit
+contract.
+
+They do not decide if the contract is portable. The test of audit
 field coverage also finds only missing review coverage. It does not find
 semantic errors. #1211 owns the integrated acceptance of this prevention rule
 across the lifecycle, with positive and negative cases.
@@ -709,7 +710,9 @@ earlier step states are known before a predicate runs.
 
 Objective windows are the clearest current `FM2` example. Their authoring
 surface is still simple YAML. But one shared analysis pass gives their
-meaning. This pass resolves normalized references. It checks the consistency
+meaning.
+
+This pass resolves normalized references. It checks the consistency
 of stories, scripts, and events, and of workflows and steps. It derives the
 refresh semantics. It gives input to the validator errors and to the compiled
 runtime forms.
@@ -724,8 +727,9 @@ validator surface.
 {download}`specs/sdl/diagnostics.md <../../../specs/sdl/diagnostics.md>` §5
 states the normative boundary between a fatal **error** and a non-fatal
 **advisory**. It also states the criterion that puts a condition in one
-channel or the other. This page is a non-normative explanation. It cites that
-criterion and does not state it again. An **error** affects the SDL meaning,
+channel or the other. This page is a non-normative explanation.
+
+It cites that criterion and does not state it again. An **error** affects the SDL meaning,
 which is the structural and semantic invariants. An **advisory** is a
 heuristic about deployability or quality. It does not change the SDL meaning.
 

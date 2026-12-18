@@ -9,7 +9,9 @@ Completeness depends on the selected abstraction and the intended-use claim.
 An abstract scenario with two computers and three actions can be complete with
 no OS, image, or package inventory. An effective open materialization scope
 gives choices to the backend. The author does not have to write a complete,
-concrete deployment recipe. Scenario specificity also does not select the
+concrete deployment recipe.
+
+Scenario specificity also does not select the
 experimental capture or the strength of the evidence. [#1201](https://github.com/OpenRAE/rae/issues/1201)
 deliberately corrects design drift that went against this. See the
 [clarified intent](../../research/language-extensibility/design-intent.md).
@@ -24,8 +26,9 @@ read. This guide does not copy it.
 The current assessment is deliberately conservative. Only
 `valid-sdl-fragment` is complete. The four stronger profiles show their
 blocking concerns directly. These include the binding of authored and observed
-state, specificity, teardown, and credentials. They also include time and
-clocks, participant budgets, verifiers, hidden assets, and trajectories. The
+state, specificity, teardown, and credentials.
+
+They also include time and clocks, participant budgets, verifiers, hidden assets, and trajectories. The
 semantics of behavioral relations are now implemented as
 `raes-behavioral-relations@rev14`. Each stronger formal relation keeps its
 explicit status on the assurance axis. The participant-opacity entry records
@@ -52,8 +55,9 @@ partial. The shipped surface now has these parts:
 That evidence does not raise the concern to implemented. The reference backend
 declares all six participant-policy features as not supported. Native backend
 realization is still not established. The finite cases do not establish
-universal noninterference or equality of projected histories. They do not
-establish trace inclusion, simulation, or refinement. They do not establish
+universal noninterference or equality of projected histories.
+
+They do not establish trace inclusion, simulation, or refinement. They do not establish
 strong or weak bisimulation, model checking, or proof. The documentation
 explains the assessed status. It does not change the canonical profile or the
 assessment.

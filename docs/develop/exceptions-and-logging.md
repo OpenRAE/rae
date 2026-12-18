@@ -65,6 +65,7 @@ Use `assert` only to state a condition that earlier code guarantees.
 **E3.** Validation of a value object raises `ValueError`.
 This applies to Pydantic validators, to `__init__` and `__post_init__` checks, and to each function that checks the fields of the object.
 It also applies when other code calls such a function.
+
 Pydantic changes only `ValueError`, `AssertionError` and `PydanticCustomError` into a `ValidationError`.
 Thus a validator must not let a `RaesError` subclass or a `TypeError` escape.
 A validator that calls a function that raises a `RaesError` subclass catches it and raises `ValueError` from it.
@@ -84,6 +85,7 @@ To raise the same exception again, use a bare `raise`.
 **E7.** Write messages without values that the surface must not show.
 Do not put secrets, credentials, tokens, raw request content or authored content in a message.
 Do not put the text of a different exception in a message.
+
 Identifiers that the surface already shows are permitted.
 Put data that a handler needs in attributes, for example `SDLParseError.diagnostics`.
 Two cases can give the text of a different exception:
@@ -134,6 +136,7 @@ It does not add handlers, set levels, call `logging.basicConfig()` or log to the
 **L2.** An OpenRAE application configures logging one time, at its entry point.
 It calls `configure_application_logging()` or runs inside `run_application()`.
 A command option that selects the level calls `set_application_log_level()`, which adds no handler.
+
 The OpenRAE applications are the `raes` command, the `raes-mcp` server and the repository tools.
 A host that embeds OpenRAE owns its logging configuration.
 Examples of hosts are an ASGI server and a Temporal worker process.

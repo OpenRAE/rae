@@ -15,7 +15,9 @@ The capture has no filters. It does not filter for relevance. It does not
 filter facts that are accidental and keep facts that are deliberate. It does
 not send facts to backend evidence early only because they came from Docker or
 a different realization layer. OpenRAE is the authority for the method and the
-specification. A downstream runtime such as APTL can give the reference reality
+specification.
+
+A downstream runtime such as APTL can give the reference reality
 for a proof pass. But it does not own the inclusion rule. The rule about what
 participants can find sets the evidence boundary for inventory capture. It is
 not the semantic frame for extensions to the SDL. Backend and provenance
@@ -36,8 +38,9 @@ examine the discovery claim.
 The method does not claim that a rebuild gives identical bytes. It does not
 claim independent replication of scenario outcomes. It does not claim coverage
 of dynamic behavior. The best description of the first TechVault validation
-pass is an asset configuration inventory and a reproducible evidence bundle. In
-the terms of digital twins, it is a digital model or a digital shadow. It is
+pass is an asset configuration inventory and a reproducible evidence bundle.
+
+In the terms of digital twins, it is a digital model or a digital shadow. It is
 not a live digital twin. The inventory is not always kept in sync with the
 running system. It does not give a closed feedback loop.
 
@@ -50,9 +53,7 @@ Thus the practical standard for reproducibility is as follows:
   for the expressivity gap.
 - You can run the capture again with tools that are not commercial, on a local
   lab.
-- The record states these items clearly: limits, scanner output that changes
-  with time, tags that can change, items held back because they belong to the
-  operator or are outside the scenario, and skipped steps.
+- The record clearly states limits, scanner output that changes with time, tags that can change, and skipped steps. It also states items held back because they belong to the operator or are outside the scenario.
 
 This follows the framing of computational reproducibility in Peng (2011),
 Goodman, Fanelli, and Ioannidis (2016), and Boettiger (2015). Keep the code,
@@ -113,10 +114,7 @@ image history. Do not act as if a local build recipe exists.
 
 1. Define the discovery vantage points in the range.
 
-   Find the positions of participants and agents that can find facts. Examples
-   are the red-agent host, the blue console, a compromised container shell, an
-   exposed service API, a web UI, a database session, a directory service, and
-   a SIEM/SOAR console. Include each other position in the range that the
+   Find the positions of participants and agents that can find facts. Examples are the red-agent host, the blue console, a compromised container shell, and an exposed service API. Other examples are a web UI, a database session, a directory service, and a SIEM/SOAR console. Include each other position in the range that the
    scenario makes possible. Docker commands on the host are supporting
    evidence. They are not the main inclusion criterion.
 
@@ -254,8 +252,9 @@ image history. Do not act as if a local build recipe exists.
 
    For each fact that participants can find, find the most specific OpenRAE
    carrier. First, keep the exact observation in the source evidence bundle and
-   in `mapping-ledger.yaml`. Then decide what it is. It can be authored or
-   default contract state. It can be a planned or realized choice. It can be an
+   in `mapping-ledger.yaml`. Then decide what it is.
+
+   It can be authored or default contract state. It can be a planned or realized choice. It can be an
    observation or a derived interpretation. Schema compatibility alone does not
    authorize you to copy a captured value into the SDL.
 
@@ -263,7 +262,9 @@ image history. Do not act as if a local build recipe exists.
    most specific current SDL surface. These are nodes, infrastructure,
    services, features, content, accounts, relationships, agents, objectives,
    workflows, and variables. A contract surface is also possible, if one
-   exists. Ask two separate questions at this stage. The first question is
+   exists.
+
+   Ask two separate questions at this stage. The first question is
    "Where can OpenRAE keep this fact exactly?" The second question is "Does
    the scenario author intend to require it?" By default, these items stay
    evidence:

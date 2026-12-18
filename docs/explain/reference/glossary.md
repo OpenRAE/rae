@@ -14,17 +14,16 @@ the published schemas, the source code, and the ADRs.
 **Agentic environment**
 : A declared and realized setting for one or more participants. The
   participants get observations and take actions. They use resources and work
-  with other participants. They are evaluated under stated controls. A
+  with other participants.
+
+They are evaluated under stated controls. A
   participant can be a software agent, a policy, a script, or a human-control
   proxy. This term is only an explanation. It does not add a new schema or
   runtime guarantee.
 
 **Reproducibility support**
 : OpenRAE keeps and links the records that a bounded attempt to reproduce a
-  run needs. The records are as follows: authored intent, deterministic or
-  governed variation, realization inputs, participant behavior and
-  observations, apparatus identity, provenance, evidence, replay boundaries,
-  and conformance results. With these records, you can make the attempt and
+  run needs. The records are authored intent, deterministic or governed variation, realization inputs, and participant behavior and observations. They also include apparatus identity, provenance, evidence, replay boundaries, and conformance results. With these records, you can make the attempt and
   assess it. OpenRAE does not guarantee deterministic runtime behavior or equal
   outcomes. It does not guarantee exact replay, scientific validity, or
   reproducibility.
@@ -78,7 +77,9 @@ the published schemas, the source code, and the ADRs.
 : A downstream unit for packaging and distribution. It can hold SDL scenarios
   and other assets that you can use again. It is not a different name for a
   scenario. It is not an SDL document phase or model, and it is not a realized
-  environment. The [env-packs repository](https://github.com/OpenRAE/env-packs)
+  environment.
+
+The [env-packs repository](https://github.com/OpenRAE/env-packs)
   owns the pack structure and the pack tools. This repository stays the
   authority for the meanings that a pack uses. These are the meanings of the
   SDL, of the concepts, and of the trust policy for reusable assets. See

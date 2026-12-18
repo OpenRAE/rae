@@ -3,7 +3,9 @@
 This report examines if the OpenRAE asset-inventory method is defensible. It
 uses four points of view: DevOps and security practice, supply-chain evidence
 practice, the needs of reproducible research, and verification and
-validation. APTL #353 used the method first. But OpenRAE owns the method and
+validation. APTL #353 used the method first.
+
+But OpenRAE owns the method and
 its semantic gates. This report is not a final TechVault asset specification.
 Its purpose is to keep the method stable. Downstream asset captures and later
 gap issues in OpenRAE and downstream do the full encoding work.

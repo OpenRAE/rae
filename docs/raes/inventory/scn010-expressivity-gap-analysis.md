@@ -4,13 +4,12 @@
 > **Correction (2026-07-29, #956):** This report stays as the historical
 > SCN-010 architecture review. But the ADR-049 amendment replaces its framing
 > of platform applications. `platform_kind` does not select a required profile
-> now. Applications declare zero or more capabilities. These capabilities can
+> now.
+
+Applications declare zero or more capabilities. These capabilities can
 > be composed, and they do not depend on a provider. Product identity,
 > configured content, bindings, distribution policy, execution, and evidence
-> stay separate concerns. These parts of the report are not current SDL
-> design: the corpus requirements with the shape of MISP, the completeness
-> claims for each product, and the claim that one guarded product
-> discriminator prevents shallow encoding.
+> stay separate concerns. These parts of the report are not current SDL > design: the corpus requirements with the shape of MISP and the completeness > claims for each product. The claim that one guarded product > discriminator prevents shallow encoding is also not current design.
 
 ## 1. Executive summary
 
@@ -33,8 +32,9 @@ The 16 remaining SCN-010 containers are in seven functional groups:
 The analysis holds each container to the **wazuh.manager parity bar**.
 wazuh.manager is a SIEM. It got a full domain-typed
 `security_monitoring_managers` family. It was not put into the generic
-`filesystem`, `listeners`, or `software` surfaces. This bar shows one failure
-mode that repeats. Each of these containers has *defining logical state* that
+`filesystem`, `listeners`, or `software` surfaces.
+
+This bar shows one failure mode that repeats. Each of these containers has *defining logical state* that
 OpenRAE can encode today only in a shallow form. Examples:
 
 - A Redis cache as a relational `RuntimeDatabaseService`.
@@ -97,11 +97,12 @@ Final proposed surfaces:
 
 SCN-010 requires **full observable parity**. Participants, adversaries,
 defenders, agents, and evaluators can observe facts from inside the realized
-range at steady state. Each such fact must have one of two results. It is
-encoded in `techvault.sdl.yaml` with OpenRAE. Or a specific OpenRAE
+range at steady state. Each such fact must have one of two results.
+
+It is encoded in `techvault.sdl.yaml` with OpenRAE. Or a specific OpenRAE
 expressivity issue blocks it. These completion claims are forbidden:
 "captured in evidence", "representative subset", "load-bearing fields only",
-"APTL can't consume it yet", and "out of scope". Thus **each observable fact
+"APTL cannot consume it yet", and "out of scope". Thus **each observable fact
 that OpenRAE cannot *type* today is an expressivity gap.**
 
 ### 2.2 Why wazuh.manager sets the depth standard
@@ -161,7 +162,9 @@ adversarial self-review that the architect guided. It is not an external
 review panel. One author, the architect, applied the fixed rubric of six
 questions to each candidate gap. The author recorded a `confirm`, `revise`, or
 `reject` verdict. For a `revise` verdict, the author applied the stated
-revision in the text. §4.6 lists the `reject` verdicts as rejected candidates.
+revision in the text.
+
+§4.6 lists the `reject` verdicts as rejected candidates.
 There were no independent external reviewers. "Rubric" and "verdict" name the
 questions that the author applied and their results. They do not name the
 judgement of a separate body. Thus this report is an architect self-review,
@@ -280,7 +283,9 @@ tier *behind* Wazuh. It is not the manager.
 
 **Parity-depth justification.** Indices and shards are the primary objects of
 a search cluster. They have the same function as databases and tables in the
-relational family. The replication strategy and the factor *are* the essence
+relational family.
+
+The replication strategy and the factor *are* the essence
 of the engineering of a wide-column store. Each non-relational store that goes
 into the relational family silently loses a defining fact. This can be the
 availability fact (RF), the topology of node roles, or the posture of
@@ -296,9 +301,7 @@ gate forbids.
   2006, and Ongaro & Ousterhout (Raft), USENIX ATC 2014. These give the
   shard model of an inverted index and the topology with an elected
   coordinator.
-- Lakshman & Malik, *Cassandra*, ACM SIGOPS OSR 44(2) 2010; DeCandia et al.,
-  *Dynamo*, SOSP 2007; Chang et al., *Bigtable*, OSDI 2006; and Gilbert &
-  Lynch 2002 (CAP). These give the RF and consistency of wide-column stores.
+- Lakshman & Malik, *Cassandra*, ACM SIGOPS OSR 44(2) 2010, and DeCandia et al., *Dynamo*, SOSP 2007. Also Chang et al., *Bigtable*, OSDI 2006, and Gilbert & Lynch 2002 (CAP). These give the RF and consistency of wide-column stores.
 - The Redis references for RESP3, ACL, persistence, and eviction, and OASIS
   AMQP 1.0 (ISO/IEC 19464:2014). These give the primitives of key-value
   stores and brokers.
@@ -344,9 +347,7 @@ gate forbids.
   of feeds, taxonomies, galaxies, or saved objects.
 - `security_monitoring_managers.content_sets` is one opaque kind for
   `THREAT_INTEL` or a rule corpus. It has only `kind/format/file_count/loaded`.
-  It cannot carry these items: a taxonomy namespace tree, a galaxy-cluster
-  graph with typed edges, the match type of a warninglist, a graph of
-  saved-object references, or a catalog of analyzer datatypes and runners.
+  It cannot carry a taxonomy namespace tree, a galaxy-cluster graph with typed edges, or the match type of a warninglist. It also cannot carry a graph of saved-object references or a catalog of analyzer datatypes and runners.
 
 To put a TI, SOAR, case, or dashboard platform there is a category error. A
 platform for dissemination or automation is not a SIEM. The cohesion mandate
@@ -435,7 +436,9 @@ None of these surfaces fits.
 **Parity-depth justification.** This is the gap with **the most occurrences in
 the full inventory, at more than 8 sites**. It is a full RBAC authorization
 subsystem. It is the logical state of each store and platform that is most
-important for security. A type for each application would give about 8
+important for security.
+
+A type for each application would give about 8
 different one-off RBAC models. That is the textbook `#439` fork. The gap is
 **orthogonal to** the datastore shape and to the platform shape. Thus the
 analysis extracts it once as a primitive that other surfaces refer to.
@@ -493,7 +496,9 @@ analysis extracts it once as a primitive that other surfaces refer to.
 the *agent* half, which has an equal place in the structure. It is also the
 steady-state role that the lab copies most. The intel-sync co-process has the
 **same** shape of source → transform → target, in the direction from intel to
-content. Thus it goes here as `agent_kind=content_sync`. It does not become a
+content.
+
+Thus it goes here as `agent_kind=content_sync`. It does not become a
 third family. The analysis of patterns across groups asked if one general
 forwarder includes both. It does.
 
@@ -527,10 +532,7 @@ these items:
 - A privilege that is equal to host root.
 
 Also, `RuntimeControlInterface` has **no id field** that a reference can point
-to. This blocks references. The reconciliation epic must fix it. Anchors: the
-OCI Runtime and Image Specs; the Kubernetes controller pattern; NIST SP
-800-190 (the trust boundary of the orchestrator); CIS Docker Benchmark 5.x;
-MITRE ATT&CK T1610/T1611; and Docker Engine API v1.44 (lineage).
+to. This blocks references. The reconciliation epic must fix it. Anchors: the OCI Runtime and Image Specs; the Kubernetes controller pattern; and NIST SP 800-190 (the trust boundary of the orchestrator). Also CIS Docker Benchmark 5.x; MITRE ATT&CK T1610/T1611; and Docker Engine API v1.44 (lineage).
 
 **Scheduled jobs (MISP-DSS-02, TIP-004).** `service_units.ServiceUnitKind.TIMER`
 has only the systemd lifecycle: load, active, enabled, exit_code, and
@@ -555,15 +557,14 @@ ADASH-4).** A generic `Relationship.properties: dict[str,str]` can state a
 link. But it cannot validate the structure of these items: the classification
 of the enrollment identity, enum sentinels, and the resolution of
 cross-references. For the same reason, `RelationshipDatabaseAccess` and
-`RelationshipMailAccess` got subtypes. The resolution of their
-cross-references is in `validator.py:_verify_relationship_database_access`,
+`RelationshipMailAccess` got subtypes.
+
+The resolution of their cross-references is in `validator.py:_verify_relationship_database_access`,
 not in the class. Three subtypes carry the domain access detail.
 `target_listener_role` **uses again** the current
 `RuntimeSecurityMonitoringListenerRole` enum
 (`runtime_security_monitoring.py:100–105`). It does not make a parallel
-vocabulary. Anchors: the OASIS STIX 2.1 SRO; RFC 5424/5425/6587/3164; NIST SP
-800-92 §4; RFC 6749; RFC 9110 and RFC 7239; NIST SP 800-44; and the Kubernetes
-Ingress and Gateway API.
+vocabulary. Anchors: the OASIS STIX 2.1 SRO; RFC 5424/5425/6587/3164; NIST SP 800-92 §4; and RFC 6749. Also RFC 9110 and RFC 7239; NIST SP 800-44; and the Kubernetes Ingress and Gateway API.
 
 ### 4.6 Rejected candidate-gaps (expressible today — confirmation-folds)
 
@@ -595,7 +596,9 @@ lens also cuts **against too much construction**:
 These records ship as a first-class artifact of "deliberate confirmation-folds
 and non-gaps". The verdict puts it in a new subsection of `limitations.md`.
 Each record has a justification field for field. Thus a reviewer cannot claim
-too little coverage or too much construction. Importantly, the MISP fold is
+too little coverage or too much construction.
+
+Importantly, the MISP fold is
 **conditional**. It covers only the OS identity and transport slices of MISP.
 `platform_applications` and `app_authorization` cover the defining state of
 MISP. Thus the fold is valid *only if* those sibling surfaces land.
@@ -678,9 +681,7 @@ collection...))` in `_runtime_service_families.py`. It attaches
   `data_model` discriminator. The verdict also requires that the epic
   **adds the missing `database_services` section to lineage.md**, which it
   claims as its anchor.
-- *Primary standards:* Codd CACM 13(6) and ISO 9075; Zobel-Moffat and Raft;
-  Dynamo, Bigtable, Cassandra, and CAP; Redis RESP3, ACL, persistence, and
-  eviction, and AMQP 1.0; NIST SP 800-92/53/209; and RFC 8446/5280.
+- *Primary standards:* Codd CACM 13(6) and ISO 9075; Zobel-Moffat and Raft; and Dynamo, Bigtable, Cassandra, and CAP. Also Redis RESP3, ACL, persistence, and eviction, and AMQP 1.0; NIST SP 800-92/53/209; and RFC 8446/5280.
 - *Implementation precedents (lineage, not authority):* the OpenSearch and ES
   specifications for clusters, shards, and ISM; Cassandra CQL; the Redis
   docs; and Gormley & Tong.
@@ -691,7 +692,9 @@ collection...))` in `_runtime_service_families.py`. It attaches
 **Anti-local-optimization rationale.** Search, wide-column, and key-value
 stores share the skeleton of cluster → node → partition → settings. Only
 `data_model` makes them different. One guarded spine is better than three
-forked families. The spine keeps the registry cohesive with four entries. It
+forked families.
+
+The spine keeps the registry cohesive with four entries. It
 does not fork the logic for clusters, settings, or redaction again. It pays
 the cost of faithfulness with `require_profile_for_data_model`. Three forked
 families would fork three conventions for IDs, settings, and redaction
@@ -726,9 +729,7 @@ transport.
 **Guard.** The verdict makes `require_profile_for_platform_kind` **concretely
 enforceable**:
 
-- `threat_intel` REQUIRES at least 1 taxonomy (namespace), at least 1
-  galaxy_cluster (typed relations), at least 1 warninglist (match_type), at
-  least 1 feed (provider and source_format), and at least 1 sharing_group.
+- `threat_intel` REQUIRES at least 1 taxonomy (namespace), at least 1 galaxy_cluster (typed relations), and at least 1 warninglist (match_type). It also REQUIRES at least 1 feed (provider and source_format) and at least 1 sharing_group.
 - `soar` REQUIRES workflow content_objects.
 - `analyzer_engine` REQUIRES the catalog of analyzers and responders, and an
   execution_policy.
@@ -750,10 +751,7 @@ kinds with content ship.
   inventory of a managed product, with components, identity records, content
   corpora, and bounded provenance settings. This family makes it general as a
   `platform_kind` spine.
-- *Primary standards:* RDF 1.1 and Angles & Gutierrez; STIX 2.1 and TAXII 2.1,
-  the MISP data model, TLP 2.0, ATT&CK, SP 800-150, and ISO 27010; SP
-  800-61r2/r3; CACAO v2.0 and OpenC2; SP 800-92 and ISO/IEC/IEEE 42010; and RFC
-  9110/7239/6749. **The boundary with CACAO is clear. CACAO is the graph
+- *Primary standards:* RDF 1.1 and Angles & Gutierrez. STIX 2.1 and TAXII 2.1, the MISP data model, TLP 2.0, ATT&CK, SP 800-150, and ISO 27010. SP 800-61r2/r3; CACAO v2.0 and OpenC2; SP 800-92 and ISO/IEC/IEEE 42010; and RFC 9110/7239/6749. **The boundary with CACAO is clear. CACAO is the graph
   structure of a playbook at authoring time. This surface is the node-scoped
   runtime inventory. It does not encode CACAO action or step graphs again as
   content.**
@@ -821,7 +819,9 @@ enabled; run_state{ last_run; next_run; last_result (OPEN:
 success|failure|pending|unknown|other) } }`.
 **`inputs`, `outputs`, `trigger_targets`, and `queue_role` are removed.** The
 source, the transform, and the output belong to the `forwarding_agent` that
-refers to the job. Queue-pool concerns are modeled as `processes`. The report
+refers to the job.
+
+Queue-pool concerns are modeled as `processes`. The report
 frames it as a **shared primitive**. A shared primitive has a lower depth bar
 than a domain family. The bar of the wazuh family applies to
 `new_runtime_family`, not to `shared_primitive`.
@@ -910,7 +910,9 @@ Docker Benchmark 5.x; ATT&CK T1610/T1611; and the Docker Engine API.
 **Validation (mandated, contradicting the naive in-class claim).** The
 resolution of cross-references is at the scenario level. Ship three
 `validator.py:_verify_relationship_<forwarding|service_integration|proxy_upstream>`
-methods. They copy `_verify_relationship_database_access`. The entry point
+methods.
+
+They copy `_verify_relationship_database_access`. The entry point
 of relationship verification at `validator.py:511` calls them. Validators in
 the class only normalize enums. Add **executable agreement guards**:
 
@@ -946,6 +948,7 @@ non-gaps" in `limitations.md`. Thus the gate provably cuts in both directions.
 
 **Enum-parse helper (#442) — factual correction first.** This is verified.
 **Each `runtime_*.py` already uses `runtime_values.parse_runtime_enum_or_var`.**
+
 It changes to lowercase and changes `-` to `_`. Only core modules that are not
 runtime modules import `_base.parse_enum_or_var`, which only changes to
 lowercase. Thus the enum-helper work of `#442` is *not* a runtime migration.
@@ -960,6 +963,7 @@ The old claim "migrate runtime_configuration/runtime_mounts" is removed.
 uses `@field_validator(mode=before)` and `@model_validator(mode=after)`, which
 one `validate_<noun>` method calls. An example is
 `RuntimeDatabaseService.validate_service`. There are **no free functions**.
+
 Reconcile the verified outlier. The helpers for duplicate local references in
 `runtime_mail_service.py:111–128` move into
 `RuntimeMailService.validate_service` as private methods. ADR-057 replaces the
@@ -1012,8 +1016,9 @@ apply:
 **Explicit redaction (unified, ADR-057).** The shared
 `runtime_values.enforce_observed_value_redaction()` helper enforces explicit
 `redacted` and `operator_secret` classifications. It does this across the
-runtime surfaces for observed values. Name heuristics such as
-`name_indicates_secret()` only give advice. They must not make SDL scenario
+runtime surfaces for observed values.
+
+Name heuristics such as `name_indicates_secret()` only give advice. They must not make SDL scenario
 values impossible to realize. Future families use the helper for explicit
 classification again. They do not add again a secret-name omission for each
 family.
@@ -1022,6 +1027,7 @@ family.
 Each new family registers through `RuntimeServiceFamily(key, module,
 collection_name (plural), id_field (<noun>_id), child_refs)`. Thus the
 generation of qualified references and nested aliases works with no change.
+
 The global uniqueness of `runtime_service_family_export_names()` must hold.
 Node-scoped lists list their inner collections as `RuntimeReferenceChild`.
 **One executable lint** examines each registered family. It asserts the full
@@ -1128,9 +1134,7 @@ set.
    key-value stores. Thus it has optional child fields for specific engines.
    The `require_profile_for_data_model` guard and the open `engine` and
    `data_model` enums keep instances in shape. But reviewers must keep the
-   table of required profiles for each data_model current. Document and graph
-   stores can need a peer family in a future epic, if their surface of
-   optional fields becomes too large. (`document` is removed now, because no
+   table of required profiles for each data_model current. Document and graph stores can need a peer family in a future epic. This applies if their surface of optional fields becomes too large. (`document` is removed now, because no
    observed container realizes it.)
 2. **Platform-spine breadth.** It depends on an OPEN `content_object.kind`.
    The `require_profile_for_platform_kind` guard forces the defining profile of
@@ -1145,10 +1149,7 @@ set.
    `require_grants_for_resource_vocabulary` forces matching grants. Each new
    member must ship grant validation. But the open `other` stays a seam to
    watch.
-4. **Migration blast radius (>5 files).** These changes together go above the
-   threshold of 5 files outside the scope: the relational fold, the
-   id-field renames, the `SshServerConfig` rename, the removal of the process
-   twin, the extraction of the secret token, and the mail refactor. They are
+4. **Migration blast radius (>5 files).** These changes together go above the threshold of 5 files outside the scope. They are the relational fold, the id-field renames, and the `SshServerConfig` rename. They also include the removal of the process twin, the extraction of the secret token, and the mail refactor. They are
    sequenced as their own `#442`/`#443`/`#444` PRs. A **user consult comes
    before rename migrations**, because they can break current scenario
    references and fixtures.

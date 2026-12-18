@@ -15,10 +15,7 @@ The profile id is `raes-agent-guidance`; the MCP tool name is
 ## What users get
 
 Before this profile, agent guidance was split across repository instructions,
-MCP tool descriptions, ADRs, policy files, and explanatory docs. An agent could
-read those sources, but it had no single structured payload that said what
-boundaries and review rules apply before authoring or operating against OpenRAE
-SDL.
+MCP tool descriptions, ADRs, policy files, and explanatory docs. An agent could read those sources. But it had no single structured payload that said which boundaries and review rules apply. These rules apply before an agent authors or operates against OpenRAE SDL.
 
 With the guidance profile, users get:
 
@@ -96,10 +93,7 @@ formatting, dry-run planning, and claim assessment.
 
 ## Validation
 
-`tools/check_agent_guidance.py` validates the profile shape. The policy gate
-runs it through the nox policy graph, so CI fails if the profile drops a
-required category, uses an unknown audience, duplicates an id, or omits source
-references.
+`tools/check_agent_guidance.py` validates the profile shape. The policy gate runs it through the nox policy graph. CI fails if the profile drops a required category or uses an unknown audience. CI also fails if the profile duplicates an id or omits source references.
 
 This checker is structural. It does not prove every rule is complete. It keeps
 the profile consumable and prevents prompt-only guidance drift.

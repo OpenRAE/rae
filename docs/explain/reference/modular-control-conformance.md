@@ -35,6 +35,7 @@ It does not publish reports or load credentials.
 The default run requires the full catalog.
 `modular-control-runtime/v2` names this probe suite, not a published backend capability profile.
 An explicit `obligations` tuple selects a bounded subset.
+
 Every selected obligation needs at least one case.
 Every claimed effect kind also needs an `effect:<kind>` case.
 An empty selection, missing case, duplicate case identity, or invalid harness fails.
@@ -75,6 +76,7 @@ Use lowercase letters, digits, and identifier marks.
 The runner constructs the runtime and owns dispatch, measurements, and verdicts.
 The runner uses a private temporary SQLite store for each case.
 Call counts start after episode setup.
+
 `store_root` can select a caller-owned temporary directory.
 An admitted `initial_snapshot` can supply a scenario clock and initial state.
 Cases cannot replace the runner's store or disable final-sink enforcement.
@@ -84,6 +86,7 @@ Steps cover action admission, v2 selection, control admission, projection,
 effect dispatch, inject submission, plan registration, provisioning, and explicit recovery resolution.
 A step's arguments are a keyword mapping.
 A trusted input factory can derive that mapping from earlier outputs and the live runtime.
+
 Use `expect_refusal=True` only for an expected `PermissionError` or `ValueError`.
 An unrelated exception fails the probe.
 An unrelated refusal cannot satisfy a negative case.
@@ -102,6 +105,7 @@ claimed and excluded effects, artifact digests, support assessments, counts, own
 It also retains the bound owner readback and its evidence references.
 `refusal_causes` records the verified cause for each negative case.
 `exact_replays` counts matching inputs with unchanged receipts, claims, budgets, and snapshot.
+
 Restart coverage also requires `replayed_after_reopen`.
 Artifact digests bind apparatus, selection, profiles, mechanisms, implementation,
 settings, authority, memory, policy, cut, run, trigger, evaluations, and effects when available.

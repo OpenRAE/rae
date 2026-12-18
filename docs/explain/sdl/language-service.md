@@ -5,9 +5,7 @@ authoring surfaces. These helpers sit above raw YAML editing: they reuse the
 same parser, normalizer, semantic validator, and SDL symbol model as the rest
 of the repository.
 
-The result is an authoring loop where an agent can ask what is valid at a
-location, make a path-addressed edit, reformat the document, and inspect
-structured diagnostics before handing the SDL back to a user.
+The result is an authoring loop. In it, an agent can ask what is valid at a location and make a path-addressed edit. It can also reformat the document and inspect structured diagnostics before it gives the SDL back to a user.
 
 ## What users get
 
@@ -54,9 +52,7 @@ A typical agent workflow is:
 4. Use `sdl_format` before returning or storing the SDL.
 5. Use `sdl_references` before renames or reference-sensitive edits.
 
-For example, if a user asks an agent to connect `web` to `net2`, the agent can
-append `net2` to `/infrastructure/web/links`, revalidate, and format the SDL
-instead of rewriting the whole `infrastructure` block.
+For example, a user can ask an agent to connect `web` to `net2`. The agent can append `net2` to `/infrastructure/web/links`, revalidate, and format the SDL. It does not rewrite the whole `infrastructure` block.
 
 ## Completions
 
@@ -78,26 +74,16 @@ Completion contexts include:
 A purpose-bearing field's context names its reference purpose, such as
 `reference:eligible:objective_subject`
 ([reference purposes](../../../specs/sdl/references.md#7-reference-purposes-and-eligibility)).
-A relationship endpoint's context names the purposes that the relationship's
-type and typed details select for that side: `reference:eligible:<purpose>` for
-one, such as `reference:eligible:node_endpoint` for a `domain_controller_for`
-source, and `reference:eligible:<p1>+<p2>` for several, in policy order. A
+A relationship endpoint's context names the purposes that the relationship's type and typed details select for that side. One purpose gives `reference:eligible:<purpose>`, such as `reference:eligible:node_endpoint` for a `domain_controller_for` source. Several purposes give `reference:eligible:<p1>+<p2>`, in policy order. A
 `domain_controller_for` relationship that also carries `database_access` gives
 its source the context
 `reference:eligible:node_endpoint+runtime_application_endpoint`, and no
 declaration satisfies both, so completion returns no items.
 
-In a document that does not validate yet, completion and navigation use one
-index, built by the validator's index builder from the top-level entries that
-validate on their own, plus the names of the other top-level entries.
-Ambiguity is judged among the declarations in that index only. A declaration
-inside an entry that does not validate on its own is not in the index: it is
-neither offered nor reported as an occurrence, and it does not make a spelling
-ambiguous. So a name that such a declaration shares with an indexed
-declaration, for example a content item `alpha` in a content entry with a stray
-field, next to node `alpha`, is offered for, and navigates to, the indexed
-declaration until the entry validates, and validation may then refuse it as
-ambiguous. Operating scope offers and resolves nothing until the document
+In a document that does not validate yet, completion and navigation use one index. The validator's index builder builds it from the top-level entries that validate on their own. The index also has the names of the other top-level entries.
+Ambiguity is judged among the declarations in that index only. A declaration inside an entry that does not validate on its own is not in the index. It is neither offered nor reported as an occurrence.
+
+It does not make a spelling ambiguous. Such a declaration can share a name with an indexed declaration. An example is a content item `alpha` in a content entry with a stray field, next to node `alpha`. Until the entry validates, the name is offered for the indexed declaration and navigates to it. After that, validation can refuse the name as ambiguous. Operating scope offers and resolves nothing until the document
 validates.
 
 Example MCP call:
@@ -247,11 +233,9 @@ adapters can share the same behavior.
 `language_diagnostics`, `language_completions`, `language_references`,
 `language_format`, and `apply_structured_edit` accept an optional `path`, the
 document's file path. Without it, a document with `imports` is reported as
-needing `parse_sdl_file()`, as before. With it, the helpers compose local
-imports through the same composition as `parse_sdl_file()`, with its lockfile,
-trust, export, collision, cycle, and budget checks, so imported declarations
-complete, navigate, and validate under their namespaces, and a namespace
-imported twice reports the same collision. Path mode reads the files that
+needing `parse_sdl_file()`, as before. With it, the helpers compose local imports through the same composition as `parse_sdl_file()`. This includes its lockfile, trust, export, collision, cycle, and budget checks. Thus imported declarations complete, navigate, and validate under their namespaces. A namespace imported twice reports the same collision.
+
+Path mode reads the files that
 `parse_sdl_file()` would read for that path and fetches nothing. It resolves
 `local:` imports and `locked:` records whose recorded source is local, and it
 refuses a registry import with `Registry import '<source>' is not resolved in

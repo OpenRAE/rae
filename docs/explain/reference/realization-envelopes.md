@@ -3,8 +3,9 @@
 This page explains how OpenRAE states two facts for each backend configuration.
 The first fact is **which scenario concerns it can realize**. The second fact
 is **where the proof for each concern comes from**. This page is a
-non-normative explanation. The governing decision is
-[ADR-070](../../decisions/adrs/adr-070-realization-envelope-semantics.md). The
+non-normative explanation.
+
+The governing decision is [ADR-070](../../decisions/adrs/adr-070-realization-envelope-semantics.md). The
 formal semantics are in
 {download}`specs/formal/realization/envelope-semantics.md <../../../specs/formal/realization/envelope-semantics.md>`.
 This page is the backend companion to
@@ -15,7 +16,9 @@ That page covers how exact the author declarations are (SEM-218).
 
 "The backend realized the scenario" is not one claim. A backend can make a
 named object at the hypervisor and report success. But the guest can fail to
-boot. The guest can get the wrong address. The guest can lack the file that the
+boot.
+
+The guest can get the wrong address. The guest can lack the file that the
 scenario asked for. Honest portability needs each backend to disclose two facts
 for each concern: *what* it realizes, and *how independently* an observer sees
 that realization. The backend must also be unable to claim more than it can
@@ -54,8 +57,9 @@ cannot disclose observation for a concern that it does not realize.
 
 Source provenance is separate from visibility and from the effect of
 collection. A closed realization scope allows native readback that changes
-nothing. But it does not authorize a probe or sidecar in the world. If the
-backend cannot prove a claim in a different way, OpenRAE rejects the claim. An
+nothing. But it does not authorize a probe or sidecar in the world.
+
+If the backend cannot prove a claim in a different way, OpenRAE rejects the claim. An
 open scope permits only the sufficient method that has the least effect on the
 environment and the participants. The backend must disclose each added
 apparatus as part of the realized form. It discloses it through the current

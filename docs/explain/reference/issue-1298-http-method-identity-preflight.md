@@ -25,7 +25,9 @@ compatibility rule. The portable grammar is the ASCII HTTP `token` character
 set. A method identity must have 1 to 128 characters. These are not valid:
 whitespace, separators outside the set, characters that are not ASCII, control
 characters, and more than 128 characters. Validation must not trim the input
-to make it valid. A whole-field `${variable}` reference stays an alternative
+to make it valid.
+
+A whole-field `${variable}` reference stays an alternative
 for authoring only. Validation runs again after substitution. Keep the
 128-character limit at the grammar and schema seam that the field owns. Then a
 future change to the limit, with evidence, changes one contract. It does not
@@ -49,7 +51,7 @@ methods, because that adds a digest migration that is not related.
 
 | Concern | Existing owner and required treatment |
 | --- | --- |
-| Model and field validation | `RuntimeApplicationRoute`, `coerce_string_list()`, `is_variable_ref()` and `SDLModel` (`extra="forbid"`). Keep the HTTP-token helper local to the HTTP application boundary unless another actual HTTP token field needs the identical contract; do not route this through `GovernedVocabulary`, `parse_runtime_enum_or_var()` or the concept catalog. |
+| Model and field validation | `RuntimeApplicationRoute`, `coerce_string_list()`, `is_variable_ref()` and `SDLModel` (`extra="forbid"`). Keep the HTTP-token helper local to the HTTP application boundary. Move it only if another actual HTTP token field needs the identical contract. Do not route this through `GovernedVocabulary`, `parse_runtime_enum_or_var()` or the concept catalog. |
 | Route uniqueness | `RuntimeApplicationSurface.validate_surface()` owns route-id and method/path collisions. Compare the normalized method identity and exact path here; do not add a second collision index in parser, compiler or validator. |
 | Source ingress | `_yaml_loader.py`, `_source_validation.py`, `_mapping_key_analyzer.py`, `_source_profile.py`, `parser.py` and `_model_diagnostics.py` already provide safe YAML, duplicate-key detection, source limits, structural construction and bounded source diagnostics. Validator messages must describe the rule without echoing the rejected token. |
 | Variables and concrete admission | `instantiate.py::_substitute_value()`, `_BoundScenarioContent`, `InstantiatedScenario.model_validate()`, `admit_instantiated_scenario()` and `_safe_model_validation_errors()` already substitute then structurally and semantically revalidate. Do not special-case method variables in the substitution engine. |
@@ -68,7 +70,7 @@ methods, because that adds a digest migration that is not related.
 | YAML/JSON and config shape | Preserve UTF-8/input/depth/node/alias limits, safe YAML, duplicate key/member rejection, strict model keys and whole-field variable grammar. Direct Pydantic and schema-only ingress must enforce the same method item grammar; scalar-to-list compatibility may reuse `coerce_string_list()` but must not split, strip or uppercase extension tokens. |
 | Authentication and authorization | Route inventory is descriptive input and creates no control-plane principal, entitlement, route access, selected operation or backend permission. Existing `ControlPlaneSecurityConfig`, API `_auth.py`, planner authorization and operation admission remain unchanged. |
 | Sensitive values and environment | A method token is not a secret reference, environment binding, URI or command. Do not consult environment variables, files, registries or networks while parsing it. Invalid-token diagnostics and audit reasons must not reproduce attacker-controlled values. Existing route disclosure/exposed-field sensitivity and redaction rules remain intact. |
-| OS/process exposure | Method acceptance must never construct argv, shell text, executable names, imports, paths or backend handler selection. Any later executor support must use its existing fixed invocation/config interface and explicit backend capability plus selected-operation admission; credentials stay out of argv, logs and errors. |
+| OS/process exposure | Method acceptance must never construct argv, shell text, executable names, imports, paths or backend handler selection. Any later executor support must use its existing fixed invocation and config interface. It must also use explicit backend capability plus selected-operation admission. Credentials stay out of argv, logs and errors. |
 | Error envelopes and observability | Keep `_model_diagnostics.py` escaping/bounds, `_safe_model_validation_errors()` value-free projection, API redacted request errors, bounded audit queues and stable diagnostic envelopes. Log only stable reason/code and owned address, never the supplied method value or raw model payload. No new telemetry is required. |
 | Persistence | No new store, migration table, cache or registry is warranted. Authored, instantiated and materialized documents plus canonical snapshots use their existing codecs. Historical uppercase built-ins retain meaning; do not rewrite stored digests or teach the legacy snapshot migrator a current-model normalization. |
 
