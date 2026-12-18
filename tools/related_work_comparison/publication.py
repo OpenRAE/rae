@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from tools.policy.common import PolicyFailure, safe_repo_path
@@ -24,6 +24,55 @@ def _current_project_name(value: str) -> str:
 
     predecessor_names = ("A" + "CES", "RAES")
     return re.sub(rf"\b(?:{'|'.join(predecessor_names)})\b", "OpenRAE", value)
+
+
+def _maturity_publication(derivation: Mapping[str, object], system_name: Callable[[object], str]) -> str:
+    """Give the frozen maturity comparison in sentences that meet the STE sentence limit."""
+
+    comparisons = {
+        comparison["left_system_id"]: comparison
+        for comparison in derivation["comparisons"]
+        if isinstance(comparison, dict)
+    }
+    governance, fom = comparisons["cacao-v2"], comparisons["cyber-fom"]
+    cyborg, ocr = comparisons["cyborg"], comparisons["ocr-sdl"]
+    return (
+        f"{system_name(governance['right_system_id'])} records level {governance['right_score']} for governance "
+        f"and community. {system_name('cacao-v2')} records level {governance['left_score']} and "
+        f"{system_name('cyber-fom')} records level {fom['left_score']} on that axis. "
+        f"{system_name(cyborg['right_system_id'])} records level {cyborg['right_score']} for implementation "
+        f"maturity. {system_name('cyborg')} records level {cyborg['left_score']} and "
+        f"{system_name('ocr-sdl')} records level {ocr['left_score']} on that axis. These are axis-specific "
+        "evidence comparisons, not cross-scope overall rankings or adoption claims."
+    )
+
+
+def _sensitivity_publication(derivation: Mapping[str, object], system_name: Callable[[object], str]) -> str:
+    """Give the frozen profile reversal in sentences that meet the STE sentence limit."""
+
+    winners = derivation["profile_winners"]
+    return (
+        "Across the declared scenario-authoring profiles, breadth and composition ranks "
+        f"{system_name(winners['breadth-and-composition'])} first, formal rigor ranks "
+        f"{system_name(winners['formal-rigor'])} first, and maturity and governance ranks "
+        f"{system_name(winners['maturity-and-governance'])} first. This observed reversal prohibits a "
+        "weight-independent winner claim."
+    )
+
+
+# The analysis check binds each frozen statement to its recomputed derivation. These
+# templates give the same derivation on the reader page in shorter sentences.
+_PUBLICATION_STATEMENTS: dict[str, Callable[[Mapping[str, object], Callable[[object], str]], str]] = {
+    "maturity-governance": _maturity_publication,
+    "sensitivity": _sensitivity_publication,
+}
+
+
+def _publication_statement(claim: Mapping[str, object], system_name_by_id: Mapping[str, str]) -> str:
+    render = _PUBLICATION_STATEMENTS.get(str(claim["kind"]))
+    if render is None:
+        return _current_project_name(str(claim["statement"]))
+    return render(claim["derivation"], lambda system_id: system_name_by_id.get(str(system_id), str(system_id)))
 
 
 def render_publication(
@@ -55,7 +104,7 @@ def render_publication(
     for claim in analysis["claims"]:
         lines.append(
             f"- **{claim['kind'].replace('-', ' ').title()}.** Evidence status: "
-            f"`{claim['evidence_status']}`. {_current_project_name(claim['statement'])}"
+            f"`{claim['evidence_status']}`. {_publication_statement(claim, system_name_by_id)}"
         )
     lines.extend(["", "### Sensitivity of scenario-authoring rankings", ""])
     lines.append("| Weight profile | First-ranked system | Recorded totals |")

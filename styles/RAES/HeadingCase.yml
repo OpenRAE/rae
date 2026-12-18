@@ -28,10 +28,10 @@ exceptions:
   - '(?-i:[A-Z]{2,}(?:-[A-Z0-9]+)+)'
   - '(?-i:FM\d)'
   # Canonical assurance level names. tools/check_assurance_policy.py requires them verbatim.
-  - Structural
-  - Static Semantic
-  - Semantic Graph / Constraint
-  - Stateful / Control Semantics
+  - '(?-i:FM0 Structural)'
+  - '(?-i:FM1 Static Semantic)'
+  - '(?-i:FM2 Semantic Graph / Constraint)'
+  - '(?-i:FM3 Stateful / Control Semantics)'
   - AD
   - CACAO
   - CAGE
