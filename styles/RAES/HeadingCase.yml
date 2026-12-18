@@ -27,6 +27,11 @@ exceptions:
   # Acronyms, requirement and finding IDs, and proper nouns used in headings.
   - '(?-i:[A-Z]{2,}(?:-[A-Z0-9]+)+)'
   - '(?-i:FM\d)'
+  # Canonical assurance level names. tools/check_assurance_policy.py requires them verbatim.
+  - Structural
+  - Static Semantic
+  - Semantic Graph / Constraint
+  - Stateful / Control Semantics
   - AD
   - CACAO
   - CAGE

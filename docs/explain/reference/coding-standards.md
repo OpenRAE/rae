@@ -70,7 +70,7 @@ This layer is usually `FM2` or `FM3`.
 
 ## Classification levels
 
-### FM0 structural
+### FM0 Structural
 
 Use for shape/parsing/schema/local validation only.
 
@@ -84,7 +84,7 @@ Do not add TLA+ or Alloy for FM0 work.
 rewrites legacy `start-time` as canonical `start_time` while user-defined names
 remain concrete. Strict `sdl-yaml/v1` parsing accepts only the canonical field.
 
-### FM1 static semantic
+### FM1 Static Semantic
 
 Use for cross-references, uniqueness, ambiguity, acyclicity, and fail-closed
 resolution.
@@ -101,7 +101,7 @@ Recommended when cheap and useful:
 **Repo example:** relationship and objective target ambiguity, where a bare ref
 such as `web` must fail closed when it could refer to multiple named elements.
 
-### FM2 semantic graph / constraint
+### FM2 Semantic Graph / Constraint
 
 Use for reachability, visibility, dependency propagation, planner ordering, and
 portability rules.
@@ -123,7 +123,7 @@ Current FM2 examples in the repository include:
 - typed planner dependency semantics that distinguish `ordering` from `refresh`
   instead of inferring meaning from local algorithm structure
 
-### FM3 stateful / control semantics
+### FM3 Stateful / Control Semantics
 
 Use for state machines, branching, retries, joins, re-entry, lifecycle
 semantics, and result contracts.
