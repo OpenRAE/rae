@@ -1,0 +1,26 @@
+{
+  "schema_version": "requirement-scope/v1",
+  "issue_number": 2130,
+  "primary_requirement_uid": "ASR-504",
+  "requirement_uids": [
+    "ASR-504",
+    "SEM-200"
+  ],
+  "bindings": {
+    "docs/governance/requirement-scopes/2130.json": [
+      "ASR-504"
+    ],
+    "docs/requirements/ASR-504/requirement.md": [
+      "ASR-504"
+    ],
+    "docs/requirements/SEM-200/requirement.md": [
+      "SEM-200"
+    ],
+    "implementations/go/sdl/emitted_snapshot_test.go": [
+      "ASR-504"
+    ],
+    "tools/policy/requirement_order.yaml": [
+      "ASR-504"
+    ]
+  }
+}

@@ -224,6 +224,11 @@ phases:
   - id: participant-semantic-artifacts
     requirements:
       - ASR-506
+  # ASR-504 spans every corpus leg, so it depends on no other phase (#2130).
+  # No ownership list: requirement-scopes/2130.json assigns each delivery file.
+  - id: validation-corpus
+    requirements:
+      - ASR-504
 
 ownership:
   intentional-subversion-evaluation:
