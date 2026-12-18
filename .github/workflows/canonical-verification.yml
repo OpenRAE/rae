@@ -1968,6 +1968,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
+          path: native-bootstrap
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -1977,6 +1978,7 @@ jobs:
           enable-cache: false
           version: "0.13.4"
       - name: Install the locked Go toolchain and research solver
+        working-directory: native-bootstrap
         run: |
           kit="${RUNNER_TEMP}/native-graph-go-kit"
           mkdir "${kit}"
@@ -1986,14 +1988,7 @@ jobs:
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
           solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            - "${kit}/installations" <<'PY'
-          import sys
-          from pathlib import Path
-          from tools.z3_tool import ensure_z3
-
-          print(ensure_z3(installation_root=Path(sys.argv[1])))
-          PY
-          )
+            -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
           cp -- "${solver}" "${kit}/z3"
           chmod 500 "${kit}/z3"
           echo "RAES_NATIVE_SOLVER=${kit}/z3" >> "${GITHUB_ENV}"
@@ -2002,10 +1997,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref }}
+          path: native-candidate
           fetch-depth: 0
           clean: true
           persist-credentials: false
       - name: Run the native static graph without the Python graph
+        working-directory: native-candidate
         env:
           EXPECTED_SHA: ${{ inputs.ref }}
           COMPARISON_SHA: ${{ inputs.base-rev }}
@@ -2020,15 +2017,16 @@ jobs:
           go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/goverify" ./cmd/goverify
           go -C implementations/go build -trimpath -o "${RUNNER_TEMP}/researchobserve" ./cmd/researchobserve
           observer_sha=$(sha256sum "${RUNNER_TEMP}/researchobserve" | cut -d ' ' -f 1)
-          "${RUNNER_TEMP}/goverify" verify -repo-root "${GITHUB_WORKSPACE}" -base-rev "${base}" \
+          "${RUNNER_TEMP}/goverify" verify -repo-root "${GITHUB_WORKSPACE}/native-candidate" -base-rev "${base}" \
             -observer-path "${RUNNER_TEMP}/researchobserve" -observer-sha256 "${observer_sha}" \
             -solver-path "${RAES_NATIVE_SOLVER}" -solver-sha256 "${RAES_NATIVE_SOLVER_SHA256}" \
             > "${RUNNER_TEMP}/native-graph.json"
       - name: Run the locked scanner regression
+        working-directory: native-candidate
         run: |
           set -euo pipefail
           go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/devartifact" ./cmd/devartifact
-          scanner=$("${RUNNER_TEMP}/devartifact" --repo-root "${GITHUB_WORKSPACE}" tool gitleaks)
+          scanner=$("${RUNNER_TEMP}/devartifact" --repo-root "${GITHUB_WORKSPACE}/native-candidate" tool gitleaks)
           [[ "${scanner}" = /* ]]
           test -f "${scanner}" && test -x "${scanner}"
           RAES_GITLEAKS_BINARY="${scanner}" go -C implementations/tooling/go test \
