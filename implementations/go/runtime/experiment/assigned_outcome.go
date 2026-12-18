@@ -21,6 +21,12 @@ func latestOutcome(records []Decision, checksum string) (map[string]any, int) {
 	return result, sequence
 }
 
+type outcomeCut struct {
+	previous map[string]any
+	sequence int
+	records  []Decision
+}
+
 func (c *coordinator) outcomeAssignment(records []Decision, checksum string) (trialSlot, map[string]any, map[string]any, error) {
 	for _, record := range records {
 		if record.SchemaVersion() != assignmentSchema {
@@ -71,7 +77,7 @@ func (c *coordinator) Ingest(ctx context.Context, identity Identity, supplied bi
 	t.Identity = c.options.Identity
 	prior, sequence := latestOutcome(records, text(outcome, "assignment_digest"))
 	if !same(prior, outcome) {
-		if err = c.retainOutcome(ctx, slot, t, assignment, outcome, prior, sequence, records); err != nil {
+		if err = c.retainOutcome(ctx, slot, t, assignment, outcome, outcomeCut{prior, sequence, records}); err != nil {
 			return Progress{}, err
 		}
 		records, err = c.load(ctx)
@@ -174,11 +180,11 @@ func remoteRecordSource(records []Decision, attempts []map[string]any) (RecordSo
 	return source, nil
 }
 
-func (c *coordinator) retainOutcome(ctx context.Context, slot trialSlot, t Trial, assignment, outcome, prior map[string]any, sequence int, records []Decision) error {
-	if err := outcomeExtends(prior, outcome); err != nil {
+func (c *coordinator) retainOutcome(ctx context.Context, slot trialSlot, t Trial, assignment, outcome map[string]any, cut outcomeCut) error {
+	if err := outcomeExtends(cut.previous, outcome); err != nil {
 		return err
 	}
-	facts, checkErr := c.checkOutcome(slot, t, assignment, outcome, records)
+	facts, checkErr := c.checkOutcome(slot, t, assignment, outcome, cut.records)
 	if checkErr != nil {
 		return checkErr
 	}
@@ -195,11 +201,11 @@ func (c *coordinator) retainOutcome(ctx context.Context, slot trialSlot, t Trial
 	if err != nil {
 		return err
 	}
-	d, decisionErr := makeDecision(outcomeSchema, map[string]any{"outcome": outcome, "sequence": sequence + 1})
+	d, decisionErr := makeDecision(outcomeSchema, map[string]any{"outcome": outcome, "sequence": cut.sequence + 1})
 	if decisionErr != nil {
 		return decisionErr
 	}
-	if err = c.claimBatch(ctx, records, append(facts, d)); err != nil {
+	if err = c.claimBatch(ctx, cut.records, append(facts, d)); err != nil {
 		return err
 	}
 	return nil

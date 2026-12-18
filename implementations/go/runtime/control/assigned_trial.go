@@ -93,7 +93,9 @@ type assignedTrialBinding struct {
 	services TrialRuntimeServices
 }
 
-func (*assignedTrialBinding) assignedTrial() {}
+func (*assignedTrialBinding) assignedTrial() {
+	// This marker seals the worker handle to its native owner.
+}
 
 func (p *runtimeOwner) BindAssignedTrial(ctx context.Context, identity Identity, request AssignedTrialRequest) (AssignedTrial, error) { //nolint:ireturn // Only the runtime can mint a worker binding.
 	return valueFree(p.bindAssignedTrial(ctx, identity, request))

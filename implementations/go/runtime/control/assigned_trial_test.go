@@ -49,11 +49,12 @@ func checkAssignedPublicRoundTrip(t *testing.T, captureFailure bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bound, err := worker.BindAssignedTrial(t.Context(), workerActor, AssignedTrialRequest{Assignment: assignment, Inputs: inputs, Services: services, StoreFactory: factory})
+	request := AssignedTrialRequest{Assignment: assignment, Inputs: inputs, Services: services, StoreFactory: factory}
+	bound, err := worker.BindAssignedTrial(t.Context(), workerActor, request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkAssignedPublicRedelivery(t, worker, workerActor, assignment, inputs, services, factory, bound)
+	checkAssignedPublicRedelivery(t, worker, workerActor, request, bound)
 	verifier.binding = bound
 	checkAssignedPublicControls(t, coordinator, actor, id, bound, workerActor)
 	partial, err := coordinator.ExperimentRecords(t.Context(), actor, id, experiment.RecordOptions{})
@@ -76,7 +77,7 @@ func checkAssignedPublicRoundTrip(t *testing.T, captureFailure bool) {
 		t.Fatal(err)
 	}
 	checkAssignedOutcomeRefusals(t, coordinator, actor, id, outcome, verifier)
-	bound = resumeAssignedPublicWorker(t, worker, fixture.target, inputs, workerActor, assignment, services, factory, workerDirectory)
+	bound = resumeAssignedPublicWorker(t, worker, fixture.target, workerActor, request, workerDirectory)
 	verifier.binding = bound
 	resumed, err := bound.Outcome(t.Context(), workerActor)
 	if err != nil || !sameWire(resumed, outcome) {
@@ -177,13 +178,13 @@ func assignedPublicOwnerWithStore(t *testing.T, target *runtimeTarget, inputs tr
 	return owner
 }
 
-func resumeAssignedPublicWorker(t *testing.T, worker *runtimeOwner, target *runtimeTarget, inputs trial.RealizationInputs, identity Identity, assignment binding.AssignedTrialV1, services TrialRuntimeServices, factory func(context.Context, string) (provider.AtomicStore, error), directory string) AssignedTrial { //nolint:ireturn // Recovery must return the same sealed public owner type.
+func resumeAssignedPublicWorker(t *testing.T, worker *runtimeOwner, target *runtimeTarget, identity Identity, request AssignedTrialRequest, directory string) AssignedTrial { //nolint:ireturn // Recovery must return the same sealed public owner type.
 	t.Helper()
 	if err := worker.Close(); err != nil {
 		t.Fatal(err)
 	}
-	recovered := assignedPublicOwnerWithStore(t, target, inputs, assignedSQLiteStore(t, directory))
-	bound, err := recovered.BindAssignedTrial(t.Context(), identity, AssignedTrialRequest{Assignment: assignment, Inputs: inputs, Services: services, StoreFactory: factory})
+	recovered := assignedPublicOwnerWithStore(t, target, request.Inputs, assignedSQLiteStore(t, directory))
+	bound, err := recovered.BindAssignedTrial(t.Context(), identity, request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -326,15 +327,15 @@ func (*failedAssignedCapture) Capture(_ context.Context, _ TrialUnitRequest, sna
 	return runtimecontract.ApplyResult{Success: false, Snapshot: snapshot}, TrialCaptureObservation{}, nil
 }
 
-func checkAssignedPublicRedelivery(t *testing.T, worker *runtimeOwner, workerActor Identity, assignment binding.AssignedTrialV1, inputs trial.RealizationInputs, services TrialRuntimeServices, factory func(context.Context, string) (provider.AtomicStore, error), bound AssignedTrial) {
+func checkAssignedPublicRedelivery(t *testing.T, worker *runtimeOwner, workerActor Identity, request AssignedTrialRequest, bound AssignedTrial) {
 	t.Helper()
-	replay, err := worker.BindAssignedTrial(t.Context(), workerActor, AssignedTrialRequest{Assignment: assignment, Inputs: inputs, Services: services, StoreFactory: factory})
+	replay, err := worker.BindAssignedTrial(t.Context(), workerActor, request)
 	if err != nil || replay != bound {
 		t.Fatalf("worker redelivery: %v", err)
 	}
-	changed := inputs
-	changed.Plan = binding.AdmittedTrialPlanV1{}
-	if _, err = worker.BindAssignedTrial(t.Context(), workerActor, AssignedTrialRequest{Assignment: assignment, Inputs: changed, Services: services, StoreFactory: factory}); err == nil {
+	changed := request
+	changed.Inputs.Plan = binding.AdmittedTrialPlanV1{}
+	if _, err = worker.BindAssignedTrial(t.Context(), workerActor, changed); err == nil {
 		t.Fatal("cached worker accepted changed original inputs")
 	}
 }

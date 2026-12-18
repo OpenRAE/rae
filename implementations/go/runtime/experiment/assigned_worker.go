@@ -32,7 +32,9 @@ type assignedTrial struct {
 	progress    atomic.Value
 }
 
-func (*assignedTrial) assignedTrial() {}
+func (*assignedTrial) assignedTrial() {
+	// This marker seals the worker handle to its native owner.
+}
 
 // BindAssigned re-admits original inputs and installs one worker without a worker experiment.
 func BindAssigned(ctx context.Context, supplied binding.AssignedTrialV1, options Options) (AssignedTrial, error) { //nolint:ireturn // Only this owner mints the bound execution handle.
