@@ -20,10 +20,10 @@ def _display_score(score: int | None) -> str:
 
 
 def _current_project_name(value: str) -> str:
-    """Render frozen predecessor evidence with the current RAES project name."""
+    """Render frozen predecessor evidence with the current OpenRAE project name."""
 
-    predecessor_name = "A" + "CES"
-    return re.sub(rf"\b{predecessor_name}\b", "RAES", value)
+    predecessor_names = ("A" + "CES", "RAES")
+    return re.sub(rf"\b(?:{'|'.join(predecessor_names)})\b", "OpenRAE", value)
 
 
 def render_publication(
@@ -65,7 +65,7 @@ def render_publication(
             f"{system_name_by_id[system_id]}={profile['totals'][system_id]}" for system_id in profile["ranking"]
         )
         lines.append(f"| `{profile['profile_id']}` | {system_name_by_id[profile['ranking'][0]]} | {totals} |")
-    lines.extend(["", "### RAES delivery limits retained in the matrix", ""])
+    lines.extend(["", "### OpenRAE delivery limits retained in the matrix", ""])
     axis_by_id = {axis["axis_id"]: axis["label"] for axis in axes}
     for observation in observations:
         if observation["system_id"] != HISTORICAL_SYSTEM_ID or observation["score"] == 3:
