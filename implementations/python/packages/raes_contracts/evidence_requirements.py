@@ -11,7 +11,7 @@ from enum import StrEnum
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
-from .evidence_output_validation import validate_evidence_media_declaration
+from .evidence_output_validation import validate_evidence_media_declaration, validate_file_selectors
 from .governed_vocabulary import GovernedVocabulary
 from .observation_demand import ObservationDemandRule
 from .runtime_values import RuntimeSensitivityClassification, coerce_string_list, reject_duplicates
@@ -210,7 +210,8 @@ def _validate_capture_dimensions(requirement: EvidenceRequirement) -> None:
 
 
 def _validate_capture_contract(requirement: EvidenceRequirement) -> None:
-    if bool(requirement.output_contract) != bool(requirement.field_selectors):
+    validate_file_selectors(requirement.output_contract, requirement.field_selectors)
+    if requirement.field_selectors and not requirement.output_contract:
         raise ValueError("output_contract and field_selectors must be declared together")
     if bool(requirement.capture_spec_ref) != bool(requirement.capture_requirement_ref):
         raise ValueError("capture_spec_ref and capture_requirement_ref must be declared together")

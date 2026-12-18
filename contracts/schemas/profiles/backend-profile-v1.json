@@ -12,6 +12,7 @@
     "required_contracts": {
       "items": {
         "enum": [
+          "whole-file-v1",
           "workflow-step-dispatch-v1",
           "workflow-step-response-v1",
           "backend-operation-request-v1",

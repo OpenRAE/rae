@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import BinaryIO
 from urllib.parse import urlsplit
 
-from raes_contracts.contracts.evidence_output_contracts import resolve_evidence_output_contract
+from raes_contracts.contracts.evidence_output_contracts import WholeFileOutputContract, resolve_evidence_output_contract
 from raes_contracts.contracts.experiment_artifacts import ExperimentArtifactRefModel
 from raes_contracts.contracts.experiment_capture import (
     ExperimentCaptureRequirementModel,
@@ -23,14 +23,18 @@ from raes_contracts.contracts.experiment_run import (
 )
 from raes_contracts.contracts.experiment_task import ExperimentTaskModel
 
-from ..artifact_checksums import checksum_hasher
+from ..artifact_bytes import AssociatedArtifactValidationLimits, read_artifact_bytes
 from ..canonical import canonical_json_digest
+from ..capture_dimensions import CAPTURE_DIMENSIONS, capture_requirement_dimensions
 from ..evidence_integrity import validate_evidence_integrity_mode
+from ..evidence_output_validation import WHOLE_FILE_CONTRACT
 from ..json_ingress import JSONValue, StrictJsonIngressError, parse_bounded_json, parse_bounded_json_object
 from ..json_pointer import array_index, unescape_token
 from ..timestamps import parse_rfc3339_datetime
 from ..uri_safety import validate_safe_absolute_uri
+from .experiment_apparatus import validate_experiment_backend_manifest
 from .experiment_artifacts import identity_matches_reference, reference_satisfies_requirement
+from .participant_manifests import BackendManifestV2Model
 
 _EVIDENCE_VALIDATION_KEY = object()
 
@@ -119,7 +123,6 @@ def _mint_validated_run_evidence(
     return proof
 
 
-_CHUNK_SIZE = 64 * 1024
 _MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
 _OUTPUT_CONTRACT_UNSATISFIED = "emitted evidence does not satisfy the declared output_contract"
 
@@ -130,6 +133,7 @@ class _EvidenceContentCache:
 
     payloads: dict[str, tuple[bytes, str]] = field(default_factory=dict)
     documents: dict[tuple[str, str], JSONValue] = field(default_factory=dict)
+    verified_files: set[str] = field(default_factory=set)
 
 
 def _validate_evidence_locator(uri: str) -> None:
@@ -153,24 +157,10 @@ def _validate_evidence_locator(uri: str) -> None:
 def _read_payload(reader: BinaryIO, *, size: int, algorithm: str) -> tuple[bytes, str]:
     if size > _MAX_ARTIFACT_BYTES:
         raise ValueError("evidence artifact exceeds the bounded validation limit")
-    try:
-        digest = checksum_hasher(algorithm)
-    except ValueError as exc:
-        raise ValueError("evidence artifact checksum algorithm is unsupported") from exc
-    chunks: list[bytes] = []
-    total = 0
-    while total <= size:
-        chunk = reader.read(min(_CHUNK_SIZE, size + 1 - total))
-        if not isinstance(chunk, bytes):
-            raise ValueError("evidence artifact reader must return bytes")
-        if not chunk:
-            break
-        chunks.append(chunk)
-        digest.update(chunk)
-        total += len(chunk)
+    total, checksum, payload = read_artifact_bytes(reader, algorithm, size, retain_content=True)
     if total != size:
         raise ValueError("evidence artifact bytes do not match the declared size")
-    return b"".join(chunks), digest.hexdigest()
+    return payload, checksum
 
 
 def _json_pointer_resolves(document: object, pointer: str) -> bool:
@@ -190,6 +180,8 @@ def _json_pointer_resolves(document: object, pointer: str) -> bool:
 
 def _parse_contract_document(payload: bytes, *, media_type: str, output_contract: str) -> JSONValue:
     contract = resolve_evidence_output_contract(output_contract)
+    if isinstance(contract, WholeFileOutputContract):
+        raise ValueError("whole-file output requires concrete artifact bytes")
     root = contract.root
     if media_type not in contract.media_types:
         raise ValueError(_OUTPUT_CONTRACT_UNSATISFIED)
@@ -221,6 +213,12 @@ def _validate_artifact_content(
     _validate_evidence_locator(artifact.uri)
     _validate_artifact_integrity(requirement, artifact)
     identity = canonical_json_digest(artifact.model_dump(mode="json"))
+    contract = resolve_evidence_output_contract(requirement.output_contract)
+    if isinstance(contract, WholeFileOutputContract):
+        if identity not in cache.verified_files and identity not in cache.payloads:
+            contract.verify_bytes(reader, artifact.checksum.algorithm, artifact.size_bytes, artifact.checksum.value)
+            cache.verified_files.add(identity)
+        return
     if identity not in cache.payloads:
         cache.payloads[identity] = _read_payload(
             reader,
@@ -278,19 +276,19 @@ def _validate_evidence_limits(
     capture_specs: Mapping[str, ExperimentCaptureSpecModel],
     evidence_records: Mapping[str, ExperimentEvidenceRecordModel],
     artifact_readers: Mapping[str, BinaryIO],
+    limits: AssociatedArtifactValidationLimits,
 ) -> None:
-    if (
-        max(
-            len(run.evidence_artifacts),
-            len(capture_specs),
-            len(evidence_records),
-            len(artifact_readers),
-            sum(len(spec.capture_requirements) for spec in capture_specs.values()),
-        )
-        > _MAX_EVIDENCE_ITEMS
-    ):
+    if max(
+        len(run.evidence_artifacts),
+        len(capture_specs),
+        len(evidence_records),
+        len(artifact_readers),
+        sum(len(spec.capture_requirements) for spec in capture_specs.values()),
+    ) > min(_MAX_EVIDENCE_ITEMS, limits.max_artifacts):
         raise ValueError("evidence item count exceeds the bounded validation limit")
-    if sum(artifact.size_bytes for artifact in run.evidence_artifacts) > _MAX_TOTAL_EVIDENCE_BYTES:
+    if any(artifact.size_bytes > limits.max_artifact_bytes for artifact in run.evidence_artifacts):
+        raise ValueError("evidence artifact bytes exceed the bounded validation limit")
+    if sum(artifact.size_bytes for artifact in run.evidence_artifacts) > limits.max_total_bytes:
         raise ValueError("aggregate evidence bytes exceed the bounded validation limit")
 
 
@@ -334,6 +332,69 @@ def _validate_record_binding(
     _validate_record_window(run, capture_spec, requirement, record)
     _validate_record_disclosure(requirement, record)
     _validate_record_source(run, requirement, record)
+    if requirement.output_contract == WHOLE_FILE_CONTRACT:
+        _validate_file_collection(run, capture_spec, requirement, record)
+
+
+def _validate_file_collection(
+    run: ExperimentRunModel,
+    capture_spec: ExperimentCaptureSpecModel,
+    requirement: ExperimentCaptureRequirementModel,
+    record: ExperimentEvidenceRecordModel,
+) -> None:
+    coverage = record.collection_coverage
+    if coverage is None or coverage.status != "complete":
+        raise ValueError("whole-file capture requires complete collection coverage")
+    window = _resolve_capture_window(capture_spec, requirement, record)
+    start, end = _capture_window_bounds(run, window)
+    if start is None or end is None:
+        raise ValueError("whole-file collection coverage requires a bounded period")
+    if (
+        parse_rfc3339_datetime("started_at", coverage.started_at) > start
+        or parse_rfc3339_datetime("ended_at", coverage.ended_at) < end
+    ):
+        raise ValueError("collection coverage does not cover the required capture period")
+    expected = canonical_json_digest(
+        {
+            "apparatus": run.apparatus_context.model_dump(mode="json"),
+            "parameter_set": [item.model_dump(mode="json") for item in run.parameter_set],
+        }
+    )
+    if coverage.configuration_digest != expected:
+        raise ValueError("collection configuration does not match the original run")
+
+
+def _validate_emitted_file_offer(
+    run: ExperimentRunModel,
+    spec: ExperimentCaptureSpecModel,
+    requirement: ExperimentCaptureRequirementModel,
+    artifact: ExperimentArtifactRefModel,
+    backend: BackendManifestV2Model | None,
+) -> None:
+    if backend is None:
+        raise ValueError("whole-file evidence requires the original backend manifest")
+    validate_experiment_backend_manifest(
+        run.apparatus_context,
+        backend,
+        backend_manifest_digest=canonical_json_digest(backend.model_dump(mode="json")),
+    )
+    dimensions = capture_requirement_dimensions(
+        requirement, {window.window_id: window.window_kind for window in spec.capture_windows}
+    )
+    dimensions["media_types"] = (artifact.media_type,)
+    observation = backend.capabilities.observation
+    offers = () if observation is None else observation.capture_offers
+    if not any(
+        all(
+            dimension.matches(
+                dimension.required_value if dimension.required_value is not None else dimensions[dimension.name],
+                getattr(offer, dimension.name),
+            )
+            for dimension in CAPTURE_DIMENSIONS
+        )
+        for offer in offers
+    ):
+        raise ValueError("emitted file is not covered by a coherent original backend offer")
 
 
 def _validate_record_capture_identity(
@@ -558,6 +619,8 @@ def validate_experiment_run_evidence(
     capture_specs: Mapping[str, ExperimentCaptureSpecModel],
     evidence_records: Mapping[str, ExperimentEvidenceRecordModel],
     artifact_readers: Mapping[str, BinaryIO],
+    limits: AssociatedArtifactValidationLimits | None = None,
+    backend_manifest: BackendManifestV2Model | None = None,
 ) -> ValidatedRunEvidence:
     """Prove task/run evidence claims against exact records and emitted bytes.
 
@@ -570,7 +633,10 @@ def validate_experiment_run_evidence(
     # readers. Their callbacks must not change already-checked facts or the
     # context to which the resulting proof is bound. Readers themselves remain
     # explicit streams, not copied or acquired through artifact locators.
-    _validate_evidence_limits(run, capture_specs, evidence_records, artifact_readers)
+    limits = limits or AssociatedArtifactValidationLimits(
+        max_artifact_bytes=_MAX_ARTIFACT_BYTES, max_total_bytes=_MAX_TOTAL_EVIDENCE_BYTES
+    )
+    _validate_evidence_limits(run, capture_specs, evidence_records, artifact_readers, limits)
     task = ExperimentTaskModel.model_validate(task.model_dump(mode="python"))
     run = ExperimentRunModel.model_validate(run.model_dump(mode="python"))
     capture_specs = {
@@ -581,8 +647,10 @@ def validate_experiment_run_evidence(
         key: ExperimentEvidenceRecordModel.model_validate(record.model_dump(mode="python"))
         for key, record in evidence_records.items()
     }
+    if backend_manifest is not None:
+        backend_manifest = BackendManifestV2Model.model_validate(backend_manifest.model_dump(mode="python"))
     artifact_readers = dict(artifact_readers)
-    _validate_evidence_limits(run, capture_specs, evidence_records, artifact_readers)
+    _validate_evidence_limits(run, capture_specs, evidence_records, artifact_readers, limits)
     validate_experiment_run_structure_against_task(task, run)
     _validate_augmentation_producers(run)
     _validate_supplied_evidence_sets(run, capture_specs, evidence_records)
@@ -594,6 +662,7 @@ def validate_experiment_run_evidence(
         requirements,
         records_by_requirement,
         artifact_readers,
+        backend_manifest,
     )
     proof = _mint_validated_run_evidence(task, run, tuple(validated_bindings.values()))
     _validate_task_evidence_bindings(task, run, proof)
@@ -607,6 +676,13 @@ def _validate_supplied_evidence_sets(
 ) -> None:
     referenced_specs = {(reference.ref_id, reference.ref_version) for reference in run.traceability.capture_spec_refs}
     supplied_specs = {(spec.capture_spec_id, spec.spec_version) for spec in capture_specs.values()}
+    supplied = {(item.evidence_record_id, item.record_version): item for item in evidence_records.values()}
+    if run.execution_accounting is not None:
+        for attempt in run.execution_accounting.attempts:
+            for original in attempt.evidence_records:
+                current = supplied.get((original.evidence_record_id, original.record_version))
+                if current is not None and current != original:
+                    raise ValueError("supplied evidence conflicts with retained original record")
     if referenced_specs != supplied_specs:
         raise ValueError("run capture_spec_refs must resolve exactly to supplied capture specs")
     referenced_records = {
@@ -662,10 +738,14 @@ def _validate_evidence_bindings(
     requirements: Mapping[str, tuple[ExperimentCaptureSpecModel, ExperimentCaptureRequirementModel]],
     records_by_requirement: Mapping[tuple[str, str], list[ExperimentEvidenceRecordModel]],
     artifact_readers: Mapping[str, BinaryIO],
+    backend_manifest: BackendManifestV2Model | None,
 ) -> dict[str, ValidatedEvidenceBinding]:
     validated_bindings: dict[str, ValidatedEvidenceBinding] = {}
     content_cache = _EvidenceContentCache()
-    for requirement_id in sorted(requirements):
+    # Parse structured requirements first so a shared non-seekable reader is read once.
+    for requirement_id in sorted(
+        requirements, key=lambda key: (requirements[key][1].output_contract == WHOLE_FILE_CONTRACT, key)
+    ):
         capture_spec, requirement = requirements[requirement_id]
         records = records_by_requirement.get((capture_spec.capture_spec_id, requirement_id), [])
         if len(records) != 1:
@@ -679,6 +759,8 @@ def _validate_evidence_bindings(
             record=record,
         )
         artifact = _artifact_for_record(run, record)
+        if requirement.output_contract == WHOLE_FILE_CONTRACT:
+            _validate_emitted_file_offer(run, capture_spec, requirement, artifact, backend_manifest)
         _validate_artifact_content(
             requirement,
             record,

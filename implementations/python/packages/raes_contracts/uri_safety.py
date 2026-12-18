@@ -57,7 +57,7 @@ def validate_safe_absolute_uri(
     scheme = parsed.scheme.casefold()
     if not _is_absolute_uri(scheme, parsed.netloc):
         raise ValueError(f"{field_name} must be an absolute URI")
-    if scheme in {value.casefold() for value in forbidden_schemes}:
+    if scheme in {"data", "javascript", "vbscript"} | {value.casefold() for value in forbidden_schemes}:
         raise ValueError(f"{field_name} uses a forbidden URI scheme")
     if parsed.username is not None or parsed.password is not None:
         raise ValueError(f"{field_name} must not contain credential userinfo")

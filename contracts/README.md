@@ -29,6 +29,9 @@ and participant correlation under
 [ADR-112](../docs/decisions/adrs/adr-112-external-inject-triggering-and-execution.md).
 They grant no trigger authority and execute nothing.
 
+The [required whole-file capture contract](../specs/sdl/required-file-capture.md) connects retained bytes to required evidence.
+It keeps collection coverage and content checks separate from byte integrity.
+
 ## Artifact families
 
 - `schemas/` contains published contract schemas

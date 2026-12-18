@@ -120,6 +120,35 @@
       "additionalProperties": false,
       "allOf": [
         {
+          "else": {
+            "properties": {
+              "field_selectors": {
+                "minItems": 1
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "output_contract": {
+                "const": "whole-file-v1"
+              }
+            },
+            "required": [
+              "output_contract"
+            ]
+          },
+          "then": {
+            "properties": {
+              "field_selectors": {
+                "maxItems": 0
+              },
+              "window_refs": {
+                "maxItems": 1
+              }
+            }
+          }
+        },
+        {
           "if": {
             "properties": {
               "sensitivity": {
@@ -190,7 +219,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "minItems": 1,
           "title": "Field Selectors",
           "type": "array",
           "uniqueItems": true
