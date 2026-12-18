@@ -54,13 +54,13 @@ func (r runner) ciSteps(lane string) []step {
 			{"build-tools", state.buildTools},
 			{"product-dependencies", state.productDependencies},
 			{"architecture", state.repositoryTool("archcheck")},
-			{"contracts", state.repositoryTool("contractgen", "-check")},
+			{laneContracts, state.repositoryTool("contractgen", "-check")},
 			{"pinned-consumer", state.consumer},
 		}
 		steps = append(steps, r.moduleSteps("build", moduleGo("build", fullPackages))...)
 		steps = append(steps, r.moduleSteps("tidy", moduleGo("mod", "tidy", "-diff"))...)
 		steps = append(steps, r.moduleSteps("verify-dependencies", moduleGo("mod", "verify"))...)
-		steps = append(steps, r.moduleSteps("lint", state.lint)...)
+		steps = append(steps, r.moduleSteps(laneLint, state.lint)...)
 		steps = append(steps, r.moduleSteps("raesvet", state.vet)...)
 		return append(steps, r.policySteps(func() (string, bool) { return state.base, state.base != "" })...)
 	}
@@ -134,7 +134,7 @@ func (c *ciRun) selectBase(ctx context.Context) stageResult {
 	if !ok {
 		return refusal(statusError, "CI comparison revision is unavailable", 1)
 	}
-	output, result := captureCommand(command(ctx, c.dir, "git", "merge-base", "HEAD", base))
+	output, result := captureCommand(command(ctx, c.dir, "git", "merge-base", gitHead, base))
 	c.base = strings.TrimSpace(string(output))
 	if result.ExitCode != 0 || !objectID(c.base) {
 		c.base = ""

@@ -159,3 +159,172 @@ def test_a_name_that_is_not_utf8_stops_the_listing(repo: Path, runner: ModuleTyp
 
     with pytest.raises(UnicodeDecodeError):
         _LISTINGS[listing](repo, runner)
+
+
+@pytest.mark.parametrize("mode", ["explicit", "changed", "staged", "all-files"])
+@pytest.mark.parametrize("linked_parent", [False, True])
+def test_hygiene_refuses_external_links_in_every_selection(
+    repo: Path, runner: ModuleType, tmp_path: Path, mode: str, linked_parent: bool
+) -> None:
+    from raes_contracts.errors import InvalidInputError
+
+    _git(repo, "commit", "-qm", "prior names")
+    name = "linked/selected.txt" if linked_parent else "selected.txt"
+    _write(repo, name, "original\n")
+    _git(repo, "add", name)
+    _git(repo, "commit", "-qm", "selected file")
+    _write(repo, name, "staged change\n")
+    _git(repo, "add", name)
+    outside = tmp_path.parent / (tmp_path.name + "-outside")
+    outside.mkdir()
+    target = outside / "selected.txt"
+    target.write_bytes(b"synthetic host data  \n")
+    (repo / name).unlink()
+    if linked_parent:
+        (repo / "linked").rmdir()
+        (repo / "linked").symlink_to(outside, target_is_directory=True)
+    else:
+        (repo / name).symlink_to(target)
+    options = {
+        "explicit": [name],
+        "changed": ["--base-rev", "HEAD~1"],
+        "staged": ["--staged"],
+        "all-files": ["--all-files"],
+    }
+    with pytest.raises(InvalidInputError):
+        runner._parse_hygiene_posargs(options[mode], default_all_files=False)
+    assert target.read_bytes() == b"synthetic host data  \n"
+
+
+def test_hygiene_consumers_recheck_links_after_selection(
+    repo: Path, runner: ModuleType, tmp_path: Path, monkeypatch
+) -> None:
+    from raes_contracts.errors import InvalidInputError
+
+    _write(repo, "selected.txt", "original\n")
+    assert runner._normalize_paths(["selected.txt"]) == ["selected.txt"]
+    target = tmp_path.parent / (tmp_path.name + "-outside.txt")
+    target.write_bytes(b"synthetic host data  \n")
+    (repo / "selected.txt").unlink()
+    (repo / "selected.txt").symlink_to(target)
+    monkeypatch.setattr(
+        runner, "_run_external_subprocess", lambda *a, **k: pytest.fail("consumer ran on an external link")
+    )
+    for consumer in (
+        lambda: runner._text_paths(["selected.txt"]),
+        lambda: runner._run_pre_commit_hook(None, "trailing-whitespace-fixer", paths=["selected.txt"]),
+        lambda: runner._run_gitleaks_dir_scan(None, ["selected.txt"]),
+    ):
+        with pytest.raises(InvalidInputError):
+            consumer()
+    assert target.read_bytes() == b"synthetic host data  \n"
+
+
+def test_hygiene_fixers_use_private_copies_and_preserve_index(repo: Path, runner: ModuleType, monkeypatch) -> None:
+    from raes_contracts.errors import OperationalError
+
+    _write(repo, "selected.txt", "staged\n")
+    _git(repo, "add", "selected.txt")
+    _write(repo, "selected.txt", "unstaged  \n")
+    before = _git(repo, "write-tree")
+
+    def fixer(*args, cwd, env):
+        assert cwd != repo
+        assert env["GIT_WORK_TREE"] == str(cwd)
+        assert (cwd / "selected.txt").read_bytes() == b"unstaged  \n"
+        (cwd / "selected.txt").write_bytes(b"unstaged\n")
+        raise OperationalError("fixer applied a correction")
+
+    monkeypatch.setattr(runner, "_run_external_subprocess", fixer)
+    with pytest.raises(OperationalError):
+        runner._run_pre_commit_hook(None, "trailing-whitespace-fixer", paths=["selected.txt"])
+    assert (repo / "selected.txt").read_bytes() == b"unstaged\n"
+    assert _git(repo, "write-tree") == before
+
+
+def test_hygiene_scanner_refuses_a_linked_configuration(
+    repo: Path, runner: ModuleType, tmp_path: Path, monkeypatch
+) -> None:
+    from raes_contracts.errors import InvalidInputError
+
+    _write(repo, "selected.txt", "public fixture\n")
+    target = tmp_path.parent / (tmp_path.name + "-outside.toml")
+    target.write_bytes(b"synthetic host configuration\n")
+    (repo / ".gitleaks.toml").symlink_to(target)
+    monkeypatch.setattr(
+        runner, "ensure_gitleaks", lambda *_: pytest.fail("scanner acquisition preceded safe input selection")
+    )
+    with pytest.raises(InvalidInputError):
+        runner._run_gitleaks_dir_scan(None, ["selected.txt"])
+    assert target.read_bytes() == b"synthetic host configuration\n"
+
+
+def test_hygiene_snapshot_keeps_fixer_writes_on_the_opened_inode(
+    repo: Path, runner: ModuleType, tmp_path: Path
+) -> None:
+    from tools.nox_support.hygiene_files import hygiene_snapshot
+
+    _write(repo, "selected.txt", "original\n")
+    outside = tmp_path.parent / (tmp_path.name + "-outside.txt")
+    outside.write_bytes(b"synthetic host data\n")
+    with hygiene_snapshot(repo, ["selected.txt"], writable=True) as snapshot:
+        (repo / "selected.txt").unlink()
+        (repo / "selected.txt").symlink_to(outside)
+        (snapshot / "selected.txt").write_bytes(b"fixed\n")
+    assert outside.read_bytes() == b"synthetic host data\n"
+
+
+def test_hygiene_snapshot_enforces_its_resource_limits(repo: Path, runner: ModuleType, monkeypatch) -> None:
+    from raes_contracts.errors import InvalidInputError
+    from tools.nox_support import hygiene_files
+
+    _write(repo, "one.txt", "one\n")
+    _write(repo, "two.txt", "two\n")
+    monkeypatch.setattr(hygiene_files, "_PATH_LIMIT", 1)
+    with pytest.raises(InvalidInputError), hygiene_files.hygiene_snapshot(repo, ["one.txt", "two.txt"]):
+        pytest.fail("excessive path count was accepted")
+    monkeypatch.setattr(hygiene_files, "_PATH_LIMIT", 2)
+    monkeypatch.setattr(hygiene_files, "_TOTAL_LIMIT", 4)
+    with pytest.raises(InvalidInputError), hygiene_files.hygiene_snapshot(repo, ["one.txt", "two.txt"]):
+        pytest.fail("excessive snapshot bytes were accepted")
+    monkeypatch.setattr(hygiene_files, "_FILE_LIMIT", 3)
+    with pytest.raises(InvalidInputError), hygiene_files.hygiene_snapshot(repo, ["one.txt"]):
+        pytest.fail("excessive file bytes were accepted")
+
+
+def test_hygiene_private_tools_preserve_a_relative_alternate_index(repo: Path, runner: ModuleType, monkeypatch) -> None:
+    monkeypatch.setenv("GIT_INDEX_FILE", ".git/alternate-index")
+    _git(repo, "read-tree", "HEAD")
+    _write(repo, "selected.json", "{}\n")
+    _git(repo, "add", "selected.json")
+    observed = []
+
+    def inspect(*args, cwd, env):
+        assert env["GIT_INDEX_FILE"] == str(repo / ".git/alternate-index")
+        result = subprocess.run(
+            ["git", "diff", "--cached", "--name-only"], cwd=cwd, env=env, check=True, capture_output=True
+        )
+        observed.append(result.stdout)
+
+    monkeypatch.setattr(runner, "_run_external_subprocess", inspect)
+    runner._run_pre_commit_hook(None, "check-json", paths=["selected.json"])
+    assert observed == [b"selected.json\n"]
+
+
+def test_hygiene_private_tools_keep_unstaged_git_attributes(repo: Path, runner: ModuleType, monkeypatch) -> None:
+    _write(repo, "selected.txt", "public fixture\n")
+    _write(repo, ".gitattributes", "selected.txt filter=lfs\n")
+    _git(repo, "add", "selected.txt", ".gitattributes")
+    _write(repo, ".gitattributes", "selected.txt -filter\n")
+    observed = []
+
+    def inspect(*args, cwd, env):
+        assert (cwd / ".gitattributes").read_bytes() == b"selected.txt -filter\n"
+        result = subprocess.run(
+            ["git", "check-attr", "filter", "--", "selected.txt"], cwd=cwd, env=env, check=True, capture_output=True
+        )
+        observed.append(result.stdout)
+
+    monkeypatch.setattr(runner, "_run_external_subprocess", inspect)
+    runner._run_pre_commit_hook(None, "check-added-large-files", "--maxkb", "500", paths=["selected.txt"])
+    assert observed == [b"selected.txt: filter: unset\n"]

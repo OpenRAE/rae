@@ -79,6 +79,7 @@ def test_installed_hooks_only_run_file_scoped_hygiene():
     assert hook["stages"] == ["pre-commit"]
     assert hook["pass_filenames"] is True
     assert '-s hygiene -- "$@"' in hook["entry"]
+    assert "RAES_COMMIT_HOOK" not in hook["entry"]
 
 
 def test_container_smoke_accepts_only_the_configured_hook(tmp_path):

@@ -23,7 +23,7 @@ It may not add command steps, build source code or acquire other write scopes.
 ## Go analysis
 
 The Go job runs the locked Go toolchain and builds both Go modules under CodeQL.
-It runs independently of the rollout switch for the existing publisher.
+It runs independently of the publishing job.
 The job installs Go from a pinned, reviewed bootstrap revision.
 It then replaces that checkout with the exact event commit and verifies a clean tree.
 Update the bootstrap revision when the Go toolchain lock changes.
@@ -34,28 +34,23 @@ The Go job has no permission to publish Code Scanning alerts.
 
 ## Rollout
 
-1. Review the workflow on dev and in the Go cutover PR.
-   Land the dev copy and promote it to main.
-   Leave CODEQL_ADVANCED_ENABLED unset and default setup active during staging.
-   This gate prevents advanced uploads while default setup rejects them.
-   Staged jobs use distinct check names to keep live scan results visible.
-   Hold other Go cutover merges until its workflow PR passes the new scans.
-2. Switch CodeQL from default to advanced setup.
-   Set CODEQL_ADVANCED_ENABLED to true to enable the replacement.
-3. Check branch baselines and the current heads of open PRs.
-   Enable the CodeQL workflow if GitHub disabled it during default setup.
-   Use its manual trigger on main and dev to start baseline scans.
-   Refresh the Go cutover PR head to discard stale default-setup check results.
-   Verify its replacement scans before merging it as the first cutover change.
-   That merge adds the workflow to the protected Go branch for future scans.
-   Keep the required CodeQL and analysis checks in place.
-4. If a replacement scan fails, unset CODEQL_ADVANCED_ENABLED.
-   Restore default setup, retain the failure evidence, and fix the workflow.
+The workflow requires advanced setup, with default setup off.
+Required analysis jobs have fixed check names and no job-level condition.
+The obsolete `CODEQL_ADVANCED_ENABLED` variable does not control their execution.
 
-The dev change reaches main through the existing promotion PR.
-The Go cutover copy travels with the semantic fixture change (#2036).
-Activate after the main and dev copies land and the cutover copy is reviewed.
-Do not merge a Go cutover change that lacks the replacement workflow.
+1. Confirm that GitHub uses CodeQL advanced setup for this repository.
+2. Confirm that the CodeQL workflow is enabled.
+3. Check branch baselines and the current heads of open pull requests.
+4. Use the manual trigger on main and dev to start missing baseline scans.
+5. Verify the required CodeQL and analysis results before merging a workflow change.
+
+Keep the required checks in place when a scan fails.
+Retain the failure evidence, fix the workflow or source, and rerun the scan.
+Default setup does not scan merge groups and cannot replace these required producers.
+
+Promote workflow fixes from dev to main through the existing promotion pull request.
+Keep the Go cutover copy aligned with the reviewed workflow.
+Python scan removal remains part of the hard cutover.
 
 [GitHub workflow configuration](https://docs.github.com/en/code-security/reference/code-scanning/workflow-configuration-options)
 and [advanced setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)

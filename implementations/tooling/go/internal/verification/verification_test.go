@@ -2,6 +2,7 @@ package verification
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -26,7 +27,7 @@ func TestVerifyChangedRunsOnlySelectedTests(t *testing.T) {
 	commit(t, root, "selected")
 	restrictToNativeTools(t)
 	got := invoke(t, root)
-	want := []string{"change-selection", "whitespace", "go-format", "go-vet", "repo-policy", "requirement-governance", "selected-tests"}
+	want := []string{"change-selection", "whitespace", "hygiene", "go-format", "go-vet", "repo-policy", "requirement-governance", "selected-tests"}
 	var names []string
 	for _, stage := range got.Stages {
 		names = append(names, stage.Name)
@@ -169,6 +170,14 @@ func invokeArgs(t *testing.T, args []string) report {
 
 func fixture(t *testing.T) string {
 	t.Helper()
+	installer := ensureDevelopmentTool
+	t.Cleanup(func() { ensureDevelopmentTool = installer })
+	ensureDevelopmentTool = func(ctx context.Context, root, name, local string) (string, error) {
+		if name == "gitleaks" {
+			return "/usr/bin/true", nil
+		}
+		return installer(ctx, root, name, local)
+	}
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	// Mutation coverage supplies diff.relative to its own Git calls, not the fixture.
@@ -177,6 +186,11 @@ func fixture(t *testing.T) string {
 	git(t, root, "init", "-q", "-b", "work")
 	git(t, root, "config", "user.email", "tests@example.invalid")
 	git(t, root, "config", "user.name", "Tests")
+	write(t, root, ".gitleaks.toml", "title = 'fixture'\n")
+	reviewed := t.TempDir()
+	write(t, reviewed, "gitleaks.toml", "title = 'reviewed fixture'\n")
+	t.Setenv("RAES_HOOK_GITLEAKS_BINARY", "/usr/bin/true")
+	t.Setenv("RAES_HOOK_GITLEAKS_CONFIG", filepath.Join(reviewed, "gitleaks.toml"))
 	write(t, root, "implementations/architecture.json", "{\"schema\":\"raes-go-architecture/v2\",\"modules\":[{\"dir\":\"sample\",\"path\":\"example.com/sample\"}]}")
 	write(t, root, "sample/go.mod", "module example.com/sample\n\ngo 1.27.3\n")
 	write(t, root, "sample/other_test.go", "package sample\n\nimport \"testing\"\n\nfunc TestOther(t *testing.T) { t.Fatal(\"untouched test ran\") }\n")
@@ -194,7 +208,7 @@ func write(t *testing.T, root, name, data string) {
 	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(file, []byte(data), 0600); err != nil {
+	if err := os.WriteFile(file, []byte(data), 0600); err != nil { // #nosec G703 -- The test supplies synthetic fixture paths inside its isolated temporary directory.
 		t.Fatal(err)
 	}
 }
@@ -207,7 +221,7 @@ func commit(t *testing.T, root, message string) {
 
 func git(t *testing.T, root string, args ...string) {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "git", args...) // #nosec G204 -- Fixed executable in an isolated test repository.
+	cmd := exec.CommandContext(t.Context(), "git", args...) // #nosec G204 G702 -- Fixed executable in an isolated test repository; arguments never enter a shell.
 	cmd.Dir = root
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("Git fixture %v: %v\n%s", args, err, output)

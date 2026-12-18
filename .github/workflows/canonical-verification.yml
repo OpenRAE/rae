@@ -1952,6 +1952,94 @@ jobs:
           path: ${{ runner.temp }}/parity-corpus
           if-no-files-found: ignore
 
+  # Exercise the native static graph while the retained Python gates still run.
+  native-graph:
+    needs: trust-ref
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GOENV: "off"
+      GOTOOLCHAIN: local
+      GOWORK: "off"
+      GOFLAGS: -mod=readonly
+      RAES_REQUIREMENT_BRANCH: ${{ inputs.requirement-branch }}
+    steps:
+      - name: Checkout the reviewed toolchain bootstrap
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
+          path: native-bootstrap
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          version: "0.13.4"
+      - name: Install the locked Go toolchain and research solver
+        working-directory: native-bootstrap
+        run: |
+          kit="${RUNNER_TEMP}/native-graph-go-kit"
+          mkdir "${kit}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
+          echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
+          cp -- "${solver}" "${kit}/z3"
+          chmod 500 "${kit}/z3"
+          echo "RAES_NATIVE_SOLVER=${kit}/z3" >> "${GITHUB_ENV}"
+          echo "RAES_NATIVE_SOLVER_SHA256=$(sha256sum "${kit}/z3" | cut -d ' ' -f 1)" >> "${GITHUB_ENV}"
+      - name: Checkout the exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: native-candidate
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Run the native static graph without the Python graph
+        working-directory: native-candidate
+        env:
+          EXPECTED_SHA: ${{ inputs.ref }}
+          COMPARISON_SHA: ${{ inputs.base-rev }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${EXPECTED_SHA}"
+          test -z "$(git status --porcelain --untracked-files=all --ignored=matching)"
+          base="${COMPARISON_SHA}"
+          if [ -z "${base}" ]; then
+            base="$(git rev-parse HEAD^)"
+          fi
+          go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/goverify" ./cmd/goverify
+          go -C implementations/go build -trimpath -o "${RUNNER_TEMP}/researchobserve" ./cmd/researchobserve
+          observer_sha=$(sha256sum "${RUNNER_TEMP}/researchobserve" | cut -d ' ' -f 1)
+          "${RUNNER_TEMP}/goverify" verify -repo-root "${GITHUB_WORKSPACE}/native-candidate" -base-rev "${base}" \
+            -observer-path "${RUNNER_TEMP}/researchobserve" -observer-sha256 "${observer_sha}" \
+            -solver-path "${RAES_NATIVE_SOLVER}" -solver-sha256 "${RAES_NATIVE_SOLVER_SHA256}" \
+            > "${RUNNER_TEMP}/native-graph.json"
+      - name: Run the locked scanner regression
+        working-directory: native-candidate
+        run: |
+          set -euo pipefail
+          go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/devartifact" ./cmd/devartifact
+          scanner=$("${RUNNER_TEMP}/devartifact" --repo-root "${GITHUB_WORKSPACE}/native-candidate" tool gitleaks)
+          [[ "${scanner}" = /* ]]
+          test -f "${scanner}" && test -x "${scanner}"
+          RAES_GITLEAKS_BINARY="${scanner}" go -C implementations/tooling/go test \
+            ./internal/verification -run '^TestNativeHygieneWithLockedGitleaks$' -count=1
+      - name: Retain native stage evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-graph-${{ inputs.ref }}
+          path: ${{ runner.temp }}/native-graph.json
+          if-no-files-found: error
+          retention-days: 1
+
   # The architecture check of the Go code (ADR-124). It runs once from the
   # repository root and checks the model, the ADR-124 rule table, and the code
   # of every Go module. Product fuzz checks reuse its toolchain and run beside
@@ -2354,7 +2442,7 @@ jobs:
   # is distinguished from success, so a missing shard or a skipped reducer fails
   # the gate rather than silently passing.
   gate:
-    needs: [test-shard, integration, checks, proof, model-check, go-proof, go-model-check, coverage-reduce, go-test, go, go-regression, go-architecture, parity-corpus, governance-parity, native-research-capture]
+    needs: [test-shard, integration, checks, proof, model-check, go-proof, go-model-check, coverage-reduce, go-test, go, go-regression, go-architecture, parity-corpus, governance-parity, native-research-capture, native-graph]
     if: always()
     runs-on: ubuntu-24.04
     outputs:
@@ -2378,6 +2466,7 @@ jobs:
           PARITY_CORPUS_RESULT: ${{ needs.parity-corpus.result }}
           GOVERNANCE_PARITY_RESULT: ${{ needs.governance-parity.result }}
           NATIVE_RESEARCH_RESULT: ${{ needs.native-research-capture.result }}
+          NATIVE_GRAPH_RESULT: ${{ needs.native-graph.result }}
         run: |
           set -euo pipefail
           failed=""
@@ -2396,7 +2485,8 @@ jobs:
             "go-architecture:${GO_ARCHITECTURE_RESULT}" \
             "parity-corpus:${PARITY_CORPUS_RESULT}" \
             "governance-parity:${GOVERNANCE_PARITY_RESULT}" \
-            "native-research-capture:${NATIVE_RESEARCH_RESULT}"; do
+            "native-research-capture:${NATIVE_RESEARCH_RESULT}" \
+            "native-graph:${NATIVE_GRAPH_RESULT}"; do
             name="${pair%%:*}"
             result="${pair#*:}"
             if [ "${result}" != "success" ]; then

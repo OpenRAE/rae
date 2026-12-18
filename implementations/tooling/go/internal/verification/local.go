@@ -53,6 +53,7 @@ func (r runner) localSteps() []step {
 			return result
 		}},
 		{"whitespace", func(ctx context.Context) stageResult { return r.whitespace(ctx, state) }},
+		{laneHygiene, func(ctx context.Context) stageResult { return r.feedbackHygiene(ctx, state) }},
 		{"go-format", func(ctx context.Context) stageResult { return r.formatChanged(ctx, state) }},
 		{"go-vet", func(ctx context.Context) stageResult { return r.vetChanged(ctx, state) }},
 		{policyRepo, func(ctx context.Context) stageResult { return r.localPolicy(ctx, state, policyRepo) }},
@@ -61,6 +62,27 @@ func (r runner) localSteps() []step {
 		}},
 		{"selected-tests", func(ctx context.Context) stageResult { return r.testChanged(ctx, state) }},
 	}
+}
+
+func (r runner) feedbackHygiene(ctx context.Context, state *localRun) stageResult {
+	opts := options{root: r.dir, all: !state.available}
+	if state.available {
+		opts.base = state.base
+	}
+	checked := runHygiene(ctx, laneHygiene, opts)
+	return summarizeHygiene(checked)
+}
+
+func summarizeHygiene(checked report) stageResult {
+	result := pass()
+	for _, stage := range checked.Stages {
+		result.Findings = append(result.Findings, stage.Findings...)
+		if stage.ExitCode != 0 {
+			result.Status, result.ExitCode = statusFailed, 1
+			result.Reason = "native hygiene or secret check failed: " + stage.Name
+		}
+	}
+	return result
 }
 
 func (r runner) whitespace(ctx context.Context, state *localRun) stageResult {

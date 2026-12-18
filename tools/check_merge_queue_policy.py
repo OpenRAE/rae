@@ -12,7 +12,7 @@ The gate fails closed when:
   queue;
 - a required context on a merge-queue branch has no workflow producer, or its
   producer workflow does not run on the ``merge_group`` event;
-- a producer job condition selects events and does not name ``merge_group``;
+- a required merge-group producer has a conditional job-level gate;
 - a declared producer workflow or job does not exist.
 
 GitHub settings are not readable with the CI token, so the declaration is the
@@ -69,10 +69,17 @@ def _runs_on_merge_group(workflow: Mapping[str, Any]) -> bool:
 
 
 def _job_admits_merge_group(job: Mapping[str, Any]) -> bool:
-    """Reject a job condition that selects events without naming the merge group event."""
+    """Admit only absent conditions or the exact unconditional always() expression."""
 
-    condition = str(job.get("if", ""))
-    return "event_name" not in condition or _MERGE_GROUP in condition
+    if "if" not in job:
+        return True
+    condition = job["if"]
+    if not isinstance(condition, str):
+        return False
+    condition = condition.strip()
+    if condition.startswith("${{") and condition.endswith("}}"):
+        condition = condition[3:-2].strip()
+    return condition == "always()"
 
 
 def _check_shape(check: object) -> str | None:

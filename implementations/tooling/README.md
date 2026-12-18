@@ -1,5 +1,9 @@
 # Development tooling inputs
 
+The [native verification reference](../../docs/develop/native-verification.md)
+describes the prepared graph, commit hook, and local commands.
+The active Python graph remains enforced until #1804.
+
 ## Authority and ownership
 
 This directory holds internal development input identity. It does not hold

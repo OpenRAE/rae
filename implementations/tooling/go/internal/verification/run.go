@@ -18,6 +18,25 @@ import (
 )
 
 const (
+	laneHygiene        = "hygiene"
+	lanePolicy         = "policy"
+	laneCommitHook     = "hook-pre-commit"
+	laneContracts      = "contracts"
+	laneLint           = "lint"
+	laneDocs           = "docs"
+	laneDocsLocal      = "docs-local"
+	laneDocsLinks      = "docs-links"
+	laneDocsProse      = "docs-prose"
+	laneOSV            = "osv_scan"
+	laneIntegration    = "integration"
+	laneVerifyShard    = "verify-shard"
+	laneQualifyInstall = "local-installation-qualification"
+	laneQualifyProof   = "proof-input-qualification"
+	laneOpacityProof   = "participant-opacity-proof"
+	laneCrossing       = "participant-crossing-machine-check"
+	laneCoverageReduce = "verify-coverage-reduce"
+	gitHead            = "HEAD"
+
 	laneChanged        = "verify-changed"
 	laneFastFeedback   = "verify-fast-feedback"
 	laneVerify         = "verify"
@@ -51,6 +70,7 @@ type stageResult struct {
 	Changes      []change             `json:"changes,omitempty"`
 	Tests        []string             `json:"tests,omitempty"`
 	SkippedTests []string             `json:"skipped_tests,omitempty"`
+	Artifacts    []string             `json:"artifacts,omitempty"`
 }
 
 type report struct {
@@ -72,12 +92,23 @@ type runner struct {
 	requirement string
 	scratch     string
 	trusted     bool
+	forward     []string
+	outputDir   string
+	reduction   reductionOptions
+	staged, all bool
+	research    governance.ResearchRequest
 }
 
 type options struct {
 	root, base, requirement string
 	checks                  []string
 	trusted                 bool
+	paths                   []string
+	staged, all             bool
+	indexTree               string
+	outputDir               string
+	reduction               reductionOptions
+	research                governance.ResearchRequest
 }
 
 // Run executes one verification lane and returns the command exit status.
@@ -85,7 +116,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	if len(args) == 0 {
 		return usageError(stderr, "specify a verification lane")
 	}
-	lane := args[0]
+	lane := canonicalLane(args[0])
 	opts, err := parseOptions(lane, args[1:], stderr)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
@@ -94,15 +125,21 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return usageError(stderr, err.Error())
 	}
 	switch lane {
+	case laneHygiene, laneCommitHook:
+		result := runHygiene(ctx, lane, opts)
+		if err := json.NewEncoder(stdout).Encode(result); err != nil {
+			return 1
+		}
+		return result.ExitCode
 	case "latency":
 		return runLatency(stdin, stdout, stderr, opts.checks)
 	case laneShardPlan, laneVerifyShards:
 		return runShards(lane, stdin, stdout, stderr)
-	case laneVerify, laneVerifyTests, laneFuzz, laneMutation:
+	case laneVerify, laneVerifyTests, laneFuzz, laneMutation, laneIntegration, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing:
 		if !inCI() {
 			return usageError(stderr, "full lanes require the CI runner")
 		}
-	case laneChanged, laneFastFeedback, "policy":
+	case laneChanged, laneFastFeedback, lanePolicy, laneContracts, laneLint, laneDocs, laneDocsLocal, laneDocsLinks, laneDocsProse, laneOSV, laneCoverageReduce:
 	default:
 		return usageError(stderr, "unknown verification lane")
 	}
@@ -125,12 +162,7 @@ func parseOptions(lane string, args []string, stderr io.Writer) (options, error)
 		})
 	case laneShardPlan, laneVerifyShards:
 	default:
-		flags.StringVar(&opts.root, "repo-root", ".", "repository root")
-		flags.StringVar(&opts.base, "base-rev", "", "Git comparison revision")
-		flags.StringVar(&opts.requirement, "requirement-uid", os.Getenv("RAES_REQUIREMENT_UID"), "requirement context for governance")
-		if lane == laneChanged || lane == laneFastFeedback {
-			flags.BoolVar(&opts.trusted, "trusted-checkout", false, "allow execution of Go tests from this trusted checkout")
-		}
+		repositoryFlags(flags, &opts, lane)
 	}
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -138,10 +170,41 @@ func parseOptions(lane string, args []string, stderr io.Writer) (options, error)
 		}
 		return options{}, errors.New("invalid lane options")
 	}
-	if flags.NArg() != 0 {
+	if flags.NArg() != 0 && !laneArguments(lane) {
 		return options{}, errors.New("unexpected positional argument")
 	}
+	opts.paths = flags.Args()
+	if lane == laneCommitHook && (opts.all || opts.base != "") {
+		return options{}, errors.New("commit hook accepts only index selection")
+	}
 	return opts, nil
+}
+
+func repositoryFlags(flags *flag.FlagSet, opts *options, lane string) {
+	flags.StringVar(&opts.root, "repo-root", ".", "repository root")
+	flags.StringVar(&opts.base, "base-rev", "", "Git comparison revision")
+	flags.StringVar(&opts.requirement, "requirement-uid", os.Getenv("RAES_REQUIREMENT_UID"), "requirement context for governance")
+	flags.StringVar(&opts.outputDir, "output-dir", "", "explicit directory for retained lane evidence")
+	flags.StringVar(&opts.research.ObserverPath, "observer-path", "", "absolute admitted research observer executable")
+	flags.StringVar(&opts.research.ObserverSHA256, "observer-sha256", "", "independent SHA-256 of the research observer")
+	flags.StringVar(&opts.research.SolverPath, "solver-path", "", "absolute admitted research solver executable")
+	flags.StringVar(&opts.research.SolverSHA256, "solver-sha256", "", "independent SHA-256 of the research solver")
+	if lane == laneCoverageReduce {
+		flags.StringVar(&opts.reduction.module, "module", "", "modeled module to reduce")
+		flags.StringVar(&opts.reduction.evidence, "evidence-dir", "", "directory containing downloaded native coverage artifacts")
+		flags.StringVar(&opts.reduction.revision, "source-sha", "", "exact source identity of the artifact set")
+		flags.IntVar(&opts.reduction.groups, "group-count", 0, "expected native package groups")
+	}
+	if lane == laneHygiene || lane == laneCommitHook || lane == laneDocsProse {
+		flags.BoolVar(&opts.staged, "staged", false, "select staged files; hygiene reads immutable index bytes")
+		flags.BoolVar(&opts.all, "all-files", false, "check tracked and non-ignored untracked files")
+	}
+	if lane == laneHygiene || lane == laneCommitHook {
+		flags.StringVar(&opts.indexTree, "index-tree", "", "immutable index tree supplied by the commit hook")
+	}
+	if lane == laneChanged || lane == laneFastFeedback {
+		flags.BoolVar(&opts.trusted, "trusted-checkout", false, "allow execution of Go tests from this trusted checkout")
+	}
 }
 
 func usageError(stderr io.Writer, message string) int {
@@ -179,8 +242,9 @@ func runRepository(ctx context.Context, lane string, opts options) report {
 	if err != nil || len(model.Modules) == 0 {
 		return initializationFailure(lane, "Go architecture model could not be loaded")
 	}
-	verified := runner{root: root, dir: dir, model: model, base: opts.base, requirement: opts.requirement, trusted: opts.trusted}
-	if lane == laneVerify || lane == laneVerifyTests || lane == laneMutation {
+	verified := runner{root: root, dir: dir, model: model, base: opts.base, requirement: opts.requirement, trusted: opts.trusted, forward: opts.paths, outputDir: opts.outputDir, reduction: opts.reduction, staged: opts.staged, all: opts.all}
+	verified.research = opts.research
+	if lane != laneChanged && lane != laneFastFeedback {
 		scratch, err := os.MkdirTemp("", "goverify-")
 		if err != nil {
 			return initializationFailure(lane, "private verification directory could not be created")
@@ -201,8 +265,18 @@ func (r runner) steps(lane string) []step {
 	switch lane {
 	case laneChanged, laneFastFeedback:
 		return r.localSteps()
-	case "policy":
+	case lanePolicy:
 		return r.policySteps(func() (string, bool) { return r.base, true })
+	case laneVerify:
+		steps := []step{{laneHygiene, func(ctx context.Context) stageResult {
+			return summarizeHygiene(runHygiene(ctx, laneHygiene, options{root: r.dir, base: r.base, all: r.base == ""}))
+		}}}
+		steps = append(steps, r.ciSteps(laneVerify)...)
+		return append(steps, r.contractResearchSteps()...)
+	case laneCoverageReduce:
+		return []step{{"coverage-reduction", r.reduceCoverage}}
+	case laneContracts, laneLint, laneDocs, laneDocsLocal, laneDocsLinks, laneDocsProse, laneOSV, laneIntegration, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing:
+		return r.remainingSteps(lane)
 	default:
 		return r.ciSteps(lane)
 	}

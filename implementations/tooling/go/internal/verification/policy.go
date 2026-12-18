@@ -7,6 +7,11 @@ import (
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
+const (
+	policySchemaPublication = "schema-publication"
+	policyJSONArtifacts     = "json-artifacts"
+)
+
 func (r runner) localPolicy(ctx context.Context, state *localRun, tool string) stageResult {
 	if !state.available {
 		return skip(needCI)
@@ -24,9 +29,9 @@ func (r runner) localPolicy(ctx context.Context, state *localRun, tool string) s
 
 func (r runner) policySteps(base func() (string, bool)) []step {
 	tools := []string{
-		"tooling-artifact-policy", policyRepo, policyRequirements,
-		"adr-immutability", "authority-boundary", "assurance-policy", "schema-publication",
-		"schema-coverage", "json-artifacts", "concept-authority-governance", "contract-requirement-tracing",
+		"tooling-artifact-policy", "merge-queue-policy", policyRepo, policyRequirements,
+		"adr-immutability", "authority-boundary", "assurance-policy", policySchemaPublication,
+		"schema-coverage", policyJSONArtifacts, "concept-authority-governance", "contract-requirement-tracing",
 		"identity-cutover", "deprecation-lifecycle", "agent-guidance", "project-positioning", "public-docs",
 		"attack-tactic-vocabulary", "atlas-tactic-vocabulary", "nist-csf-defensive-vocabulary",
 		"autonomous-behavior-vocabularies",
@@ -35,7 +40,7 @@ func (r runner) policySteps(base func() (string, bool)) []step {
 	for _, tool := range tools {
 		steps = append(steps, step{tool, func(ctx context.Context) stageResult {
 			req := governance.Request{Tool: tool}
-			if tool == policyRepo || tool == policyRequirements || tool == "adr-immutability" {
+			if tool == policyRepo || tool == policyRequirements || tool == "adr-immutability" || tool == policySchemaPublication || tool == policyJSONArtifacts {
 				revision, ok := base()
 				if !ok {
 					return refusal(statusError, "policy comparison base is unavailable", 1)
@@ -45,7 +50,8 @@ func (r runner) policySteps(base func() (string, bool)) []step {
 			return r.checkPolicy(ctx, req)
 		}})
 	}
-	return steps
+	steps = append(steps, step{"conftest-self-verify", r.verifyRego})
+	return append(steps, r.researchSteps("semantic-coverage", "behavioral-relation-claims", "example-library")...)
 }
 
 func (r runner) checkPolicy(ctx context.Context, request governance.Request) stageResult {
@@ -60,6 +66,10 @@ func (r runner) checkPolicy(ctx context.Context, request governance.Request) sta
 		}
 	}
 	report, err := governance.Check(ctx, request)
+	return nativeResult(report, err)
+}
+
+func nativeResult(report governance.Report, err error) stageResult {
 	if err != nil {
 		category, known := fault.CategoryOf(err)
 		reason := "policy could not be evaluated"

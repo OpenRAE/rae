@@ -2,6 +2,14 @@ schema_version: 1
 project: aces-sdl
 github_repo: OpenRAE/rae
 workflow:
+  # Prepared native commands. #1804 replaces the active Python commands below.
+  # Provision the research observer and solver identities through GO_VERIFY_ARGS.
+  # test_command: 'make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout'
+  # completion_command: 'make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout'
+  # lint_command: 'make go-lint'
+  # format_command: 'make go-hygiene'
+  # policy_command: 'make go-policy'
+  # precommit_command: 'bash implementations/tooling/hooks/pre-commit'
   base_branch: go-cutover
   test_command: RAES_REQUIREMENT_UID="${RAES_REQUIREMENT_UID:-$(printenv A""CES_REQUIREMENT_UID)}" uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s verify-fast-feedback
   completion_command: RAES_REQUIREMENT_UID="${RAES_REQUIREMENT_UID:-$(printenv A""CES_REQUIREMENT_UID)}" uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s verify-fast-feedback
