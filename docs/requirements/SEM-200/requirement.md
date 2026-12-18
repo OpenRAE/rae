@@ -39,3 +39,5 @@ Current state: partially implemented. Semantic consistency is required so langua
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (Shared Semantic Integrity — guardrails note and live coverage model)
 - VERIFIES → CODE_FILE `tools/check_semantic_coverage.py` (Structural gate for the SEM-200 coverage model)
 - TESTS → TEST `implementations/python/tests/test_semantic_coverage.py` (Tests for the SEM-200 semantic-coverage structural gate (existence + integration + stub + report))
+- TESTS → TEST `implementations/go/sdl/emitted_snapshot_test.go` (Check emitted Go snapshots with their schema and reader)
+- IMPLEMENTS → GITHUB_ISSUE `2130` (Check emitted Go snapshots against their own schema and public reader)
