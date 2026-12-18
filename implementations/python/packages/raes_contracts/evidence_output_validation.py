@@ -1,7 +1,8 @@
 """Atomic, local-only registry of evidence output schemas and their encodings.
 
 ``evidence_output_schemas`` lists structured evidence contracts and their
-published schemas. The explicit whole-file strategy verifies retained bytes. ``raes_contracts.contracts.evidence_output_contracts``
+published schemas. The explicit whole-file strategy verifies retained bytes.
+``raes_contracts.contracts.evidence_output_contracts``
 binds each entry to the semantic validator of its owning model. Evidence
 eligibility requires both parts; a declaration of required encodings needs only
 the published schema.

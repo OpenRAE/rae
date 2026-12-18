@@ -194,18 +194,19 @@ class ExperimentCaptureSpecModel(ContractModel):
         if missing_window_refs:
             joined = ", ".join(missing_window_refs)
             raise ValueError(f"capture requirement window_refs must resolve to capture_windows: {joined}")
+        self._validate_whole_file_windows()
+        return self
+
+    def _validate_whole_file_windows(self) -> None:
         windows = {window.window_id: window for window in self.capture_windows}
         for requirement in self.capture_requirements.values():
-            if requirement.output_contract == WHOLE_FILE_CONTRACT:
-                if len(requirement.window_refs) != 1:
-                    raise ValueError("whole-file capture supports exactly one required window")
-                for reference in requirement.window_refs:
-                    window = windows[reference]
-                    if window.window_kind not in {"run", "task"} and (
-                        window.starts_at is None or window.ends_at is None
-                    ):
-                        raise ValueError("whole-file capture requires a bounded collection period")
-        return self
+            if requirement.output_contract != WHOLE_FILE_CONTRACT:
+                continue
+            if len(requirement.window_refs) != 1:
+                raise ValueError("whole-file capture supports exactly one required window")
+            window = windows[requirement.window_refs[0]]
+            if window.window_kind not in {"run", "task"} and (window.starts_at is None or window.ends_at is None):
+                raise ValueError("whole-file capture requires a bounded collection period")
 
     @classmethod
     def __get_pydantic_json_schema__(

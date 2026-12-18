@@ -148,20 +148,23 @@ def test_file_selectors_cannot_claim_structured_content(selectors):
     bundle[2].capture_requirements["auth-log-evidence"].field_selectors = selectors
     with pytest.raises(ValueError):
         prove(bundle)
+    offer_selectors = tuple(selectors)
+    media_types = frozenset({"application/octet-stream"})
     with pytest.raises(ValueError):
         _offer(
             output_contract="whole-file-v1",
-            field_selectors=tuple(selectors),
-            media_types=frozenset({"application/octet-stream"}),
+            field_selectors=offer_selectors,
+            media_types=media_types,
         )
 
 
 def test_checksum_cannot_satisfy_requested_format_check():
+    media_types = frozenset({"application/vnd.tcpdump.pcap"})
     with pytest.raises(ValueError, match="output_contract"):
         _offer(
             output_contract="pcap-format-check-v1",
             field_selectors=(),
-            media_types=frozenset({"application/vnd.tcpdump.pcap"}),
+            media_types=media_types,
         )
 
 
@@ -188,15 +191,18 @@ def test_limits_reject_before_reader_callbacks():
         def read(self, size=-1):
             pytest.fail("over-limit capture reached reader")
 
+    backend = backend_manifest_v2_model(backend_for(spec))
+    readers = {run.evidence_artifacts[0].artifact_id: Unreadable(payload)}
+    limits = AssociatedArtifactValidationLimits(max_artifact_bytes=0)
     with pytest.raises(ValueError, match="limit"):
         validate_experiment_run_evidence(
             task,
             run,
-            backend_manifest=backend_manifest_v2_model(backend_for(spec)),
+            backend_manifest=backend,
             capture_specs={spec.capture_spec_id: spec},
             evidence_records={record.evidence_record_id: record},
-            artifact_readers={run.evidence_artifacts[0].artifact_id: Unreadable(payload)},
-            limits=AssociatedArtifactValidationLimits(max_artifact_bytes=0),
+            artifact_readers=readers,
+            limits=limits,
         )
 
 
@@ -239,8 +245,9 @@ def test_broken_reader_fails_with_contract_error():
         def read(self, size=-1):
             raise OSError("private collector path")
 
+    readers = {bundle[1].evidence_artifacts[0].artifact_id: Broken()}
     with pytest.raises(ValueError):
-        prove(bundle, {bundle[1].evidence_artifacts[0].artifact_id: Broken()})
+        prove(bundle, readers)
 
 
 def test_file_admission_requires_complete_coherent_offer():
@@ -320,7 +327,8 @@ def test_retained_bytes_do_not_promote_collection_status(status):
     task, run, spec, record, payload = file_bundle()
     record.collection_coverage.status = status
     size, checksum, content = read_artifact_bytes(io.BytesIO(payload), "sha256", len(payload))
-    assert size == len(payload) and checksum == hashlib.sha256(payload).hexdigest()
+    assert size == len(payload)
+    assert checksum == hashlib.sha256(payload).hexdigest()
     assert content == b""
     with pytest.raises(ValueError, match="coverage"):
         prove((task, run, spec, record, payload))

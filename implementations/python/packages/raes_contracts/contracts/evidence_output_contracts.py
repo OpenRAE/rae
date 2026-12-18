@@ -90,7 +90,8 @@ def evidence_output_registrations() -> Mapping[str, EvidenceOutputRegistration]:
 class WholeFileOutputContract:
     """The governed byte-verification owner, without structured content claims."""
 
-    def verify_bytes(self, reader: BinaryIO, algorithm: str, size: int, checksum: str) -> None:
+    @staticmethod
+    def verify_bytes(reader: BinaryIO, algorithm: str, size: int, checksum: str) -> None:
         total, actual_checksum, _ = read_artifact_bytes(reader, algorithm, size)
         if total != size:
             raise ValueError("evidence artifact bytes do not match the declared size")

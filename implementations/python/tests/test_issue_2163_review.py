@@ -19,18 +19,19 @@ def test_complete_backend_manifest_round_trip_supports_whole_files():
 
 
 def test_file_satisfaction_requires_original_backend_offer_context():
+    import io
+
+    from raes_contracts.contracts.evidence_satisfaction import validate_experiment_run_evidence
+
+    task, run, spec, record, payload = file_bundle()
+    readers = {run.evidence_artifacts[0].artifact_id: io.BytesIO(payload)}
     with pytest.raises(ValueError, match="backend"):
-        import io
-
-        from raes_contracts.contracts.evidence_satisfaction import validate_experiment_run_evidence
-
-        task, run, spec, record, payload = file_bundle()
         validate_experiment_run_evidence(
             task,
             run,
             capture_specs={spec.capture_spec_id: spec},
             evidence_records={record.evidence_record_id: record},
-            artifact_readers={run.evidence_artifacts[0].artifact_id: io.BytesIO(payload)},
+            artifact_readers=readers,
         )
 
 
@@ -91,13 +92,14 @@ def test_declared_but_unoffered_media_cannot_satisfy_capture():
     task, run, spec, record, payload = file_bundle("application/octet-stream")
     spec.capture_requirements["auth-log-evidence"].expected_media_types.append("application/vnd.tcpdump.pcap")
     backend = backend_manifest_v2_model(backend_for(spec, media={"application/vnd.tcpdump.pcap"}))
+    readers = {run.evidence_artifacts[0].artifact_id: io.BytesIO(payload)}
     with pytest.raises(ValueError, match="coherent.*offer"):
         validate_experiment_run_evidence(
             task,
             run,
             capture_specs={spec.capture_spec_id: spec},
             evidence_records={record.evidence_record_id: record},
-            artifact_readers={run.evidence_artifacts[0].artifact_id: io.BytesIO(payload)},
+            artifact_readers=readers,
             backend_manifest=backend,
         )
 
