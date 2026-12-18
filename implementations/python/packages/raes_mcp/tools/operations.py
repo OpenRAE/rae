@@ -31,7 +31,8 @@ def _tool_surface_payload() -> dict[str, object]:
     return {
         "surface": "raes",
         "intent": (
-            "Author, parse, validate, inspect, assess, and dry-run OpenRAE scenarios for researchers and range designers."
+            "Author, parse, validate, inspect, assess, and dry-run OpenRAE scenarios "
+            "for researchers and range designers."
         ),
         "recommended_workflow": [
             "raes_agent_guidance",
