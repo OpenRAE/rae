@@ -795,7 +795,12 @@ def test_release_builds_and_smokes_the_verified_sha_before_publish() -> None:
         assert "--wheelhouse" in smoke
         assert "--offline" in smoke
         assert "uv pip install" not in smoke
-        assert "env -u PYTHONPATH -u PYTHONHOME" in smoke
+        assert (
+            'source "${GITHUB_WORKSPACE}/trusted-release/implementations/tooling/release-please/python-smoke-sandbox.sh"'
+            in smoke
+        )
+        assert 'run_release_python_smoke "${SMOKE_VENV}/bin/raes"' in smoke
+        assert 'run_release_python_smoke "${SMOKE_VENV}/bin/python"' in smoke
         assert "conformance backend --profile provisioning-only" in smoke
         assert 'installed_version = version("raes")' in smoke
         assert 'installed_version != os.environ["EXPECTED_VERSION"]' in smoke
@@ -1252,6 +1257,7 @@ _REVIEWED_JOB_WRITE_SCOPES = {
     # write and no PyPI environment, so an attestation credential cannot
     # authorize publication (#1226).
     ("release-please.yml", "attest-release"): {"attestations", "id-token"},
+    ("go-release.yml", "attest"): {"attestations", "id-token"},
     ("release-please.yml", "publish-pypi"): {"contents", "id-token"},
     ("release-please.yml", "publish-github"): {"contents"},
     ("release-please.yml", "sync-dev"): {"pull-requests"},
@@ -1329,9 +1335,13 @@ def test_release_bookkeeping_changes_do_not_retrigger_check_workflows() -> None:
                 assert triggers[event]["types"] == ["enqueued", "dequeued", "closed"]
                 continue
             config = triggers[event] or {}
-            if path.name == "bootstrap-qualification.yml":
+            if path.name in {"bootstrap-qualification.yml", "go-release.yml"}:
                 assert config.get("paths")
                 assert "workflow_dispatch" in triggers
+                if path.name == "go-release.yml":
+                    assert event == "push"
+                    assert config["branches"] == ["go-cutover"]
+                    assert set(_load(path)["jobs"]) == {"resolve", "verify-source", "build", "attest", "admit"}
                 continue
             assert "paths" not in config, f"{path.name} {event}: positive path filters would hide real changes"
             if "paths-ignore" in config:

@@ -1,0 +1,137 @@
+# Prepared for #1804. Replace the active release-please workflow only at cutover.
+name: Release Go modules and artifacts
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+jobs:
+  release-classification:
+    uses: ./.github/workflows/release-classification.yml
+
+  release-please:
+    needs: release-classification
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write        # create/maintain the release PR, tag, and Release
+      pull-requests: write   # maintain the release PR
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+      sha: ${{ steps.rp.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - run: npm ci --prefix implementations/tooling/release-please --ignore-scripts --no-audit --no-fund
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: rp
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: implementations/tooling/release/release-please-config.json
+          manifest-file: implementations/tooling/release/manifest.json
+          skip-github-pull-request: true
+      - name: Maintain release PR from the complete ancestry range
+        if: steps.rp.outputs.release_created != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node implementations/tooling/release-please/run.cjs --native
+
+  resolve-release:
+    needs: release-please
+    if: needs.release-please.result == 'success' && needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      source_sha: ${{ steps.resolve.outputs.source_sha }}
+      base_sha: ${{ steps.resolve.outputs.base_sha }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      release_id: ${{ steps.resolve.outputs.release_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind the untagged draft to the exact release commit
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+          RELEASE_SHA: ${{ needs.release-please.outputs.sha }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          shopt -s inherit_errexit
+          [[ "${RELEASE_TAG}" =~ ^implementations/go/v[01]\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "${RELEASE_SHA}" =~ ^[0-9a-f]{40}$ ]]
+          object="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}")"
+          release_id="$(jq -er '.id | tostring' <<<"${object}")"
+          [[ "${release_id}" =~ ^[1-9][0-9]*$ ]]
+          test "$(jq -er '.tag_name' <<<"${object}")" = "${RELEASE_TAG}"
+          test "$(jq -r '.draft' <<<"${object}")" = true
+          test "$(jq -er '.target_commitish' <<<"${object}")" = "${RELEASE_SHA}"
+          test "$(jq -er '.assets | length' <<<"${object}")" = 0
+          refs="$(gh api --method GET --paginate --slurp "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${RELEASE_TAG}")"
+          test "$(jq -er --arg ref "refs/tags/${RELEASE_TAG}" 'add | map(select(.ref == $ref)) | length' <<<"${refs}")" = 0
+          test "$(git cat-file -t "${RELEASE_SHA}")" = commit
+          git merge-base --is-ancestor "${RELEASE_SHA}" "${WORKFLOW_SHA}"
+          base_sha="$(git rev-parse "${RELEASE_SHA}^")"
+          [[ "${base_sha}" =~ ^[0-9a-f]{40}$ ]]
+          printf 'source_sha=%s\nbase_sha=%s\ntag=%s\nrelease_id=%s\n' "${RELEASE_SHA}" "${base_sha}" "${RELEASE_TAG}" "${release_id}" >> "${GITHUB_OUTPUT}"
+
+  release-go:
+    needs: resolve-release
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/go-release.yml
+    with:
+      source-sha: ${{ needs.resolve-release.outputs.source_sha }}
+      base-sha: ${{ needs.resolve-release.outputs.base_sha }}
+      tag: ${{ needs.resolve-release.outputs.tag }}
+      release-id: ${{ needs.resolve-release.outputs.release_id }}
+      release-is-draft: true
+      publish: true
+
+  sync-dev:
+    needs: [release-please, release-go]
+    if: >-
+      needs.release-please.outputs.release_created == 'true'
+      && needs.release-go.result == 'success'
+      && needs.release-go.outputs.published == 'true'
+      && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Open the back-merge PR (main -> dev)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          existing="$(gh pr list --repo "${GITHUB_REPOSITORY}" --base dev --head main --state open --json number --jq '.[].number')"
+          if [ -n "${existing}" ]; then
+            echo "back-merge PR main->dev already open (#${existing}); nothing to do"
+            exit 0
+          fi
+          gh pr create --repo "${GITHUB_REPOSITORY}" --base dev --head main \
+            --title "chore: back-merge ${TAG} into dev" \
+            --body "Automated back-merge of the ${TAG} release commit (version bump + CHANGELOG) from \`main\` into \`dev\`, so \`dev\` stays in sync. \`main\` is ahead of \`dev\` only by the release commit (fast-forward). It changes only Release Please-managed files, so \`dev\`'s check workflows do not trigger on it — merge it directly (admin)."

@@ -1,0 +1,318 @@
+# Prepared for #1804. Replace .github/workflows/go-release.yml at activation.
+name: Build and admit Go release artifacts
+
+on:
+  workflow_call:
+    inputs:
+      source-sha:
+        type: string
+        required: true
+      base-sha:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+      release-id:
+        type: string
+        required: true
+      release-is-draft:
+        type: boolean
+        required: true
+      publish:
+        type: boolean
+        default: false
+    outputs:
+      published:
+        value: ${{ jobs.publish.outputs.published }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-release-dry-run
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      source_sha: ${{ steps.resolve.outputs.source_sha }}
+      base_sha: ${{ steps.resolve.outputs.base_sha }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      release_id: ${{ steps.resolve.outputs.release_id }}
+      release_is_draft: ${{ steps.resolve.outputs.release_is_draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind the exact candidate and independent Go tag
+        id: resolve
+        env:
+          INPUT_SHA: ${{ inputs.source-sha }}
+          INPUT_TAG: ${{ inputs.tag }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+          INPUT_BASE: ${{ inputs.base-sha }}
+          RELEASE_ID: ${{ inputs.release-id }}
+          RELEASE_DRAFT: ${{ inputs.release-is-draft }}
+        run: |
+          set -euo pipefail
+          source_sha="${INPUT_SHA}"
+          [[ "${source_sha}" =~ ^[0-9a-f]{40}$ ]]
+          [[ "${INPUT_TAG}" =~ ^implementations/go/v[01]\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$(git cat-file -t "${source_sha}")" = commit
+          git merge-base --is-ancestor "${source_sha}" "${WORKFLOW_SHA}"
+          base_sha="$(git rev-parse "${source_sha}^")"
+          [[ "${base_sha}" =~ ^[0-9a-f]{40}$ ]]
+          test "${base_sha}" = "${INPUT_BASE}"
+          [[ "${RELEASE_ID}" =~ ^[1-9][0-9]*$ ]]
+          [[ "${RELEASE_DRAFT}" = true || "${RELEASE_DRAFT}" = false ]]
+          printf 'release_id=%s\nrelease_is_draft=%s\n' "${RELEASE_ID}" "${RELEASE_DRAFT}" >> "${GITHUB_OUTPUT}"
+          printf 'source_sha=%s\nbase_sha=%s\ntag=%s\n' "${source_sha}" "${base_sha}" "${INPUT_TAG}" >> "${GITHUB_OUTPUT}"
+
+  verify-source:
+    needs: resolve
+    if: needs.resolve.result == 'success'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/canonical-verification.yml
+    with:
+      ref: ${{ needs.resolve.outputs.source_sha }}
+      base-rev: ${{ needs.resolve.outputs.base_sha }}
+
+  build:
+    needs: [resolve, verify-source]
+    if: >-
+      always()
+      && needs.resolve.result == 'success'
+      && needs.verify-source.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      GOENV: "off"
+      GOWORK: "off"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.resolve.outputs.source_sha }}
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      # The existing bootstrap stays active until #1804 supplies its native start.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          version: "0.13.4"
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          kit="${RUNNER_TEMP}/go-kit"
+          mkdir "${kit}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
+          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+      - name: Require the candidate execution sandbox
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
+          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          /usr/bin/bwrap --version
+          /usr/bin/bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session --clearenv \
+            --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
+      - name: Build with the protected release tool
+        env:
+          SOURCE_SHA: ${{ needs.resolve.outputs.source_sha }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_ID: ${{ needs.resolve.outputs.release_id }}
+          GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/releaseevidence" ./cmd/releaseevidence
+          "${RUNNER_TEMP}/releaseevidence" build --repo-root "${GITHUB_WORKSPACE}" \
+            --candidate-root "${GITHUB_WORKSPACE}/candidate" --source-sha "${SOURCE_SHA}" \
+            --release-tag "${RELEASE_TAG}" --release-id "${RELEASE_ID}" --distribution-dir "${RUNNER_TEMP}/dist" --evidence-dir "${RUNNER_TEMP}/evidence"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-release-distributions-${{ needs.resolve.outputs.source_sha }}
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-release-evidence-${{ needs.resolve.outputs.source_sha }}
+          path: ${{ runner.temp }}/evidence/*
+          if-no-files-found: error
+          retention-days: 7
+
+  attest:
+    needs: [resolve, verify-source, build]
+    if: >-
+      always()
+      && needs.resolve.result == 'success'
+      && needs.verify-source.result == 'success'
+      && needs.build.result == 'success'
+      && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-release-distributions-${{ needs.resolve.outputs.source_sha }}
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-release-evidence-${{ needs.resolve.outputs.source_sha }}
+          path: evidence
+      - name: Bind the trusted candidate and run in SLSA provenance
+        env:
+          SOURCE_SHA: ${{ needs.resolve.outputs.source_sha }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_ID: ${{ needs.resolve.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#implementations/go/v}"
+          expected_dist="$(printf '%s\n' "f rae-${version}-source.tar.gz" "f raes-mcp-${version}-linux-amd64.tar.gz" | LC_ALL=C sort)"
+          test "$(find dist -mindepth 1 -maxdepth 1 -printf '%y %f\n' | LC_ALL=C sort)" = "${expected_dist}"
+          expected_evidence="$(printf '%s\n' 'f build-inventory.json' 'f release-evidence-index.json' "f rae-${version}-source.tar.gz.cdx.json" "f raes-mcp-${version}-linux-amd64.tar.gz.cdx.json" | LC_ALL=C sort)"
+          test "$(find evidence -mindepth 1 -maxdepth 1 -printf '%y %f\n' | LC_ALL=C sort)" = "${expected_evidence}"
+          sha256sum dist/* evidence/*
+          jq -n --arg repository "${GITHUB_REPOSITORY}" --arg sha "${SOURCE_SHA}" \
+            --arg workflow "${GITHUB_WORKFLOW_REF}" --arg workflow_sha "${GITHUB_WORKFLOW_SHA}" \
+            --arg invocation "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}" \
+            '{buildDefinition:{buildType:"https://actions.github.io/buildtypes/workflow/v1",externalParameters:{workflow:{repository:$repository,ref:$workflow}},internalParameters:{workflow_sha:$workflow_sha},resolvedDependencies:[{uri:("git+https://github.com/"+$repository),digest:{gitCommit:$sha}}]},runDetails:{builder:{id:("https://github.com/"+$workflow)},metadata:{invocationId:$invocation}}}' > "${RUNNER_TEMP}/provenance.json"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*
+            evidence/*
+          predicate-type: https://slsa.dev/provenance/v1
+          predicate-path: ${{ runner.temp }}/provenance.json
+          push-to-registry: false
+
+  admit:
+    outputs:
+      assets: ${{ steps.admit.outputs.assets }}
+    needs: [resolve, verify-source, build, attest]
+    if: >-
+      always()
+      && needs.resolve.result == 'success'
+      && needs.verify-source.result == 'success'
+      && needs.build.result == 'success'
+      && needs.attest.result == 'success'
+    runs-on: ubuntu-24.04
+    env:
+      GOENV: "off"
+      GOWORK: "off"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-release-distributions-${{ needs.resolve.outputs.source_sha }}
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-release-evidence-${{ needs.resolve.outputs.source_sha }}
+          path: evidence
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          version: "0.13.4"
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          kit="${RUNNER_TEMP}/go-kit"
+          mkdir "${kit}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
+          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+      - name: Admit with protected code and policy
+        id: admit
+        env:
+          SOURCE_SHA: ${{ needs.resolve.outputs.source_sha }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_ID: ${{ needs.resolve.outputs.release_id }}
+          GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          /usr/bin/gh --version
+          go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/releaseevidence" ./cmd/releaseevidence
+          "${RUNNER_TEMP}/releaseevidence" verify --repo-root "${GITHUB_WORKSPACE}" --source-sha "${SOURCE_SHA}" \
+            --release-tag "${RELEASE_TAG}" --release-id "${RELEASE_ID}" --distribution-dir "${GITHUB_WORKSPACE}/dist" --evidence-dir "${GITHUB_WORKSPACE}/evidence" \
+            --emit-subjects "${RUNNER_TEMP}/admitted.env"
+          test -s "${RUNNER_TEMP}/admitted.env"
+          test "$(wc -l < "${RUNNER_TEMP}/admitted.env")" -eq 1
+          cat "${RUNNER_TEMP}/admitted.env" >> "${GITHUB_OUTPUT}"
+
+  publication-authorized:
+    needs: [resolve, verify-source, build, attest, admit]
+    if: >-
+      always()
+      && needs.resolve.result == 'success'
+      && needs.verify-source.result == 'success'
+      && needs.build.result == 'success'
+      && needs.attest.result == 'success'
+      && needs.admit.result == 'success'
+      && inputs.publish
+      && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Require the bound release object
+        env:
+          RELEASE_ID: ${{ needs.resolve.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          [[ "${RELEASE_ID}" =~ ^[1-9][0-9]*$ ]]
+
+  publish:
+    needs: [resolve, admit, publication-authorized]
+    if: >-
+      always()
+      && needs.resolve.result == 'success'
+      && needs.admit.result == 'success'
+      && needs.publication-authorized.result == 'success'
+      && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/go-publish.yml
+    with:
+      source-sha: ${{ needs.resolve.outputs.source_sha }}
+      tag: ${{ needs.resolve.outputs.tag }}
+      release-id: ${{ needs.resolve.outputs.release_id }}
+      release-is-draft: ${{ needs.resolve.outputs.release_is_draft == 'true' }}
+      assets: ${{ needs.admit.outputs.assets }}

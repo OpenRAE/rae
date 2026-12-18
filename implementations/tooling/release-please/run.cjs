@@ -10,12 +10,19 @@ function git(cwd, ...args) {
 
 // Keep upstream commit objects (including PR overrides), but select by ancestry.
 // Buffer before yielding so a truncated API response cannot produce partial notes.
-function useReleaseRange(github, cwd, version, head) {
+function useReleaseRange(github, cwd, version, head, tagPrefix = 'v') {
   if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
       !/^[a-f0-9]{40}$/.test(head)) {
     throw new Error('Expected a stable manifest version and an exact head SHA');
   }
-  const base = git(cwd, 'rev-parse', '--verify', `refs/tags/v${version}^{commit}`);
+  if (!['v', 'implementations/go/v'].includes(tagPrefix)) throw new Error('Unapproved release tag prefix');
+  if (tagPrefix === 'implementations/go/v' && !/^[01]\./.test(version)) throw new Error('Go module version requires its existing import path');
+  const base = git(cwd, 'rev-parse', '--verify', `refs/tags/${tagPrefix}${version}^{commit}`);
+  useCommitRange(github, cwd, base, head);
+}
+
+function useCommitRange(github, cwd, base, head) {
+  if (!/^[a-f0-9]{40}$/.test(base) || !/^[a-f0-9]{40}$/.test(head)) throw new Error('Expected exact release boundary commits');
   git(cwd, 'merge-base', '--is-ancestor', base, head);
   const range = git(cwd, 'rev-list', '--topo-order', `${base}..${head}`);
   const selected = [...(range ? range.split('\n') : []), base];
@@ -35,17 +42,25 @@ function useReleaseRange(github, cwd, version, head) {
   };
 }
 
-async function maintainReleasePr(github, cwd, head) {
+async function maintainReleasePr(github, cwd, head, native = false) {
   function checkHead() {
     const remote = git(cwd, 'ls-remote', '--exit-code', 'origin', 'refs/heads/main').split(/\s/)[0];
     if (remote !== head) throw new Error('Main advanced; run release maintenance for the current head');
   }
   checkHead();
-  const version = JSON.parse(readFileSync(`${cwd}/.release-please-manifest.json`, 'utf8'))['.'];
-  useReleaseRange(github, cwd, version, head);
-  const manifest = await Manifest.fromManifest(github, 'main');
+  const configFile = native ? 'implementations/tooling/release/release-please-config.json' : 'release-please-config.json';
+  const manifestFile = native ? 'implementations/tooling/release/manifest.json' : '.release-please-manifest.json';
+  const version = JSON.parse(readFileSync(`${cwd}/${manifestFile}`, 'utf8'))['.'];
+  if (native && version === undefined) {
+    const config = JSON.parse(readFileSync(`${cwd}/${configFile}`, 'utf8'));
+    if (!/^[a-f0-9]{40}$/.test(config['bootstrap-sha'] ?? '')) throw new Error('Native first release requires its reviewed bootstrap SHA');
+    useCommitRange(github, cwd, config['bootstrap-sha'], head);
+  } else {
+    useReleaseRange(github, cwd, version, head, native ? 'implementations/go/v' : 'v');
+  }
+  const manifest = await Manifest.fromManifest(github, 'main', configFile, manifestFile);
   if (Object.keys(manifest.repositoryConfig).join() !== '.' ||
-      manifest.releasedVersions['.'].toString() !== version) {
+      manifest.releasedVersions['.']?.toString() !== version) {
     throw new Error('Release range requires the single root package and matching manifest version');
   }
   for (const name of ['createPullRequest', 'updatePullRequest']) {
@@ -59,9 +74,11 @@ async function maintainReleasePr(github, cwd, head) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--native')) throw new Error('Expected only the optional --native route');
   const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
   const github = await GitHub.create({owner, repo, token: process.env.GH_TOKEN, defaultBranch: 'main'});
-  await maintainReleasePr(github, process.cwd(), process.env.GITHUB_SHA);
+  await maintainReleasePr(github, process.cwd(), process.env.GITHUB_SHA, args[0] === '--native');
 }
 
 module.exports = {useReleaseRange, maintainReleasePr};

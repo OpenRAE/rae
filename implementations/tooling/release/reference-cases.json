@@ -1,0 +1,366 @@
+{
+  "reference_revision": "8cf8d43153d163931df00c6cc78ef3fa139d678c",
+  "groups": [
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_release_admission.py",
+      "cases": [
+        "test_complete_release_is_admitted",
+        "test_index_binds_the_sdist_to_its_original_archive",
+        "test_missing_wheel_is_refused",
+        "test_missing_sdist_is_refused",
+        "test_extra_distribution_file_is_refused",
+        "test_replaced_subject_bytes_are_refused",
+        "test_missing_sbom_is_refused",
+        "test_sbom_naming_a_foreign_subject_is_refused",
+        "test_substituted_input_inventory_is_refused",
+        "test_sidecar_swap_is_refused",
+        "test_missing_attestation_is_refused",
+        "test_foreign_signer_identity_is_refused",
+        "test_valid_signature_from_the_wrong_workflow_is_refused",
+        "test_run_attempt_replay_is_refused",
+        "test_foreign_repository_is_refused",
+        "test_drifted_policy_hash_is_refused",
+        "test_malformed_evidence_document_is_refused",
+        "test_evidence_document_with_a_duplicate_key_is_refused",
+        "test_admission_errors_reject_evidence",
+        "test_oversized_evidence_document_is_refused",
+        "test_failure_is_raised_before_any_publishable_set_is_returned",
+        "test_source_sha_from_trusted_context_must_match",
+        "test_index_stripped_of_required_evidence_is_refused",
+        "test_undeclared_evidence_file_is_refused",
+        "test_required_evidence_names_are_fixed_not_index_supplied"
+      ],
+      "disposition": "native-equivalent",
+      "native_checks": [
+        "TestNativeAdmissionCompleteSet",
+        "TestNativeAdmissionRefusesIncompleteOrChangedBytes",
+        "TestNativeAdmissionBindsEveryIdentity",
+        "TestNativeAdmissionRejectsForeignOrAbsentAttestations",
+        "TestNativeEvidenceSemantics",
+        "TestNativeAdmissionRechecksTheParsedIndex"
+      ],
+      "reason": "The Go contract substitutes module source and a compiled executable for the wheel and sdist; required sets, digests, identities and refusal behavior remain enforced. The mappings identify invariant families, not identical artifact formats."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_attestation_verifier.py",
+      "cases": [
+        "test_command_pins_repository_and_signer_workflow",
+        "test_command_is_fixed_argv_without_shell_interpolation",
+        "test_clean_verdict_yields_the_producer_identity",
+        "test_missing_attestation_reply_is_refused",
+        "test_empty_attestation_list_is_refused",
+        "test_malformed_verifier_output_is_refused",
+        "test_verifier_errors_form_one_family_under_the_root",
+        "test_oversized_verifier_output_is_refused",
+        "test_missing_certificate_identity_is_refused",
+        "test_ambiguous_multiple_attestations_are_refused",
+        "test_source_repository_uri_that_is_not_a_github_url_is_refused"
+      ],
+      "disposition": "native-equivalent",
+      "native_checks": [
+        "TestNativeVerifierPinsSourceAndSigner",
+        "TestNativeVerifierRefusalCodes",
+        "TestNativeVerifierProcessCannotTurnFailureIntoAdmission",
+        "TestNativeVerifierMatchesFrozenPythonReference",
+        "TestNativeVerifiedStatementBindsCandidateRunAndSubject"
+      ],
+      "reason": "The Go contract substitutes module source and a compiled executable for the wheel and sdist; required sets, digests, identities and refusal behavior remain enforced. The mappings identify invariant families, not identical artifact formats."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1227_release_publication.py",
+      "cases": [
+        "test_admitted_subjects_are_the_wheel_and_sdist_digests",
+        "test_sdist_named_for_another_version_is_refused",
+        "test_wheel_named_for_another_version_is_refused",
+        "test_wheel_version_prefix_must_be_a_whole_version_field",
+        "test_foreign_project_name_is_refused",
+        "test_unstable_or_malformed_tags_are_refused",
+        "test_index_without_both_published_subjects_is_refused",
+        "test_emitted_scalars_are_shell_safe_key_values",
+        "test_publication_subjects_reject_a_non_mapping_index",
+        "test_cli_verify_accepts_an_emit_subjects_sink",
+        "test_cli_canonicalizes_the_emit_subjects_sink",
+        "test_cli_checks_subject_names_on_every_admission",
+        "test_cli_emits_the_handoff_only_after_admission_succeeds"
+      ],
+      "disposition": "native-equivalent",
+      "native_checks": [
+        "TestNativeVersionTagsAreIndependentOfPython",
+        "TestNativeHandoffExistsOnlyAfterAdmission",
+        "TestNativeVerifyCommandWritesOnlyACompletelyAdmittedHandoff",
+        "TestNativeAdmissionRefusesIncompleteOrChangedBytes"
+      ],
+      "reason": "The Go contract substitutes module source and a compiled executable for the wheel and sdist; required sets, digests, identities and refusal behavior remain enforced. The mappings identify invariant families, not identical artifact formats."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1227_release_publication.py",
+      "cases": [
+        "test_derived_test_wheel_is_not_a_publication_candidate"
+      ],
+      "disposition": "python-only",
+      "native_checks": [],
+      "reason": "Python extras, markers, site-packages, test-wheel projection and Python closure-profile semantics do not apply to Go artifacts. Their active Python tests remain unchanged. The native profile fixes Linux amd64 with CGO disabled and reconciles compiled modules against go.mod and go.sum."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_release_evidence_cli.py",
+      "cases": [
+        "test_release_identity_reads_named_environment_fields",
+        "test_incomplete_release_identity_is_refused",
+        "test_release_identity_records_no_credential_material",
+        "test_approved_producers_come_from_the_reviewed_admission_policy",
+        "test_approved_producers_are_not_derived_from_observed_attestations",
+        "test_missing_admission_policy_is_refused",
+        "test_workflow_inputs_follow_reusable_calls_and_deduplicate_cycles",
+        "test_workflow_inputs_preserve_invalid_pin_error_code",
+        "test_workflow_inputs_preserve_missing_workflow_error_code",
+        "test_cli_boundary_errors_are_input_refusals_not_builtins",
+        "test_unparsable_evidence_index_is_refused_with_a_code",
+        "test_operator_path_refusal_is_reported_without_a_traceback",
+        "test_a_defect_is_not_reported_as_a_release_refusal",
+        "test_observed_installation_reads_dist_info_without_importing",
+        "test_every_admitted_artifact_is_sent_to_the_verifier",
+        "test_expected_identity_is_never_sourced_from_the_evidence_index",
+        "test_the_evidence_index_is_itself_verified_as_an_attested_subject"
+      ],
+      "disposition": "native-equivalent",
+      "native_checks": [
+        "TestNativeIdentityReadsOnlyNamedContext",
+        "TestNativeReviewedReleaseProfile",
+        "TestReleaseWorkflowInputsUseClosedParserAndFollowCalls",
+        "TestNativeVerifyCommandWritesOnlyACompletelyAdmittedHandoff",
+        "TestNativeCommandSeparatesRefusalsDefectsAndWriteErrors",
+        "TestNativeCollectVerifiesTheIndexAndEverySidecar"
+      ],
+      "reason": "The Go contract substitutes module source and a compiled executable for the wheel and sdist; required sets, digests, identities and refusal behavior remain enforced. The mappings identify invariant families, not identical artifact formats."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_release_evidence_cli.py",
+      "cases": [
+        "test_observed_installation_requires_a_site_packages_directory",
+        "test_observed_installation_refuses_an_empty_environment",
+        "test_generate_loads_the_closure_profile_from_the_admitted_repository"
+      ],
+      "disposition": "python-only",
+      "native_checks": [],
+      "reason": "Python extras, markers, site-packages, test-wheel projection and Python closure-profile semantics do not apply to Go artifacts. Their active Python tests remain unchanged. The native profile fixes Linux amd64 with CGO disabled and reconciles compiled modules against go.mod and go.sum."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_evidence_documents.py",
+      "cases": [
+        "test_sbom_declares_a_supported_cyclonedx_document",
+        "test_sbom_binds_the_exact_output_subject_digest",
+        "test_sbom_records_every_reconciled_component_with_its_scope",
+        "test_sbom_preserves_dependency_edges",
+        "test_sbom_root_depends_on_the_declared_closure",
+        "test_sbom_is_deterministic",
+        "test_sbom_refuses_a_malformed_subject_digest",
+        "test_evidence_document_errors_are_input_refusals",
+        "test_inventory_is_separate_from_runtime_dependencies",
+        "test_inventory_binds_exact_output_subject_digests",
+        "test_inventory_records_source_workflow_run_and_attempt_identity",
+        "test_inventory_records_lock_and_policy_hashes_separately",
+        "test_inventory_distinguishes_selected_inputs_from_observed_host",
+        "test_inventory_carries_no_credential_bearing_environment",
+        "test_inventory_refuses_a_subject_without_a_digest",
+        "test_inventory_refuses_an_empty_subject_set",
+        "test_documents_round_trip_through_json"
+      ],
+      "disposition": "native-equivalent",
+      "native_checks": [
+        "TestNativeSBOMReconcilesGoModules",
+        "TestNativeSBOMPreservesCompiledDependencyEdges",
+        "TestNativeBuildPackagesTheExactSourceAndExtractedExecutable",
+        "TestNativeIdentityReadsOnlyNamedContext",
+        "TestNativeEvidenceSemantics"
+      ],
+      "reason": "The Go contract substitutes module source and a compiled executable for the wheel and sdist; required sets, digests, identities and refusal behavior remain enforced. The mappings identify invariant families, not identical artifact formats."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_evidence_documents.py",
+      "cases": [
+        "test_sbom_labels_the_extra_that_contributed_a_component"
+      ],
+      "disposition": "python-only",
+      "native_checks": [],
+      "reason": "Python extras, markers, site-packages, test-wheel projection and Python closure-profile semantics do not apply to Go artifacts. Their active Python tests remain unchanged. The native profile fixes Linux amd64 with CGO disabled and reconciles compiled modules against go.mod and go.sum."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_runtime_closure.py",
+      "cases": [
+        "test_wheel_metadata_is_read_without_installing_or_importing_the_candidate",
+        "test_transitive_dependencies_are_included_not_just_declared_roots",
+        "test_dependency_edges_are_preserved",
+        "test_dependency_missing_from_the_lock_fails_rather_than_being_omitted",
+        "test_a_defect_in_the_closure_walker_is_not_reported_as_an_unlocked_dependency",
+        "test_runtime_closure_errors_reject_evidence",
+        "test_dependency_missing_from_the_installation_fails",
+        "test_locked_version_disagreeing_with_the_installation_fails"
+      ],
+      "disposition": "native-equivalent",
+      "native_checks": [
+        "TestNativeSBOMReconcilesGoModules",
+        "TestNativeSBOMPreservesCompiledDependencyEdges",
+        "TestNativeBuildPackagesTheExactSourceAndExtractedExecutable",
+        "TestNativeBuildRefusesReplacementBeforeStartingGo"
+      ],
+      "reason": "The Go contract substitutes module source and a compiled executable for the wheel and sdist; required sets, digests, identities and refusal behavior remain enforced. The mappings identify invariant families, not identical artifact formats."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_runtime_closure.py",
+      "cases": [
+        "test_base_closure_excludes_published_dev_and_docs_extras",
+        "test_extras_qualifier_on_a_declared_root_pulls_its_extra_tree",
+        "test_reconciled_closure_agrees_with_the_incumbent_walker",
+        "test_extras_are_labelled_rather_than_unconditional_runtime",
+        "test_markers_are_evaluated_against_the_selected_target",
+        "test_invalid_lock_marker_is_an_unlocked_dependency",
+        "test_locked_version_violating_the_declared_specifier_fails",
+        "test_unknown_extra_is_refused",
+        "test_wheel_without_metadata_is_refused",
+        "test_oversized_metadata_member_is_refused",
+        "test_real_project_lock_separates_runtime_from_the_developer_closure"
+      ],
+      "disposition": "python-only",
+      "native_checks": [],
+      "reason": "Python extras, markers, site-packages, test-wheel projection and Python closure-profile semantics do not apply to Go artifacts. Their active Python tests remain unchanged. The native profile fixes Linux amd64 with CGO disabled and reconciles compiled modules against go.mod and go.sum."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1226_target_markers.py",
+      "cases": [
+        "test_reviewed_target_binds_every_marker_field",
+        "test_target_operating_system_fields_follow_the_target_not_the_host",
+        "test_darwin_target_is_not_internally_contradictory",
+        "test_patch_sensitive_markers_use_the_reviewed_full_version",
+        "test_environment_is_independent_of_the_generator_host",
+        "test_kernel_fields_are_not_taken_from_the_generator_host",
+        "test_unsupported_target_platform_is_refused",
+        "test_full_version_must_belong_to_the_declared_minor_series",
+        "test_patch_sensitive_selection_reaches_the_locked_closure",
+        "test_every_reviewed_target_resolves_a_locked_full_version"
+      ],
+      "disposition": "python-only",
+      "native_checks": [
+        "TestNativeReviewedReleaseProfile",
+        "TestNativeSBOMReconcilesGoModules"
+      ],
+      "reason": "PEP 508 marker fields and CPython patch selection have no Go equivalent. The native target and toolchain are explicit reviewed inputs; no host marker environment is inferred."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_issue_1414_release_upload_repository.py",
+      "cases": [
+        "test_detector_classifies_repository_naming",
+        "test_only_an_earlier_same_repository_checkout_covers_unnamed_calls",
+        "test_workflow_gh_calls_outside_a_checkout_name_the_repository"
+      ],
+      "disposition": "retained-and-native",
+      "native_checks": [
+        "TestNativePublisherPreservesSameBytesAndRefusesUncertainty",
+        "test_native_dry_run_and_prepared_publisher_have_separate_authority"
+      ],
+      "reason": "The existing scanner still covers active workflows. The checkout-free native publisher uses repository-qualified API endpoints; executable fake-client tests require those endpoints."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_release_workflows.py",
+      "cases": [
+        "test_release_resolves_and_verifies_one_immutable_release_commit",
+        "test_release_builds_and_smokes_the_verified_sha_before_publish",
+        "test_publication_is_split_retry_safe_and_finalizes_the_same_release",
+        "test_pre_pypi_identity_revalidation_dereferences_annotated_tag",
+        "test_pre_pypi_identity_revalidation_rejects_replaced_release",
+        "test_pre_pypi_identity_revalidation_rejects_moved_tag",
+        "test_github_finalization_revalidates_release_object_after_attachment",
+        "test_github_finalization_rejects_moved_tag_before_attachment",
+        "test_github_finalization_rejects_tampered_finalization_response",
+        "test_github_finalization_uses_bound_id_and_accepts_verified_response",
+        "test_github_finalization_rejects_tampered_retained_evidence",
+        "test_github_finalization_accepts_matching_already_public_retry",
+        "test_github_finalization_rejects_mismatched_already_public_assets",
+        "test_every_always_job_gates_on_each_dependency_result",
+        "test_publication_requires_successful_evidence_admission",
+        "test_release_gate_does_not_poll_mutable_check_or_branch_status",
+        "test_every_workflow_pins_every_third_party_action_to_a_full_sha",
+        "test_every_workflow_and_job_token_is_read_only_except_reviewed_write_boundaries",
+        "test_release_checkout_gates_execute_and_reject_a_different_checkout",
+        "test_release_resolution_executes_and_binds_the_exact_release_commit",
+        "test_no_release_publication_step_overwrites_a_published_file",
+        "test_credentialed_publishers_check_out_no_candidate_source",
+        "test_admission_exports_the_validated_artifact_identity",
+        "test_both_publishers_require_the_admitted_artifact_identity",
+        "test_github_attachment_reconciles_each_asset_before_upload",
+        "test_github_attachment_accepts_an_already_attached_matching_asset",
+        "test_github_attachment_refuses_a_conflicting_existing_asset",
+        "test_publishers_consume_the_original_artifact_and_never_rebuild",
+        "test_github_attachment_fails_closed_on_an_uncertain_asset_listing",
+        "test_github_attachment_accepts_preexisting_matching_evidence",
+        "test_github_attachment_refuses_preexisting_conflicting_evidence"
+      ],
+      "disposition": "native-equivalent",
+      "native_checks": [
+        "test_native_release_preserves_protected_code_and_complete_dependencies",
+        "test_native_dry_run_and_prepared_publisher_have_separate_authority",
+        "test_native_provenance_script_binds_candidate_and_run",
+        "TestNativePublisherPreservesSameBytesAndRefusesUncertainty",
+        "TestNativeVerifyCommandWritesOnlyACompletelyAdmittedHandoff",
+        "TestNativeBuildDeniesCandidateAccessToHostOutputs",
+        "TestNativeSmokeReapsChildrenInItsProcessNamespace",
+        "test_python_smoke_cannot_change_host_artifacts_and_reaps_children",
+        "test_active_python_release_smokes_use_the_sandbox_before_upload"
+      ],
+      "reason": "Protected revision, exact candidate, complete producer success, narrow token permissions and same-byte publication apply to native artifacts. Release-ID and annotated-tag failure cases execute the prepared publisher shell."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_release_workflows.py",
+      "cases": [
+        "test_pypi_publication_reconciles_the_destination_before_upload",
+        "test_pypi_reconciliation_publishes_an_absent_version",
+        "test_pypi_reconciliation_skips_an_already_published_release",
+        "test_pypi_reconciliation_completes_only_the_missing_distribution",
+        "test_pypi_reconciliation_refuses_a_same_name_digest_mismatch",
+        "test_pypi_reconciliation_refuses_an_uncertain_destination",
+        "test_pypi_reconciliation_stops_at_a_transport_failure"
+      ],
+      "disposition": "python-only",
+      "native_checks": [],
+      "reason": "Go artifacts do not use PyPI or its trusted publisher. The native publisher independently tests absent, matching, conflicting, partial and uncertain GitHub destinations."
+    },
+    {
+      "reference_file": "implementations/python/tests/test_release_workflows.py",
+      "cases": [
+        "test_canonical_verifier_requires_and_checks_out_an_exact_commit_sha",
+        "test_canonical_verifier_preserves_proof_install_and_full_verify_graph",
+        "test_go_model_check_prepares_the_frozen_python_reference",
+        "test_go_research_capture_action_uploads_a_replayed_candidate",
+        "test_ci_uses_the_same_canonical_verifier_for_github_sha",
+        "test_sonar_join_requires_a_verdict_when_analysis_is_required",
+        "test_python_release_notes_do_not_make_docs_or_maintenance_releasable",
+        "test_release_pr_uses_tested_ancestry_adapter_and_matching_engine",
+        "test_every_shell_draft_release_inspection_has_push_capable_token",
+        "test_codeql_scans_every_language_on_every_target_branch",
+        "test_required_codeql_producer_cannot_be_disabled_by_a_rollout_variable",
+        "test_codeql_events_and_credentials_preserve_scan_boundaries",
+        "test_release_bookkeeping_changes_do_not_retrigger_check_workflows",
+        "test_canonical_exact_commit_gate_executes_and_rejects_a_different_checkout",
+        "test_go_lanes_enforce_each_go_engineering_standard",
+        "test_go_mutations_run_only_on_open_promotion_pull_requests",
+        "test_go_mutations_have_no_manual_or_reusable_input_override",
+        "test_phase_e_uses_verified_release_and_scoped_tokens",
+        "test_go_test_groups_collect_and_merge_complete_module_execution",
+        "test_go_conformance_packages_have_one_execution_group",
+        "test_go_race_lanes_run_only_before_a_merge_into_main",
+        "test_governance_race_partitions_cover_every_test_and_fuzz_seed_once",
+        "test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_data",
+        "test_tooling_gate_collects_native_coverage_without_changing_proof_identity",
+        "test_go_architecture_check_runs_once_from_the_repository_root",
+        "test_parity_corpus_check_runs_in_the_gate_and_uploads_a_fresh_corpus",
+        "test_phase_e_finalizes_go_integration_deliveries",
+        "test_every_canonical_job_waits_for_the_trusted_ref_gate",
+        "test_trusted_ref_gate_admits_only_the_triggering_history",
+        "test_product_recorder_fetches_only_its_pinned_reference",
+        "test_native_research_capture_binds_the_trusted_build_and_required_gate"
+      ],
+      "disposition": "retained",
+      "native_checks": [],
+      "reason": "Existing canonical verification, CI language and coverage lanes, Python release classification and repository release bookkeeping remain active. The native dry run calls the same exact-SHA canonical verifier; these existing cases are not replaced."
+    }
+  ]
+}

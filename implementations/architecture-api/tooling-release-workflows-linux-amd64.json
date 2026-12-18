@@ -1,0 +1,3 @@
+[
+  "func github.com/OpenRAE/rae/implementations/tooling/go/governance.ReleaseWorkflowActions(root string, entrypoint string) ([]map[string]string, error)"
+]
