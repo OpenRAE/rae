@@ -2,7 +2,7 @@
 
 ## Z3 Theorem Prover
 
-RAES uses the `z3-solver` Python package, version 4.16.0.0, for the governed
+OpenRAE uses the `z3-solver` Python package, version 4.16.0.0, for the governed
 finite-domain scenario satisfiability profile. Z3 is distributed under the MIT
 License.
 
@@ -70,7 +70,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Open Cyber Range SDL Parser
 
-Portions of the RAES SDL model structure were translated and adapted from Open
+Portions of the OpenRAE SDL model structure were translated and adapted from Open
 Cyber Range SDL Parser v0.21.2, revision
 `fe83e8281fc4b954967fbaa5a0d099007ddcb06c`.
 

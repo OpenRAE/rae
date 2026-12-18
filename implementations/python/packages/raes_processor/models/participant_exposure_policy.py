@@ -23,7 +23,7 @@ _LOGGER = get_logger(__name__)
 def resolve_from_host[T](resolver: str, message: str, call: Callable[[], T]) -> T:
     """Call a host resolver and return its value (H2 isolation).
 
-    A resolver failure is logged one time with only the RAES frames. Then this
+    A resolver failure is logged one time with only the OpenRAE frames. Then this
     function raises the value-free ``OperationalError(message)`` after the
     handler, so the error carries no host exception as its context.
     """

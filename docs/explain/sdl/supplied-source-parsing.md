@@ -1,4 +1,4 @@
-# Supplied-Source Parsing
+# Supplied-source parsing
 
 `parse_sdl_sources()` parses SDL from bytes that the caller supplies.
 It is the parse operation for untrusted consumers, such as a pack checker.
@@ -21,12 +21,12 @@ It is the parse operation for untrusted consumers, such as a pack checker.
 
 The operation adds no composition engine, lock schema or scenario type.
 
-## Data Flow
+## Data flow
 
 ```mermaid
 flowchart LR
     caller([Consumer process])
-    subgraph raes [RAES parse: no host access]
+    subgraph raes [OpenRAE parse: no host access]
         capture[1 Capture sources]
         decode[2 Decode SDL bytes]
         compose[3 Compose imports]

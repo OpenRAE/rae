@@ -1,12 +1,12 @@
 # Integration lessons
 
 Use this how-to guide to record a dated integration finding.
-A finding describes what happened when a backend used RAES contracts.
+A finding describes what happened when a backend used OpenRAE contracts.
 It is reference evidence, not a new architecture decision.
 Use the [ADR index](../decisions/adrs/README.md) for decisions and their status.
 This directory currently contains this guide; it has no dated finding entries.
 
-RAES owns its portable contracts and reference implementation.
+OpenRAE owns its portable contracts and reference implementation.
 The integrating backend owns its native effects and backend-specific evidence.
 APTL was the first consumer considered by this convention.
 Use an explicit repository link for any corresponding backend record.
@@ -40,7 +40,7 @@ Each entry's frontmatter:
 ```markdown
 ---
 date: 2026-05-19
-side: RAES | APTL | both
+side: OpenRAE | APTL | both
 sibling_entry: <link to the matching entry in the sibling repo, if any>
 follow_ups:
   - <repo>#<issue> — one-line description
@@ -100,6 +100,6 @@ Link the delivery issues and their results from the finding.
 
 The historical convention names `raes_backend_stubs` as the reference Python backend.
 Use [ADR-115](../decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md) for the current concrete-backend ownership decision.
-Record portable contract findings on the RAES side.
+Record portable contract findings on the OpenRAE side.
 Record backend-specific adaptation and native-effect findings in the backend repository.
 Cross-link the records when both apply.

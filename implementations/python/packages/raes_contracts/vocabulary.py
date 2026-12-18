@@ -1,4 +1,4 @@
-"""Public vocabulary used by external RAES contracts."""
+"""Public vocabulary used by external OpenRAE contracts."""
 
 from enum import StrEnum
 from typing import Annotated
@@ -189,7 +189,7 @@ class ConceptProvenanceCategory(StrEnum):
 
 
 class ExternalKnowledgeBindingEffect(StrEnum):
-    """Portable SEM-217 effects a binding may claim about native RAES meaning."""
+    """Portable SEM-217 effects a binding may claim about native OpenRAE meaning."""
 
     ANNOTATES = "annotates"
     CONSTRAINS = "constrains"

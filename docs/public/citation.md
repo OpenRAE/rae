@@ -1,11 +1,11 @@
-# Cite RAES
+# Cite OpenRAE
 
-Use this software citation when RAES contributes to your work:
+Use this software citation when OpenRAE contributes to your work:
 
 ```bibtex
 @software{raes,
   author  = {Edwards, Brad},
-  title   = {RAES: Reproducible Agentic Environments System},
+  title   = {OpenRAE: Open Reproducible Agentic Environments},
   year    = {2026},
   license = {MIT},
   url     = {https://github.com/OpenRAE/rae}

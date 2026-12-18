@@ -4,9 +4,9 @@ Hosted reader documentation lives only under [`docs/public/`](public/index.md).
 The rest of `docs/` contains developer, design, research, migration, audit, and
 working records that remain visible in the repository.
 
-To use RAES, complete the [quickstart](public/quickstart.md). To explore
+To use OpenRAE, complete the [quickstart](public/quickstart.md). To explore
 research questions, read the [research context](public/research.md). To cite
-RAES, use the [citation guide](public/citation.md).
+OpenRAE, use the [citation guide](public/citation.md).
 
 ## Find your way around the repository
 

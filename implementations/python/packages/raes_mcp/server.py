@@ -1,4 +1,4 @@
-"""RAES SDL MCP Server - tools for understanding, authoring, and validating SDL scenarios.
+"""OpenRAE SDL MCP Server - tools for understanding, authoring, and validating SDL scenarios.
 
 Launch via:
     python -m raes_mcp
@@ -28,8 +28,8 @@ from raes_mcp.tools.operations import register as register_operation_tools
 from raes_mcp.tools.reference import register as register_reference_tools
 
 _INSTRUCTIONS = """\
-You are connected to the Reproducible Agentic Environments System (RAES)
-authoring server. RAES supports agentic environments; RAES SDL is its authored scenario
+You are connected to the Open Reproducible Agentic Environments (OpenRAE)
+authoring server. OpenRAE supports agentic environments; OpenRAE SDL is its authored scenario
 language.
 
 The SDL is a YAML-based language for specifying scenarios — \
@@ -41,7 +41,7 @@ variables).
 Start with `raes_tool_surface` to understand the available tool families, \
 then use `raes_agent_guidance` for scope boundaries, invariants, review \
 priorities, and safe-operating expectations. Use `raes_intended_use_profiles` \
-to select the claim scope and inspect current RAES delivery blockers. Use \
+to select the claim scope and inspect current OpenRAE delivery blockers. Use \
 `sdl_overview` to orient \
 yourself. Use `sdl_section_reference` for any section you need to understand. \
 Use `sdl_get_example` to see real-world annotated scenarios. Use \

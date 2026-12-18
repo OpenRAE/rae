@@ -4353,7 +4353,7 @@
     },
     "ExperimentReferenceModel": {
       "additionalProperties": false,
-      "description": "Typed reference to an experiment-core or adjacent RAES artifact.",
+      "description": "Typed reference to an experiment-core or adjacent OpenRAE artifact.",
       "properties": {
         "ref_digest": {
           "anyOf": [

@@ -213,7 +213,7 @@ action, observation, reward, and episode concepts explicit.
 extends this ecosystem to multi-agent environments through the Agent Environment
 Cycle model. It is a useful precedent for explicit per-agent turns and
 multi-agent API consistency.
-But RAES cannot adopt a turn-only worldview, because
+But OpenRAE cannot adopt a turn-only worldview, because
 real cyber ranges also need concurrent, asynchronous, and backend-realized
 action ordering.
 
@@ -226,7 +226,7 @@ details.
 ### Partial observability and multi-agent control
 
 Kaelbling, Littman, and Cassandra's POMDP treatment frames sequential action under incomplete observation.
-The core lesson for RAES is that a participant's
+The core lesson for OpenRAE is that a participant's
 observation stream is not the environment state. Local history and belief matter
 when interpreting behavior.
 
@@ -235,14 +235,14 @@ multi-agent interaction. Bernstein, Givan, Immerman, and Zilberstein
 (Mathematics of Operations Research, 2002) show that decentralized control
 under partial observability is fundamentally harder than centralized MDP/POMDP
 control. Oliehoek and Amato's Dec-POMDP monograph fixes the standard vocabulary
-RAES reuses for joint policies, action-observation histories, and information
-states. RAES should not pretend that one global state and one global
+OpenRAE reuses for joint policies, action-observation histories, and information
+states. OpenRAE should not pretend that one global state and one global
 observation stream are enough for multi-participant experiments.
 
 Mean-field game theory comes from Huang, Caines, and Malhamé (2006) and Lasry and Lions (2007).
 Yang and colleagues (2018) brought it to MARL.
 It covers the population-limit regime where individual interaction is replaced by interaction with a
-population distribution. RAES's runtime layer records mean-field updates as
+population distribution. OpenRAE's runtime layer records mean-field updates as
 environment state over a population scope, not as hidden participant actions.
 This lineage is why population-distribution disclosure is a first-class runtime
 record in `specs/formal/participant-runtime/`.
@@ -252,7 +252,7 @@ record in `specs/formal/participant-runtime/`.
 Fagin, Halpern, Moses, and Vardi's interpreted-systems framework gives the formal basis for participant-relative information.
 An agent's knowledge at a
 point is determined by indistinguishability over its local state across global
-runs. RAES's view relation `V_p,t`, local history `H_p,t`, and the
+runs. OpenRAE's view relation `V_p,t`, local history `H_p,t`, and the
 visible-history indistinguishability relation in
 `specs/formal/participant-runtime/` are interpreted-systems constructions, not
 ad hoc bookkeeping.
@@ -283,14 +283,14 @@ PDDL standardized typed action schemata with explicit preconditions and effects.
 Haslum et al.'s language introduction is the consolidated reference.
 
 PDDL2.1 (Fox and Long, 2003) added durative actions, temporal preconditions/effects, and numeric resources.
-These are the direct ancestors of RAES temporal and resource preconditions.
+These are the direct ancestors of OpenRAE temporal and resource preconditions.
 PPDDL (Younes et al., 2005) and RDDL (Sanner, 2010) added probabilistic effects and stochastic transition models.
-They supply the lineage for RAES's non-deterministic effect and `unknown_effect` classes.
+They supply the lineage for OpenRAE's non-deterministic effect and `unknown_effect` classes.
 
-RAES action contracts include concerns outside this planning lineage.
+OpenRAE action contracts include concerns outside this planning lineage.
 Those formalisms do not carry visibility effects, evidence expectations, realization profiles, fidelity claims, or mapping-loss labels.
 They assume a closed-world effect axiomatization that a cyber range cannot substantiate.
-RAES fails closed on unresolved preconditions instead of assuming closed-world frame axioms.
+OpenRAE fails closed on unresolved preconditions instead of assuming closed-world frame axioms.
 Declared effect classes are disclosure obligations, not complete world models.
 
 ### Cyber agent environments
@@ -300,24 +300,24 @@ It defines scenarios with agents, action spaces, observations, rewards, and
 reset; it also supports simulation and emulation. The sim-to-emulation transfer
 failures reported in the results discussion of Standen and colleagues (2021) are directly relevant.
 An agent can overfit to an observation artifact that does
-not exist in the emulator. RAES must therefore record observation provenance
+not exist in the emulator. OpenRAE must therefore record observation provenance
 and realized backend disclosure, not action results alone.
 
 [CyberBattleSim](https://www.microsoft.com/en-us/research/project/cyberbattlesim/)
 shows the value and limits of abstract cyber-network simulation. It is useful for studying automated agents.
 But its high-level abstraction reinforces the need to disclose which action/effect/observation semantics are realized.
-RAES must not rely on assuming simulation results transfer to operational environments.
+OpenRAE must not rely on assuming simulation results transfer to operational environments.
 
 [CyGIL](https://arxiv.org/abs/2109.03331) and its follow-on
 [unified emulation-simulation training environment](https://arxiv.org/abs/2304.01244)
 are relevant.
 The unified design derives simulation transitions from emulated traces, preserving the same action space across the sim-to-real loop.
-They motivate RAES's requirement that action and observation contracts survive
+They motivate OpenRAE's requirement that action and observation contracts survive
 across backend fidelity modes.
 
 CyGIL shows a limit of abstract actions such as "network discovery".
 That label alone cannot support transfer to a real or emulated network with different concrete tools, parameters, configuration, or observation effects.
-RAES action contracts therefore need declared behavioral granularity, procedure basis, and realization profile.
+OpenRAE action contracts therefore need declared behavioral granularity, procedure basis, and realization profile.
 A tactic or technique label alone is insufficient.
 
 ### Cybersecurity agent benchmarks
@@ -338,14 +338,14 @@ instrumentation.
 [CAIBench](https://arxiv.org/abs/2510.24317) argues that isolated offensive,
 defensive, static-knowledge, and execution-only benchmarks miss integrated
 cybersecurity performance. Its Attack-and-Defense and privacy categories
-reinforce RAES's role-neutral multi-participant model and the need to record
+reinforce OpenRAE's role-neutral multi-participant model and the need to record
 privacy/redaction semantics in observation and evidence surfaces.
 
 [AI Agents That Matter](https://arxiv.org/abs/2407.01502) and the
 [LLM offensive-security benchmarking-practices study](https://arxiv.org/abs/2504.10112)
 are broader benchmark-methodology critiques. They motivate explicit holdout
 discipline, anti-contamination controls, scaffold and cost/resource
-provenance, baseline disclosure, and standardized run records. RAES does not
+provenance, baseline disclosure, and standardized run records. OpenRAE does not
 turn these papers into benchmark policy here, but participant semantics must
 not make those controls impossible.
 
@@ -362,7 +362,7 @@ is infrastructure constraints, not participant observations, causal
 attribution, or multi-agent behavior.
 
 CRACK's Datalog verification is similar prior art for executable cyber range
-feasibility. It supports RAES's policy of making semantic claims checkable, but
+feasibility. It supports OpenRAE's policy of making semantic claims checkable, but
 does not remove the need for participant-specific semantics.
 
 [CyRIS](https://www.jaist.ac.jp/~razvan/publications/cyris_facilitating_training.pdf)
@@ -375,19 +375,19 @@ semantics.
 
 Ear, Remy, and Xu's automated cyber-range design framework
 ([arXiv:2307.04416](https://arxiv.org/abs/2307.04416)) treats range
-architecture selection as an explicit requirements-matching problem. For RAES, architecture, teaming model, fidelity, observability, concurrency, resetability, and updateability are experiment requirements.
+architecture selection as an explicit requirements-matching problem. For OpenRAE, architecture, teaming model, fidelity, observability, concurrency, resetability, and updateability are experiment requirements.
 They must be surfaced instead of disappearing into backend choice.
 
 ### Adversary emulation and security events
 
 The CALDERA planning-and-acting work argues that automated adversary emulation
 is not only planning: adversaries interleave acting and sensing under open-ended
-uncertainty. This motivates RAES's explicit distinction between actions that
+uncertainty. This motivates OpenRAE's explicit distinction between actions that
 change foothold, actions that change knowledge, and actions that do both.
 
 [MITRE ATT&CK](https://www.mitre.org/news-insights/publication/mitre-attck-design-and-philosophy)
 is an empirically grounded behavior vocabulary. It can classify participant
-actions, but ATT&CK technique labels are not RAES action contracts.
+actions, but ATT&CK technique labels are not OpenRAE action contracts.
 
 [OCSF](https://ocsf.io/) provides vendor-neutral security event structure and
 normalization. It is appropriate for observations, detections, findings, and
@@ -396,7 +396,7 @@ evidence references, but it is not a participant-visible-state model by itself.
 [CACAO v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf)
 separates workflows, commands, agents, targets, variables, and authentication
 information. It is useful lineage for agent/target and action-step boundaries.
-But RAES participant semantics must also handle observation, discovery,
+But OpenRAE participant semantics must also handle observation, discovery,
 concealment, and evaluation across heterogeneous participant implementations.
 
 ### Time, ordering, and causality
@@ -409,14 +409,14 @@ Lamport's scalar clocks only respect causality in one direction; they cannot
 prove that two events are causally unrelated. Fidge (1988) and Mattern (1989)
 introduced vector time, which characterizes the causal partial order exactly.
 Schwarz and Mattern (1994) survey what causal claims each clock mechanism
-can and cannot support. This distinction is load-bearing for RAES: any
+can and cannot support. This distinction is load-bearing for OpenRAE: any
 `VectorClock` ordering basis in the runtime layer claims the stronger
 characterization and therefore needs the Fidge/Mattern lineage. Lamport's alone is insufficient.
 
-Winskel's event structures and Mazurkiewicz's trace theory supply the true-concurrency semantics behind RAES's realized-order model.
+Winskel's event structures and Mazurkiewicz's trace theory supply the true-concurrency semantics behind OpenRAE's realized-order model.
 A concurrent run is recorded as a labelled partial order with explicit simultaneity/independence structure.
 It is not reduced to one forced interleaving.
-RAES joint-action records therefore carry partial orders and simultaneity groups.
+OpenRAE joint-action records therefore carry partial orders and simultaneity groups.
 A backend-chosen total order is not ground truth.
 
 Formal temporal contracts have these precedents:
@@ -434,7 +434,7 @@ Those concerns are clock authority, time domain, advancement, pacing, synchroniz
 [SISO Cyber DEM](https://cdn.ymaws.com/www.sisostandards.org/resource/resmgr/standards_products/siso-std-025-2023_cyberdem.pdf)
 provides cyber objects and events for simulation interoperability. It supports
 the idea that cyber events and effects need exchangeable representations across simulation and range systems.
-But RAES still needs its own scenario/participant
+But OpenRAE still needs its own scenario/participant
 semantics around those events.
 
 Halpern and Pearl's structural-model causality supplies the basis for this specification's attribution rule.
@@ -452,7 +452,7 @@ The software-language engineering evaluation literature distinguishes domain fam
 Gabriel, Goulão, and Amaral's [DSL evaluation review](https://arxiv.org/abs/1109.6794) identifies expressiveness, usability, effectiveness, maintainability, and domain-expert productivity.
 These concerns can be skipped or relaxed.
 
-A semantic model alone does not make RAES participant semantics academically complete.
+A semantic model alone does not make OpenRAE participant semantics academically complete.
 Future child issues must include authoring profiles, examples, negative fixtures, and evidence that the notation can be used without ambiguous or unreviewable experiments.
 
 <!-- vale RAES.HeadingCase = YES -->
@@ -461,7 +461,7 @@ Future child issues must include authoring profiles, examples, negative fixtures
 
 The design above is necessary but not by itself sufficient. A critical reading
 of existing SDLs, cyber-agent environments, and agent benchmarks identifies the
-following failure modes that RAES must explicitly avoid.
+following failure modes that OpenRAE must explicitly avoid.
 
 | Failure mode | Direct evidence | Design correction |
 | ------------ | --------------- | ----------------- |
@@ -477,7 +477,7 @@ following failure modes that RAES must explicitly avoid.
 ## Cross-issue coverage and deferrals
 
 The participant-semantics design intentionally remains partial for holistic
-concerns that belong to other RAES design or evidence gates.
+concerns that belong to other OpenRAE design or evidence gates.
 
 | Concern from the critique | Coverage after #71 | Owning issue(s) | Current open owner(s) | Participant-semantics duty |
 | ------------------------- | ------------------ | --------------- | --------------------- | -------------------------- |
@@ -603,7 +603,7 @@ experiment-specific procedure. External classifications use standalone
 [concept binding documents](../../concept-authority/external-concept-bindings.md)
 with explicit provenance and approximation/loss, not action-contract fields.
 A mapping to ATT&CK, OCSF, CACAO, STIX, OpenC2, Cyber DEM, Metasploit, or a
-benchmark milestone is not itself the RAES action semantics.
+benchmark milestone is not itself the OpenRAE action semantics.
 `fidelity_claims` and `realization_profile` distinguish portable intent from
 simulation, emulation, live, human-mediated, or stubbed realization.
 
@@ -973,7 +973,7 @@ PettingZoo and OpenSpiel motivate participant-local histories and joint behavior
 Lamport ordering motivates realized order as provenance.
 Timestamp adjacency is not causality.
 Cyber-agent systems motivate explicit action targets and shared-state effects.
-Technique/tool labels remain external mappings, not RAES interaction semantics.
+Technique/tool labels remain external mappings, not OpenRAE interaction semantics.
 
 <!-- vale RAES.HeadingCase = NO -->
 ## SEM-210 - visibility and information-boundary semantics
@@ -1193,7 +1193,7 @@ Design commitments:
 
 Minimum future implementation artifacts:
 
-- temporal participant contract fields aligned with the broader RAES time-model
+- temporal participant contract fields aligned with the broader OpenRAE time-model
   work;
 - abstract state-machine model for deadlines, dwell, and timeout interaction;
 - tests for ordering, delayed observation, and deadline/cadence edge cases.
@@ -1225,7 +1225,7 @@ Current implementation artifacts for the first `SEM-213` slice:
   / timeout state-machine transitions.
 
 This slice implements participant-local temporal contracts and conformance
-checks. It does not claim the broader RAES clock/time-model work owned by
+checks. It does not claim the broader OpenRAE clock/time-model work owned by
 `SEM-227`, `SEM-228`, and `SEM-229`.
 
 <!-- vale RAES.HeadingCase = NO -->
@@ -1377,7 +1377,7 @@ The closed-world model and published JSON Schema `allOf` enforce the required-re
 Schema-only consumers therefore reject violations.
 The model enforces archival source mediation and `payload_ref` non-aliasing, which standard JSON Schema cannot express.
 These relational clauses are published as `x-raes-invariants` on `participant-context-view-v1`.
-The RAES semantic-invariant profile follows ADR-009 §7 and the experiment-core convention.
+The OpenRAE semantic-invariant profile follows ADR-009 §7 and the experiment-core convention.
 The portable contract advertises every obligation and names its validator.
 
 - **B3** - derived analysis is never captured evidence.
@@ -1439,20 +1439,20 @@ Current implementation artifacts for the `SEM-216` slice:
 
 `SEM-217` requires explicit semantics for external knowledge bindings so a
 reference to UCO, another ontology, a vocabulary, or an interoperability
-profile cannot silently rewrite RAES-native meaning.
+profile cannot silently rewrite OpenRAE-native meaning.
 
 <!-- vale RAES.HeadingCase = YES -->
 
 An external knowledge binding has exactly the effect declared by the governed
-RAES surface that carries it:
+OpenRAE surface that carries it:
 
-- **annotates** - an external reference, reviewed class, evidence source, or citation adds context for a native RAES concept.
+- **annotates** - an external reference, reviewed class, evidence source, or citation adds context for a native OpenRAE concept.
   It does not change validation,
   planning, runtime, or conformance semantics by itself.
 - **aligns** - a reviewed external authority has equivalent meaning for the
-  native RAES family. In the current concept-authority slice, adopted UCO
+  native OpenRAE family. In the current concept-authority slice, adopted UCO
   concept families align with UCO meaning and carry no divergence list.
-- **refines** - a reviewed external authority is used with RAES-specific
+- **refines** - a reviewed external authority is used with OpenRAE-specific
   narrowing, loss, or divergence. In the current slice, adapted UCO concept
   families refine rather than align and must enumerate the divergence.
 - **constrains** - a governed surface must bind a vocabulary, capability, or
@@ -1462,11 +1462,11 @@ RAES surface that carries it:
 
 Design commitments:
 
-- native RAES contracts, concept families, reference models, semantic profiles,
-  and validators remain the authority for RAES behavior;
+- native OpenRAE contracts, concept families, reference models, semantic profiles,
+  and validators remain the authority for OpenRAE behavior;
 - external authority references are versioned, review-scoped evidence rather
   than live network dependencies;
-- annotation never implies constraint, refinement never weakens existing RAES
+- annotation never implies constraint, refinement never weakens existing OpenRAE
   invariants, and alignment never means schema inheritance;
 - artifact-local labels do not define portable semantics unless they bind to a
   governed concept family or controlled vocabulary surface.
@@ -2043,9 +2043,9 @@ Future implementation PRs should still include:
 
 ## Deliberate non-adoptions
 
-- Do not adopt Gym/PettingZoo as the RAES runtime protocol. Use their concepts,
+- Do not adopt Gym/PettingZoo as the OpenRAE runtime protocol. Use their concepts,
   not their API shape, as lineage.
-- Do not treat CybORG action YAML as the RAES action contract. It is precedent
+- Do not treat CybORG action YAML as the OpenRAE action contract. It is precedent
   for action/observation discipline and sim-to-emulation disclosure.
 - Do not treat ATT&CK technique IDs as action semantics. They are behavior
   labels, not precondition/effect/failure contracts.
@@ -2053,7 +2053,7 @@ Future implementation PRs should still include:
   relation.
 - Do not treat CACAO agents/targets as participant semantics. They are useful
   workflow and command-lineage objects.
-- Do not treat Cyber DEM as the RAES scenario model. It is an exchange model for
+- Do not treat Cyber DEM as the OpenRAE scenario model. It is an exchange model for
   cyber simulation objects/events.
 - Do not treat timestamp order as causal attribution.
 - Do not treat CTF flag capture, subtask completion, or benchmark milestone
@@ -2061,7 +2061,7 @@ Future implementation PRs should still include:
 - Do not treat Docker/container reproducibility as run or study reproducibility
   without reset, seed, version, backend, scaffold, and hidden-asset provenance.
 - Do not treat external CTI, CVE, exploit-module, or command names as portable
-  behavior without an RAES action contract and loss-labeled mappings.
+  behavior without an OpenRAE action contract and loss-labeled mappings.
 
 ## References
 

@@ -3,7 +3,7 @@
 ## Scope
 
 This specification defines shared reference models for recurrent
-federation-relevant structures carried in RAES artifact surfaces.
+federation-relevant structures carried in OpenRAE artifact surfaces.
 
 Shared reference models do not redefine concept authority and do not replace
 artifact-local schemas. They declare which published structure definitions are the shared reusable models for recurrent objects.
@@ -63,7 +63,7 @@ Participant episodes belong to the native `episodes` concept family, not an SDL 
 The external lineage is the reinforcement-learning environment episode used by Gymnasium and OpenAI Gym.
 This bounded interaction sequence starts after initialization or reset.
 It ends at a terminal, timeout, or truncation boundary.
-RAES narrows that lineage to participant-runtime contracts by requiring stable
+OpenRAE narrows that lineage to participant-runtime contracts by requiring stable
 `participant_address`, per-episode `episode_id`, explicit lifecycle state, and
 append-only state/history surfaces.
 
@@ -102,7 +102,7 @@ The valid and invalid fixture corpus for reference models is published under:
 <!-- vale RAES.HeadingCase = NO -->
 ## UCO alignment evidence
 
-Reference models bind recurrent RAES structures to RAES concept families; they
+Reference models bind recurrent OpenRAE structures to OpenRAE concept families; they
 do not inherit UCO class structure. The concept-authority relationship behind
 the adopted and adapted cyber-domain families those models reference is recorded
 separately as machine-checkable evidence in
@@ -118,7 +118,7 @@ divergences explicitly. See ADR-012 in the [decision index](../../docs/decisions
 
 - GOV-917: canonical concept authority
 - GOV-918: cross-artifact concept binding
-- GOV-919: disciplined RAES-native extensions
+- GOV-919: disciplined OpenRAE-native extensions
 - GOV-920: shared semantic profiles
 - GOV-921: shared reference models
 - GOV-922: controlled vocabularies and enumerations

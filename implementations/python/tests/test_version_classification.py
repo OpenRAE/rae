@@ -40,7 +40,7 @@ def test_cli_help_uses_raes_project_identity() -> None:
     result = CliRunner().invoke(app, ["--help"])
 
     assert result.exit_code == 0
-    assert "RAES" in result.stdout
+    assert "OpenRAE" in result.stdout
 
 
 def test_cli_version_callback_is_noop_when_not_requested() -> None:
@@ -98,5 +98,5 @@ def test_control_plane_app_openapi_version_matches_distribution() -> None:
 
     app = create_control_plane_app(RuntimeControlPlane(create_stub_target()))
 
-    assert app.title == "RAES Runtime Control Plane"
+    assert app.title == "OpenRAE Runtime Control Plane"
     assert app.version == version("raes")

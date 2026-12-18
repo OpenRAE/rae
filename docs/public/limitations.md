@@ -1,8 +1,8 @@
 # Check current limits
 
-Read these limits before you choose RAES for a study or an app.
+Read these limits before you choose OpenRAE for a study or an app.
 
-- RAES is an academic and engineering project, not a managed service.
+- OpenRAE is an academic and engineering project, not a managed service.
 - The repository does not include a production deployment backend.
 - A valid SDL file may request features that a chosen backend does not
   support.
@@ -19,6 +19,7 @@ of a result.
 
 The runtime can run installed mixed paths and staged handoffs.
 The tests use controlled providers. They check bounded RAE behavior.
+
 Reusable control with mixed runtime remains unsupported.
 Remote dispatch with local mixed services is also refused.
 Two passing paths do not prove that they work together.

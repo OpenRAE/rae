@@ -4,7 +4,7 @@ Retain a checked world-effect result for one authored inject occurrence.
 
 ## Before you start
 
-Use RAES 11.0.2 and an explicitly installed backend-owned provider.
+Use OpenRAE 11.0.2 and an explicitly installed backend-owned provider.
 Keep the original compiled plan, live snapshot, target/run scope, and private operation store.
 Obtain the host's operator/backend authority and an exact execution permit.
 You need permission to change the selected native nodes.
@@ -19,8 +19,8 @@ effect on its own.
 
 ## Configure an executing provider
 
-RAES ships no executing inject provider. The default stub target refuses
-occurrence commands. A backend distribution supplies the provider. RAES 7.0.0
+OpenRAE ships no executing inject provider. The default stub target refuses
+occurrence commands. A backend distribution supplies the provider. OpenRAE 7.0.0
 was the last release to bundle the reference OCI provider. Read the
 [concrete backends migration](https://github.com/OpenRAE/rae/blob/main/docs/migration/concrete-backends.md).
 
@@ -117,7 +117,7 @@ and [control-plane guide](control-plane.md) for the transport/host boundary.
 
 ## Evidence
 
-The RAES unit tests use substituted providers. They check runtime and binding
+The OpenRAE unit tests use substituted providers. They check runtime and binding
 behavior, not concrete native support.
 Concrete provider evidence belongs to the backend distribution's own release
 gate. Full integration runs remain in CI/CD.
@@ -226,6 +226,6 @@ Use the original key for a transport retry. A new effect needs separately admitt
 Preserve failed and unknown outcomes. Reconcile uncertain effects before native cleanup.
 The backend distribution owns cleanup of its resources.
 
-Native execution remains unverified without the exact provider release, RAES pairing, installed capabilities, authorized invocation, readback, and cleanup evidence.
+Native execution remains unverified without the exact provider release, OpenRAE pairing, installed capabilities, authorized invocation, readback, and cleanup evidence.
 Read the {py:class}`RuntimeControlPlane <raes_runtime.RuntimeControlPlane>`
 and [inject contract explanation](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/inject-occurrence-contracts.md).

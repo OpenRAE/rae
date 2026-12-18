@@ -140,7 +140,7 @@ Rules:
 <!-- vale RAES.HeadingCase = NO -->
 ### ACT-603 implementation preflight guardrails
 
-Executable ACT-603 work must be a binding over existing RAES surfaces, not a
+Executable ACT-603 work must be a binding over existing OpenRAE surfaces, not a
 new participant stack. The canonical incumbents are:
 
 <!-- vale RAES.HeadingCase = YES -->
@@ -219,7 +219,7 @@ Anti-patterns for ACT-603 implementations:
 <!-- vale RAES.HeadingCase = NO -->
 ## ACT-602 - executable participant behavior model
 
-Executable behavior means the model is machine-checkable through RAES gates.
+Executable behavior means the model is machine-checkable through OpenRAE gates.
 The executable chain is:
 
 <!-- vale RAES.HeadingCase = YES -->
@@ -488,7 +488,7 @@ adoption of MITRE ATT&CK Enterprise tactics v19.1. The pinned source artifact is
 `contracts/concept-authority/attack-enterprise-tactics-source-v1.json`; it
 records the upstream STIX bundle URL, ATT&CK version, retrieval date, SHA-256
 digest, MITRE terms URL, and citation URLs. The source artifact was extracted
-from the ATT&CK Enterprise matrix order, not hand-curated by RAES.
+from the ATT&CK Enterprise matrix order, not hand-curated by OpenRAE.
 
 The `participant-ai-offensive-behavior-activities` base terms directly adopt MITRE ATLAS tactics release v2026.06.
 The `collection.version` is `2026.06`.
@@ -497,7 +497,7 @@ The pinned source is `contracts/concept-authority/atlas-tactics-source-v1.json`.
 
 It records the upstream YAML release asset URL, ATLAS content and format versions, retrieval date, and SHA-256 digest.
 It also records MITRE ATLAS project and license citations, matrix id, and term lineage fields.
-Extraction uses the ATLAS `ATLAS-matrix` sequence order, not a term order selected by RAES.
+Extraction uses the ATLAS `ATLAS-matrix` sequence order, not a term order selected by OpenRAE.
 
 Rules:
 
@@ -520,7 +520,7 @@ Rules:
   Do not treat overlapping labels as interchangeable without an explicit mapping surface.
 - External technique, tool, CVE, or command identifiers require explicit
   mapping or loss metadata on the owning surface.
-  They are not accepted as raw portable RAES semantics as native configuration.
+  They are not accepted as raw portable OpenRAE semantics as native configuration.
 - Future ATT&CK or ATLAS release updates must update the matching pinned source
   artifact, catalog terms, fixture, and docs.
   They must also update schema metadata as needed and checker validation evidence, in the same reviewable change.
@@ -580,7 +580,7 @@ ATT&CK and ATLAS and governs no SDL field.
 
 <!-- vale RAES.HeadingCase = YES -->
 
-The eight base terms are RAES adaptations of the active NIST CSF 2.0 Detect,
+The eight base terms are OpenRAE adaptations of the active NIST CSF 2.0 Detect,
 Respond, and Recover categories. The pinned source artifact is
 `contracts/concept-authority/nist-csf-defensive-categories-source-v1.json`.
 It preserves the official category identifiers, titles, function membership,
@@ -588,7 +588,7 @@ and category descriptions extracted from the NIST CSF 2.0 Core export. Its
 digest covers the canonical category snapshot rather than generated XLSX bytes,
 whose ZIP metadata changes between downloads.
 
-| NIST CSF ID | RAES term | Function |
+| NIST CSF ID | OpenRAE term | Function |
 | --- | --- | --- |
 | DE.CM | `continuous-monitoring` | Detect |
 | DE.AE | `adverse-event-analysis` | Detect |

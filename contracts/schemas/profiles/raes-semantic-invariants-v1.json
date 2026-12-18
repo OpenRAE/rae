@@ -45,7 +45,7 @@
     },
     "RaesSemanticInvariantInputModel": {
       "additionalProperties": false,
-      "description": "Input contract and instance path required by one RAES semantic invariant.",
+      "description": "Input contract and instance path required by one OpenRAE semantic invariant.",
       "properties": {
         "contract_id": {
           "minLength": 1,
@@ -67,7 +67,7 @@
     },
     "RaesSemanticInvariantProfileReferenceModel": {
       "additionalProperties": false,
-      "description": "Host-schema reference to the RAES semantic-invariant profile.",
+      "description": "Host-schema reference to the OpenRAE semantic-invariant profile.",
       "properties": {
         "contract_id": {
           "minLength": 1,
@@ -121,7 +121,7 @@
   "$id": "https://openrae.github.io/rae/schemas/semantic-invariants/v1",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Published shape for RAES semantic-invariant annotations.",
+  "description": "Published shape for OpenRAE semantic-invariant annotations.",
   "properties": {
     "invariant_entry_schema": {
       "const": "#/$defs/RaesSemanticInvariantEntryModel",

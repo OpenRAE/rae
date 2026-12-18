@@ -1,4 +1,4 @@
-"""Reference coordinator for the shared RAES time lifecycle."""
+"""Reference coordinator for the shared OpenRAE time lifecycle."""
 
 from __future__ import annotations
 

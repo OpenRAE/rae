@@ -251,7 +251,7 @@ def _freeze_concurrent_results(
             freeze_invalid.append(False)
             frozen_by_identity[id(result)] = (result, frozen)
         except Exception as exc:  # NOSONAR - reject only the unfreezable paired result
-            # Isolation: the copier runs the backend result's own copy hooks; log only RAES frames.
+            # Isolation: the copier runs the backend result's own copy hooks; log only OpenRAE frames.
             _LOGGER.exception(
                 "concurrent participant result could not be detached from the backend",
                 exc_info=foreign_failure_record(exc),

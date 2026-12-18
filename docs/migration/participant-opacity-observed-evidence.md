@@ -9,7 +9,7 @@ Target: `reported_observation(), fresh backend_readback(), and pinned probe poin
 
 ## Before you start
 
-Use RAES 11.0.2 and a backend-owned harness with original evidence access.
+Use OpenRAE 11.0.2 and a backend-owned harness with original evidence access.
 The harness owner needs authority to read the selected native state and exercise the probe target.
 These probe calls can invoke runtime and backend effects.
 Use a disposable target with an established cleanup procedure.

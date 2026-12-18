@@ -1,4 +1,4 @@
-"""Support helpers for RAES MCP operation tools."""
+"""Support helpers for OpenRAE MCP operation tools."""
 
 from __future__ import annotations
 
@@ -341,7 +341,8 @@ def design_notes(scenario: Any, model: Any, execution_plan: Any) -> list[dict[st
             note(
                 "participant_actions",
                 "warning",
-                "Agents declare action names without action contracts; do not treat action names as behavior semantics.",
+                "Agents declare action names without action contracts; "
+                "do not treat action names as behavior semantics.",
             )
         )
     if scenario.agents and not scenario.observation_boundaries:
@@ -373,7 +374,8 @@ def design_notes(scenario: Any, model: Any, execution_plan: Any) -> list[dict[st
             note(
                 "planning",
                 "info",
-                "The scenario plans against the reference backend manifest; live execution still requires a concrete target and run evidence.",
+                "The scenario plans against the reference backend manifest; "
+                "live execution still requires a concrete target and run evidence.",
             )
         )
     return notes
@@ -382,7 +384,9 @@ def design_notes(scenario: Any, model: Any, execution_plan: Any) -> list[dict[st
 def claim_assessment(scenario: Any, model: Any, execution_plan: Any) -> dict[str, list[dict[str, str]]]:
     supported = [
         claim(
-            "authoring-syntax", "SDL YAML parses into the closed RAES SDL model.", "parse_sdl completed successfully."
+            "authoring-syntax",
+            "SDL YAML parses into the closed OpenRAE SDL model.",
+            "parse_sdl completed successfully.",
         ),
         claim(
             "semantic-validation",
@@ -396,7 +400,7 @@ def claim_assessment(scenario: Any, model: Any, execution_plan: Any) -> dict[str
         ),
         claim(
             "runtime-compilation",
-            "The scenario can be compiled into the RAES runtime model.",
+            "The scenario can be compiled into the OpenRAE runtime model.",
             "compile_runtime_model completed successfully.",
         ),
     ]
@@ -409,32 +413,7 @@ def claim_assessment(scenario: Any, model: Any, execution_plan: Any) -> dict[str
             else "Planning produced diagnostics that must be resolved.",
         )
     ]
-    unsupported = [
-        claim(
-            "live-execution",
-            "The scenario has run successfully in a real range.",
-            "Requires control-plane operation results, runtime snapshots, and backend provenance.",
-        ),
-        claim(
-            "causal-attribution",
-            "A participant action caused a detection, state change, or outcome.",
-            "Requires evidence-labeled attribution, ordering support, observation support, and run evidence.",
-        ),
-        claim(
-            "participant-skill",
-            "A participant or agent demonstrated portable cyber skill.",
-            "Requires participant action/observation contracts, scaffold disclosure, trajectory/history, and evaluation evidence.",
-        ),
-    ]
-
-    unsupported.append(
-        claim(
-            "assessment-result",
-            "The scenario supports scoring or assessment-result claims.",
-            "Per ADR-073 the SDL no longer authors scoring/reward surfaces; graded scoring and "
-            "evaluation results live in the experiment/evaluator plane (ADR-055/064/069).",
-        )
-    )
+    unsupported = _unsupported_claims()
 
     if model.action_contracts and model.observation_boundaries and model.participant_behaviors:
         supported.append(
@@ -449,7 +428,8 @@ def claim_assessment(scenario: Any, model: Any, execution_plan: Any) -> dict[str
             claim(
                 "participant-behavior",
                 "Participant behavior can be interpreted beyond authored action names.",
-                "Agents are present, but action contracts, observation boundaries, or participant behavior bindings are incomplete.",
+                "Agents are present, but action contracts, observation boundaries, "
+                "or participant behavior bindings are incomplete.",
             )
         )
 
@@ -466,24 +446,55 @@ def claim_assessment(scenario: Any, model: Any, execution_plan: Any) -> dict[str
         "supported": supported,
         "conditional": conditional,
         "unsupported_without_more_evidence": unsupported,
-        "missing_evidence_for_stronger_claims": [
-            claim(
-                "backend-provenance",
-                "Concrete backend identity, manifest, realization support, and runtime result envelopes.",
-                "Needed for live execution and backend compatibility claims beyond the reference dry run.",
-            ),
-            claim(
-                "participant-history",
-                "Participant episode history, behavior history, observations, and scaffold exposure record.",
-                "Needed for participant behavior, visibility, and skill claims.",
-            ),
-            claim(
-                "evidence-record",
-                "Observation/evidence references with capture basis, loss/redaction, ordering, and observer effects.",
-                "Needed for defensible outcome and causality claims.",
-            ),
-        ],
+        "missing_evidence_for_stronger_claims": _missing_evidence_claims(),
     }
+
+
+def _unsupported_claims() -> list[dict[str, str]]:
+    return [
+        claim(
+            "live-execution",
+            "The scenario has run successfully in a real range.",
+            "Requires control-plane operation results, runtime snapshots, and backend provenance.",
+        ),
+        claim(
+            "causal-attribution",
+            "A participant action caused a detection, state change, or outcome.",
+            "Requires evidence-labeled attribution, ordering support, observation support, and run evidence.",
+        ),
+        claim(
+            "participant-skill",
+            "A participant or agent demonstrated portable cyber skill.",
+            "Requires participant action/observation contracts, scaffold disclosure, "
+            "trajectory/history, and evaluation evidence.",
+        ),
+        claim(
+            "assessment-result",
+            "The scenario supports scoring or assessment-result claims.",
+            "Per ADR-073 the SDL no longer authors scoring/reward surfaces; graded scoring and "
+            "evaluation results live in the experiment/evaluator plane (ADR-055/064/069).",
+        ),
+    ]
+
+
+def _missing_evidence_claims() -> list[dict[str, str]]:
+    return [
+        claim(
+            "backend-provenance",
+            "Concrete backend identity, manifest, realization support, and runtime result envelopes.",
+            "Needed for live execution and backend compatibility claims beyond the reference dry run.",
+        ),
+        claim(
+            "participant-history",
+            "Participant episode history, behavior history, observations, and scaffold exposure record.",
+            "Needed for participant behavior, visibility, and skill claims.",
+        ),
+        claim(
+            "evidence-record",
+            "Observation/evidence references with capture basis, loss/redaction, ordering, and observer effects.",
+            "Needed for defensible outcome and causality claims.",
+        ),
+    ]
 
 
 def note(topic: str, severity: str, message: str) -> dict[str, str]:

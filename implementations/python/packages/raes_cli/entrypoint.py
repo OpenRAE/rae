@@ -1,4 +1,4 @@
-"""Lightweight installed-console entry point for the RAES CLI."""
+"""Lightweight installed-console entry point for the OpenRAE CLI."""
 
 from __future__ import annotations
 

@@ -89,7 +89,7 @@ class ConstraintClauseModel(ContractModel):
 
 
 class NormalizedConstraintModel(ContractModel):
-    """Solver-neutral normalized RAES finite-domain constraint model."""
+    """Solver-neutral normalized OpenRAE finite-domain constraint model."""
 
     profile: Literal["raes-finite-domain-constraints/v1"]
     theory_profile: Literal["raes-finite-domain-theory/v1"]

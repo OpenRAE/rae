@@ -31,7 +31,8 @@ def _tool_surface_payload() -> dict[str, object]:
     return {
         "surface": "raes",
         "intent": (
-            "Author, parse, validate, inspect, assess, and dry-run RAES scenarios for researchers and range designers."
+            "Author, parse, validate, inspect, assess, and dry-run OpenRAE scenarios "
+            "for researchers and range designers."
         ),
         "recommended_workflow": [
             "raes_agent_guidance",
@@ -134,7 +135,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="raes_tool_surface",
         description=(
-            "Describe the RAES SDL MCP tool surface, recommended agent workflow, "
+            "Describe the OpenRAE SDL MCP tool surface, recommended agent workflow, "
             "and safety boundaries. Start here when deciding which tool to call."
         ),
     )
@@ -144,7 +145,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="raes_agent_guidance",
         description=(
-            "Return the AUT-811 machine-readable guidance profile for RAES "
+            "Return the AUT-811 machine-readable guidance profile for OpenRAE "
             "agents and operators. Includes scope boundaries, invariants, "
             "review priorities, safe-operating expectations, source refs, and "
             "an optional audience filter: all, contributor, or operator."
@@ -216,7 +217,7 @@ def register(mcp: FastMCP) -> None:
         name="sdl_compile",
         description=(
             "Parse, semantically validate, instantiate, and compile SDL YAML "
-            "into the RAES runtime model. Returns JSON with domain counts, "
+            "into the OpenRAE runtime model. Returns JSON with domain counts, "
             "participant-contract counts, source migration advisories, and "
             "structured compiler diagnostics."
         ),
@@ -252,7 +253,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="sdl_plan",
         description=(
-            "Dry-run a RAES execution plan by parsing, validating, "
+            "Dry-run an OpenRAE execution plan by parsing, validating, "
             "instantiating, compiling, and planning the scenario against the "
             "reference stub backend manifest. Returns JSON with resource and "
             "operation counts, capability diagnostics, and manifest identity. "
@@ -295,7 +296,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="raes_reference_manifests",
         description=(
-            "Return JSON summaries of the reference RAES processor manifest and "
+            "Return JSON summaries of the reference OpenRAE processor manifest and "
             "reference stub backend manifest used by the MCP dry-run planning "
             "tools."
         ),

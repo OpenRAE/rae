@@ -6,7 +6,7 @@ The example separates metadata access from version state and includes a denied v
 
 ## Required support
 
-The RAES file parser and published JSON Schema can check this synthetic input.
+The OpenRAE file parser and published JSON Schema can check this synthetic input.
 Host sizes are omitted, so the parser reports capacity advisories.
 The example deploys no cloud service and establishes no access result.
 Native execution needs a separate backend that supports the declared resources and access checks.

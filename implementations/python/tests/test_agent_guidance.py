@@ -49,5 +49,5 @@ def test_agent_guidance_outside_a_checkout_is_an_operational_failure(tmp_path: P
     from raes.agent_guidance import _find_repo_root
 
     installed_location = _InstalledLocation(tmp_path)
-    with pytest.raises(OperationalError, match="could not locate RAES repo root"):
+    with pytest.raises(OperationalError, match="could not locate OpenRAE repo root"):
         _find_repo_root(installed_location)

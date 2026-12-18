@@ -1,17 +1,17 @@
 # Validate, compile, and inspect a scenario plan
 
-Build a small RAES SDL scenario one section at a time and check it after each
-step. Then compile it and read the portable plan that RAES prepares for a backend.
+Build a small OpenRAE SDL scenario one section at a time and check it after each
+step. Then compile it and read the portable plan that OpenRAE prepares for a backend.
 The guide stops at that backend boundary. Nothing is provisioned or started.
 
 ## Install the command-line tool
 
-This tutorial uses Python 3.14 and RAES 11.0.2.
+This tutorial uses Python 3.14 and OpenRAE 11.0.2.
 You need write access to a new working directory and read access to your package source.
 Use that directory for the scenario and `plan.json`. The plan command replaces an existing `plan.json`.
 No backend credential or resource permission is required.
 
-Install RAES in a virtual environment:
+Install OpenRAE in a virtual environment:
 
 ```console
 python -m venv .venv
@@ -84,7 +84,7 @@ validate: success
 ```
 <!-- scenario-plan:validate-output:end -->
 
-Exit status `0` means that RAES accepted the file's structure and its semantic
+Exit status `0` means that OpenRAE accepted the file's structure and its semantic
 rules. Run the same command after each of the next steps. Each finished step
 prints the same result.
 
@@ -169,7 +169,7 @@ propositions:
 <!-- scenario-plan:evidence:end -->
 
 `trigger_ref` ties capture to the `web-alive` probe. The five handling fields,
-from `sensitivity` to `loss_disclosure`, are required. RAES also rejects an
+from `sensitivity` to `loss_disclosure`, are required. OpenRAE also rejects an
 evidence requirement that has neither `scope` nor `scope_refs`.
 
 ## Add attacker behavior
@@ -287,12 +287,12 @@ participant. Each objective's `success` must name at least one assertion, and
 every named assertion must be an invariant or postcondition.
 
 Validate once more. The command prints `validate: success`. The finished file
-is also in the RAES repository as
+is also in the OpenRAE repository as
 [`examples/scenarios/guided-web-probe.sdl.yaml`](https://github.com/OpenRAE/rae/blob/main/examples/scenarios/guided-web-probe.sdl.yaml).
 
 ## Read diagnostics
 
-When RAES rejects a file, the command prints the result on standard output. It
+When OpenRAE rejects a file, the command prints the result on standard output. It
 prints one line per diagnostic on standard error. The exit status is `1`.
 
 Suppose you appended the condition binding as a second `nodes` key. Validation
@@ -313,7 +313,7 @@ Add `--output json` for one JSON document with a `status` and a `diagnostics`
 list. Each diagnostic has a `code`, `domain`, `address`, `message`, and
 `severity`. The command-line message names the failed stage.
 
-For the specific reason, ask the RAES language service:
+For the specific reason, ask the OpenRAE language service:
 
 <!-- scenario-plan:diagnostics-script:start -->
 ```console
@@ -426,7 +426,7 @@ echo $?
 1
 ```
 
-Exit status `1` means that the plan has an error diagnostic. RAES still writes
+Exit status `1` means that the plan has an error diagnostic. OpenRAE still writes
 the complete plan. Its `provisioning`, `orchestration`, and `evaluation`
 members each validate against a published plan contract. A top-level
 `diagnostics` list holds the errors. If the file does not compile, the command
@@ -470,7 +470,7 @@ the probe binding, the proposition, both assertions, and both objectives. The
 scenario declares no events, scripts, stories, or workflows, so `orchestration`
 has no operations.
 
-Without `--manifest`, RAES plans against its reference dry-run manifest. That
+Without `--manifest`, OpenRAE plans against its reference dry-run manifest. That
 manifest declares no capture offers, so no backend capability covers
 `web-health-evidence`. The scenario is still valid. The error marks a gap
 between what the scenario requires and what the selected backend declares.
@@ -508,9 +508,9 @@ Delete your local scenario, `plan.json`, and virtual environment when the exerci
 No native cleanup is needed because no backend ran.
 Read the [CLI reference](../api/cli.rst) and [artifact concepts](../concepts.md) after completing the exercise.
 
-## Know where RAES stops
+## Know where OpenRAE stops
 
-The plan is a read-only dry run. RAES did not provision hosts, start the probe,
+The plan is a read-only dry run. OpenRAE did not provision hosts, start the probe,
 check readiness, capture evidence, or clean up. Those steps belong to a backend.
 Environment-pack authoring, distribution, and scenario catalogs belong to their
 own projects.

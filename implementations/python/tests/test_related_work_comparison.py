@@ -196,6 +196,23 @@ def test_publication_exposes_each_claims_evidence_status() -> None:
         assert f"Evidence status: `{claim['evidence_status']}`." in publication
 
 
+def test_publication_derives_shortened_claims_from_the_frozen_derivation() -> None:
+    protocol, snapshot, analysis = _bundle()
+    claims = {claim["kind"]: claim for claim in analysis["claims"]}
+    comparison = next(
+        item
+        for item in claims["maturity-governance"]["derivation"]["comparisons"]
+        if item["left_system_id"] == "cyborg"
+    )
+    comparison["left_score"] = 2
+    claims["sensitivity"]["derivation"]["profile_winners"]["formal-rigor"] = "crack"
+
+    publication = render_publication(protocol, snapshot, analysis)
+
+    assert "CybORG records level 2 and OCR SDL records level 2 on that axis." in publication
+    assert "formal rigor ranks CRACK first" in publication
+
+
 def test_gate_rejects_historical_delivery_scores_without_executable_evidence() -> None:
     protocol, snapshot, analysis = _bundle()
     non_executable_source = next(

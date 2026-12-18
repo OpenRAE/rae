@@ -933,7 +933,7 @@ SDLs. The most directly relevant primary-source precedents are linked below:
 - **CACAO playbook-extensions, OpenC2 actuator profiles, and Sigma
   backend profiles** all share the same general shape with the
   `RealizationSupportDeclaration` per-domain mode used here. SEM-218
-  adopts the shape and makes its semantics normative for RAES.
+  adopts the shape and makes its semantics normative for OpenRAE.
 - **[Pham et al 2016 *CyRIS*](https://hdl.handle.net/10119/15062)**,
   **[Vykopal et al 2017 *KYPO*](https://www.scitepress.org/Papers/2017/64282/)**,
   **[Standen et al 2021 *CybORG*](https://arxiv.org/abs/2108.09118)**: academically

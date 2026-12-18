@@ -8,7 +8,7 @@ from sphinx.extension import Extension
 
 # -- Project information -------------------------------------------------------
 
-project = "Reproducible Agentic Environments System"
+project = "Open Reproducible Agentic Environments"
 copyright = "2026, Brad Edwards"
 author = "Brad Edwards"
 
@@ -76,7 +76,7 @@ myst_heading_anchors = 3
 # -- Options for HTML output ---------------------------------------------------
 
 html_theme = "furo"
-html_title = "RAES Documentation"
+html_title = "OpenRAE Documentation"
 html_static_path = ["_static"]
 
 html_theme_options = {

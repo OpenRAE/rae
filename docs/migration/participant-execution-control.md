@@ -9,7 +9,7 @@ Target: `Exact execution_bindings and optional participant-shared-time/v1 offers
 
 ## Before you start
 
-Use RAES 11.0.2 and the selected backend distribution's manifest and installed provider.
+Use OpenRAE 11.0.2 and the selected backend distribution's manifest and installed provider.
 You need permission to change that distribution's advertised support.
 A manifest edit does not install native lifecycle methods.
 

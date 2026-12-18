@@ -69,7 +69,7 @@ Report vulnerabilities privately through [SECURITY.md](../SECURITY.md).
 ## Respect package boundaries
 
 `tools/policy/adr_policy.yaml` defines the public import facades allowed across
-RAES packages. Adapters import owning domain APIs only through those listed
+OpenRAE packages. Adapters import owning domain APIs only through those listed
 facades and never through private modules. The semantic CLI calls SDL compilation through `raes_processor.compiler`.
 Extend that public facade for another CLI/compiler interaction.
 Do not import compiler internals or duplicate compiler behavior in `raes_cli`.

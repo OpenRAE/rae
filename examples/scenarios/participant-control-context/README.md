@@ -6,7 +6,7 @@ They contain no private bytes.
 
 | File | Purpose | Required support |
 | --- | --- | --- |
-| [Context kit](context-kit.sdl.yaml) | Select a shared instruction for red, withhold it from blue, and give blue a distinct policy in `rules`. | RAES file parser and control-context validation. |
+| [Context kit](context-kit.sdl.yaml) | Select a shared instruction for red, withhold it from blue, and give blue a distinct policy in `rules`. | OpenRAE file parser and control-context validation. |
 | [Repeated imports](twice-imported.sdl.yaml) | Import the kit as `alpha` and `bravo` with separate declaration namespaces. | File parser with local imports. |
 
 The reusable specification selects version `two` of the directive.

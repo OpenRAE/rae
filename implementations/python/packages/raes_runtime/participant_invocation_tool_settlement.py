@@ -95,7 +95,7 @@ def open_invocation_tool_session(
         # Cleanup: close the inactive port, then propagate the cancellation (ADR-116 H4).
         session.close()
         raise
-    # Isolation: the attach method is backend code that RAES does not own; log only RAES frames.
+    # Isolation: the attach method is backend code that OpenRAE does not own; log only OpenRAE frames.
     except Exception as exc:
         _LOGGER.exception("backend invocation tool-action attachment failed", exc_info=foreign_failure_record(exc))
         session.close()
@@ -178,7 +178,7 @@ def admit_outer_action(
     except CancelledError as exc:
         # Cleanup: settle the outer attempt and its tool actions first; run_due raises it again (ADR-116 H4).
         run.deferred_cancellation = exc
-    # Isolation: admit_action is backend code that RAES does not own; log only RAES frames.
+    # Isolation: admit_action is backend code that OpenRAE does not own; log only OpenRAE frames.
     except Exception as exc:
         _LOGGER.exception("backend autonomous invocation failed after dispatch", exc_info=foreign_failure_record(exc))
     finally:

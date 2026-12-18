@@ -5,17 +5,18 @@ scope: heading
 match: $sentence
 exceptions:
   - API
+  - BigRAE
   # The vocabulary lists lowercase 'backend', so a heading's first word needs this exception.
   - Backend
   - CLI
   - Conformance
   - GitHub
   - MCP
+  - Open Reproducible Agentic Environments
+  - OpenRAE
   - OpenSSF
   - PyPI
   - Python
-  - RAES
-  - Reproducible Agentic Environments System
   - Release
   - Please
   - PostgreSQL
@@ -23,3 +24,33 @@ exceptions:
   - SARIF
   - TLS
   - Vale
+  # Acronyms, requirement and finding IDs, and proper nouns used in headings.
+  - '(?-i:[A-Z]{2,}(?:-[A-Z0-9]+)+)'
+  - '(?-i:FM\d)'
+  # Canonical assurance level names. tools/check_assurance_policy.py requires them verbatim.
+  - '(?-i:FM0 Structural)'
+  - '(?-i:FM1 Static Semantic)'
+  - '(?-i:FM2 Semantic Graph / Constraint)'
+  - '(?-i:FM3 Stateful / Control Semantics)'
+  - AD
+  - CACAO
+  - CAGE
+  - Cassandra
+  - CybORG
+  - CyRIS
+  - DNS
+  - Docker
+  - DSL
+  - IDs
+  - IFC
+  - MISP
+  - OCR
+  - OCSF
+  - Open Cyber Range
+  - RBAC
+  - Redis
+  - STIX
+  - TechVault
+  - TheHive
+  - TIP
+  - UCO

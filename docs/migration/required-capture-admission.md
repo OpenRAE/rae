@@ -6,7 +6,7 @@
 
 Source: `Descriptive supported_* discovery lists and metadata-only satisfaction claims`.
 Target: `Atomic capture_offers and process-local ValidatedRunEvidence proof`.
-This is a compatibility reference for the Python implementation in RAES 11.0.2.
+This is a compatibility reference for the Python implementation in OpenRAE 11.0.2.
 The contracts below retain their separate identities and obligations.
 This page does not supply a standalone converter or deployment procedure.
 

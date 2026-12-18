@@ -1,4 +1,4 @@
-# RAES examples
+# OpenRAE examples
 
 Use this catalogue to select an authored example, template, or pattern.
 For a guided first result, start with the [quickstart](../docs/public/quickstart.md).
@@ -12,7 +12,7 @@ Other domains need their own examples, vocabularies, profiles, assets, backends,
 
 ## Current corpus
 
-Each scenario below can be read with the RAES file parser.
+Each scenario below can be read with the OpenRAE file parser.
 Use the [validation procedure](#validate-the-examples) for local checks.
 The support column names additional requirements or important limits.
 Parsing does not install software, realize a topology, or execute a participant.
@@ -36,8 +36,8 @@ Parsing does not install software, realize a topology, or execute a participant.
 | [TechVault defensive minimum](scenarios/techvault-defensive-min.sdl.yaml) | Inspect Wazuh and OTEL declarations without the wider SOC. | Local parser; native services require a backend. | [Backend ownership](../docs/public/backends.md) |
 | [TechVault enterprise web](scenarios/techvault-enterprise-web.sdl.yaml) | Inspect the enterprise web, Wazuh, and OTEL slice. | Local parser; no live application or detection result. | [Backend ownership](../docs/public/backends.md) |
 | [TechVault attacker and target](scenarios/techvault-attacker-target.sdl.yaml) | Inspect Kali, capture, victim, Wazuh, and OTEL declarations. | Local parser; no participant or native execution result. | [Backend ownership](../docs/public/backends.md) |
-| [TechVault bounded native](scenarios/techvault-bounded-native.sdl.yaml) | Retain the bounded VM/network substrate used by RAES 7.0.0. | Local parser; the bundled libvirt certifier was removed. Guest images, services, ACLs, readiness, applications, and SOC results are excluded. | [Backend extraction](../docs/migration/concrete-backends.md) |
-| [TechVault guest certification](scenarios/techvault-guest-certified.sdl.yaml) | Retain the guest-readback example used by RAES 7.0.0. | Local parser; current native certification needs a backend-owned producer. | [Backend extraction](../docs/migration/concrete-backends.md) |
+| [TechVault bounded native](scenarios/techvault-bounded-native.sdl.yaml) | Retain the bounded VM/network substrate used by OpenRAE 7.0.0. | Local parser; the bundled libvirt certifier was removed. Guest images, services, ACLs, readiness, applications, and SOC results are excluded. | [Backend extraction](../docs/migration/concrete-backends.md) |
+| [TechVault guest certification](scenarios/techvault-guest-certified.sdl.yaml) | Retain the guest-readback example used by OpenRAE 7.0.0. | Local parser; current native certification needs a backend-owned producer. | [Backend extraction](../docs/migration/concrete-backends.md) |
 | [Control-context kit](scenarios/participant-control-context/context-kit.sdl.yaml) | Select shared and distinct reference-only participant assets. | Synthetic descriptors; no private content or delivery. | [Control-context notes](scenarios/participant-control-context/README.md) |
 | [Control-context imports](scenarios/participant-control-context/twice-imported.sdl.yaml) | Inspect two namespaced imports with immutable asset pins. | File parser with local imports; no runtime withholding result. | [Control-context notes](scenarios/participant-control-context/README.md) |
 | [Tool kit](scenarios/participant-tools/tool-kit.sdl.yaml) | Bind a participant's tool affordance, action, and access carrier. | File parser; declarations grant no invocation authority. | [Tool notes](scenarios/participant-tools/README.md) |

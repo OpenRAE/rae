@@ -4,7 +4,7 @@ Read a local scenario and obtain a validated `Scenario` for your application.
 
 ## Before you start
 
-Use Python 3.14 and RAES 11.0.2 in a virtual environment.
+Use Python 3.14 and OpenRAE 11.0.2 in a virtual environment.
 Save the [first scenario](../_static/examples/first-scenario.sdl.yaml)
 as `first-scenario.sdl.yaml` in your working directory.
 You need read access to that file. No runtime identity is required.
