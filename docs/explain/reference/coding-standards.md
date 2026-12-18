@@ -154,10 +154,10 @@ These rules define legal transitions, visible state before predicates, and porta
 
 | Level | Typical problem | Required artifacts | Typical tools |
 |------|------------------|--------------------|---------------|
-| `FM0` | Structural shape only | Unit tests | Parser/model tests |
-| `FM1` | Static semantic rule | Invariants + unit tests | Validator tests, table-driven tests |
-| `FM2` | Graph/constraint semantics | FM1 + typed IR/contract coverage + targeted property/differential tests | Validator/compiler/planner tests |
-| `FM3` | Stateful/control semantics | FM2 + abstract state-machine model | Typed runtime models, semantic tests, optional TLA+/Alloy |
+| `FM0` | Structural | Unit tests | Parser/model tests |
+| `FM1` | Static Semantic | Invariants + unit tests | Validator tests, table-driven tests |
+| `FM2` | Semantic Graph / Constraint | FM1 + typed IR/contract coverage + targeted property/differential tests | Validator/compiler/planner tests |
+| `FM3` | Stateful / Control Semantics | FM2 + abstract state-machine model | Typed runtime models, semantic tests, optional TLA+/Alloy |
 
 ## Use and do not use
 
