@@ -141,7 +141,7 @@ def create_control_plane_app(
             await run_in_threadpool(control_plane.close)
 
     app = _ControlPlaneFastAPI(
-        title="RAES Runtime Control Plane",
+        title="OpenRAE Runtime Control Plane",
         version=_control_plane_api_version(),
         description="Reference HTTP/JSON adapter over the repo-owned runtime control plane.",
         lifespan=lifespan,

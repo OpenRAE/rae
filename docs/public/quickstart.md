@@ -1,11 +1,11 @@
 # Validate your first scenario
 
-Install RAES 11.0.2 and validate a small Scenario Definition Language (SDL) file.
+Install OpenRAE 11.0.2 and validate a small Scenario Definition Language (SDL) file.
 The result will be `Validated first-scenario with 2 nodes.`
 The exercise uses public example data and local files.
 It needs no account, paid service, deployment backend, or contributor tools.
 
-## Install RAES
+## Install OpenRAE
 
 Use Bash on Linux or macOS.
 The commands use shell heredocs; they do not run unchanged in PowerShell.
@@ -76,11 +76,11 @@ The command exits with code `0` and prints:
 Validated first-scenario with 2 nodes.
 ```
 
-This output was observed with RAES 11.0.2.
+This output was observed with OpenRAE 11.0.2.
 If the command cannot find the file, check its name and your working directory.
 If validation fails, compare your copy with the complete example, including indentation.
 
-RAES checked the structure and current semantic rules.
+OpenRAE checked the structure and current semantic rules.
 It created no infrastructure and ran no participant.
 Validation alone establishes no deployment result or scientific conclusion.
 Continue with the [first-scenario tutorial](tutorials/first-scenario.md) in this same environment.

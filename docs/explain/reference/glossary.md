@@ -1,218 +1,230 @@
 # Glossary
 
-This glossary is a reference aid. Normative definitions remain in `specs/`,
-published schemas, source code, and ADRs.
+This glossary is a reference aid. The normative definitions stay in `specs/`,
+the published schemas, the source code, and the ADRs.
 
-## System And Environments
+## System and environments
 
-**RAES**
-: Reproducible Agentic Environments System, the overall system of
-  specifications, contracts, reference implementations, examples, and
-  assurance material in this repository. RAES is broader than its SDL, any one
-  backend, and any one application domain.
+**OpenRAE**
+: Open Reproducible Agentic Environments. It is the full system in this
+  repository. The system has specifications, contracts, reference
+  implementations, examples, and assurance material. OpenRAE is more than its
+  SDL. It is also more than one backend or one application domain.
 
 **Agentic environment**
-: A declared and realized setting in which one or more participants receive
-  observations, take actions, interact with resources or other participants,
-  and are evaluated under stated controls. Participants can include software
-  agents, policies, scripts, and human-control proxies. This explanatory term
-  does not introduce a new schema or runtime guarantee.
+: A declared and realized setting for one or more participants. The
+  participants get observations and take actions. They use resources and work
+  with other participants.
+
+They are evaluated under stated controls. A
+  participant can be a software agent, a policy, a script, or a human-control
+  proxy. This term is only an explanation. It does not add a new schema or
+  runtime guarantee.
 
 **Reproducibility support**
-: Preservation and connection of authored intent, deterministic or governed
-  variation, realization inputs, participant behavior and observations,
-  apparatus identity, provenance, evidence, replay boundaries, and conformance
-  results so a bounded reproduction attempt can be made and assessed. RAES does
-  not guarantee deterministic runtime behavior, equal outcomes, exact replay,
-  scientific validity, or reproducibility.
+: OpenRAE keeps and links the records that a bounded attempt to reproduce a
+  run needs. The records are authored intent, deterministic or governed variation, realization inputs, and participant behavior and observations. They also include apparatus identity, provenance, evidence, replay boundaries, and conformance results. With these records, you can make the attempt and
+  assess it. OpenRAE does not guarantee deterministic runtime behavior or equal
+  outcomes. It does not guarantee exact replay, scientific validity, or
+  reproducibility.
 
 **Realized environment**
-: The concrete environment produced from an authored scenario by a selected
-  processor, backend, participant implementations, configuration, and runtime
-  choices. It is not identical to the authored scenario, and underspecified
-  choices require realized-form and apparatus disclosure where the applicable
-  contracts provide it.
+: The concrete environment that OpenRAE makes from an authored scenario. The
+  selected processor, backend, participant implementations, configuration, and
+  runtime choices make it. It is not the same as the authored scenario. Some
+  choices are not fully specified. These choices need a disclosure of the
+  realized form and the apparatus, where the applicable contracts supply one.
 
-## Authoring And SDL
+## Authoring and SDL
 
-**RAES SDL**
-: The YAML-based scenario description language implemented in this repository.
-  It starts from the Open Cyber Range SDL surface and adds RAES-specific
-  sections and semantics. See [Open Cyber Range SDL](https://documentation.opencyberrange.ee/docs/sdl/).
+**OpenRAE SDL**
+: The scenario description language in this repository. It uses YAML. It
+  starts from the Open Cyber Range SDL surface. It adds sections and semantics
+  that are specific to OpenRAE. See [Open Cyber Range SDL](https://documentation.opencyberrange.ee/docs/sdl/).
 
 **SDL document**
-: A YAML document with a required `name`, optional composition fields, and up
-  to 21 named SDL sections.
+: A YAML document. It must have a `name`. It can have composition fields and
+  up to 21 named SDL sections.
 
 **Authored scenario meaning**
-: The scenario and experiment intent encoded in SDL before processor
-  instantiation, compilation, planning, or backend realization.
+: The scenario and experiment intent that the SDL records. It is the intent
+  before the processor instantiates, compiles, or plans it. It is also the
+  intent before a backend realizes it.
 
 **Scenario**
-: The authored topology, services, accounts, content, relationships,
-  participants, objectives, workflows, and evaluation material described by an
-  SDL document.
+: The content of an SDL document. It has the authored topology, services,
+  accounts, content, and relationships. It also has the participants,
+  objectives, workflows, and evaluation material.
 
 **Experiment**
-: The evaluation context around a scenario, including objectives, workflows,
+: The evaluation context around a scenario. It has objectives, workflows,
   observations, results, evidence, and provenance.
 
 **Section**
-: A top-level SDL mapping such as `nodes`, `infrastructure`, `features`,
-  `conditions`, `relationships`, `agents`, `objectives`, `workflows`, or
-  `variables`.
+: A top-level SDL mapping. Examples are `nodes`, `infrastructure`,
+  `features`, `conditions`, `relationships`, `agents`, `objectives`,
+  `workflows`, and `variables`.
 
 **Module**
-: A publishable SDL unit with `id`, `version`, optional parameters, exports,
-  and description.
+: An SDL unit that you can publish. It has an `id` and a `version`. It can
+  have parameters, exports, and a description.
 
 **Import**
-: A reference from one SDL module to another module source. Current source
-  classes are `local:`, `oci:`, and `locked:`.
+: A reference from one SDL module to the source of a different module. The
+  current source classes are `local:`, `oci:`, and `locked:`.
 
 **Environment pack**
-: A downstream packaging and distribution unit that may contain SDL scenarios
-  and other reusable assets. It is not another name for a scenario, an SDL
-  document phase or model, or a realized environment. The
-  [env-packs repository](https://github.com/OpenRAE/env-packs) owns pack
-  structure and pack tooling; this repository remains authoritative for the
-  SDL, concept, and reusable-asset trust-policy meanings a pack relies on. See
+: A downstream unit for packaging and distribution. It can hold SDL scenarios
+  and other assets that you can use again. It is not a different name for a
+  scenario. It is not an SDL document phase or model, and it is not a realized
+  environment.
+
+The [env-packs repository](https://github.com/OpenRAE/env-packs)
+  owns the pack structure and the pack tools. This repository stays the
+  authority for the meanings that a pack uses. These are the meanings of the
+  SDL, of the concepts, and of the trust policy for reusable assets. See
   [Scenario And Environment-Pack Vocabulary](../../migration/raes-rename.md#scenario-and-environment-pack-vocabulary).
 
 **Variable**
-: A declared value placeholder for attribute values on already-declared SDL
-  objects. Variables do not create or rename mapping keys. The variable lineage
-  includes CACAO playbook variables. See [CACAO Security Playbooks v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf).
+: A declared placeholder for an attribute value. It applies to SDL objects
+  that are already declared. Variables do not make or rename mapping keys. The
+  lineage of variables includes CACAO playbook variables. See [CACAO Security Playbooks v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf).
 
 **Relationship**
-: A typed directed edge between named scenario elements. The section is adapted
-  from STIX relationship objects. See [STIX 2.1](https://docs.oasis-open.org/cti/stix/v2.1/stix-v2.1.html).
+: A typed, directed edge between named scenario elements. The section comes
+  from STIX relationship objects, with changes. See [STIX 2.1](https://docs.oasis-open.org/cti/stix/v2.1/stix-v2.1.html).
 
 **Agent**
-: An autonomous scenario participant declaration with action, knowledge, and
-  scope fields. The section is informed by CybORG agent-facing scenario
-  material. See [CybORG](https://arxiv.org/abs/2108.09118).
+: The declaration of an autonomous scenario participant. It has action,
+  knowledge, and scope fields. The CybORG scenario material for agents
+  informed this section. See [CybORG](https://arxiv.org/abs/2108.09118).
 
 **Objective**
-: A declarative experiment task binding actors, targets, timing, and success
-  criteria.
+: A declarative experiment task. It binds actors, targets, timing, and
+  success criteria.
 
 **Workflow**
-: A control graph over objectives and workflow steps. RAES workflow semantics
-  are owned by this repository; CACAO is prior art for playbook workflow
-  structure. See [CACAO Security Playbooks v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf).
+: A control graph over objectives and workflow steps. This repository owns
+  the OpenRAE workflow semantics. CACAO is prior art for the workflow structure
+  of playbooks. See [CACAO Security Playbooks v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf).
 
-## Processing And Contracts
+## Processing and contracts
 
 **Processor**
-: The layer that instantiates SDL, compiles runtime models, plans changes,
-  validates apparatus capabilities, and coordinates live control-plane
-  operations.
+: The layer that instantiates SDL and compiles runtime models. It also plans
+  changes and validates apparatus capabilities. It controls the live
+  operations of the control plane.
 
 **Instantiation**
-: The repo-owned pass that applies explicit parameter values and SDL variable
-  defaults, rejects unresolved placeholders, and produces a concrete scenario.
+: A pass that the repository owns. It applies explicit parameter values and
+  SDL variable defaults. It rejects placeholders that it cannot resolve. Its
+  output is a concrete scenario.
 
 **Runtime model**
-: The typed compiled representation used by the processor after validation and
-  instantiation.
+: The typed, compiled form of a scenario. The processor uses it after
+  validation and instantiation.
 
 **Execution plan**
-: The processor output that reconciles a runtime model against a backend
-  manifest and runtime snapshot.
+: The processor output that compares a runtime model with a backend manifest
+  and a runtime snapshot, and resolves the differences.
 
 **Provisioning plan**
-: The execution-plan portion for deployable resources and bindings.
+: The part of the execution plan for resources and bindings that a backend
+  can deploy.
 
 **Orchestration plan**
-: The execution-plan portion for events, scripts, stories, workflows, and
+: The part of the execution plan for events, scripts, stories, workflows, and
   inject state.
 
 **Evaluation plan**
-: The execution-plan portion for condition bindings and objectives.
+: The part of the execution plan for condition bindings and objectives.
 
 **Runtime snapshot**
-: The typed state model used by the planner and manager to represent current
-  runtime resources, dependencies, and statuses.
+: The typed state model of the current runtime. The planner and the manager
+  use it to show the resources, dependencies, and status values.
 
 **Backend**
-: An apparatus surface that realizes scenario targets against infrastructure,
-  emulation, simulation, or stubs. This repository includes backend contracts,
-  stubs, and conformance checks; it does not include a production cyber-range
-  backend.
+: An apparatus surface that realizes scenario targets. It can use
+  infrastructure, emulation, simulation, or stubs. This repository has backend
+  contracts, stubs, and conformance checks. It does not have a production
+  cyber-range backend.
 
 **Manifest**
-: A machine-readable declaration of an apparatus surface's identity,
-  compatibility, realization support, constraints, and capabilities.
+: A declaration that a machine can read. It gives the identity of an
+  apparatus surface. It also gives its compatibility, realization support,
+  limits, and capabilities.
 
 **Portable contract**
-: A language-neutral contract intended to preserve meaning across processors,
-  backends, participants, and live execution surfaces.
+: A contract that does not depend on one language. It keeps the same meaning
+  across processors, backends, participants, and live execution surfaces.
 
 **Control plane**
-: The live execution surface implemented by the current processor layer for
-  processor-managed operations, statuses, workflow results, evaluation
-  results, and history streams.
+: The live execution surface of the current processor layer. It handles the
+  operations that the processor manages. It also gives status values, workflow
+  results, evaluation results, and history streams.
 
 **Participant implementation**
-: An agent, policy, script, or human-control proxy that consumes participant
-  contracts during a run. This surface is architecture-level in the current
-  repository and is not fully materialized as published schemas.
+: An agent, policy, script, or human-control proxy that uses participant
+  contracts during a run. The current repository describes this surface only
+  in its architecture. Published schemas do not fully cover it yet.
 
 **Reference implementation**
-: The Python implementation under `implementations/python/`. It is the current
-  executable implementation for parsing, validation, instantiation,
-  compilation, planning, control-plane contracts, stubs, and conformance
-  checks.
+: The Python implementation under `implementations/python/`. It is the
+  current implementation that runs. It does parsing, validation, instantiation,
+  compilation, and planning. It also has the control-plane contracts, stubs,
+  and conformance checks.
 
-## Evidence, Authority, And Reference Material
+## Evidence, authority, and reference material
 
 **Live runtime state**
-: Operational state used during planning, control, observation, or execution.
+: The operational state that planning, control, observation, or execution
+  uses.
 
 **Evidence artifact**
-: A recorded observation, result, history event, or related output used to
-  evaluate or compare runs.
+: A recorded observation, result, history event, or related output. You use
+  it to evaluate or compare runs.
 
 **Provenance**
-: Metadata that records source, transformation, runtime, apparatus, or evidence
-  origin needed to interpret a scenario or run result.
+: Metadata about where something came from. It records the source,
+  transformation, runtime, apparatus, or evidence origin. You need it to
+  interpret a scenario or a run result.
 
 **Authority boundary**
-: The repository policy that identifies which roots carry normative authority
-  and which roots provide implementation, explanation, or support material.
+: The repository policy that tells which roots have normative authority. It
+  also tells which roots hold implementation, explanation, or support
+  material.
 
 **Normative spec**
-: A document under `specs/` that defines repository semantics independent of a
-  single implementation.
+: A document under `specs/` that defines repository semantics. The semantics
+  do not depend on one implementation.
 
 **ADR**
 : An architecture decision record under `docs/decisions/adrs/`.
 
 **Formal artifact**
-: A specification, invariant set, or model under `specs/formal/` used for
-  semantic or stateful subsystem reasoning.
+: A specification, invariant set, or model under `specs/formal/`. You use it
+  to reason about semantics or about subsystems that keep state.
 
 **Concept authority**
-: The repository layer that binds recurrent concept families, controlled
-  vocabularies, reference models, and semantic profiles to explicit authority
-  records.
+: The repository layer that binds concepts to explicit authority records.
+  It binds concept families that occur again, controlled vocabularies,
+  reference models, and semantic profiles.
 
 **Backend conformance**
-: The contract and fixture discipline used to check that backend-facing
-  declarations and results satisfy published RAES contracts.
+: The contract and fixture rules for backends. They check that backend
+  declarations and results agree with the published OpenRAE contracts.
 
 **Surface**
-: A named, bounded, contract-bearing scope of an RAES artifact or apparatus to
-  which governed vocabularies and concept bindings apply. The normative
-  definition, including the one-surface-versus-two decision rule, lives in
-  `specs/concept-authority/concept-authority.md`.
+: A named and bounded scope of an OpenRAE artifact or apparatus. It has a
+  contract. Governed vocabularies and concept bindings apply to it. The
+  normative definition is in `specs/concept-authority/concept-authority.md`.
+  That file also has the rule that tells if you have one surface or two.
 
 **Apparatus**
-: The processor, backend, participant, live execution, evidence, and provenance
-  surfaces around an authored scenario.
+: The surfaces around an authored scenario. They are the processor, backend,
+  participant, live execution, evidence, and provenance surfaces.
 
-## Primary References
+## Primary references
 
 - [Open Cyber Range SDL](https://documentation.opencyberrange.ee/docs/sdl/)
 - [CACAO Security Playbooks v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf)

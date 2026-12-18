@@ -1,4 +1,4 @@
-"""The composition root of the published RAES contract schemas (ADR-121).
+"""The composition root of the published OpenRAE contract schemas (ADR-121).
 
 ``schema_bundle()`` generates every published schema from the models of its
 owner package. ``tools/check_generated_schemas.py`` compares the result with

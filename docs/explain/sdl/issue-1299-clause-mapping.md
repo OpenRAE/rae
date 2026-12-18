@@ -1,42 +1,46 @@
-# Issue 1299 Clause Mapping: Partial Listener Descriptions
+# Issue 1299 clause mapping: partial listener descriptions
 
 ## Decision
 
-`runtime.service_listeners` is a descriptive inventory surface, not universal
-endpoint admission. Only `service_listener_id` is universally required.
-Supplied facts retain their bounds, closed-object shape, reference integrity,
-and known contradictions; omitted facts remain omitted. A backend operation or
-complete-report assessment that needs a usable endpoint owns the corresponding
-completeness precondition.
+`runtime.service_listeners` is a descriptive inventory surface. It does not
+admit endpoints in all cases. Only `service_listener_id` is always required.
+Supplied facts keep their bounds, closed-object shape, and reference integrity.
 
-The existing `tcp` model default remains for compatibility. Source-preserving
-rendering omits it when unauthored, and instantiated explicitness provenance
-prevents that default from becoming an exact author claim. `unknown` and
-`other` defer protocol agreement; a private concrete vocabulary value remains
-an exact value and is compared.
+The checks for known contradictions also stay. Omitted facts stay omitted.
+Some backend operations need a usable endpoint. Some assessments of a complete
+report also need one. Each of these owns its own completeness precondition.
+
+The current `tcp` model default stays for compatibility. If the author did not
+write it, source-preserving rendering omits it. Instantiated explicitness
+provenance stops this default from becoming an exact claim of the author.
+`unknown` and `other` defer the protocol agreement check. A private concrete
+vocabulary value stays an exact value, and the check compares it.
 
 ## Alternatives considered
 
-- Requiring address or interface plus port on every network listener was
-  rejected because inventory collectors and authored constraints can know only
-  part of an endpoint.
-- Treating every non-`unix` protocol as a network endpoint was rejected because
+- Require an address or interface and a port on each network listener:
+  Rejected. Inventory collectors and authored constraints can know only part
+  of an endpoint.
+- Treat each protocol other than `unix` as a network endpoint: Rejected.
   `unknown`, `other`, variables, and private vocabulary values do not prove an
   address family.
-- Synthesizing wildcard addresses, ports, interfaces, publications, or service
-  bindings was rejected because it would turn missing knowledge into a false
-  deployment or observation claim.
-- Removing the legacy `tcp` default was rejected as an unnecessary source and
-  instantiated-contract compatibility break.
+- Make wildcard addresses, ports, interfaces, publications, or service
+  bindings: Rejected. This would change missing knowledge into a false claim
+  about deployment or observation.
+- Remove the legacy `tcp` default: Rejected. This would break compatibility of
+  the source and of the instantiated contract for no good reason.
 
 ## External-practice check
 
-Host and remote inventory sources expose different slices of listener state.
-Linux `/proc/net/tcp` exposes local address and port in a host-local table;
-osquery/Fleet publishes address, port, protocol, family, and process ownership
-as separate columns; Nmap reports reachability state from the scanner's
-vantage. Those sources support preserving known fields independently rather
-than requiring one globally complete endpoint tuple.
+Host and remote inventory sources show different parts of the listener state:
+
+- Linux `/proc/net/tcp` shows the local address and port in a table on the host.
+- osquery/Fleet gives the address, port, protocol, family, and process owner in
+  separate columns.
+- Nmap reports if a port is reachable from the position of the scanner.
+
+These sources support a model that keeps each known field on its own. They do
+not support a model that requires one complete endpoint tuple.
 
 - Linux kernel `proc_net_tcp` documentation:
   <https://docs.kernel.org/networking/proc_net_tcp.html>
@@ -62,9 +66,9 @@ than requiring one globally complete endpoint tuple.
 
 ## Known limitation
 
-RAES does not currently define one transport-neutral operation that consumes
-every `runtime.service_listeners` entry as a complete endpoint. Completeness is
-therefore intentionally local to a selected backend operation or a report that
-claims complete endpoint coverage. Adding such an operation requires an
-explicit precondition and negative tests for missing fields; it must not move
-that requirement back into the descriptive model.
+OpenRAE does not yet define one transport-neutral operation that uses each
+`runtime.service_listeners` entry as a complete endpoint. Thus completeness is
+deliberately local. A selected backend operation owns it, or a report that
+claims complete endpoint coverage owns it. If you add such an operation, it
+needs an explicit precondition. It also needs negative tests for missing
+fields. It must not move that requirement back into the descriptive model.

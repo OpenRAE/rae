@@ -2,7 +2,7 @@
 
 ## Scope
 
-This specification defines shared semantic profiles for RAES authoring,
+This specification defines shared semantic profiles for OpenRAE authoring,
 exchange, processing, and execution surfaces.
 
 Shared semantic profiles declare the compatible concept, contract, and
@@ -89,7 +89,7 @@ The valid and invalid fixture corpus for semantic profiles is published under:
 <!-- vale RAES.HeadingCase = NO -->
 ## UCO alignment evidence
 
-Semantic profiles compose RAES concept, contract, binding, and behavior
+Semantic profiles compose OpenRAE concept, contract, binding, and behavior
 assumptions; they are not UCO profiles and do not adopt UCO authoring syntax.
 `contracts/concept-authority/uco-alignment-v1.json` (schema `uco-alignment/v1`)
 records the concept-authority relationship for adopted and adapted cyber-domain families.
@@ -103,7 +103,7 @@ See ADR-012 in the [decision index](../../docs/decisions/adrs/README.md).
 
 - GOV-917: canonical concept authority
 - GOV-918: cross-artifact concept binding
-- GOV-919: disciplined RAES-native extensions
+- GOV-919: disciplined OpenRAE-native extensions
 - GOV-920: shared semantic profiles
 - GOV-921: shared reference models
 - GOV-922: controlled vocabularies and enumerations

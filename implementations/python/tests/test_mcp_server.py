@@ -241,6 +241,13 @@ class TestReferenceTools:
         assert "Unknown section" not in text
         assert "not found" not in text
 
+    def test_every_mapped_section_name_resolves_to_a_heading(self, server):
+        from raes_mcp.tools.reference import _SECTION_NAMES
+
+        for section in _SECTION_NAMES:
+            text = _call(server, "sdl_section_reference", {"section": section})
+            assert "not found" not in text, section
+
     def test_sdl_section_reference_valid(self, server):
         text = _call(server, "sdl_section_reference", {"section": "nodes"})
         assert "Nodes" in text
@@ -274,7 +281,7 @@ class TestReferenceTools:
         text = _call(server, "sdl_validation_reference")
         # Require both the section heading and a specific pass name so the
         # response cannot satisfy the test with a generic "validation" string.
-        assert "Validation Passes" in text
+        assert "Validation passes" in text
         assert "verify_runtime_identity_authorities" in text
 
 
@@ -912,7 +919,7 @@ class TestOperationTools:
 
         for module in (reference, experiment_authoring):
             installed_location = _InstalledLocation(tmp_path)
-            with pytest.raises(OperationalError, match="could not locate RAES repo root"):
+            with pytest.raises(OperationalError, match="could not locate OpenRAE repo root"):
                 module._find_repo_root(installed_location)
 
 

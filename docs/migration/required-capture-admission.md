@@ -6,7 +6,7 @@
 
 Source: `Descriptive supported_* discovery lists and metadata-only satisfaction claims`.
 Target: `Atomic capture_offers and process-local ValidatedRunEvidence proof`.
-This is a compatibility reference for the Python implementation in RAES 11.0.2.
+This is a compatibility reference for the Python implementation in OpenRAE 11.0.2.
 The contracts below retain their separate identities and obligations.
 This page does not supply a standalone converter or deployment procedure.
 
@@ -129,7 +129,8 @@ The latter informs the separate identity and content checks at each trust bounda
 
 ## Media-type coherence (issue #1401)
 
-Required capture uses JSON-based content proof.
+Structured required capture uses JSON-based content proof.
+The [whole-file contract](../../specs/sdl/required-file-capture.md) separately supports declared file media types.
 The eligible media types are `application/json` and the registered array-root
 `application/jsonl` encoding.
 Other encodings need a separately governed byte contract and verifier.
@@ -137,14 +138,16 @@ Other encodings need a separately governed byte contract and verifier.
 Reject the whole SDL `media_types` or experiment `expected_media_types` list
 if any member is unsupported.
 A supported choice must not mask an impossible one.
-`text/plain`, `application/x-ndjson`, and PCAP are invalid required capture declarations.
+`text/plain`, `application/x-ndjson`, and PCAP remain invalid under structured output contracts.
+They can use `whole-file-v1` for byte retention without content interpretation.
 This tightens earlier SDL authoring behavior, including the PCAP example in DSL-124.
+
 The author receives an explicit diagnostic.
 An omitted SDL media-type list adds no media-type constraint.
 
 The authority is
-`raes_contracts.evidence_output_validation.evidence_output_registrations()`.
-The registry links each output-contract id to its published schema, semantic
+`raes_contracts.contracts.evidence_output_contracts.resolve_evidence_output_contract()`.
+The structured registry links each output-contract id to its published schema, semantic
 validator, and JSON root.
 These define the supported encodings.
 An explicit SDL or capture-spec `output_contract` must resolve there.
@@ -174,8 +177,8 @@ This decision governs required-capture proof.
 It does not govern legacy `supported_media_types` summaries or runtime capture.
 It does not define storage, export, or a generic non-JSON contract framework.
 
-A future encoding needs a registry-owned contract and encoding rule.
-It needs a bounded byte parser and content proof.
+A new structured encoding needs a registry-owned contract, encoding rule, bounded parser, and content proof.
+Another whole-file media type needs no framework parser.
 Publication and conformance evidence must precede authoring or offer eligibility.
 This design adds no URI fetch, credential handling, or serialized proof token.
 
@@ -195,7 +198,7 @@ Reference tuples and serialized metadata cannot construct a proof.
 Structural-only validation does not produce evidence bindings.
 
 Evidence output eligibility uses the same registry as authoring.
-Each entry names a published schema from the contract corpus.
+Each structured entry names a published schema from the contract corpus.
 It also names the owning semantic validator and JSON root.
 JSON Lines requires an array root.
 Offers and emitted content fail closed if the schema or semantic owner is missing.
@@ -218,3 +221,40 @@ Media overlap, availability, fidelity, and disclosure also retain distinct seman
 Use [revised-control migration](revised-control.md) to coordinate admission owners.
 Use [experiment record production](../public/guides/experiment-records.md) to validate supplied evidence bytes.
 Read [capture semantics](../../specs/sdl/observability-and-evidence.md) for authored intent.
+
+## Whole-file consumer contract
+
+Use `output_contract: whole-file-v1` with `field_selectors: []` for retained files.
+Declare a concrete media type, such as `application/vnd.tcpdump.pcap` or `application/octet-stream`.
+The backend must offer that contract and compatible capture dimensions.
+Pass exact records and immutable readers to `validate_experiment_run_evidence()`.
+Supply the original collector's `collection_coverage` assertion separately from the artifact descriptor.
+See the [normative file contract](../../specs/sdl/required-file-capture.md) for its configuration digest and period rules.
+
+The returned proof establishes the required join and verified retained bytes.
+It does not establish PCAP validity, collector authenticity, or future storage availability.
+Unknown or incomplete collection cannot satisfy a complete capture.
+A checksum-only result cannot satisfy a required structured contract or content check.
+No format-check implementation is advertised by the whole-file contract.
+
+The default evidence limits remain 1024 items, 64 MiB per artifact, and 256 MiB in total.
+Caller policy can change byte limits through `ExperimentRunEvidenceInputs.limits`.
+Whole-file verification streams bytes; structured validation retains its 64 MiB parse limit.
+The shared policy type is `raes_contracts.artifact_bytes.AssociatedArtifactValidationLimits`.
+Its original import from `raes_contracts.associated_artifacts` remains supported.
+
+The published `whole-file-pcap.json` and `whole-file-binary.json` examples live in the capture-spec and evidence-record fixture directories.
+Their [retained payload](../../contracts/fixtures/experiment-core/experiment-evidence-record-v1/payloads/retained-file.bin) is synthetic test data.
+It is not a valid PCAP file.
+Successful retention therefore makes no format-validity claim.
+
+Whole-file consumers also pass the original `backend_manifest` to final validation.
+The wrapper carries it in `ExperimentRunEvidenceInputs.backend_manifest`.
+The runtime uses the backend retained at admission and rejects a different provider copy.
+The emitted type must match a coherent original offer, even when the requirement declares more than one media alternative.
+Each whole-file requirement currently supports one capture window.
+Multiple windows fail before effects.
+
+Absent collection coverage does not change legacy record serialization or run digests.
+A supplied record cannot override a different original copy retained in run execution accounting.
+Metadata locators reject inline-content schemes, including `data:`, before byte reads.

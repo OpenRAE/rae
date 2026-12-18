@@ -159,7 +159,7 @@ def coordinate_for_artifact(
             **common,
         )
     if coordinate is None:
-        raise TypeError("semantic comparison requires an admitted RAES artifact model")
+        raise TypeError("semantic comparison requires an admitted OpenRAE artifact model")
     return coordinate
 
 
@@ -208,7 +208,7 @@ def build_impact_scope(
 
 def _artifact_digest(artifact: AdmittedArtifact) -> str:
     if not isinstance(artifact, BaseModel):
-        raise TypeError("semantic comparison requires an admitted RAES artifact model")
+        raise TypeError("semantic comparison requires an admitted OpenRAE artifact model")
     return canonical_json_digest(artifact.model_dump(mode="json"))
 
 

@@ -404,4 +404,4 @@ def test_contract_is_registered_with_canonical_conformance_boundaries() -> None:
     assert {diagnostic.code for diagnostic in _fixture_case_diagnostics("external-concept-bindings-v1", payload)} == {
         "conformance.semantic-context-required"
     }
-    assert "exact RAES subjects" in _fixture_case_diagnostics("external-concept-bindings-v1", payload)[0].message
+    assert "exact OpenRAE subjects" in _fixture_case_diagnostics("external-concept-bindings-v1", payload)[0].message

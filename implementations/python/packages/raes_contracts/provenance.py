@@ -166,13 +166,13 @@ class LineageClaimModel(ContractModel):
 
     def _validate_native_dimensions(self) -> None:
         if self.source_refs or self.source_boundaries:
-            raise ValueError("RAES-native claims must not name an external source boundary")
+            raise ValueError("OpenRAE-native claims must not name an external source boundary")
         if not self.internal_authority_refs:
-            raise ValueError("RAES-native claims require internal authority refs")
+            raise ValueError("OpenRAE-native claims require internal authority refs")
         if self.compatibility is not CompatibilityStatus.NOT_APPLICABLE:
-            raise ValueError("RAES-native claims have no source compatibility relation")
+            raise ValueError("OpenRAE-native claims have no source compatibility relation")
         if self.compatibility_direction is not CompatibilityDirection.NOT_APPLICABLE:
-            raise ValueError("RAES-native claims have no source compatibility direction")
+            raise ValueError("OpenRAE-native claims have no source compatibility direction")
 
     def _validate_external_dimensions(self) -> None:
         if not self.source_refs or not self.source_boundaries or not self.citation_refs:
@@ -182,7 +182,7 @@ class LineageClaimModel(ContractModel):
         if self.classification is LineageClassification.ADOPTED_SEMANTICS and self.plane is not LineagePlane.SEMANTICS:
             raise ValueError("adopted_semantics is valid only on the semantics plane")
         if self.compatibility_direction is not CompatibilityDirection.RAES_RELATIVE_TO_SOURCE:
-            raise ValueError("non-native claims assess RAES relative to the named source")
+            raise ValueError("non-native claims assess OpenRAE relative to the named source")
 
 
 class LineageSubjectModel(ContractModel):

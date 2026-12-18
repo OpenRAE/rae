@@ -1,15 +1,17 @@
-# RAES identity cutover
+# OpenRAE identity cutover
 
 ## Historical version boundary
 
-This record describes the identity cut from RAES 1.1.0 toward the planned 2.0.0 breaking release.
+This record describes the identity cut from OpenRAE 1.1.0 toward the planned 2.0.0 breaking release.
 It also records the later organization rename and the legacy package retirement plan.
 The retirement plan below does not confirm that publication or archival occurred.
-Use the [RAES 11.0.2 guides](../public/guides/cli.md) for current commands.
+Use the [OpenRAE 11.0.2 guides](../public/guides/cli.md) for current commands.
 Use [backend migration](concrete-backends.md) before relying on old native-resource instructions.
 
 Issue #908 and GOV-944 completed the hard cut begun in issue #866.
-RAES became the sole current identity of the Reproducible Agentic Environments System.
+The `raes` and `RAES` identifiers became the sole current identifiers of the software.
+The software now has the name OpenRAE (Open Reproducible Agentic Environments).
+Its identifiers keep the `raes` and `RAES` forms.
 The change covered this repository and its owned ecosystem surfaces.
 It retained no public aliases or dual-name compatibility.
 
@@ -21,31 +23,31 @@ These were the identity surfaces and their verification routes:
   Installed-wheel and source-boundary tests checked them.
 - CLI and MCP commands: `raes` and `raes-mcp`.
   CLI and MCP construction tests checked them.
-- MCP server and tools: RAES server metadata and `raes_*` tool identifiers.
+- MCP server and tools: `RAES` server metadata and `raes_*` tool identifiers.
   Advertised-tool and guidance tests checked them.
 - Schema namespace: `https://openrae.github.io/rae/schemas/`.
   Generated parity and schema-publication checks covered it.
-- Contracts and profiles: RAES contract, profile, annotation, and wire identifiers.
+- Contracts and profiles: `raes` contract, profile, annotation, and wire identifiers.
   Models, fixtures, and JSON Schema validation checked them.
 - Module artifacts: `raes.lock.json`, `raes-trust.yaml`, and `.raes/module-cache`.
-  They also included RAES OCI media types and labels.
+  They also included `raes` OCI media types and labels.
   Registry, digest, signature, archive, and CLI tests covered them.
-- Runtime and evidence artifacts: RAES schema names, event/status values, evidence IDs, and resource names.
+- Runtime and evidence artifacts: `raes` schema names, event/status values, evidence IDs, and resource names.
   DTO, fixture, persistence, and backend tests checked them.
-- Authentication: RAES trusted-proxy headers.
+- Authentication: `x-raes-*` trusted-proxy headers.
   Strict-default authentication, role, denial-audit, and redacted-error tests checked them.
-- Environment and workflow: RAES requirement-governance and real-libvirt inputs.
+- Environment and workflow: `RAES_*` requirement-governance and real-libvirt inputs.
   Repository policy and opt-in integration tests checked them.
-- Host ownership: RAES OCI labels, libvirt names, guest markers, paths, and UUID namespace.
+- Host ownership: `raes` OCI labels, libvirt names, guest markers, paths, and UUID namespace.
   Conflict, discovery, teardown, guest-probe, and real-daemon tests checked them.
-- Documentation and examples: RAES terms and paths.
+- Documentation and examples: `raes` terms and paths.
   The documentation build and whole-tree naming policy checked them.
 
 This historical test inventory does not restore removed backend support.
 
 ## Compatibility rule
 
-The cutover's readers, writers, commands, and configuration accept only RAES identities.
+The cutover's readers, writers, commands, and configuration accept only `raes` and `RAES` identifiers.
 Existing consumers must update before adopting that release.
 There are no aliases, shims, fallback imports, or identity redirects.
 There are no dual-read paths or last-one-wins rules.
@@ -65,7 +67,7 @@ Historical wording must not become current guidance.
 ## Operator guidance
 
 Use `raes` and `raes-mcp` in automation.
-Use RAES contract, schema, module, runtime, header, environment, and host identifiers for new artifacts and deployments.
+Use the `raes` and `RAES` contract, schema, module, runtime, header, environment, and host identifiers for new artifacts and deployments.
 
 The cut does not rewrite persisted artifacts automatically.
 It does not clean resources created under an earlier identity.
@@ -75,7 +77,7 @@ The repository does not discover or destroy old-name resources.
 ## Downstream cutover sequencing
 
 Issue #908 changed contract, schema, wire, workflow, runtime, and host identities together.
-Consumers pinned to RAES 1.1.0 keep that release's pre-cutover values.
+Consumers pinned to OpenRAE 1.1.0 keep that release's pre-cutover values.
 They must switch all affected values atomically when adopting the next breaking release with the cutover.
 The recorded target for that release was 2.0.0.
 
@@ -96,7 +98,7 @@ The repository keeps no second accepted namespace or fallback reader for the for
 
 ## Scenario and environment-pack vocabulary
 
-`Scenario` remains the RAES SDL authored-content concept.
+`Scenario` remains the OpenRAE SDL authored-content concept.
 `instantiate_scenario()` still produces an instantiated scenario.
 An **environment pack** is a downstream unit for packaging and distribution.
 It can contain SDL scenarios and other reusable assets.

@@ -7,7 +7,7 @@ Do not post a suspected vulnerability in a public issue. Follow the private
 reporting route in
 [SECURITY.md](https://github.com/OpenRAE/rae/blob/main/SECURITY.md).
 
-RAES is maintained on a best-effort basis. The project does not promise a
+OpenRAE is maintained on a best-effort basis. The project does not promise a
 response time or support service level.
 
 Follow the [support guide](https://github.com/OpenRAE/rae/blob/main/SUPPORT.md)

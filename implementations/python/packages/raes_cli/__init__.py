@@ -1,1 +1,1 @@
-"""RAES CLI package."""
+"""OpenRAE CLI package."""

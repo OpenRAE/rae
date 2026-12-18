@@ -399,7 +399,7 @@ def _apply_action_effect(
         if mixed is not None and mixed.stage_readback is not None and result.success:
             try:
                 mixed.stage_readback(result)
-            # Isolation: the readback calls the backend time and stage readers; log only RAES frames.
+            # Isolation: the readback calls the backend time and stage readers; log only OpenRAE frames.
             except Exception as exc:
                 _LOGGER.exception(
                     "mixed stage readback failed after a participant action effect",

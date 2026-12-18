@@ -1,4 +1,4 @@
-"""Dependency-neutral Pydantic mechanics shared by closed RAES contract models."""
+"""Dependency-neutral Pydantic mechanics shared by closed OpenRAE contract models."""
 
 from collections.abc import Callable
 from typing import Annotated

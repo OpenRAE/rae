@@ -286,7 +286,7 @@ def control_context_admits(validate: Callable[[], None]) -> bool:
         raise
     except ValueError:
         return False
-    # The cut, the budget or the runtime owner check failed in RAES code; it keeps its normal traceback.
+    # The cut, the budget or the runtime owner check failed in OpenRAE code; it keeps its normal traceback.
     except RaesError:
         _LOGGER.exception("participant control context validation did not complete")
         return False

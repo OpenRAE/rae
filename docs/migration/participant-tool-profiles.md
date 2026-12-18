@@ -9,7 +9,8 @@ Target: `Shared behavior specification with participant_refs or participant_role
 
 ## Before you start
 
-Use RAES 11.0.2 and retain the original specifications, import pins, and reference inventory.
+Use OpenRAE 11.0.2.
+Retain the original specifications, import pins, and reference inventory.
 Only combine profiles whose nonbinding fields match.
 You need author approval for any change to participant scope.
 The edit changes authored declarations, not installed tools or runtime grants.

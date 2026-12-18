@@ -314,7 +314,7 @@
         "preconditions",
         "preservation"
       ],
-      "title": "RAES Artifact Transformation Report v1",
+      "title": "OpenRAE Artifact Transformation Report v1",
       "type": "object",
       "x-raes-invariants": [
         {

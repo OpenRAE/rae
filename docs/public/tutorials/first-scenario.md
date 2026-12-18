@@ -2,7 +2,7 @@
 
 Change the host's RAM request, correct an invalid reference, and inspect the accepted declarations.
 Use the file and activated environment from the [quickstart](../quickstart.md).
-These steps were run with released RAES 11.0.2.
+These steps were run with released OpenRAE 11.0.2.
 They need no checkout, `uv`, backend, or network access.
 
 (prepare-the-repository-environment)=
@@ -148,7 +148,7 @@ Scientific conclusions require evidence beyond this exercise.
 
 Continue with [validate, compile, and inspect a scenario plan](../sdl/validate-compile-plan.md) to examine a planning result.
 For exact fields, use the [SDL reference](../api/sdl.rst).
-For the relationship between declarations and execution, read [RAES concepts](../concepts.md).
+For the relationship between declarations and execution, read [OpenRAE concepts](../concepts.md).
 
 The [example catalogue](https://github.com/OpenRAE/rae/blob/main/examples/README.md) gives purposes, required support, and limits for larger examples.
 [Backend ownership](../backends.md) identifies the separate distributions responsible for concrete deployment and native execution.

@@ -2,14 +2,14 @@
 
 ## Scope and ownership
 
-RAES accepts governed, versioned external assertions as authoring input and may
+OpenRAE accepts governed, versioned external assertions as authoring input and may
 produce an ordinary SDL candidate. It owns the neutral assertion contract,
 transformation provenance, semantic-loss/refusal representation, deterministic
 candidate rendering, and re-entry through normal SDL validation.
 
 Source adapters and env-packs own retrieval, credentials, pagination,
 source-specific parsing, extraction-query execution, and pack orchestration.
-Hub owns user journeys. The RAES core performs no network access, plugin
+Hub owns user journeys. The OpenRAE core performs no network access, plugin
 discovery, environment lookup, subprocess dispatch, or source-specific branch.
 
 The published contracts are:
@@ -117,7 +117,7 @@ changes between candidates use the existing governed semantic-comparison
 profile and owner adapter. Derivation change and SDL semantic change are
 reported as separate axes.
 
-A generated candidate can create an exact RAES subject for an external concept.
+A generated candidate can create an exact OpenRAE subject for an external concept.
 Then integrations may emit the ordinary `external-concept-bindings/v1` document after that subject exists.
 They must use
 `admit_external_concept_bindings()` with pinned local snapshots. The synthesis

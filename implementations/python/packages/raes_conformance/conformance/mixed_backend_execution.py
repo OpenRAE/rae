@@ -376,7 +376,7 @@ def _installed_services(binding: object, declaration: MixedBackendExecutionBindi
 
 
 def tool_digest() -> str:
-    """Digest the probe-family revision and the RAES distribution that ran it."""
+    """Digest the probe-family revision and the OpenRAE distribution that ran it."""
 
     return canonical_json_digest({"tool": _TOOL_REVISION, "raes_version": _raes_version()})
 

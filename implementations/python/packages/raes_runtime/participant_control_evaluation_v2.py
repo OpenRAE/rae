@@ -156,7 +156,7 @@ def resolve_v2_outcome(
             require_provider_state_extension(plane._snapshot, evaluation, projection=control_projection(plane))
     except SnapshotRevisionConflict:
         raise
-    # RAES code refused the resolved request, a stage result or the composed evaluation; installed code
+    # OpenRAE code refused the resolved request, a stage result or the composed evaluation; installed code
     # runs only behind the stage isolation boundaries, so the record keeps its normal traceback.
     except ValueError, RaesError:
         _LOGGER.exception("participant control v2 evaluation did not resolve at the admitted cut")

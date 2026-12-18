@@ -1,4 +1,4 @@
-"""Semantic checks for the shared RAES time model."""
+"""Semantic checks for the shared OpenRAE time model."""
 
 from raes_contracts.graphs import has_cycle
 from raes_contracts.json_pointer import pointer_from_tokens

@@ -4,7 +4,7 @@ Stop new admission, request cancellation, and inspect the retained outcome of an
 
 ## Before you start
 
-Use RAES 11.0.2.
+Use OpenRAE 11.0.2.
 Keep the original runtime owner, target/run scope, operation ID, actor identity, and store.
 Install the target's operation provider and a trusted evidence resolver before requesting native controls.
 Use operator authority for P2 stop, control, and resolution requests.

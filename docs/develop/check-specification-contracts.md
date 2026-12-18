@@ -11,7 +11,7 @@ Use the [repository setup](../../CONTRIBUTING.md#set-up-the-repository).
 Run these commands from the repository root.
 The checks below were selected against revision
 `c2fa955ee90d42950b075de3183dc2bef23ad9a4`.
-They describe the development checkout, not additional support in RAES 11.0.2.
+They describe the development checkout, not additional support in OpenRAE 11.0.2.
 
 1. Record the revision with `git rev-parse HEAD`.
 2. Complete the frozen Python and tooling environment setup.

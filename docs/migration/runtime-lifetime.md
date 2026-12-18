@@ -5,7 +5,7 @@
 ## Versions and purpose
 
 Source: `Single-run calls or stores before scoped engine admission`.
-Target: `RAES 11.0.2 scoped runtime; local schema 12 and PostgreSQL schema 5`.
+Target: `OpenRAE 11.0.2 scoped runtime; local schema 12 and PostgreSQL schema 5`.
 
 ## Before you start
 

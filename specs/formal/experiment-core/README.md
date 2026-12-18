@@ -69,7 +69,7 @@ Rationale:
 
 Published JSON Schemas are the portable structural contract.
 They explicitly declare draft 2020-12 identity.
-The RAES semantic-invariant profile declares graph constraints that standard JSON Schema cannot portably enforce.
+The OpenRAE semantic-invariant profile declares graph constraints that standard JSON Schema cannot portably enforce.
 It uses `x-raes-semantic-profile` and `x-raes-invariants` metadata.
 Each invariant records a stable id, severity, validator, and input contract/path set.
 The `raes-semantic-invariants-v1` schema publishes the annotation shape, which schema generation validates.
@@ -486,7 +486,7 @@ family's input-shaped value models (apparatus constraints, run allocation,
 stochastic controls, factors, clock context) by reference or embedding and does
 not re-declare task, scenario, or capture-specification meaning. The reused run-allocation model annotates its semantic invariant against `experiment-study-v1` even when embedded here.
 That annotation is descriptive only.
-The RAES model validator runs regardless of the embedding contract.
+The OpenRAE model validator runs regardless of the embedding contract.
 
 ## Invariants
 
@@ -548,7 +548,7 @@ The RAES model validator runs regardless of the embedding contract.
     treated as raw evidence.
 17. Backends that declare `capabilities.observation` MUST declare the published
     experiment evidence contracts that make the observation claim inspectable.
-18. `experiment-run-v1` is the canonical run provenance record. RAES MUST NOT publish a parallel run-provenance root schema for the same archival run facts.
+18. `experiment-run-v1` is the canonical run provenance record. OpenRAE MUST NOT publish a parallel run-provenance root schema for the same archival run facts.
     Only a later ADR that supersedes this boundary can change this.
 19. Complete archival run traceability MUST link at least one capture specification
     and at least one evidence record. An explicit partial run MAY lack those facts.
@@ -558,7 +558,7 @@ The RAES model validator runs regardless of the embedding contract.
     value summary. Processor-realized disclosures MUST be attributed to a
     processor reference, and backend-realized disclosures MUST be attributed to
     a backend reference.
-21. `experiment-run-v1` is the trial record for the current model. RAES MUST NOT publish a parallel trial root schema for the same task execution facts.
+21. `experiment-run-v1` is the trial record for the current model. OpenRAE MUST NOT publish a parallel trial root schema for the same task execution facts.
     Only a later ADR that supersedes this boundary can change this.
 22. Repeated executions of the same task MUST use distinct run records with distinct `run_id` values.
     The records MUST have a shared `task_ref` and compatible
@@ -566,7 +566,7 @@ The RAES model validator runs regardless of the embedding contract.
     Backend-native execution ids, tags, and mutable run statuses MUST NOT stand in for it either.
 23. Reproducibility and replay claims MUST use the run traceability chain.
     The chain goes from run context to capture specs, evidence records, derived measures, and
-    claim/report refs. RAES MUST NOT publish parallel replay-run, reproducibility-claim, replay-claim, or provenance-graph root schemas for the same facts.
+    claim/report refs. OpenRAE MUST NOT publish parallel replay-run, reproducibility-claim, replay-claim, or provenance-graph root schemas for the same facts.
     Only a later ADR that supersedes this boundary can change this.
 24. An experiment authoring input MUST reference its task with a `task` reference.
     It MUST NOT embed or re-declare task, scenario, or capture-specification meaning.
@@ -807,7 +807,7 @@ sealed record, replay rules, and dispatch/receipt joins are specified in
     The plan MUST have at least one metric and a primary metric.
     It MUST also have structured statistical, uncertainty, multiple-comparison, and
     missing-data policies.
-11. RAES semantic validation MUST be able to resolve canonical processor and backend manifest references to concrete manifest payloads.
+11. OpenRAE semantic validation MUST be able to resolve canonical processor and backend manifest references to concrete manifest payloads.
     The payloads MUST have matching identities, schema versions, optional digest evidence, and mutual
     processor/backend compatibility declarations.
 12. Study analysis metrics MUST be grounded in the metric definitions of the included task protocols.
@@ -867,7 +867,7 @@ sealed record, replay rules, and dispatch/receipt joins are specified in
    fixtures for schema-expressible invariants MUST fail both the published JSON
    Schema and the Python contract model.
 5. Consumers that use only generic JSON Schema can validate portable structure.
-   They MUST NOT claim full RAES experiment-core conformance until the RAES
+   They MUST NOT claim full OpenRAE experiment-core conformance until the OpenRAE
    semantic validators named by `x-raes-invariants` have been applied.
 
 ### Security and redaction
@@ -910,7 +910,7 @@ base. The most load-bearing criteria are:
 - Statistical analysis engines.
 - HTTP APIs.
 - New SDL authoring syntax.
-- PROV, RO-Crate, OpenML, or MLflow as the internal RAES schema.
+- PROV, RO-Crate, OpenML, or MLflow as the internal OpenRAE schema.
 - Runtime evidence capture, artifact storage, retention jobs, or capture
   schedulers.
 - Backend-native packet/log/trace parsers.

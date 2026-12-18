@@ -3,14 +3,14 @@
 ## Scope
 
 This specification defines `external-concept-bindings/v1`, the portable
-author-facing contract for asserting a relationship between an exact RAES
+author-facing contract for asserting a relationship between an exact OpenRAE
 subject and a concept in an arbitrary versioned external scheme.
 
 The contract is scheme-neutral. A scheme is identified by data, not by a
 schema discriminator or an authority-specific field. Adding a scheme therefore
 does not change this contract.
 
-An external concept binding is an authored assertion about native RAES
+An external concept binding is an authored assertion about native OpenRAE
 meaning. It is not an executable SDL construct and does not acquire authority
 merely because an external scheme is named.
 
@@ -25,9 +25,9 @@ A document has a stable `binding_set_id`, an authored
 equal the assertion's `binding_id`. Two assertions with different ids must not
 duplicate the same semantic identity.
 
-## Exact RAES subject coordinate
+## Exact OpenRAE subject coordinate
 
-Every assertion identifies its RAES subject with all of:
+Every assertion identifies its OpenRAE subject with all of:
 
 - `subject_kind`;
 - `owning_contract_id`;
@@ -64,7 +64,7 @@ locator.
 
 The contract keeps the following dimensions separate:
 
-- `assertion.relationship_kind` describes the direction from the RAES subject
+- `assertion.relationship_kind` describes the direction from the OpenRAE subject
   to the external concept;
 - `assertion.motivation` and `motivation_basis_refs` explain why the assertion
   was authored;
@@ -96,7 +96,7 @@ The closed relationship vocabulary is:
 - `related-to`; and
 - `instance-of`.
 
-The direction is always RAES subject to external concept.
+The direction is always OpenRAE subject to external concept.
 
 ### Semantic effects
 
@@ -105,9 +105,9 @@ The `semantic_effect` field reuses the closed SEM-217 vocabulary:
 
 An effect is a claim by the asserting perspective. `annotates` does not alter
 native meaning. `constrains` has enforceable effect only when an independently
-governed RAES validator or profile already owns that constraint. `refines` and
+governed OpenRAE validator or profile already owns that constraint. `refines` and
 `aligns` require the stated basis, approximation posture, limitations, and
-review; they do not make the external scheme authoritative over RAES by
+review; they do not make the external scheme authoritative over OpenRAE by
 themselves.
 
 ## Participant availability
@@ -139,7 +139,7 @@ and publishes cross-entry identity conditions through the required
 Semantic admission accepts only:
 
 1. a structurally admitted binding document;
-2. an explicit local collection of exact RAES subject coordinates; and
+2. an explicit local collection of exact OpenRAE subject coordinates; and
 3. explicit local, digest-pinned scheme snapshots.
 
 It must not perform network access, environment lookup, filesystem search,
@@ -156,17 +156,17 @@ Resolution is deterministic:
 | `ambiguous` | An exact subject or scheme coordinate resolves more than once. | Fail admission without choosing a candidate. |
 | `superseded` | The exact concept is marked superseded in the pinned snapshot. | Preserve the original id; fail admission without successor rewriting. |
 | `unknown-concept` | The exact pinned snapshot does not contain the concept id. | Fail admission. |
-| `subject-not-found` | The exact RAES coordinate is absent from the supplied subject index. | Fail admission. |
+| `subject-not-found` | The exact OpenRAE coordinate is absent from the supplied subject index. | Fail admission. |
 
 Diagnostics are bounded and must not echo attacker-controlled concept
 identifiers.
 
-## Relationship to other RAES surfaces
+## Relationship to other OpenRAE surfaces
 
 ### Native `ConceptBinding`
 
 Manifest `ConceptBinding` maps a governed manifest vocabulary scope to a native
-RAES concept family. It remains required for its owned processor, backend, and
+OpenRAE concept family. It remains required for its owned processor, backend, and
 participant-manifest surfaces.
 
 `external-concept-bindings/v1` is a separate assertion contract for an exact

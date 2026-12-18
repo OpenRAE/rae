@@ -9,7 +9,7 @@ Target: `Current affiliations, owner, and assigned_participant fields`.
 
 ## Before you start
 
-Use RAES 11.0.2 and retain the exact legacy source bytes.
+Use OpenRAE 11.0.2 and retain the exact legacy source bytes.
 Inventory every organizational objective before creating its source-bound decisions.
 Obtain the author's decision about ownership and assignment.
 Affiliation cannot supply that decision.

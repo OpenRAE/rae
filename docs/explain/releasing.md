@@ -1,6 +1,6 @@
 <a id="releasing-raes-via-raes"></a>
 
-# Releasing RAES
+# Releasing OpenRAE
 
 Use this guide to understand release authorization, artifact checks, and recovery.
 The maintainer approves promotion from `dev` to `main` and the Release Please PR.
@@ -134,7 +134,7 @@ bytes must not be replaced.
   the root), `release-type: python`, `package-name: raes`, and explicit
   changelog-section visibility. `bump-minor-pre-major: true` makes a breaking
   change a minor release below 1.0.0. The actual version literal lives in a dedicated
-  RAES package file and is bumped via `extra-files`
+  OpenRAE package file and is bumped via `extra-files`
   (`implementations/python/packages/raes/_version.py`).
 - `.release-please-manifest.json` — the version source of truth: `{".": "X.Y.Z"}`.
 - `implementations/python/packages/raes/_version.py` — build version source

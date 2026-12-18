@@ -1,4 +1,4 @@
-"""Machine-readable RAES agent guidance profile."""
+"""Machine-readable OpenRAE agent guidance profile."""
 
 from __future__ import annotations
 
@@ -67,4 +67,4 @@ def _find_repo_root(start: Path) -> Path:
         if (candidate / ".ground-control.yaml").exists() or (candidate / ".git").exists():
             return candidate
     # An installed distribution has no repository checkout, so the guidance resource is unavailable.
-    raise OperationalError(f"could not locate RAES repo root from {start}")
+    raise OperationalError(f"could not locate OpenRAE repo root from {start}")

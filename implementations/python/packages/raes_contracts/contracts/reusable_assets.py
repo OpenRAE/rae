@@ -96,7 +96,7 @@ ReusableAssetEnforcement = Literal["required", "recommended", "optional"]
 class ReusableAssetEvidenceRequirementModel(ContractModel):
     """One evidence-class expectation an asset family must satisfy.
 
-    ``mechanism_ref`` names the *existing* RAES mechanism that carries the
+    ``mechanism_ref`` names the *existing* OpenRAE mechanism that carries the
     evidence (e.g. ``raes.lock.json`` digest pins, ``ExperimentChecksumModel``,
     ``controlled-vocabularies-v1.source``). GOV-913 declares policy over the
     incumbent mechanisms; it does not introduce a parallel evidence store, so
@@ -302,7 +302,7 @@ class ReusableAssetTrustPolicyModel(ContractModel):
 
     A declarative, expectation-based policy: it declares, per asset family, the
     integrity/authenticity/provenance/governance evidence the ecosystem requires,
-    referencing the existing RAES mechanisms that carry that evidence. It is not a
+    referencing the existing OpenRAE mechanisms that carry that evidence. It is not a
     per-asset trust record and it invents no cryptography. See
     ``specs/authority/reusable-asset-trust-integrity.md`` (normative) and ADR-071.
     """

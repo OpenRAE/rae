@@ -122,7 +122,7 @@ class ParticipantClockDriver:
             while keep_running and not self._stop.is_set():
                 keep_running = self._run_once()
         # Boundary of the driver thread: record one typed failure and log it once. The serial
-        # scheduler calls participant runtime backends directly, so log only RAES frames.
+        # scheduler calls participant runtime backends directly, so log only OpenRAE frames.
         except Exception as exc:
             _LOGGER.exception("participant clock driver terminated unexpectedly", exc_info=foreign_failure_record(exc))
             self._record_unexpected_failure(exc)

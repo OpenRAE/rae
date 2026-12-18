@@ -89,7 +89,7 @@ class ExternalConceptLifecyclePhase(StrEnum):
 
 
 class ExternalConceptSubjectModel(ContractModel):
-    """Exact, digest-pinned coordinate for one RAES subject."""
+    """Exact, digest-pinned coordinate for one OpenRAE subject."""
 
     subject_kind: NonEmptyString
     owning_contract_id: NonEmptyString

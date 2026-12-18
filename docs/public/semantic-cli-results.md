@@ -1,6 +1,6 @@
 # Semantic command results
 
-This reference describes the Python semantic CLI in RAES 11.0.2.
+This reference describes the Python semantic CLI in OpenRAE 11.0.2.
 For a task procedure, use [check an artifact](guides/cli.md).
 
 ## Contracts and output
@@ -24,7 +24,7 @@ The exit statuses are stable for automation:
 
 Semantic commands do not fetch remote modules or search pack layouts. They do
 not write lockfiles or caches. They do not publish data, call backends, or
-manage experiments. `resolve` reads the RAES declarations and references in an
+manage experiments. `resolve` reads the OpenRAE declarations and references in an
 accepted scenario. env-packs owns module fetch and lockfile workflows.
 
 Operations are available only when the selected contract has an owning semantic

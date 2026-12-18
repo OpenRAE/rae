@@ -1,4 +1,4 @@
-"""Autonomous execution policy for ordinary RAES participants."""
+"""Autonomous execution policy for ordinary OpenRAE participants."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible problem in RAES
+about: Report a reproducible problem in OpenRAE
 title: "[BUG] "
 labels: bug
 assignees: ''
@@ -26,7 +26,7 @@ assignees: ''
 
 ## Environment
 
-- RAES SDL version:
+- OpenRAE SDL version:
 - Commit:
 - Python version:
 - OS:

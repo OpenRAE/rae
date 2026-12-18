@@ -2,10 +2,10 @@
 
 ## Before you start
 
-Source: the `raes` Python distribution, RAES 11.0.2 or a later Python release.
+Source: the `raes` Python distribution, OpenRAE 11.0.2 or a later Python release.
 Target: the Go release that issue #1804 delivers.
 
-Milestone 74 replaces the Python implementation of RAES with a Go
+Milestone 74 replaces the Python implementation of OpenRAE with a Go
 implementation in one cutover. The cutover removes the `raes` Python
 distribution. The same cutover moves the runtime to the `OpenRAE/runtime`
 repository. The `python-distribution-go-cutover` record in
@@ -24,7 +24,7 @@ repository. The `python-distribution-go-cutover` record in
 | Repository | Publishes |
 | --- | --- |
 | `OpenRAE/runtime` | The `raes` executable and the control-plane HTTP API |
-| `OpenRAE/rae` | The `raes-mcp` server, the public Go modules, the RAES SDL, and the published contracts |
+| `OpenRAE/rae` | The `raes-mcp` server, the public Go modules, the OpenRAE SDL, and the published contracts |
 
 Each artifact has one publisher.
 
@@ -32,7 +32,7 @@ Each artifact has one publisher.
 
 The Go release keeps these surfaces and their machine-readable behavior:
 
-- the RAES SDL and the published contracts in `contracts/schemas/`;
+- the OpenRAE SDL and the published contracts in `contracts/schemas/`;
 - the `raes` command: its commands, flags, exit codes, and JSON output;
 - the `raes-mcp` server: its tools and their payloads;
 - the control-plane HTTP API: its routes, payloads, and status codes.

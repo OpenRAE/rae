@@ -6,7 +6,7 @@ The semantic commands do not call a backend or change the input file.
 
 ## Before you start
 
-Use Python 3.14 and RAES 11.0.2 in a virtual environment.
+Use Python 3.14 and OpenRAE 11.0.2 in a virtual environment.
 For the checkout commands below, use the repository's supported uv setup.
 For an installed package, run `raes` instead of `uv run --project implementations/python raes`.
 

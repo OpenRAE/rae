@@ -3,7 +3,7 @@
 For executable bounded replacement of failed or invalid trials, see
 [trial replacement and author migration](trial-replacement-migration.md).
 
-This reference defines the RAES path from an authored scenario family
+This reference defines the OpenRAE path from an authored scenario family
 to archival experiment provenance. It applies ADR-084.
 The package and artifact boundaries come from ADR-036, ADR-053, ADR-055,
 ADR-065, ADR-068, ADR-074, and ADR-078.

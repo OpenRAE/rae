@@ -8,7 +8,7 @@ arguments into the message and escapes control characters. Thus a host
 formatter cannot show exception messages, notes, source lines or local
 values.
 
-RAES applications configure logging at their entry point with
+OpenRAE applications configure logging at their entry point with
 :func:`configure_application_logging` or :func:`run_application`. Library
 code never configures logging. ``docs/develop/exceptions-and-logging.md``
 states the rules.
@@ -177,9 +177,9 @@ def _short(exception: BaseException) -> str:
 class ForeignCodeFailure(OperationalError):
     """Log record of a failure in untrusted foreign code, such as a backend or a provider.
 
-    RAES never raises this class. An isolation handler logs it in place of the
+    OpenRAE never raises this class. An isolation handler logs it in place of the
     foreign exception. The type, message, chain and frames of foreign code are
-    foreign content, so the record keeps only the RAES frames of the failure.
+    foreign content, so the record keeps only the OpenRAE frames of the failure.
     """
 
 
@@ -318,7 +318,7 @@ def _level(level: int | str) -> int:
 def configure_application_logging(
     *, level: int | str = logging.WARNING, stream: TextIO | None = None
 ) -> logging.Handler:
-    """Configure logging for a RAES application entry point.
+    """Configure logging for an OpenRAE application entry point.
 
     Install one standard error handler with :class:`ValueFreeFormatter` on the
     root logger and set the root level. A second call keeps that handler and

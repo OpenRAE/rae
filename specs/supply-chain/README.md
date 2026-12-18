@@ -2,7 +2,7 @@
 
 Find exact rules for reusable assets and artifact evidence here.
 These references cover the **Packaging & Supply Chain** wave under the
-[RAES SDL authority boundary](../authority/authority-boundary.yaml).
+[OpenRAE SDL authority boundary](../authority/authority-boundary.yaml).
 Their authority does not depend on a reference implementation.
 
 ## Contents

@@ -159,7 +159,7 @@ def test_owner_specific_adapters_cover_every_admitted_family(
     )
     assert len({type(item) for item in coordinates}) == 7
     assert all(item.canonical_identity and item.canonical_digest.startswith("sha256:") for item in coordinates)
-    with pytest.raises(TypeError, match="admitted RAES artifact"):
+    with pytest.raises(TypeError, match="admitted OpenRAE artifact"):
         coordinate_for_artifact({"artifact_kind": "scenario", "semantic_digest": "caller-selected"})
 
     scenario_coordinate = coordinates[0]

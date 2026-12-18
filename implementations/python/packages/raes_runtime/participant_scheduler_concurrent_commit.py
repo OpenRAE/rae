@@ -76,7 +76,7 @@ def _concurrent_result_protocol_invalid(
                 is not None
             )
     except Exception as exc:  # NOSONAR - a malformed backend envelope must fail closed
-        # Isolation: the checks read a backend-supplied object; log only RAES frames. A cancellation
+        # Isolation: the checks read a backend-supplied object; log only OpenRAE frames. A cancellation
         # propagates to the batch commit, which fences every peer without a committed outcome.
         _LOGGER.exception(
             "concurrent participant result envelope failed validation", exc_info=foreign_failure_record(exc)
@@ -134,7 +134,7 @@ def _commit_valid_concurrent_result(
         run.working = _stage_concurrent_action_snapshot(base, run.working, result.snapshot)
     except Exception as exc:  # NOSONAR - backend snapshot merge is a trust boundary
         # A concurrent write conflict is an expected outcome; any other merge failure is not.
-        # The merge reads the backend-supplied snapshot, so log only RAES frames. A cancellation
+        # The merge reads the backend-supplied snapshot, so log only OpenRAE frames. A cancellation
         # propagates to the batch commit, which fences this peer and each later peer.
         if not isinstance(exc, ConflictError):
             _LOGGER.exception(

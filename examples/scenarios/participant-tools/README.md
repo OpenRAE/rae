@@ -6,7 +6,7 @@ Neither file installs a tool, opens a session, or runs a scan.
 
 | File | Purpose | Required support |
 | --- | --- | --- |
-| [Tool kit](tool-kit.sdl.yaml) | Bind the red agent's `scan` action, `network-scanner` affordance, `scanner-package` content, and SSH carrier to `web`. | RAES file parser; the module is also a valid standalone scenario. |
+| [Tool kit](tool-kit.sdl.yaml) | Bind the red agent's `scan` action, `network-scanner` affordance, `scanner-package` content, and SSH carrier to `web`. | OpenRAE file parser; the module is also a valid standalone scenario. |
 | [Repeated imports](twice-imported.sdl.yaml) | Import the kit as `alpha` and `bravo`, then add local participants over an imported action and tool. | File parser with local imports; compilation and admission use the participant contracts. |
 
 The kit's `red-view` boundary classifies its affordance.

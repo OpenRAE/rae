@@ -1,6 +1,6 @@
 """SEM-233 final-sink flow-control permit resolved at the RUN-319 boundary.
 
-ADR-101 places the last RAES-controlled boundary immediately before a
+ADR-101 places the last OpenRAE-controlled boundary immediately before a
 ``RuntimeTarget`` component performs an external action or a participant/external
 value is serialized. Issue #1003 wires the published SEM-233 final-sink permit
 (#1002) into that boundary: inside the operation-bound crossing transaction, a

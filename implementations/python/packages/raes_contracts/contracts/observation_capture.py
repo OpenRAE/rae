@@ -9,6 +9,8 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from raes_contracts.evidence_output_validation import validate_file_selectors, whole_file_selector_schema
+
 from .._validation import require_distinct
 from ..capture_dimensions import CAPTURE_SET_FIELDS
 from .base import ContractModel, NonEmptyString, resolved_json_schema
@@ -22,7 +24,7 @@ class ObservationCaptureOfferModel(ContractModel):
     offer_id: NonEmptyString
     offer_version: NonEmptyString
     output_contract: NonEmptyString
-    field_selectors: list[str] = Field(min_length=1, json_schema_extra={"uniqueItems": True})
+    field_selectors: list[str] = Field(json_schema_extra={"uniqueItems": True})
     artifact_roles: list[NonEmptyString] = Field(min_length=1, json_schema_extra={"uniqueItems": True})
     media_types: list[NonEmptyString] = Field(min_length=1, json_schema_extra={"uniqueItems": True})
     capture_kind: NonEmptyString
@@ -56,6 +58,7 @@ class ObservationCaptureOfferModel(ContractModel):
         if (self.disclosure == "full") != (self.redaction_policy is None):
             raise ValueError("redacted or withheld capture offers require exactly one redaction_policy")
         validate_evidence_output_offer(self.output_contract, self.media_types)
+        validate_file_selectors(self.output_contract, self.field_selectors)
         return self
 
     @classmethod
@@ -65,6 +68,7 @@ class ObservationCaptureOfferModel(ContractModel):
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
         json_schema = resolved_json_schema(core_schema, handler)
+        json_schema.setdefault("allOf", []).append(whole_file_selector_schema())
         json_schema.setdefault("allOf", []).extend(
             [
                 {

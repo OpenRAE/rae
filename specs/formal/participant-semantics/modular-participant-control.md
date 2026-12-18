@@ -387,7 +387,7 @@ outputs or a finite witness do not establish those relations.
 <!-- vale RAES.HeadingCase = NO -->
 ## MPC-14 — declared world and Backend independence
 
-A live source/sink belongs to the RAES world only through admitted identity,
+A live source/sink belongs to the OpenRAE world only through admitted identity,
 authority, crossing, coverage and limitations. Intentional adversarial in-world
 input is an experimental variable; retaining its influence can be correct
 realization. Interference with an out-of-world provider, host, credential,

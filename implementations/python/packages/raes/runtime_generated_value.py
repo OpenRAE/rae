@@ -25,7 +25,7 @@ class RuntimeEnvironmentFile(SDLModel):
     """A node runtime env-file delivered from a generated-artifact output.
 
     The file is an opaque generated-artifact output projected as one runtime
-    environment input; RAES does not parse or compare its individual key/value
+    environment input; OpenRAE does not parse or compare its individual key/value
     entries. Authors declare the binding here, on the node, not as a fake
     variable name and not as an ordinary read-only file mount.
 
