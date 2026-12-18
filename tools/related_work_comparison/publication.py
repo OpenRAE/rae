@@ -42,7 +42,7 @@ def render_publication(
     lines = [
         PUBLICATION_START,
         f"Frozen snapshot: `{snapshot['snapshot_id']}` under protocol `{protocol['revision']}`.",
-        "Scores are axis-specific ordinal evidence levels: 0 absent, 1 limited, 2 substantial, 3 strong;",
+        "Scores are axis-specific ordinal evidence levels: 0 absent, 1 limited, 2 substantial, 3 strong.",
         "`oos` means the axis is outside the system's declared scope and is never treated as zero.",
         "",
         "| Axis | " + " | ".join(_current_project_name(system["name"]) for system in systems) + " |",

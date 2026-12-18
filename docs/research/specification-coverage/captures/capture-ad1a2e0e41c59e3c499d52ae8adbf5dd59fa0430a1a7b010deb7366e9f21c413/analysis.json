@@ -39,7 +39,7 @@
   },
   "evidence_status": "partial",
   "execution_status": "complete",
-  "generated_at": "2026-12-17T18:53:37.091575+00:00",
+  "generated_at": "2026-12-18T04:18:18.282417+00:00",
   "limitations": [
     "This is bounded specification coverage, not universal range coverage, usability, adoption, backend substitution or behavioral equivalence.",
     "The retained protocol does not test recursive realization, plan allocation or live participant configuration.",
@@ -90,5 +90,5 @@
     }
   ],
   "snapshot_id": "pr-2159-openrae-naming-specification-execution",
-  "snapshot_sha256": "fe7777cb5a74b2808e74d559e2f33521aba2e8214429ea6d08d1048853628d2f"
+  "snapshot_sha256": "df408b22c655a60d03221128e89eb70840457785b9fbe80bbc4dac8ba6440e62"
 }

@@ -39,7 +39,7 @@
       "artifact_id": "known-limitations",
       "kind": "documentation",
       "path": "docs/explain/sdl/limitations.md",
-      "sha256": "6626032d66dde2b030712f68276589ea08645b3590238f4c29320a1e1c9e52af",
+      "sha256": "d085ef1e9db8af93887a64482a8415eb2284a1b37ec362b671fae04e6a614fce",
       "validator": "documentation evidence only"
     }
   ],
@@ -47,7 +47,7 @@
     "release_revision": "1.1.0",
     "release_sha256": "4020a1d56c7fe2831cec59ea64a12bbda9d38ccd94f93b916dd90f1a28f17fcb"
   },
-  "captured_at": "2026-12-17T18:53:37.091575+00:00",
+  "captured_at": "2026-12-18T04:18:18.282417+00:00",
   "concept_results": [
     {
       "backend_support": "not-evaluated",
@@ -641,7 +641,7 @@
       "artifact_path": "docs/explain/sdl/limitations.md",
       "baseline_sha256": "129cf17810aad4c51988bc872e28fe43ae95019a80053c42d800ff7e2b9cc93e",
       "rationale": "Current governed artifact bytes were replayed through their production boundary; historical baseline bytes remain retained.",
-      "retest_sha256": "6626032d66dde2b030712f68276589ea08645b3590238f4c29320a1e1c9e52af"
+      "retest_sha256": "d085ef1e9db8af93887a64482a8415eb2284a1b37ec362b671fae04e6a614fce"
     }
   ],
   "execution_status": "complete",
@@ -683,7 +683,7 @@
   "source_state": {
     "base_revision": "030a1a1e4697da1184672e717f2d65056893aec4",
     "checkout_state": "clean",
-    "implementation_digest": "beed63004fce98807dedd6e1c5eebce190c4c060147c51ef1c1f89ca899623c3",
+    "implementation_digest": "10ce9623d5077600231e8861a64efccff46aeec50886c86a73a98a90a37e23e8",
     "profile": "python-reference-source/v2"
   }
 }
