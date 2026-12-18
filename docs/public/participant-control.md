@@ -1,7 +1,7 @@
 # Control participant input and output
 
 Select a task that sets what may cross a participant boundary and retains the right evidence.
-These routes describe RAES 11.0.2. Each route needs the exact compiled policy and installed owners.
+These routes use the prepared Go checkout. Each route needs the exact compiled policy and installed owners.
 A manifest declaration alone does not install enforcement.
 
 ## Before you start
@@ -146,9 +146,9 @@ The stub test double declares all six participant-policy features
 `unsupported`. Some tests use stronger manifests. Those tests do not make the
 stub a native implementation. RAES ships no concrete backend. Start with the
 [backend guide](backends.md). Then read the
-[feature-admission implementation](https://github.com/OpenRAE/rae/blob/main/implementations/python/packages/raes_backend_protocols/participant_feature_admission.py),
+[feature-admission implementation](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/backend),
 and
-[finite participant-policy probes](https://github.com/OpenRAE/rae/blob/dev/implementations/python/packages/raes_conformance/conformance/participant_policy_probes.py).
+[finite participant-policy probes](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/runtime/conformance).
 
 ### Researcher
 
@@ -188,6 +188,9 @@ and [current project limitations](limitations.md).
 For the seven existing finite examples, retain the following claim without strengthening its relation or quantifiers.
 The [crossing examples](participant-control-explanation.md#read-the-crossing-examples)
 explain what each case establishes. This is a bounded evidence example, not a live-backend certificate.
+
+The following claim is a historical Python evidence example.
+It does not qualify the Go port or a native provider.
 
 <!-- participant-control-claim:start -->
 ```json
@@ -229,7 +232,7 @@ For uncertain effects, preserve reservations and use the original runtime's reco
 Use the backend owner's verified cleanup procedure before resource reuse.
 
 Native enforcement remains unverified without the exact backend release, installed resolver, authorized crossing, readback, and cleanup evidence.
-Read the [RAES 11.0.2 Python runtime source](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_runtime) and the [participant-control explanation](participant-control-explanation.md).
+Read the [Go runtime source](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/runtime) and the [participant-control explanation](participant-control-explanation.md).
 
 ## Keep four planes separate
 

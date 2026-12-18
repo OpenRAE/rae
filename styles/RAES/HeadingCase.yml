@@ -40,3 +40,8 @@ exceptions:
   - OCSF
   - Open Cyber Range
   - STIX
+  # Formal-method classes from the coding standard.
+  - FM0
+  - FM1
+  - FM2
+  - FM3

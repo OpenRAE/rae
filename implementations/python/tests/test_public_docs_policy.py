@@ -5,20 +5,14 @@ from __future__ import annotations
 import json
 import os
 import re
-import shlex
-import subprocess
 import sys
 from pathlib import Path
-
-import pytest
-from typer.testing import CliRunner
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from raes import parse_sdl_file  # noqa: E402
-from raes_cli.main import app  # noqa: E402
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel  # noqa: E402
 from raes_contracts.behavioral_relations import validate_behavioral_claim_binding  # noqa: E402
 from tools.check_public_docs import (  # noqa: E402
@@ -159,92 +153,6 @@ def test_checked_in_quickstart_scenario_parses() -> None:
     parsed = parse_sdl_file(scenario_path)
 
     assert parsed.name == "first-scenario"
-
-
-def _stated_format_steps(tutorial: str) -> list[tuple[str, int, str]]:
-    """Return each console block of the format section with the exit code and output the page states after it."""
-    section = tutorial.partition("## Check the file format\n")[2].partition("\n## ")[0]
-    parts = re.split(r"```console\n(.*?)```", section, flags=re.DOTALL)
-    steps = []
-    for commands, statement in zip(parts[1::2], parts[2::2], strict=True):
-        exit_codes = re.findall(r"\bexits with code `(\d+)`", statement)
-        assert len(exit_codes) == 1, f"expected one 'exits with code' statement after:\n{commands}"
-        output = re.search(r"```text\n(.*?)```", statement, re.DOTALL)
-        steps.append((commands, int(exit_codes[0]), output.group(1) if output else ""))
-    return steps
-
-
-def _run_console_block(commands: str) -> tuple[int, str, str]:
-    """Run a console block's `raes` commands in order; return the last one's exit code, stdout and stderr.
-
-    A `> file` suffix saves that command's standard output to the file, as the shell would.
-    """
-    outcomes = []
-    for line in commands.replace("\\\n", " ").splitlines():
-        command, _, target = line.partition(" > ")
-        words = shlex.split(command)
-        result = CliRunner().invoke(app, words[words.index("raes") + 1 :])
-        if target:
-            Path(target.strip()).write_text(result.stdout, encoding="utf-8")
-        outcomes.append((result.exit_code, result.stdout, result.stderr))
-    return outcomes[-1]
-
-
-def test_first_scenario_tutorial_shows_real_format_results(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    tutorial = (REPO_ROOT / "docs" / "public" / "tutorials" / "first-scenario.md").read_text(encoding="utf-8")
-    steps = _stated_format_steps(tutorial)
-    # Use the reader's directory, with no checkout paths in the lesson.
-    monkeypatch.chdir(tmp_path)
-
-    before_format = tutorial.partition("## Check the file format\n")[0]
-    (tmp_path / "first-scenario.sdl.yaml").write_bytes(
-        (REPO_ROOT / "docs/public/_static/examples/first-scenario.sdl.yaml").read_bytes()
-    )
-    learning_results = []
-    for commands in re.findall(r"```console\n(.*?)```", before_format, re.DOTALL):
-        script = re.fullmatch(r"python - <<'PY'\n(.*?)\nPY\n", commands, re.DOTALL)
-        if script:
-            result = subprocess.run(
-                [sys.executable, "-"],
-                input=script.group(1),
-                cwd=tmp_path,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=120,
-            )
-            learning_results.append((result.returncode, result.stdout, result.stderr))
-        elif commands.startswith("raes "):
-            learning_results.append(_run_console_block(commands))
-
-    assert learning_results == [
-        (0, "Web RAM: 4 GiB.\n", ""),
-        (0, "", ""),
-        (1, "validate: invalid\n", "error [sdl.validation] SDL semantic validation reported 1 error(s).\n"),
-        (0, "", ""),
-        (0, "validate: success\n", ""),
-    ]
-    recovered = parse_sdl_file(tmp_path / "first-scenario.sdl.yaml")
-    assert recovered.nodes["web"].resources.ram == 4 * 1024**3
-    assert recovered.infrastructure["web"].links == ["lab-network"]
-    assert recovered.advisories == []
-
-    outcomes = [_run_console_block(commands) for commands, _, _ in steps]
-
-    assert outcomes == [(exit_code, "", output) for _, exit_code, output in steps]
-    assert outcomes[-1] == (0, "", ""), "the section must end with a format check that passes"
-    canonical = parse_sdl_file(tmp_path / "canonical.sdl.yaml")
-    assert canonical == recovered
-
-    inspection = tutorial.partition("## Inspect the admitted declarations\n")[2].partition("\n## ")[0]
-    command = re.search(r"```console\n(.*?)```", inspection, re.DOTALL)
-    assert command is not None
-    exit_code, stdout, stderr = _run_console_block(command.group(1))
-    assert (exit_code, stderr) == (0, "")
-    report = json.loads(stdout)
-    assert report["status"] == "success"
-    assert report["payload"]["scenario_name"] == recovered.name
-    assert report["payload"]["declaration_count"] == 5
 
 
 def test_participant_control_claim_example_is_bounded() -> None:

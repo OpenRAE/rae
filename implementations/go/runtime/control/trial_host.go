@@ -154,11 +154,11 @@ func (h *trialHost) Verify(ctx context.Context, input experiment.Trial, observat
 //nolint:ireturn // The trial host accepts the sealed set of observation types.
 func trialServiceObservation(observation experiment.Observation) TrialObservation {
 	switch observation.Kind {
-	case "configuration":
+	case configurationPhase:
 		return TrialConfigurationObservation{observation.Configurations, observation.Evidence}
 	case executionPhase:
 		return TrialExecutionObservation{observation.State, observation.Ceased, observation.EffectsAbsent, observation.Evidence}
-	case "capture":
+	case capturePhase:
 		return TrialCaptureObservation{observation.Complete, observation.Evidence}
 	case cleanupPhase:
 		if observation.CleanupReceipt == nil {
@@ -196,13 +196,25 @@ func (h *trialHost) Records(ctx context.Context, input experiment.Trial) (experi
 	if err != nil {
 		return experiment.RecordSource{}, err
 	}
-	return child.retainedTrialSources(h.actor, input.RunID, operations, decisions)
+	starts, err := storeCall(ctx, h.owner, h.owner.store.LoadRuntimeDecisions)
+	if err != nil {
+		return experiment.RecordSource{}, err
+	}
+	original, err := originalTrialAttempts(input.RunID, starts)
+	if err != nil {
+		return experiment.RecordSource{}, err
+	}
+	return child.retainedTrialSources(h.actor, input.RunID, operations, decisions, original...)
 }
 
 func (p *runtimeOwner) retainedTrialSources(actor experiment.Identity, run string, operations map[string]provider.OperationRecord,
-	decisions []provider.RuntimeDecision) (experiment.RecordSource, error) {
-	source := experiment.RecordSource{RunID: run, OperationStates: map[string]string{}, OperationRefs: map[string][]string{}}
+	decisions []provider.RuntimeDecision, original ...string) (experiment.RecordSource, error) {
+	source := experiment.RecordSource{RunID: run, OperationStates: map[string]string{}, OperationRefs: map[string][]string{}, OperationStatuses: map[string]binding.OperationStatusV1{}, PhaseStates: map[string]string{}}
 	attempts, err := retainedTrialAttempts(p.scope, decisions)
+	if err != nil {
+		return experiment.RecordSource{}, err
+	}
+	phases, err := originalTrialPhases(original)
 	if err != nil {
 		return experiment.RecordSource{}, err
 	}
@@ -216,7 +228,7 @@ func (p *runtimeOwner) retainedTrialSources(actor experiment.Identity, run strin
 			continue
 		}
 		data := provider.OperationData(record)
-		attempt, err := trialRecordAttempt(id, attempts[id], data)
+		attempt, err := originalTrialRecordAttempt(id, attempts[id], phases[data.IdempotencyKey], data)
 		if err != nil {
 			return experiment.RecordSource{}, err
 		}
@@ -227,6 +239,10 @@ func (p *runtimeOwner) retainedTrialSources(actor experiment.Identity, run strin
 		source.OperationReceipts = append(source.OperationReceipts, data.Receipt)
 		state, _ := data.Status.State.Value()
 		source.OperationStates[id] = string(state)
+		source.OperationStatuses[id] = data.Status
+		if err = sourceTrialPhase(&source, attempt, data, string(state)); err != nil {
+			return experiment.RecordSource{}, err
+		}
 	}
 	for _, refs := range source.OperationRefs {
 		slices.Sort(refs)
@@ -276,3 +292,82 @@ func retainedTrialAttempts(scope string, decisions []provider.RuntimeDecision) (
 	}
 	return attempts, nil
 }
+
+func sourceTrialPhase(source *experiment.RecordSource, attempt string, data provider.OperationRecordData, state string) error {
+	for kind, phase := range map[string]string{configurationPhase: "0", capturePhase: "1", retryPhase: "4"} {
+		key, keyErr := trialPhaseKey(attempt, kind)
+		if keyErr != nil {
+			return keyErr
+		}
+		if data.IdempotencyKey != key {
+			continue
+		}
+		phaseState := state
+		if state == stateAccepted || state == stateRunning {
+			phaseState = statePending
+		}
+		source.PhaseStates[attempt+":"+phase] = phaseState
+	}
+	return nil
+}
+
+const configurationPhase = "configuration"
+const capturePhase = "capture"
+
+func originalTrialAttempts(run string, records []provider.RuntimeDecision) ([]string, error) {
+	attempts := []string{}
+	for _, record := range records {
+		if record == nil {
+			return nil, invalidJournalRecord()
+		}
+		if record.SchemaVersion() != trialAttemptDecisionVersion {
+			continue
+		}
+		decoded, err := experiment.DecodeDecision(record.JSON())
+		if err != nil || decoded.ID() != record.ID() {
+			return nil, invalidJournalRecord()
+		}
+		var row trialRetirementDecision
+		if json.Unmarshal(decoded.JSON(), &row) != nil {
+			return nil, invalidJournalRecord()
+		}
+		if row.Run == run {
+			attempts = append(attempts, row.Attempt)
+		}
+	}
+	return attempts, nil
+}
+
+func originalTrialPhases(attempts []string) (map[string]string, error) {
+	phases := map[string]string{}
+	for _, attempt := range attempts {
+		for _, kind := range []string{configurationPhase, capturePhase, cleanupPhase, retryPhase, failureStop} {
+			key, err := trialPhaseKey(attempt, kind)
+			if err != nil {
+				return nil, err
+			}
+			phases[key] = attempt
+		}
+	}
+	return phases, nil
+}
+
+func originalTrialPhaseAttempt(retained, original string) (string, error) {
+	if original == "" {
+		return retained, nil
+	}
+	if retained != "" && retained != original {
+		return "", invalidJournalRecord()
+	}
+	return original, nil
+}
+
+func originalTrialRecordAttempt(id, retained, original string, data provider.OperationRecordData) (string, error) {
+	attempt, err := originalTrialPhaseAttempt(retained, original)
+	if err != nil {
+		return "", err
+	}
+	return trialRecordAttempt(id, attempt, data)
+}
+
+const trialAttemptDecisionVersion = "runtime-trial-attempt/v1"

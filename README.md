@@ -5,8 +5,6 @@ To get started and run a scenario, see [LilRÆ](https://github.com/openrae/lilra
 [![CI](https://github.com/OpenRAE/rae/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OpenRAE/rae/actions/workflows/ci.yml)
 [![Docs](https://github.com/OpenRAE/rae/actions/workflows/docs.yml/badge.svg?branch=main)](https://openrae.github.io/rae/)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/OpenRAE/rae/badge)](https://securityscorecards.dev/viewer/?uri=github.com/OpenRAE/rae)
-[![PyPI](https://img.shields.io/pypi/v/raes.svg)](https://pypi.org/project/raes/)
-[![Python](https://img.shields.io/pypi/pyversions/raes.svg)](https://pypi.org/project/raes/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/OpenRAE/rae/blob/main/LICENSE)
 
 RAES, the Reproducible Agentic Environments System, helps you describe an
@@ -31,9 +29,12 @@ How a scenario reaches a run:
 
 ## Validate your first scenario
 
-Complete the [quickstart](https://openrae.github.io/rae/quickstart.html) first. You install RAES, validate a
-small SDL file, and print its name. You need standard CPython 3.14. You do not
-need a backend or a repository checkout. The exercise creates no infrastructure.
+This branch prepares the Go implementation for the combined launch.
+The published site continues to describe the supported Python release until issue #1804.
+
+Complete the [quickstart](https://openrae.github.io/rae/quickstart.html) first. You build the Go command and validate a
+small SDL file. You need Go 1.27.5, Git, Bash, and a checkout.
+The exercise creates no infrastructure.
 
 To explore research questions, read the [research context](https://openrae.github.io/rae/research.html). To
 cite RAES in your work, use the [citation guide](https://openrae.github.io/rae/citation.html).
@@ -41,10 +42,10 @@ cite RAES in your work, use the [citation guide](https://openrae.github.io/rae/c
 ## Choose what you need
 
 - **Tutorials (learn):** Complete the [quickstart](https://openrae.github.io/rae/quickstart.html). Then
-  [inspect and format a scenario](https://openrae.github.io/rae/tutorials/first-scenario.html). This second
-  tutorial needs a repository checkout.
+  [inspect and format a scenario](https://openrae.github.io/rae/tutorials/first-scenario.html). Use the same
+  checkout and exercise directory.
 - **How-to guides (do a task):** Use the
-  [Python guide](https://openrae.github.io/rae/guides/python.html) or the
+  [Go guide](https://openrae.github.io/rae/guides/go.html) or the
   [command-line guide](https://openrae.github.io/rae/guides/cli.html). To write and check a larger scenario,
   [validate, compile, and inspect a scenario plan](https://openrae.github.io/rae/sdl/validate-compile-plan.html).
 - **Reference (look up facts):** Use the [API reference](https://openrae.github.io/rae/api/), the
@@ -59,11 +60,12 @@ cite RAES in your work, use the [citation guide](https://openrae.github.io/rae/c
   [worked examples](https://github.com/OpenRAE/rae/tree/main/examples/scenarios).
 - **Pack authors:** Follow the env-packs
   [quickstart](https://github.com/OpenRAE/env-packs/blob/main/docs/public/quickstart.md).
-- **Python and CLI users:** Use the [Python guide](https://openrae.github.io/rae/guides/python.html), the
-  [command-line guide](https://openrae.github.io/rae/guides/cli.html), and the
-  [RAES 11.0.2 Python parser source](https://github.com/OpenRAE/rae/blob/v11.0.2/implementations/python/packages/raes/parser.py).
+- **Go and CLI users:** Use the [Go guide](https://openrae.github.io/rae/guides/go.html), the
+  [command-line guide](https://openrae.github.io/rae/guides/cli.html), the
+  [public Go SDL source](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/sdl).
   To serve the runtime over HTTP, read
-  [serve the runtime control plane](https://openrae.github.io/rae/guides/control-plane.html).
+  [serve the runtime control plane](https://openrae.github.io/rae/guides/control-plane.html). Connect an approved client through the [MCP guide](https://openrae.github.io/rae/guides/mcp.html).
+
 - **Participant control:** Use the
   [participant-control guide](https://openrae.github.io/rae/participant-control.html)
   to govern participant input and output.
@@ -93,7 +95,7 @@ RAES owns the meaning of an authored scenario and the formats around it:
 - published contracts for the data that tools and backends exchange;
 - validation and processing that check a scenario and compile plans;
 - conformance tests that check whether a backend honors a stated boundary;
-- reference tools: the Python package, the `raes` command, examples, and
+- reference tools: public Go libraries, the `raes` and `raes-mcp` commands, examples, and
   test doubles for backend authors; and
 - evidence structures that record what was requested, realized, and observed.
 

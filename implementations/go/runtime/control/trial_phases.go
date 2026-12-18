@@ -23,14 +23,14 @@ type trialPhaseRow struct {
 type trialCallback func(context.Context, TrialUnitRequest, binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialObservation, error)
 
 func (h *trialHost) Configure(ctx context.Context, input experiment.Trial) (experiment.Phase, error) {
-	return h.applyTrialPhase(ctx, input, "configuration", "", func(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialObservation, error) {
+	return h.applyTrialPhase(ctx, input, configurationPhase, "", func(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialObservation, error) {
 		result, observation, err := h.services.Configure(ctx, request, snapshot)
 		return result, observation, err
 	})
 }
 
 func (h *trialHost) Capture(ctx context.Context, input experiment.Trial) (experiment.Phase, error) {
-	return h.applyTrialPhase(ctx, input, "capture", "", func(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialObservation, error) {
+	return h.applyTrialPhase(ctx, input, capturePhase, "", func(ctx context.Context, request TrialUnitRequest, snapshot binding.RuntimeSnapshotV1) (runtimecontract.ApplyResult, TrialObservation, error) {
 		result, observation, err := h.services.Capture(ctx, request, snapshot)
 		return result, observation, err
 	})
@@ -200,11 +200,11 @@ func trialPhaseObservation(owner *runtimeOwner, raw []byte, attempt, kind string
 	}
 	observed := experiment.Observation{Kind: kind, Snapshot: row.Snapshot}
 	switch kind {
-	case "configuration":
+	case configurationPhase:
 		var value TrialConfigurationObservation
 		err = json.Unmarshal(row.Payload, &value)
 		observed.Configurations, observed.Evidence = value.Configurations, value.Evidence
-	case "capture":
+	case capturePhase:
 		var value TrialCaptureObservation
 		err = json.Unmarshal(row.Payload, &value)
 		observed.Complete, observed.Evidence = value.Complete, value.Evidence

@@ -1173,6 +1173,12 @@ def test_docs_graph_uses_the_native_build_and_preserves_prose_and_examples(
         "implementations/python/tests/test_public_docs_policy.py::test_checked_in_quickstart_scenario_parses"
         in pytest_command
     )
+    native_command = next(command for command in commands if command[0] == "go")
+    assert native_command[:4] == ("go", "-C", str(tmp_path / "implementations" / "go"), "test")
+    assert native_command[4:7] == ("./cmd/raes", "./command/authoring", "./runtime/control")
+    assert "PublicPlanGuide.*" in native_command[native_command.index("-run") + 1]
+    assert "OperationalGoGuideExamplesCompile" in native_command[native_command.index("-run") + 1]
+    assert "-count=1" in native_command
     assert all("sphinx-build" not in command for command in commands)
     targets = {command[-1] for command in commands if Path(command[0]).name == "make"}
     if include_external_links:

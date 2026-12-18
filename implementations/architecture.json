@@ -260,6 +260,10 @@
         {
           "path": "github.com/modelcontextprotocol/go-sdk/mcp",
           "reason": "The MCP client of the raes-mcp stdio entry-point test; tests only."
+        },
+        {
+          "path": "go.yaml.in/yaml/v3",
+          "reason": "Entry-point documentation tests merge the guide's raw YAML steps before native admission; tests only, using the existing dependency."
         }
       ]
     },
@@ -1942,14 +1946,16 @@
         "implementations/go/contract/validation",
         "implementations/go/processor/trial"
       ],
-      "design": "docs/decisions/issue-1788-experiments-design.md",
+      "design": "docs/decisions/issue-1803-go-documentation-design.md",
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
+          "implementations/architecture-api/shared/1477c7c0524ff58a1219c21985c4ece1222cfc2e1b27b3787ca3dda6744df5fe.json",
           "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
           "implementations/architecture-api/shared/1adbe644c9ccab2deab55210459809b4032ee7f24d537b160076d250a477b656.json",
           "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
           "implementations/architecture-api/shared/265abc6d028a43cdb3304c2fe862fcb5e8aeb4be2f0809414e3a047a53a3bf7d.json",
+          "implementations/architecture-api/shared/3419df976d672f7a0d32295d411f4ce6c3b80709b5d92d2a0904cf658f1b9cf2.json",
           "implementations/architecture-api/shared/38349e74582c968874f1fe408c7de00f84e8c4513157c7c3180c8949328370b6.json",
           "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
           "implementations/architecture-api/shared/3cd03e9c05083a2cfc333820daa6645d7a025e7f7f4326e6703879983273c64a.json",
@@ -1969,7 +1975,6 @@
           "implementations/architecture-api/shared/620d698ad711b4885220b26c390a62aadc1d7ad0f39190c107436f86a90b5e33.json",
           "implementations/architecture-api/shared/6948ea929600cc820f715be90077c04c007df41a313bf540bf4123633fa44aa6.json",
           "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
-          "implementations/architecture-api/shared/6b380d9abc506e42d886e7ce98e13444468baa1993b2eefa7e66117c1ff5aea6.json",
           "implementations/architecture-api/shared/80adf45b2d93115e5c0104431c23b42db5234bffcd5669895feb70d6db345cda.json",
           "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
           "implementations/architecture-api/shared/859eec53de711cf23e67ae868a69b338cdae22e9b338ee701ab83f6a0902d098.json",
@@ -3042,21 +3047,23 @@
         "implementations/go/contract/diagnostic",
         "implementations/go/contract/runtime",
         "implementations/go/contract/validation",
+        "implementations/go/internal/runtime/delivery",
         "implementations/go/processor",
         "implementations/go/processor/planning",
         "implementations/go/processor/realization",
         "implementations/go/processor/trial",
         "implementations/go/runtime/execution",
         "implementations/go/runtime/experiment",
-        "implementations/go/internal/runtime/delivery",
         "implementations/go/runtime/profile",
         "implementations/go/runtime/provider",
         "implementations/go/runtime/result",
+        "implementations/go/runtime/store",
         "implementations/go/sdl"
       ],
-      "design": "docs/decisions/issue-1797-runtime-transport-api-proposal.md",
+      "design": "docs/decisions/issue-1803-go-documentation-design.md",
       "api_files": {
         "linux-amd64": [
+          "implementations/architecture-api/shared/066a38cfabaff88c77c4c488c9c189d464ec8653a6c6182dc9748f84a28e2c19.json",
           "implementations/architecture-api/shared/0cd27d8bc399e673a010d13765282424b401d7a0b4b45822704e2e5b6ab8cf03.json",
           "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
           "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
@@ -3083,13 +3090,13 @@
           "implementations/architecture-api/shared/547b6d5404bf7b7e84fbcfad578851a3144ad6ea6f795e72244470be36fb0a36.json",
           "implementations/architecture-api/shared/58a3d4973460e029025f50afd399a9100f0339193b0f369d2b4dbdcd4ed01476.json",
           "implementations/architecture-api/shared/58bd57ba8924af2d7df00598d7cabbe2de02175d3c28e453228b08c9c83f433f.json",
-          "implementations/architecture-api/shared/5acac3a9bb1574bfbe8fc3e89b9f468cbedcb3911e59003e552e20ed52f84915.json",
           "implementations/architecture-api/shared/5c019846fb415596c8ece5ba56480c4b8e4a9128380968824afd651cdb3bbfb8.json",
           "implementations/architecture-api/shared/5c6def227babd204da59d39b11ac34275569ce641e78773b90befb66ffd6d71a.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
           "implementations/architecture-api/shared/5f33d479d2c69f8a715801742b6f347c40a8820b800aa8134cdd453842c98197.json",
           "implementations/architecture-api/shared/60a6bce0cfc9b03f3b88597c1ffa5ca8576f4ec3c5d679bc08538b5457b54911.json",
           "implementations/architecture-api/shared/620d698ad711b4885220b26c390a62aadc1d7ad0f39190c107436f86a90b5e33.json",
+          "implementations/architecture-api/shared/68cc8f69db02045372f2e6f94ab882f6eb05b4cc6ea9122abcc2446b2b4a1060.json",
           "implementations/architecture-api/shared/6948ea929600cc820f715be90077c04c007df41a313bf540bf4123633fa44aa6.json",
           "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
           "implementations/architecture-api/shared/6c0dea7d93987607eabcd6c4db412a43c41d8219c119b1ad6c26bb500ff8ac18.json",
@@ -3102,6 +3109,7 @@
           "implementations/architecture-api/shared/859eec53de711cf23e67ae868a69b338cdae22e9b338ee701ab83f6a0902d098.json",
           "implementations/architecture-api/shared/8636eda5da9bd9c12c2915475debbb964792671aee5c31c3be3dfa0ba7e8252b.json",
           "implementations/architecture-api/shared/8681b3ad61192e78cf842b7ec97401182a621b6fe7048c8acbe87b4b5cb764d8.json",
+          "implementations/architecture-api/shared/8af7fbcc4b6c8f470a932ac7e8cd270d957753514ae0da1750708fad0c6da865.json",
           "implementations/architecture-api/shared/8b212188a92c76f7ea4aded0787286be896d84b7cd9c882839fb69e641a56141.json",
           "implementations/architecture-api/shared/8b4da1317cb9c2e0cc2a48c7669b7864d091cf358129964e6fcbebc3ca95a5cb.json",
           "implementations/architecture-api/shared/8ff916b21332357c6a8e65c18cfccf8bb05620b00d21919dc2afa379b03e6392.json",
@@ -3114,7 +3122,6 @@
           "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
           "implementations/architecture-api/shared/a76f3d420ab5ffe6f937277f21c7befd83fd853c283dd9f963ce09de916b1b93.json",
           "implementations/architecture-api/shared/a8d2ed10c90d944bdf61372b35a91d477cd669af9cfbfe821e4302e6c0d1796c.json",
-          "implementations/architecture-api/shared/68cc8f69db02045372f2e6f94ab882f6eb05b4cc6ea9122abcc2446b2b4a1060.json",
           "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
           "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
           "implementations/architecture-api/shared/b8feeaecc05deb49ce3df15b4eb9ccdbdfd2d080f0a1ed2b123602db17c837ba.json",
@@ -3443,6 +3450,7 @@
       "design": "docs/decisions/issue-1796-public-api-proposal.md",
       "api_files": {
         "linux-amd64": [
+          "implementations/architecture-api/shared/066a38cfabaff88c77c4c488c9c189d464ec8653a6c6182dc9748f84a28e2c19.json",
           "implementations/architecture-api/shared/0cd27d8bc399e673a010d13765282424b401d7a0b4b45822704e2e5b6ab8cf03.json",
           "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
           "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
@@ -3471,7 +3479,6 @@
           "implementations/architecture-api/shared/547b6d5404bf7b7e84fbcfad578851a3144ad6ea6f795e72244470be36fb0a36.json",
           "implementations/architecture-api/shared/58a3d4973460e029025f50afd399a9100f0339193b0f369d2b4dbdcd4ed01476.json",
           "implementations/architecture-api/shared/58bd57ba8924af2d7df00598d7cabbe2de02175d3c28e453228b08c9c83f433f.json",
-          "implementations/architecture-api/shared/5acac3a9bb1574bfbe8fc3e89b9f468cbedcb3911e59003e552e20ed52f84915.json",
           "implementations/architecture-api/shared/5c019846fb415596c8ece5ba56480c4b8e4a9128380968824afd651cdb3bbfb8.json",
           "implementations/architecture-api/shared/5c6def227babd204da59d39b11ac34275569ce641e78773b90befb66ffd6d71a.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
@@ -3487,6 +3494,7 @@
           "implementations/architecture-api/shared/859eec53de711cf23e67ae868a69b338cdae22e9b338ee701ab83f6a0902d098.json",
           "implementations/architecture-api/shared/8636eda5da9bd9c12c2915475debbb964792671aee5c31c3be3dfa0ba7e8252b.json",
           "implementations/architecture-api/shared/8681b3ad61192e78cf842b7ec97401182a621b6fe7048c8acbe87b4b5cb764d8.json",
+          "implementations/architecture-api/shared/8af7fbcc4b6c8f470a932ac7e8cd270d957753514ae0da1750708fad0c6da865.json",
           "implementations/architecture-api/shared/8b212188a92c76f7ea4aded0787286be896d84b7cd9c882839fb69e641a56141.json",
           "implementations/architecture-api/shared/8b4da1317cb9c2e0cc2a48c7669b7864d091cf358129964e6fcbebc3ca95a5cb.json",
           "implementations/architecture-api/shared/8ff916b21332357c6a8e65c18cfccf8bb05620b00d21919dc2afa379b03e6392.json",
@@ -3555,6 +3563,7 @@
       "design": "docs/decisions/issue-1797-runtime-transport-api-proposal.md",
       "api_files": {
         "linux-amd64": [
+          "implementations/architecture-api/shared/066a38cfabaff88c77c4c488c9c189d464ec8653a6c6182dc9748f84a28e2c19.json",
           "implementations/architecture-api/shared/08a712e1ec74d3971442ae56e8d21cb02a472c65633499d5673b62465ea577de.json",
           "implementations/architecture-api/shared/0cd27d8bc399e673a010d13765282424b401d7a0b4b45822704e2e5b6ab8cf03.json",
           "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
@@ -3577,7 +3586,7 @@
           "implementations/architecture-api/shared/547b6d5404bf7b7e84fbcfad578851a3144ad6ea6f795e72244470be36fb0a36.json",
           "implementations/architecture-api/shared/58a3d4973460e029025f50afd399a9100f0339193b0f369d2b4dbdcd4ed01476.json",
           "implementations/architecture-api/shared/58bd57ba8924af2d7df00598d7cabbe2de02175d3c28e453228b08c9c83f433f.json",
-          "implementations/architecture-api/shared/5acac3a9bb1574bfbe8fc3e89b9f468cbedcb3911e59003e552e20ed52f84915.json",
+          "implementations/architecture-api/shared/5a5c0127a1ae34807bcb89800f569b84d14120751a710a0341636954c566d06b.json",
           "implementations/architecture-api/shared/5c019846fb415596c8ece5ba56480c4b8e4a9128380968824afd651cdb3bbfb8.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
           "implementations/architecture-api/shared/5f33d479d2c69f8a715801742b6f347c40a8820b800aa8134cdd453842c98197.json",
@@ -3983,11 +3992,12 @@
     "docs/decisions/issue-1800-research-instruments-design.md": "c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8",
     "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee",
     "docs/decisions/issue-1795-participant-runtime-design.md": "69ffde08c88b2532c60f2e2973c74073c8dd3256cac9f1eae25e9968e169f0c3",
-    "docs/decisions/issue-1796-public-api-proposal.md": "a5f6f3c717e85e8af97b33177e60aab33e66203439332dcfe056ba612254354d",
+    "docs/decisions/issue-1796-public-api-proposal.md": "20362aaa8b577999cd864a483e5433871aba7e996703ecb0cbabab3d89bc7f56",
     "docs/decisions/issue-2116-numeric-parameter-derivations-design.md": "548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86",
-    "docs/decisions/issue-1797-runtime-transport-api-proposal.md": "707eb972e879093510d07ad0783dbed6f0806d5cc851177f26cc21218e881251",
+    "docs/decisions/issue-1797-runtime-transport-api-proposal.md": "a196c96e1b6122e47a2044428e0fad854bed2f3ba32753b13344cc0c2daeaf34",
     "docs/decisions/issue-1797-cli-completion-decision.md": "888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea",
     "docs/decisions/issue-1798-participant-crossing-design.md": "c51a59bc9e8c137ad57eb61b7795123db71c6caed4665e8286fb0eacabd4205e",
+    "docs/decisions/issue-1803-go-documentation-design.md": "ff7568b5bfa643163ec4674762327853e97bc1d78a97fe1f454118c17fc63b18",
     "docs/decisions/issue-1802-go-release-design.md": "404e1fd3289fd8783c45ff89fb0407cc854955f345b618f8d90793cbabac1181",
     "docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md": "054bcf18e86c99aaa979cab7eac10b895ce7d068fc02ffa5fa8d24aff25f02e3"
   },
@@ -5062,13 +5072,21 @@
           "AdmissionAudit",
           "AdmitTrialUnitRequest",
           "ApparatusSummary",
+          "AssignedTrial",
+          "AssignedTrialRequest",
           "AugmentationContentCompiler",
           "Authority",
           "Command",
           "Components",
           "ControlInstallation",
           "ControlPlane",
+          "ControlPlane.AdvanceTrial",
+          "ControlPlane.AssignTrial",
+          "ControlPlane.AssignedTrialControl",
           "ControlPlane.Audit",
+          "ControlPlane.BindAssignedTrial",
+          "ControlPlane.ExperimentRecords",
+          "ControlPlane.IngestTrialOutcome",
           "ControlPlane.Operation",
           "ControlPlane.Snapshot",
           "ControlPlane.Submit",
@@ -5197,6 +5215,7 @@
           "TrialConfigurationObservation",
           "TrialExecutionObservation",
           "TrialObservation",
+          "TrialOutcomeVerifier",
           "TrialRetryObservation",
           "TrialRuntimeServices",
           "TrialUnitRequest",
@@ -5221,6 +5240,7 @@
           "rae:processor/trial",
           "rae:sdl",
           "runtime:runtime/execution",
+          "runtime:runtime/experiment",
           "runtime:runtime/profile",
           "runtime:runtime/provider",
           "runtime:runtime/result"
@@ -5230,14 +5250,15 @@
           1794,
           1795,
           1796,
-          1797
+          1797,
+          1803
         ],
         "consumers": [
           "coldlight",
           "lilrae"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/control.go.txt",
-        "declarations_sha256": "a06ebdb336c3575dfbe83788ad9b365655d3ba5a9615d16fcf2889d961e929a4"
+        "declarations_sha256": "bf7c3ff541160204dc6aba307aba372adc6cdc3d7e741389c0a261499c032736"
       },
       {
         "owner": "runtime",
@@ -5533,27 +5554,31 @@
         "path": "runtime/experiment",
         "layer": "runtime",
         "symbols": [
-          "Identity",
-          "Trial",
-          "Observation",
-          "Host",
-          "Decision",
-          "Journal",
-          "OwnerCaller",
-          "Options",
-          "Progress",
-          "Coordinator",
-          "RunMetadata",
-          "RecordSource",
           "Accounting",
-          "RecordBundle",
+          "Archive",
+          "AssignedTrial",
+          "AtomicJournal",
+          "BindAssigned",
+          "Coordinator",
+          "Decision",
+          "DecodeDecision",
           "EvidenceInputs",
           "EvidenceReader",
-          "Archive",
-          "RecordOptions",
-          "DecodeDecision",
+          "Host",
+          "Identity",
+          "Journal",
           "New",
-          "Phase"
+          "Observation",
+          "Options",
+          "OutcomeVerifier",
+          "OwnerCaller",
+          "Phase",
+          "Progress",
+          "RecordBundle",
+          "RecordOptions",
+          "RecordSource",
+          "RunMetadata",
+          "Trial"
         ],
         "uses": [
           "rae:base/clock",
@@ -5563,14 +5588,15 @@
         ],
         "issues": [
           1788,
-          1791
+          1791,
+          1803
         ],
         "consumers": [
           "lilrae",
           "coldlight"
         ],
         "declarations": "implementations/architecture-api/planned/runtime/runtime/experiment.go.txt",
-        "declarations_sha256": "c2dc1e742535e2997318ee92660e8236e43e1186d6ff2fda52eebafe2c66b4a8"
+        "declarations_sha256": "adb8686b2aca46f9b630aae4228b9b696e16e1c2331e71e40485ea545963a27d"
       },
       {
         "owner": "runtime",

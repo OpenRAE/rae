@@ -6,9 +6,8 @@ The backend owner manages native resources, credentials, allocation, and teardow
 
 ## Before you start
 
-Use Python 3.14 and an installed RAES 11.0.2 package.
-Run `python -m pip install raes==11.0.2` inside your virtual environment if needed.
-Installation contacts your configured package source and writes that environment.
+Use the Go `raes` command from the [quickstart](quickstart.md).
+The checkout build reads the locked Go dependencies and writes a local executable.
 The fixture check below needs no backend identity or native resource permissions.
 It reads the packaged corpus and does not deploy infrastructure.
 
@@ -34,7 +33,7 @@ Keep the full report, profile digest, case identities, producer version, and lim
 It checks published contract examples, including expected refusals.
 It does not check your own manifest.
 It does not certify native execution.
-The Python equivalent is `run_fixture_suite(profile=...)` from `raes_conformance.conformance`.
+The public Go `conformance` package owns the portable fixture checks.
 
 If the report fails, inspect its diagnostics before integration.
 A missing corpus produces `conformance.fixture-missing` and exit `1`.
@@ -51,13 +50,13 @@ No native cleanup is needed for this check.
 
 A valid SDL document can exceed the selected backend's capabilities.
 A manifest claim does not prove that the declared code is installed.
-Start with the [backend-manifest schemas](https://github.com/OpenRAE/rae/tree/v11.0.2/contracts/schemas/backend-manifest)
-and [Python conformance API source for RAES 11.0.2](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_conformance).
-The [runtime contract reference](https://github.com/OpenRAE/rae/blob/v11.0.2/specs/formal/runtime-contracts/README.md)
+Start with the [backend-manifest schemas](https://github.com/OpenRAE/rae/tree/go-cutover/contracts/schemas/backend-manifest)
+and [Go conformance API](api/contracts.md).
+The [runtime contract reference](https://github.com/OpenRAE/rae/blob/go-cutover/specs/formal/runtime-contracts/README.md)
 gives exact portable result and capability rules for that release.
 Read its implementation evidence before treating a schema as proof of native support.
 
-`run_target_conformance(target)` exercises the surface of an explicitly supplied runtime target.
+The runtime-owned live conformance runner exercises the surface of an explicitly supplied runtime target.
 It can invoke target effects. Obtain resource permissions and a verified cleanup procedure before calling it.
 Use the backend owner's approved disposable environment.
 Retain original readback, evidence, failures, and cleanup results in that owner's release gate.
