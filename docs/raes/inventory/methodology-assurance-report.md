@@ -1,31 +1,33 @@
 # OpenRAE inventory methodology assurance report
 
-This report reviews the OpenRAE asset-inventory methodology for defensibility
-under DevOps/security practice, supply-chain evidence practice,
-reproducible-research expectations, and verification/validation thinking. The
-method was first exercised through APTL #353, but OpenRAE owns the methodology and
-semantic gates. This report is not a final TechVault asset specification; it
-exists to keep the methodology itself from drifting while downstream asset
-captures and later OpenRAE/downstream gap issues do the full encoding work.
+This report examines if the OpenRAE asset-inventory method is defensible. It
+uses four points of view: DevOps and security practice, supply-chain evidence
+practice, the needs of reproducible research, and verification and
+validation. APTL #353 used the method first. But OpenRAE owns the method and
+its semantic gates. This report is not a final TechVault asset specification.
+Its purpose is to keep the method stable. Downstream asset captures and later
+gap issues in OpenRAE and downstream do the full encoding work.
 
 ## Current position
 
-The methodology is defensible as a capture-to-specification workflow if it is
-used with explicit ledger gates. The current reference implementation is APTL's
+The method is a defensible workflow from capture to specification, if you use
+it with explicit ledger gates. The current reference implementation is the APTL
 `aptl raes-inventory` CLI:
 
-- `mapping-ledger.yaml` is the accountability artifact for every captured fact.
-- `aptl raes-inventory validate <asset-dir>` validates the ledger schema,
-  evidence references, and mapping disposition requirements.
-- `aptl raes-inventory gaps <asset-dir>` emits the actionable gap list later
-  issues must consume or fix.
-- `aptl raes-inventory schema` emits the current JSON Schema generated from the
-  Pydantic ledger model.
+- `mapping-ledger.yaml` is the record of accountability for each captured
+  fact.
+- `aptl raes-inventory validate <asset-dir>` validates the ledger schema. It
+  also validates the evidence references and the rules for mapping
+  dispositions.
+- `aptl raes-inventory gaps <asset-dir>` writes the list of gaps. Later issues
+  must use or fix each gap in the list.
+- `aptl raes-inventory schema` writes the current JSON Schema. The Pydantic
+  ledger model generates it.
 
-The methodology is not yet sufficient to claim final equivalence between a
-future OpenRAE encoding and any realized downstream deployment. That requires the
-planned correspondence checks in the ledger to become implemented checks after
-the encoding exists.
+The method is not yet sufficient to claim final equivalence. Such a claim would
+compare a future OpenRAE encoding with a realized downstream deployment. For
+this claim, the planned correspondence checks in the ledger must become real
+checks. This can occur only after the encoding exists.
 
 ## Practice alignment
 
@@ -42,55 +44,60 @@ the encoding exists.
 
 ## Improvements made in this pass
 
-The first APTL validation proof captured useful evidence but left several
-methodology risks too implicit. The OpenRAE methodology closes the visible
-problems now:
+The first APTL validation proof captured useful evidence. But it did not make
+some risks in the method clear enough. The OpenRAE method now closes the
+problems that you can see:
 
-- The ledger is now schema-governed by Pydantic models, with a schema CLI.
-- The ledger now has an explicit provenance block, including attestation status,
-  predicate types, evidence paths, verification status, and limits.
-- The shuffle-backend proof now captures Docker Buildx image-index evidence and
-  the amd64 attestation manifest showing an in-toto layer with SLSA provenance
-  predicate type.
-- The ledger now has explicit correspondence-check records. They are planned,
-  not implemented, because the first validation pass covered methodology and
-  tooling rather than final OpenRAE encoding.
-- The docs state scanner limits, attestation-verification limits, and
-  correspondence limits directly.
+- Pydantic models now govern the ledger schema. A CLI writes the schema.
+- The ledger now has an explicit provenance block. The block has the
+  attestation status, the predicate types, the evidence paths, the
+  verification status, and the limits.
+- The shuffle-backend proof now captures Docker Buildx image-index evidence. It
+  also captures the amd64 attestation manifest. The manifest shows an in-toto
+  layer with the SLSA provenance predicate type.
+- The ledger now has explicit records for correspondence checks. These checks
+  are planned. They are not implemented yet. The first validation pass covered
+  the method and the tools. It did not cover the final OpenRAE encoding.
+- The docs state the limits of the scanners directly. They also state the
+  limits of attestation verification and of correspondence.
 
 ## Remaining limits
 
-These limits were acceptable for the first APTL #353 validation scope, but
-later issues must not silently carry them into final claims:
+These limits were acceptable for the first APTL #353 validation scope. Later
+issues must not quietly carry them into final claims:
 
-- The shuffle-backend capture came from an already-running local lab, not a
-  clean `aptl lab stop -v && aptl lab start` capture.
-- Registry-visible upstream attestations were captured but not
-  cryptographically verified for signature, transparency-log inclusion, or
-  builder identity.
-- The Trivy SBOM and vulnerability outputs are scanner state tied to tool,
-  database, advisory, and capture time. They are not permanent ground truth.
-- The ledger proves mapping accountability, not semantic completeness of OpenRAE.
-  OpenRAE #354 added the first typed runtime configuration surfaces, but later
-  captures may still expose additional SDL gaps that need their own issues.
-- Correspondence checks are planned. Final encoding issues must implement them
-  by comparing OpenRAE/source-package content against fresh realized evidence.
+- The shuffle-backend capture came from a local lab that was already running.
+  It did not come from a clean `aptl lab stop -v && aptl lab start` capture.
+- The capture got the upstream attestations that the registry shows. But no
+  one verified them with cryptography. No one checked the signature, the
+  inclusion in the transparency log, or the builder identity.
+- The Trivy SBOM and vulnerability outputs are scanner state. They depend on
+  the tool, the database, the advisories, and the capture time. They are not
+  permanent ground truth.
+- The ledger proves accountability for the mapping. It does not prove that
+  OpenRAE is semantically complete. OpenRAE #354 added the first typed runtime
+  configuration surfaces. But later captures can still find more SDL gaps.
+  Each gap needs its own issue.
+- Correspondence checks are planned. Final encoding issues must implement them.
+  The checks compare the content of OpenRAE and of the source package with new
+  realized evidence.
 
 ## Required bar for later asset issues
 
-Each follow-on asset issue should meet this minimum:
+Each later asset issue should meet this minimum:
 
-1. Capture evidence from a clean steady-state lab unless the issue explicitly
-   records why that is impossible.
-2. Use digest-pinned image references; mutable tags are never sufficient.
-3. Check for registry-visible attestations on upstream images.
-4. For custom builds, emit or capture build-time SBOM/provenance attestations
-   using Docker Buildx `--sbom` and `--provenance` or equivalent in-toto/SLSA
-   tooling.
+1. Capture evidence from a clean lab in a steady state. If this is not
+   possible, the issue must record why.
+2. Use image references pinned by digest. Tags that can change are never
+   sufficient.
+3. Look for attestations that the registry shows on upstream images.
+4. For custom builds, make or capture SBOM and provenance attestations at
+   build time. Use Docker Buildx `--sbom` and `--provenance`, or equivalent
+   in-toto/SLSA tools.
 5. Validate the mapping ledger with `aptl raes-inventory validate`.
-6. Run `aptl raes-inventory gaps` and file/link gap issues before encoding
-   unsupported facts through semantically wrong OpenRAE fields.
-7. Add or update correspondence checks so the future OpenRAE encoding can be
+6. Run `aptl raes-inventory gaps`. File or link the gap issues. Do this before
+   you put unsupported facts into OpenRAE fields with the wrong meaning.
+7. Add or update correspondence checks. Then the future OpenRAE encoding can be
    verified against realized evidence.
 
 ## References

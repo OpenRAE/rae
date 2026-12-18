@@ -1,41 +1,48 @@
 # Related-work comparison
 
-The frozen comparison supports no overall winner. OpenRAE has the strongest
-expressive-breadth result inside the scenario-authoring stratum, while VSDL and
-CRACK have stronger formal-analysis evidence, OCR SDL has stronger deployed
-authoring maturity evidence, CybORG has stronger executed participant-modeling
-evidence, and CACAO and Cyber FOM have stronger standards governance in their
-respective scopes.
+The frozen comparison shows no overall winner. Each system is strong in a
+different area:
 
-This result is a reproducible research snapshot, not a marketing ranking. It
-distinguishes breadth from quality, implementation maturity, standardization,
-and community governance. It also retains OpenRAE features that are partial,
-missing, external to SDL, or deliberately excluded.
+- OpenRAE has the best result for expressive breadth in the stratum of
+  scenario authoring.
+- VSDL and CRACK have stronger evidence for formal analysis.
+- OCR SDL has stronger evidence that its authoring is mature in deployment.
+- CybORG has stronger evidence for participant models that run.
+- CACAO and Cyber FOM have stronger standards governance in their scopes.
+
+This result is a research snapshot that you can reproduce. It is not a
+marketing rank. It keeps breadth apart from quality, maturity of the
+implementation, standardization, and community governance. It also keeps the
+OpenRAE features that are partial, missing, outside the SDL, or deliberately
+excluded.
 
 ## Reproduction bundle
 
-The comparison is split into independently revisioned artifacts:
+The comparison has three files. Each file has its own revisions:
 
 - [`protocol-v1.json`](../../research/related-work-comparison/protocol-v1.json)
-  pre-registers the corpus, scope strata, twelve axes, rubrics, authoring tasks,
-  negative cases, source rules, and analysis rules.
+    records the plan before the work. The plan has the corpus, the scope strata,
+  and twelve axes. It also has the rubrics, the authoring tasks, the negative
+  cases, the source rules, and the analysis rules.
 - [`extraction-snapshot-2026-07-13.json`](../../research/related-work-comparison/extraction-snapshot-2026-07-13.json)
-  freezes every source identity and records every system-axis cell and
-  system-case walkthrough with exact primary-source locators.
+    freezes the identity of each source. It records each cell of system and
+  axis. It records each walkthrough of system and case. Each record has exact
+  locators in the primary source.
 - [`analysis-v1.json`](../../research/related-work-comparison/analysis-v1.json)
-  records scope-qualified Pareto frontiers, predeclared weight profiles, ranking
-  reversals, and bounded public claims.
+    records the Pareto frontiers for each scope. It also records the weight
+  profiles that were declared first, the rank reversals, and the bounded
+  public claims.
 
-The systems remain independent observations. Cyber DEM is not merged with
-Cyber FOM, and CRACK is not merged with VSDL. Systems with unlike purposes stay
-in separate scope strata; `out of scope` is not treated as a zero.
+Each system stays a separate observation. Cyber DEM is not merged with Cyber
+FOM. CRACK is not merged with VSDL. Systems with different purposes stay in
+different scope strata. A value of `out of scope` is not a zero.
 
 ## Evidence matrix and findings
 
-The block below is generated from the frozen artifacts and checked by
-`tools/check_related_work_comparison.py`. Each ordinal level follows its
-axis-specific rubric. It is not an interval measurement and cannot be summed
-into a universal quality score.
+A tool makes the block below from the frozen files.
+`tools/check_related_work_comparison.py` checks it. Each ordinal level follows
+the rubric of its axis. A level is not an interval measure. You cannot add the
+levels to get one quality score for all uses.
 
 <!-- related-work-comparison:start -->
 Frozen snapshot: `snapshot-2026-07-13` under protocol `protocol-v1`.
@@ -89,20 +96,29 @@ Cell rationales, exact source locators, task walkthroughs, and source digests ar
 
 ## Interpretation boundaries
 
-The matrix is only one view over the extraction snapshot. A level of `3` means
-strong evidence against that axis's own rubric; it does not mean that the
-system is better overall. `Usability` remains at most `2` because this corpus
-contains documentation and source walkthroughs, not an independent author
-study with disclosed population, effort, completion, and error measurements.
+The matrix is only one view of the extraction snapshot. A level of `3` means
+strong evidence for the rubric of that axis. It does not mean that the system
+is better overall. `Usability` stays at `2` or less. This corpus has
+documentation and walkthroughs of the source. It does not have an independent
+study of authors. Such a study would disclose the population and measure the
+effort, completion, and errors.
 
-The sensitivity table deliberately shows reversals. Weighting formal rigor
-places VSDL first; weighting maturity and governance places OCR SDL first;
-weighting breadth and composition places OpenRAE first. Selecting a weighting
-after seeing those results would violate the protocol.
+The sensitivity table deliberately shows reversals:
 
-The source walkthroughs do not execute third-party code. Normal verification
-is offline and checks the archived metadata, digests, evidence references,
-rectangular coverage, recomputed analysis, and this page's generated block.
+- A weight on formal rigor puts VSDL first.
+- A weight on maturity and governance puts OCR SDL first.
+- A weight on breadth and composition puts OpenRAE first.
+
+The protocol does not let you select a weight after you see these results.
+
+The source walkthroughs do not run code from third parties. Normal
+verification is offline. It checks these items:
+
+- The archived metadata and digests.
+- The evidence references.
+- The rectangular coverage.
+- The analysis, which it calculates again.
+- The block on this page that the tool made.
 
 ## Reproduce the checks
 
@@ -116,13 +132,14 @@ implementations/python/.venv/bin/python -m pytest \
 
 The research [index](../../research/related-work-comparison/index.md) describes
 the extraction workflow. The [search log](../../research/related-work-comparison/search-log.md)
-records the frozen source set and retrieval decisions.
+records the frozen set of sources and the decisions about how to get them.
 
 ## Related material
 
-- [Design Precedents](precedents.md) maps individual OpenRAE concepts to lineage.
-- [Lineage and Prior Work](lineage.md) gives the narrative source map.
+- [Design Precedents](precedents.md) maps each OpenRAE concept to its lineage.
+- [Lineage and Prior Work](lineage.md) gives the map of sources as a story.
 - [Scientific Scenario Completeness](scientific-scenario-completeness.md)
-  separates intended-use profiles from current delivery status.
+  keeps the intended-use profiles apart from the current delivery status.
 - [Documentation Style Guide](../reference/documentation-style-guide.md)
-  defines the accuracy, citation, and current-state rules used here.
+  gives the rules for accuracy, citations, and current state that this page
+  uses.

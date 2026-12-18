@@ -1,13 +1,14 @@
 # Finite owner-qualified IFC
 
-Issue #1370 implements [ADR-114](../../decisions/adrs/adr-114-ifc-profile-variability-and-publication.md)
-through the inert publication `participant-owner-flow-policy-v1@rev1`, with
-RFC 8785 digest
+Issue #1370 implements [ADR-114](../../decisions/adrs/adr-114-ifc-profile-variability-and-publication.md).
+It does this through the inert publication
+`participant-owner-flow-policy-v1@rev1`. Its RFC 8785 digest is
 `sha256:0a7872665ca0cf435bddcd0d6a39b89d20a8f5f6a5e8ca8abdf1d4f77da774df`.
-The artifact resides alongside the historical security profile in
-`contracts/profiles/participant-boundary-flow-policy/`. Both use the existing
-bounded, duplicate-rejecting loader and packaged corpus. Revision/digest
-mismatches never fall back to another profile.
+The file is next to the historical security profile in
+`contracts/profiles/participant-boundary-flow-policy/`. Both use the current
+loader and the packaged corpus. The loader has limits and rejects duplicates.
+If the revision or digest does not match, the loader never uses a different
+profile.
 
 ## Published meaning
 
@@ -16,102 +17,123 @@ mismatches never fall back to another profile.
 | `owner:a` | `confidentiality:owner-a` | `reader:alice`, `reader:bob` | `integrity:owner-a:untrusted` → `integrity:owner-a:endorsed` |
 | `owner:b` | `confidentiality:owner-b` | `reader:bob`, `reader:carol` | `integrity:owner-b:untrusted` → `integrity:owner-b:endorsed` |
 
-These fixed semantic references are neither owner parameters nor authenticated
-usernames. Trusted source/principal/sink/grant resolution binds deployment
-identities within the published relation. Names, roles, credentials, token
-prefixes and provider responses establish none of that trust. Additional owners,
-clauses or reader relations require another governed publication and consumers.
-Editing this artifact fails its digest check. The original security profile's
-bytes, digest and meanings remain unchanged; there is no new SDL syntax or
-executable policy language.
+These fixed semantic references are not owner parameters. They are not
+authenticated usernames. Trusted resolution of sources, principals, sinks, and
+grants binds deployment identities in the published relation. Names, roles,
+credentials, token prefixes, and provider responses do not give this trust.
+More owners, clauses, or reader relations need a different governed
+publication and its consumers. If you edit this file, its digest check fails.
+The bytes, digest, and meanings of the original security profile do not
+change. There is no new SDL syntax. There is no executable policy language.
 
-Labels keep independent confidentiality/integrity sets. The incumbent SEM-233
-derivation unions every possible input's obligations, provenance and influences.
-Both confidentiality clauses together permit Bob, not the union of audiences.
-If a deployment restricts current audiences to Bob for both clauses, A and B
-still remain independently releasable. Opaque/control inputs, memory and handoff
-retain both. The unknown tokens remain unresolved, never spare owners, known
-untrusted input or bottom.
+Labels keep separate confidentiality and integrity sets. The current SEM-233
+derivation makes the union of the obligations, provenance, and influences of
+all possible inputs. The two confidentiality clauses together permit Bob. They
+do not permit the union of the audiences. A deployment can limit the current
+audience to Bob for both clauses. Then A and B can still be released
+separately. Opaque inputs, control inputs, memory, and handoff keep both
+clauses. The unknown tokens stay unresolved. They are never spare owners, known
+untrusted input, or bottom.
 
 Declassification removes only the named confidentiality clause. Endorsement
-replaces only one owner's untrusted token with that owner's endorsed token.
-This is the explicit carrier correspondence for discharging that owner's
-unresolved integrity obligation; other owners remain. Trusted-integrity sinks
-accept endorsed markers, while an observation policy may explicitly accept
-known untrusted markers. Neither operation nor observation erases writer
-provenance or changes the other coordinate. Fresh result identities and
-immutable lineage remain mandatory.
+replaces the untrusted token of one owner with the endorsed token of that
+owner. It changes nothing else. This is the explicit carrier mapping that
+discharges the unresolved integrity obligation of that owner. The other owners
+stay. Sinks that need trusted integrity accept endorsed markers. An observation
+policy can explicitly accept known untrusted markers. No operation or
+observation removes writer provenance. No operation or observation changes the
+other coordinate. New result identities and immutable lineage stay mandatory.
 
-The incumbent release-authority coordinate is necessary. In addition, trusted
-`ParticipantFlowObligationAuthorityCoordinate` entries must authorize **each**
-discharged owner/clause and the digest of the complete release record. This binds
-kind, source/result identities and labels, profile, policy/cut, authority,
-sink/destination/audience and evidence. An A grant never releases B and cannot
-be reused at another source/result, cut, profile or destination.
+The current release-authority coordinate is necessary. Trusted
+`ParticipantFlowObligationAuthorityCoordinate` entries must also authorize
+**each** discharged owner and clause. They must also authorize the digest of
+the complete release record. This binds these items:
 
-`ParticipantOwnerFlowSinkResolution` independently identifies all reader
-principals in the exact sink audience and its integrity posture. Empty, unknown
-or missing bindings fail closed. Every reader must satisfy every remaining
-clause. The validator recomputes both coordinates before conjoining the existing
-crossing, action-admission, capability and history-head gates. Relation graph
-collections have a 256-record bound before traversal. Crossing carriers retain
-the incumbent revision and/or digest identity, including runtime digest-only
-subjects; neither identity may be missing.
+- The kind.
+- The source and result identities and labels.
+- The profile, the policy, and the cut.
+- The authority.
+- The sink, destination, and audience.
+- The evidence.
+
+A grant for A never releases B. You cannot use a grant again at a different
+source, result, cut, profile, or destination.
+
+`ParticipantOwnerFlowSinkResolution` finds each reader principal in the exact
+sink audience on its own. It also finds the integrity posture of the sink.
+Empty, unknown, or missing bindings fail closed. Each reader must satisfy each
+clause that remains. The validator calculates both coordinates again. Then it
+joins them with the current gates for crossing, action admission, capability,
+and history head. A relation graph collection can have at most 256 records
+before traversal. Crossing carriers keep the current revision identity, the
+digest identity, or both. This includes runtime subjects that have only a
+digest. No identity can be missing.
 
 ## API-424 admission
 
-The new profile requires provider/v2 and both profile-owned IFC fact obligations,
-`ifc-owner-a` and `ifc-owner-b`. Their existing v2 obligation carries resolved,
-installed `admitted_support` snapshots. Every applicable instance needs its exact
-promise. Complete apparatus, total coverage, proven inapplicability and required
-dependency closure remain API-424's incumbent carriers and trusted resolutions.
+The new profile needs provider/v2. It also needs both IFC fact obligations that
+the profile owns: `ifc-owner-a` and `ifc-owner-b`. Their current v2 obligation
+carries resolved, installed `admitted_support` snapshots. Each applicable
+instance needs its exact promise. The current carriers and trusted resolutions
+of API-424 stay for these items: complete apparatus, total coverage, proven
+inapplicability, and closure of required dependencies.
 
-The closed v2-only fact domain `owner-ifc/rev1` names the exact profile, owning
-SEM-233 relation, effective label, sink decision and disposition. Trusted context
-checks these against the actual relation and exact crossing. Legacy/teaching
-facts cannot discharge owner obligations. A supported sink denial remains deny;
-unresolved/unsupported/stale facts are not successful required inputs. A provider
-cannot certify its own disposition. Legacy provider/v1 rejects the new profile
-and fact domain.
+The closed fact domain `owner-ifc/rev1` is for v2 only. It names the exact
+profile and the SEM-233 relation that owns it. It also names the effective
+label, the sink decision, and the disposition. The trusted context checks these
+items against the actual relation and the exact crossing. Legacy and teaching
+facts cannot discharge owner obligations. A supported sink denial stays a
+denial. Facts that are unresolved, unsupported, or stale are not successful
+required inputs. A provider cannot certify its own disposition. Legacy
+provider/v1 rejects the new profile and the fact domain.
 
-API-407 declarations, installed implementation/configuration, actual coverage,
-constraint compatibility and evidence remain separate. Generic modular-control
-support and profile membership certify no realization. The operator's existing
-trusted support resolver must establish source/control-flow/memory/sink/release
-coverage and constraints; missing evidence prevents affected backend calls and
-disclosure.
+These items stay separate: API-407 declarations, the installed implementation
+and configuration, the actual coverage, constraint compatibility, and evidence.
+Generic modular-control support and profile membership do not certify a
+realization. The current trusted support resolver of the operator must set the
+coverage and constraints. This applies to sources, control flow, memory, sinks,
+and release. If evidence is missing, the affected backend calls and disclosure
+do not occur.
 
-Snapshots preserve promises above the author's minimum. A fresh-cut assessment
-must retain declaration, installation, strength, constraint/limitation meanings
-and all promised evidence. No ordering of opaque constraints is inferred.
-Lost promises make composition weakened and block affected required invocation
-even when CA-04 still accepts the original floor. Changed interpretation requires
-explicit new admission; downgrade authority never waives another owner's clause.
-Empty snapshots are omitted for historical v2 obligations, preserving their
-original selection digests.
+Snapshots keep promises that are above the minimum of the author. An
+assessment at a new cut must keep these items: the declaration, the
+installation, the strength, the meanings of constraints and limits, and all
+promised evidence. The assessment does not infer an order of opaque
+constraints. If promises are lost, the composition becomes weakened. The
+affected required call is then blocked, even when CA-04 still accepts the
+original floor. A changed interpretation needs a new explicit admission. The
+downgrade authority never waives the clause of a different owner. Historical v2
+obligations omit empty snapshots. This keeps their original selection digests.
 
-The explicitly selected SEM-233 final-sink adapter also consumes the new profile
-through these same flow validators. Its trusted resolver still owns admitted
-deployment coverage and current capability gates. Neither path selects scenario
-code. A valid release relation is not proof of an external release effect:
-v2 executable effect dispatch remains unsupported.
+The SEM-233 final-sink adapter, when explicitly selected, also uses the new
+profile. It uses the same flow validators. Its trusted resolver still owns the
+admitted deployment coverage and the current capability gates. Neither path
+selects scenario code. A valid release relation does not prove an external
+release effect. The dispatch of v2 executable effects is still not supported.
 
 ## Evidence and limits
 
-The three `test_issue_1370_ifc_*` modules exercise real loaders, context/admission
-consumers, joins, scoped grants, sink resolution, unknown-token rejection,
-immutable publication, historical digests and admitted promises. Live runtime
-tests show selective sharing calls the backend once; rejected sharing, missing
-grants, untrusted integrity and lost promises cause zero prohibited calls.
-Incumbent SEM-233 tests retain memory/handoff and final-gate evidence. Synthetic
-resolvers and instrumented backends establish reference-consumer behavior, not
-production instrumentation, universal noninterference, intentional-subversion
-robustness or covert-channel control. All profile nonclaims remain.
+The three `test_issue_1370_ifc_*` modules test these items with real loaders:
 
-Primary references consulted: Cornell's [DLM](https://www.cs.cornell.edu/jif/doc/jif-3.3.0/dlm.html)
+- Consumers of context and admission.
+- Joins, scoped grants, and sink resolution.
+- Rejection of unknown tokens.
+- Immutable publication and historical digests.
+- Admitted promises.
+
+Live runtime tests show these results. Selective sharing calls the backend one
+time. Rejected sharing, missing grants, untrusted integrity, and lost promises
+cause zero prohibited calls. The current SEM-233 tests keep the evidence for
+memory, handoff, and the final gate. Synthetic resolvers and instrumented
+backends show the behavior of a reference consumer. They do not show production
+instrumentation or universal noninterference. They do not show resistance to
+deliberate subversion or control of covert channels. All nonclaims of the
+profile stay.
+
+The primary references are Cornell's [DLM](https://www.cs.cornell.edu/jif/doc/jif-3.3.0/dlm.html)
 and [selective downgrading](https://www.cs.cornell.edu/jif/doc/jif-3.3.0/language.html),
 and the cited [Fides](https://arxiv.org/html/2505.23643v2) and
-[CaMeL](https://arxiv.org/html/2503.18813v2) papers. They inform independent
-coordinates, scoped authority and instrumentation/threat-model limits. This
-finite OpenRAE profile does not implement Jif's complete principal-relative DLM or
-inherit those systems' guarantees.
+[CaMeL](https://arxiv.org/html/2503.18813v2) papers. They inform the separate
+coordinates, the scoped authority, and the limits of instrumentation and threat
+models. This finite OpenRAE profile does not implement the complete
+principal-relative DLM of Jif. It does not get the guarantees of those systems.

@@ -1,40 +1,49 @@
 # GOV-922 / issue 1298: extensible HTTP method identity preflight
 
-Architecture preflight for 2026-09-18. This note narrows the implementation
-boundary for issue #1298. It does not implement the change, define backend
-WebDAV support, or create a new concept-authority surface.
+This is the architecture preflight for 2026-09-18. This note makes the
+implementation boundary for issue #1298 smaller. It does not implement the
+change. It does not define backend WebDAV support. It does not make a new
+concept-authority surface.
 
 ## Decision and ownership
 
 `RuntimeApplicationRoute.methods` is a collection of HTTP wire-method
-identities. It is not a closed OpenRAE enum, a governed `x-<owner>:<term>`
-vocabulary, an application capability list, an authorization grant, or an
-executor operation selector. The owning contract remains ADR-026 and
-`raes/runtime_application.py`; the published SDL schemas must express the same
-shape for schema-only consumers.
+identities. It is not one of these:
 
-One field-owned parser must implement the RFC token grammar and the compatibility
-rule. The portable grammar is the non-empty ASCII HTTP `token` character set,
-bounded to 128 characters per method identity; whitespace, separators outside
-that set, non-ASCII, control characters and overflow are invalid. Validation
-must not trim input into validity. Whole-field `${variable}` references remain
-an authoring-only alternative and are revalidated after substitution. Keep the
-128-character bound at this field-owned grammar/schema seam so a future
-evidence-backed widening changes one contract rather than scattered consumers.
+- A closed OpenRAE enum.
+- A governed `x-<owner>:<term>` vocabulary.
+- A list of application capabilities.
+- An authorization grant.
+- A selector for an executor operation.
 
-The compatibility rule is intentionally asymmetric:
+ADR-026 and `raes/runtime_application.py` stay the owning contract. The
+published SDL schemas must show the same shape for consumers that use only the
+schemas.
 
-- any case spelling of the nine formerly admitted names (`GET`, `HEAD`,
-  `POST`, `PUT`, `DELETE`, `CONNECT`, `OPTIONS`, `TRACE`, `PATCH`) maps to the
-  existing uppercase identity;
-- every other valid method token is retained exactly, including case; and
-- duplicate method/path detection runs after that alias mapping. Thus `get`
-  collides with `GET`, while `PROPFIND` and `PropFind` remain distinct.
+One parser that the field owns must implement the RFC token grammar and the
+compatibility rule. The portable grammar is the ASCII HTTP `token` character
+set. A method identity must have 1 to 128 characters. These are not valid:
+whitespace, separators outside the set, characters that are not ASCII, control
+characters, and more than 128 characters. Validation must not trim the input
+to make it valid. A whole-field `${variable}` reference stays an alternative
+for authoring only. Validation runs again after substitution. Keep the
+128-character limit at the grammar and schema seam that the field owns. Then a
+future change to the limit, with evidence, changes one contract. It does not
+change many consumers.
 
-Do not broaden the alias set when another method becomes common. A future
-compatibility alias is an explicit migration decision, not registry growth.
-List ordering remains the existing document ordering; do not introduce an
-unrelated digest migration by sorting methods.
+The compatibility rule is deliberately asymmetric:
+
+- The nine names that were admitted before are `GET`, `HEAD`, `POST`, `PUT`,
+  `DELETE`, `CONNECT`, `OPTIONS`, `TRACE`, and `PATCH`. Each one maps to its
+  current uppercase identity, in any case.
+- Each other valid method token stays exactly as written. Its case also stays.
+- The check for duplicate method and path pairs runs after this alias mapping.
+  Thus `get` collides with `GET`. But `PROPFIND` and `PropFind` stay different.
+
+Do not add to the alias set when a different method becomes common. A future
+compatibility alias is an explicit migration decision. It is not growth of a
+registry. The list order stays the current document order. Do not sort the
+methods, because that adds a digest migration that is not related.
 
 ## Canonical incumbents to reuse
 
@@ -65,37 +74,61 @@ unrelated digest migration by sorting methods.
 
 ## Contract and compatibility guardrails
 
-- Use one grammar/normalization owner to drive Python and generated JSON Schema;
-  do not maintain independent regexes in tests, parser, compiler and schemas.
+- Use one owner for the grammar and normalization. It drives Python and the
+  generated JSON Schema. Do not keep separate regexes in tests, parser,
+  compiler, and schemas.
 - Schema acceptance must agree with direct model construction, parsing,
-  instantiation and snapshot admission, including full-string anchoring and
-  trailing-newline/control rejection.
-- Preserve `route_id`, URL-path validation, non-empty method lists, duplicate
-  route ids, duplicate post-alias method/path bindings, parameter/response
-  bounds, legacy-classification rejection, sensitivity controls, same-node
-  service validation and proxy-upstream agreement.
-- Preserve the deliberately narrow `RuntimeApplicationRouteUpstreamScheme`
-  HTTP/HTTPS enum. It describes the proxy-to-origin scheme and is not evidence
-  that route methods are closed.
-- Parser acceptance means only that an observed method can be represented and
-  compared. It proves neither observation, application support, authorization,
-  backend capability nor successful execution.
-- Validate the two important negative spaces: invalid token characters must not
-  be repaired, and valid extension identities must not be squeezed through the
-  governed-vocabulary `x-<owner>:<term>` grammar.
+  instantiation, and snapshot admission. This includes anchors on the full
+  string. It also includes rejection of a trailing newline or control
+  character.
+- Keep these checks:
+  - `route_id` and URL-path validation.
+  - Method lists that are not empty.
+  - Duplicate route IDs.
+  - Duplicate method and path bindings after the alias mapping.
+  - Limits on parameters and responses.
+  - Rejection of legacy classification.
+  - Sensitivity controls.
+  - Validation of services on the same node.
+  - Agreement with the proxy upstream.
+- Keep the `RuntimeApplicationRouteUpstreamScheme` HTTP/HTTPS enum narrow. It
+  describes the scheme from the proxy to the origin. It does not show that
+  route methods are closed.
+- When the parser accepts a method, this means only that OpenRAE can show and
+  compare an observed method. It does not prove observation or application
+  support. It does not prove authorization, backend capability, or a
+  successful run.
+- Validate the two important negative cases. First, do not repair invalid token
+  characters. Second, do not force valid extension identities through the
+  `x-<owner>:<term>` grammar of the governed vocabulary.
 
 ## Required conformance boundaries
 
-The focused regression surface must exercise authoring parse/direct model,
-variable substitution and post-substitution rejection, file-backed composition,
-instantiated admission, runtime-applications projection/comparison, canonical
-serialization and snapshot round trip, plus Python/schema agreement. It must
-cover `PROPFIND`, two valid private identities differing only by case, legacy
-built-in aliases, empty and duplicate lists, post-alias binding collisions,
-whitespace/control/non-ASCII/separator failures, the length bound, and
-value-free diagnostics. Existing proxy, path, route-id, service-reference,
-disclosure/redaction and selected-operation tests are regression boundaries,
-not behavior to replace.
+The regression tests must cover these paths:
+
+- Authoring parse and direct model construction.
+- Variable substitution, and rejection after substitution.
+- Composition from files.
+- Instantiated admission.
+- Projection and comparison of runtime applications.
+- Canonical serialization and the snapshot round trip.
+- Agreement between Python and the schemas.
+
+The tests must cover these cases:
+
+- `PROPFIND`.
+- Two valid private identities that are different only in case.
+- The legacy built-in aliases.
+- Empty lists and duplicate lists.
+- Binding collisions after the alias mapping.
+- Failures for whitespace, control characters, characters that are not ASCII,
+  and separators.
+- The length limit.
+- Diagnostics that do not show values.
+
+The current tests for proxy, path, route-id, service reference,
+disclosure/redaction, and selected operations are regression boundaries. Do not
+replace their behavior.
 
 ## Non-goals and anti-patterns
 

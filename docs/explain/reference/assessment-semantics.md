@@ -1,69 +1,80 @@
 # Assessment semantics
 
-Implementer-facing reference for `SEM-206` (Assessment Semantics), governed by
-ADR-016. The formal artifacts are
+This is the reference for developers who implement `SEM-206` (Assessment
+Semantics). ADR-016 governs it. The formal files are
 {download}`specs/formal/assessment/README.md <../../../specs/formal/assessment/README.md>`
 and
 {download}`specs/formal/assessment/pipeline-consistency.md <../../../specs/formal/assessment/pipeline-consistency.md>`;
-this note is the working summary.
+This note is the working summary.
 
 ## The SDL carries no scoring/assessment pipeline
 
 [ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md) removed
-the OCR-inherited scoring/assessment pipeline from the SDL authoring language.
-The graded chain `conditions -> metrics -> evaluations -> tlos -> goals` and the
-CybORG `agents.reward_calculator` label are no longer SDL surfaces:
+the scoring and assessment pipeline from the SDL authoring language. The SDL
+got this pipeline from OCR. These items are not SDL surfaces now:
+
+- The graded chain `conditions -> metrics -> evaluations -> tlos -> goals`.
+- The CybORG `agents.reward_calculator` label.
+
+The details are as follows:
 
 - `metrics`, `evaluations`, `tlos` (Training Learning Objectives), and `goals`
-  are removed. They expressed graded values, thresholds, and training-exercise
-  objective/goal trees — read by a grader, not by a participant in-horizon.
-- `agents.reward_calculator` is removed. It was an unbound free-text CybORG label
-  with no cross-reference validator.
+  are removed. They gave graded values, thresholds, and trees of objectives and
+  goals for training exercises. A grader read them. A participant did not read
+  them in the horizon.
+- `agents.reward_calculator` is removed. It was a free-text CybORG label that
+  was not bound to anything. No validator checked its cross-references.
 
-There is no score aggregation, no per-condition metric-exclusivity rule, and no
-scoring-chain ordering/refresh derivation in authored SDL.
+Authored SDL has no score aggregation. It has no rule that makes a metric
+exclusive to one condition. It does not derive an order or a refresh for a
+scoring chain.
 
 ## What the SDL keeps
 
-- **`conditions`** are observable state and remain a first-class SDL surface. A
-  declared condition compiles onto a runtime `evaluation.condition.*` address
-  (`evaluation.condition.<node>.<condition>` once bound); an unbound or ambiguous
-  binding is reported at compilation as `evaluation.condition-ref-unbound` /
+- **`conditions`** are observable state. They stay a first-class SDL surface.
+  A declared condition compiles to a runtime `evaluation.condition.*` address.
+  After binding, the address is `evaluation.condition.<node>.<condition>`.
+  Compilation reports a binding that is not bound as
+  `evaluation.condition-ref-unbound`. It reports an ambiguous binding as
   `evaluation.condition-ref-ambiguous`.
-- **`objectives`** are participant intent and remain first-class. An objective's
-  `success` references **only** `conditions` — observable state, in-horizon and
-  reproducible — never a graded score. Workflow predicates likewise reference
-  `conditions`. The objective-success semantics are detailed in
-  [objective-semantics.md](objective-semantics.md).
+- **`objectives`** are participant intent. They stay first-class. The `success`
+  field of an objective refers **only** to `conditions`. Conditions are
+  observable state, in the horizon, and reproducible. The field never refers
+  to a graded score. Workflow predicates also refer to `conditions`.
+  [objective-semantics.md](objective-semantics.md) gives the full semantics of
+  objective success.
 
 ## Where graded scoring now lives
 
-Graded scoring, cumulative reward, pass/fail evaluation, leaderboard values, and
-evaluation outputs are an experiment/evaluator-plane concern, never authored SDL:
+These items belong to the experiment and evaluator plane: graded scoring,
+cumulative reward, pass/fail evaluation, leaderboard values, and evaluation
+outputs. They are never in authored SDL. They are in these places:
 
 - **experiment-core contracts**
   ([ADR-055](../../decisions/adrs/adr-055-experiment-core-contract-boundary.md)):
   `experiment-task-v1` metric definitions and `experiment-study-v1` analysis
-  plans;
+  plans.
 - **evidence/measure contracts**
   ([ADR-064](../../decisions/adrs/adr-064-experiment-evidence-and-measure-contract-boundary.md)):
   `experiment-evidence-record-v1` (raw evidence) and
-  `experiment-derived-measure-v1` (a derived measure or evaluation output);
+  `experiment-derived-measure-v1` (a derived measure or evaluation output).
 - **the backend Evaluator**
   ([ADR-069](../../decisions/adrs/adr-069-cage-2-replication-architecture.md)
-  §3), which projects reward, objective, terminal-condition, and scoring facts
-  into OpenRAE evaluation results, evidence records, and derived measures.
+  §3). It projects facts about reward, objectives, terminal conditions, and
+  scoring. The output is OpenRAE evaluation results, evidence records, and
+  derived measures.
 
-The runtime evaluator-result and execution contracts (`EvaluationResultContract`,
-`EvaluationExecutionContract`, `validate_evaluation_result()`) remain the
-portable, fail-closed observation boundary for evaluated success; score fields
-stay confined to score-supporting evaluator resources and experiment-derived
-measures, not SDL objectives or participant outcomes.
+The runtime contracts for evaluator results and execution stay the portable,
+fail-closed observation boundary for evaluated success. These contracts are
+`EvaluationResultContract`, `EvaluationExecutionContract`, and
+`validate_evaluation_result()`. Score fields stay in evaluator resources that
+support scores, and in measures derived from experiments. They are not in SDL
+objectives or participant outcomes.
 
 ## Participant outcome interpretation
 
-The SEM-215 participant outcome-interpretation layer keeps its
-`reward_signal` / `evaluation_result` interpretation layers as a governed
-interpretation relation. They no longer bind to any SDL `evaluations` section —
-a governed `reward_signal` interpretation is not an authored reward calculator
-and adds no score/reward field to participant outcome reports.
+The SEM-215 layer interprets participant outcomes. It keeps its
+`reward_signal` and `evaluation_result` layers as a governed interpretation
+relation. These layers do not bind to an SDL `evaluations` section now. A
+governed `reward_signal` interpretation is not an authored reward calculator.
+It does not add a score or reward field to participant outcome reports.

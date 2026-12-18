@@ -2,119 +2,73 @@
 
 ## Known expressiveness gaps
 
-These are known current gaps identified through repository tests, examples,
-and stress testing against 19 scenarios from 8 platforms. The list is evidence
-from the current corpus, not a completeness proof.
+This page lists the known current gaps. Repository tests, examples, and stress
+tests found them. The stress tests used 19 scenarios from 8 platforms. The list
+is evidence from the current corpus. It does not prove completeness.
 
 ### Deployment authoring boundaries (by design)
 
-The SDL distinguishes authored deployment intent from observed runtime facts
-using the semantic boundary in
-[ADR-033](../../decisions/adrs/adr-033-scenario-delivery-boundary-for-runtime-node-state.md).
-Backends own deployment-specific mechanics such as Docker Compose profiles,
-decisions to publish host ports, image build execution, and engine realization.
+The SDL keeps authored deployment intent apart from observed runtime facts.
+[ADR-033](../../decisions/adrs/adr-033-scenario-delivery-boundary-for-runtime-node-state.md)
+defines this boundary. Backends own the deployment mechanics. Examples are
+Docker Compose profiles, host port publication, image builds, and engine
+realization.
+
 The node `runtime` surface can record observed runtime facts for analysis and
-parity, including mounts, Linux capabilities, namespace modes, entrypoints,
-image commands, extra hosts, DNS options, security flags, resource limits,
-health status/logs, filesystem inventory, the local identity
-database (`/etc/passwd` users, `/etc/group` groups, and sudo/sudoers grants),
-software component identity below package-manager row granularity
-([ADR-034](../../decisions/adrs/adr-034-runtime-software-component-inventory.md)),
-container network realization (per-network aliases and DNS names,
-hostname/domain identity, endpoint MAC/IP/prefix/gateway, backend network and
-endpoint identifiers with stability classification, host-published port
-bindings, and observable backend driver/IPAM detail —
-[ADR-025](../../decisions/adrs/adr-025-container-network-realization-surface.md)),
-and the application HTTP route/API/UI surface (route paths and methods, owning
-service, auth/session requirements, typed request inputs, responses,
-template/static associations, route-specific vulnerability placement, exposed
-fixture secrets or diagnostic disclosures, and redirect/error behavior —
-[ADR-026](../../decisions/adrs/adr-026-application-http-surface-inventory.md)),
-database logical state (databases, schemas, tables, database-local roles,
-grants, listeners, settings, and database-access bindings -
-[ADR-029](../../decisions/adrs/adr-029-database-logical-state-runtime-surface.md)),
-DNS service logical state (authoritative zones, RRsets, typed common RDATA,
-resolver policy, forwarders, DNSSEC posture, dynamic-update posture, logging
-posture, settings, and evidence refs -
-[ADR-039](../../decisions/adrs/adr-039-dns-service-runtime-inventory.md)),
-network-sensor monitoring posture (passive or inline NSM/IDS sensor identity,
-capture mode/interfaces, monitored network refs, and evidence refs -
-[ADR-042](../../decisions/adrs/adr-042-network-sensor-runtime-monitoring.md)),
-network detection-engine runtime inventory (app-layer parsers, rule sources,
-network zoning/address-set variables, output streams, control channels, and
-evidence refs -
-[ADR-044](../../decisions/adrs/adr-044-network-detection-engine-runtime-inventory.md)),
-application-internal RBAC stores (principals with credential classification,
-roles, resource-scoped permission grants, role mappings, and tenants -
-[ADR-046](../../decisions/adrs/adr-046-app-authorization-runtime-inventory.md)),
-recurring scheduled-job cadence and run-state (closed interval/cron/calendar
-recurrence plus observed last/next run and last result, cadence-only -
-[ADR-047](../../decisions/adrs/adr-047-scheduled-job-runtime-inventory.md)),
-non-relational datastore logical state (search/wide-column/key-value clusters,
-structured index mapping/template manifests, partitions with shard/replica or
-replication geometry, key-value persistence posture, transport security, and
-settings, plus per-node engine provenance — version/
-build hash/build type, heap byte bounds, mlockall, a typed per-plugin-versioned
-plugin inventory, and a product-neutral client/peer endpoint inventory (published
-topology, not OS-bind or host-publication proof) - with partial descriptions,
-supplied-state integrity and internal RBAC delegated via `authorization_ref` -
-[ADR-048](../../decisions/adrs/adr-048-datastore-service-runtime-inventory.md),
-[ADR-058](../../decisions/adrs/adr-058-datastore-node-engine-provenance-and-endpoints.md)),
-security-platform application runtime inventory (composable provider-neutral
-capabilities, product metadata, markings, upstream bindings, connectors, and
-settings; legacy product categories and bounded content-object manifests remain
-accepted but deprecated and do not imply completeness -
-[ADR-049](../../decisions/adrs/adr-049-platform-application-runtime-inventory.md)),
-forwarding / intel-sync agent runtime inventory (sources, transforms, ship
-targets, buffer policy, reload channels, and settings for log forwarders and
-intel-sync co-processes, with optional composed pipelines and
-ship-target node/service refs that resolve at scenario scope -
-[ADR-050](../../decisions/adrs/adr-050-forwarding-agent-runtime-inventory.md)),
-container-spawn orchestration-authority runtime inventory (engine, scope, spawn
-templates, lifecycle policy, realized children, and a privilege class that
-may reference a same-node control-interface shell; selected operations require
-independent support, prerequisites and authorization -
-[ADR-051](../../decisions/adrs/adr-051-orchestration-authority-runtime-inventory.md)),
-SIEM/security-monitoring manager runtime inventory (manager identity, listeners,
-components, enrolled agents, agent groups, detection-content sets, parsed
-detection definitions, and settings -
-[ADR-040](../../decisions/adrs/adr-040-security-monitoring-manager-runtime-inventory.md),
-[ADR-045](../../decisions/adrs/adr-045-security-monitoring-detection-definition-semantics.md)),
-mail-service logical state (listeners, domains, mailbox stores, mailboxes,
-aliases, routing rules, queues, and settings -
-[ADR-038](../../decisions/adrs/adr-038-runtime-mail-service-logical-state.md)),
-file-sharing and resource-access state (shares, principals, access rules, and
-access observations -
-[ADR-037](../../decisions/adrs/adr-037-runtime-file-service-and-filesystem-presence-semantics.md)),
-generic observed service listeners (bind endpoint, transport, address family,
-scope, owner, and readiness evidence -
-[ADR-043](../../decisions/adrs/adr-043-runtime-service-listener-surface.md)),
-and directory/domain/realm/IdP/IAM/federation identity-authority state
-(authority namespaces, services, subjects, policies, and typed relationships -
-[ADR-032](../../decisions/adrs/adr-032-directory-domain-identity-runtime-surface.md)).
-Inter-element access detail is carried by typed relationship subtypes on the
-top-level edge - database, mail, forwarding, service-integration, and
-reverse-proxy-upstream access
-([ADR-052](../../decisions/adrs/adr-052-typed-runtime-relationship-subtypes.md)) -
-rather than as untyped relationship properties.
-Deliberate non-gaps are recorded as confirmation-folds rather than new surfaces:
-a standalone Suricata IDS node is the existing `network_detection_engines` +
-`network_sensors` surfaces, a relational database is `database_services`,
-OS-local users/groups/sudo are `runtime.local_identity`, and transport/TLS
-exposure is `service_listeners` + `applications` + `runtime.network`. The
-SCN-010 expressivity gap analysis
-([scn010-expressivity-gap-analysis](../../raes/inventory/scn010-expressivity-gap-analysis.md))
-records each fold field-for-field, so the observable-parity gate is shown to cut
-against over-building as well as under-coverage.
-Container image build
-provenance is a separate source-artifact expressivity surface tracked by issue
-#364 and [ADR-023](../../decisions/adrs/adr-023-container-image-build-provenance-surface.md);
-recording either surface in SDL does not make Docker, Compose, or any specific
-container engine the normative deployment model.
+parity. The table shows the facts that it can record.
+
+| Runtime surface | Observed facts | Decision record |
+| --- | --- | --- |
+| Container process and host settings | Mounts, Linux capabilities, namespace modes, entrypoints, image commands, extra hosts, DNS options, security flags, resource limits, health status and logs, and filesystem inventory | - |
+| Local identity database | `/etc/passwd` users, `/etc/group` groups, and sudo/sudoers grants | - |
+| Software component identity | Component identity below package-manager row granularity | [ADR-034](../../decisions/adrs/adr-034-runtime-software-component-inventory.md) |
+| Container network realization | Per-network aliases and DNS names, hostname/domain identity, endpoint MAC/IP/prefix/gateway, backend network and endpoint identifiers with stability classification, host-published port bindings, and observable backend driver/IPAM detail | [ADR-025](../../decisions/adrs/adr-025-container-network-realization-surface.md) |
+| Application HTTP route/API/UI surface | Route paths and methods, owning service, auth/session requirements, typed request inputs, responses, template/static associations, route-specific vulnerability placement, exposed fixture secrets or diagnostic disclosures, and redirect/error behavior | [ADR-026](../../decisions/adrs/adr-026-application-http-surface-inventory.md) |
+| Database logical state | Databases, schemas, tables, database-local roles, grants, listeners, settings, and database-access bindings | [ADR-029](../../decisions/adrs/adr-029-database-logical-state-runtime-surface.md) |
+| DNS service logical state | Authoritative zones, RRsets, typed common RDATA, resolver policy, forwarders, DNSSEC posture, dynamic-update posture, logging posture, settings, and evidence refs | [ADR-039](../../decisions/adrs/adr-039-dns-service-runtime-inventory.md) |
+| Network-sensor monitoring posture | Passive or inline NSM/IDS sensor identity, capture mode/interfaces, monitored network refs, and evidence refs | [ADR-042](../../decisions/adrs/adr-042-network-sensor-runtime-monitoring.md) |
+| Network detection-engine runtime inventory | App-layer parsers, rule sources, network zoning/address-set variables, output streams, control channels, and evidence refs | [ADR-044](../../decisions/adrs/adr-044-network-detection-engine-runtime-inventory.md) |
+| Application-internal RBAC stores | Principals with credential classification, roles, resource-scoped permission grants, role mappings, and tenants | [ADR-046](../../decisions/adrs/adr-046-app-authorization-runtime-inventory.md) |
+| Recurring scheduled-job cadence and run-state | Closed interval/cron/calendar recurrence, plus observed last/next run and last result. The surface records cadence only. | [ADR-047](../../decisions/adrs/adr-047-scheduled-job-runtime-inventory.md) |
+| Non-relational datastore logical state | Search/wide-column/key-value clusters, structured index mapping/template manifests, partitions with shard/replica or replication geometry, key-value persistence posture, transport security, and settings. Per-node engine provenance adds version/build hash/build type, heap byte bounds, mlockall, a typed per-plugin-versioned plugin inventory, and a product-neutral client/peer endpoint inventory. The endpoint inventory is published topology, not OS-bind or host-publication proof. Partial descriptions, supplied-state integrity, and internal RBAC delegation through `authorization_ref` are supported. | [ADR-048](../../decisions/adrs/adr-048-datastore-service-runtime-inventory.md), [ADR-058](../../decisions/adrs/adr-058-datastore-node-engine-provenance-and-endpoints.md) |
+| Security-platform application runtime inventory | Composable provider-neutral capabilities, product metadata, markings, upstream bindings, connectors, and settings. Legacy product categories and bounded content-object manifests stay accepted but deprecated. They do not imply completeness. | [ADR-049](../../decisions/adrs/adr-049-platform-application-runtime-inventory.md) |
+| Forwarding / intel-sync agent runtime inventory | Sources, transforms, ship targets, buffer policy, reload channels, and settings for log forwarders and intel-sync co-processes. Optional composed pipelines and ship-target node/service refs resolve at scenario scope. | [ADR-050](../../decisions/adrs/adr-050-forwarding-agent-runtime-inventory.md) |
+| Container-spawn orchestration-authority runtime inventory | Engine, scope, spawn templates, lifecycle policy, realized children, and a privilege class. The privilege class can reference a same-node control-interface shell. Selected operations need independent support, prerequisites, and authorization. | [ADR-051](../../decisions/adrs/adr-051-orchestration-authority-runtime-inventory.md) |
+| SIEM/security-monitoring manager runtime inventory | Manager identity, listeners, components, enrolled agents, agent groups, detection-content sets, parsed detection definitions, and settings | [ADR-040](../../decisions/adrs/adr-040-security-monitoring-manager-runtime-inventory.md), [ADR-045](../../decisions/adrs/adr-045-security-monitoring-detection-definition-semantics.md) |
+| Mail-service logical state | Listeners, domains, mailbox stores, mailboxes, aliases, routing rules, queues, and settings | [ADR-038](../../decisions/adrs/adr-038-runtime-mail-service-logical-state.md) |
+| File-sharing and resource-access state | Shares, principals, access rules, and access observations | [ADR-037](../../decisions/adrs/adr-037-runtime-file-service-and-filesystem-presence-semantics.md) |
+| Generic observed service listeners | Bind endpoint, transport, address family, scope, owner, and readiness evidence | [ADR-043](../../decisions/adrs/adr-043-runtime-service-listener-surface.md) |
+| Directory/domain/realm/IdP/IAM/federation identity-authority state | Authority namespaces, services, subjects, policies, and typed relationships | [ADR-032](../../decisions/adrs/adr-032-directory-domain-identity-runtime-surface.md) |
+
+Typed relationship subtypes on the top-level edge carry the access detail
+between elements. The subtypes are database, mail, forwarding,
+service-integration, and reverse-proxy-upstream access
+([ADR-052](../../decisions/adrs/adr-052-typed-runtime-relationship-subtypes.md)). Untyped
+relationship properties do not carry this detail.
+
+Some items are deliberately not gaps. Each one maps to a surface that exists,
+and the record calls this a confirmation fold:
+
+- A standalone Suricata IDS node uses the `network_detection_engines` and
+  `network_sensors` surfaces.
+- A relational database uses `database_services`.
+- OS-local users, groups, and sudo use `runtime.local_identity`.
+- Transport and TLS exposure use `service_listeners`, `applications`, and
+  `runtime.network`.
+
+The
+[SCN-010 expressivity gap analysis](../../raes/inventory/scn010-expressivity-gap-analysis.md)
+records each fold field for field. This shows that the observable-parity gate
+stops over-building as well as under-coverage.
+
+Container image build provenance is a separate source-artifact surface. Issue
+#364 and [ADR-023](../../decisions/adrs/adr-023-container-image-build-provenance-surface.md)
+track it. A record of either surface in SDL does not make Docker, Compose, or a
+specific container engine the normative deployment model.
 
 ### Specification-layer gaps
 
-These are current SDL expressiveness gaps:
+The table lists the current SDL expressiveness gaps.
 
 | Gap | Description | Candidate Precedent |
 |-----|-------------|-------------------|
@@ -129,38 +83,43 @@ These are current SDL expressiveness gaps:
 
 ### Ecosystem-Layer gaps (outside pure SDL syntax)
 
-Some current requirement work is intentionally broader than SDL syntax alone.
-These concerns are first-class ecosystem requirements, but they are
-not fully materialized as published contracts and implementations:
+Some current requirement work is deliberately broader than SDL syntax. These
+concerns are first-class ecosystem requirements. Published contracts and
+implementations do not fully materialize them yet:
 
-- participant-implementation manifests for agents, policies, scripts, and
-  human-control proxies
-- participant-implementation provenance and exposure disclosure in run records
-- fully materialized evidence-capture, augmentation-disclosure, and
-  participant-exposure contract surfaces
+- Manifests for the participant implementation of agents, policies, scripts,
+  and human-control proxies.
+- Provenance and exposure disclosure for the participant implementation in run
+  records.
+- Complete contract surfaces for evidence capture, augmentation disclosure, and
+  participant exposure.
 
-These are not examples of backend leakage into the SDL. They are ecosystem
-surfaces that sit alongside the SDL and must remain distinct from authored
-scenario meaning.
+These items do not show backend leakage into the SDL. They are ecosystem
+surfaces next to the SDL. They must stay apart from authored scenario meaning.
 
 ### Variable resolution
 
-Variables (`${var_name}`) are stored as literal strings in the model. They are **not** resolved at parse time. This means:
+The model stores variables (`${var_name}`) as literal strings. The parser does
+**not** resolve them. The results are as follows:
 
-- The validator can confirm that a full-value `${var}` reference has a matching variable definition
-- Cross-reference rules that depend on a placeholder's final concrete value are deferred to the repo-owned instantiation phase
-- Selected leaf enum-backed property fields are parameterizable, but discriminant/schema-shaping enums and user-defined mapping keys remain concrete
-- Type checking of substituted runtime values happens during repo-owned instantiation, before compilation/runtime planning
+- The validator can confirm that a full-value `${var}` reference has a matching
+  variable definition.
+- Some cross-reference rules need the final concrete value of a placeholder.
+  The repo-owned instantiation phase runs these rules.
+- You can set selected leaf enum-backed property fields with a variable.
+  Discriminant enums, schema-shaping enums, and user-defined mapping keys stay
+  concrete.
+- The repo-owned instantiation phase type-checks the substituted runtime
+  values. It does this before compilation and runtime planning.
 
-This is a deliberate design choice (matching CACAO's model), but substitution
-semantics are owned by the repo rather than left to backend-specific
-interpretation.
+This is a deliberate design choice, and it agrees with the CACAO model. But the
+repo owns the substitution semantics. Backends do not interpret them.
 
 ## What has been validated
 
-The SDL has been tested against 19 scenarios from 8 platforms. This establishes
-coverage over the listed examples; it does not establish general domain
-completeness or usability for all cyber-range designs.
+Tests ran the SDL against 19 scenarios from 8 platforms. This shows coverage of
+the listed examples. It does not show general domain completeness. It also does
+not show that the SDL is usable for all cyber-range designs.
 
 | # | Scenario | Source | Nodes | Services | Vulns |
 |---|----------|--------|-------|----------|-------|
@@ -184,46 +143,47 @@ completeness or usability for all cyber-range designs.
 | 18 | Metasploitable 2 | Classic lab | 2 | 23 | 11 |
 | 19 | Locked Shields IT/OT | NATO exercise | 7 | 13 | 0 |
 
-Additionally, a 28-node enterprise lab topology (4 networks, 17 health checks, 17 vulnerabilities) has been described in SDL and validated.
+A 28-node enterprise lab topology is also written in SDL and validated. It has
+4 networks, 17 health checks, and 17 vulnerabilities.
 
-The directory/domain identity surface was added after the older Enterprise AD
-and AD trust/federation corpus entries. It is now covered by targeted parser
-and model tests plus the hospital ransomware scenario's AD/ADFS
-`runtime.identity_authorities` example. That coverage validates OpenRAE's neutral
-reference and redaction mechanics; it is not a claim that OpenRAE mirrors full
-AD DS, LDAP, Kerberos, SCIM, SAML, OIDC, cloud IAM, or BloodHound schemas.
+The directory/domain identity surface came after the older Enterprise AD and AD
+trust/federation corpus entries. Targeted parser and model tests now cover it.
+The AD/ADFS `runtime.identity_authorities` example in the hospital ransomware
+scenario also covers it. This coverage validates the neutral reference and
+redaction mechanics of OpenRAE. It does not claim that OpenRAE mirrors full AD
+DS, LDAP, Kerberos, SCIM, SAML, OIDC, cloud IAM, or BloodHound schemas.
 
-The DNS runtime surface is covered by targeted parser, model, validator, and
-module-composition tests. That coverage validates OpenRAE's neutral RRset,
-resolver-policy, evidence-ref, and reference mechanics; it is not a claim that
-OpenRAE mirrors full BIND, CoreDNS, PowerDNS, NSD, Knot, provider API, passive
-DNS, or telemetry schemas.
+Targeted parser, model, validator, and module-composition tests cover the DNS
+runtime surface. This coverage validates the neutral RRset, resolver-policy,
+evidence-ref, and reference mechanics of OpenRAE. It does not claim that OpenRAE
+mirrors full BIND, CoreDNS, PowerDNS, NSD, Knot, provider API, passive DNS, or
+telemetry schemas.
 
-Property-based fuzz testing (Hypothesis) has run 1,050+ random inputs through the parser with zero unhandled crashes.
+Property-based fuzz tests (Hypothesis) sent more than 1,050 random inputs
+through the parser. No input caused an unhandled crash.
 
 ## Research corpus and verification scope
 
-The SDL lineage and precedent documents cite external work at two distinct
-evidence levels, and the distinction is load-bearing:
+The SDL lineage and precedent documents cite external work at two different
+evidence levels. This difference is important:
 
-- **Primary-source-verified** — standards, specifications, peer-reviewed papers,
-  and technical reports cited by a resolvable DOI or maintainer URL that a
-  reader can check directly. These carry lineage and terminology weight.
-- **Secondary or current-research** — preprints, surveys-in-progress, vendor
-  pages, and project manuals. These may explain terminology or motivate a
-  concern but are **not** treated as settled normative authority, and they are
-  labelled as such at the point of citation (for example, the TechRxiv
-  cyber-range scenario survey cited in [lineage.md](lineage.md) is identified as
-  a preprint).
+- **Primary-source-verified**: standards, specifications, peer-reviewed papers,
+  and technical reports. Each has a resolvable DOI or maintainer URL that a
+  reader can check. These sources carry lineage and terminology weight.
+- **Secondary or current-research**: preprints, surveys in progress, vendor
+  pages, and project manuals. These can explain terms or show why a concern
+  exists. They are **not** settled normative authority. The citation labels each
+  one. For example, [lineage.md](lineage.md) cites the TechRxiv cyber-range
+  scenario survey as a preprint.
 
-The project's working citation corpus lives in a local, gitignored `research/`
-tree — the non-normative `research_notes` root in
-[`authority-boundary.yaml`](../../../specs/authority/authority-boundary.yaml) —
-so it is not part of the published repository. References that would otherwise
-be verifiable only from that private corpus or a private Zotero library are
-snapshotted as repo-tracked citation metadata under
-[`docs/research/primary/`](../../research/primary/index.md), so every cited
-claim is checkable from the repository alone. The experiment-core research log
-applies the same discipline — published sources only, preprints excluded as
-primary evidence (see its "Source Rule" in
-[`2026-05-26-search-log.md`](../../research/experiment-core/2026-05-26-search-log.md)).
+The working citation corpus of the project is in a local `research/` tree that
+git ignores. This tree is the non-normative `research_notes` root in
+[`authority-boundary.yaml`](../../../specs/authority/authority-boundary.yaml).
+It is not part of the published repository. Some references could otherwise be
+checked only from that private corpus or a private Zotero library. The
+repository keeps a snapshot of their citation metadata under
+[`docs/research/primary/`](../../research/primary/index.md). Thus you can check
+each cited claim from the repository alone. The experiment-core research log
+uses the same rule. It uses published sources only and does not accept
+preprints as primary evidence. See its "Source Rule" in
+[`2026-05-26-search-log.md`](../../research/experiment-core/2026-05-26-search-log.md).

@@ -1,26 +1,26 @@
 # Shared concept model
 
-This note is the implementation-facing design guidance for `GOV-917` and the
-closely related concept-model requirements around extension discipline,
-cross-artifact concept binding, reference models, and controlled vocabularies.
+This note gives design guidance to developers for `GOV-917`. It also covers
+the related concept-model requirements. These requirements are about extension
+discipline, concept binding across files, reference models, and controlled
+vocabularies.
 
-It is intentionally not an implementation plan. Its purpose is to keep the
-next implementation pass aligned with the right architectural model.
+This note is deliberately not an implementation plan. Its purpose is to keep
+the next implementation pass on the correct architecture model.
 
 ## Goal
 
-Make shared meaning real across OpenRAE artifacts without turning the ontology
-into the SDL, the manifests, or the contract schema layout.
+Make shared meaning real across OpenRAE files. Do not make the ontology into
+the SDL, the manifests, or the layout of the contract schemas.
 
-The core problem is semantic drift:
+The main problem is semantic drift:
 
-- SDL says one thing
-- processor manifests say something similar
-- backend manifests say something similar
-- provenance and reports reuse the same words
+- The SDL says one thing.
+- Processor manifests say something almost the same.
+- Backend manifests say something almost the same.
+- Provenance and reports use the same words again.
 
-but none of those surfaces are actually bound to the same authoritative
-concept.
+But none of these surfaces is bound to the same authoritative concept.
 
 ## Layer model
 
@@ -28,121 +28,121 @@ The shared-concept model has three layers.
 
 ### 1. Concept authority layer
 
-This layer defines what relevant cyber-domain concepts mean.
+This layer defines what the related cyber-domain concepts mean.
 
-For the current direction, UCO is the leading candidate semantic spine for
-concept families such as:
+For now, UCO is the main candidate for the semantic spine. It covers concept
+families such as these:
 
-- assets
-- identities
-- relationships
-- observables
-- actions or events
-- tools or artifacts
+- Assets.
+- Identities.
+- Relationships.
+- Observables.
+- Actions or events.
+- Tools or artifacts.
 
-This layer is about semantic authority, not authoring syntax.
+This layer is about semantic authority. It is not about authoring syntax.
 
 ### 2. OpenRAE concept layer
 
-This layer defines the concepts OpenRAE needs that are not naturally covered by
-the cyber-domain authority, including:
+This layer defines the concepts that OpenRAE needs and that the cyber-domain
+authority does not cover. These include:
 
-- scenarios
-- tasks, runs, and studies
-- processor, backend, and participant declaration surfaces
-- realization and disclosure
-- provenance and evidence requirements
-- time, clocks, and apparatus concerns
+- Scenarios.
+- Tasks, runs, and studies.
+- Declaration surfaces of processors, backends, and participants.
+- Realization and disclosure.
+- Provenance and evidence requirements.
+- Time, clocks, and apparatus concerns.
 
-These are OpenRAE-native concepts, even when they relate to cyber-domain
+These are native OpenRAE concepts, also when they relate to cyber-domain
 concepts.
 
 ### 3. Artifact binding layer
 
-This layer is where SDL, manifests, contracts, provenance, and reports bind
+In this layer, the SDL, manifests, contracts, provenance, and reports bind
 their declared meaning to canonical concepts.
 
-The binding layer is what prevents artifact-local strings from becoming de
-facto semantics.
+The binding layer stops local strings in one file from becoming the semantics
+in practice.
 
 ## Guardrails
 
-The following constraints should shape any `GOV-917` implementation.
+These constraints should guide each `GOV-917` implementation.
 
 ### UCO is not the SDL
 
-Authors should not be required to write UCO directly.
+Authors should not have to write UCO directly.
 
-OpenRAE remains the authoring and ecosystem layer. Shared concept authority exists
-behind the authoring surface, not in place of it.
+OpenRAE stays the authoring and ecosystem layer. The shared concept authority
+is behind the authoring surface. It does not replace it.
 
 ### Ontology structure is not contract structure
 
-Contracts, manifests, and reports do not need to mirror ontology layout
-mechanically.
+Contracts, manifests, and reports do not have to copy the ontology layout.
 
 Concept authority answers "what does this declared thing mean?" It does not
-require every artifact to serialize in the same shape as the ontology.
+require each file to have the same shape as the ontology.
 
 ### OpenRAE-native concepts must be explicit
 
-If OpenRAE needs concepts outside the chosen cyber-domain authority, those
-concepts must be declared explicitly as OpenRAE-native extensions.
+OpenRAE can need concepts outside the selected cyber-domain authority. Declare
+these concepts explicitly as native OpenRAE extensions.
 
-Do not create silent local forks of imported concepts and do not introduce new
-portable labels without saying whether they are:
+Do not make hidden local forks of imported concepts. Do not add new portable
+labels unless you say which one of these they are:
 
-- adopted from the shared authority
-- adapted from the shared authority
-- native to OpenRAE
+- Adopted from the shared authority.
+- Adapted from the shared authority.
+- Native to OpenRAE.
 
 ### Bind concepts, not only labels
 
-The implementation target is shared concept binding, not merely consistent
-wording.
+The implementation target is shared concept binding. The same words alone are
+not sufficient.
 
-If two artifacts use the same word but point at different meaning, the system
-is still drifting.
+Two files can use the same word for different meanings. Then the system still
+drifts.
 
 ### Start with a narrow representative slice
 
-The first concept-model slice should cover the cyber-domain concept families
-most likely to appear across more than one artifact family:
+The first concept-model slice should cover these cyber-domain concept
+families. They are the most likely to occur in more than one family of files:
 
-- assets
-- identities
-- relationships
-- observables
-- actions or events
-- tools or artifacts
+- Assets.
+- Identities.
+- Relationships.
+- Observables.
+- Actions or events.
+- Tools or artifacts.
 
-That is enough to validate whether the method works across SDL, manifests,
-provenance, and reporting without forcing the whole ecosystem into one big
-ontology exercise.
+This is sufficient to see if the method works across the SDL, manifests,
+provenance, and reports. It does not force the full ecosystem into one large
+ontology task.
 
 ## What the first GOV-917 slice should make possible
 
-The first slice should enable the repo to say something stronger than
-"different artifacts happen to use similar words."
+The first slice should let the repository say more than "different files use
+almost the same words."
 
-It should make it possible for OpenRAE artifacts to state:
+It should let OpenRAE files state these facts:
 
-- this SDL construct refers to a canonical concept
-- this manifest capability or declaration refers to the same concept
-- this provenance or reporting surface refers to that same concept
+- This SDL construct refers to a canonical concept.
+- This manifest capability or declaration refers to the same concept.
+- This provenance or report surface refers to that same concept.
 
-The authoritative concept-family catalog is keyed by canonical family
-identifier. That keeps the concept identifier authoritative at one boundary
-instead of repeating it as an artifact-local field that can drift, while
-still allowing each artifact family to keep its own fit-for-purpose shape.
+The canonical family identifier is the key of the authoritative concept-family
+catalog. Thus the concept identifier has authority at one boundary. It is not
+copied into a local field in each file, where it can drift. Each family of
+files can still keep the shape that fits its purpose.
 
 ## Cross-artifact concept binding (GOV-918)
 
 `GOV-918` implements the artifact binding layer for apparatus manifests.
 
-Both `v2` backend manifests and `v2` processor manifests require a
-`concept_bindings` section. Each entry maps a dot-delimited field path (scope)
-to a concept family identifier from the authoritative catalog.
+The `v2` backend manifests and the `v2` processor manifests must have a
+`concept_bindings` section. Each entry maps a field path to a concept family
+identifier from the authoritative catalog. The field path is the scope. It uses
+dots between its parts.
 
 For example, a backend manifest binds its provisioner vocabulary:
 
@@ -159,210 +159,233 @@ For example, a backend manifest binds its provisioner vocabulary:
 ]
 ```
 
-This makes it possible for downstream tooling to answer: "which concept family
-does this manifest field belong to?" without relying on field-name conventions
-or documentation.
+Downstream tools can then answer this question: "Which concept family does
+this manifest field belong to?" They do not need field-name conventions or
+documentation for this.
 
-The binding is required (not optional) to prevent specification gaps where
-concept bindings could be silently omitted. Family identifiers are validated
-against the authoritative catalog at model time, and scope paths must resolve
-to governed manifest vocabulary surfaces that are actually declared in the
-artifact.
+The binding is required. It is not optional. This prevents gaps in the
+specification where a concept binding is quietly omitted. The model validates
+family identifiers against the authoritative catalog. Each scope path must
+resolve to a governed vocabulary surface of the manifest. The file must
+declare that surface.
 
 ## External knowledge binding effects (SEM-217)
 
-`SEM-217` fixes what an external knowledge binding is allowed to do to native
-OpenRAE meaning. The effect is explicit and surface-owned; it is never inferred
-from a label, a URL, or the fact that an external source uses similar words.
+`SEM-217` sets what an external knowledge binding can do to native OpenRAE
+meaning. The effect is explicit, and its surface owns it. OpenRAE never infers
+the effect from a label or a URL. It never infers it because an external source
+uses almost the same words.
 
 The current effect vocabulary is closed:
 
-- `annotates`: the external reference adds reviewable context or evidence and
-  does not change native validation, planning, runtime, or conformance meaning
-  by itself.
-- `aligns`: the OpenRAE concept family is adopted from the external authority with
-  equivalent meaning. For the current UCO slice, adopted families align and
-  carry an empty divergence list.
-- `refines`: the OpenRAE concept family is adapted from the external authority.
-  It preserves a reviewed correspondence while narrowing or diverging in an
-  explicitly recorded way.
-- `constrains`: a governed profile, manifest, or vocabulary surface restricts
-  which family or term a field may use. A constraint is enforceable validation
-  behavior, not descriptive metadata.
+- `annotates`: The external reference adds context or evidence that people can
+  review. By itself, it does not change the native meaning for validation,
+  planning, runtime, or conformance.
+- `aligns`: The OpenRAE concept family is adopted from the external authority
+  with the same meaning. In the current UCO slice, adopted families align. They
+  have an empty list of differences.
+- `refines`: The OpenRAE concept family is adapted from the external authority.
+  It keeps a reviewed mapping. It is narrower or different, and a record states
+  how.
+- `constrains`: A governed profile, manifest, or vocabulary surface limits the
+  family or term that a field can use. A constraint is validation behavior that
+  OpenRAE enforces. It is not descriptive metadata.
 
 Implementation guidance:
 
-- resolve effects from existing contract data: concept-family provenance,
-  `uco-alignment-v1`, semantic-profile `required_bindings`, manifest
-  `concept_bindings`, and controlled vocabulary governed scopes;
-- do not add live ontology fetches, authority-specific runtime calls, or
-  token-bearing process arguments;
-- do not treat UCO, ATT&CK, OCSF, CACAO, STIX, OpenC2, CVE, exploit modules,
-  or benchmark milestones as SDL syntax or as automatic schema inheritance;
-- do not overload `ConceptBinding` into a general external term-mapping model;
-  it remains the manifest vocabulary-to-family binding surface.
+- Resolve effects from the current contract data. This data is the
+  concept-family provenance, `uco-alignment-v1`, the semantic-profile
+  `required_bindings`, the manifest `concept_bindings`, and the governed scopes
+  of the controlled vocabulary.
+- Do not get the ontology live. Do not add runtime calls for one authority. Do
+  not put tokens in process arguments.
+- UCO, ATT&CK, OCSF, CACAO, STIX, OpenC2, CVE, exploit modules, and benchmark
+  milestones are not SDL syntax. The SDL does not get their schemas
+  automatically.
+- Do not make `ConceptBinding` into a general model for mapping external terms.
+  It stays the surface that binds a manifest vocabulary to a family.
 
 ### Portable external concept assertions
 
-The standalone `external-concept-bindings/v1` contract covers the different
-case where an author or reviewer relates one exact, digest-pinned OpenRAE subject
-to a concept in an arbitrary versioned external scheme. ATT&CK Enterprise and
-NIST CSF fixtures demonstrate the same scheme-neutral shape and offline
-resolver. ACT-611 extends that proof with W3C ActivityStreams Activity types
-and FIPA communicative acts bound to exact
-`behavior_specifications.<name>` declarations; it does not add an
-`autonomous_behavior_refs` field or a native agent ontology.
+The separate `external-concept-bindings/v1` contract covers a different case.
+Here, an author or reviewer relates one exact OpenRAE subject to a concept in
+any versioned external scheme. A digest pins the subject. ATT&CK Enterprise
+and NIST CSF fixtures show the same shape and offline resolver for each
+scheme. ACT-611 adds to this proof. It binds W3C ActivityStreams Activity types
+and FIPA communicative acts to exact `behavior_specifications.<name>`
+declarations. It does not add an `autonomous_behavior_refs` field or a native
+agent ontology.
 
-This assertion surface keeps relationship, motivation, effect, perspective,
-provenance, evidence references, confidence, approximation or loss,
-limitations, participant eligibility, and review status independently typed.
-Its locator is inert and its semantic admission consumes only explicit local
-subjects and pinned snapshots; absence, staleness, ambiguity, supersession, and
-unknown concepts never trigger a live lookup or latest-version fallback.
+This assertion surface gives a separate type to each of these items:
 
-The binding remains descriptive and reviewable. It is not a native manifest
-`ConceptBinding`, proposition or outcome, realization instruction, capability,
-evidence record, participant disclosure, or delivery receipt. The normative
-model and resolution table are specified in
+- The relationship, the motivation, and the effect.
+- The perspective and the provenance.
+- The evidence references and the confidence.
+- The approximation or loss.
+- The limits.
+- The participant eligibility.
+- The review status.
+
+Its locator is inert. Its semantic admission uses only explicit local subjects
+and pinned snapshots. These conditions never cause a live lookup or a fallback
+to the latest version: a missing concept, an old concept, an ambiguous concept,
+a replaced concept, or an unknown concept.
+
+The binding stays descriptive, and people can review it. It is not a native
+manifest `ConceptBinding`. It is not a proposition, an outcome, a realization
+instruction, or a capability. It is not an evidence record, a participant
+disclosure, or a delivery receipt. The normative model and resolution table
+are in
 [`specs/concept-authority/external-concept-bindings.md`](../../../specs/concept-authority/external-concept-bindings.md).
-The autonomous behavior source decisions and examples are specified in
+The source decisions and examples for autonomous behavior are in
 [`specs/concept-authority/autonomous-behavior-vocabularies.md`](../../../specs/concept-authority/autonomous-behavior-vocabularies.md).
 
 ## OpenRAE extension discipline (GOV-919)
 
-`GOV-919` implements the OpenRAE concept layer by making native extension metadata
-normative in the concept-family catalog.
+`GOV-919` implements the OpenRAE concept layer. It makes the native extension
+metadata normative in the concept-family catalog.
 
-Every `native` concept family declares:
+Each `native` concept family declares these items:
 
-- `extension_scope`, describing the OpenRAE-specific concern covered by the family
-- `relation_rules`, describing how the native family may relate to adopted,
-  adapted, or other native families
-- `non_ambiguity_constraints`, describing how the family avoids shadowing
-  shared cyber-domain concepts
+- `extension_scope`: The concern of OpenRAE that the family covers.
+- `relation_rules`: How the native family can relate to adopted families,
+  adapted families, or other native families.
+- `non_ambiguity_constraints`: How the family does not hide shared
+  cyber-domain concepts.
 
-This is intentionally stricter than treating native families as loose labels.
-If a field denotes a cyber-domain asset, identity, observable, relationship,
-action, event, tool, or artifact directly, it should bind to the adopted or
-adapted family. Native families are for OpenRAE experiment, runtime, apparatus,
-provenance, and governance concerns that the shared authority does not
-naturally cover.
+This is deliberately stricter than loose labels for native families. A field
+can name a cyber-domain asset, identity, observable, relationship, action,
+event, tool, or artifact directly. Then it should bind to the adopted or
+adapted family. Native families are for OpenRAE concerns that the shared
+authority does not cover. These concerns are experiments, runtime, apparatus,
+provenance, and governance.
 
 ## Shared semantic profiles (GOV-920)
 
-`GOV-920` implements the composition layer above concept families, bindings,
-reference models, and vocabularies. It does not redefine any of those
-authority surfaces.
+`GOV-920` implements the composition layer. This layer is above concept
+families, bindings, reference models, and vocabularies. It does not define any
+of these authority surfaces again.
 
-A shared semantic profile is a named interoperability declaration that says
-which existing assumptions must hold together across authoring, exchange,
+A shared semantic profile is a named interoperability declaration. It tells
+which current assumptions must be true together across authoring, exchange,
 processing, and execution.
 
-For this repo, that means:
+For this repository, this means the following:
 
-- semantic profiles are not backend capability profiles. The checked-in
-  `contracts/profiles/backend/*.json` artifacts remain apparatus capability
-  declarations about required runtime contract surfaces. A semantic profile may
-  reference or compose them, but it must not duplicate or replace them.
-- semantic profiles are not concept families, reference models, or controlled
-  vocabularies. Those remain separate authority surfaces; a profile only
+- Semantic profiles are not backend capability profiles. The
+  `contracts/profiles/backend/*.json` files in the repository stay apparatus
+  capability declarations. They are about the required runtime contract
+  surfaces. A semantic profile can refer to them or compose them. It must not
+  copy or replace them.
+- Semantic profiles are not concept families, reference models, or controlled
+  vocabularies. These stay separate authority surfaces. A profile only
   selects, constrains, or composes them.
-- semantic profiles must resolve to existing normative artifacts instead of
-  restating concept definitions, enum members, schema fragments, or behavior
-  rules inline.
-- if machine-readable semantic profile artifacts are introduced, they belong
-  under `contracts/profiles/` with the repo's other normative profile
-  declarations, not as implementation-only constants or ad hoc docs.
-- the existing `scenario-instantiation-request-v1.profile` field is only a
-  selector today. Do not let it become a second implicit authority surface
-  with undocumented local-only behavior.
-- validation should reuse the existing repo pattern: closed-world contract
-  models for external shape, followed by repo-owned semantic validation for
-  cross-artifact rules. Do not introduce a separate profile-specific exception
-  hierarchy, schema DSL, or validator stack.
-- required binding scopes remain governed by the artifact family that owns
-  them. For the initial slice, semantic profiles may declare required
-  bindings only for processor `v2` processing surfaces and backend `v2`
-  execution surfaces. `authoring` and `exchange` stay binding-free until the
-  repo defines governed vocabulary surfaces for those phases.
+- Semantic profiles must resolve to current normative files. They must not
+  state concept definitions, enum members, schema parts, or behavior rules
+  again.
+- Semantic profile files that a machine can read can be added. If so, they go
+  under `contracts/profiles/` with the other normative profile declarations of
+  the repository. They must not be constants in the implementation or
+  informal docs.
+- The current `scenario-instantiation-request-v1.profile` field is only a
+  selector now. Do not let it become a second hidden authority surface with
+  local behavior that is not documented.
+- Validation should use the current pattern of the repository again.
+  Closed-world contract models check the external shape. Then semantic
+  validation that the repository owns checks the rules across files. Do not
+  add a separate exception hierarchy, schema DSL, or validator stack for
+  profiles.
+- The family of files that owns a required binding scope governs it. In the
+  first slice, semantic profiles can declare required bindings only for two
+  surfaces. These are the processor `v2` processing surfaces and the backend
+  `v2` execution surfaces. `authoring` and `exchange` have no bindings until
+  the repository defines governed vocabulary surfaces for those phases.
 
-The initial machine-readable profile is
-`contracts/profiles/semantic/reference-stack-v1.json`. It declares:
+The first profile that a machine can read is
+`contracts/profiles/semantic/reference-stack-v1.json`. It declares these
+assumptions:
 
-- authoring assumptions for SDL authoring and instantiation
-- exchange assumptions for shared apparatus manifests and typed runtime
-  envelopes
-- processing assumptions for the reference processor contract and binding
-  surfaces
-- execution assumptions for the backend protocol contract and binding
-  surfaces
+- Authoring assumptions for SDL authoring and instantiation.
+- Exchange assumptions for shared apparatus manifests and typed runtime
+  envelopes.
+- Processing assumptions for the reference processor contract and its binding
+  surfaces.
+- Execution assumptions for the backend protocol contract and its binding
+  surfaces.
 
 ## Shared reference models (GOV-921)
 
-`GOV-921` implements the reusable structure-authority layer for recurrent
-federation-relevant objects.
+`GOV-921` implements the authority layer for structure that you can use again.
+It is for objects that occur many times and that are important for
+federation.
 
-For this repo, that means:
+For this repository, this means the following:
 
-- shared reference models are not concept families. Families still answer what
-  a declared thing means; reference models answer which published structure
-  definitions are the repo-owned reusable shapes for recurrent objects.
-- shared reference models are not semantic profiles. Profiles may select or
-  compose reference models, but they do not replace them.
-- shared reference models must anchor to existing published contract schema
-  definitions and governed instance collections instead of restating object
-  fields inline.
-- the initial catalog belongs with the concept-authority artifacts under
-  `contracts/concept-authority/`, with generated schema and fixture support
+- Shared reference models are not concept families. Families still tell what a
+  declared thing means. Reference models tell which published structure
+  definitions are the shapes for objects that occur many times. The
+  repository owns these shapes.
+- Shared reference models are not semantic profiles. Profiles can select or
+  compose reference models. They do not replace them.
+- Shared reference models must point to current published schema definitions
+  of contracts and to governed instance collections. They must not state the
+  object fields again.
+- The first catalog goes with the concept-authority files under
+  `contracts/concept-authority/`. The generated schema and the fixtures go
   under the matching concept-authority schema and fixture trees.
 
-The initial machine-readable catalog is
+The first catalog that a machine can read is
 `contracts/concept-authority/reference-models-v1.json`. It publishes the
-current recurrent SDL object slice for assets, identities, relationships,
-observables, actions-and-events, and tools-and-artifacts.
+current slice of SDL objects that occur many times. The slice covers assets,
+identities, relationships, observables, actions-and-events, and
+tools-and-artifacts.
 
 ## Controlled vocabularies and enumerations (GOV-922)
 
-`GOV-922` implements the portable term-authority layer for fields where
-cross-artifact comparison depends on stable shared values.
+`GOV-922` implements the authority layer for portable terms. It is for fields
+where a comparison across files needs stable shared values.
 
-The corrective runtime migration is governed by the
-[issue #1206 architecture preflight](issue-1206-runtime-vocabulary-preflight.md).
-It preserves exact private identities and closed operational semantics without
-requiring a product/profile declaration for an unmentioned backend choice under
-an open scope. The note records integration guardrails, not delivered migration.
+The
+[issue #1206 architecture preflight](issue-1206-runtime-vocabulary-preflight.md)
+governs the corrective runtime migration. The migration keeps exact private
+identities and closed operational semantics. Under an open scope, a backend
+choice that the scenario does not mention needs no product or profile
+declaration. The note records integration guardrails. It does not record a
+delivered migration.
 
-For this repo, that means:
+For this repository, this means the following:
 
-- a controlled vocabulary is not a concept family. Concept families govern
-  what a field means; a controlled vocabulary governs which portable values
-  may appear in that field.
-- a controlled vocabulary is not a reference model. A reference model governs
-  reusable structure; a controlled vocabulary governs term membership inside a
-  field surface.
-- not every repeated string field should become a portable controlled
-  vocabulary. Only surfaces that need stable cross-artifact comparison should
-  become governed vocabularies.
-- the authority surface should distinguish between truly closed portable
-  enumerations and governed-extension vocabularies. Some terms are mature
-  enough to close; others need disciplined extension space rather than
-  unconstrained local strings.
-- governed extensions must be explicit and machine-checkable. For the initial
-  slice, extension values use a namespaced `x-...:...` pattern instead of
-  implicit ad hoc strings.
-- the repo should preserve already-authoritative portable identifiers unless
-  there is a deliberate migration. GOV-922 is about governing portable terms,
-  not renaming them cosmetically while they are already wired into published
-  artifacts.
+- A controlled vocabulary is not a concept family. Concept families govern what
+  a field means. A controlled vocabulary governs which portable values can
+  occur in that field.
+- A controlled vocabulary is not a reference model. A reference model governs
+  structure that you can use again. A controlled vocabulary governs which terms
+  a field surface can have.
+- Not each string field that occurs many times should become a portable
+  controlled vocabulary. Only surfaces that need a stable comparison across
+  files should become governed vocabularies.
+- The authority surface should tell the difference between fully closed
+  portable enumerations and vocabularies with governed extensions. Some terms
+  are mature enough to close. Others need a controlled space for extensions.
+  They should not be unconstrained local strings.
+- Governed extensions must be explicit, and a machine must be able to check
+  them. In the first slice, extension values use a namespaced `x-...:...`
+  pattern. They do not use hidden, informal strings.
+- The repository should keep portable identifiers that already have authority,
+  unless there is a deliberate migration. GOV-922 is about the governance of
+  portable terms. It is not about new names for appearance only, when the
+  terms are already in published files.
 
-The initial machine-readable catalog is
-`contracts/concept-authority/controlled-vocabularies-v1.json`. It defines:
+The first catalog that a machine can read is
+`contracts/concept-authority/controlled-vocabularies-v1.json`. It defines
+these items:
 
-- closed portable enumerations for processor features, workflow features,
+- Closed portable enumerations for processor features, workflow features,
   workflow state-predicate features, realization support modes, and concept
-  provenance categories
-- governed-extension vocabularies for apparatus-manifest capability surfaces
-  that still need controlled local extension space:
+  provenance categories.
+- Vocabularies with governed extensions for the capability surfaces of
+  apparatus manifests. These surfaces still need a controlled space for local
+  extensions:
   `capabilities.provisioner.supported_node_types`,
   `capabilities.provisioner.supported_os_families`,
   `capabilities.provisioner.supported_content_types`,
@@ -371,14 +394,14 @@ The initial machine-readable catalog is
   `capabilities.orchestrator.supported_sections`, and
   `capabilities.evaluator.supported_sections`
 
-Validation treats that catalog as normative for both contract-model
-validation and runtime capability declarations.
+Validation uses that catalog as normative for two purposes. These are the
+validation of contract models and the runtime capability declarations.
 
 ## Relationship to other requirements
 
 `GOV-917` is the concept-authority decision surface.
 
-The related requirements split the rest of the problem:
+The related requirements divide the rest of the problem:
 
 - `GOV-918`
   Cross-artifact concept binding (implemented)
@@ -391,23 +414,24 @@ The related requirements split the rest of the problem:
 - `GOV-922`
   controlled vocabularies and enumerations (implemented)
 
-The point is to avoid solving all of those implicitly and inconsistently inside
-one implementation pass.
+The purpose is to not solve all of these in one implementation pass, where
+the solutions would be hidden and not consistent.
 
 ## Non-Goals for the first pass
 
-The first pass should not attempt to:
+The first pass should not try to do these things:
 
-- replace SDL with ontology syntax
-- make every contract structurally identical to the ontology
-- define one universal super-model for every asset, identity, observable,
-  action, event, relationship, and artifact occurrence in the ecosystem
-- model all OpenRAE concepts at once
-- turn every repeated field group into a portable reference model without
-  evidence that it is reused across artifact families
-- solve all participant, provenance, evidence, and time/apparatus semantics in
-  one step
-- standardize every local implementation detail as a portable vocabulary term
+- Replace the SDL with ontology syntax.
+- Give each contract the same structure as the ontology.
+- Define one large model for each asset, identity, observable, action, event,
+  relationship, and artifact in the ecosystem.
+- Model all OpenRAE concepts at the same time.
+- Make each group of fields that occurs again into a portable reference model.
+  Do this only with evidence that families of files use it again.
+- Solve all semantics for participants, provenance, evidence, time, and
+  apparatus in one step.
+- Make each local implementation detail into a standard portable vocabulary
+  term.
 
-If a proposed change would do one of those things, it is probably trying to
-solve too much at once.
+A proposed change that does one of these things probably tries to solve too
+much at the same time.
