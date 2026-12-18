@@ -1,6 +1,6 @@
 # Semantic command results
 
-This reference describes the Python semantic CLI in RAES 11.0.2.
+This reference describes the Go semantic CLI in the prepared cutover checkout.
 For a task procedure, use [check an artifact](guides/cli.md).
 
 ## Contracts and output
@@ -54,7 +54,7 @@ closed rather than silently publishing unsigned content.
 These commands are not part of the offline `raes semantic` contract. Pack-aware
 workflows belong in env-packs. OCI resolution uses bounded configured timeouts.
 Its digest-bound extraction cache is committed only after complete validation.
-Malformed registry JSON is reported as a stable `SDLParseError` without
+Malformed registry JSON is reported as a classified SDL parse refusal without
 including response bodies or decoder internals.
 
 Use `raes processor --help` and `raes conformance --help` for the processor and
@@ -65,6 +65,6 @@ backend-contract surfaces.
 Both commands accept `--format text`; JSON remains the default.
 The report separates requested scope, achieved scope, support gaps, and evidence limits.
 Fixture success proves no native backend execution.
-See the [RAES 11.0.2 CLI source](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_cli) for the command implementation.
+See the [Go command source](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/command/authoring) for the command implementation.
 
 Read [artifact concepts](concepts.md) for the boundary between accepted structure and realized behavior.

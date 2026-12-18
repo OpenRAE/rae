@@ -1,14 +1,13 @@
 # Inspect and format a scenario
 
 Change the host's RAM request, correct an invalid reference, and inspect the accepted declarations.
-Use the file and activated environment from the [quickstart](../quickstart.md).
-These steps were run with released RAES 11.0.2.
-They need no checkout, `uv`, backend, or network access.
+Use the Go command and local file from the [quickstart](../quickstart.md).
+The commands below need no backend or network access.
 
 ## Continue in your working directory {#prepare-the-repository-environment}
 
 Keep the quickstart shell open in `first-raes`.
-Your directory contains `.venv` and `first-scenario.sdl.yaml`.
+Your directory contains `first-scenario.sdl.yaml`, and `raes` is on `PATH`.
 The commands below change only your local copy.
 
 ## Change the memory request
@@ -16,25 +15,13 @@ The commands below change only your local copy.
 Increase the request from 2 GiB to 4 GiB:
 
 ```console
-python - <<'PY'
-from pathlib import Path
-from raes import parse_sdl_file
-
-path = Path("first-scenario.sdl.yaml")
-path.write_text(path.read_text().replace("ram: 2 GiB", "ram: 4 GiB"))
-scenario = parse_sdl_file(path)
-print(f"Web RAM: {scenario.nodes['web'].resources.ram // 1024**3} GiB.")
-PY
+sed 's/ram: 2 GiB/ram: 4 GiB/' first-scenario.sdl.yaml > edited.sdl.yaml
+mv edited.sdl.yaml first-scenario.sdl.yaml
+raes semantic validate first-scenario.sdl.yaml
 ```
 
-The command exits with code `0` and prints:
-
-```text
-Web RAM: 4 GiB.
-```
-
+The final command exits with code `0` and prints `validate: success`.
 The parser accepted the changed resource request.
-It stores RAM in bytes; this command prints GiB.
 No host received that RAM: this is still an authored declaration.
 The two nodes remain the network and host declarations.
 
@@ -43,12 +30,8 @@ The two nodes remain the network and host declarations.
 Deliberately link the host to a network that does not exist:
 
 ```console
-python - <<'PY'
-from pathlib import Path
-
-path = Path("first-scenario.sdl.yaml")
-path.write_text(path.read_text().replace("      - lab-network", "      - missing-network"))
-PY
+sed 's/      - lab-network/      - missing-network/' first-scenario.sdl.yaml > edited.sdl.yaml
+mv edited.sdl.yaml first-scenario.sdl.yaml
 ```
 
 The edit exits with code `0` and prints nothing.
@@ -63,19 +46,15 @@ It prints `validate: invalid` to standard output and the diagnostic to standard 
 
 ```text
 validate: invalid
-error [sdl.validation] SDL semantic validation reported 1 error(s).
+error [sdl.validation] SDL semantic validation reported errors.
 ```
 
 The YAML structure still parses, but the network reference is invalid.
 Restore the declared network name:
 
 ```console
-python - <<'PY'
-from pathlib import Path
-
-path = Path("first-scenario.sdl.yaml")
-path.write_text(path.read_text().replace("      - missing-network", "      - lab-network"))
-PY
+sed 's/      - missing-network/      - lab-network/' first-scenario.sdl.yaml > edited.sdl.yaml
+mv edited.sdl.yaml first-scenario.sdl.yaml
 ```
 
 The edit exits with code `0` and prints nothing.
@@ -146,7 +125,7 @@ Scientific conclusions require evidence beyond this exercise.
 ## Explore a larger scenario
 
 Continue with [validate, compile, and inspect a scenario plan](../sdl/validate-compile-plan.md) to examine a planning result.
-For exact fields, use the [RAES 11.0.2 SDL schema](https://github.com/OpenRAE/rae/tree/v11.0.2/contracts/schemas/sdl).
+For exact fields, use the [SDL schema](https://github.com/OpenRAE/rae/tree/go-cutover/contracts/schemas/sdl).
 For the relationship between declarations and execution, read [RAES concepts](../concepts.md).
 
 The [example catalogue](https://github.com/OpenRAE/rae/blob/main/examples/README.md) gives purposes, required support, and limits for larger examples.

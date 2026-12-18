@@ -4,20 +4,20 @@ Produce a bundle that accounts for every started run, including runs with missin
 
 ## Before you start
 
-Use the Python runtime in RAES 11.0.2.
-Keep the `RuntimeControlPlane` that admitted your experiment, its `experiment_id`, stores, and installed evidence owners.
+Use the Go runtime in the prepared cutover checkout.
+Keep the `control.ControlPlane` that admitted your experiment, its `experiment_id`, stores, and installed evidence owners.
 The caller needs the original experiment's actor scope.
 An experiment ID alone grants no access.
 This is a host-composition task; a standalone script cannot supply these owners.
 
 ## Collect the bundle
 
-Use `RuntimeControlPlane.experiment_records(experiment_id, ...)` to read every started run.
+Use `ControlPlane.ExperimentRecords(ctx, identity, experimentID, options)` to read every started run.
 The method keeps the actor scope that was admitted for the experiment.
 It does not start trial effects or permit resource reuse.
 
-Pass `identity=` with the admitted caller identity.
-Omit `archive` when you need inspection without an external archive write.
+Pass the originally admitted caller identity.
+Leave `RecordOptions.Archive` unset when you need inspection without an external archive write.
 The builder can retain record decisions in its runtime store.
 It is not an unlocked read of that store.
 
@@ -28,9 +28,9 @@ Do not turn the missing score into zero.
 
 ## Supply observed facts
 
-Pass `metadata` as a map from started run IDs to `ExperimentRunMetadata`.
+Pass `experiment.RecordOptions.Metadata` as a map from started run IDs to `experiment.RunMetadata`.
 Installed owners supply apparatus facts, participant provenance, measured results, and disclosures.
-Supply `outcome_status` from the scientific evaluation owner.
+Supply `OutcomeStatus` from the scientific evaluation owner.
 It defaults to `not-evaluated`.
 
 Execution success and a reported measurement do not establish scientific success.
@@ -39,8 +39,8 @@ For complete records, an evaluation can succeed even when execution failed.
 The builder does not infer model identity or prompt delivery from a settings digest.
 Keep protected prompts and secrets with their authorized owners.
 
-The `evidence_reader` callback opens fresh readers for each complete candidate.
-It returns `ExperimentRunEvidenceInputs` for the exact run version.
+The installed `EvidenceReader.Open` callback opens fresh readers for each complete candidate.
+It returns `experiment.EvidenceInputs` for the exact run version.
 Its capture specs must match the admitted specs.
 Its evidence records must match the stored observations.
 The builder does not fetch artifact URIs.
@@ -51,9 +51,9 @@ An evidence-reader failure leaves the record available with failed checks.
 
 ## Read the results
 
-The `ExperimentRecordBundle` contains current run records and stored history.
-It also contains protected source artifacts, check results, and `ExperimentAccounting`.
-`validation_records` identify the exact run versions used by `validation_by_run`.
+The `experiment.RecordBundle` contains current run records and stored history.
+It also contains protected source artifacts, check results, and `experiment.Accounting`.
+`ValidationRecords` identify the exact run versions used by `ValidationByRun`.
 These can be original scientific versions beside newer accounting versions.
 
 The builder accepts that join only when all scientific facts match exactly.
@@ -81,7 +81,7 @@ Apply the disclosure rules of your deployment before you share it.
 
 ## Build a study record
 
-Pass an authored `study` definition to build exact run-version membership.
+Pass an authored `RecordOptions.Study` definition to build exact run-version membership.
 The builder pins that definition for resume.
 It keeps its claims, target counts, and analysis policy.
 It reports failed checks and shortfalls without deleting run history.
@@ -94,7 +94,7 @@ Additional accounting versions remain separate members with role `other`.
 
 ## Write to a configured archive
 
-Pass an `ExperimentRecordArchive` that is approved for your deployment.
+Pass an `experiment.Archive` that is approved for your deployment.
 Confirm destination approval before supplying it. Record data can contain protected settings and evidence.
 
 If readback conflicts, preserve the existing version and investigate the difference.
@@ -110,7 +110,7 @@ Each supplied archive receives the records, even after publication to another ar
 This includes the checked scientific versions and retained replacement history.
 
 Partial run versions depend on their stored facts.
-Complete records use the owner's `run_version`, which defaults to `1`.
+Complete records use the owner's `RunVersion`, which defaults to `1`.
 Captured evidence can pin that version before the archive write.
 Changed complete content needs a new explicit version.
 
@@ -126,20 +126,20 @@ A lost acknowledgement resumes the same bytes and keeps the version reserved dur
 ## Assigned execution
 
 The [assigned-trial API](assigned-trials.md) retains the original experiment admission across execution hosts.
-`ingest_trial_outcome()` verifies remote facts through an explicitly installed original-evidence owner.
+`IngestTrialOutcome` verifies remote facts through an explicitly installed original-evidence owner.
 Accepted observations feed the same run and study producer described here.
 Started assignments without terminal results remain partial or indeterminate records.
 Duplicate delivery preserves the original attempt, evidence, and run identity.
 
 ## Finish and retain evidence
 
-Success returns an `ExperimentRecordBundle` with run records, accounting, and validation results.
-Inspect `validation_by_run` and `validation_failures` before using measurements.
+Success returns an `experiment.RecordBundle` with run records, accounting, and validation results.
+Inspect `ValidationByRun` and `ValidationFailures` before using measurements.
 Restore authorized evidence readers and repeat validation when missing evidence becomes available.
 Do not replace failed checks with invented measurements.
 
 The builder closes transferred evidence readers. The host owns archive connections and runtime shutdown.
 Use the original runtime cleanup path before reusing resources.
 
-Read the {py:class}`RuntimeControlPlane <raes_runtime.RuntimeControlPlane>` for the method signature.
+Read the [Go runtime reference](../api/runtime.md) for the public interfaces.
 Read [experiment concepts](../concepts.md) for the distinction between execution and evidence.

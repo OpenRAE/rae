@@ -1097,9 +1097,10 @@ jobs:
     name: Go tests (${{ matrix.module }}, ${{ matrix.group }}, ${{ matrix.mode }}, ${{ matrix.partition }})
     needs: trust-ref
     runs-on: ubuntu-24.04
+    # Runtime coverage includes the full control and backend suite, plus cold compilation.
     # Race jobs compile and test packages serially, in addition to runner setup.
     # The per-package test timeout below still applies.
-    timeout-minutes: ${{ matrix.mode == 'race' && (matrix.group == 'runtime' && 80 || 60) || 25 }}
+    timeout-minutes: ${{ matrix.mode == 'race' && (matrix.group == 'runtime' && 80 || 60) || (matrix.group == 'runtime' && 40 || 25) }}
     strategy:
       fail-fast: false
       matrix:

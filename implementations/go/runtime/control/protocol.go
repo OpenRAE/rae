@@ -15,6 +15,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/processor/planning"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
 	"github.com/OpenRAE/rae/implementations/go/runtime/execution"
+	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
 	"github.com/OpenRAE/rae/implementations/go/runtime/profile"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/runtime/result"
@@ -635,10 +636,11 @@ type ExperimentReplacement struct {
 
 // ExperimentRequest supplies the realization and run-scoped store factory for an experiment.
 type ExperimentRequest struct {
-	Inputs       trial.RealizationInputs
-	Services     TrialRuntimeServices
-	StoreFactory func(context.Context, string) (provider.AtomicStore, error)
-	Replacement  *ExperimentReplacement
+	Inputs          trial.RealizationInputs
+	Services        TrialRuntimeServices
+	StoreFactory    func(context.Context, string) (provider.AtomicStore, error)
+	Replacement     *ExperimentReplacement
+	OutcomeVerifier TrialOutcomeVerifier
 }
 
 // ExperimentProgress identifies the current experiment state and attempt.
@@ -686,6 +688,12 @@ type ControlPlane interface {
 	AdvanceExperiment(ctx context.Context, identity Identity, id string) (ExperimentProgress, error)
 	CancelExperiment(ctx context.Context, identity Identity, id string) error
 	ExperimentResults(ctx context.Context, identity Identity, id string) ([]TrialUnitResult, error)
+	ExperimentRecords(ctx context.Context, identity Identity, id string, options experiment.RecordOptions) (experiment.RecordBundle, error)
+	AssignTrial(ctx context.Context, identity Identity, experimentID, entryID, ownerID string, parallelism int) (binding.AssignedTrialV1, error)
+	IngestTrialOutcome(ctx context.Context, identity Identity, experimentID string, outcome binding.TrialOutcomeV1) (ExperimentProgress, error)
+	AssignedTrialControl(ctx context.Context, identity Identity, experimentID, assignmentDigest string) (binding.AssignedTrialControlV1, error)
+	AdvanceTrial(ctx context.Context, identity Identity, experimentID, entryID string) (ExperimentProgress, error)
+	BindAssignedTrial(ctx context.Context, identity Identity, request AssignedTrialRequest) (AssignedTrial, error)
 	BindSequence(ctx context.Context, identity Identity, options SequenceOptions) (execution.RuntimeSequenceReference, error)
 	AdvanceSequence(ctx context.Context, identity Identity, reference execution.RuntimeSequenceReference) (string, error)
 	Operation(ctx context.Context, identity Identity, operationID string) (binding.OperationStatusV1, error)

@@ -56,3 +56,22 @@ const (
 	contractExperimentRun       = "experiment-run-v1"
 	contractExperimentStudy     = "experiment-study-v1"
 )
+
+const (
+	termSchemaVersion = "schema_version"
+	termPlan          = "plan"
+	termAttempt       = "attempt"
+	termDeadline      = "deadline"
+	termActorID       = "actor_id"
+	termObservation   = "observation"
+	termReceipt       = "receipt"
+	termCaptureState  = "capture_state"
+	termCompensate    = "compensate"
+)
+
+const (
+	termConfigurationState = "configuration_state"
+	termRetryState         = "retry_state"
+	termObservedAt         = "observed_at"
+	termReset              = "reset"
+)

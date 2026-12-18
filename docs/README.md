@@ -15,8 +15,8 @@ RAES, use the [citation guide](public/citation.md).
 - [`specs/`](../specs/) for normative specifications;
 - [`contracts/`](../contracts/) for published schemas and fixtures;
 - [`examples/`](../examples/) for authored scenarios and reusable patterns;
-- [`implementations/python/`](../implementations/python/) for the reference
-  implementation.
+- [`implementations/go/`](../implementations/go/) for the prepared Go implementation;
+- [`implementations/tooling/go/`](../implementations/tooling/go/) for native verification tools.
 
 [CONTRIBUTING.md](../CONTRIBUTING.md) covers checkout setup, local checks, and
 pull requests.
@@ -27,7 +27,7 @@ These pages help you do a task:
 
 - [Development workflow](DEVELOPMENT_WORKFLOW.md)
 - [Repository design tools](develop/ground-control-design-checks.md)
-- [Merge queue settings](develop/merge-queue.md)
+- [Native verification](develop/native-verification.md)
 - [Development container](explain/development-container.md)
 - [Release process](explain/releasing.md)
 - [Revised control migration](migration/revised-control.md)

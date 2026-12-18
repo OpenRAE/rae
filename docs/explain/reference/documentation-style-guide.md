@@ -38,8 +38,8 @@ gives approval to RAES.
 | --- | --- |
 | Task-oriented title | Give the action and its result: "Validate your first scenario." |
 | Short outcome-led opening | Give the result first. Then explain the system. |
-| Early route choice | Give separate routes for authors, Python users, CLI users, backend implementers, and researchers. |
-| Working request or command | Use a current SDL file, Python call, or CLI command that a test executes. |
+| Early route choice | Give separate routes for authors, Go users, CLI users, backend implementers, and researchers. |
+| Working request or command | Use a current SDL file, Go call, or CLI command that a test executes. |
 | Placeholder near first use | Explain each path, name, or value beside the step that introduces it. |
 | Visible response or result | Show the output, created file, exit meaning, or next screen immediately after the action. |
 | Contextual caution | Put each limit beside its claim or command. |
@@ -68,8 +68,8 @@ Do not start with an abstract description:
 
 Start with the task and result:
 
-> Validate an SDL file from Python. If the file is valid, RAES returns a
-> `Scenario` that your code can inspect.
+> Validate an SDL file with Go. If the file is valid, RAES returns an
+> admitted scenario that your code can inspect.
 
 Do not put a command and its meaning in separate sections:
 
@@ -111,23 +111,18 @@ The earlier issues stay open. This change does not claim a corpus cleanup.
 
 #### Set up the existing tools
 
-Run these commands from the repository root. Use the supported Python 3.14
-and the locked uv version from the contributor setup. No personal skill is
-needed. The frozen environments use the repository's existing package sources.
+Use the Go toolchain from contributor setup and the existing native acquisition owner.
+No personal skill installation is needed.
+From the repository root, run an explicit-path check:
 
 ```shell
-uv sync --project implementations/tooling/python --frozen --no-default-groups
-uv sync --project implementations/python --frozen --extra docs
-vale_bin="$(uv run --project implementations/tooling/python --frozen --no-default-groups python -c 'from tools.vale_tool import ensure_vale; print(ensure_vale())')"
-export PATH="$PWD/implementations/python/.venv/bin:$PATH"
-"$vale_bin" --version
-rst2html --version
-uv run --project implementations/tooling/python --frozen --no-default-groups python -c 'from pathlib import Path; from tools.documentation_tools import ensure_doc_tools, ensure_ste, sync_doc_tools_styles; from tools.vale_tool import ensure_vale; sync_doc_tools_styles(Path.cwd(), ensure_vale(), ensure_doc_tools()); print(ensure_ste())'
+go -C implementations/tooling/go run ./cmd/goverify docs-prose -repo-root "$PWD" CONTRIBUTING.md
 ```
 
-`ensure_vale()` uses the reviewed artifact lock and checks the downloaded bytes.
-It installs a local binary. It does not send documentation to a service.
-Do not replace it with an unpinned download or a personal installation.
+The stage acquires locked Vale, doc-tools, and STE artifacts and verifies their digests.
+It installs local binaries and sends no documentation to a service.
+Do not replace it with an unpinned download or personal installation.
+The retained Python adapter supplies Docutils only when selected legacy `.rst` files require it.
 
 | Component | Source and version | License and installation route |
 | --- | --- | --- |
@@ -179,20 +174,15 @@ Do not change product locks, publication settings, or historical evidence for a 
 
 #### Check explicit changed paths
 
-Use the setup above. Give the shared nox stage the maintained files you changed.
-These commands cover Markdown, reStructuredText, and repository-only prose:
+Use the setup above. Give the native writing stage the maintained files you changed:
 
 ```shell
-uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- docs/public/index.md
-uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- docs/public/api/index.md
-uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- docs/explain/reference/documentation-style-guide.md AGENTS.md
+go -C implementations/tooling/go run ./cmd/goverify docs-prose -repo-root "$PWD" docs/public/index.md
+go -C implementations/tooling/go run ./cmd/goverify docs-prose -repo-root "$PWD" docs/public/api/index.md
+go -C implementations/tooling/go run ./cmd/goverify docs-prose -repo-root "$PWD" docs/explain/reference/documentation-style-guide.md AGENTS.md
 ```
 
-For a comparison with the integration branch, use:
-
-```shell
-uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- --base-rev origin/dev
-```
+For the integration branch comparison, pass `-base-rev origin/go-cutover`.
 
 With no arguments, the stage selects working-tree and untracked files.
 Use `--staged` for staged files. It keeps spaces and newlines in filenames.
@@ -231,7 +221,7 @@ It checks routes and local links. The second command also checks external links.
 Both commands acquire the reviewed tools before use.
 They need no Python or Nox.
 
-The Nox sessions also check changed repository prose and run the Python examples.
+The retained Nox sessions also check changed repository prose and the guide-example tests.
 Full repository checks run in CI.
 Keep local tests targeted and pre-commit limited to hygiene and secrets.
 

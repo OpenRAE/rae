@@ -60,6 +60,22 @@ type Journal interface {
 	Load(ctx context.Context) ([]Decision, error)
 	Claim(ctx context.Context, decision Decision) (bool, error)
 }
+type AtomicJournal interface {
+ Journal
+ ClaimBatch(ctx context.Context, decisions []Decision, expectedIDs []string) error
+}
+type OutcomeVerifier interface {
+ VerifyOutcome(ctx context.Context, request Trial, outcome binding.TrialOutcomeV1) error
+}
+type AssignedTrial interface {
+ Assignment() binding.AssignedTrialV1
+ Request() Trial
+ Advance(ctx context.Context, identity Identity, control *binding.AssignedTrialControlV1) (Progress,error)
+ Outcome(ctx context.Context, identity Identity) (binding.TrialOutcomeV1,error)
+ ExecuteTrial(ctx context.Context, identity Identity, request Trial) (Observation,error)
+ assignedTrial()
+}
+func BindAssigned(ctx context.Context, supplied binding.AssignedTrialV1, options Options) (AssignedTrial,error)
 type OwnerCaller interface {
 	Call(ctx context.Context, lane string, budget time.Duration, work func(context.Context) (any, error)) (any, error)
 }
@@ -73,12 +89,18 @@ type Options struct {
 	AdmissionBudget, ExecutionBudget, StoreBudget time.Duration
 	Replacement *trial.Request
 	Archive Archive
+ TargetScope string
+ OutcomeVerifier OutcomeVerifier
 }
 type Progress struct {
 	ExperimentID, State string
 	PlanEntryID, ExecutionAttemptID *string
 }
 type Coordinator interface {
+ Assign(ctx context.Context, identity Identity, entryID, ownerID string, parallelism int) (binding.AssignedTrialV1,error)
+ Ingest(ctx context.Context, identity Identity, outcome binding.TrialOutcomeV1) (Progress,error)
+ AssignmentControl(ctx context.Context, identity Identity, assignmentDigest string) (binding.AssignedTrialControlV1,error)
+ AdvanceSelected(ctx context.Context, identity Identity, entryID string) (Progress,error)
 	Advance(ctx context.Context, identity Identity) (Progress, error)
 	Cancel(ctx context.Context, identity Identity) error
 	Results(ctx context.Context, identity Identity) ([]Observation, error)
@@ -102,6 +124,7 @@ type RecordSource struct {
 	PhaseStates, OperationStates map[string]string
 	OperationRefs map[string][]string
 	OperationReceipts []binding.OperationReceiptV1
+ OperationStatuses map[string]binding.OperationStatusV1
 }
 type Accounting struct {
 	PlannedRuns, StartedRuns, UnstartedRuns, ResolvedRuns, UnresolvedRuns int

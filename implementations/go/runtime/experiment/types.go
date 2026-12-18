@@ -85,6 +85,17 @@ type Journal interface {
 	Claim(ctx context.Context, decision Decision) (bool, error)
 }
 
+// AtomicJournal publishes related decisions only against the exact retained cut.
+type AtomicJournal interface {
+	Journal
+	ClaimBatch(ctx context.Context, decisions []Decision, expectedIDs []string) error
+}
+
+// OutcomeVerifier checks original native records through an installed evidence owner.
+type OutcomeVerifier interface {
+	VerifyOutcome(ctx context.Context, request Trial, outcome binding.TrialOutcomeV1) error
+}
+
 // OwnerCaller supplies the shared bounded adapter and retains workers until they drain.
 type OwnerCaller interface {
 	Call(ctx context.Context, lane string, budget time.Duration, work func(context.Context) (any, error)) (any, error)
@@ -101,6 +112,8 @@ type Options struct {
 	AdmissionBudget, ExecutionBudget, StoreBudget time.Duration
 	Replacement                                   *trial.Request
 	Archive                                       Archive
+	TargetScope                                   string
+	OutcomeVerifier                               OutcomeVerifier
 }
 
 // Progress reports one bounded coordinator transition.
@@ -111,6 +124,10 @@ type Progress struct {
 
 // Coordinator owns actor-bound experiment progress and record production.
 type Coordinator interface {
+	Assign(ctx context.Context, identity Identity, entryID, ownerID string, parallelism int) (binding.AssignedTrialV1, error)
+	Ingest(ctx context.Context, identity Identity, outcome binding.TrialOutcomeV1) (Progress, error)
+	AssignmentControl(ctx context.Context, identity Identity, assignmentDigest string) (binding.AssignedTrialControlV1, error)
+	AdvanceSelected(ctx context.Context, identity Identity, entryID string) (Progress, error)
 	Advance(ctx context.Context, identity Identity) (Progress, error)
 	Cancel(ctx context.Context, identity Identity) error
 	Results(ctx context.Context, identity Identity) ([]Observation, error)
@@ -137,6 +154,7 @@ type RecordSource struct {
 	PhaseStates, OperationStates map[string]string
 	OperationRefs                map[string][]string
 	OperationReceipts            []binding.OperationReceiptV1
+	OperationStatuses            map[string]binding.OperationStatusV1
 }
 
 // Accounting separates planned, started, resolved and scientifically eligible populations.
