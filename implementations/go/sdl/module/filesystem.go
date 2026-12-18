@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"strings"
-	"syscall"
 )
 
 func openDirectory(parent *os.Root, name string, create bool) (*os.Root, error) {
@@ -72,7 +71,7 @@ func readRegular(root *os.Root, name string, limit int64) ([]byte, fs.FileInfo, 
 	if !before.Mode().IsRegular() || before.Size() > limit {
 		return nil, nil, invalid()
 	}
-	handle, err := parent.OpenFile(leaf, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	handle, err := host.openNoFollow(parent, leaf, os.O_RDONLY, 0)
 	if err != nil {
 		return nil, nil, operational(err)
 	}
@@ -94,7 +93,7 @@ func writeExclusive(root *os.Root, name string, raw []byte, mode fs.FileMode) er
 		return err
 	}
 	defer func() { _ = parent.Close() }()
-	handle, err := parent.OpenFile(leaf, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, mode)
+	handle, err := host.openNoFollow(parent, leaf, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 	if err != nil {
 		return operational(err)
 	}

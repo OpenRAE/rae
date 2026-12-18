@@ -205,6 +205,9 @@ func publishLayout(ctx context.Context, outputDirectory, slotName string, files 
 	if outputDirectory == "" {
 		return "", invalid()
 	}
+	if err := requireStorage(); err != nil {
+		return "", err
+	}
 	if err := os.MkdirAll(outputDirectory, 0700); err != nil {
 		return "", operational(err)
 	}

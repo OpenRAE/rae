@@ -197,6 +197,9 @@ func (r *Registry) cacheRoot() (*os.Root, error) {
 	case r.directory == "":
 		return nil, fault.New(fault.Operational, "module-cache-unavailable", nil)
 	}
+	if err := requireStorage(); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(r.directory, 0o700); err != nil {
 		return nil, operational(err)
 	}

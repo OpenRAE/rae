@@ -44,6 +44,9 @@ func Open(outputDir string, compiler admission.MaterializationCompiler) (*Archiv
 	if compiler == nil || outputDir == "" {
 		return nil, invalid()
 	}
+	if !host.supported {
+		return nil, archiveFailure(errors.ErrUnsupported, false)
+	}
 	if err := os.MkdirAll(outputDir, 0o700); err != nil {
 		return nil, archiveFailure(err, false)
 	}
