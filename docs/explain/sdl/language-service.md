@@ -1,4 +1,4 @@
-# SDL Language-Service Tools
+# SDL language-service tools
 
 OpenRAE exposes SDL-aware language-service helpers for agents and editor-like
 authoring surfaces. These helpers sit above raw YAML editing: they reuse the
@@ -9,7 +9,7 @@ The result is an authoring loop where an agent can ask what is valid at a
 location, make a path-addressed edit, reformat the document, and inspect
 structured diagnostics before handing the SDL back to a user.
 
-## What Users Get
+## What users get
 
 Before these helpers, agents could read SDL reference material, edit YAML text,
 and run validation afterward. They had to infer reference targets and rewrite
@@ -27,7 +27,7 @@ With the language-service surface, agents can:
 This does not make the agent a production backend or scenario generator. It
 gives the agent safer primitives for authoring and repairing SDL documents.
 
-## MCP Tools
+## MCP tools
 
 The MCP server exposes these operations as the `language_service` tool family.
 Start with `raes_tool_surface` to discover the full server workflow, then use
@@ -44,7 +44,7 @@ these tools while authoring:
 The tools return JSON strings so agents can consume the result without scraping
 human prose.
 
-## Authoring Workflow
+## Authoring workflow
 
 A typical agent workflow is:
 
@@ -185,7 +185,7 @@ Set `semantic_validation` to `false` when an agent needs parse-only feedback
 during early drafting. Parse-only success does not mean the SDL is semantically
 valid.
 
-## Structured Edits
+## Structured edits
 
 `sdl_apply_edit` applies one JSON-pointer-addressed edit, serializes the result,
 and returns diagnostics from the edited SDL.
@@ -226,7 +226,7 @@ result = apply_structured_edit(
 Structured edits are intentionally small. For broad scenario rewrites, make a
 sequence of small edits and validate after each meaningful step.
 
-## Python Helpers
+## Python helpers
 
 The MCP tools wrap the editor-agnostic helpers in
 `raes.language_service`:

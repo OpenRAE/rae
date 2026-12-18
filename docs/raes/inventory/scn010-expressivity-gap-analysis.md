@@ -1,4 +1,4 @@
-# SCN-010 Expressivity Gap Analysis — Final Architect-Review Report
+# SCN-010 expressivity gap analysis — final Architect-review report
 ## OpenRAE SDL runtime surface coverage for the 16 remaining APTL containers
 
 > **Correction (2026-07-29, #956):** This report is preserved as the historical

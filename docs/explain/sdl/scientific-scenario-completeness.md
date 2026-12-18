@@ -1,4 +1,4 @@
-# Scientific-Scenario Completeness
+# Scientific-scenario completeness
 
 An SDL document can be valid without being ready for deployment or scientific
 use. REV1 makes that distinction inspectable through five intended-use
@@ -34,7 +34,7 @@ These profiles are scope contracts, not validators that silently strengthen
 ordinary SDL parsing. They also do not certify a backend, an experiment result,
 reproducibility, or behavioral equivalence.
 
-## Participant Control Delivery
+## Participant control delivery
 
 The canonical delivery assessment keeps `participant-action-observation`
 partial. The shipped surface now includes SEM-230 participant-relative
@@ -63,7 +63,7 @@ observed RAE runtime behavior from protocol declarations and unsupported conditi
 Backend realization is not a prerequisite for this RAE evaluation.
 This evidence does not certify a backend or promote whole-scenario completeness.
 
-## Use Through MCP
+## Use through MCP
 
 Agents using `raes-mcp` should call `raes_intended_use_profiles` before
 authoring or making readiness claims. With no argument, the tool lists the five

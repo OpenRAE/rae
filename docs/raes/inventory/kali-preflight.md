@@ -1,4 +1,4 @@
-# Kali OpenRAE Inventory Preflight
+# Kali OpenRAE inventory preflight
 
 This is a historical APTL TechVault validation note imported into OpenRAE as a
 reference example. It is not the methodology authority; the canonical OpenRAE
@@ -9,7 +9,7 @@ binding guardrail for the Kali steady-state inventory, not a replacement for
 downstream APTL ADR-035, OpenRAE ADR-033, OpenRAE ADR-029, or the OpenRAE
 asset-inventorying methodology.
 
-## Architecture Decisions
+## Architecture decisions
 
 - The completion artifact is an OpenRAE inventory bundle under
   `docs/raes/inventory/kali/`, using the existing `mapping-ledger.yaml`
@@ -35,7 +35,7 @@ asset-inventorying methodology.
   APTL backend consumption gaps do not justify leaving an observable fact as
   evidence-only for this inventory issue.
 
-## Cross-Cutting Concerns To Reuse
+## Cross-cutting concerns to reuse
 
 - Inventory methodology and ledger validation:
   `docs/raes/inventory/asset-inventory-methodology.md`,
@@ -65,7 +65,7 @@ asset-inventorying methodology.
   `aptl.utils.redaction.redact`, and `aptl.utils.curl_safe` when commands
   would otherwise put credentials in process argv.
 
-## Security And Validation Layers
+## Security and validation layers
 
 - **OpenRAE SDL shape:** Kali SDL additions must parse with
   `raes.parse_sdl_file` and compile through the OpenRAE runtime compiler.
@@ -106,7 +106,7 @@ asset-inventorying methodology.
   exception payloads must not cross CLI, log, API, snapshot, or runstore
   boundaries unfiltered.
 
-## Extensibility Seam
+## Extensibility seam
 
 The seam is the versioned inventory ledger plus OpenRAE runtime fields for one
 asset id, source class, and Compose service. A future red-side asset or custom
@@ -117,7 +117,7 @@ For the SDL, parameterization belongs in OpenRAE-native node, source, runtime,
 agent, relationship, content, and account fields. Backend realization remains
 behind the OpenRAE backend profile and existing APTL owners.
 
-## Gotchas And Anti-Patterns
+## Gotchas and anti-patterns
 
 - Do not reuse a "representative paths only" filesystem claim silently. This
   issue asks for participant/agent-observable steady-state facts, including
@@ -141,7 +141,7 @@ behind the OpenRAE backend profile and existing APTL owners.
 - Do not repair Kali inventory findings by changing Docker Compose,
   container startup, capture plumbing, or red/blue visibility in this issue.
 
-## Non-Goals
+## Non-goals
 
 - Do not implement the inventory, capture evidence, edit TechVault SDL, or add
   tests from this preflight.

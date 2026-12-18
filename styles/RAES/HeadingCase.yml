@@ -24,3 +24,26 @@ exceptions:
   - SARIF
   - TLS
   - Vale
+  # Acronyms, requirement and finding IDs, and proper nouns used in headings.
+  - '(?-i:[A-Z]{2,}(?:-[A-Z0-9]+)+)'
+  - '(?-i:FM\d)'
+  - AD
+  - CACAO
+  - CAGE
+  - Cassandra
+  - CybORG
+  - CyRIS
+  - DNS
+  - DSL
+  - IDs
+  - IFC
+  - MISP
+  - OCR
+  - OCSF
+  - RBAC
+  - Redis
+  - STIX
+  - TechVault
+  - TheHive
+  - TIP
+  - UCO

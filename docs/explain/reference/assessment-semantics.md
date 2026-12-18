@@ -1,4 +1,4 @@
-# Assessment Semantics
+# Assessment semantics
 
 Implementer-facing reference for `SEM-206` (Assessment Semantics), governed by
 ADR-016. The formal artifacts are

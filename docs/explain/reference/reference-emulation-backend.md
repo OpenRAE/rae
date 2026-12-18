@@ -1,4 +1,4 @@
-# Reference Emulation Backend (Removed)
+# Reference emulation backend (removed)
 
 OpenRAE 7.0.0 was the last release to bundle the reference emulation backend
 (`raes_reference_backend`, RUN-314). Issue #967 removed it, together with the

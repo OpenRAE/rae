@@ -6,13 +6,13 @@ labels: enhancement
 assignees: ""
 ---
 
-# OpenRAE Asset Inventory Issue Template
+# OpenRAE asset inventory issue template
 
 Copy this file, or the body below, into a downstream backend repository's
 `.github/ISSUE_TEMPLATE/` tree when that repository needs an issue form for
 inventorying realized scenario assets against the OpenRAE methodology.
 
-## Methodology Authority
+## Methodology authority
 
 Use the OpenRAE participant-discoverable asset inventory methodology as the
 authority:
@@ -47,7 +47,7 @@ them or record a first-class `capture-limits.txt` entry. Scenario-target
 secrets are capture facts when an in-range participant or agent could discover
 them.
 
-## Required Bundle
+## Required bundle
 
 The asset bundle should include:
 
@@ -65,7 +65,7 @@ For Docker/Compose/container-image captures, start from:
 - `.codex-skills/raes-asset-inventory-capture/scripts/capture-container-evidence-template.sh`
 - `.codex-skills/raes-asset-inventory-capture/scripts/normalize-syft-cyclonedx.jq`
 
-## Capture Checklist
+## Capture checklist
 
 - [ ] Defined all in-range discovery vantages.
 - [ ] Captured participant-discoverable network, service, process, package,
@@ -81,7 +81,7 @@ For Docker/Compose/container-image captures, start from:
       as script or jq.
 - [ ] Generated `evidence-sha256sums.txt` after evidence capture.
 
-## Mapping And Gap Triage
+## Mapping and gap triage
 
 For every captured fact, record one mapping disposition in
 `mapping-ledger.yaml`:
@@ -115,7 +115,7 @@ aptl raes-inventory gaps <asset-dir>
 Also run the backend repository's normal test and documentation checks for any
 changed code, docs, templates, or committed evidence.
 
-## Completion Claim
+## Completion claim
 
 This issue is complete only when every participant-discoverable fact in scope
 is captured, mapped to OpenRAE, or blocked by a linked OpenRAE/downstream issue with

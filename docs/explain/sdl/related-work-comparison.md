@@ -1,4 +1,4 @@
-# Related-Work Comparison
+# Related-work comparison
 
 The frozen comparison supports no overall winner. OpenRAE has the strongest
 expressive-breadth result inside the scenario-authoring stratum, while VSDL and
@@ -12,7 +12,7 @@ distinguishes breadth from quality, implementation maturity, standardization,
 and community governance. It also retains OpenRAE features that are partial,
 missing, external to SDL, or deliberately excluded.
 
-## Reproduction Bundle
+## Reproduction bundle
 
 The comparison is split into independently revisioned artifacts:
 
@@ -30,7 +30,7 @@ The systems remain independent observations. Cyber DEM is not merged with
 Cyber FOM, and CRACK is not merged with VSDL. Systems with unlike purposes stay
 in separate scope strata; `out of scope` is not treated as a zero.
 
-## Evidence Matrix And Findings
+## Evidence matrix and findings
 
 The block below is generated from the frozen artifacts and checked by
 `tools/check_related_work_comparison.py`. Each ordinal level follows its
@@ -87,7 +87,7 @@ Cell rationales, exact source locators, task walkthroughs, and source digests ar
 [frozen extraction snapshot](../../research/related-work-comparison/extraction-snapshot-2026-07-13.json).
 <!-- related-work-comparison:end -->
 
-## Interpretation Boundaries
+## Interpretation boundaries
 
 The matrix is only one view over the extraction snapshot. A level of `3` means
 strong evidence against that axis's own rubric; it does not mean that the
@@ -104,7 +104,7 @@ The source walkthroughs do not execute third-party code. Normal verification
 is offline and checks the archived metadata, digests, evidence references,
 rectangular coverage, recomputed analysis, and this page's generated block.
 
-## Reproduce The Checks
+## Reproduce the checks
 
 From the repository root:
 
@@ -118,7 +118,7 @@ The research [index](../../research/related-work-comparison/index.md) describes
 the extraction workflow. The [search log](../../research/related-work-comparison/search-log.md)
 records the frozen source set and retrieval decisions.
 
-## Related Material
+## Related material
 
 - [Design Precedents](precedents.md) maps individual OpenRAE concepts to lineage.
 - [Lineage and Prior Work](lineage.md) gives the narrative source map.

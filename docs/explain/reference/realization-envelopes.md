@@ -1,4 +1,4 @@
-# Realization Envelopes and Observation Provenance
+# Realization envelopes and observation provenance
 
 This page explains how OpenRAE states, per backend configuration, **which scenario
 concerns it can realize and where its proof for each one comes from**. It is
@@ -31,7 +31,7 @@ provenance alternatives rather than a total order. The vocabulary is closed
 | `none` | Not observed (the concern is `unsupported` for this configuration). |
 | `driver-reported` | The driver asserts it; no independent readback. |
 | `daemon-observed` | Read back from the hypervisor/daemon (e.g. libvirt domain/network XML), ownership-checked. Proves the object exists and is configured at the daemon boundary. |
-| `guest-observed` | Read from **inside the realized guest** (its own `/proc`, `/sys`, `/etc`, link/file/account/service state). Proves the running system *is* what was requested, not just that an object exists. |
+| `guest-observed` | Read from **inside the realized guest** (its own `/proc`, `/sys`, `/etc`, link/file/account/service state). Proves the running system *is* what was requested, not only that an object exists. |
 
 A concern's **disposition** (`realized`, `transformed`, `descriptor-only`,
 `unsupported`) says whether and how it is realized; the source says how it is

@@ -3,7 +3,7 @@
 This glossary is a reference aid. Normative definitions remain in `specs/`,
 published schemas, source code, and ADRs.
 
-## System And Environments
+## System and environments
 
 **OpenRAE**
 : Open Reproducible Agentic Environments, the overall system of
@@ -33,7 +33,7 @@ published schemas, source code, and ADRs.
   choices require realized-form and apparatus disclosure where the applicable
   contracts provide it.
 
-## Authoring And SDL
+## Authoring and SDL
 
 **OpenRAE SDL**
 : The YAML-based scenario description language implemented in this repository.
@@ -102,7 +102,7 @@ published schemas, source code, and ADRs.
   are owned by this repository; CACAO is prior art for playbook workflow
   structure. See [CACAO Security Playbooks v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf).
 
-## Processing And Contracts
+## Processing and contracts
 
 **Processor**
 : The layer that instantiates SDL, compiles runtime models, plans changes,
@@ -165,7 +165,7 @@ published schemas, source code, and ADRs.
   compilation, planning, control-plane contracts, stubs, and conformance
   checks.
 
-## Evidence, Authority, And Reference Material
+## Evidence, authority, and reference material
 
 **Live runtime state**
 : Operational state used during planning, control, observation, or execution.
@@ -212,7 +212,7 @@ published schemas, source code, and ADRs.
 : The processor, backend, participant, live execution, evidence, and provenance
   surfaces around an authored scenario.
 
-## Primary References
+## Primary references
 
 - [Open Cyber Range SDL](https://documentation.opencyberrange.ee/docs/sdl/)
 - [CACAO Security Playbooks v2.0](https://docs.oasis-open.org/cacao/security-playbooks/v2.0/security-playbooks-v2.0.pdf)

@@ -1,4 +1,4 @@
-# SDL Semantic Validation
+# SDL semantic validation
 
 The semantic validator (`raes.validator.SemanticValidator`) runs the
 named semantic pass set after Pydantic structural validation. It collects all
@@ -11,9 +11,9 @@ reachability, and fail-closed graph constraints are enforced. Those invariants
 must stay aligned with the runtime compiler and planner contracts rather than
 becoming a validator-only interpretation of the SDL.
 
-## Validation Passes
+## Validation passes
 
-### OCR-Ancestry SDL Passes
+### OCR-ancestry SDL passes
 
 These checks have translated algorithmic ancestry in OCR v0.21.2
 `Scenario::formalize()` at revision
@@ -123,7 +123,7 @@ command scope distinct from a genuinely empty one.
 The optional `runtime.identity_authorities` inventory also has model-local and
 semantic rules. Authorities, services, subjects, policies, relationships,
 attributes, and settings use stable non-empty ids or names. Stable ids must be
-unique across the authority-local reference namespace, not just within each
+unique across the authority-local reference namespace, not only within each
 child collection. The model also rejects duplicate attribute and setting names,
 normalizes bounded kind/protocol/provenance/value classifications, and enforces
 explicit redaction classifications on attributes and settings. Authority
@@ -478,7 +478,7 @@ For a new or changed vocabulary, discriminator, profile or validation guard:
    Use the owning native grammar for wire tokens and identifiers; do not force
    every external name into the governed-vocabulary token syntax.
 3. Show a distinct implementation or private case and a partial description.
-   Check the whole record, including defaults and validators, not just whether
+   Check the whole record, including defaults and validators, not only whether
    its identity field accepts an extension token.
 4. Check an inherited open parent with binding exact children. Optional detail
    stays optional until its selected contract needs it. Preserve omitted,
@@ -505,7 +505,7 @@ not decide whether the contract is portable. The audit field-coverage test
 likewise detects missing review coverage, not semantic correctness. #1211 owns
 the integrated positive/negative lifecycle acceptance of this prevention rule.
 
-## Static Semantic Invariants
+## Static semantic invariants
 
 The validator is the main enforcement point for static SDL semantics, but not
 the only source of truth. The same rules must remain consistent with compiled
@@ -560,7 +560,7 @@ Current advisory coverage:
 
 - compute nodes without `resources` are allowed, but emit an advisory because some deployment backends may not be able to instantiate them without explicit sizing defaults.
 
-## Error Reporting
+## Error reporting
 
 The fatal, fail-closed error semantics and the collect-all behaviour described
 here are the explanatory companion to the normative diagnostic boundary in
@@ -577,7 +577,7 @@ except SDLValidationError as e:
         print(f"  - {error}")
 ```
 
-## Cross-Reference Resolution
+## Cross-reference resolution
 
 Generic refs are indexed in two forms:
 

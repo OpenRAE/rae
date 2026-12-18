@@ -1,12 +1,12 @@
-# SDL Limitations
+# SDL limitations
 
-## Known Expressiveness Gaps
+## Known expressiveness gaps
 
 These are known current gaps identified through repository tests, examples,
 and stress testing against 19 scenarios from 8 platforms. The list is evidence
 from the current corpus, not a completeness proof.
 
-### Deployment Authoring Boundaries (by design)
+### Deployment authoring boundaries (by design)
 
 The SDL distinguishes authored deployment intent from observed runtime facts
 using the semantic boundary in
@@ -112,7 +112,7 @@ provenance is a separate source-artifact expressivity surface tracked by issue
 recording either surface in SDL does not make Docker, Compose, or any specific
 container engine the normative deployment model.
 
-### Specification-Layer Gaps
+### Specification-layer gaps
 
 These are current SDL expressiveness gaps:
 
@@ -127,7 +127,7 @@ These are current SDL expressiveness gaps:
 | **Materialized evidence capture and provenance** | SDL has implemented `evidence_requirements` syntax, a published schema, fixtures, and fail-closed validation for portable capture intent. It does not itself materialize captures, prove collection, calculate integrity, retain artifacts, or supply complete run-level provenance and loss reporting; those are processor/backend and experiment-evidence responsibilities | OpenRange, OCSF-informed telemetry models |
 | **Multi-tenancy** | Multiple independent exercises sharing infrastructure | Locked Shields team-per-subnet model |
 
-### Ecosystem-Layer Gaps (outside pure SDL syntax)
+### Ecosystem-Layer gaps (outside pure SDL syntax)
 
 Some current requirement work is intentionally broader than SDL syntax alone.
 These concerns are first-class ecosystem requirements, but they are
@@ -143,7 +143,7 @@ These are not examples of backend leakage into the SDL. They are ecosystem
 surfaces that sit alongside the SDL and must remain distinct from authored
 scenario meaning.
 
-### Variable Resolution
+### Variable resolution
 
 Variables (`${var_name}`) are stored as literal strings in the model. They are **not** resolved at parse time. This means:
 
@@ -156,7 +156,7 @@ This is a deliberate design choice (matching CACAO's model), but substitution
 semantics are owned by the repo rather than left to backend-specific
 interpretation.
 
-## What Has Been Validated
+## What has been validated
 
 The SDL has been tested against 19 scenarios from 8 platforms. This establishes
 coverage over the listed examples; it does not establish general domain
@@ -201,7 +201,7 @@ DNS, or telemetry schemas.
 
 Property-based fuzz testing (Hypothesis) has run 1,050+ random inputs through the parser with zero unhandled crashes.
 
-## Research Corpus and Verification Scope
+## Research corpus and verification scope
 
 The SDL lineage and precedent documents cite external work at two distinct
 evidence levels, and the distinction is load-bearing:

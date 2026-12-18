@@ -1,6 +1,6 @@
-# Coding Standards
+# Coding standards
 
-## Semantic Engineering and Lightweight Formal Methods
+## Semantic engineering and lightweight formal methods
 
 OpenRAE SDL uses lightweight formal methods for semantic and stateful subsystems, not
 for all code. The goal is to make behavior precise where ambiguity, graph
@@ -17,12 +17,12 @@ level names, change categories, and required artifacts; the structural gate is
 `tools/check_assurance_policy.py`. This document is the contributor-facing
 prose for how to apply that policy in day to day implementation and review.
 
-## Semantic Layers
+## Semantic layers
 
 When planning or reviewing a change, first identify which semantic layer it
 touches.
 
-### 1. Syntax / Parsing
+### 1. Syntax / parsing
 
 Examples:
 
@@ -33,7 +33,7 @@ Examples:
 
 This layer is usually `FM0`.
 
-### 2. Static Semantics
+### 2. Static semantics
 
 Examples:
 
@@ -45,7 +45,7 @@ Examples:
 
 This layer is usually `FM1`.
 
-### 3. Dynamic Semantics
+### 3. Dynamic semantics
 
 Examples:
 
@@ -55,7 +55,7 @@ Examples:
 
 This layer is usually `FM2` or `FM3`.
 
-### 4. Backend Contract Semantics
+### 4. Backend contract semantics
 
 Examples:
 
@@ -68,9 +68,9 @@ explicit protocol decision otherwise.
 
 This layer is usually `FM2` or `FM3`.
 
-## Classification Levels
+## Classification levels
 
-### FM0 Structural
+### FM0 structural
 
 Use for shape/parsing/schema/local validation only.
 
@@ -84,7 +84,7 @@ Do not add TLA+ or Alloy for FM0 work.
 rewrites legacy `start-time` as canonical `start_time` while user-defined names
 remain concrete. Strict `sdl-yaml/v1` parsing accepts only the canonical field.
 
-### FM1 Static Semantic
+### FM1 static semantic
 
 Use for cross-references, uniqueness, ambiguity, acyclicity, and fail-closed
 resolution.
@@ -101,7 +101,7 @@ Recommended when cheap and useful:
 **Repo example:** relationship and objective target ambiguity, where a bare ref
 such as `web` must fail closed when it could refer to multiple named elements.
 
-### FM2 Semantic Graph / Constraint
+### FM2 semantic graph / constraint
 
 Use for reachability, visibility, dependency propagation, planner ordering, and
 portability rules.
@@ -123,7 +123,7 @@ Current FM2 examples in the repository include:
 - typed planner dependency semantics that distinguish `ordering` from `refresh`
   instead of inferring meaning from local algorithm structure
 
-### FM3 Stateful / Control Semantics
+### FM3 stateful / control semantics
 
 Use for state machines, branching, retries, joins, re-entry, lifecycle
 semantics, and result contracts.
@@ -141,7 +141,7 @@ guarantees.
 transitions are legal, what state is visible before predicates, and what
 portable outcomes different step kinds may emit.
 
-## Decision Matrix
+## Decision matrix
 
 | Level | Typical problem | Required artifacts | Typical tools |
 |------|------------------|--------------------|---------------|
@@ -150,7 +150,7 @@ portable outcomes different step kinds may emit.
 | `FM2` | Graph/constraint semantics | FM1 + typed IR/contract coverage + targeted property/differential tests | Validator/compiler/planner tests |
 | `FM3` | Stateful/control semantics | FM2 + abstract state-machine model | Typed runtime models, semantic tests, optional TLA+/Alloy |
 
-## Use and Do Not Use
+## Use and do not use
 
 Use lightweight formal methods when a change introduces or modifies:
 
@@ -165,12 +165,12 @@ Do not escalate into formal methods by default for:
 
 - docs-only edits
 - formatting-only changes
-- trivial refactors with unchanged semantics
+- small refactors with unchanged semantics
 - isolated field additions with no new invariants
 - simple parser normalization or aliasing
-- straightforward CRUD/config plumbing
+- routine CRUD/config plumbing
 
-## Minimum Artifact Expectations
+## Minimum artifact expectations
 
 ### FM0
 
@@ -195,7 +195,7 @@ Do not escalate into formal methods by default for:
 - Optional TLA+/Alloy only when the semantic surface is risky enough to justify
   it
 
-## Implementer Checklist
+## Implementer checklist
 
 For any semantic or stateful change:
 
@@ -213,7 +213,7 @@ For any semantic or stateful change:
 For `FM2` and `FM3` changes, plans and reviews must explicitly name the
 invariants and the required artifacts.
 
-## Storage Conventions
+## Storage conventions
 
 Contributor-facing policy belongs in docs.
 
@@ -231,7 +231,7 @@ Each formal artifact should include a short README that explains:
 - invariants or properties under study
 - relationship to implementation and tests
 
-## Review Expectations
+## Review expectations
 
 Reviewers should ask:
 
@@ -244,7 +244,7 @@ Reviewers should ask:
 The goal is precision, not ceremony. Use the smallest adequate formalization
 that makes the semantic behavior clear and testable.
 
-## Static Analysis Alignment
+## Static analysis alignment
 
 The Python implementation supports only standard CPython 3.14. It uses Ruff with
 pyupgrade as the local style contract. `Requires-Python` is `>=3.14,<3.15`, and
@@ -260,7 +260,7 @@ Compatibility modules that intentionally re-export symbols, such as
 Those exclusions must stay file-specific and must not hide unused imports in
 owning implementation modules.
 
-## Current Scope
+## Current scope
 
 This policy does not require formalizing every change.
 

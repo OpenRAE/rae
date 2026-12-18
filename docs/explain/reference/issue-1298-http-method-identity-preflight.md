@@ -1,4 +1,4 @@
-# GOV-922 / issue 1298: Extensible HTTP method identity preflight
+# GOV-922 / issue 1298: extensible HTTP method identity preflight
 
 Architecture preflight for 2026-09-18. This note narrows the implementation
 boundary for issue #1298. It does not implement the change, define backend

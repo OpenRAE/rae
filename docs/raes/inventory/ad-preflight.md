@@ -1,4 +1,4 @@
-# AD OpenRAE Inventory Preflight
+# AD OpenRAE inventory preflight
 
 This is a historical APTL TechVault validation note imported into OpenRAE as a
 reference example. It is not the methodology authority; the canonical OpenRAE
@@ -8,7 +8,7 @@ This note records the local architecture preflight for SCN-010 / issue #332.
 The Ground Control `gc_codex_architecture_preflight` call completed and wrote
 the issue phase marker, but the tool did not create a repo-local note file.
 
-## Binding Guardrails
+## Binding guardrails
 
 - Keep this work as an OpenRAE inventory and specification update. Evidence,
   Docker output, package manifests, scanner output, checksums, and ledgers are
@@ -29,7 +29,7 @@ the issue phase marker, but the tool did not create a repo-local note file.
   downstream APTL ADR-035 cutover PR. This issue does not change backend
   runtime behavior or flip default scenario selection.
 
-## Applied Scope
+## Applied scope
 
 The implementation captures the realized `aptl-ad` container after a fresh
 `uv run aptl lab stop -v -y && uv run aptl lab start --skip-seed`, then records

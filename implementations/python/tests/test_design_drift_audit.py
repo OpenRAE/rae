@@ -61,13 +61,13 @@ REQUIRED_FINDING_CODES = (
 def test_scenario_delivery_drift_audit_covers_issue_scope() -> None:
     text = AUDIT_DOC.read_text(encoding="utf-8")
 
-    assert "# Scenario/Delivery Classification Drift Audit and Remediation" in text
-    assert "## Audit Coverage" in text
+    assert "# Scenario/Delivery classification drift audit and remediation" in text
+    assert "## Audit coverage" in text
     assert "## Findings" in text
     assert "audit catalogue only" not in text
     assert "current-drift" not in text
 
-    coverage_section = text.split("## Audit Coverage", maxsplit=1)[1].split("\n## ", maxsplit=1)[0]
+    coverage_section = text.split("## Audit coverage", maxsplit=1)[1].split("\n## ", maxsplit=1)[0]
     for surface in REQUIRED_SURFACES:
         assert surface in coverage_section
     assert "| sections.md | `docs/explain/sdl/sections.md` | fixed-drift |" in coverage_section

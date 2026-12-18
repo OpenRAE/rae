@@ -1,4 +1,4 @@
-# SDL Design Precedents
+# SDL design precedents
 
 ## Design-intent correction in progress
 
@@ -48,7 +48,7 @@ labels do not assert copying, conformance, or compatibility. The ledger's claim
 plane, classification, exact source boundary, and divergence are authoritative.
 The "Deliberate Omissions" table carries no influence-plane column.
 
-## Core Structure (from Open Cyber Range SDL)
+## Core structure (from open cyber range SDL)
 
 The base sections have syntax and translated-model ancestry in
 [OCR SDL v0.21.2](https://github.com/Open-Cyber-Range/SDL-parser/tree/fe83e8281fc4b954967fbaa5a0d099007ddcb06c),
@@ -77,9 +77,9 @@ Cyber Range.
 | Source | `Source` (name + version) | Syntax | Made provider-neutral |
 
 
-## Extensions by Source
+## Extensions by source
 
-### From CybORG CAGE Challenge
+### From CybORG CAGE challenge
 
 
 | SDL Element | CybORG Source | Influence plane | What We Adapted |
@@ -93,7 +93,7 @@ Cyber Range.
 | `Agent.interactive_access` | `Agents.*.starting_sessions[]` in CybORG v3.0 | Semantics | Adapted participant-local explicit host/channel association; OpenRAE uses stable authored ids and references, not established simulator sessions, usernames, or copied syntax |
 
 
-### From Newer Participant And Benchmark Ecosystems
+### From newer participant and benchmark ecosystems
 
 These sources inform the newer participant-, benchmark-, and exposure-related
 ecosystem surfaces. In many cases they are precedents for concerns the
@@ -110,7 +110,7 @@ full shape directly.
 | Swappable participant implementations | Agent benchmark stacks, provider/model-selectable eval systems | Semantics | Concrete agent/policy/script/human-control implementations are treated as apparatus surfaces distinct from SDL roles, processors, and backends |
 
 
-### Participant Semantics Theory
+### Participant semantics theory
 
 Issue #71 adds a formal participant-semantics design in
 `specs/formal/participant-semantics/` and ADR-022. These precedents inform that
@@ -150,7 +150,7 @@ shared-state references without making framework/tool APIs the SDL authority.
 | `Agent.interactive_access` | `guest_settings[].entry_point` and tunnel selection in CyRIS 1.2 | Semantics | Adapted explicit entry-host eligibility but rejected OS-to-channel inference, tunnel/port mechanics, and generated credentials |
 
 
-### From Identity, Directory, And Access-Control Sources
+### From identity, directory, and Access-Control sources
 
 The `runtime.identity_authorities` surface is a neutral runtime inventory
 surface. It borrows concepts from standards and literature, but does not adopt
@@ -210,7 +210,7 @@ any one product's security configuration as the canonical authored SDL shape.
 | `Workflow` | workflow-step graph patterns | Syntax (graph shape; execution semantics from the workflow-systems table) | Branching/parallel objective composition with SDL-only step types |
 
 
-### Control-Flow Semantics from Mature Workflow Systems
+### Control-Flow semantics from mature workflow systems
 
 These sources do not define the YAML keys directly, but they strongly inform
 how the runtime interprets workflow behavior after parsing.
@@ -221,10 +221,10 @@ how the runtime interprets workflow behavior after parsing.
 | Parallel branch execution and convergence | AWS Step Functions `Parallel`, W3C SCXML `parallel`, Argo DAG fan-out/fan-in patterns | Semantics | Parallel branches are explicit, joins are explicit barriers, and foreign entry into a join is rejected |
 | Retry and terminal outcome meaning | AWS Step Functions `Retry`/`Catch`, Argo retry strategy | Semantics | Retry behavior is part of workflow semantics rather than a hidden adapter loop |
 | Observable step state | Step Functions execution-visible state, SCXML completion semantics | Semantics | Only selected step kinds expose portable lifecycle/outcome state for predicates and backend results |
-| Workflow semantics as a first-class assurance surface | SCXML state-machine model, Kepler FM guidance for workflows/state machines | Semantics | Workflow changes are treated as `FM3` state-machine work, not just parser changes |
+| Workflow semantics as a first-class assurance surface | SCXML state-machine model, Kepler FM guidance for workflows/state machines | Semantics | Workflow changes are treated as `FM3` state-machine work, not only parser changes |
 
 
-### Runtime Boundary and Contract Precedents
+### Runtime boundary and contract precedents
 
 These sources inform the runtime/result contract rather than the SDL YAML
 surface.
@@ -237,7 +237,7 @@ surface.
 | Distinct apparatus declaration surfaces | OpenRange episode/runtime split, OpenBench model/provider configuration, benchmark registries | Semantics | Processor, backend, and participant-implementation declaration surfaces remain distinct so the same scenario can be run under different apparatus honestly |
 
 
-### From Time, Simulation, and Co-Simulation Systems
+### From time, simulation, and Co-Simulation systems
 
 These sources inform the emerging time-model requirements. They are not a
 claim that OpenRAE adopts one simulator's worldview wholesale. They are precedents
@@ -257,7 +257,7 @@ co-simulation sources.
 | Simultaneous mixed realization | [NIST UCEF](https://www.nist.gov/ctl/smart-connected-systems-division/iot-devices-and-infrastructures-group/how-does-ucef-work), [ACTING EDL-FG](https://arxiv.org/abs/2605.12170), [HELICS dynamic federations](https://docs.helics.org/en/latest/user-guide/advanced_topics/dynamic_federations.html) | Semantics | A trial may admit simulated, emulated/operational, and hardware components together, but every allocation, topology edge, authority, clock mapping, loss, and failure remains explicit |
 | Component composition topology | [NIST integrated HLA federations](https://www.nist.gov/publications/integrating-multiple-hla-federations-effective-simulation-based-evaluations-cps), [ISO 23247-6:2026](https://www.iso.org/standard/87426.html) | Semantics | Integrated, unified, and bridged/federated composition are distinct topology profiles; topology does not imply policy or compatibility |
 | Ordering and causality beyond raw timestamps | Time Warp, DEVS, distributed-simulation time-management literature | Semantics | Event order, causality guarantees, and temporal windows/deadlines must be modeled separately from the existence of timestamps |
-| Reset, replay, and episode-local temporal semantics | OpenRange episode model, benchmark/task systems, simulation literature | Semantics | Episode boundaries, reset semantics, and replayability are temporal concerns, not just lifecycle bookkeeping |
+| Reset, replay, and episode-local temporal semantics | OpenRange episode model, benchmark/task systems, simulation literature | Semantics | Episode boundaries, reset semantics, and replayability are temporal concerns, not only lifecycle bookkeeping |
 | Inter-trial and phase-bounded realization changes | [CyGIL](https://arxiv.org/abs/2304.01244), [HELICS dynamic federations](https://docs.helics.org/en/latest/user-guide/advanced_topics/dynamic_federations.html) | Semantics | Cross-trial changes use new linked plan/run identities; within-run membership changes are finite and admitted before execution |
 | Interface parity versus transfer evidence | [CybORG](https://arxiv.org/abs/2108.09118), [CyGIL](https://arxiv.org/abs/2304.01244) | Evidence | A common action/observation seam does not establish equivalence; retain simulation-only observations, unrealizable actions, unknown transitions, and bounded transfer results |
 | Realized-time disclosure and provenance | OpenRange run/training-data records, co-simulation timing literature | Semantics | Runs need explicit disclosure of the realized time model when results are compared across backends or replayed |
@@ -272,7 +272,7 @@ co-simulation sources.
 | `ServicePort` | `NetworkEndpoint` | Both | Simplified port/protocol/name; named bindings become first-class refs |
 
 
-### From Docker / Deployment Patterns
+### From docker / deployment patterns
 
 
 | SDL Element | Source | Influence plane | What We Adapted |
@@ -281,7 +281,7 @@ co-simulation sources.
 | `Condition.timeout/retries/start_period` | Docker health check fields | Both | Direct mapping |
 
 
-## Deliberate Omissions
+## Deliberate omissions
 
 These concerns have been considered against the scenario/delivery boundary.
 The current rule is semantic, not syntax-based: state that exists on a realized

@@ -1,4 +1,4 @@
-# Webapp OpenRAE Inventory Preflight
+# Webapp OpenRAE inventory preflight
 
 This is a historical APTL TechVault validation note imported into OpenRAE as a
 reference example. It is not the methodology authority; the canonical OpenRAE
@@ -10,7 +10,7 @@ binding implementation guardrail for the webapp steady-state inventory, not a
 replacement for downstream APTL ADR-035 or the OpenRAE asset-inventorying
 methodology.
 
-## Architecture Decisions
+## Architecture decisions
 
 - The completion artifact is an OpenRAE inventory bundle under
   `docs/raes/inventory/webapp/`, using the same ledger schema and validation
@@ -31,7 +31,7 @@ methodology.
   Update rows only to point at the new webapp inventory/SDL evidence; do not
   turn the parity inventory into a runtime input schema.
 
-## Cross-Cutting Concerns To Reuse
+## Cross-cutting concerns to reuse
 
 - Inventory methodology and ledger validator:
   `docs/raes/inventory/asset-inventory-methodology.md`,
@@ -52,7 +52,7 @@ methodology.
   existing test pattern for explicit redaction classifications, and source
   evidence files that preserve participant-discoverable target facts.
 
-## Security And Validation Gates
+## Security and validation gates
 
 - Evidence committed to git must preserve participant-discoverable
   scenario-target facts, including target credentials and config secrets. Only
@@ -73,7 +73,7 @@ methodology.
   focused pytest while iterating, then the
   required `pytest` and `pre-commit run --all-files` gates.
 
-## Extensibility Seam
+## Extensibility seam
 
 The seam is the versioned inventory ledger plus OpenRAE runtime fields on the
 TechVault SDL node. Later per-asset inventory issues should be able to add
@@ -83,7 +83,7 @@ fixture, without adding new parser branches or a second inventory schema.
 When APTL later consumes these OpenRAE fields, that work must land behind the OpenRAE
 backend boundary, not in this evidence pass.
 
-## Non-Goals
+## Non-goals
 
 - Do not run a destructive `aptl lab stop -v && aptl lab start` unless the user
   explicitly authorizes resetting the current lab.

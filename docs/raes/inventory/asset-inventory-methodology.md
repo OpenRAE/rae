@@ -1,4 +1,4 @@
-# Participant-Discoverable Asset Inventory Methodology
+# Participant-discoverable asset inventory methodology
 
 This is the OpenRAE-owned methodology for participant-discoverable asset
 inventory capture. It was first validated against the TechVault
@@ -22,7 +22,7 @@ provenance evidence explain how the configuration was realized and how the
 claim was captured; they do not shrink the set of facts that must be attempted
 in OpenRAE.
 
-## Scope and Claim Boundary
+## Scope and claim boundary
 
 The method captures steady-state asset configuration facts within the
 participant-discoverable boundary: network facts, services, versions, packages,
@@ -55,7 +55,7 @@ the code, environment, parameters, and artifacts needed to assess a
 computational claim, without overstating that the result is an independent
 scientific replication.
 
-## Requirement Alignment
+## Requirement alignment
 
 This methodology is support for the OpenRAE requirements that govern apparatus,
 provenance, realized-form disclosure, replay, and realization honesty. It does
@@ -80,7 +80,7 @@ consume:
 The reusable downstream issue skeleton for applying this method lives in
 `docs/raes/inventory/asset-inventory-issue-template.md`.
 
-## Evidence Model
+## Evidence model
 
 Each asset is described across five layers:
 
@@ -97,7 +97,7 @@ agents: a document should not merely say "shuffle-backend exists"; it
 should identify the authored source, the capture activity, the tool agent,
 and the resulting evidence artifacts.
 
-## Capture and Specification Recipe
+## Capture and specification recipe
 
 Skip a step only when it does not make sense for the asset class, and
 record the skip in the per-asset note. For example, an upstream image with
@@ -281,7 +281,7 @@ instead of pretending a local build recipe exists.
     ledger verifies evidence and mappings now, while later checks validate that
     the encoded model corresponds to the realized scenario asset.
 
-## Tooling Baseline
+## Tooling baseline
 
 The baseline intentionally avoids commercial and cloud-provider services.
 
@@ -318,7 +318,7 @@ Useful optional tools:
 - Reactor's citation MCP and Zotero translation-server for resolving
   primary literature by DOI during methodology work.
 
-## Tested TechVault Validation Pass
+## Tested TechVault validation pass
 
 The first proof pass captured `aptl-shuffle-backend` under
 APTL's `docs/raes/inventory/shuffle-backend/`. It used an already-running
@@ -346,7 +346,7 @@ was captured but not cryptographically verified, that scanner output is
 time-sensitive, and that correspondence checks are planned rather than
 implemented in this methodology issue.
 
-## Issue Breakdown Implication
+## Issue breakdown implication
 
 APTL #330, #331, #332, and #353 were useful as a downstream per-asset
 validation queue, but they should not define OpenRAE methodology ownership or

@@ -1,4 +1,4 @@
-# Scenario/Delivery Classification Drift Audit and Remediation
+# Scenario/Delivery classification drift audit and remediation
 
 Issue #400 audits and repairs OpenRAE design surfaces for residue from the earlier
 scenario-vs-delivery classification error: treating a fact as outside SDL
@@ -13,7 +13,7 @@ rather than instances of the old classification rule. It does not revise ADRs,
 schemas, contracts, or runtime models when the checked surface already applies
 the corrected boundary.
 
-## Boundary Used
+## Boundary used
 
 The audit applies the rule accepted in
 [ADR-033](../../decisions/adrs/adr-033-scenario-delivery-boundary-for-runtime-node-state.md):
@@ -66,7 +66,7 @@ Status vocabulary:
 - `no-drift-found`: the surface was checked and did not show the rule's
   fingerprint.
 
-## Audit Coverage
+## Audit coverage
 
 | Surface | Evidence read | Result |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-# Agent Guidance Profile
+# Agent guidance profile
 
 OpenRAE exposes a machine-readable guidance profile for agents and operators. The
 profile gives agents stable rule ids for scope boundaries, invariants, review
@@ -12,7 +12,7 @@ without scraping prose.
 The profile id is `raes-agent-guidance`; the MCP tool name is
 `raes_agent_guidance`.
 
-## What Users Get
+## What users get
 
 Before this profile, agent guidance was split across repository instructions,
 MCP tool descriptions, ADRs, policy files, and explanatory docs. An agent could
@@ -34,7 +34,7 @@ With the guidance profile, users get:
 The profile is not a permission system and does not execute SDL. It is a
 read-only guidance surface.
 
-## MCP Tool
+## MCP tool
 
 Call `raes_agent_guidance` after `raes_tool_surface` and before an agent starts
 authoring, dry-run planning, or making claims about a scenario.
@@ -76,7 +76,7 @@ Example response shape:
 }
 ```
 
-## Operating Loop
+## Operating loop
 
 A conservative agent workflow is:
 

@@ -1,4 +1,4 @@
-# Shared Concept Model
+# Shared concept model
 
 This note is the implementation-facing design guidance for `GOV-917` and the
 closely related concept-model requirements around extension discipline,
@@ -22,7 +22,7 @@ The core problem is semantic drift:
 but none of those surfaces are actually bound to the same authoritative
 concept.
 
-## Layer Model
+## Layer model
 
 The shared-concept model has three layers.
 
@@ -96,7 +96,7 @@ portable labels without saying whether they are:
 - adapted from the shared authority
 - native to OpenRAE
 
-### Bind concepts, not just labels
+### Bind concepts, not only labels
 
 The implementation target is shared concept binding, not merely consistent
 wording.
@@ -120,7 +120,7 @@ That is enough to validate whether the method works across SDL, manifests,
 provenance, and reporting without forcing the whole ecosystem into one big
 ontology exercise.
 
-## What The First GOV-917 Slice Should Make Possible
+## What the first GOV-917 slice should make possible
 
 The first slice should enable the repo to say something stronger than
 "different artifacts happen to use similar words."
@@ -136,7 +136,7 @@ identifier. That keeps the concept identifier authoritative at one boundary
 instead of repeating it as an artifact-local field that can drift, while
 still allowing each artifact family to keep its own fit-for-purpose shape.
 
-## Cross-Artifact Concept Binding (GOV-918)
+## Cross-artifact concept binding (GOV-918)
 
 `GOV-918` implements the artifact binding layer for apparatus manifests.
 
@@ -169,7 +169,7 @@ against the authoritative catalog at model time, and scope paths must resolve
 to governed manifest vocabulary surfaces that are actually declared in the
 artifact.
 
-## External Knowledge Binding Effects (SEM-217)
+## External knowledge binding effects (SEM-217)
 
 `SEM-217` fixes what an external knowledge binding is allowed to do to native
 OpenRAE meaning. The effect is explicit and surface-owned; it is never inferred
@@ -202,7 +202,7 @@ Implementation guidance:
 - do not overload `ConceptBinding` into a general external term-mapping model;
   it remains the manifest vocabulary-to-family binding surface.
 
-### Portable External Concept Assertions
+### Portable external concept assertions
 
 The standalone `external-concept-bindings/v1` contract covers the different
 case where an author or reviewer relates one exact, digest-pinned OpenRAE subject
@@ -228,7 +228,7 @@ model and resolution table are specified in
 The autonomous behavior source decisions and examples are specified in
 [`specs/concept-authority/autonomous-behavior-vocabularies.md`](../../../specs/concept-authority/autonomous-behavior-vocabularies.md).
 
-## OpenRAE Extension Discipline (GOV-919)
+## OpenRAE extension discipline (GOV-919)
 
 `GOV-919` implements the OpenRAE concept layer by making native extension metadata
 normative in the concept-family catalog.
@@ -248,7 +248,7 @@ adapted family. Native families are for OpenRAE experiment, runtime, apparatus,
 provenance, and governance concerns that the shared authority does not
 naturally cover.
 
-## Shared Semantic Profiles (GOV-920)
+## Shared semantic profiles (GOV-920)
 
 `GOV-920` implements the composition layer above concept families, bindings,
 reference models, and vocabularies. It does not redefine any of those
@@ -297,7 +297,7 @@ The initial machine-readable profile is
 - execution assumptions for the backend protocol contract and binding
   surfaces
 
-## Shared Reference Models (GOV-921)
+## Shared reference models (GOV-921)
 
 `GOV-921` implements the reusable structure-authority layer for recurrent
 federation-relevant objects.
@@ -321,7 +321,7 @@ The initial machine-readable catalog is
 current recurrent SDL object slice for assets, identities, relationships,
 observables, actions-and-events, and tools-and-artifacts.
 
-## Controlled Vocabularies And Enumerations (GOV-922)
+## Controlled vocabularies and enumerations (GOV-922)
 
 `GOV-922` implements the portable term-authority layer for fields where
 cross-artifact comparison depends on stable shared values.
@@ -374,7 +374,7 @@ The initial machine-readable catalog is
 Validation treats that catalog as normative for both contract-model
 validation and runtime capability declarations.
 
-## Relationship To Other Requirements
+## Relationship to other requirements
 
 `GOV-917` is the concept-authority decision surface.
 
@@ -394,7 +394,7 @@ The related requirements split the rest of the problem:
 The point is to avoid solving all of those implicitly and inconsistently inside
 one implementation pass.
 
-## Non-Goals For The First Pass
+## Non-Goals for the first pass
 
 The first pass should not attempt to:
 

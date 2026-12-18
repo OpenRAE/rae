@@ -1,4 +1,4 @@
-# OpenRAE Inventory Methodology Assurance Report
+# OpenRAE inventory methodology assurance report
 
 This report reviews the OpenRAE asset-inventory methodology for defensibility
 under DevOps/security practice, supply-chain evidence practice,
@@ -8,7 +8,7 @@ semantic gates. This report is not a final TechVault asset specification; it
 exists to keep the methodology itself from drifting while downstream asset
 captures and later OpenRAE/downstream gap issues do the full encoding work.
 
-## Current Position
+## Current position
 
 The methodology is defensible as a capture-to-specification workflow if it is
 used with explicit ledger gates. The current reference implementation is APTL's
@@ -27,7 +27,7 @@ future OpenRAE encoding and any realized downstream deployment. That requires th
 planned correspondence checks in the ledger to become implemented checks after
 the encoding exists.
 
-## Practice Alignment
+## Practice alignment
 
 | Concern | Methodology position | Basis |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ the encoding exists.
 | Cyber-range scenario rigor | Treats scenario assets, services, topology, and evidence as explicit artifacts rather than backend lore. | Cyber-range literature emphasizes scenario definition, infrastructure, tooling, monitoring, and evaluation as separable concerns. |
 | V&V / correspondence | Adds planned correspondence checks tying future OpenRAE surfaces to realized evidence. | NASA model/simulation assurance guidance and IEEE-style V&V practice emphasize evidence that the model satisfies requirements and corresponds to intended use. |
 
-## Improvements Made In This Pass
+## Improvements made in this pass
 
 The first APTL validation proof captured useful evidence but left several
 methodology risks too implicit. The OpenRAE methodology closes the visible
@@ -58,7 +58,7 @@ problems now:
 - The docs state scanner limits, attestation-verification limits, and
   correspondence limits directly.
 
-## Remaining Limits
+## Remaining limits
 
 These limits were acceptable for the first APTL #353 validation scope, but
 later issues must not silently carry them into final claims:
@@ -76,7 +76,7 @@ later issues must not silently carry them into final claims:
 - Correspondence checks are planned. Final encoding issues must implement them
   by comparing OpenRAE/source-package content against fresh realized evidence.
 
-## Required Bar For Later Asset Issues
+## Required bar for later asset issues
 
 Each follow-on asset issue should meet this minimum:
 

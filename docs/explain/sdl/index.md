@@ -1,4 +1,4 @@
-# Scenario Description Language (SDL) Reference
+# Scenario description language (SDL) reference
 
 OpenRAE SDL is the YAML-based authored scenario language within Open Reproducible
 Agentic Environments (OpenRAE). It describes declared intent for agentic
@@ -63,7 +63,7 @@ surface through timelines, timeouts, and budget-like controls. The primary
 references for that time/clock work are reviewed in the
 [time-model research note](../../research/time-model/prior-art-and-design-criteria.md).
 
-## Current Use Boundary
+## Current use boundary
 
 The current Python package supports parsing SDL, semantic validation,
 variable instantiation, runtime-model compilation, planning against backend
@@ -73,7 +73,7 @@ implementation manifests, evidence-capture contracts, provenance contracts,
 and the full time/clock authoring model remain partially materialized or
 architecture-level surfaces.
 
-## Stable IDs, Variable Values
+## Stable IDs, variable values
 
 The SDL keeps its **symbol table** concrete at parse time. User-defined identifiers such as node keys, feature keys, account keys, relationship keys, entity keys, and other named mapping keys are part of the language structure and must be literal.
 
@@ -93,7 +93,7 @@ Generic cross-section refs such as relationship endpoints and objective targets 
 
 Named service bindings, named ACL rules, and workflow steps keep their existing qualified forms.
 
-## Quick Example
+## Quick example
 
 ```yaml
 name: simple-pentest-lab
@@ -184,7 +184,7 @@ for advisory in scenario.advisories:
     print(advisory)
 ```
 
-## Format Boundary
+## Format boundary
 
 This repository accepts SDL documents only. Older metadata/mode-based scenario
 formats are out of scope and must be migrated before parsing.

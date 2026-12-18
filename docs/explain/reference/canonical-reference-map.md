@@ -1,11 +1,11 @@
-# Canonical Reference Map
+# Canonical reference map
 
 This page identifies the current repository locations for Open Reproducible Agentic
 Environments (OpenRAE) and OpenRAE SDL reference material. OpenRAE is the overall
 system for agentic environments; SDL is its authored scenario language. This
 page is an index, not a replacement for the linked artifacts.
 
-## How To Use This Map
+## How to use this map
 
 - Scenario authors: start with the SDL guide, section reference, parser
   behavior, validation rules, and limitations.
@@ -19,7 +19,7 @@ page is an index, not a replacement for the linked artifacts.
 - Reviewers: use the authority boundary, ADRs, and documentation style guide
   to distinguish normative claims from explanatory prose.
 
-## OpenRAE Lifecycle And Boundaries
+## OpenRAE lifecycle and boundaries
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -33,7 +33,7 @@ page is an index, not a replacement for the linked artifacts.
 | Backend conformance | [`backend-conformance.md`](backend-conformance.md) |
 | Evidence-bounded claim guidance | [`docs/explain/sdl/agent-guidance.md`](../sdl/agent-guidance.md), [`docs/explain/sdl/scientific-scenario-completeness.md`](../sdl/scientific-scenario-completeness.md) |
 
-## Repository Authority
+## Repository authority
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -44,7 +44,7 @@ page is an index, not a replacement for the linked artifacts.
 | Coding policy | [`coding-standards.md`](coding-standards.md) |
 | Documentation policy | [`documentation-style-guide.md`](documentation-style-guide.md) |
 
-## SDL And Experiments
+## SDL and experiments
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -62,7 +62,7 @@ page is an index, not a replacement for the linked artifacts.
 | Scenario variation and trial realization design | [`scenario-variation-and-trial-realization.md`](scenario-variation-and-trial-realization.md), [ADR-084](../../decisions/adrs/adr-084-scenario-variation-and-deterministic-trial-realization.md) |
 | Cross-plane experiment binding and configuration | [`experiment-binding-contracts.md`](experiment-binding-contracts.md), [ADR-094](../../decisions/adrs/adr-094-authoritative-cross-plane-experiment-bindings.md) |
 
-## Contracts And Processing
+## Contracts and processing
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -75,7 +75,7 @@ page is an index, not a replacement for the linked artifacts.
 | Runtime architecture | [`docs/explain/sdl/runtime-architecture.md`](../sdl/runtime-architecture.md) |
 | Backend conformance | [`backend-conformance.md`](backend-conformance.md) |
 
-## Formal And Semantic Material
+## Formal and semantic material
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -91,7 +91,7 @@ page is an index, not a replacement for the linked artifacts.
 | Whole-scenario finite-domain satisfiability | `specs/formal/scenario-satisfiability/`, ADR-086 |
 | Planner semantics | `specs/formal/planner/` |
 
-## Current Materialization Notes
+## Current materialization notes
 
 - SDL authoring, parsing, validation, instantiation, compilation, planning,
   runtime manager/control-plane APIs, published JSON schemas, and a

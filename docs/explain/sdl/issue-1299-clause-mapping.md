@@ -1,4 +1,4 @@
-# Issue 1299 Clause Mapping: Partial Listener Descriptions
+# Issue 1299 clause mapping: partial listener descriptions
 
 ## Decision
 
