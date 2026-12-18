@@ -41,8 +41,7 @@ The runtime guarantee identifiers are `in-process-safety`, `actor-scoped-idempot
 
 P0 receives its actor identity from the trusted embedder.
 P0 process loss discards operation state, idempotency records, and audit evidence held by the composition.
-P0 does not provide durability. It does not provide restart recovery.
-It does not retain deduplication across process loss.
+P0 does not provide durability, restart recovery, or retained deduplication across process loss.
 
 For P0/P1 SDK use, the host application owns authentication for callers at its participant-facing interface.
 It also owns entitlement and result release there.
@@ -90,7 +89,7 @@ It shall add all of these:
 
 The runtime guarantee identifiers are `authenticated-transport`, `actor-bound-disclosure`,
 `owner-serialized-mutation`, and `revision-carrying-reads`.
-P2 is the only profile that authenticates callers at the transport boundary.
+Only P2 authenticates transport callers.
 P0 and P1 rely on their trusted embedders.
 
 Every served P2 route shall declare exactly one transport authority:
