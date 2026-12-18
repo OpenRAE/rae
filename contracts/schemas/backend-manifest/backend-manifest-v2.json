@@ -1334,6 +1334,32 @@
       "additionalProperties": false,
       "allOf": [
         {
+          "else": {
+            "properties": {
+              "field_selectors": {
+                "minItems": 1
+              }
+            }
+          },
+          "if": {
+            "properties": {
+              "output_contract": {
+                "const": "whole-file-v1"
+              }
+            },
+            "required": [
+              "output_contract"
+            ]
+          },
+          "then": {
+            "properties": {
+              "field_selectors": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
           "if": {
             "properties": {
               "disclosure": {
@@ -1455,7 +1481,6 @@
           "items": {
             "type": "string"
           },
-          "minItems": 1,
           "title": "Field Selectors",
           "type": "array",
           "uniqueItems": true
@@ -3976,6 +4001,7 @@
     "supported_contract_versions": {
       "items": {
         "enum": [
+          "whole-file-v1",
           "workflow-step-dispatch-v1",
           "workflow-step-response-v1",
           "backend-operation-request-v1",

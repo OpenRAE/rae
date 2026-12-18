@@ -3033,6 +3033,48 @@
       "title": "ExperimentClockContextModel",
       "type": "object"
     },
+    "ExperimentCollectionCoverageModel": {
+      "additionalProperties": false,
+      "description": "Original collector assertion, independent of retained byte integrity.",
+      "properties": {
+        "configuration_digest": {
+          "pattern": "^sha256:[a-f0-9]{64}$",
+          "title": "Configuration Digest",
+          "type": "string"
+        },
+        "ended_at": {
+          "format": "date-time",
+          "minLength": 1,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt](?:[01]\\d|2[0-3]):[0-5]\\d:(?:[0-5]\\d|60)(?:\\.\\d+)?(?:[Zz]|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$",
+          "title": "Ended At",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "minLength": 1,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt](?:[01]\\d|2[0-3]):[0-5]\\d:(?:[0-5]\\d|60)(?:\\.\\d+)?(?:[Zz]|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$",
+          "title": "Started At",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "started_at",
+        "ended_at",
+        "configuration_digest"
+      ],
+      "title": "ExperimentCollectionCoverageModel",
+      "type": "object"
+    },
     "ExperimentDerivedMeasureReferenceModel": {
       "additionalProperties": false,
       "description": "Reference constrained to a derived measure or analysis output.",
@@ -3182,6 +3224,17 @@
           "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt](?:[01]\\d|2[0-3]):[0-5]\\d:(?:[0-5]\\d|60)(?:\\.\\d+)?(?:[Zz]|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$",
           "title": "Captured At",
           "type": "string"
+        },
+        "collection_coverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExperimentCollectionCoverageModel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "evidence_kind": {
           "enum": [

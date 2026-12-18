@@ -12,13 +12,20 @@ from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from types import MappingProxyType
-from typing import Literal
+from typing import BinaryIO, Literal
 
 from jsonschema import Draft202012Validator
 from pydantic import TypeAdapter
 from referencing.exceptions import Unresolvable
 
-from ..evidence_output_validation import EvidenceOutputSchema, evidence_output_schemas, published_schema_validator
+from ..artifact_bytes import read_artifact_bytes
+from ..evidence_output_validation import (
+    WHOLE_FILE_CONTRACT,
+    EvidenceOutputSchema,
+    evidence_output_schemas,
+    published_schema_validator,
+    validate_evidence_media_declaration,
+)
 from .experiment_evidence import ExperimentEvidenceRecordModel
 from .participant_runtime import ParticipantBehaviorHistoryEventModel
 
@@ -79,9 +86,23 @@ def evidence_output_registrations() -> Mapping[str, EvidenceOutputRegistration]:
     )
 
 
-def resolve_evidence_output_contract(output_contract: str) -> EvidenceOutputContract:
+@dataclass(frozen=True)
+class WholeFileOutputContract:
+    """The governed byte-verification owner, without structured content claims."""
+
+    def verify_bytes(self, reader: BinaryIO, algorithm: str, size: int, checksum: str) -> None:
+        total, actual_checksum, _ = read_artifact_bytes(reader, algorithm, size)
+        if total != size:
+            raise ValueError("evidence artifact bytes do not match the declared size")
+        if actual_checksum.casefold() != checksum.casefold():
+            raise ValueError("emitted evidence checksum does not match the captured bytes")
+
+
+def resolve_evidence_output_contract(output_contract: str) -> EvidenceOutputContract | WholeFileOutputContract:
     """Resolve both parts atomically or refuse evidence eligibility."""
 
+    if output_contract == WHOLE_FILE_CONTRACT:
+        return WholeFileOutputContract()
     registration = evidence_output_registrations().get(output_contract)
     if registration is None:
         raise ValueError("evidence output_contract is not present in the authoritative contract registry")
@@ -94,19 +115,26 @@ def resolve_evidence_output_contract(output_contract: str) -> EvidenceOutputCont
 def validate_evidence_output_contract(output_contract: str, document: object) -> None:
     """Validate with the complete registered owner, never a semantic-only lookup."""
 
-    resolve_evidence_output_contract(output_contract).validate(document)
+    contract = resolve_evidence_output_contract(output_contract)
+    if isinstance(contract, WholeFileOutputContract):
+        raise ValueError("whole-file output requires concrete artifact bytes")
+    contract.validate(document)
 
 
 def validate_evidence_output_offer(output_contract: str, media_types: Collection[str]) -> None:
     """Require the offered encodings to be supported by the same content owner."""
 
     contract = resolve_evidence_output_contract(output_contract)
+    if isinstance(contract, WholeFileOutputContract):
+        validate_evidence_media_declaration(output_contract, media_types)
+        return
     if not set(media_types).issubset(contract.media_types):
         raise ValueError("capture offer media types cannot be validated against its output_contract")
 
 
 __all__ = [
     "EvidenceOutputContract",
+    "WholeFileOutputContract",
     "EvidenceOutputRegistration",
     "evidence_output_registrations",
     "resolve_evidence_output_contract",

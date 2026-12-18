@@ -1,0 +1,64 @@
+{
+  "schema_version": "experiment-evidence-record/v1",
+  "evidence_record_id": "evidence-techvault-network-trace-001",
+  "record_version": "1.0.0",
+  "capture_spec_ref": {
+    "ref_kind": "capture-spec",
+    "ref_id": "capture-techvault-evidence-v1",
+    "ref_version": "1.0.0"
+  },
+  "capture_requirement_ref": "auth-log-evidence",
+  "output_contract": "whole-file-v1",
+  "run_ref": {
+    "ref_kind": "run",
+    "ref_id": "run-techvault-001",
+    "ref_version": "1.0.0"
+  },
+  "task_ref": {
+    "ref_kind": "task",
+    "ref_id": "task-techvault-red-team-v1",
+    "ref_version": "1.0.0"
+  },
+  "source_refs": [
+    {
+      "ref_kind": "measurement-channel",
+      "ref_id": "evaluation-history-channel",
+      "ref_version": "1.0.0"
+    }
+  ],
+  "evidence_kind": "trace",
+  "captured_at": "2026-05-26T00:40:00Z",
+  "capture_window_ref": "run-window",
+  "raw_content": {
+    "artifact_ref": {
+      "artifact_id": "auth-log-evidence",
+      "role": "observation",
+      "media_type": "application/octet-stream",
+      "uri": "runs/run-techvault-001/evaluation-history.json",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "81175dc35a27da7108073cbca37dc62c7b1382b4da9b97f7ac5e813c55ed53c8"
+      },
+      "size_bytes": 29,
+      "created_at": "2026-05-26T00:40:00Z",
+      "source": "stub-backend evaluator history export",
+      "satisfies_refs": [],
+      "sensitivity": "internal"
+    }
+  },
+  "sensitivity": "internal",
+  "redaction_state": "none",
+  "collection_coverage": {
+    "status": "complete",
+    "started_at": "2026-05-26T00:10:00Z",
+    "ended_at": "2026-05-26T00:40:00Z",
+    "configuration_digest": "sha256:490e7c5d19f9af5504d7f130bb07677eb412e25a9c3f811065efc29184e7a474"
+  },
+  "provenance_refs": [
+    {
+      "ref_kind": "backend",
+      "ref_id": "stub-backend",
+      "ref_version": "0.1.0"
+    }
+  ]
+}

@@ -7,7 +7,11 @@ from dataclasses import dataclass
 from raes.authored_scenario_evidence import AuthoredScenarioEvidenceView
 from raes.scenario import ScenarioContent
 from raes_backend_protocols.capabilities import ObservationCapabilities, ObservationCaptureOffer
-from raes_contracts.capture_dimensions import CAPTURE_DIMENSIONS, project_capture_dimensions
+from raes_contracts.capture_dimensions import (
+    CAPTURE_DIMENSIONS,
+    capture_requirement_dimensions,
+    project_capture_dimensions,
+)
 from raes_contracts.contracts import (
     ExperimentCaptureSpecModel,
     ExperimentEvidenceRequirementRelationModel,
@@ -140,19 +144,7 @@ def compile_capture_spec_demands(
                 CaptureDemand(
                     demand_id=requirement.requirement_id,
                     address=(f"capture_specs.{capture_spec.capture_spec_id}.capture_requirements.{requirement_id}"),
-                    **project_capture_dimensions(
-                        requirement,
-                        source="capture",
-                        overrides={
-                            "channel_refs": (requirement.channel_ref.ref_id,),
-                            "window_kinds": tuple(sorted({windows[ref] for ref in requirement.window_refs})),
-                            "disclosure": (
-                                "redacted"
-                                if requirement.redaction_policy is not None or requirement.sensitivity == "redacted"
-                                else "full"
-                            ),
-                        },
-                    ),
+                    **capture_requirement_dimensions(requirement, windows),
                 )
             )
     return tuple(demands)

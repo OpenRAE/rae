@@ -9,7 +9,12 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from ..evidence_output_validation import validate_evidence_media_declaration
+from ..evidence_output_validation import (
+    WHOLE_FILE_CONTRACT,
+    validate_evidence_media_declaration,
+    validate_file_selectors,
+    whole_file_selector_schema,
+)
 from ..observation_demand import ObservationDemandRule
 from ..timestamps import parse_rfc3339_datetime
 from ..versions import EXPERIMENT_CAPTURE_SPEC_SCHEMA_VERSION
@@ -106,7 +111,7 @@ class ExperimentCaptureRequirementModel(ContractModel):
     expected_media_types: list[NonEmptyString] = Field(min_length=1, json_schema_extra={"uniqueItems": True})
     required_artifact_roles: list[NonEmptyString] = Field(default_factory=list, json_schema_extra={"uniqueItems": True})
     output_contract: NonEmptyString
-    field_selectors: list[NonEmptyString] = Field(min_length=1, json_schema_extra={"uniqueItems": True})
+    field_selectors: list[NonEmptyString] = Field(json_schema_extra={"uniqueItems": True})
     sensitivity: Literal["public", "internal", "restricted", "redacted"]
     redaction_policy: NonEmptyString | None = None
     integrity_requirements: list[NonEmptyString] = Field(min_length=1)
@@ -124,6 +129,7 @@ class ExperimentCaptureRequirementModel(ContractModel):
         if any(re.fullmatch(r"(?:/(?:[^~/]|~[01])*)*", selector) is None for selector in self.field_selectors):
             raise ValueError("field_selectors must be canonical RFC 6901 JSON Pointers")
         validate_evidence_media_declaration(self.output_contract, self.expected_media_types)
+        validate_file_selectors(self.output_contract, self.field_selectors)
         if self.sensitivity == "redacted" and self.redaction_policy is None:
             raise ValueError("redacted capture requirements must declare redaction_policy")
         return self
@@ -135,6 +141,7 @@ class ExperimentCaptureRequirementModel(ContractModel):
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
         json_schema = resolved_json_schema(core_schema, handler)
+        json_schema.setdefault("allOf", []).append(whole_file_selector_schema(single_window=True))
         json_schema.setdefault("allOf", []).append(
             {
                 "if": {"properties": {"sensitivity": {"const": "redacted"}}, "required": ["sensitivity"]},
@@ -187,6 +194,17 @@ class ExperimentCaptureSpecModel(ContractModel):
         if missing_window_refs:
             joined = ", ".join(missing_window_refs)
             raise ValueError(f"capture requirement window_refs must resolve to capture_windows: {joined}")
+        windows = {window.window_id: window for window in self.capture_windows}
+        for requirement in self.capture_requirements.values():
+            if requirement.output_contract == WHOLE_FILE_CONTRACT:
+                if len(requirement.window_refs) != 1:
+                    raise ValueError("whole-file capture supports exactly one required window")
+                for reference in requirement.window_refs:
+                    window = windows[reference]
+                    if window.window_kind not in {"run", "task"} and (
+                        window.starts_at is None or window.ends_at is None
+                    ):
+                        raise ValueError("whole-file capture requires a bounded collection period")
         return self
 
     @classmethod

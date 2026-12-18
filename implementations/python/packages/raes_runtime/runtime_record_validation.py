@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from raes_contracts.canonical import canonical_json_digest
@@ -83,7 +84,14 @@ def record_evidence(
             _validate_evidence_inputs(experiment, source, evidence)
         except ValueError as exc:
             raise EvidenceIntegrityError("record evidence does not match retained inputs") from exc
-        yield evidence
+        backends = [
+            item for item in experiment.inputs.apparatus_manifests.values() if isinstance(item, BackendManifestV2Model)
+        ]
+        if len(backends) != 1:
+            raise EvidenceIntegrityError("record evidence requires the original admitted backend")
+        if evidence.backend_manifest is not None and evidence.backend_manifest != backends[0]:
+            raise EvidenceIntegrityError("record evidence backend differs from admission")
+        yield replace(evidence, backend_manifest=backends[0])
 
 
 def _validate_evidence_inputs(

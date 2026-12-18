@@ -1,7 +1,7 @@
 """Atomic, local-only registry of evidence output schemas and their encodings.
 
-``evidence_output_schemas`` is the closed list of evidence output contracts and
-their published schemas. ``raes_contracts.contracts.evidence_output_contracts``
+``evidence_output_schemas`` lists structured evidence contracts and their
+published schemas. The explicit whole-file strategy verifies retained bytes. ``raes_contracts.contracts.evidence_output_contracts``
 binds each entry to the semantic validator of its owning model. Evidence
 eligibility requires both parts; a declaration of required encodings needs only
 the published schema.
@@ -9,6 +9,7 @@ the published schema.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from functools import cache, lru_cache
@@ -21,6 +22,33 @@ from jsonschema.exceptions import SchemaError
 from ._domain_profile_schema_registry import profile_schema_registry
 from .corpus import SCHEMAS, corpus_family_root
 from .json_ingress import StrictJsonIngressError, parse_bounded_json_object
+
+WHOLE_FILE_CONTRACT = "whole-file-v1"
+
+
+def validate_file_selectors(output_contract: str, selectors: Collection[str]) -> None:
+    """Keep whole-file selection separate from JSON field selection."""
+
+    if output_contract == WHOLE_FILE_CONTRACT and selectors:
+        raise ValueError("whole-file output requires empty field_selectors")
+    if output_contract and output_contract != WHOLE_FILE_CONTRACT and not selectors:
+        raise ValueError("structured output requires field_selectors")
+
+
+def whole_file_selector_schema(*, single_window: bool = False) -> dict[str, object]:
+    """Published selector rule shared by capture and offer models."""
+
+    return {
+        "if": {"properties": {"output_contract": {"const": WHOLE_FILE_CONTRACT}}, "required": ["output_contract"]},
+        "then": {
+            "properties": {
+                "field_selectors": {"maxItems": 0},
+                **({"window_refs": {"maxItems": 1}} if single_window else {}),
+            }
+        },
+        "else": {"properties": {"field_selectors": {"minItems": 1}}},
+    }
+
 
 _MAX_SCHEMA_BYTES = 1024 * 1024
 _UNREGISTERED = "evidence output_contract is not present in the authoritative contract registry"
@@ -96,6 +124,12 @@ def validate_evidence_media_declaration(output_contract: str, media_types: Colle
     """Reject required encodings with no registered content-proof path."""
 
     declared = set(media_types)
+    if output_contract == WHOLE_FILE_CONTRACT:
+        if not declared or any(
+            re.fullmatch(r"[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+", item) is None for item in declared
+        ):
+            raise ValueError("whole-file output requires concrete media types")
+        return
     if not declared and not output_contract:
         return
     supported = set().union(
@@ -110,6 +144,9 @@ def validate_evidence_media_declaration(output_contract: str, media_types: Colle
 
 __all__ = [
     "EvidenceOutputSchema",
+    "WHOLE_FILE_CONTRACT",
+    "validate_file_selectors",
+    "whole_file_selector_schema",
     "evidence_output_schemas",
     "published_schema_validator",
     "resolve_evidence_output_schema",

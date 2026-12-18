@@ -437,6 +437,23 @@ def processor_backend_manifests_are_mutually_compatible(
     )
 
 
+def validate_experiment_backend_manifest(
+    apparatus_context: ExperimentApparatusContextModel,
+    backend_manifest: BackendManifestV2Model,
+    *,
+    backend_manifest_digest: str | None = None,
+) -> None:
+    """Bind a concrete backend payload to the original apparatus identity."""
+
+    _validate_component_manifest_payload(
+        component_key="backend",
+        component=apparatus_context.components["backend"],
+        manifest=backend_manifest,
+        expected_schema_version=BACKEND_MANIFEST_V2_SCHEMA_VERSION,
+        supplied_digest=backend_manifest_digest,
+    )
+
+
 def validate_experiment_apparatus_context_against_manifests(
     apparatus_context: ExperimentApparatusContextModel,
     processor_manifest: ProcessorManifestV2Model,
@@ -454,12 +471,10 @@ def validate_experiment_apparatus_context_against_manifests(
         expected_schema_version=PROCESSOR_MANIFEST_V2_SCHEMA_VERSION,
         supplied_digest=processor_manifest_digest,
     )
-    _validate_component_manifest_payload(
-        component_key="backend",
-        component=apparatus_context.components["backend"],
-        manifest=backend_manifest,
-        expected_schema_version=BACKEND_MANIFEST_V2_SCHEMA_VERSION,
-        supplied_digest=backend_manifest_digest,
+    validate_experiment_backend_manifest(
+        apparatus_context,
+        backend_manifest,
+        backend_manifest_digest=backend_manifest_digest,
     )
     if not processor_backend_manifests_are_mutually_compatible(processor_manifest, backend_manifest):
         raise ValueError("processor and backend manifests are not mutually compatible")
