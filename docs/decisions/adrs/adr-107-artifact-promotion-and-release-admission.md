@@ -46,6 +46,59 @@ acceptance; #1277 owns supported dev-container entry-point verification.
 [current migration table](../package-artifacts/migration.md) is the active
 scope/dependency record.
 
+## Go release preparation — issue #1802 amendment
+
+The Python release remains active until #1804.
+The [Go release design](../issue-1802-go-release-design.md) defines its prepared replacement.
+This amendment applies to that native path.
+
+`OpenRAE/rae` publishes the product Go module and `raes-mcp`.
+The initial executable target is Linux amd64, with CGO disabled.
+Each release has two tested archives.
+One holds module source.
+The other holds the executable, licenses and notices.
+The existing embedded owner supplies the contract corpus.
+
+Other development platforms are not release-qualified by this decision.
+
+The module keeps `github.com/OpenRAE/rae/implementations/go` as its import path.
+Its stable release tags use `implementations/go/v0.MINOR.PATCH` or `implementations/go/v1.MINOR.PATCH`.
+The cutover selects the first independent Go version.
+The current Python version does not determine it.
+The runtime repository owns its independent module, composed `raes` executable and release schedule through #1895.
+The first launch remains coordinated.
+
+The native states are resolved, source-verified, built, artifact-admitted, publication-authorized, module-tag-published and GitHub-published.
+Module-tag-published replaces the Python destination state; it verifies the exact subdirectory tag and source commit.
+The native draft does not force tag creation before admission.
+Only the separate publisher creates that tag after admission, using the exact verified source SHA.
+It does not claim that a Go proxy has cached the module.
+A dry run stops at artifact admission and receives no publication credential.
+
+Verify the exact source SHA.
+Keep build, attestation, admission and publication permissions separate.
+Admission uses protected verifier code and policy, outside the candidate tree.
+
+Every subject and required evidence file, including the index, has authenticated provenance.
+Each archive binds the exact executable used by its smoke test.
+Each runtime SBOM describes the modules observed in the executable.
+Check their versions and sums against reviewed module metadata.
+
+Build inputs remain a separate inventory.
+
+The publisher rehashes the complete admitted set, including evidence, after transport.
+It executes no candidate code.
+Missing, extra, changed or unauthenticated bytes block publication.
+Failed, skipped, absent, cancelled and unavailable producers cannot grant admission.
+Keep same-byte readback and partial-publication recovery; never overwrite assets or rebuild during recovery.
+No new registry, service, repository destination or credential is authorized by this amendment.
+
+The active Python wheel and sdist smoke checks run in a sandbox.
+They retain their conformance and version checks.
+The protected workflow supplies the sandbox helper.
+Candidate processes cannot modify release archives or admission evidence.
+All processes in the sandbox end when the smoke check ends.
+
 ## Historical decision
 
 The sections below preserve the accepted 2026-09-05 design for audit history.
@@ -170,3 +223,4 @@ quarantine, revocation and recovery are specified in the
 |------|-----------|---------|
 | 2026-09-06 | #1229 | Recorded the maintainer acceptance already established by merged PR #1229 and added the ADR to the accepted-content pin manifest. |
 | 2026-09-17 | #1313 | Narrowed the operating scope to connected single-maintainer OSS development and ordinary release recovery; preserved the original accepted design as history. |
+| 2026-12-18 | #1802 | Defined the prepared Go artifacts, initial Linux amd64 target, independent module tags and native publication states; preserved authority separation and exact-byte admission. |

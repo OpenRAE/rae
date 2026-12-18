@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const {mkdtempSync, readFileSync, rmSync, writeFileSync} = require('node:fs');
+const {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const {join} = require('node:path');
 const {test} = require('node:test');
@@ -155,3 +155,53 @@ test('a moved main and mismatched manifest fail before release PR maintenance', 
   }));
   await assert.rejects(maintainReleasePr(f.github, f.cwd, f.head), /single root package/);
 });
+
+test('native release history uses the Go module tag rather than the Python tag', async t => {
+  const f = fixture(t, 'feat: add SDL authoring');
+  f.git('tag', 'implementations/go/v0.1.0', f.base);
+  useReleaseRange(f.github, f.cwd, '0.1.0', f.head, 'implementations/go/v');
+  assert.deepEqual((await Array.fromAsync(f.github.mergeCommitIterator('main'))).map(c => c.sha), [f.head, f.breaking, f.base]);
+  assert.throws(() => useReleaseRange(f.github, f.cwd, '12.0.0', f.head, 'implementations/go/v'), /module version/);
+  assert.throws(() => useReleaseRange(f.github, f.cwd, '0.1.0', f.head, '../untrusted/'), /tag prefix/);
+});
+
+test('prepared Go config gives the standard engine an independent subdirectory tag', async t => {
+  const native = JSON.parse(readFileSync(join(__dirname, '../release/release-please-config.json')));
+  assert.equal(native.packages['.']['release-type'], 'go');
+  assert.equal(native.packages['.'].component, 'implementations/go');
+  assert.equal(native.packages['.']['tag-separator'], '/');
+  assert.equal(native['force-tag-creation'], false, 'a module tag must not publish the source before admission');
+  assert.deepEqual(JSON.parse(readFileSync(join(__dirname, '../release/manifest.json'))), {});
+  const f = fixture(t, 'feat: add SDL authoring');
+  f.github.getFileJson = async path => path.endsWith('release-please-config.json') ? native : {'.': '0.1.0'};
+  f.github.releaseIterator = async function* () { yield {tagName: 'implementations/go/v0.1.0', sha: f.base, notes: ''}; };
+  f.github.tagIterator = async function* () { yield {name: 'implementations/go/v0.1.0', sha: f.base}; };
+  const manifest = await Manifest.fromManifest(f.github, 'main', 'implementations/tooling/release/release-please-config.json', 'implementations/tooling/release/manifest.json');
+  assert.equal(manifest.repositoryConfig['.'].component, 'implementations/go');
+  assert.equal(manifest.releasedVersions['.'].toString(), '0.1.0');
+});
+
+for (const configured of [false, true]) {
+  test(`native first launch requires a reviewed bootstrap boundary (configured=${configured})`, async t => {
+    const f = fixture(t, 'feat: add SDL authoring');
+    const directory = join(f.cwd, 'implementations/tooling/release');
+    mkdirSync(directory, {recursive: true});
+    writeFileSync(join(directory, 'manifest.json'), '{}');
+    writeFileSync(join(directory, 'release-please-config.json'), JSON.stringify(configured ? {'bootstrap-sha': f.initial} : {}));
+    let writes = 0;
+    f.github.createPullRequest = async () => { writes++; };
+    f.github.updatePullRequest = async () => { writes++; };
+    t.mock.method(Manifest, 'fromManifest', async (_github, _branch, configFile, manifestFile) => {
+      assert.equal(configFile, 'implementations/tooling/release/release-please-config.json');
+      assert.equal(manifestFile, 'implementations/tooling/release/manifest.json');
+      return {repositoryConfig: {'.': {}}, releasedVersions: {}, async createPullRequests() {
+        const selected = await Array.fromAsync(f.github.mergeCommitIterator('main'));
+        assert.deepEqual(selected.map(item => item.sha), [f.head, f.breaking, f.base, f.initial]);
+        await f.github.createPullRequest();
+      }};
+    });
+    if (configured) await maintainReleasePr(f.github, f.cwd, f.head, true);
+    else await assert.rejects(maintainReleasePr(f.github, f.cwd, f.head, true), /reviewed bootstrap SHA/);
+    assert.equal(writes, configured ? 1 : 0);
+  });
+}
