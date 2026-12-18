@@ -92,17 +92,17 @@ func identityFromEnvironment(read func(string) string, sourceSHA, tag string) (r
 }
 
 func loadProfile(root *os.Root) (releaseProfile, error) {
-	data, err := readDocument(root, profilePath, "release-profile-invalid", "release-profile-invalid")
+	data, err := readDocument(root, profilePath, profileInvalidCode, profileInvalidCode)
 	if err != nil {
 		return releaseProfile{}, err
 	}
 	var profile releaseProfile
 	if json.Unmarshal(data, &profile) != nil || profile.Schema != "raes-go-release-profile/v1" || profile.Repository != "OpenRAE/rae" || profile.ModulePath != "github.com/OpenRAE/rae/implementations/go" || profile.ModuleDir != "implementations/go" || profile.TagPrefix != "implementations/go/" || profile.Binary != "raes-mcp" || len(profile.Targets) != 1 || profile.Targets[0] != (target{OS: "linux", Arch: "amd64"}) || len(profile.Producers) == 0 {
-		return releaseProfile{}, refuse("release-profile-invalid")
+		return releaseProfile{}, refuse(profileInvalidCode)
 	}
 	for _, producer := range profile.Producers {
 		if producer.Issuer != "https://token.actions.githubusercontent.com" || producer.Repository != profile.Repository || producer.WorkflowRef != profile.Repository+"/"+nativeWorkflow+"@refs/heads/main" && producer.WorkflowRef != profile.Repository+"/"+nativeWorkflow+"@refs/heads/go-cutover" {
-			return releaseProfile{}, refuse("release-profile-invalid")
+			return releaseProfile{}, refuse(profileInvalidCode)
 		}
 	}
 	return profile, nil
@@ -139,7 +139,7 @@ func operate(ctx context.Context, opts options) (string, error) {
 		return "", err
 	}
 	if identity.Repository != profile.Repository {
-		return "", refuse("admission-run-identity-mismatch")
+		return "", refuse(runIdentityMismatchCode)
 	}
 	if _, checkErr := releaseVersion(identity.Tag, profile); checkErr != nil {
 		return "", checkErr
@@ -150,7 +150,7 @@ func operate(ctx context.Context, opts options) (string, error) {
 	}
 	if opts.command == buildOperation {
 		if opts.sink != "" {
-			return "", refuse("admission-publication-output-unsafe")
+			return "", refuse(publicationOutputCode)
 		}
 		if checkErr := buildRelease(ctx, opts, identity, profile, policy); checkErr != nil {
 			return "", checkErr
@@ -189,7 +189,7 @@ func verifyReleaseUsing(ctx context.Context, opts options, identity releaseIdent
 	}
 	if opts.sink != "" {
 		if _, checkErr := os.Lstat(opts.sink); !errors.Is(checkErr, os.ErrNotExist) {
-			return refuse("release-output-unavailable")
+			return refuse(outputUnavailableCode)
 		}
 	}
 	assets := []asset{}
@@ -213,7 +213,7 @@ func verifyReleaseUsing(ctx context.Context, opts options, identity releaseIdent
 	if err != nil {
 		return err
 	}
-	admitted, err := verifyAdmission(ctx, opts.dist, opts.evidence, index, identity, profile, policy, attestations)
+	admitted, err := verifyAdmission(ctx, opts, index, identity, profile, policy, attestations)
 	if err != nil {
 		return err
 	}

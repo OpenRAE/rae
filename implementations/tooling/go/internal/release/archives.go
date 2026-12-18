@@ -52,7 +52,7 @@ func (s extractionSink) File(name string, content io.Reader, size int64) (string
 	}
 	return digest, nil
 }
-func (extractionSink) Symlink(string, string) error { return refuse("admission-archive-invalid") }
+func (extractionSink) Symlink(string, string) error { return refuse(archiveInvalidCode) }
 
 func extractArchive(ctx context.Context, data []byte, destination string) error {
 	root, err := createOutput(destination)
@@ -64,12 +64,12 @@ func extractArchive(ctx context.Context, data []byte, destination string) error 
 	limits.Bytes = artifactLimit
 	entries, err := archive.Tree(ctx, archive.TarGz, bytes.NewReader(data), limits, extractionSink{root: root})
 	if err != nil {
-		return refuse("admission-archive-invalid")
+		return refuse(archiveInvalidCode)
 	}
 	for _, entry := range entries {
 		if entry.Executable && entry.Kind == archive.Regular {
 			if checkErr := root.Chmod(entry.Path, 0o700); checkErr != nil {
-				return refuse("release-output-unavailable")
+				return refuse(outputUnavailableCode)
 			}
 		}
 	}

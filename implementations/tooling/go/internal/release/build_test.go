@@ -116,7 +116,7 @@ func checkBuiltFixture(t *testing.T, opts options, f *releaseFixture, checkout s
 	if err != nil {
 		return builtFixture{}, err
 	}
-	_, err = verifyAdmission(t.Context(), opts.dist, opts.evidence, built.Index, f.identity, f.profile, policy, attestations)
+	_, err = verifyAdmission(t.Context(), opts, built.Index, f.identity, f.profile, policy, attestations)
 	return built, err
 }
 

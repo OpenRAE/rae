@@ -29,16 +29,16 @@ func smokeMCP(ctx context.Context, binary, version string) error {
 	defer func() { _ = stopProcessGroup(cmd) }()
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	diagnostics := &boundedOutput{limit: verifierLimit, cancel: cancel}
 	cmd.Stderr = diagnostics
 	if checkErr := cmd.Start(); checkErr != nil {
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	waited := false
 	defer func() {
@@ -55,20 +55,20 @@ func smokeMCP(ctx context.Context, binary, version string) error {
 	}
 
 	if checkErr := stdin.Close(); checkErr != nil {
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	remaining, err := io.ReadAll(decoder.Buffered())
 	if err != nil {
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	tail, err := io.ReadAll(limited)
 	if err != nil || limited.N <= 0 || len(bytes.TrimSpace(append(remaining, tail...))) > 0 {
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	err = cmd.Wait()
 	waited = true
 	if err != nil || diagnostics.Len() > 0 || diagnostics.overflow {
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	return nil
 }
@@ -90,18 +90,18 @@ func exchangeMCP(stdin io.Writer, limited *io.LimitedReader, decoder *json.Decod
 	requests := []string{`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release-smoke","version":"1"}}}`, `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"sdl_overview","arguments":{}}}`}
 	for i, request := range requests {
 		if _, checkErr := io.WriteString(stdin, request+"\n"); checkErr != nil {
-			return refuse("release-smoke-failed")
+			return refuse(smokeFailedCode)
 		}
 		var reply protocolReply
 		if checkErr := decoder.Decode(&reply); checkErr != nil || reply.Version != "2.0" || reply.ID != i+1 || len(reply.Error) > 0 && string(reply.Error) != "null" || limited.N <= 0 {
-			return refuse("release-smoke-failed")
+			return refuse(smokeFailedCode)
 		}
 		if checkErr := checkSmokeReply(i, reply.Result, version); checkErr != nil {
 			return checkErr
 		}
 		if i == 0 {
 			if checkErr := encoder.Encode(map[string]string{"jsonrpc": "2.0", "method": "notifications/initialized"}); checkErr != nil {
-				return refuse("release-smoke-failed")
+				return refuse(smokeFailedCode)
 			}
 		}
 	}
@@ -127,14 +127,14 @@ func checkSmokeReply(step int, data []byte, version string) error {
 			} `json:"tools"`
 		}
 		if json.Unmarshal(data, &response) != nil {
-			return refuse("release-smoke-failed")
+			return refuse(smokeFailedCode)
 		}
 		for _, tool := range response.Tools {
 			if tool.Name == "sdl_overview" {
 				return nil
 			}
 		}
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	var response struct {
 		IsError bool `json:"isError"`
@@ -144,7 +144,7 @@ func checkSmokeReply(step int, data []byte, version string) error {
 		} `json:"content"`
 	}
 	if json.Unmarshal(data, &response) != nil || response.IsError || len(response.Content) == 0 || response.Content[0].Type != "text" || response.Content[0].Text == "" {
-		return refuse("release-smoke-failed")
+		return refuse(smokeFailedCode)
 	}
 	return nil
 }

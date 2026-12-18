@@ -23,7 +23,7 @@ func buildSettings(info *debug.BuildInfo, role string) error {
 }
 
 func lockedModules(info *debug.BuildInfo, modData, sumData []byte) ([]*debug.Module, error) {
-	mod, err := modfile.Parse("go.mod", modData, nil)
+	mod, err := modfile.Parse(goModFilename, modData, nil)
 	if err != nil || mod.Module == nil || mod.Module.Mod.Path != info.Main.Path || len(mod.Replace) > 0 {
 		return nil, refuse("runtime-dependency-unlocked")
 	}

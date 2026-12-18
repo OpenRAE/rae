@@ -40,16 +40,16 @@ func verifyStatement(data []byte, expected releaseIdentity, record asset) error 
 		} `json:"verificationResult"`
 	}
 	if json.Unmarshal(data, &result) != nil || len(result) != 1 {
-		return refuse("admission-run-identity-mismatch")
+		return refuse(runIdentityMismatchCode)
 	}
 	statement := result[0].VerificationResult.Statement
-	invocation := "https://github.com/" + expected.Repository + "/actions/runs/" + expected.RunID + "/attempts/" + expected.RunAttempt
+	invocation := githubURLPrefix + expected.Repository + "/actions/runs/" + expected.RunID + "/attempts/" + expected.RunAttempt
 	if statement.PredicateType != "https://slsa.dev/provenance/v1" || statement.Predicate.RunDetails.Metadata.Invocation != invocation {
-		return refuse("admission-run-identity-mismatch")
+		return refuse(runIdentityMismatchCode)
 	}
 	dependencies := statement.Predicate.BuildDefinition.Dependencies
 	if len(dependencies) != 1 || dependencies[0].URI != "git+https://github.com/"+expected.Repository || dependencies[0].Digest["gitCommit"] != expected.SourceSHA {
-		return refuse("admission-run-identity-mismatch")
+		return refuse(runIdentityMismatchCode)
 	}
 	matches := 0
 	for _, subject := range statement.Subjects {
@@ -88,8 +88,8 @@ func parseVerifier(data []byte) (producer, error) {
 	}
 	repositoryURI, _ := cert["sourceRepositoryURI"].(string)
 	workflowURI, _ := cert["buildSignerURI"].(string)
-	repository, repoOK := strings.CutPrefix(repositoryURI, "https://github.com/")
-	workflow, workflowOK := strings.CutPrefix(workflowURI, "https://github.com/")
+	repository, repoOK := strings.CutPrefix(repositoryURI, githubURLPrefix)
+	workflow, workflowOK := strings.CutPrefix(workflowURI, githubURLPrefix)
 	if !repoOK || !workflowOK {
 		return producer{}, refuse("verifier-identity-untrusted-host")
 	}

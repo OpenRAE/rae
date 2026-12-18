@@ -35,7 +35,7 @@ func expectedNames(p releaseProfile, tag string) (map[string]string, error) {
 	for _, target := range p.Targets {
 		key := target.OS + "-" + target.Arch
 		if _, exists := names[key]; exists {
-			return nil, refuse("release-profile-invalid")
+			return nil, refuse(profileInvalidCode)
 		}
 		names[key] = p.Binary + "-" + version + "-" + key + ".tar.gz"
 	}
@@ -52,7 +52,7 @@ func requiredEvidence(names map[string]string) map[string]bool {
 
 func validateIndex(index releaseIndex, p releaseProfile) error {
 	if index.Schema != indexSchema {
-		return refuse("admission-index-unsupported")
+		return refuse(indexUnsupportedCode)
 	}
 	names, err := expectedNames(p, index.Release.Tag)
 	if err != nil {
@@ -83,16 +83,16 @@ func validateSubjects(subjects []subject, names map[string]string, p releaseProf
 
 func validateSubject(record subject, name string, p releaseProfile) error {
 	if !validAsset(record.File) {
-		return refuse("admission-index-unsupported")
+		return refuse(indexUnsupportedCode)
 	}
 	if record.File.Filename != name {
 		return refuse("admission-subject-version-mismatch")
 	}
 	if record.Role != sourceRole && (record.Executable == nil || !validAsset(*record.Executable) || record.Executable.Filename != p.Binary) {
-		return refuse("admission-index-unsupported")
+		return refuse(indexUnsupportedCode)
 	}
 	if record.Role == sourceRole && record.Executable != nil {
-		return refuse("admission-index-unsupported")
+		return refuse(indexUnsupportedCode)
 	}
 	return nil
 }
@@ -102,7 +102,7 @@ func validateEvidenceDeclarations(records []asset, names map[string]string) erro
 
 	for _, record := range records {
 		if !validAsset(record) || seen[record.Filename] || record.Filename == indexFilename {
-			return refuse("admission-index-unsupported")
+			return refuse(indexUnsupportedCode)
 		}
 		seen[record.Filename] = true
 	}
@@ -150,12 +150,12 @@ func matchAsset(root *os.Root, record asset, missing, mismatch string) error {
 	return nil
 }
 
-func verifyAdmission(ctx context.Context, distDir, evidenceDir string, index releaseIndex, expected releaseIdentity, p releaseProfile, policy map[string]string, attestations map[string]producer) ([]asset, error) {
+func verifyAdmission(ctx context.Context, opts options, index releaseIndex, expected releaseIdentity, p releaseProfile, policy map[string]string, attestations map[string]producer) ([]asset, error) {
 	if index.Schema != indexSchema {
-		return nil, refuse("admission-index-unsupported")
+		return nil, refuse(indexUnsupportedCode)
 	}
 	if index.Release != expected {
-		return nil, refuse("admission-run-identity-mismatch")
+		return nil, refuse(runIdentityMismatchCode)
 	}
 	if !maps.Equal(index.Policy, policy) {
 		return nil, refuse("admission-policy-hash-mismatch")
@@ -163,12 +163,12 @@ func verifyAdmission(ctx context.Context, distDir, evidenceDir string, index rel
 	if checkErr := validateIndex(index, p); checkErr != nil {
 		return nil, checkErr
 	}
-	dist, err := openDirectory(distDir)
+	dist, err := openDirectory(opts.dist)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = dist.Close() }()
-	evidence, err := openDirectory(evidenceDir)
+	evidence, err := openDirectory(opts.evidence)
 	if err != nil {
 		return nil, err
 	}
@@ -247,7 +247,7 @@ func verifyArchive(ctx context.Context, root *os.Root, record subject, binary st
 	limited := &io.LimitedReader{R: file, N: artifactLimit + 1}
 	entries, err := archive.Tree(ctx, archive.TarGz, io.TeeReader(limited, digest), archive.Limits{Files: 3, Bytes: artifactLimit}, nil)
 	if err != nil || len(entries) != 3 {
-		return refuse("admission-archive-invalid")
+		return refuse(archiveInvalidCode)
 	}
 	if hex.EncodeToString(digest.Sum(nil)) != record.File.SHA256 || artifactLimit+1-limited.N != record.File.Size {
 		return refuse("admission-subject-digest-mismatch")
@@ -259,7 +259,7 @@ func verifyArchiveEntries(entries []archive.Entry, record subject, binary string
 	seen := map[string]bool{}
 	for _, entry := range entries {
 		if entry.Kind != archive.Regular || entry.Path != binary && entry.Path != "LICENSE" && entry.Path != "THIRD_PARTY_NOTICES.md" {
-			return refuse("admission-archive-invalid")
+			return refuse(archiveInvalidCode)
 		}
 		seen[entry.Path] = true
 		if entry.Path == binary && (entry.SHA256 != record.Executable.SHA256 || entry.Size != record.Executable.Size || !entry.Executable) {
@@ -267,7 +267,7 @@ func verifyArchiveEntries(entries []archive.Entry, record subject, binary string
 		}
 	}
 	if !seen[binary] || !seen["LICENSE"] || !seen["THIRD_PARTY_NOTICES.md"] {
-		return refuse("admission-archive-invalid")
+		return refuse(archiveInvalidCode)
 	}
 	return nil
 }
@@ -289,7 +289,7 @@ func verifyEvidence(root *os.Root, index releaseIndex) error {
 }
 
 func verifyEvidenceRecord(root *os.Root, record asset, index releaseIndex) error {
-	if checkErr := matchAsset(root, record, "admission-evidence-missing", "admission-evidence-digest-mismatch"); checkErr != nil {
+	if checkErr := matchAsset(root, record, "admission-evidence-missing", evidenceDigestMismatchCode); checkErr != nil {
 		return checkErr
 	}
 	data, err := readDocument(root, record.Filename, "admission-evidence-oversized", "admission-evidence-unparsable")
@@ -297,7 +297,7 @@ func verifyEvidenceRecord(root *os.Root, record asset, index releaseIndex) error
 		return err
 	}
 	if digestBytes(data) != record.SHA256 || int64(len(data)) != record.Size {
-		return refuse("admission-evidence-digest-mismatch")
+		return refuse(evidenceDigestMismatchCode)
 	}
 	if record.Filename == inventoryFilename {
 		if checkErr := verifyInventory(data, index); checkErr != nil {
@@ -317,7 +317,7 @@ func recheckIndex(root *os.Root, index releaseIndex, record asset) error {
 		return err
 	}
 	if digestBytes(data) != record.SHA256 || int64(len(data)) != record.Size {
-		return refuse("admission-evidence-digest-mismatch")
+		return refuse(evidenceDigestMismatchCode)
 	}
 	var current releaseIndex
 	if err = decodeDocument(data, &current); err != nil {
@@ -332,7 +332,7 @@ func recheckIndex(root *os.Root, index releaseIndex, record asset) error {
 		return err
 	}
 	if !bytes.Equal(got, want) {
-		return refuse("admission-evidence-digest-mismatch")
+		return refuse(evidenceDigestMismatchCode)
 	}
 	return nil
 }

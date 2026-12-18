@@ -85,7 +85,9 @@ def test_native_dry_run_and_prepared_publisher_have_separate_authority() -> None
     assert publisher["permissions"] == {"contents": "write"}
     assert all("checkout" not in step.get("uses", "") for step in publisher["steps"])
     script = next(step["run"] for step in publisher["steps"] if "run" in step)
-    assert "--clobber" not in script and "go build" not in script and "git checkout" not in script
+    assert "--clobber" not in script
+    assert "go build" not in script
+    assert "git checkout" not in script
     assert "repos/${GITHUB_REPOSITORY}/releases/" in script
     for path in (ACTIVE, PREPARED / "go-release.yml", PREPARED / "go-publish.yml", PREPARED / "release-please.yml"):
         for job in load(path)["jobs"].values():

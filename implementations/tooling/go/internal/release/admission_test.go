@@ -135,7 +135,7 @@ func failureCode(err error) string {
 }
 
 func (f *releaseFixture) verify() ([]asset, error) {
-	return verifyAdmission(tContext(), f.dist, f.evidence, f.index, f.identity, f.profile, f.policy, f.attestations)
+	return verifyAdmission(tContext(), options{dist: f.dist, evidence: f.evidence}, f.index, f.identity, f.profile, f.policy, f.attestations)
 }
 
 func TestNativeAdmissionCompleteSet(t *testing.T) {

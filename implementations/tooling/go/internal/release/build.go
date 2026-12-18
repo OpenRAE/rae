@@ -37,17 +37,17 @@ func reserveOutput(name string) (*outputDirectory, error) {
 	base := filepath.Base(name)
 	if !safeName(base) {
 		_ = parent.Close()
-		return nil, refuse("release-path-unsafe")
+		return nil, refuse(pathUnsafeCode)
 	}
 	if err = parent.Mkdir(base, 0o700); err != nil {
 		_ = parent.Close()
-		return nil, refuse("release-output-unavailable")
+		return nil, refuse(outputUnavailableCode)
 	}
 	root, err := parent.OpenRoot(base)
 	if err != nil {
 		_ = parent.RemoveAll(base)
 		_ = parent.Close()
-		return nil, refuse("release-output-unavailable")
+		return nil, refuse(outputUnavailableCode)
 	}
 	return &outputDirectory{root: root, parent: parent, name: base}, nil
 }
@@ -90,7 +90,7 @@ func buildRelease(ctx context.Context, opts options, identity releaseIdentity, p
 	}()
 	workspace, err := os.MkdirTemp("", "rae-release-*")
 	if err != nil {
-		return refuse("release-output-unavailable")
+		return refuse(outputUnavailableCode)
 	}
 	defer func() { _ = os.RemoveAll(workspace) }()
 	result, err := constructArtifacts(ctx, opts, identity, p, dist, workspace)
@@ -119,7 +119,7 @@ func writeReleaseEvidence(opts options, identity releaseIdentity, p releaseProfi
 	}
 	toolchain, err := governance.SelectArtifact(opts.repo, governance.ArtifactRequest{ArtifactID: "go", Version: result.toolchain, PlatformID: "linux-x86_64", ProfileID: "public-linux-x86_64"})
 	if err != nil {
-		return refuse("release-toolchain-unavailable")
+		return refuse(toolchainUnavailableCode)
 	}
 	inventory := buildInventory{Schema: "raes-go-build-inventory/v1", Release: identity, Policy: policy, Subjects: result.subjects, Smokes: map[string]string{"source-rebuild": passedStatus, "mcp-initialize": passedStatus, "mcp-tools": passedStatus}, BuildInputs: map[string]any{"go_version": result.toolchain, "go_toolchain": toolchain, "goos": "linux", "goarch": "amd64", "cgo_enabled": false, "flags": []string{"-trimpath", "-buildvcs=false", "-mod=readonly"}, "ldflags": "-X " + p.ModulePath + "/internal/base/release.buildVersion=" + version, "module_locks": map[string]string{"go_mod_sha256": digestBytes(result.mod), "go_sum_sha256": digestBytes(result.sum)}, "actions": actions, "native_inputs": []string{}, "runner": map[string]any{"selected": "ubuntu-24.04", "observed": false}}}
 	if checkErr := writeNewJSON(evidence, inventoryFilename, inventory); checkErr != nil {
@@ -276,15 +276,15 @@ func (b *artifactBuild) inspect() error {
 	}
 	b.result.toolchain, err = governance.LockedVersion(b.opts.repo, "go")
 	if err != nil {
-		return refuse("release-toolchain-unavailable")
+		return refuse(toolchainUnavailableCode)
 	}
 	if b.result.info.GoVersion != "go"+b.result.toolchain {
-		return refuse("release-toolchain-unavailable")
+		return refuse(toolchainUnavailableCode)
 	}
 	if _, checkErr := lockedModules(b.result.info, b.result.mod, b.result.sum); checkErr != nil {
 		return checkErr
 	}
-	if checkErr := buildSettings(b.result.info, "linux-amd64"); checkErr != nil {
+	if checkErr := buildSettings(b.result.info, linuxAMD64Role); checkErr != nil {
 		return checkErr
 	}
 	return nil
@@ -298,7 +298,7 @@ func (b *artifactBuild) packageAndSmoke(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if checkErr := writeNew(b.dist, b.names["linux-amd64"], archive); checkErr != nil {
+	if checkErr := writeNew(b.dist, b.names[linuxAMD64Role], archive); checkErr != nil {
 		return checkErr
 	}
 	extracted := filepath.Join(b.workspace, "installed")
@@ -310,7 +310,7 @@ func (b *artifactBuild) packageAndSmoke(ctx context.Context) error {
 	}
 	expected := []subject{
 		{Role: sourceRole, File: asset{Filename: b.names[sourceRole], Size: int64(len(b.source)), SHA256: digestBytes(b.source)}},
-		{Role: "linux-amd64", File: asset{Filename: b.names["linux-amd64"], Size: int64(len(archive)), SHA256: digestBytes(archive)}, Executable: &executable},
+		{Role: linuxAMD64Role, File: asset{Filename: b.names[linuxAMD64Role], Size: int64(len(archive)), SHA256: digestBytes(archive)}, Executable: &executable},
 	}
 	if err = verifyDistributions(ctx, b.dist, expected, b.profile); err != nil {
 		return err
@@ -359,7 +359,7 @@ func rebuildSource(ctx context.Context, source []byte, workspace string, p relea
 }
 
 func sourceModuleInfo(binary *debug.BuildInfo, modData, sumData []byte) (*debug.BuildInfo, error) {
-	mod, err := modfile.Parse("go.mod", modData, nil)
+	mod, err := modfile.Parse(goModFilename, modData, nil)
 	if err != nil || mod.Module == nil {
 		return nil, refuse("runtime-dependency-unlocked")
 	}
@@ -378,7 +378,7 @@ func sourceModuleInfo(binary *debug.BuildInfo, modData, sumData []byte) (*debug.
 }
 
 func sourceMetadata(root *os.Root, profile releaseProfile) ([]byte, []byte, error) {
-	modData, err := readRegularBytes(root, "go.mod", evidenceLimit)
+	modData, err := readRegularBytes(root, goModFilename, evidenceLimit)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -386,7 +386,7 @@ func sourceMetadata(root *os.Root, profile releaseProfile) ([]byte, []byte, erro
 	if err != nil {
 		return nil, nil, err
 	}
-	mod, err := modfile.Parse("go.mod", modData, nil)
+	mod, err := modfile.Parse(goModFilename, modData, nil)
 	if err != nil || mod.Module == nil || mod.Module.Mod.Path != profile.ModulePath || len(mod.Replace) > 0 {
 		return nil, nil, refuse("runtime-dependency-unlocked")
 	}
@@ -400,11 +400,11 @@ func sortAssets(assets []asset) {
 func goCommand(ctx context.Context, root string, args ...string) ([]byte, error) {
 	goPath, err := exec.LookPath("go")
 	if err != nil {
-		return nil, refuse("release-toolchain-unavailable")
+		return nil, refuse(toolchainUnavailableCode)
 	}
 	goPath, err = filepath.Abs(goPath)
 	if err != nil {
-		return nil, refuse("release-toolchain-unavailable")
+		return nil, refuse(toolchainUnavailableCode)
 	}
 	child, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()

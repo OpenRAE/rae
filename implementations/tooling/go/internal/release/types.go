@@ -16,16 +16,31 @@ const (
 
 	indexFilename     = "release-evidence-index.json"
 	inventoryFilename = "build-inventory.json"
-	evidenceLimit     = 4 * 1024 * 1024
-	verifierLimit     = 1024 * 1024
-	artifactLimit     = 512 * 1024 * 1024
+	goModFilename     = "go.mod"
+	linuxAMD64Role    = "linux-amd64"
+	githubURLPrefix   = "https://github.com/"
+
+	indexUnsupportedCode       = "admission-index-unsupported"
+	archiveInvalidCode         = "admission-archive-invalid"
+	evidenceDigestMismatchCode = "admission-evidence-digest-mismatch"
+	toolchainUnavailableCode   = "release-toolchain-unavailable"
+	outputUnavailableCode      = "release-output-unavailable"
+	profileInvalidCode         = "release-profile-invalid"
+	pathUnsafeCode             = "release-path-unsafe"
+	publicationOutputCode      = "admission-publication-output-unsafe"
+	licenseUnavailableCode     = "release-license-unavailable"
+	smokeFailedCode            = "release-smoke-failed"
+	runIdentityMismatchCode    = "admission-run-identity-mismatch"
+	evidenceLimit              = 4 * 1024 * 1024
+	verifierLimit              = 1024 * 1024
+	artifactLimit              = 512 * 1024 * 1024
 )
 
 type releaseError struct{ Code string }
 
 func (e *releaseError) Error() string { return "release evidence refused [" + e.Code + "]" }
 func (e *releaseError) Category() fault.Category {
-	if e.Code == "verifier-unavailable" || e.Code == "release-output-unavailable" {
+	if e.Code == "verifier-unavailable" || e.Code == outputUnavailableCode {
 		return fault.Operational
 	}
 	return fault.EvidenceIntegrity

@@ -24,17 +24,17 @@ func noticeName(name string) bool {
 func moduleNotices(directory, label string) ([]byte, error) {
 	root, err := openDirectory(directory)
 	if err != nil {
-		return nil, refuse("release-license-unavailable")
+		return nil, refuse(licenseUnavailableCode)
 	}
 	defer func() { _ = root.Close() }()
 	file, err := root.Open(".")
 	if err != nil {
-		return nil, refuse("release-license-unavailable")
+		return nil, refuse(licenseUnavailableCode)
 	}
 	defer func() { _ = file.Close() }()
 	entries, err := file.ReadDir(16385)
 	if err != nil && !errors.Is(err, io.EOF) || len(entries) > 16384 {
-		return nil, refuse("release-license-unavailable")
+		return nil, refuse(licenseUnavailableCode)
 	}
 	names, err := noticeFiles(entries)
 	if err != nil {
@@ -45,10 +45,10 @@ func moduleNotices(directory, label string) ([]byte, error) {
 	for _, name := range names {
 		data, err := readRegularBytes(root, name, evidenceLimit)
 		if err != nil || !utf8.Valid(data) {
-			return nil, refuse("release-license-unavailable")
+			return nil, refuse(licenseUnavailableCode)
 		}
 		if output.Len()+len(data)+len(name)+16 > evidenceLimit {
-			return nil, refuse("release-license-unavailable")
+			return nil, refuse(licenseUnavailableCode)
 		}
 		_, _ = output.WriteString("\n### " + name + "\n\n")
 		_, _ = output.Write(data)
@@ -67,7 +67,7 @@ func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildIn
 		ModuleCache string `json:"GOMODCACHE"`
 	}
 	if json.Unmarshal(data, &locations) != nil || !filepath.IsAbs(locations.GoRoot) || !filepath.IsAbs(locations.ModuleCache) {
-		return nil, refuse("release-license-unavailable")
+		return nil, refuse(licenseUnavailableCode)
 	}
 	standard, err := moduleNotices(locations.GoRoot, "Go standard library "+info.GoVersion)
 	if err != nil {
@@ -79,18 +79,18 @@ func compiledNotices(ctx context.Context, moduleRoot string, info *debug.BuildIn
 	for _, dependency := range modules {
 		modulePath, err := module.EscapePath(dependency.Path)
 		if err != nil {
-			return nil, refuse("release-license-unavailable")
+			return nil, refuse(licenseUnavailableCode)
 		}
 		version, err := module.EscapeVersion(dependency.Version)
 		if err != nil {
-			return nil, refuse("release-license-unavailable")
+			return nil, refuse(licenseUnavailableCode)
 		}
 		document, err := moduleNotices(filepath.Join(locations.ModuleCache, modulePath+"@"+version), dependency.Path+"@"+dependency.Version)
 		if err != nil {
 			return nil, err
 		}
 		if len(output)+len(document) > evidenceLimit {
-			return nil, refuse("release-license-unavailable")
+			return nil, refuse(licenseUnavailableCode)
 		}
 		output = append(output, document...)
 	}

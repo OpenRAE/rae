@@ -27,45 +27,45 @@ func safeName(name string) bool {
 func openDirectory(name string) (*os.Root, error) {
 	abs, err := filepath.Abs(name)
 	if err != nil {
-		return nil, refuse("release-path-unsafe")
+		return nil, refuse(pathUnsafeCode)
 	}
 	current := string(filepath.Separator)
 	for part := range strings.SplitSeq(strings.TrimPrefix(abs, current), string(filepath.Separator)) {
 		if part == secretStoreComponent || part == gitMetadataName {
-			return nil, refuse("release-path-unsafe")
+			return nil, refuse(pathUnsafeCode)
 		}
 		current = filepath.Join(current, part)
 		info, statErr := os.Lstat(current)
 		if statErr != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-			return nil, refuse("release-path-unsafe")
+			return nil, refuse(pathUnsafeCode)
 		}
 	}
 	root, err := os.OpenRoot(abs)
 	if err != nil {
-		return nil, refuse("release-path-unsafe")
+		return nil, refuse(pathUnsafeCode)
 	}
 	return root, nil
 }
 
 func openRegular(root *os.Root, name string) (*os.File, error) {
 	if !fs.ValidPath(name) || strings.Contains(name, "\\") {
-		return nil, refuse("release-path-unsafe")
+		return nil, refuse(pathUnsafeCode)
 	}
 	if err := checkFileParents(root, name); err != nil {
 		return nil, err
 	}
 	before, err := root.Lstat(name)
 	if err != nil || !before.Mode().IsRegular() {
-		return nil, refuse("release-path-unsafe")
+		return nil, refuse(pathUnsafeCode)
 	}
 	file, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return nil, refuse("release-path-unsafe")
+		return nil, refuse(pathUnsafeCode)
 	}
 	opened, err := file.Stat()
 	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(before, opened) {
 		_ = file.Close()
-		return nil, refuse("release-path-unsafe")
+		return nil, refuse(pathUnsafeCode)
 	}
 	return file, nil
 }
@@ -74,14 +74,14 @@ func checkFileParents(root *os.Root, name string) error {
 	parts := strings.Split(name, "/")
 	for i, part := range parts {
 		if part == secretStoreComponent || part == gitMetadataName {
-			return refuse("release-path-unsafe")
+			return refuse(pathUnsafeCode)
 		}
 		info, err := root.Lstat(strings.Join(parts[:i+1], "/"))
 		if err != nil || info.Mode()&os.ModeSymlink != 0 {
-			return refuse("release-path-unsafe")
+			return refuse(pathUnsafeCode)
 		}
 		if i < len(parts)-1 && !info.IsDir() {
-			return refuse("release-path-unsafe")
+			return refuse(pathUnsafeCode)
 		}
 	}
 	return nil
@@ -133,7 +133,7 @@ func readDocument(root *os.Root, name, oversized, unparsable string) ([]byte, er
 
 func decodeDocument(data []byte, value any) error {
 	if checkErr := json.Unmarshal(data, value); checkErr != nil {
-		return refuse("admission-index-unsupported")
+		return refuse(indexUnsupportedCode)
 	}
 	return nil
 }
@@ -148,11 +148,11 @@ func writeNewJSON(root *os.Root, name string, value any) error {
 
 func writeNew(root *os.Root, name string, data []byte) error {
 	if !safeName(name) {
-		return refuse("release-path-unsafe")
+		return refuse(pathUnsafeCode)
 	}
 	file, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
-		return refuse("release-output-unavailable")
+		return refuse(outputUnavailableCode)
 	}
 	ok := false
 	defer func() {
@@ -162,13 +162,13 @@ func writeNew(root *os.Root, name string, data []byte) error {
 		}
 	}()
 	if _, checkErr := file.Write(data); checkErr != nil {
-		return refuse("release-output-unavailable")
+		return refuse(outputUnavailableCode)
 	}
 	if checkErr := file.Sync(); checkErr != nil {
-		return refuse("release-output-unavailable")
+		return refuse(outputUnavailableCode)
 	}
 	if checkErr := file.Close(); checkErr != nil {
-		return refuse("release-output-unavailable")
+		return refuse(outputUnavailableCode)
 	}
 	ok = true
 	return nil
