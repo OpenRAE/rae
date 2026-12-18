@@ -1,6 +1,7 @@
 # Understand participant-control boundaries
 
-This explanation describes the Python implementation in RAES 11.0.2.
+This explanation gives the boundaries retained by the Go port.
+Historical Python test evidence remains identified below; it does not qualify Go execution.
 For a task, use [control participant input and output](participant-control.md).
 The cited specifications and decisions retain normative authority.
 
@@ -212,7 +213,7 @@ this bounded behavior. A manifest entry alone is not runtime support. It is
 not conformance.
 
 All seven finite cases are exercised and bounded in
-[the ASR-535 assurance tests](https://github.com/OpenRAE/rae/blob/dev/implementations/python/tests/test_asr_535_participant_flow_assurance.py).
+[the historical ASR-535 assurance tests](https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_asr_535_participant_flow_assurance.py).
 
 ## Select a behavioral claim
 

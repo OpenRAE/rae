@@ -9,15 +9,14 @@ output and diagnostic that the guide shows is what the shipped tools return.
 
 from __future__ import annotations
 
-import runpy
+import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
 from paths import EXAMPLES_DIR, REPO_ROOT
+from public_go_examples import invoke
 from raes.language_service import language_diagnostics
-from raes_cli.main import app
-from typer.testing import CliRunner
 
 GUIDE = REPO_ROOT / "docs" / "public" / "sdl" / "validate-compile-plan.md"
 SCENARIO = EXAMPLES_DIR / "guided-web-probe.sdl.yaml"
@@ -30,8 +29,6 @@ STEPS = (
     "participants",
     "objectives",
 )
-SCRIPT_START = "python - <<'PY'\n"
-SCRIPT_END = "PY\n"
 MISSING_ASSERTION = ("        - web-down-at-end\n", "        - web-offline-at-end\n")
 
 
@@ -78,20 +75,18 @@ def _write(directory: Path, text: str) -> Path:
 
 
 def _invoke(*args: str):
-    return CliRunner().invoke(app, list(args))
+    return invoke(*args)
 
 
-def _run_guide_script(name: str, directory: Path, monkeypatch, capsys) -> str:
-    """Run one of the guide's ``python - <<'PY'`` snippets in ``directory`` and return its output."""
+def _run_guide_script(name: str, directory: Path) -> str:
+    """Run the guide's jq projection against the actual native plan."""
     block = _block(name)
-    assert block.startswith(SCRIPT_START), name
-    assert block.endswith(SCRIPT_END), name
-    script = directory / f"{name}.py"
-    script.write_text(block.removeprefix(SCRIPT_START).removesuffix(SCRIPT_END), encoding="utf-8")
-    monkeypatch.chdir(directory)
-    capsys.readouterr()
-    runpy.run_path(str(script), run_name="__main__")
-    return capsys.readouterr().out
+    assert name == "plan-script" and block.startswith("jq ")
+    result = subprocess.run(
+        ["bash", "-eu", "-c", block], cwd=directory, capture_output=True, text=True, check=False, timeout=30
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout
 
 
 def _assert_failure_row(code: str, message: str) -> None:
@@ -119,7 +114,7 @@ def test_guide_compile_output_is_an_excerpt_of_the_cli_output() -> None:
     assert _block("compile-output") in result.stdout
 
 
-def test_guide_plan_script_prints_the_documented_plan(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_guide_plan_script_prints_the_documented_plan(tmp_path: Path) -> None:
     result = _invoke("processor", "plan", str(SCENARIO), "--format", "json")
 
     # The reference dry-run manifest declares no capture offers, so the complete
@@ -127,10 +122,10 @@ def test_guide_plan_script_prints_the_documented_plan(tmp_path: Path, monkeypatc
     assert result.exit_code == 1, result.output
     (tmp_path / "plan.json").write_text(result.stdout, encoding="utf-8")
 
-    assert _run_guide_script("plan-script", tmp_path, monkeypatch, capsys) == _block("plan-output")
+    assert _run_guide_script("plan-script", tmp_path) == _block("plan-output")
 
 
-def test_guide_duplicate_key_failure_matches_the_tools(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_guide_duplicate_key_failure_matches_the_tools(tmp_path: Path) -> None:
     # The guide's example mistake: appending the condition binding as a second `nodes` key.
     text = SCENARIO.read_text(encoding="utf-8") + "\n" + _block("condition-binding")
     scenario = _write(tmp_path, text)
@@ -139,7 +134,10 @@ def test_guide_duplicate_key_failure_matches_the_tools(tmp_path: Path, monkeypat
 
     assert result.exit_code == 1
     assert result.stdout + result.stderr == _block("invalid-output")
-    assert _run_guide_script("diagnostics-script", tmp_path, monkeypatch, capsys) == _block("diagnostics-output")
+    structured = _invoke("semantic", "validate", str(scenario), "--output", "json")
+    assert structured.exit_code == 1
+    assert '"status": "invalid"' in structured.stdout
+    assert _block("diagnostics-script").strip() == "raes semantic validate guided-web-probe.sdl.yaml --output json"
     _assert_failure_row("sdl.mapping_key_conflict", "Duplicate mapping key 'nodes'.")
 
 

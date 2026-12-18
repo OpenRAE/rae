@@ -11,14 +11,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
+from public_go_examples import invoke, native_cli
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from raes import parse_sdl_file  # noqa: E402
-from raes_cli.main import app  # noqa: E402
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel  # noqa: E402
 from raes_contracts.behavioral_relations import validate_behavioral_claim_binding  # noqa: E402
 from tools.check_public_docs import (  # noqa: E402
@@ -183,7 +182,7 @@ def _run_console_block(commands: str) -> tuple[int, str, str]:
     for line in commands.replace("\\\n", " ").splitlines():
         command, _, target = line.partition(" > ")
         words = shlex.split(command)
-        result = CliRunner().invoke(app, words[words.index("raes") + 1 :])
+        result = invoke(*words[words.index("raes") + 1 :])
         if target:
             Path(target.strip()).write_text(result.stdout, encoding="utf-8")
         outcomes.append((result.exit_code, result.stdout, result.stderr))
@@ -202,25 +201,24 @@ def test_first_scenario_tutorial_shows_real_format_results(tmp_path: Path, monke
     )
     learning_results = []
     for commands in re.findall(r"```console\n(.*?)```", before_format, re.DOTALL):
-        script = re.fullmatch(r"python - <<'PY'\n(.*?)\nPY\n", commands, re.DOTALL)
-        if script:
+        if commands.startswith("sed "):
             result = subprocess.run(
-                [sys.executable, "-"],
-                input=script.group(1),
+                ["bash", "-eu", "-c", commands],
                 cwd=tmp_path,
+                env={**os.environ, "PATH": str(native_cli().parent) + os.pathsep + os.environ["PATH"]},
                 capture_output=True,
                 text=True,
                 check=False,
-                timeout=120,
+                timeout=30,
             )
             learning_results.append((result.returncode, result.stdout, result.stderr))
         elif commands.startswith("raes "):
             learning_results.append(_run_console_block(commands))
 
     assert learning_results == [
-        (0, "Web RAM: 4 GiB.\n", ""),
+        (0, "validate: success\n", ""),
         (0, "", ""),
-        (1, "validate: invalid\n", "error [sdl.validation] SDL semantic validation reported 1 error(s).\n"),
+        (1, "validate: invalid\n", "error [sdl.validation] SDL semantic validation reported errors.\n"),
         (0, "", ""),
         (0, "validate: success\n", ""),
     ]

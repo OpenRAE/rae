@@ -72,6 +72,7 @@ type runtimeOwner struct {
 	workflowActive     map[string]bool
 	experimentGate     sync.Mutex
 	experiments        sync.Map
+	assignedTrials     sync.Map
 	deliveries         sync.Map
 	controlCuts        sync.Map
 	controlDrains      sync.Mutex

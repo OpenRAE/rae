@@ -16,12 +16,12 @@ route repository readers to the same first exercise and research explanation.
 from __future__ import annotations
 
 import re
-import subprocess
-import sys
+import shlex
 from pathlib import Path, PurePosixPath
 
 import pytest
 from defusedxml import ElementTree
+from public_go_examples import invoke
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 QUICKSTART_SCENARIO = REPO_ROOT / "docs" / "public" / "_static" / "examples" / "first-scenario.sdl.yaml"
@@ -46,10 +46,9 @@ STABLE_HEADINGS = (
     "Cite RAES",
 )
 
-# A console block that feeds a script to `python -` through a heredoc, then the
-# first text block after it, which shows what the command prints.
+# The native command and its stated output are executed from a reader directory.
 _COMMAND_AND_OUTPUT = re.compile(
-    r"```console\npython - <<'PY'\n(?P<script>.*?)\nPY\n```.*?```text\n(?P<output>.*?)\n```",
+    r"```console\n(?P<command>raes [^`]+?)\n```.*?```text\n(?P<output>.*?)\n```",
     re.DOTALL,
 )
 # The parts of a landing page that are not shared: the title (the single H1
@@ -90,17 +89,8 @@ def test_quickstart_prints_the_output_the_page_shows(tmp_path: Path) -> None:
     assert match is not None, f"{page} has no quickstart command followed by its output"
     (tmp_path / QUICKSTART_SCENARIO.name).write_bytes(QUICKSTART_SCENARIO.read_bytes())
 
-    completed = subprocess.run(
-        [sys.executable, "-"],
-        input=match.group("script"),
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=120,
-    )
-
-    assert completed.returncode == 0, completed.stderr
+    completed = invoke(*shlex.split(match.group("command"))[1:], cwd=tmp_path)
+    assert completed.exit_code == 0, completed.stderr
     assert completed.stdout.rstrip("\n") == match.group("output")
 
 

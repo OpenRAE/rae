@@ -164,7 +164,13 @@ func validateRunAccounting(source RecordSource, run binding.ExperimentRunV1) err
 func (c *coordinator) recordSource(ctx context.Context, s trialSlot, records []Decision, attempts []map[string]any) (RecordSource, error) {
 	t := s.request(attempts[len(attempts)-1])
 	t.Identity = c.options.Identity
-	source, err := ownerCall(ctx, c, "control", c.options.ExecutionBudget, func(work context.Context) (RecordSource, error) { return c.options.Host.Records(work, copyTrial(t)) })
+	var source RecordSource
+	var err error
+	if !c.worker && assignedEntry(records, s.entry.PlanEntryID) {
+		source, err = remoteRecordSource(records, attempts)
+	} else {
+		source, err = ownerCall(ctx, c, "control", c.options.ExecutionBudget, func(work context.Context) (RecordSource, error) { return c.options.Host.Records(work, copyTrial(t)) })
+	}
 	if err != nil {
 		return source, err
 	}
@@ -209,21 +215,21 @@ func retainSourceDecisions(source *RecordSource, records []Decision, attempts []
 		}
 	}
 	slices.SortFunc(source.Attempts, func(a, b Decision) int {
-		return integer(decisionMap(a)["attempt"]) - integer(decisionMap(b)["attempt"])
+		return integer(decisionMap(a)[termAttempt]) - integer(decisionMap(b)[termAttempt])
 	})
 	slices.SortFunc(source.Observations, func(a, b Decision) int {
 		am, bm := decisionMap(a), decisionMap(b)
 		if n := strings.Compare(text(am, termExecutionAttemptID), text(bm, termExecutionAttemptID)); n != 0 {
 			return n
 		}
-		return strings.Compare(text(am, "observation", "kind"), text(bm, "observation", "kind"))
+		return strings.Compare(text(am, termObservation, "kind"), text(bm, termObservation, "kind"))
 	})
 	return ids
 }
 func retainExecutionSnapshots(source *RecordSource) error {
 	for _, record := range source.Observations {
 		m := decisionMap(record)
-		if text(m, "observation", "kind") == termExecution && m["snapshot_json"] != nil {
+		if text(m, termObservation, "kind") == termExecution && m["snapshot_json"] != nil {
 			var snapshot binding.RuntimeSnapshotV1
 			if json.Unmarshal([]byte(text(m, "snapshot_json")), &snapshot) != nil {
 				return integrity()
@@ -295,7 +301,7 @@ func assembleRunPayload(source RecordSource, metadata RunMetadata, task binding.
 	if err != nil {
 		return result, err
 	}
-	payload := map[string]any{"schema_version": "experiment-run/v1", "record_state": "partial", termRunID: source.RunID, "run_version": metadata.RunVersion, "task_ref": at(plan, "input_refs", "task_ref"), "scenario_snapshot_ref": map[string]any{termRefKind: "scenario-snapshot", termRefID: at(plan, "input_refs", "scenario_family_ref", termRefID), termRefVersion: "raes-sdl-instantiated-snapshot/v2", termRefDigest: source.Realization.SnapshotDigest}, "stochastic_controls": mapValues(object(plan["stochastic_controls"])), "stochastic_draws": listOrEmpty(at(entry, "stochastic_draws")), termStartedAt: at(attempts[0], termStartedAt), "ended_at": at(latest, "ended_at"), "clock_context": map[string]any{"clock_id": "runtime-utc", "authority": "runtime UTC clock", "time_domain": "wall-clock", "synchronization": "Clock synchronization is not attested by record production."}, "run_status": runStatus(text(latest, "execution_status")), "outcome_status": metadata.OutcomeStatus, "traceability": traceability, "realized_selections": realizedSelections(entry), "realized_bindings": realizedBindings(entry, latest), "apparatus_context": metadata.ApparatusContext, "participant_implementation_provenance": rawOrNil(metadata.ParticipantImplementationProvenance), "invalidation": rawOrNil(metadata.Invalidation), "parameter_set": nonNilRaw(metadata.ParameterSet), "evidence_artifacts": nonNilRaw(metadata.EvidenceArtifacts), "result_summaries": metadata.ResultSummaries, "realized_form_disclosures": nonNilRaw(metadata.RealizedFormDisclosures), "execution_accounting": map[string]any{termPlanID: plan[termPlanID], termPlanDigest: plan[termPlanDigest], termPlanEntryID: entryID, "entry_digest": at(entry, "entry_digest"), "attempts": attempts, "participant_configurations": listOrEmpty(at(entry, "participant_configurations"))}}
+	payload := map[string]any{termSchemaVersion: "experiment-run/v1", "record_state": "partial", termRunID: source.RunID, "run_version": metadata.RunVersion, "task_ref": at(plan, "input_refs", "task_ref"), "scenario_snapshot_ref": map[string]any{termRefKind: "scenario-snapshot", termRefID: at(plan, "input_refs", "scenario_family_ref", termRefID), termRefVersion: "raes-sdl-instantiated-snapshot/v2", termRefDigest: source.Realization.SnapshotDigest}, "stochastic_controls": mapValues(object(plan["stochastic_controls"])), "stochastic_draws": listOrEmpty(at(entry, "stochastic_draws")), termStartedAt: at(attempts[0], termStartedAt), "ended_at": at(latest, "ended_at"), "clock_context": map[string]any{"clock_id": "runtime-utc", "authority": "runtime UTC clock", "time_domain": "wall-clock", "synchronization": "Clock synchronization is not attested by record production."}, "run_status": runStatus(text(latest, "execution_status")), "outcome_status": metadata.OutcomeStatus, "traceability": traceability, "realized_selections": realizedSelections(entry), "realized_bindings": realizedBindings(entry, latest), "apparatus_context": metadata.ApparatusContext, "participant_implementation_provenance": rawOrNil(metadata.ParticipantImplementationProvenance), "invalidation": rawOrNil(metadata.Invalidation), "parameter_set": nonNilRaw(metadata.ParameterSet), "evidence_artifacts": nonNilRaw(metadata.EvidenceArtifacts), "result_summaries": metadata.ResultSummaries, "realized_form_disclosures": nonNilRaw(metadata.RealizedFormDisclosures), "execution_accounting": map[string]any{termPlanID: plan[termPlanID], termPlanDigest: plan[termPlanDigest], termPlanEntryID: entryID, "entry_digest": at(entry, "entry_digest"), "attempts": attempts, "participant_configurations": listOrEmpty(at(entry, "participant_configurations"))}}
 	if err = mergeRecordBindings(payload, metadata.RealizedBindings); err != nil {
 		return result, err
 	}
@@ -432,17 +438,17 @@ func assembleAttempt(source RecordSource, attempt map[string]any) (map[string]an
 	if len(records) > 1024 {
 		records = []any{}
 	}
-	return map[string]any{termExecutionAttemptID: id, "attempt": attempt["attempt"], termStartedAt: attempt[termStartedAt], "ended_at": ended, "execution_status": execution, "configuration_status": configuration, termCaptureStatus: capture, "cleanup_status": cleanupStatus, "cleanup_receipt": receipt, termOperationRefs: operations, "evidence_record_refs": refs, "evidence_records": records}, nil
+	return map[string]any{termExecutionAttemptID: id, termAttempt: attempt[termAttempt], termStartedAt: attempt[termStartedAt], "ended_at": ended, "execution_status": execution, "configuration_status": configuration, termCaptureStatus: capture, "cleanup_status": cleanupStatus, "cleanup_receipt": receipt, termOperationRefs: operations, "evidence_record_refs": refs, "evidence_records": records}, nil
 }
 func attemptExecution(observed map[string]map[string]any) (string, any) {
 	var ended any
 	execution := termUnknown
 	if observed[termExecution] != nil {
-		execution = text(observed[termExecution], "observation", "state")
+		execution = text(observed[termExecution], termObservation, "state")
 		for _, observation := range observed {
-			if text(observation, "observed_at") > fmt.Sprint(ended) || ended == nil {
-				if observation["observed_at"] != nil {
-					ended = observation["observed_at"]
+			if text(observation, termObservedAt) > fmt.Sprint(ended) || ended == nil {
+				if observation[termObservedAt] != nil {
+					ended = observation[termObservedAt]
 				}
 			}
 		}
@@ -462,7 +468,7 @@ func attemptCapture(source RecordSource, id string, observed map[string]map[stri
 	capture := termUnobserved
 	if o := observed[termCapture]; o != nil {
 		capture = "partial"
-		if truth(at(o, "observation", "complete")) {
+		if truth(at(o, termObservation, "complete")) {
 			capture = "complete"
 		}
 	}
@@ -475,7 +481,7 @@ func attemptCleanup(source RecordSource, id string, observed map[string]map[stri
 	cleanupStatus := termUnobserved
 	var receipt any
 	if o := observed[termCleanup]; o != nil {
-		receipt = at(o, "observation", "receipt")
+		receipt = at(o, termObservation, termReceipt)
 		cleanupStatus = text(receipt, "cleanup_status")
 	} else {
 		for phase, state := range source.PhaseStates {
@@ -494,7 +500,7 @@ func observedEvidence(observations []Decision, attempt string) ([]any, error) {
 		if attempt != "" && text(m, termExecutionAttemptID) != attempt {
 			continue
 		}
-		for _, evidence := range array(at(m, "observation", termEvidence)) {
+		for _, evidence := range array(at(m, termObservation, termEvidence)) {
 			key := text(evidence, "evidence_record_id") + ":" + text(evidence, "record_version")
 			if prior, ok := seen[key]; ok {
 				if !same(prior, evidence) {
@@ -594,8 +600,8 @@ func sourceReceipts(source RecordSource) [][]byte {
 	receipts := [][]byte{}
 	for _, record := range source.Observations {
 		m := decisionMap(record)
-		if text(m, "observation", "kind") == termCleanup {
-			raw, err := json.Marshal(at(m, "observation", "receipt"))
+		if text(m, termObservation, "kind") == termCleanup {
+			raw, err := json.Marshal(at(m, termObservation, termReceipt))
 			if err == nil {
 				receipts = append(receipts, raw)
 			}
@@ -718,6 +724,10 @@ func detachSource(source RecordSource) (RecordSource, error) {
 	}
 	var err error
 	source.OperationReceipts, err = copyDTO(source.OperationReceipts)
+	if err != nil {
+		return source, err
+	}
+	source.OperationStatuses, err = copyDTO(source.OperationStatuses)
 	return source, err
 }
 

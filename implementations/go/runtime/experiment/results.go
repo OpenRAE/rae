@@ -34,13 +34,13 @@ func (c *coordinator) slotResults(ctx context.Context, slot trialSlot, records [
 }
 func assembleResult(slot trialSlot, source RecordSource, id string, terminal map[string]any, records []Decision) (Observation, error) {
 	observed := attemptObservations(records, id)
-	result, err := observationFromMap(object(at(observed[termCleanup], "observation")))
+	result, err := observationFromMap(object(at(observed[termCleanup], termObservation)))
 	if err != nil {
 		return result, err
 	}
 	result.CleanupEvidence = result.Evidence
 	result.Evidence = nil
-	execution := at(observed[termExecution], "observation")
+	execution := at(observed[termExecution], termObservation)
 	result.State = text(execution, "state")
 	result.Ceased = truth(at(execution, "ceased"))
 	result.EffectsAbsent = truth(at(execution, "effects_absent"))
@@ -53,7 +53,7 @@ func assembleResult(slot trialSlot, source RecordSource, id string, terminal map
 			continue
 		}
 		var evidence []binding.ExperimentEvidenceRecordV1
-		if err = convert(at(observed[kind], "observation", termEvidence), &evidence); err != nil {
+		if err = convert(at(observed[kind], termObservation, termEvidence), &evidence); err != nil {
 			return result, err
 		}
 		result.Evidence = append(result.Evidence, evidence...)

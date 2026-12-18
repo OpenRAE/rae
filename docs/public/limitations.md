@@ -5,6 +5,9 @@ The links use inspected Python source at commit
 `e71ddbc29e9e06658ddbe2b2c12edf8ed424f044`.
 They do not identify the latest release. They do not qualify another installation.
 
+The [Go guide](guides/go.md) describes the prepared port.
+The historical evidence below does not qualify its native execution or final release pair.
+
 ## Validation and deployment
 
 | Established boundary | Limit and source |

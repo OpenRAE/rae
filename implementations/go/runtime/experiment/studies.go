@@ -266,7 +266,7 @@ func (s *studyValidation) replacementHistory(records []Decision) error {
 		if record.SchemaVersion() != replacementSchema || text(m, termExperimentID) != s.coordinator.id {
 			continue
 		}
-		raw, encodeErr := json.Marshal(m["plan"])
+		raw, encodeErr := json.Marshal(m[termPlan])
 		if encodeErr != nil {
 			return encodeErr
 		}
@@ -275,7 +275,7 @@ func (s *studyValidation) replacementHistory(records []Decision) error {
 			return childErr
 		}
 		s.inputs.ReplacementPlans = append(s.inputs.ReplacementPlans, child)
-		s.plans = append(s.plans, m["plan"])
+		s.plans = append(s.plans, m[termPlan])
 	}
 	for _, key := range slices.Sorted(maps.Keys(history)) {
 		if err = s.addRun(object(history[key])); err != nil {

@@ -2,6 +2,7 @@ package control
 
 import (
 	"RUNTIME/runtime/execution"
+"RUNTIME/runtime/experiment"
 	"RUNTIME/runtime/profile"
 	"RUNTIME/runtime/provider"
 	"RUNTIME/runtime/result"
@@ -587,12 +588,19 @@ type ExperimentRequest struct {
 	Services     TrialRuntimeServices
 	StoreFactory func(context.Context, string) (provider.AtomicStore, error)
 	Replacement  *ExperimentReplacement
+ OutcomeVerifier TrialOutcomeVerifier
 }
 type ExperimentProgress struct {
 	ExperimentID, State             string
 	PlanEntryID, ExecutionAttemptID *string
 }
 type ControlPlane interface {
+ AssignTrial(ctx context.Context, identity Identity, experimentID, entryID, ownerID string, parallelism int) (binding.AssignedTrialV1,error)
+ IngestTrialOutcome(ctx context.Context, identity Identity, experimentID string, outcome binding.TrialOutcomeV1) (ExperimentProgress,error)
+ AssignedTrialControl(ctx context.Context, identity Identity, experimentID, assignmentDigest string) (binding.AssignedTrialControlV1,error)
+ AdvanceTrial(ctx context.Context, identity Identity, experimentID, entryID string) (ExperimentProgress,error)
+ BindAssignedTrial(ctx context.Context, identity Identity, request AssignedTrialRequest) (AssignedTrial,error)
+ ExperimentRecords(ctx context.Context, identity Identity, id string, options experiment.RecordOptions) (experiment.RecordBundle,error)
 	RegisterPlannerProducedPlan(ctx context.Context, plan planning.ExecutionPlan) (RegisteredPlan, error)
 	MixedControlPlanningAdmission(ctx context.Context) (planning.MixedControlAdmission, error)
 	WorkerAuthority(ctx context.Context, identity Identity) (execution.WorkerAuthority, error)
@@ -797,3 +805,21 @@ func OperationalSummary(ctx context.Context, plane ControlPlane, identity Identi
 func ReconcileWorkflowTimeouts(ctx context.Context, plane ControlPlane, identity Identity, idempotencyKey string) (binding.OperationReceiptV1, error)
 
 func RecordWorkerObservation(ctx context.Context, plane ControlPlane, identity Identity, command binding.BackendOperationControlV1) (execution.ControlDeliveryGrant, error)
+
+type TrialOutcomeVerifier interface {
+ VerifyOutcome(ctx context.Context, request TrialUnitRequest, outcome binding.TrialOutcomeV1) error
+}
+type AssignedTrialRequest struct {
+ Assignment binding.AssignedTrialV1
+ Inputs trial.RealizationInputs
+ Services TrialRuntimeServices
+ StoreFactory func(context.Context,string)(provider.AtomicStore,error)
+}
+type AssignedTrial interface {
+ Assignment() binding.AssignedTrialV1
+ Request() TrialUnitRequest
+ Advance(ctx context.Context, identity Identity, control *binding.AssignedTrialControlV1) (ExperimentProgress,error)
+ Outcome(ctx context.Context, identity Identity) (binding.TrialOutcomeV1,error)
+ ExecuteTrial(ctx context.Context, identity Identity, request TrialUnitRequest) (TrialUnitResult,error)
+ assignedTrial()
+}

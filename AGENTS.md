@@ -6,8 +6,11 @@ Run only targeted tests locally. Full test, integration, fuzz and completion
 suites run in CI/CD only, including after synchronization or reviewer fixes.
 Use explicit relevant pytest modules/cases or `verify-fast-feedback`. Missing
 change classification is never permission to run the full suite locally.
-The default nox, `verify-changed`, pre-push and `verify-completion` paths provide
-targeted feedback. `verify` and full-suite lane commands are CI/CD entry points.
+
+Use `make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout` for native targeted feedback.
+Select exact relevant Go packages and test names for source-only changes.
+The retained Nox selectors remain targeted until #1804 retires the Python graph.
+Full-suite lane commands remain CI/CD entry points.
 
 Native candidate commands are available through the `go-*` Make targets.
 The reference is [native verification](docs/develop/native-verification.md).

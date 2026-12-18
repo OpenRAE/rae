@@ -136,7 +136,7 @@ func (c *coordinator) validateRun(ctx context.Context, source RecordSource, run 
 func (c *coordinator) openEvidence(ctx context.Context, source RecordSource, run binding.ExperimentRunV1, reader EvidenceReader) (*admission.ExperimentEvidenceInputs, []io.Closer, error) {
 	last := decisionMap(source.Attempts[len(source.Attempts)-1])
 	capture := attemptObservations(source.Observations, text(last, termExecutionAttemptID))[termCapture]
-	if !truth(at(capture, "observation", "complete")) {
+	if !truth(at(capture, termObservation, "complete")) {
 		return nil, nil, integrity()
 	}
 	if reader == nil {

@@ -19,6 +19,7 @@ import (
 )
 
 type coordinator struct {
+	worker    bool
 	options   Options
 	id        string
 	schedule  trial.BatchSchedule
@@ -51,13 +52,8 @@ func invalidOptions() error { return fault.New(fault.InvalidInput, "experiment-o
 // New admits every realization before it claims the actor-bound experiment.
 // All effects and recovery remain the responsibility of the installed shared host.
 func New(ctx context.Context, options Options) (Coordinator, error) { //nolint:ireturn // The coordinator is sealed to this owner.
-	if missing(options.Host) || missing(options.Journal) || missing(options.Calls) || options.AdmissionBudget <= 0 || options.ExecutionBudget <= 0 || options.StoreBudget <= 0 || !identityString(options.Identity.ActorID) || len(options.Identity.AuthorizationScope) == 0 || len(options.Identity.AuthorizationScope) > 64 {
-		return nil, invalidOptions()
-	}
-	for _, scope := range options.Identity.AuthorizationScope {
-		if !identityString(scope) {
-			return nil, invalidOptions()
-		}
+	if err := validateOptions(options); err != nil {
+		return nil, err
 	}
 	options.Identity = normalizedIdentity(options.Identity)
 	var err error
@@ -88,7 +84,7 @@ func New(ctx context.Context, options Options) (Coordinator, error) { //nolint:i
 	for _, s := range slot {
 		commitments = append(commitments, s.commitment)
 	}
-	_, err = c.claim(ctx, experimentSchema, map[string]any{termExperimentID: c.id, termPlanDigest: schedule.PlanDigest, "realization_digests": commitments, "actor_id": options.Identity.ActorID, "authorization_scope": options.Identity.AuthorizationScope})
+	_, err = c.claim(ctx, experimentSchema, map[string]any{termExperimentID: c.id, termPlanDigest: schedule.PlanDigest, "realization_digests": commitments, termActorID: options.Identity.ActorID, "authorization_scope": options.Identity.AuthorizationScope})
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +191,7 @@ func (c *coordinator) planSlots(ctx context.Context, plan binding.AdmittedTrialP
 	return slots, nil
 }
 func (s trialSlot) request(attempt map[string]any) Trial {
-	return Trial{Plan: s.plan, PlanEntryID: s.entry.PlanEntryID, RunID: s.entry.RunID, ExecutionAttemptID: text(attempt, termExecutionAttemptID), Attempt: integer(attempt["attempt"]), StartedAt: text(attempt, termStartedAt), Deadline: text(attempt, "deadline"), Realization: s.realization}
+	return Trial{Plan: s.plan, PlanEntryID: s.entry.PlanEntryID, RunID: s.entry.RunID, ExecutionAttemptID: text(attempt, termExecutionAttemptID), Attempt: integer(attempt[termAttempt]), StartedAt: text(attempt, termStartedAt), Deadline: text(attempt, termDeadline), Realization: s.realization}
 }
 func copyTrial(t Trial) Trial {
 	plan, err := copyDTO(t.Plan)
@@ -455,4 +451,16 @@ func (c *coordinator) planSlot(ctx context.Context, plan binding.AdmittedTrialPl
 	}
 	slot.commitment = commitment
 	return slot, nil
+}
+
+func validateOptions(options Options) error {
+	if missing(options.Host) || missing(options.Journal) || missing(options.Calls) || options.AdmissionBudget <= 0 || options.ExecutionBudget <= 0 || options.StoreBudget <= 0 || !identityString(options.Identity.ActorID) || len(options.Identity.AuthorizationScope) == 0 || len(options.Identity.AuthorizationScope) > 64 {
+		return invalidOptions()
+	}
+	for _, scope := range options.Identity.AuthorizationScope {
+		if !identityString(scope) {
+			return invalidOptions()
+		}
+	}
+	return nil
 }
