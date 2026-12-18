@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 PRs do **not** edit this file directly. release-please maintains it from the
 Conventional Commit history on `main` (#684).
 
+## [0.15.0](https://github.com/OpenRAE/rae/compare/v0.14.0...v0.15.0) (2026-12-18)
+
+
+### Features
+
+* support required whole-file evidence capture ([#2168](https://github.com/OpenRAE/rae/issues/2168)) ([ba39e24](https://github.com/OpenRAE/rae/commit/ba39e24d0c5ddc4af64a69a0a2d2bd0ccb0ff1ab))
+
+
+### Bug Fixes
+
+* use the names OpenRAE and BigRAE and fix the Dependabot alerts ([#2159](https://github.com/OpenRAE/rae/issues/2159)) ([1021290](https://github.com/OpenRAE/rae/commit/102129029e4d5fe104a6e0038325c56b3223eb02)), closes [#2158](https://github.com/OpenRAE/rae/issues/2158)
+
 ## [0.14.0](https://github.com/OpenRAE/rae/compare/v0.13.0...v0.14.0) (2026-12-16)
 
 
