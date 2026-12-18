@@ -14,6 +14,29 @@ func TestNativeCoverageReductionUsesCompleteNativeData(t *testing.T) {
 	}
 }
 
+func TestNativeCoverageReductionRejectsUnsafeInputs(t *testing.T) {
+	root := ciFixture(t)
+	write(t, root, "implementations/tooling/go-coverage-reduce.sh", "exit 99\n")
+	evidence := t.TempDir()
+	write(t, evidence, "file", "data")
+	if err := os.Symlink(t.TempDir(), filepath.Join(evidence, "link")); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ groups, evidence, revision string }{
+		{"0", evidence, strings.Repeat("a", 40)},
+		{"65", evidence, strings.Repeat("a", 40)},
+		{"1", "", strings.Repeat("a", 40)},
+		{"1", evidence + "\n", strings.Repeat("a", 40)},
+		{"1", filepath.Join(evidence, "file"), strings.Repeat("a", 40)},
+		{"1", filepath.Join(evidence, "link"), strings.Repeat("a", 40)},
+		{"1", evidence, "branch-name"},
+	} {
+		got := invokeArgs(t, []string{laneCoverageReduce, "-repo-root", root, "-module", toolingDir,
+			"-group-count", tc.groups, "-evidence-dir", tc.evidence, "-source-sha", tc.revision})
+		expectStage(t, got, "coverage-reduction", statusError)
+	}
+}
+
 func checkNativeCoverageCase(t *testing.T, defect string) {
 	t.Helper()
 	root := fixture(t)

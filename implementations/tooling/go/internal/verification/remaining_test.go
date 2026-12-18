@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/OpenRAE/rae/implementations/tooling/go/arch"
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
@@ -83,5 +84,63 @@ func TestNativeStaticGraphIncludesRemainingContractAndHygieneGates(t *testing.T)
 	got := invokeArgs(t, []string{laneVerify, "-repo-root", root, "-base-rev", "HEAD"})
 	for _, name := range []string{"hygiene", "sdl-catalog-parity", "sdl-lineage", "scientific-scenario-completeness", "related-work-comparison", "dsl-language-evaluation", "specification-coverage", "formal-semantic-validation", "merge-queue-policy", "conftest-self-verify"} {
 		expectStageAny(t, got, name)
+	}
+}
+
+func TestNativeStaticHygienePreservesComparisonScope(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "old.yaml", "value: [\n")
+	commit(t, root, "baseline defect")
+	write(t, root, "selected.txt", "clean\n")
+	commit(t, root, "selected change")
+	for _, tc := range []struct{ base, status string }{
+		{"HEAD~1", statusPassed},
+		{"HEAD~2", statusFailed},
+		{"", statusFailed},
+	} {
+		t.Run("base="+tc.base, func(t *testing.T) {
+			r := runner{dir: root, base: tc.base, model: &arch.Model{}}
+			result := r.steps(laneVerify)[0].run(t.Context())
+			if result.Status != tc.status {
+				t.Fatalf("hygiene with base %q: %+v, want %s", tc.base, result, tc.status)
+			}
+		})
+	}
+}
+
+func TestNativeJSONPolicyPreservesComparisonScope(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "contracts/profiles/semantic/old.json", "{invalid\n")
+	commit(t, root, "baseline artifact")
+	write(t, root, "selected.txt", "clean\n")
+	commit(t, root, "selected change")
+	for _, tc := range []struct{ base, status string }{
+		{"HEAD~1", statusPassed},
+		{"HEAD~2", statusError},
+	} {
+		t.Run(tc.base, func(t *testing.T) {
+			r := runner{dir: root}
+			for _, stage := range r.policySteps(func() (string, bool) { return tc.base, true }) {
+				if stage.name == "json-artifacts" {
+					result := stage.run(t.Context())
+					if result.Status != tc.status {
+						t.Fatalf("JSON policy with base %q: %+v, want %s", tc.base, result, tc.status)
+					}
+					return
+				}
+			}
+			t.Fatal("JSON artifact gate is missing")
+		})
+	}
+}
+
+func TestNativeContractsRejectMalformedArtifacts(t *testing.T) {
+	root := ciFixture(t)
+	write(t, root, "contracts/profiles/semantic/invalid.json", "{invalid\n")
+	got := invokeArgs(t, []string{laneContracts, "-repo-root", root, "-base-rev", "HEAD"})
+	expectStage(t, got, "generated-contracts", statusPassed)
+	expectStage(t, got, policyJSONArtifacts, statusError)
+	if got.ExitCode != 1 {
+		t.Fatal("malformed artifact passed the contract lane")
 	}
 }

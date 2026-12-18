@@ -35,7 +35,7 @@ func (r runner) remainingSteps(lane string) []step {
 			{"build-contract-tool", func(ctx context.Context) stageResult { return c.build(ctx, "./cmd/contractgen") }},
 			{"generated-contracts", c.repositoryTool("contractgen", "-check")},
 		}
-		for _, tool := range []string{"schema-publication", "schema-coverage", "json-artifacts", "attack-tactic-vocabulary", "atlas-tactic-vocabulary", "nist-csf-defensive-vocabulary", "autonomous-behavior-vocabularies"} {
+		for _, tool := range []string{policySchemaPublication, "schema-coverage", policyJSONArtifacts, "attack-tactic-vocabulary", "atlas-tactic-vocabulary", "nist-csf-defensive-vocabulary", "autonomous-behavior-vocabularies"} {
 			steps = append(steps, step{tool, func(ctx context.Context) stageResult {
 				return r.checkPolicy(ctx, governance.Request{Tool: tool, BaseRevision: r.base, BaseRevisionSet: r.base != ""})
 			}})

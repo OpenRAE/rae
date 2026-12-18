@@ -269,7 +269,7 @@ func (r runner) steps(lane string) []step {
 		return r.policySteps(func() (string, bool) { return r.base, true })
 	case laneVerify:
 		steps := []step{{laneHygiene, func(ctx context.Context) stageResult {
-			return summarizeHygiene(runHygiene(ctx, laneHygiene, options{root: r.dir, all: true}))
+			return summarizeHygiene(runHygiene(ctx, laneHygiene, options{root: r.dir, base: r.base, all: r.base == ""}))
 		}}}
 		steps = append(steps, r.ciSteps(laneVerify)...)
 		return append(steps, r.contractResearchSteps()...)
