@@ -34,12 +34,14 @@ exceptions:
   - CybORG
   - CyRIS
   - DNS
+  - Docker
   - DSL
   - IDs
   - IFC
   - MISP
   - OCR
   - OCSF
+  - Open Cyber Range
   - RBAC
   - Redis
   - STIX

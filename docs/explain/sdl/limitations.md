@@ -81,7 +81,7 @@ The table lists the current SDL expressiveness gaps.
 | **Materialized evidence capture and provenance** | SDL has implemented `evidence_requirements` syntax, a published schema, fixtures, and fail-closed validation for portable capture intent. It does not itself materialize captures, prove collection, calculate integrity, retain artifacts, or supply complete run-level provenance and loss reporting; those are processor/backend and experiment-evidence responsibilities | OpenRange, OCSF-informed telemetry models |
 | **Multi-tenancy** | Multiple independent exercises sharing infrastructure | Locked Shields team-per-subnet model |
 
-### Ecosystem-Layer gaps (outside pure SDL syntax)
+### Ecosystem-layer gaps (outside pure SDL syntax)
 
 Some current requirement work is deliberately broader than SDL syntax. These
 concerns are first-class ecosystem requirements. Published contracts and

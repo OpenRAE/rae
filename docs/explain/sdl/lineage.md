@@ -149,7 +149,7 @@ and Swiler plus Oberkampf/Roy/Sargent on
 should state what it can preserve and compare rather than smuggle
 backend/vendor assumptions into an ambiguous field.
 
-## Enterprise identity and Deployment-Tenancy authoring
+## Enterprise identity and deployment-tenancy authoring
 
 The authored enterprise extension in
 [ADR-087](../../decisions/adrs/adr-087-enterprise-identity-and-deployment-tenancy-authoring.md)
@@ -592,7 +592,7 @@ and evidence only. The lineage is inspirational rather than a derivation or
 compatibility claim; the normative authority remains the OpenRAE contract and
 ADR-049.
 
-## Forwarding and Intel-Sync agent semantics
+## Forwarding and intel-sync agent semantics
 
 The `runtime.forwarding_agents` surface is the SCN-010 (DSL-136) response to a
 gap for the participant-observable agent-side shipping state — the

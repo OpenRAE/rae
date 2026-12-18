@@ -2,63 +2,75 @@
 
 ## Design-intent correction in progress
 
-The runtime inventory precedents below describe existing surfaces, not a
-requirement that every author specify or capture their full contents.
-[#1201](https://github.com/OpenRAE/rae/issues/1201) deliberately corrects the
-tendency to promote backend recipes and captured specimens into mandatory SDL
-detail or core catalogs. Open scopes delegate unspecified descendants to the
-backend while explicit constraints stay binding; abstract models can already
-be complete; observation/reporting demand is independent of scenario detail.
-Required-profile guards in the historical tables are remediation candidates,
-not universal authoring guidance. See [clarified design intent](../../research/language-extensibility/design-intent.md)
+The runtime inventory precedents below describe current surfaces. They do not
+require each author to specify or capture all of their contents.
+[#1201](https://github.com/OpenRAE/rae/issues/1201) deliberately corrects a tendency. This
+tendency made backend recipes and captured specimens into required SDL detail
+or core catalogs. These rules apply:
+
+- Open scopes give the descendants that are not specified to the backend.
+- Explicit constraints stay binding.
+- Abstract models can already be complete.
+- The need for observation and reports does not depend on scenario detail.
+
+Guards for required profiles in the old tables are candidates for remediation.
+They are not authoring guidance for all cases. See [clarified design intent](../../research/language-extensibility/design-intent.md)
 and [scope inventory](../../research/language-extensibility/scope-inventory.md).
-Current syntax and validation are not changed by this note.
+This note does not change the current syntax or validation.
 
 ## Sources and interpretation
 
-OpenRAE combines externally influenced and OpenRAE-native language families. This
-document summarizes design influences and comparisons; the revision-pinned,
-machine-readable provenance record is
+OpenRAE combines language families that external sources influenced with
+native OpenRAE language families. This document gives a summary of design
+influences and comparisons. The provenance record that a machine can read, with
+pinned revisions, is
 [`contracts/provenance/sdl-lineage-ledger-v2.json`](../../../contracts/provenance/sdl-lineage-ledger-v2.json).
-Only the ledger classifies provenance, artifact/code derivation, compatibility,
-and notice obligations. A source named here may explain a design concern
-without being a source from which OpenRAE adopted syntax, semantics, or code.
+Only the ledger classifies these items: provenance, derivation of files and
+code, compatibility, and notice obligations. A source on this page can explain
+a design concern. This does not mean that OpenRAE took syntax, semantics, or
+code from it.
 
-The SDL does not borrow every concern from the same place. In practice:
+The SDL does not take each concern from the same place. In practice:
 
-- the **section layout and author-facing YAML surface** start from Open Cyber
-  Range SDL
-- **exercise intent, variables, and workflow graph shape** draw primarily from
-  CACAO
-- **cross-object reference style** draws from STIX
-- **control-flow semantics** are tightened using mature workflow and
-  state-machine systems such as AWS Step Functions, Argo Workflows, and W3C
-  SCXML
-- **portable runtime/result contracts** follow the language-neutral boundary
-  style used by systems such as Kubernetes, Temporal, and OpenC2
+- The **section layout and the YAML surface for authors** start from Open
+  Cyber Range SDL.
+- **Exercise intent, variables, and the shape of the workflow graph** come
+  mainly from CACAO.
+- The **style of references between objects** comes from STIX.
+- Mature workflow and state-machine systems make the **control-flow
+  semantics** stricter. Examples are AWS Step Functions, Argo Workflows, and
+  W3C SCXML.
+- **Portable runtime and result contracts** follow the boundary style of
+  systems such as Kubernetes, Temporal, and OpenC2. This style does not depend
+  on one language.
 
-The tables below are design-rationale summaries: they identify the plane on
-which a source informed comparison or adaptation. They are not a parallel
+The tables below give a summary of the design reasons. They show the plane on
+which a source informed a comparison or an adaptation. They are not a second
 provenance registry.
 
-Each source table adds an **Influence plane** column: *syntax* means the
-author-facing shape was compared or adapted, *semantics* means the source
-informed meaning or behavior, and *both* means both kinds of design work. These
-labels do not assert copying, conformance, or compatibility. The ledger's claim
-plane, classification, exact source boundary, and divergence are authoritative.
-The "Deliberate Omissions" table carries no influence-plane column.
+Each source table adds an **Influence plane** column. The values are as
+follows:
 
-## Core structure (from open cyber range SDL)
+- *syntax*: The design compared or adapted the shape that authors see.
+- *semantics*: The source informed the meaning or behavior.
+- *both*: The design did both kinds of work.
 
-The base sections have syntax and translated-model ancestry in
+These labels do not claim copying, conformance, or compatibility. The ledger is
+the authority for the claim plane, the classification, the exact source
+boundary, and the differences. The "Deliberate omissions" table has no
+influence-plane column.
+
+## Core structure (from Open Cyber Range SDL)
+
+The syntax and the translated model of the base sections come from
 [OCR SDL v0.21.2](https://github.com/Open-Cyber-Range/SDL-parser/tree/fe83e8281fc4b954967fbaa5a0d099007ddcb06c),
 pinned to revision `fe83e8281fc4b954967fbaa5a0d099007ddcb06c`.
-The ledger names exact Rust and OpenRAE artifact boundaries and records partial
-syntax compatibility only. OpenRAE does not claim drop-in parser, schema,
-validation, or runtime compatibility. Per ADR-073, the OCR scoring pipeline
-(metrics/evaluations/TLOs/goals) was removed from authored SDL and lives in the
-experiment/evaluator plane. OCR SDL was developed by CR14 / the Norwegian
-Cyber Range.
+The ledger names the exact boundaries of the Rust and OpenRAE files. It
+records only partial syntax compatibility. OpenRAE does not claim that its
+parser, schema, validation, or runtime can replace those of OCR directly.
+ADR-073 removed the OCR scoring pipeline from authored SDL. This pipeline had
+metrics, evaluations, TLOs, and goals. It is now in the experiment and
+evaluator plane. CR14 and the Norwegian Cyber Range developed OCR SDL.
 
 
 | SDL Element | OCR Source | Influence plane | Changes |
@@ -95,10 +107,10 @@ Cyber Range.
 
 ### From newer participant and benchmark ecosystems
 
-These sources inform the newer participant-, benchmark-, and exposure-related
-ecosystem surfaces. In many cases they are precedents for concerns the
-requirements recognize even when the current SDL syntax does not expose the
-full shape directly.
+These sources inform the newer ecosystem surfaces for participants,
+benchmarks, and exposure. In many cases, they are precedents for concerns that
+the requirements know about. The current SDL syntax can still lack the full
+shape of these concerns.
 
 | Concern | Primary Sources | Influence plane | What We Adapted |
 | ------- | --------------- | --- | --------------- |
@@ -112,9 +124,9 @@ full shape directly.
 
 ### Participant semantics theory
 
-Issue #71 adds a formal participant-semantics design in
+Issue #71 adds a formal design for participant semantics in
 `specs/formal/participant-semantics/` and ADR-022. These precedents inform that
-design without becoming the OpenRAE runtime API or authoring syntax.
+design. They do not become the OpenRAE runtime API or authoring syntax.
 
 | Concern | Primary Sources | Influence plane | What We Adapted |
 | ------- | --------------- | --- | --------------- |
@@ -133,11 +145,16 @@ design without becoming the OpenRAE runtime API or authoring syntax.
 | Benchmark validity and overfitting controls | [AI Agents That Matter](https://arxiv.org/abs/2407.01502), [Benchmarking Practices in LLM-driven Offensive Security](https://arxiv.org/abs/2504.10112) | Semantics | Run/study provenance, holdout discipline, scaffold disclosure, hidden assets, baselines, and cost/resource traces are experimental-instrumentation concerns |
 | DSL language adequacy and evaluation | [Do Software Languages Engineers Evaluate their Languages?](https://arxiv.org/abs/1109.6794), [When and How to Develop Domain-Specific Languages](https://doi.org/10.1145/1118890.1118892), [Domain-Specific Languages: A Systematic Mapping Study](https://doi.org/10.1016/j.infsof.2015.11.001) | Semantics | Issue #346 treats expressiveness, usability, effectiveness, maintainability, ambiguity, and domain-expert reviewability as evidence-gated language claims |
 
-For the `SEM-209` implementation slice, OpenRAE represents framework-neutral
-joint-action declarations and realized-order provenance. PettingZoo/OpenSpiel
-inform participant-local histories and joint behavior, Lamport informs ordering
-without causal overclaim, and cyber-agent systems motivate explicit target and
-shared-state references without making framework/tool APIs the SDL authority.
+In the `SEM-209` implementation slice, OpenRAE shows joint-action declarations
+that do not depend on one framework. It also shows the provenance of the
+realized order. The sources inform it as follows:
+
+- PettingZoo and OpenSpiel inform the local histories of participants and the
+  joint behavior.
+- Lamport informs the order of events. It does not claim more causality than
+  is known.
+- Cyber-agent systems are the reason for explicit references to targets and
+  shared state. Framework and tool APIs do not become the SDL authority.
 
 
 ### From CyRIS
@@ -150,11 +167,11 @@ shared-state references without making framework/tool APIs the SDL authority.
 | `Agent.interactive_access` | `guest_settings[].entry_point` and tunnel selection in CyRIS 1.2 | Semantics | Adapted explicit entry-host eligibility but rejected OS-to-channel inference, tunnel/port mechanics, and generated credentials |
 
 
-### From identity, directory, and Access-Control sources
+### From identity, directory, and access-control sources
 
 The `runtime.identity_authorities` surface is a neutral runtime inventory
-surface. It borrows concepts from standards and literature, but does not adopt
-one provider schema as the SDL schema.
+surface. It takes concepts from standards and literature. But it does not use
+the schema of one provider as the SDL schema.
 
 | SDL Element | Source Class | Influence plane | What We Adapted |
 | ----------- | ------------ | --- | --------------- |
@@ -165,16 +182,17 @@ one provider schema as the SDL schema.
 | `RuntimeIdentityRelationship` | Access matrix/RBAC relationship concepts, directory membership, trust/federation/delegation/sync/ownership relations, BloodHound/OpenGraph node-edge analysis | Semantics | Typed local authority edges with stable ids, usable by top-level relationship/objective refs and later attack-graph translation |
 | Attribute and setting value classification | OCSF/UCO sensitivity/evidence posture, repository runtime sensitivity vocabulary | Semantics | Secret-bearing identity values are redacted/classified rather than copied into SDL fixtures or diagnostics |
 
-This surface depends on industry standards for protocol/object terminology and
-on academic/security literature for the subject-policy-authority separation.
+This surface uses industry standards for the terms of protocols and objects.
+It uses academic and security literature to keep subjects, policies, and
+authorities separate. These items are downstream or evidence sources:
 BloodHound/OpenGraph, OCSF, UCO, CASE, LDAP dumps, Graph API payloads, and
-backend inspect output are treated as downstream/evidence sources, not as the
-canonical authored SDL shape.
+backend inspect output. They do not set the canonical authored SDL shape.
 
-The `runtime.app_authorizations` surface is the application-internal RBAC
-counterpart: it models the in-app authorization store of search clusters,
-key-value stores, dashboards, and platforms, distinct from the wire-protocol
-directory above and from database engine GRANTs.
+The `runtime.app_authorizations` surface is the matching surface for RBAC
+inside applications. It models the authorization store inside search
+clusters, key-value stores, dashboards, and platforms. It is separate from the
+wire-protocol directory above. It is also separate from the GRANTs of database
+engines.
 
 | SDL Element | Source Class | Influence plane | What We Adapted |
 | ----------- | ------------ | --- | --------------- |
@@ -184,9 +202,10 @@ directory above and from database engine GRANTs.
 | `RuntimeAppAuthorizationRoleMapping` | OpenSearch backend-role mappings, directory-to-local role bindings | Semantics | Bindings of backend roles, users, or hosts onto a local role |
 | `RuntimeAppAuthorizationTenant` | OpenSearch/Kibana tenants, platform namespace scopes | Semantics | Namespace/tenancy scopes within the authorization store |
 
-This surface depends on the RBAC/ABAC standards for the role-permission-subject
-spine and on product RBAC implementations for recurring facts; it does not adopt
-any one product's security configuration as the canonical authored SDL shape.
+This surface uses the RBAC and ABAC standards for the spine of roles,
+permissions, and subjects. It uses the RBAC implementations of products for the
+facts that occur again. It does not use the security configuration of one
+product as the canonical authored SDL shape.
 
 
 ### From STIX 2.1
@@ -210,9 +229,9 @@ any one product's security configuration as the canonical authored SDL shape.
 | `Workflow` | workflow-step graph patterns | Syntax (graph shape; execution semantics from the workflow-systems table) | Branching/parallel objective composition with SDL-only step types |
 
 
-### Control-Flow semantics from mature workflow systems
+### Control-flow semantics from mature workflow systems
 
-These sources do not define the YAML keys directly, but they strongly inform
+These sources do not define the YAML keys directly. But they strongly inform
 how the runtime interprets workflow behavior after parsing.
 
 | Concern | Primary Sources | Influence plane | What We Adapted |
@@ -226,8 +245,8 @@ how the runtime interprets workflow behavior after parsing.
 
 ### Runtime boundary and contract precedents
 
-These sources inform the runtime/result contract rather than the SDL YAML
-surface.
+These sources inform the runtime and result contract. They do not inform the
+SDL YAML surface.
 
 | Concern | Primary Sources | Influence plane | What We Adapted |
 | ------- | --------------- | --- | --------------- |
@@ -237,12 +256,13 @@ surface.
 | Distinct apparatus declaration surfaces | OpenRange episode/runtime split, OpenBench model/provider configuration, benchmark registries | Semantics | Processor, backend, and participant-implementation declaration surfaces remain distinct so the same scenario can be run under different apparatus honestly |
 
 
-### From time, simulation, and Co-Simulation systems
+### From time, simulation, and co-simulation systems
 
-These sources inform the emerging time-model requirements. They are not a
-claim that OpenRAE adopts one simulator's worldview wholesale. They are precedents
-for the recurring architectural concerns that show up once scenarios must run
-honestly across simulation, emulation, and live infrastructure.
+These sources inform the new requirements for the time model. They do not
+claim that OpenRAE takes all of the world view of one simulator. They are
+precedents for architecture concerns that occur again and again. These concerns
+occur when scenarios must run honestly across simulation, emulation, and live
+infrastructure.
 
 The [time-model research note](../../research/time-model/prior-art-and-design-criteria.md)
 reviews the ROS 2, FMI, HLA, TENA, and OpenSCENARIO sources behind ADR-090.
@@ -272,7 +292,7 @@ co-simulation sources.
 | `ServicePort` | `NetworkEndpoint` | Both | Simplified port/protocol/name; named bindings become first-class refs |
 
 
-### From docker / deployment patterns
+### From Docker / deployment patterns
 
 
 | SDL Element | Source | Influence plane | What We Adapted |
@@ -283,23 +303,31 @@ co-simulation sources.
 
 ## Deliberate omissions
 
-These concerns have been considered against the scenario/delivery boundary.
-The current rule is semantic, not syntax-based: state that exists on a realized
-range node and can be invoked, observed, depended on, or affected by
-participants is scenario/runtime state even when Docker, Compose, a harness, or
-another backend exposes the evidence. The delivery layer is the orchestrator,
-host kernel, container runtime, backend adapter, control plane, build executor,
-and host-local machinery that creates or controls the range. See
+These concerns were examined against the boundary between scenario and
+delivery. The current rule is semantic. It does not depend on syntax. Some
+state is on a realized range node, and participants can call it, observe it,
+depend on it, or change it. This state is scenario and runtime state. This is
+true also when Docker, Compose, a harness, or a different backend shows the
+evidence. The delivery layer is the machinery that makes or controls the range.
+It is the orchestrator, the host kernel, the container runtime, the backend
+adapter, the control plane, the build executor, and the local machinery of the
+host. See
 [ADR-033](../../decisions/adrs/adr-033-scenario-delivery-boundary-for-runtime-node-state.md).
 
-This table is checked against the current OpenRAE runtime/source models and the
-downstream [Brad-Edwards/aptl#339](https://github.com/Brad-Edwards/aptl/issues/339)
-Kali inventory evidence class: Compose service slices, Docker inspect output,
-runtime mount/network/capability observations, and image provenance are evidence
-to classify, not schema authority. The APTL inventory is motivating downstream
-evidence; it is not a claim that all APTL artifacts already satisfy the OpenRAE
-redaction contract. The table is a current OpenRAE disposition, not a complete
-taxonomy of container, orchestrator, or host-security concerns.
+This table is checked against the current OpenRAE runtime and source models.
+It is also checked against the downstream [Brad-Edwards/aptl#339](https://github.com/Brad-Edwards/aptl/issues/339)
+class of Kali inventory evidence. These items are evidence to classify. They
+are not schema authority:
+
+- Compose service slices.
+- Docker inspect output.
+- Runtime observations of mounts, networks, and capabilities.
+- Image provenance.
+
+The APTL inventory is downstream evidence that shows why the table exists. It
+does not claim that all APTL files already satisfy the OpenRAE redaction
+contract. The table is the current OpenRAE disposition. It is not a complete
+taxonomy of concerns for containers, orchestrators, or host security.
 
 
 | Concept                                 | Current Disposition                | Where It Belongs                       |

@@ -417,7 +417,7 @@ The related requirements divide the rest of the problem:
 The purpose is to not solve all of these in one implementation pass, where
 the solutions would be hidden and not consistent.
 
-## Non-Goals for the first pass
+## Non-goals for the first pass
 
 The first pass should not try to do these things:
 
