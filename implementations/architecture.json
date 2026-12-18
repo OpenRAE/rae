@@ -3988,7 +3988,7 @@
     "docs/decisions/issue-1797-runtime-transport-api-proposal.md": "707eb972e879093510d07ad0783dbed6f0806d5cc851177f26cc21218e881251",
     "docs/decisions/issue-1797-cli-completion-decision.md": "888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea",
     "docs/decisions/issue-1798-participant-crossing-design.md": "c51a59bc9e8c137ad57eb61b7795123db71c6caed4665e8286fb0eacabd4205e",
-    "docs/decisions/issue-1802-go-release-design.md": "4a778199bcef37bb5ff4be033b403d1abecce00d1080c52dbb9c1cdaa5380d9f",
+    "docs/decisions/issue-1802-go-release-design.md": "404e1fd3289fd8783c45ff89fb0407cc854955f345b618f8d90793cbabac1181",
     "docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md": "054bcf18e86c99aaa979cab7eac10b895ce7d068fc02ffa5fa8d24aff25f02e3"
   },
   "consumer_api": {

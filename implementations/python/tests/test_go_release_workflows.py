@@ -204,3 +204,11 @@ def test_native_dry_run_is_available_on_its_protected_integration_branch() -> No
     assert (
         resolve["env"]["INPUT_TAG"] == "${{ github.event_name == 'push' && 'implementations/go/v0.0.0' || inputs.tag }}"
     )
+
+
+def test_candidate_go_gate_has_read_only_cache_capability() -> None:
+    workflow = load(ROOT / ".github/workflows/canonical-verification.yml")
+    gate = workflow["jobs"]["go"]
+    assert "trust-ref" in gate["needs"]
+    assert gate["cache-mode"] == "read"
+    assert all(not step.get("uses", "").startswith("actions/cache/save@") for step in gate["steps"])

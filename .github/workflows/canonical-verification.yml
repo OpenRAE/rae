@@ -1326,6 +1326,7 @@ jobs:
     name: go (${{ matrix.name }}, ${{ matrix.path }})
     needs: [trust-ref, go-test, go-proof, go-model-check, governance-parity]
     runs-on: ubuntu-24.04
+    cache-mode: read
     # Tests run in bounded groups; this job retains every module-level gate.
     timeout-minutes: ${{ needs.trust-ref.outputs.mutation-tests == 'true' && 360 || 25 }}
     strategy:

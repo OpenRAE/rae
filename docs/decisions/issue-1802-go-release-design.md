@@ -128,6 +128,10 @@ PR tests use verifier fixtures and cannot grant signing authority.
 The trusted hosted workflow supplies real provenance attestations.
 
 Build and verification have read-only permissions.
+The canonical Go gate also has a read-only cache token.
+Its trusted-history admission remains required before candidate code executes.
+The separate verified proof-archive cache owner retains its existing cache operation.
+
 The separate attester has only read, attestation-write and signing OIDC permissions.
 Admission has read permissions and uses the protected verifier.
 Only the separate production publisher has `contents: write`.
