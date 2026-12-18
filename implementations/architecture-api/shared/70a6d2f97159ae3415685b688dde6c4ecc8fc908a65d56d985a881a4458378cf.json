@@ -1,0 +1,5 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/contract/admission.RealizationClosure constraints[] struct{Posture string \"\" embedded=false; Universe string \"\" embedded=false; Profile string \"\" embedded=false} unexported-fields=false comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/contract/admission.RealizationCollectionProfile constraints[] struct{FieldPointer string \"\" embedded=false; CollectionKind string \"\" embedded=false; IdentityFields []string \"\" embedded=false; Closure github.com/OpenRAE/rae/implementations/go/contract/admission.RealizationClosure \"\" embedded=false} unexported-fields=false comparable=false",
+  "type github.com/OpenRAE/rae/implementations/go/contract/admission.ScenarioBindingResolution constraints[] struct{CanonicalTargetID string \"\" embedded=false; ValueType string \"\" embedded=false; Sensitivity string \"\" embedded=false; AllowedValueKinds []string \"\" embedded=false; Owner github.com/OpenRAE/rae/implementations/go/contract/admission.BindingOwner \"\" embedded=false} unexported-fields=false comparable=false"
+]

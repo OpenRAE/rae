@@ -1,0 +1,14 @@
+[
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (*github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).UnmarshalJSON(data []byte) error selected=func(data []byte) error",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).IsZero() bool selected=func() bool",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).MarshalJSON() ([]byte, error) selected=func() ([]byte, error)",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).Null() bool selected=func() bool",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).Present() bool selected=func() bool",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).Value() (encoding/json.Number, bool) selected=func() (encoding/json.Number, bool)",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).IsZero() bool selected=func() bool",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).MarshalJSON() ([]byte, error) selected=func() ([]byte, error)",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).Null() bool selected=func() bool",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).Present() bool selected=func() bool",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number]).Value() (encoding/json.Number, bool) selected=func() (encoding/json.Number, bool)",
+  "type github.com/OpenRAE/rae/implementations/go/contract/binding.Field[encoding/json.Number] constraints[T any] struct{} unexported-fields=true comparable=true"
+]

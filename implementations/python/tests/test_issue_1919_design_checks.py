@@ -100,7 +100,8 @@ def test_existing_workflow_gates_remain_configured() -> None:
     assert "pre-commit run" in workflow["precommit_command"]
     assert "make policy" in workflow["policy_command"]
     assert "verify-fast-feedback" in workflow["test_command"]
-    assert workflow["codex_review"] == {"pre_push_cap": 1}
+    assert workflow["codex_review"]["pre_push_cap"] == 1
+    assert workflow["codex_review"]["parallel"] == 2
     sonar = dict(
         line.split("=", 1)
         for line in (REPO_ROOT / "sonar-project.properties").read_text(encoding="utf-8").splitlines()

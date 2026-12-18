@@ -31,6 +31,10 @@ func (p *runtimeOwner) reserveWorkerControl(key workerControlKey, remaining func
 }
 
 func (w *workerAuthority) Observation(ctx context.Context, reference execution.EngineReference) (execution.ControlDeliveryGrant, error) {
+	return w.observation(ctx, reference, nil)
+}
+
+func (w *workerAuthority) observation(ctx context.Context, reference execution.EngineReference, supplied *binding.BackendOperationControlV1) (execution.ControlDeliveryGrant, error) {
 	if _, _, err := w.invocation(ctx, reference); err != nil {
 		return execution.ControlDeliveryGrant{}, err
 	}
@@ -47,8 +51,13 @@ func (w *workerAuthority) Observation(ctx context.Context, reference execution.E
 	if !held || state != stateRunning || !invocation.Consumed || !invocation.Reserved {
 		return execution.ControlDeliveryGrant{}, provider.ErrConflict
 	}
-	id := operationID()
-	control, err := p.newSupervisionControl(w.identity, supervisionProposal{id: id, action: Observe}, invocation.Request)
+	proposal, err := workerObservationProposal(invocation, supplied)
+	if err != nil {
+		return execution.ControlDeliveryGrant{}, err
+	}
+	id := proposal.id
+
+	control, err := p.newSupervisionControl(w.identity, proposal, invocation.Request)
 	if err != nil {
 		return execution.ControlDeliveryGrant{}, err
 	}
@@ -67,6 +76,24 @@ func (w *workerAuthority) Observation(ctx context.Context, reference execution.E
 		return execution.ControlDeliveryGrant{}, commitErr
 	}
 	return remainingControlGrant(control, remaining())
+}
+
+func workerObservationProposal(invocation *provider.InvocationState, supplied *binding.BackendOperationControlV1) (supervisionProposal, error) {
+	if supplied == nil {
+		return supervisionProposal{id: operationID(), action: Observe}, nil
+	}
+	id, _ := supplied.ControlId.Value()
+	action, _ := supplied.Action.Value()
+	if !validReference(id) || action != string(Observe) && action != string(Reconcile) {
+		return supervisionProposal{}, workerForbidden()
+	}
+	for _, prior := range invocation.Controls {
+		priorID, _ := prior.ControlId.Value()
+		if priorID == id {
+			return supervisionProposal{}, provider.ErrConflict
+		}
+	}
+	return supervisionProposal{id: id, action: SupervisionAction(action), carrier: supplied}, nil
 }
 
 func (w *workerAuthority) ClaimControl(ctx context.Context, reference execution.EngineReference, id string) (execution.ControlDeliveryGrant, error) {

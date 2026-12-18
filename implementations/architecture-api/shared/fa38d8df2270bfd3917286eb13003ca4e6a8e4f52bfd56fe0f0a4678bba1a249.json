@@ -1,0 +1,10 @@
+[
+  "const github.com/OpenRAE/rae/implementations/tooling/go/acquire.Generic github.com/OpenRAE/rae/implementations/tooling/go/acquire.Budget = 1",
+  "const github.com/OpenRAE/rae/implementations/tooling/go/acquire.Large github.com/OpenRAE/rae/implementations/tooling/go/acquire.Budget = 2",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/acquire.Bytes(ctx context.Context, request github.com/OpenRAE/rae/implementations/tooling/go/acquire.Request) ([]byte, error)",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/acquire.CheckTransfer(locator string, size int64, budget github.com/OpenRAE/rae/implementations/tooling/go/acquire.Budget) error",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/acquire.File(ctx context.Context, request github.com/OpenRAE/rae/implementations/tooling/go/acquire.Request, destination string) error",
+  "package acquire",
+  "type github.com/OpenRAE/rae/implementations/tooling/go/acquire.Budget constraints[] int comparable=true",
+  "type github.com/OpenRAE/rae/implementations/tooling/go/acquire.Request constraints[] struct{ArtifactID string \"\" embedded=false; URL string \"\" embedded=false; SHA256 string \"\" embedded=false; Size int64 \"\" embedded=false; LocalInput string \"\" embedded=false; Budget github.com/OpenRAE/rae/implementations/tooling/go/acquire.Budget \"\" embedded=false} unexported-fields=false comparable=true"
+]

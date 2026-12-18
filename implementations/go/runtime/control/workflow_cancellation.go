@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/base/clock"
+	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	runtimecontract "github.com/OpenRAE/rae/implementations/go/contract/runtime"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
@@ -64,6 +65,12 @@ func (p *runtimeOwner) cancelWorkflow(ctx context.Context, identity Identity, co
 
 func (p *runtimeOwner) commitWorkflowCancellation(ctx context.Context, command workflowCancellationCommand,
 	base *binding.RuntimeSnapshotV1, candidate provider.OperationRecord, commitment requestCommitment) (binding.OperationReceiptV1, error) {
+	return p.commitWorkflowMutation(ctx, candidate, commitment, func(snapshot binding.RuntimeSnapshotV1) (settlement, provider.NewClaimBlock, error) {
+		return p.workflowCancellationAdmission(snapshot, command, base)
+	})
+}
+
+func (p *runtimeOwner) commitWorkflowMutation(ctx context.Context, candidate provider.OperationRecord, commitment requestCommitment, admit func(binding.RuntimeSnapshotV1) (settlement, provider.NewClaimBlock, error)) (binding.OperationReceiptV1, error) {
 	p.directory.gate.Lock()
 	defer p.directory.gate.Unlock()
 	p.mutation.Lock()
@@ -72,13 +79,16 @@ func (p *runtimeOwner) commitWorkflowCancellation(ctx context.Context, command w
 	if err != nil {
 		return binding.OperationReceiptV1{}, err
 	}
-	outcome, block, admissionErr := p.workflowCancellationAdmission(baseline.Snapshot, command, base)
+	outcome, block, admissionErr := admit(baseline.Snapshot)
 	options := provider.ClaimOptions{NewClaimBlocked: block}
 	retained, err := storeCall(ctx, p, func(ctx context.Context) (provider.OperationRecord, error) {
 		return p.store.ClaimRecord(ctx, candidate, options)
 	})
 	if err != nil {
 		if admissionErr != nil && errors.Is(err, provider.ErrAdmissionStopped) {
+			if errors.Is(admissionErr, errCancellationMissing) {
+				return p.refuseWorkflowCancellation(ctx, candidate)
+			}
 			return binding.OperationReceiptV1{}, admissionErr
 		}
 		return binding.OperationReceiptV1{}, err
@@ -119,7 +129,10 @@ func (p *runtimeOwner) workflowCancellationResult(snapshot binding.RuntimeSnapsh
 	results, _ := snapshot.OrchestrationResults.Value()
 	value, exists := results[command.address]
 	invocation, _ := value.RunId.Value()
-	if !exists || !validReference(invocation) || command.invocation != "" && command.invocation != invocation {
+	if !exists {
+		return settlement{}, errCancellationMissing
+	}
+	if !validReference(invocation) || command.invocation != "" && command.invocation != invocation {
 		return settlement{}, workflowUnavailable()
 	}
 	status, _ := value.WorkflowStatus.Value()
@@ -174,7 +187,7 @@ func cancelledWorkflowSnapshot(snapshot binding.RuntimeSnapshotV1, address, invo
 	}
 	state["workflow_status"], state["updated_at"], state["terminal_reason"] = stateCancelled, stamp, reason
 	state["compensation_status"] = workflowNoCompensation
-	if cancelledWorkflowNeedsCompensation(snapshot, address, state) {
+	if workflowTerminalNeedsCompensation(snapshot, address, state, stateCancelled) {
 		state["compensation_status"], state["compensation_updated_at"] = statePending, stamp
 	}
 	event := map[string]any{keyEventType: "workflow_cancelled", keyTimestamp: stamp, "details": map[string]string{keyReason: reason},
@@ -183,6 +196,10 @@ func cancelledWorkflowSnapshot(snapshot binding.RuntimeSnapshotV1, address, invo
 }
 
 func cancelledWorkflowNeedsCompensation(snapshot binding.RuntimeSnapshotV1, address string, state map[string]any) bool {
+	return workflowTerminalNeedsCompensation(snapshot, address, state, stateCancelled)
+}
+
+func workflowTerminalNeedsCompensation(snapshot binding.RuntimeSnapshotV1, address string, state map[string]any, trigger string) bool {
 	var entry struct {
 		Payload struct {
 			Execution struct {
@@ -197,7 +214,7 @@ func cancelledWorkflowNeedsCompensation(snapshot binding.RuntimeSnapshotV1, addr
 		return false
 	}
 	policy := entry.Payload.Execution
-	if policy.Mode != workflowAutomaticCompensation || !slices.Contains(policy.Triggers, stateCancelled) {
+	if policy.Mode != workflowAutomaticCompensation || !slices.Contains(policy.Triggers, trigger) {
 		return false
 	}
 	steps, _ := state["steps"].(map[string]any)
@@ -208,4 +225,22 @@ func cancelledWorkflowNeedsCompensation(snapshot binding.RuntimeSnapshotV1, addr
 		}
 	}
 	return false
+}
+
+var errCancellationMissing = fault.New(fault.NotFound, "runtime-workflow-not-found", nil)
+
+func (p *runtimeOwner) refuseWorkflowCancellation(ctx context.Context, candidate provider.OperationRecord) (binding.OperationReceiptV1, error) {
+	receipt := candidate.Receipt()
+	finding := portableDiagnostic{"runtime.control-plane.rejected", runtimeDomain, "/runtime.control-plane.orchestration", "The runtime refused the workflow cancellation.", severityError}
+	if err := setField(&receipt.Accepted, false); err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	if err := setField(&receipt.Diagnostics, []portableDiagnostic{finding}); err != nil {
+		return binding.OperationReceiptV1{}, err
+	}
+	scope := candidate.AdmissionContext()
+	id, _ := receipt.OperationId.Value()
+	event := provider.AuditEvent{Timestamp: referenceTimestamp(clock.Read(p.clock)), Action: scope.OperationKind + "_admission", Identity: scope.ActorID, Target: scope.TargetScope, OperationID: id, Reason: admissionDeniedReason, Details: map[string]any{diagnosticCodesKey: []string{finding.Code}}}
+	_, err := storeCall(ctx, p, func(ctx context.Context) (struct{}, error) { return struct{}{}, p.store.AppendAudit(ctx, event) })
+	return receipt, err
 }

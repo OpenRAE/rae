@@ -1,0 +1,4 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/internal/app/resources.Open() (io/fs.FS, error)",
+  "package resources"
+]

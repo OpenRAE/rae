@@ -1,0 +1,3 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/processor/realization.ArtifactAvailability constraints[] struct{Address string \"\" embedded=false; AvailableArtifactDigests []string \"\" embedded=false; AvailableCandidateIDs []string \"\" embedded=false; VerifiedLockedInputIDs []string \"\" embedded=false; SatisfiedConstraintIDs []string \"\" embedded=false; AvailableMaterializationSpecificationDigests []string \"\" embedded=false; VerifiedIntegrityRefs []string \"\" embedded=false; VerifiedAuthenticityRefs []string \"\" embedded=false; VerifiedAdmissionRefs []string \"\" embedded=false; VerifiedProvenanceRefs []string \"\" embedded=false; VerifiedEvidenceRefs []string \"\" embedded=false} unexported-fields=false comparable=false"
+]

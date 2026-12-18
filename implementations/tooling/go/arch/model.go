@@ -135,14 +135,11 @@ func Load(fsys fs.FS, name string) (*Model, error) {
 		return nil, err
 	}
 	defer func() { _ = file.Close() }()
-	content, err := io.ReadAll(io.LimitReader(file, 4*1024*1024+1))
+	content, err := io.ReadAll(file)
 	if err != nil {
 		return nil, err
 	}
-	if len(content) > 4*1024*1024 {
-		return nil, fmt.Errorf("%s: model exceeds 4 MiB", name)
-	}
-	if err := uniqueJSON(json.NewDecoder(bytes.NewReader(content)), 0); err != nil {
+	if err := uniqueJSON(json.NewDecoder(bytes.NewReader(content))); err != nil {
 		return nil, fmt.Errorf("decode %s: %w", name, err)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(content))
@@ -409,11 +406,8 @@ func (m *Model) checkPackageCycles() []Finding {
 	return nil
 }
 
-// uniqueJSON rejects ambiguous keys and excessive nesting before strict decoding.
-func uniqueJSON(decoder *json.Decoder, depth int) error {
-	if depth > 128 {
-		return errors.New("model nesting exceeds 128")
-	}
+// uniqueJSON rejects ambiguous keys before strict decoding.
+func uniqueJSON(decoder *json.Decoder) error {
 	token, err := decoder.Token()
 	if err != nil {
 		return err
@@ -429,7 +423,7 @@ func uniqueJSON(decoder *json.Decoder, depth int) error {
 				return err
 			}
 		}
-		if err = uniqueJSON(decoder, depth+1); err != nil {
+		if err = uniqueJSON(decoder); err != nil {
 			return err
 		}
 	}

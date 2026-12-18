@@ -67,9 +67,10 @@ type Host struct {
 // Leaf is one retained leaf command. Run gets the arguments after the leaf
 // path and returns the exit status.
 type Leaf struct {
-	Path    []string
-	Summary string
-	Run     func(ctx context.Context, args []string, streams Streams) int
+	Parameters []Parameter
+	Path       []string
+	Summary    string
+	Run        func(ctx context.Context, args []string, streams Streams) int
 }
 
 // Leaves returns new records for every authoring leaf command.
@@ -83,9 +84,9 @@ func Leaves(host Host) []Leaf {
 		host.semantic("compile", "Compile SDL and emit a bounded typed runtime-model summary."),
 		host.semantic("transform", "Apply one explicitly selected RAES-owned transformation."),
 		host.semantic("inspect", "Inspect admitted typed artifacts without exposing raw values."),
-		host.semantic("conformance", "Run RAES-owned local conformance checks without invoking a target."),
+		host.semantic(groupConformance, "Run RAES-owned local conformance checks without invoking a target."),
 		host.leaf(manifestSpec()), host.leaf(planSpec()), host.leaf(reconcileSpec()),
-		host.leaf(satisfiabilitySpec()), host.leaf(exploitPathSpec()), host.leaf(conformanceSpec()),
+		host.leaf(satisfiabilitySpec()), host.leaf(exploitPathSpec()), host.leaf(conformanceSpec()), host.leaf(backendFixturesSpec()),
 	}
 }
 
@@ -105,14 +106,16 @@ func FindSolver() (string, error) {
 
 // spec declares one leaf: its path, operands, options and action.
 type spec struct {
-	path     []string
-	summary  string
-	operands []string
-	define   func(flags *pflag.FlagSet) func(context.Context, call) int
+	path         []string
+	summary      string
+	operands     []string
+	define       func(flags *pflag.FlagSet) func(context.Context, call) int
+	textOperands bool
 }
 
 // call is one bound invocation of a leaf.
 type call struct {
+	flags    *pflag.FlagSet
 	host     Host
 	streams  Streams
 	operands []string
@@ -120,7 +123,7 @@ type call struct {
 }
 
 func (h Host) leaf(s spec) Leaf {
-	return Leaf{Path: s.path, Summary: s.summary, Run: func(ctx context.Context, args []string, streams Streams) (status int) {
+	return Leaf{Path: s.path, Summary: s.summary, Parameters: s.parameters(), Run: func(ctx context.Context, args []string, streams Streams) (status int) {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				status = unexpected(ctx, s.path, fmt.Errorf("panic: %T", recovered))
@@ -147,7 +150,7 @@ func (h Host) leaf(s spec) Leaf {
 		if len(operands) > len(s.operands) {
 			return s.usage(streams, "Got unexpected extra argument ("+strings.Join(operands[len(s.operands):], " ")+")")
 		}
-		return action(ctx, call{host: h, streams: streams, operands: operands, usage: func(message string) int { return s.usage(streams, message) }})
+		return action(ctx, call{flags: flags, host: h, streams: streams, operands: operands, usage: func(message string) int { return s.usage(streams, message) }})
 	}}
 }
 

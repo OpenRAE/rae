@@ -1,0 +1,3 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/contract/concept.Subject constraints[] struct{SubjectKind string \"\" embedded=false; OwningContractID string \"\" embedded=false; LifecyclePhase string \"\" embedded=false; CanonicalRef string \"\" embedded=false; ArtifactDigest string \"\" embedded=false} unexported-fields=false comparable=true"
+]

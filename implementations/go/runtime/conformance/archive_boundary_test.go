@@ -51,7 +51,7 @@ func TestArchiveBoundaryDetectsSameSizeByteReplacement(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := stringValue(mapValue(document(record), "reference"), "ref_path")
-	protected, err := archive.root.ReadFile(path)
+	protected, err := probeArchiveRoot(t, archive).ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestArchiveBoundaryDetectsSameSizeByteReplacement(t *testing.T) {
 	if changed == string(protected) {
 		t.Fatal("fixture did not contain a replaceable name")
 	}
-	file, err := archive.root.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0o600)
+	file, err := probeArchiveRoot(t, archive).OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}

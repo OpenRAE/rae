@@ -1,0 +1,4 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/command/authoring.Commands() []github.com/OpenRAE/rae/implementations/go/command/authoring.Command",
+  "type github.com/OpenRAE/rae/implementations/go/command/authoring.Command constraints[] struct{Path []string \"\" embedded=false; Summary string \"\" embedded=false; Run func(context.Context, []string, github.com/OpenRAE/rae/implementations/go/command/authoring.Streams) int \"\" embedded=false} unexported-fields=false comparable=false"
+]

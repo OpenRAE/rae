@@ -5,6 +5,7 @@ from issue_1629_provider_fixture import install_command_owner
 from issue_1629_trial_fixture import TrialServices, factorial_inputs
 from raes_contracts.errors import ConflictError
 from raes_runtime import RuntimeControlPlane
+from raes_runtime.operation_supervision_configuration import OperationSupervisionConfiguration
 from test_issue_1629_experiment_recovery import retry_request
 from test_issue_1870_assigned_trials import OriginalRuntimeReader
 
@@ -45,9 +46,15 @@ def test_only_coordinator_policy_can_authorize_the_next_assigned_attempt(monkeyp
     worker_services.idempotent_effects = True
     verifier = OriginalRuntimeReader()
     first = next(iter(inputs.plan.entries))
+    # Retry authority and evidence validation do not set a two-second observation target.
+    supervision = OperationSupervisionConfiguration(admission_ms=10000, observation_ms=10000, commit_ms=10000)
     with (
-        RuntimeControlPlane(target, operation_evidence=target.operation_provider) as coordinator,
-        RuntimeControlPlane(worker_target, operation_evidence=worker_target.operation_provider) as worker,
+        RuntimeControlPlane(
+            target, operation_evidence=target.operation_provider, supervision=supervision
+        ) as coordinator,
+        RuntimeControlPlane(
+            worker_target, operation_evidence=worker_target.operation_provider, supervision=supervision
+        ) as worker,
     ):
         experiment = coordinator.admit_experiment(inputs, services=services, outcome_verifier=verifier)
         assignment = coordinator.assign_trial(experiment, first, owner_id="worker-a")

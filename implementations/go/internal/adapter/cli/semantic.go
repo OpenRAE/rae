@@ -24,23 +24,27 @@ type semanticOptions struct {
 }
 
 func (h Host) semantic(operation, summary string) Leaf {
-	return h.leaf(spec{path: []string{groupSemantic, operation}, summary: summary, operands: []string{"SOURCE"},
+	return h.leaf(spec{path: []string{groupSemantic, operation}, summary: summary, textOperands: true, operands: []string{"SOURCE"},
 		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			options := &semanticOptions{}
 			flags.StringVar(&options.contract, "contract", sdlContract, "Explicit versioned contract id.")
-			flags.StringVar(&options.output, "output", outputHuman, "Presentation: human or json.")
-			flags.StringVar(&options.policy, "migration-policy", "reject", "Source migration policy: accept or reject.")
 			if operation == "transform" {
 				flags.StringVar(&options.transform, "transform", "", "Closed transform profile.")
+				choiceOption(flags, "transform", true, "canonical", "format")
 			}
+			flags.StringVar(&options.output, "output", outputHuman, "Presentation: human or json.")
+			flags.StringVar(&options.policy, "migration-policy", "reject", "Source migration policy: accept or reject.")
+			choiceOption(flags, "output", false, outputHuman, outputJSON)
+			choiceOption(flags, "migration-policy", false, "reject", "accept")
+
 			return func(ctx context.Context, c call) int { return c.semantic(ctx, operation, flags, *options) }
 		}})
 }
 
 func (c call) semantic(ctx context.Context, operation string, flags *pflag.FlagSet, options semanticOptions) int {
 	for _, message := range []string{
-		choice("--output", options.output, outputHuman, outputJSON),
-		choice("--migration-policy", options.policy, "accept", "reject"),
+		c.choice("--output", options.output),
+		c.choice("--migration-policy", options.policy),
 	} {
 		if message != "" {
 			return c.usage(message)
@@ -50,7 +54,7 @@ func (c call) semantic(ctx context.Context, operation string, flags *pflag.FlagS
 		if !flags.Changed("transform") {
 			return c.usage("Missing option '--transform'.")
 		}
-		if message := choice("--transform", options.transform, "canonical", "format"); message != "" {
+		if message := c.choice("--transform", options.transform); message != "" {
 			return c.usage(message)
 		}
 	}

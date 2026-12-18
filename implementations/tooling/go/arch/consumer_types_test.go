@@ -27,19 +27,17 @@ func TestConsumerStandardPackagesPreserveDependencies(t *testing.T) {
 	}
 }
 
-func TestConsumerStandardImportsReuseBoundedDeclarations(t *testing.T) {
+func TestConsumerStandardImportsReuseDeclarations(t *testing.T) {
 	m, repo := typedConsumerFixture("package example; import \"io\"; type Value interface { Writer() io.Writer }")
 	c := newConsumerTypes(m, repo)
 	standard, err := c.standardImports()
 	if err != nil || !slices.Equal(standard, []string{"io"}) {
 		t.Fatalf("standard imports = %v, %v", standard, err)
 	}
-	remaining := c.remaining
+	// Discovery binds one parsed declaration; later checks use that exact source.
+	repo[m.ConsumerAPI.Packages[0].Declarations].Data = []byte("changed after discovery")
 	if err = c.checkPackages(); err != nil {
 		t.Fatal(err)
-	}
-	if c.remaining != remaining {
-		t.Fatal("type checking re-read declarations outside the shared budget")
 	}
 }
 
@@ -92,8 +90,8 @@ func TestConsumerTypesRejectInvalidContracts(t *testing.T) {
 	}
 }
 
-func TestConsumerTypesBindSourceAndBounds(t *testing.T) {
-	for _, tc := range []string{"stale source", "unsafe path", "missing file", "oversized source", "read budget"} {
+func TestConsumerTypesBindSourceAndPaths(t *testing.T) {
+	for _, tc := range []string{"stale source", "unsafe path", "missing file", "large changed source"} {
 		t.Run(tc, func(t *testing.T) {
 			m, repo := typedConsumerFixture("package example; type Value struct {}")
 			p := &m.ConsumerAPI.Packages[0]
@@ -104,14 +102,8 @@ func TestConsumerTypesBindSourceAndBounds(t *testing.T) {
 				p.Declarations = "../example.go.txt"
 			case "missing file":
 				delete(repo, p.Declarations)
-			case "oversized source":
+			case "large changed source":
 				repo[p.Declarations].Data = []byte(strings.Repeat(" ", 65537))
-			case "read budget":
-				remaining := 0
-				if _, _, err := readConsumerDeclaration(repo, *p, &remaining); err == nil {
-					t.Error("exhausted consumer read budget was accepted")
-				}
-				return
 			}
 			if err := newConsumerTypes(m, repo).checkPackages(); err == nil {
 				t.Error("unsafe or stale public declaration was accepted")
@@ -149,7 +141,7 @@ func TestConsumerTypesRequireDeclaredImportClosure(t *testing.T) {
 
 func TestConsumerTypesRejectDivergentImplementedAPI(t *testing.T) {
 	m, repo := typedConsumerFixture("package example; type Value struct { Data int }")
-	c := &consumerTypes{model: m, repo: repo, checked: map[string]*types.Package{}, loading: map[string]bool{}, standard: importer.Default(), remaining: 4 * 1024 * 1024}
+	c := &consumerTypes{model: m, repo: repo, checked: map[string]*types.Package{}, loading: map[string]bool{}, standard: importer.Default()}
 	compiled, err := c.Import("example.com/m/example")
 	if err != nil {
 		t.Fatal(err)

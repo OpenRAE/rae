@@ -1,0 +1,6 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/base/canonjson.JCS(data []byte) ([]byte, error)",
+  "func github.com/OpenRAE/rae/implementations/go/base/canonjson.Sorted(data []byte, ascii bool) ([]byte, error)",
+  "package canonjson",
+  "var github.com/OpenRAE/rae/implementations/go/base/canonjson.ErrInput error"
+]

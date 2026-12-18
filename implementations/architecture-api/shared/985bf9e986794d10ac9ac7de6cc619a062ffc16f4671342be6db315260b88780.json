@@ -1,0 +1,5 @@
+[
+  "method *github.com/OpenRAE/rae/implementations/go/base/fault.Category func (github.com/OpenRAE/rae/implementations/go/base/fault.Category).String() string selected=func() string",
+  "method github.com/OpenRAE/rae/implementations/go/base/fault.Category func (github.com/OpenRAE/rae/implementations/go/base/fault.Category).String() string selected=func() string",
+  "type github.com/OpenRAE/rae/implementations/go/base/fault.Category constraints[] uint8 comparable=true"
+]

@@ -134,7 +134,7 @@ func WorkflowCancellationCommand(workflowAddress string, input binding.WorkflowC
 		return nil, err
 	}
 	raw, err := json.Marshal(input)
-	if err != nil || !address.Valid(workflowAddress) || owner.CheckPortable("workflow-cancellation-request-v1", raw, snapshotLimits()) != nil {
+	if err != nil || !validReference(workflowAddress) || owner.CheckPortable("workflow-cancellation-request-v1", raw, snapshotLimits()) != nil {
 		return nil, invalidCommand()
 	}
 	command := workflowCancellationCommand{address: workflowAddress, reason: "cancelled by operator"}
@@ -239,7 +239,11 @@ func (p *runtimeOwner) registerPlannerProducedPlan(ctx context.Context, incoming
 	if err = p.registerInjectPlan(digests[Orchestration], incoming); err != nil {
 		return nil, err
 	}
-	return &registeredPlan{owner: p, plan: incoming, digests: digests}, nil
+	registered := &registeredPlan{owner: p, plan: incoming, digests: digests}
+	if err := p.retainPhaseDocuments(registered); err != nil {
+		return nil, err
+	}
+	return registered, nil
 }
 
 func (p *runtimeOwner) admittedPhaseDigests(incoming planning.ExecutionPlan) (map[PlanPhase]string, error) {

@@ -360,22 +360,21 @@ Published schemas and the authority manifest do not change.
 ## Architecture snapshot storage
 
 The integration branch now requires exact typed API snapshots.
-The generated binding surface is larger than the 4 MiB model bound.
+The generated binding surface uses separate shared snapshot files.
 The model may declare `api_files` instead of an inline `api` for a package.
 `arch.Package.APIFiles` maps each build configuration to ordered snapshot paths.
 The existing `arch.Load` interface expands those files before design and API checks.
 
 The files live under `implementations/architecture-api/` and contain string arrays.
-Each file is bounded to 500 KiB; at most 64 files are allowed per package.
-All expanded files share a 32 MiB read budget.
-The model keeps its current 4 MiB bound.
+Shared fragments avoid storing and parsing repeated declarations for each package.
+CI execution limits apply; metadata has no custom size or file-count budget.
 Inline and file-backed snapshots cannot be combined for one package.
 
-Unsafe paths, missing or malformed files and exhausted bounds fail loading.
+Unsafe paths and missing or malformed files fail loading.
 The complete typed declarations still drive API equality and design commitments.
 The owning design commits to the expanded content, not the list of filenames.
 This changes storage, with no omitted types or weaker architecture comparison.
-Targeted tests cover changed declarations, path refusals and read budgets.
+Targeted tests cover changed declarations, path refusals, shared reads, and metadata growth.
 
 <!-- go-api implementations/go/internal/contract/corpus b98903f9325e59185af08c364c449c378e40a8c6ad6a5acb993ae2686b425433 -->
 

@@ -1,0 +1,16 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/contract/validation.InertLimitExceeded untyped string = \"contract-profile-limit-exceeded\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/validation.InertSchemaInvalid untyped string = \"contract-profile-schema-invalid\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/validation.InertUnsupportedKeyword untyped string = \"contract-profile-unsupported-keyword\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/validation.InertValueInvalid untyped string = \"contract-profile-value-invalid\"",
+  "func github.com/OpenRAE/rae/implementations/go/contract/validation.AtMember(err error, tokens ...string) error",
+  "func github.com/OpenRAE/rae/implementations/go/contract/validation.CheckInertSchema(schemaJSON []byte, valueJSON []byte, supportedKeywords []string, limits github.com/OpenRAE/rae/implementations/go/contract/validation.InertLimits) error",
+  "func github.com/OpenRAE/rae/implementations/go/contract/validation.IdentifierPointers(err error) []string",
+  "func github.com/OpenRAE/rae/implementations/go/contract/validation.InspectInertValue(valueJSON []byte, limits github.com/OpenRAE/rae/implementations/go/contract/validation.InertLimits) error",
+  "func github.com/OpenRAE/rae/implementations/go/contract/validation.InstancePointers(err error) []string",
+  "func github.com/OpenRAE/rae/implementations/go/contract/validation.New(rules []github.com/OpenRAE/rae/implementations/go/contract/validation.Rule) (*github.com/OpenRAE/rae/implementations/go/contract/validation.Validator, error)",
+  "func github.com/OpenRAE/rae/implementations/go/contract/validation.SDLUnionLabels() (map[string][]string, error)",
+  "func github.com/OpenRAE/rae/implementations/go/contract/validation.UndeclaredPointers(err error) []string",
+  "package validation",
+  "type github.com/OpenRAE/rae/implementations/go/contract/validation.InertLimits constraints[] struct{MaxBytes int \"\" embedded=false; MaxDepth int \"\" embedded=false; MaxNodes int \"\" embedded=false; MaxScalarBytes int \"\" embedded=false; MaxReferences int \"\" embedded=false; MaxEvaluations int \"\" embedded=false} unexported-fields=false comparable=true"
+]

@@ -243,3 +243,32 @@ Reconcile uncertain operations before native cleanup or resource reuse.
 Deployment remains unverified without its proxy, identity, network, store, and native-effect evidence.
 Read the {py:func}`create_control_plane_app() <raes_runtime.control_plane_api.create_control_plane_app>`
 and [participant boundary explanation](../participant-control-explanation.md#keep-four-planes-separate).
+
+## Compose the Go handler
+
+Python remains the released implementation until the Go cutover.
+The checkout contains the Go adapter in `implementations/go/runtime/httpapi`.
+It takes an existing runtime owner and starts no listener.
+
+Use `httpapi.DefaultSecurity()` to obtain settings with no built-in credentials.
+Add your approved service credentials and target-bound principals.
+Pass those settings and an explicitly selected P1 owner to `httpapi.New`:
+
+```go
+handler, err := httpapi.New(plane, httpapi.Options{
+    Security: &security,
+    Profile:  profile.P2,
+})
+if err != nil {
+    return err
+}
+```
+
+Pass `handler` to your host's existing Go HTTP server.
+The host retains listener, TLS, credential, and provider ownership.
+Each response uses `Cache-Control: no-store`.
+The handler supplies the same OpenAPI description at `/openapi.json`.
+
+After the server stops accepting requests, call `handler.Close()` and check its error.
+It drains admitted calls and then closes the supplied runtime.
+If draining fails, the runtime remains open so shutdown can be retried.

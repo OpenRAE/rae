@@ -1,0 +1,19 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.Array github.com/OpenRAE/rae/implementations/go/base/ingress.Root = 2",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.DuplicateMember untyped string = \"duplicate-member\"",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.Empty untyped string = \"empty-input\"",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.IntegerTooLong untyped string = \"integer-too-long\"",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.Invalid untyped string = \"invalid-json\"",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.InvalidRoot untyped string = \"invalid-root\"",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.NonFinite untyped string = \"non-finite-number\"",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.Object github.com/OpenRAE/rae/implementations/go/base/ingress.Root = 1",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.TooDeep untyped string = \"input-too-deep\"",
+  "const github.com/OpenRAE/rae/implementations/go/base/ingress.TooLarge untyped string = \"input-too-large\"",
+  "func github.com/OpenRAE/rae/implementations/go/base/ingress.Parse(data []byte, limits github.com/OpenRAE/rae/implementations/go/base/ingress.Limits, root github.com/OpenRAE/rae/implementations/go/base/ingress.Root) (any, error)",
+  "method *github.com/OpenRAE/rae/implementations/go/base/ingress.Error func (*github.com/OpenRAE/rae/implementations/go/base/ingress.Error).Category() github.com/OpenRAE/rae/implementations/go/base/fault.Category selected=func() github.com/OpenRAE/rae/implementations/go/base/fault.Category",
+  "method *github.com/OpenRAE/rae/implementations/go/base/ingress.Error func (*github.com/OpenRAE/rae/implementations/go/base/ingress.Error).Error() string selected=func() string",
+  "package ingress",
+  "type github.com/OpenRAE/rae/implementations/go/base/ingress.Error constraints[] struct{Code string \"\" embedded=false} unexported-fields=false comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/base/ingress.Root constraints[] int comparable=true",
+  "var github.com/OpenRAE/rae/implementations/go/base/ingress.ErrLimits error"
+]

@@ -54,11 +54,14 @@ A package can import a package of its own layer. It can also import a public
 package of a layer that its layer uses. The `uses` relation has no cycle. An
 external path permits the import paths below it.
 
-Large typed snapshots may use ordered `api_files` under `implementations/architecture-api/`.
+Typed snapshots may use ordered `api_files` under `implementations/architecture-api/`.
 Each file contains declarations for its build configuration.
-Loading expands these bounded files before the same exact API comparison and design commitment.
-The model retains its 4 MiB limit; files have a 500 KiB limit and share a 32 MiB read budget.
-A package can reference at most 64 files and cannot also declare an inline API.
+Loading shares parsed fragments across packages before the same exact API comparison and design commitment.
+
+A package cannot declare both `api_files` and an inline API.
+Repository metadata has no custom byte, file-count, or nesting budgets.
+CI job timeouts and runner capacity constrain checker execution.
+Path confinement, strict parsing, source commitments, and exact type comparison remain mandatory.
 
 ### 2. Layers
 
@@ -238,7 +241,7 @@ These edges record public type and composition dependencies; implemented interna
 Its layer and complete expanded API digest must match `existing_api_sha256`.
 `declarations` names a Go declaration file for each new interface, including extensions of an existing package.
 `declarations_sha256` binds its exact content.
-Files stay under `implementations/architecture-api/planned/`, with a 64 KiB limit per file and a 4 MiB shared read budget.
+Files stay under `implementations/architecture-api/planned/`.
 They fix types, fields, methods, callbacks and function signatures without product function bodies.
 Go's type checker resolves their public imports against each other and the existing shared owners, offline.
 Each required identifier must resolve in that typed surface.
@@ -274,3 +277,4 @@ An external consumer fixture in `implementations/go/testdata/consumer` resolves 
 | 2026-11-06 | #1892 | Moved the existing consumer packages to their public paths; ARCH-003 places them in their layers, ARCH-015 checks implemented boundaries and extensions, and ARCH-001 refuses `replace` directives. |
 | 2026-11-24 | #2020 | Renumbered from ADR-122 to ADR-124 when the dev sync brought the released ADR-122; the decision is unchanged. |
 | 2026-11-25 | #2020 | The shared API snapshot read budget is 32 MiB, because the generated binding declarations grew past 16 MiB. |
+| 2026-12-17 | #1797 | Share snapshot declarations and parsed fragments. Remove custom metadata resource budgets in favor of CI execution limits. Keep runtime ownership separate from dependency layers. |

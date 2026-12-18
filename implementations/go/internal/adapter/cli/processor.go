@@ -84,7 +84,11 @@ func planSpec() spec {
 	return spec{path: []string{groupProcessor, "plan"}, summary: "Compile an SDL scenario and emit its execution plan as published-contract JSON.", operands: []string{operandSDL},
 		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			manifest := flags.String("manifest", "", "Backend-manifest-v2 JSON to plan against (defaults to the reference dry-run manifest).")
+			pathOption(flags, "manifest", true)
+			annotate(flags, "manifest", "name", "manifest_path")
 			format := flags.String("format", "", "Output format for the compiled plan.")
+			annotate(flags, "format", "name", "output_format")
+			choiceOption(flags, "format", true, formatJSON)
 			return func(ctx context.Context, c call) int { return c.plan(ctx, *manifest, *format, flags.Changed("format")) }
 		}}
 }
@@ -98,7 +102,7 @@ func (c call) plan(ctx context.Context, manifestPath, format string, formatGiven
 	if !formatGiven {
 		return c.usage("Missing option '--format'.")
 	}
-	if message := choice(optionFormat, format, formatJSON); message != "" {
+	if message := c.choice(optionFormat, format); message != "" {
 		return c.usage(message)
 	}
 	manifest, status, ok := c.target(ctx, manifestPath)
@@ -125,7 +129,11 @@ func reconcileSpec() spec {
 	return spec{path: []string{groupProcessor, "reconcile"}, summary: "Show how the planner reconciles one scenario version against another.", operands: []string{"BASELINE", "CANDIDATE"},
 		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			manifest := flags.String("manifest", "", "Backend-manifest-v2 JSON to plan both versions against (defaults to the reference dry-run manifest).")
+			pathOption(flags, "manifest", true)
+			annotate(flags, "manifest", "name", "manifest_path")
 			format := flags.String("format", "", "Output format for the reconciliation report.")
+			annotate(flags, "format", "name", "output_format")
+			choiceOption(flags, "format", true, formatJSON)
 			return func(ctx context.Context, c call) int {
 				return c.reconcile(ctx, *manifest, *format, flags.Changed("format"))
 			}
@@ -143,7 +151,7 @@ func (c call) reconcile(ctx context.Context, manifestPath, format string, format
 	if !formatGiven {
 		return c.usage("Missing option '--format'.")
 	}
-	if message := choice(optionFormat, format, formatJSON); message != "" {
+	if message := c.choice(optionFormat, format); message != "" {
 		return c.usage(message)
 	}
 	manifest, status, ok := c.target(ctx, manifestPath)
@@ -185,7 +193,7 @@ func (c call) reconcile(ctx context.Context, manifestPath, format string, format
 func satisfiabilitySpec() spec {
 	return spec{path: []string{groupProcessor, "satisfiability"}, summary: "Emit replayable whole-scenario satisfiability evidence as JSON.", operands: []string{operandSDL},
 		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
-			profile := flags.String("profile", "", "Closed governed satisfiability-analysis profile.")
+			profile := flags.String("profile", "raes-finite-domain-satisfiability-v1", "Closed governed satisfiability-analysis profile.")
 			return func(ctx context.Context, c call) int { return c.analyze(ctx, processing.Satisfiability, *profile) }
 		}}
 }
@@ -193,7 +201,7 @@ func satisfiabilitySpec() spec {
 func exploitPathSpec() spec {
 	return spec{path: []string{groupProcessor, "exploit-path"}, summary: "Emit replayable typed exploit-path analysis evidence as JSON.", operands: []string{"INPUT_JSON"},
 		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
-			profile := flags.String("profile", "", "Closed governed exploit-path analysis profile.")
+			profile := flags.String("profile", "raes-exploit-path-analysis-v1", "Closed governed exploit-path analysis profile.")
 			return func(ctx context.Context, c call) int { return c.analyze(ctx, processing.ExploitPath, *profile) }
 		}}
 }
@@ -249,11 +257,16 @@ func (c call) analyze(ctx context.Context, kind, profile string) int {
 }
 
 func conformanceSpec() spec {
-	return spec{path: []string{"conformance", "processor"}, summary: "Check the reference processor with finite positive and negative SDL inputs.",
+	return spec{path: []string{groupConformance, "processor"}, summary: "Check the reference processor with finite positive and negative SDL inputs.",
 		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			features := flags.StringArray("feature", nil, "Requested processor feature; repeat to select more. Defaults to compilation and planning.")
+			annotate(flags, "feature", "name", "features")
 			manifest := flags.String("manifest", "", "Local backend-manifest-v2 for planning; defaults to the reference dry-run manifest.")
+			pathOption(flags, "manifest", true)
+			annotate(flags, "manifest", "name", "manifest_path")
 			format := flags.String("format", formatJSON, "Report format: json or text.")
+			annotate(flags, "format", "name", "output_format")
+			choiceOption(flags, "format", false, formatJSON, "text")
 			return func(ctx context.Context, c call) int {
 				var selected []string
 				if flags.Changed("feature") {
@@ -265,8 +278,8 @@ func conformanceSpec() spec {
 }
 
 func (c call) conformance(ctx context.Context, features []string, manifestPath, format string) int {
-	path := []string{"conformance", "processor"}
-	if message := choice(optionFormat, format, formatJSON, "text"); message != "" {
+	path := []string{groupConformance, "processor"}
+	if message := c.choice(optionFormat, format); message != "" {
 		return c.usage(message)
 	}
 	request := processing.ConformanceRequest{Release: c.host.Release, Features: features}

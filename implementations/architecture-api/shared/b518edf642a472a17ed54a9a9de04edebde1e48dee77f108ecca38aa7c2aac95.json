@@ -1,0 +1,6 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/base/clock.Read(clock github.com/OpenRAE/rae/implementations/go/base/clock.Clock) time.Time",
+  "func github.com/OpenRAE/rae/implementations/go/base/clock.StartElapsed() func() time.Duration",
+  "func github.com/OpenRAE/rae/implementations/go/base/clock.System() time.Time",
+  "package clock"
+]

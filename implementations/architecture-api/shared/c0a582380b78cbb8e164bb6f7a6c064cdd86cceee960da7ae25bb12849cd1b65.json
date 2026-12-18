@@ -1,0 +1,4 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic constraints[] struct{Code string \"\" embedded=false; Severity string \"\" embedded=false; Stage string \"\" embedded=false; Source string \"\" embedded=false; Pointer string \"\" embedded=false; OriginalPointer string \"json:\\\"original_path,omitempty\\\"\" embedded=false; Message string \"\" embedded=false; Domain string \"\" embedded=false; Address string \"\" embedded=false; Range *github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Range \"\" embedded=false} unexported-fields=false comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Range constraints[] struct{StartLine int \"\" embedded=false; StartColumn int \"\" embedded=false; EndLine int \"\" embedded=false; EndColumn int \"\" embedded=false} unexported-fields=false comparable=true"
+]

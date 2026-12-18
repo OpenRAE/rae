@@ -1,0 +1,11 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/logrecord.MaxChain untyped int = 8",
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/logrecord.MaxDepth untyped int = 4",
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/logrecord.MaxMembers untyped int = 16",
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/logrecord.MaxMessage untyped int = 8192",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/logrecord.Describe(err error) string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/logrecord.Escape(text string) string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/logrecord.NewHandler(next log/slog.Handler) (log/slog.Handler, error)",
+  "package logrecord",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/logrecord.ErrHandler error"
+]

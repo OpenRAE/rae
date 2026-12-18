@@ -166,8 +166,8 @@ func (p *runtimeOwner) rejectMixedAdmission(ctx context.Context, candidate provi
 	scope := candidate.AdmissionContext()
 	operation, _ := receipt.OperationId.Value()
 	event := provider.AuditEvent{Timestamp: referenceTimestamp(clock.Read(p.clock)), Action: scope.OperationKind + "_admission",
-		Identity: scope.ActorID, Target: scope.TargetScope, OperationID: operation, Reason: "operation-admission-denied",
-		Details: map[string]any{"diagnostic_codes": []string{finding.Code}}}
+		Identity: scope.ActorID, Target: scope.TargetScope, OperationID: operation, Reason: admissionDeniedReason,
+		Details: map[string]any{diagnosticCodesKey: []string{finding.Code}}}
 	if _, err := storeCall(ctx, p, func(ctx context.Context) (struct{}, error) {
 		return struct{}{}, p.store.AppendAudit(ctx, event)
 	}); err != nil {

@@ -1,0 +1,4 @@
+[
+  "package getprefix",
+  "var github.com/OpenRAE/rae/implementations/tooling/go/lint/getprefix.Analyzer *golang.org/x/tools/go/analysis.Analyzer"
+]

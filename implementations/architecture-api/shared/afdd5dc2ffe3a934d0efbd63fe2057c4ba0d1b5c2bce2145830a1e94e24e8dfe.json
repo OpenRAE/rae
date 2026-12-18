@@ -1,0 +1,14 @@
+[
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (*github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).UnmarshalJSON(data []byte) error selected=func(data []byte) error",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).IsZero() bool selected=func() bool",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).MarshalJSON() ([]byte, error) selected=func() ([]byte, error)",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).Null() bool selected=func() bool",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).Present() bool selected=func() bool",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).Value() (map[string]string, bool) selected=func() (map[string]string, bool)",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).IsZero() bool selected=func() bool",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).MarshalJSON() ([]byte, error) selected=func() ([]byte, error)",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).Null() bool selected=func() bool",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).Present() bool selected=func() bool",
+  "method github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] func (github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string]).Value() (map[string]string, bool) selected=func() (map[string]string, bool)",
+  "type github.com/OpenRAE/rae/implementations/go/contract/binding.Field[map[string]string] constraints[T any] struct{} unexported-fields=true comparable=true"
+]
