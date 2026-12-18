@@ -1,0 +1,5 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/processor/comparison.Artifact = github.com/OpenRAE/rae/implementations/go/processor/comparison.artifactMarker",
+  "type github.com/OpenRAE/rae/implementations/go/processor/comparison.Options constraints[] struct{BeforeScope []github.com/OpenRAE/rae/implementations/go/processor/comparison.Artifact \"\" embedded=false; AfterScope []github.com/OpenRAE/rae/implementations/go/processor/comparison.Artifact \"\" embedded=false; TransformationReport github.com/OpenRAE/rae/implementations/go/contract/validation.Value \"\" embedded=false; EvidenceDigests []string \"\" embedded=false} unexported-fields=false comparable=false",
+  "type github.com/OpenRAE/rae/implementations/go/processor/comparison.artifactMarker constraints[] interface{isArtifact()} comparable=true"
+]

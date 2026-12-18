@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import replace
+from functools import partial
 from itertools import product
 
 import pytest
@@ -26,6 +27,7 @@ from asr535_policy_probe_harness import (
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from participant_crossing_fixtures import policy_capable_target
+from raes_conformance.conformance import participant_policy_execution
 from raes_conformance.conformance.diagnostics import sanitized_failure_message
 from raes_conformance.conformance.fixture_suite import run_fixture_suite
 from raes_conformance.conformance.profiles import BackendCapabilityProfile
@@ -35,6 +37,8 @@ from raes_conformance.conformance.report import (
 )
 from raes_conformance.conformance.target import run_target_conformance
 from raes_conformance.conformance.validators import validate_contract_payload
+from raes_runtime import RuntimeControlPlane
+from raes_runtime.operation_supervision_configuration import OperationSupervisionConfiguration
 from sem230_information_flow_model import (
     Crossing,
     CrossingKind,
@@ -189,10 +193,16 @@ def test_policy_cases_bind_exact_coordinates_rather_than_prose_in_a_case_name() 
         assert any("noninterference" in claim for claim in case.explicit_non_claims)
 
 
-def test_an_overclaiming_target_fails_instead_of_retaining_its_exact_claim() -> None:
+def test_an_overclaiming_target_fails_instead_of_retaining_its_exact_claim(monkeypatch) -> None:
     """Declaring exact support and then releasing on denial must not conform."""
 
     target = policy_capable_target(*ALL_POLICY_FEATURES)
+
+    # This case checks the reported policy violation, not the default store latency.
+    supervision = OperationSupervisionConfiguration(admission_ms=10000, observation_ms=10000, commit_ms=10000)
+    monkeypatch.setattr(
+        participant_policy_execution, "RuntimeControlPlane", partial(RuntimeControlPlane, supervision=supervision)
+    )
 
     report = run_target_conformance(target, participant_policy_harness=OverclaimingPolicyProbeHarness())
 

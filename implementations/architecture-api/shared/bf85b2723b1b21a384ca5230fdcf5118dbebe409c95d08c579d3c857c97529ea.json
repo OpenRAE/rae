@@ -1,0 +1,5 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/command/authoring.Command constraints[] struct{Parameters []github.com/OpenRAE/rae/implementations/go/command/authoring.Parameter \"\" embedded=false; Path []string \"\" embedded=false; Summary string \"\" embedded=false; Run func(context.Context, []string, github.com/OpenRAE/rae/implementations/go/command/authoring.Streams) int \"\" embedded=false} unexported-fields=false comparable=false",
+  "type github.com/OpenRAE/rae/implementations/go/command/authoring.Parameter constraints[] struct{Name string \"\" embedded=false; Options []string \"\" embedded=false; Kind string \"\" embedded=false; Default any \"\" embedded=false; Required bool \"\" embedded=false; Multiple bool \"\" embedded=false; Choices []string \"\" embedded=false; Existing bool \"\" embedded=false} unexported-fields=false comparable=false",
+  "type github.com/OpenRAE/rae/implementations/go/command/authoring.Streams constraints[] struct{In io.Reader \"\" embedded=false; Out io.Writer \"\" embedded=false; Err io.Writer \"\" embedded=false} unexported-fields=false comparable=true"
+]

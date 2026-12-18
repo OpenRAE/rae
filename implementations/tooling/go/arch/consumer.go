@@ -263,8 +263,9 @@ func (m *Model) checkConsumerPackages(a *ConsumerAPI, modules map[string]Consume
 		if _, ok := modules[p.Owner]; !ok || !consumerPublicPath(p.Path) || m.layer(p.Layer).Name == "" {
 			report(id, "a consumer package needs a declared owner, layer and public Go path without internal or cmd.")
 		}
-		if (p.Owner == consumerRuntime) != (p.Layer == consumerRuntime) {
-			report(id, "consumer execution packages belong to runtime; retained layers belong to RAE.")
+		runtimePackage := p.Layer == consumerRuntime || strings.HasPrefix(p.Path, "runtime/")
+		if (p.Owner == consumerRuntime) != runtimePackage {
+			report(id, "consumer execution packages and runtime paths belong to runtime; retained packages belong to RAE.")
 		}
 		m.checkConsumerCommitment(p, report)
 	}

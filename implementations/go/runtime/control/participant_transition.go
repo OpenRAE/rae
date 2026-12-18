@@ -249,7 +249,7 @@ func copyEpisodeID(id *string) *string {
 func participantHistoryHeads(snapshot binding.RuntimeSnapshotV1, address string) (map[string]*string, error) {
 	heads := make(map[string]*string, 5)
 	for _, name := range []string{episodeHistory, behaviorHistory, "participant_control_history",
-		"participant_control_evaluation_history", "participant_crossing_history"} {
+		"participant_control_evaluation_history", crossingHistory} {
 		head, err := provider.HistoryHead(snapshot, name, address)
 		if err != nil {
 			return nil, err

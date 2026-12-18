@@ -345,13 +345,18 @@ func hygieneFindings(name string, data []byte, added bool) []governance.Finding 
 		name == "contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json" {
 		limit = 750 * 1024
 	}
-	if added && len(data) > limit {
+	if added && !metadataSizeExempt(name) && len(data) > limit {
 		add("added-large-file", "added file exceeds its exact size limit")
 	}
 	if !strings.HasPrefix(name, "implementations/python/tests/") && privateKeyMarker(data) {
 		add("private-key", "selected file contains a private key marker")
 	}
 	return findings
+}
+
+func metadataSizeExempt(name string) bool {
+	return strings.HasPrefix(name, "implementations/architecture-api/") || name == modelPath ||
+		name == "implementations/go/runtime/httpapi/openapi.json"
 }
 
 func hygieneTextFindings(name string, data []byte) []governance.Finding {

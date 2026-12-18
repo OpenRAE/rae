@@ -1,0 +1,5 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/runtime/command.Commands() []github.com/OpenRAE/rae/implementations/go/command/authoring.Command",
+  "func github.com/OpenRAE/rae/implementations/go/runtime/command.Run(ctx context.Context, args []string, streams github.com/OpenRAE/rae/implementations/go/command/authoring.Streams, version string) int",
+  "package command"
+]

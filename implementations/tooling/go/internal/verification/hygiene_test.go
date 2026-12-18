@@ -127,6 +127,28 @@ func TestNativeHygieneExactSizeExceptions(t *testing.T) {
 	}
 }
 
+func TestNativeHygieneMetadataSizeExemptionsFollowRetainedPolicy(t *testing.T) {
+	for _, name := range []string{
+		"implementations/architecture.json",
+		"implementations/architecture-api/shared/decl.json",
+		"implementations/architecture-api/planned/runtime.go",
+		"implementations/go/runtime/httpapi/openapi.json",
+	} {
+		if slices.ContainsFunc(hygieneFindings(name, bytes.Repeat([]byte{0}, 500*1024+1), true), func(f governance.Finding) bool { return f.RuleID == "added-large-file" }) {
+			t.Fatalf("metadata size exemption was lost for %s", name)
+		}
+		if !slices.ContainsFunc(hygieneFindings(name, []byte("text \n"), true), func(f governance.Finding) bool { return f.RuleID == "trailing-whitespace" }) ||
+			!slices.ContainsFunc(hygieneFindings(name, []byte("BEGIN "+"PRIVATE KEY\n"), true), func(f governance.Finding) bool { return f.RuleID == "private-key" }) {
+			t.Fatalf("metadata exemption weakened another hygiene check for %s", name)
+		}
+	}
+	for _, name := range []string{"implementations/architecture-api-copy/decl.json", "implementations/architecture.json.copy", "implementations/go/runtime/httpapi/openapi.json.copy"} {
+		if !slices.ContainsFunc(hygieneFindings(name, bytes.Repeat([]byte{0}, 500*1024+1), true), func(f governance.Finding) bool { return f.RuleID == "added-large-file" }) {
+			t.Fatalf("metadata exemption escaped its declared paths: %s", name)
+		}
+	}
+}
+
 func TestNativeHygieneRefusesLinksAndMissingInputs(t *testing.T) {
 	for _, name := range []string{"missing", "../outside", ".secrets/value", "linked"} {
 		t.Run(name, func(t *testing.T) {

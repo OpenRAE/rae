@@ -344,3 +344,36 @@ def test_required_env_helpers_fail_closed(monkeypatch: pytest.MonkeyPatch, noxfi
     monkeypatch.delenv(noxfile_module.VERIFY_COVERAGE_FILE_ENV, raising=False)
     with pytest.raises(InvalidInputError, match="required for an orchestrated coverage lane"):
         noxfile_module._required_coverage_file()
+
+
+def test_hygiene_metadata_has_no_size_budget_but_keeps_other_checks(monkeypatch, graph):
+    lanes = importlib.import_module("tools.nox_support.policy_lanes")
+    metadata = [
+        "implementations/architecture.json",
+        "implementations/architecture-api/shared/decl.json",
+        "implementations/architecture-api/planned/runtime.go",
+        "implementations/go/runtime/httpapi/openapi.json",
+    ]
+    ordinary = [
+        "sample.json",
+        "implementations/architecture-api-copy/decl.json",
+        "implementations/architecture.json.copy",
+        "implementations/go/runtime/httpapi/openapi.json.copy",
+    ]
+    paths = metadata + ordinary
+    calls = []
+    scanned = []
+    monkeypatch.setattr(lanes, "_parse_hygiene_posargs", lambda *a, **k: SimpleNamespace(paths=paths, source="test"))
+    monkeypatch.setattr(lanes, "_text_paths", lambda paths: paths)
+    monkeypatch.setattr(
+        lanes, "_run_pre_commit_hook", lambda _session, name, *args, **kwargs: calls.append((name, kwargs["paths"]))
+    )
+    monkeypatch.setattr(lanes, "_run_gitleaks_dir_scan", lambda _session, paths: scanned.append(paths))
+    graph._run_hygiene(_Session(), _Reporter(), posargs=paths, default_all_files=False)
+    assert [selected for name, selected in calls if name == "check-added-large-files"] == [ordinary]
+    for name in ("trailing-whitespace-fixer", "end-of-file-fixer", "check-merge-conflict", "detect-private-key"):
+        assert [selected for check, selected in calls if check == name] == [paths]
+    assert [selected for name, selected in calls if name == "check-json"] == [
+        [path for path in paths if path.endswith(".json")]
+    ]
+    assert scanned == [paths]

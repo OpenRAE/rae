@@ -1,0 +1,5 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/corpus.Open() (io/fs.FS, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/corpus.Unpack(source io/fs.FS) (io/fs.FS, error)",
+  "package corpus"
+]

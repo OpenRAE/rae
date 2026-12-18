@@ -1,0 +1,45 @@
+package httpapi
+import (
+ "net/http"
+ "RUNTIME/runtime/control"
+ "RUNTIME/runtime/profile"
+)
+type Role string
+const (
+ Backend Role = "backend"
+ Operator Role = "operator"
+ Auditor Role = "auditor"
+)
+type SubjectBinding struct {
+ ParticipantAddress string
+ SubjectRef string
+}
+type Principal struct {
+ Identity string
+ Roles []Role
+ TargetName string
+ ControlSubjects []SubjectBinding
+ AudienceSubjects []SubjectBinding
+}
+type Security struct {
+ RequireVerifiedIdentity bool
+ TrustProxyIdentityHeaders bool
+ VerifiedHeader string
+ IdentityHeader string
+ MaxRequestBytes int64
+ MaxPendingMutations int
+ MaxPendingRejectionAudits int
+ TrustedIdentities map[string]Principal
+ BearerTokens map[string]Principal
+}
+type Options struct {
+ Security *Security
+ Profile profile.ID
+ Version string
+}
+type handlerState struct{}
+type Handler struct { state *handlerState }
+func DefaultSecurity() Security
+func New(plane control.ControlPlane, options Options) (*Handler, error)
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request)
+func (h *Handler) Close() error

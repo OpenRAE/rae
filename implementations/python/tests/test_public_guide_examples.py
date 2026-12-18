@@ -68,6 +68,10 @@ def test_cli_guide_samples(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     (tmp_path / "operation-status.json").write_bytes(fixture.read_bytes())
     monkeypatch.chdir(tmp_path)
     page = (GUIDES / "cli.md").read_text(encoding="utf-8")
+    # The native parity harness executes the Go checkout section with the
+    # composed executable; this test retains the released Python examples.
+    page, separator, _ = page.partition("## Check the Go port in a checkout\n")
+    assert separator, "keep native guide execution coverage in TestPublicGuideGoCheckoutCommands"
     operations = []
     for language, body in BLOCK.findall(page):
         assert language == "console"

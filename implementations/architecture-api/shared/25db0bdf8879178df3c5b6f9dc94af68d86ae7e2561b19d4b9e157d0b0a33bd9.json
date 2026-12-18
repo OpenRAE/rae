@@ -1,0 +1,3 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/backend.Manifest = github.com/OpenRAE/rae/implementations/go/contract/binding.BackendManifestV2"
+]

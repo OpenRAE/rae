@@ -1,0 +1,4 @@
+[
+  "method io.Reader func (io.Reader).Read(p []byte) (n int, err error) selected=func(p []byte) (n int, err error)",
+  "type io.Reader constraints[] interface{Read(p []byte) (n int, err error)} comparable=true"
+]

@@ -119,3 +119,22 @@ Delete disposable input copies and redirected output when you no longer need the
 Read [command results and exit codes](../semantic-cli-results.md) for automation.
 Read the [RAES 11.0.2 CLI source](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_cli) for implementation details
 and [artifact concepts](../concepts.md) for validation limits.
+
+## Check the Go port in a checkout
+
+Python remains the released implementation until the Go cutover.
+The checkout also contains the Go `raes` executable.
+Build it from the repository root:
+
+```console
+go -C implementations/go build -o ../../.cache/raes ./cmd/raes
+./.cache/raes --version
+./.cache/raes runtime store --help
+```
+
+Run the built executable from the directory that holds your input files.
+Its root version comes from executable build metadata.
+An unversioned build reports `0.0.0+unknown`.
+Use `./.cache/raes --show-completion` to print completion setup for your shell.
+Use `./.cache/raes --install-completion` to install it in your shell configuration.
+The authoring command registry remains owned by `rae`; the runtime owns the composed executable.

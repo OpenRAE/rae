@@ -1,0 +1,9 @@
+[
+  "method *github.com/OpenRAE/rae/implementations/go/contract/validation.Value func (github.com/OpenRAE/rae/implementations/go/contract/validation.Value).ContractID() string selected=func() string",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/validation.Value func (github.com/OpenRAE/rae/implementations/go/contract/validation.Value).JSON() []byte selected=func() []byte",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/validation.Value func (github.com/OpenRAE/rae/implementations/go/contract/validation.Value).Transport() (any, error) selected=func() (any, error)",
+  "method github.com/OpenRAE/rae/implementations/go/contract/validation.Value func (github.com/OpenRAE/rae/implementations/go/contract/validation.Value).ContractID() string selected=func() string",
+  "method github.com/OpenRAE/rae/implementations/go/contract/validation.Value func (github.com/OpenRAE/rae/implementations/go/contract/validation.Value).JSON() []byte selected=func() []byte",
+  "method github.com/OpenRAE/rae/implementations/go/contract/validation.Value func (github.com/OpenRAE/rae/implementations/go/contract/validation.Value).Transport() (any, error) selected=func() (any, error)",
+  "type github.com/OpenRAE/rae/implementations/go/contract/validation.Value constraints[] struct{} unexported-fields=true comparable=false"
+]

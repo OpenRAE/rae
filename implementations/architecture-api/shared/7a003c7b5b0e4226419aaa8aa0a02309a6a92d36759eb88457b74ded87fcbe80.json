@@ -1,0 +1,3 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/command/authoring.Streams constraints[] struct{In io.Reader \"\" embedded=false; Out io.Writer \"\" embedded=false; Err io.Writer \"\" embedded=false} unexported-fields=false comparable=true"
+]

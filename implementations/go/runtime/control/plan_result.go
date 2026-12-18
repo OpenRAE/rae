@@ -129,11 +129,11 @@ func (authority planResultAuthority) admitsField(field string, before, after any
 	switch field {
 	case "realization_envelope", "realization_observations":
 		return authority.domain == provisioningDomain
-	case "evaluation_results", "evaluation_history", "proposition_truth_results":
+	case evaluationResultsKey, evaluationHistoryKey, propositionTruthResultsKey:
 		if authority.domain != evaluationDomain {
 			return false
 		}
-	case "orchestration_results", "orchestration_history":
+	case orchestrationResultsKey, orchestrationHistoryKey:
 		if authority.domain != orchestrationDomain {
 			return false
 		}

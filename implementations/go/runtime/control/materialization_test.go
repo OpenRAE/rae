@@ -845,6 +845,11 @@ func TestRuntimeMaterializationDispatchRetainsOnlyAttestedPublication(t *testing
 	if err := json.Unmarshal(operation, &id); err != nil {
 		t.Fatal(err)
 	}
+	runJSON, _ := fixture.Plan.RunId.Value()
+	var run string
+	if err := json.Unmarshal(runJSON, &run); err != nil || run == "" {
+		t.Fatalf("fixture run is missing: %v", err)
+	}
 	submission, err := runtimecontract.NewMaterializationSubmission([]byte(fixture.Submission))
 	if err != nil {
 		t.Fatal(err)
@@ -861,7 +866,7 @@ func TestRuntimeMaterializationDispatchRetainsOnlyAttestedPublication(t *testing
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			archive := &materializationArchiveFixture{record: materializationReportRecord(t, fixture), unavailable: row.unavailable, tamper: row.tampered}
-			owner, _ := emptyOwner(t)
+			owner, _ := emptyOwnerForRun(t, "run:"+run)
 			owner.target.manifest = fixture.Manifest
 			owner.materialization = materializationOwner{compiler: materializationCompilerFixture{fixture.Original, fixture.Current}, archive: archive}
 			proposal := runtimecontract.ApplyResult{Success: true, Snapshot: fixture.Actual,

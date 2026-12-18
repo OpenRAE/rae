@@ -111,6 +111,9 @@ func (p *runtimeOwner) requestCommitment(kind string, request any, base *binding
 	}
 	switch request.(type) {
 	case binding.ProvisioningPlanV1, binding.OrchestrationPlanV1, binding.EvaluationPlanV1:
+		if run, ok := source["run_id"].(string); ok && run != "" && "run:"+run != p.scope {
+			return requestCommitment{}, provider.ErrConflict
+		}
 		// The reference plan projection excludes null model fields. Payload values remain exact.
 		maps.DeleteFunc(source, func(_ string, value any) bool { return value == nil })
 	case binding.InjectTriggerRequestV1:

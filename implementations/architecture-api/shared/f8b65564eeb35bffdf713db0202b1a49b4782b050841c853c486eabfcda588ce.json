@@ -1,0 +1,18 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/sdl/module.LockfileName untyped string = \"raes.lock.json\"",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/module.DecodeLockfile(raw []byte) (github.com/OpenRAE/rae/implementations/go/sdl/module.Lockfile, error)",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/module.DecodePolicy(raw []byte) (github.com/OpenRAE/rae/implementations/go/sdl/module.Policy, error)",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/module.DefaultPolicy() github.com/OpenRAE/rae/implementations/go/sdl/module.Policy",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/module.LoadLockfile(source io/fs.FS, directory string) (github.com/OpenRAE/rae/implementations/go/sdl/module.Lockfile, error)",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/module.NewRegistry(cacheDirectory string, policy github.com/OpenRAE/rae/implementations/go/sdl/module.Policy, trust github.com/OpenRAE/rae/implementations/go/sdl/module.TrustPolicy) (*github.com/OpenRAE/rae/implementations/go/sdl/module.Registry, error)",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/module.ParseVersionRequirement(requested string) (github.com/OpenRAE/rae/implementations/go/sdl/module.VersionRequirement, error)",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/module.ResolveLock(ctx context.Context, source io/fs.FS, root string, trust github.com/OpenRAE/rae/implementations/go/sdl/module.TrustPolicy, admitters ...github.com/OpenRAE/rae/implementations/go/sdl/module.SourceAdmitter) (github.com/OpenRAE/rae/implementations/go/sdl/module.Lockfile, error)",
+  "method *github.com/OpenRAE/rae/implementations/go/sdl/module.Policy func (github.com/OpenRAE/rae/implementations/go/sdl/module.Policy).AdmitModule(ctx context.Context, facts github.com/OpenRAE/rae/implementations/go/sdl/module.VerificationFacts) error selected=func(ctx context.Context, facts github.com/OpenRAE/rae/implementations/go/sdl/module.VerificationFacts) error",
+  "method *github.com/OpenRAE/rae/implementations/go/sdl/module.VersionRequirement func (github.com/OpenRAE/rae/implementations/go/sdl/module.VersionRequirement).Accepts(actual string) bool selected=func(actual string) bool",
+  "method github.com/OpenRAE/rae/implementations/go/sdl/module.Policy func (github.com/OpenRAE/rae/implementations/go/sdl/module.Policy).AdmitModule(ctx context.Context, facts github.com/OpenRAE/rae/implementations/go/sdl/module.VerificationFacts) error selected=func(ctx context.Context, facts github.com/OpenRAE/rae/implementations/go/sdl/module.VerificationFacts) error",
+  "method github.com/OpenRAE/rae/implementations/go/sdl/module.VersionRequirement func (github.com/OpenRAE/rae/implementations/go/sdl/module.VersionRequirement).Accepts(actual string) bool selected=func(actual string) bool",
+  "package module",
+  "type github.com/OpenRAE/rae/implementations/go/sdl/module.Policy constraints[] struct{SchemaVersion string \"\" embedded=false; AllowUnsignedLocalSources bool \"\" embedded=false; Registries map[string]github.com/OpenRAE/rae/implementations/go/sdl/module.RegistryTrust \"\" embedded=false} unexported-fields=false comparable=false",
+  "type github.com/OpenRAE/rae/implementations/go/sdl/module.RegistryTrust constraints[] struct{RequireSignatures bool \"\" embedded=false; AllowInsecureHTTP bool \"\" embedded=false; TrustedSigners map[string]string \"\" embedded=false} unexported-fields=false comparable=false",
+  "type github.com/OpenRAE/rae/implementations/go/sdl/module.VersionRequirement constraints[] struct{} unexported-fields=true comparable=false"
+]

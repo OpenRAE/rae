@@ -5,133 +5,62 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"slices"
-	"strconv"
+	"strings"
 	"sync"
 	"time"
 
+	contractCorpus "github.com/OpenRAE/rae/implementations/go/internal/contract/corpus"
+
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
-	"github.com/OpenRAE/rae/implementations/go/base/address"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/runtime/control"
+	"github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
+	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
 	"github.com/OpenRAE/rae/implementations/go/runtime/store"
 )
 
-const participantPath = "/participants/{participant_address}"
-const participantOperationPath = "/operations/{operation_id}"
-const cancellationDispatchRoute = "POST " + participantOperationPath + "/participant-cancellation/dispatch"
-const stubTargetRef = "target:stub"
-const referenceRequestBytes = 1_000_000
-const operatorPrincipal = "operator"
-const auditorPrincipal = "auditor"
-
-func participantHTTPRoutes() map[string]participantHTTPRoute {
-	return map[string]participantHTTPRoute{
-		"GET " + participantPath + "/status":                            participantStatus,
-		"GET " + participantPath + "/context":                           participantContext,
-		"GET " + participantPath + "/episodes/{episode_id}/history":     participantHistory,
-		"POST " + participantPath + "/control-occurrences":              participantControl,
-		"POST " + participantPath + "/episodes/initialize":              participantEpisode,
-		"POST " + participantPath + "/episodes/reset":                   participantEpisode,
-		"POST " + participantPath + "/episodes/restart":                 participantEpisode,
-		"POST " + participantPath + "/episodes/terminate":               participantEpisode,
-		"POST /injects/deliver":                                         participantInjectSubmit,
-		"GET " + participantOperationPath + "/inject-delivery":          injectRead(control.ControlPlane.InjectDelivery),
-		"GET " + participantOperationPath + "/participant-cancellation": participantCancellationRead,
-		cancellationDispatchRoute:                                       participantCancellationDispatch,
-	}
-}
-
 type participantHTTPRequest struct {
-	Method      string            `json:"method"`
-	Path        string            `json:"path"`
-	Principal   string            `json:"principal"`
-	Identity    string            `json:"identity"`
-	Roles       []string          `json:"roles"`
-	Verified    *bool             `json:"verified"`
-	TargetBound *bool             `json:"target_bound"`
-	Headers     map[string]string `json:"headers"`
-	JSON        json.RawMessage   `json:"json"`
-	BodyFile    string            `json:"body_file"`
-	ChunkSizes  []int             `json:"chunk_sizes"`
-	Limits      struct {
+	Method             string            `json:"method"`
+	Path               string            `json:"path"`
+	Principal          string            `json:"principal"`
+	Identity           string            `json:"identity"`
+	Roles              []string          `json:"roles"`
+	Verified           *bool             `json:"verified"`
+	TargetBound        *bool             `json:"target_bound"`
+	Headers            map[string]string `json:"headers"`
+	JSON               json.RawMessage   `json:"json"`
+	BodyFile           string            `json:"body_file"`
+	ChunkSizes         []int             `json:"chunk_sizes"`
+	Streamed           bool              `json:"streamed"`
+	StreamComplete     *bool             `json:"stream_complete"`
+	StreamDisconnected bool              `json:"stream_disconnected"`
+	Limits             struct {
 		MaxRequestBytes int `json:"max_request_bytes"`
 	} `json:"limits"`
-}
-
-type participantHTTPIdentity struct {
-	actor, target string
-	scopes        []string
-}
-
-func (id participantHTTPIdentity) ActorRef() string              { return id.actor }
-func (id participantHTTPIdentity) TargetRef() string             { return id.target }
-func (id participantHTTPIdentity) AuthorizationScopes() []string { return id.scopes }
-
-func (id participantHTTPIdentity) ScopeRef() string {
-	if len(id.scopes) == 0 {
-		return ""
-	}
-	return id.scopes[0]
-}
-
-func (input participantHTTPRequest) trustedIdentity() (participantHTTPIdentity, bool) {
-	actor, roles := input.Identity, input.Roles
-	switch input.Principal {
-	case operatorPrincipal:
-		actor, roles = operatorPrincipal, []string{auditorPrincipal, "backend", operatorPrincipal}
-	case auditorPrincipal:
-		actor, roles = auditorPrincipal, []string{auditorPrincipal}
-	case "recorded":
-		if actor == "" {
-			actor = "recorded"
-		}
-	default:
-		return participantHTTPIdentity{}, false
-	}
-	if input.Verified != nil && !*input.Verified {
-		return participantHTTPIdentity{}, false
-	}
-	target := stubTargetRef
-	if input.TargetBound != nil && !*input.TargetBound {
-		target = "target:other-target"
-	}
-	scopes := make([]string, 0, len(roles))
-	for _, role := range roles {
-		scopes = append(scopes, "role:"+role)
-	}
-	return participantHTTPIdentity{actor: actor, target: target, scopes: scopes}, true
-}
-
-func (id participantHTTPIdentity) allows(target string, read bool) bool {
-	return id.target == target && (slices.Contains(id.scopes, "role:backend") ||
-		slices.Contains(id.scopes, "role:operator") || read && slices.Contains(id.scopes, "role:auditor"))
 }
 
 type participantFixtureAuthority struct{}
 
 func (participantFixtureAuthority) Authorize(_ context.Context, identity control.Identity, action, target string) error {
-	id, ok := identity.(participantHTTPIdentity)
-	read := action == "operation" || action == "get_participant_execution_state" || action == "get_participant_status_view" ||
-		action == "get_participant_history_view" || action == "get_participant_context_view"
-	if !ok || !id.allows(target, read) {
+	scoped, ok := identity.(interface{ AuthorizationScopes() []string })
+	if !ok || identity.TargetRef() != target {
 		return fault.New(fault.Authorization, "participant-fixture-role-forbidden", nil)
 	}
-	return nil
+	scopes := scoped.AuthorizationScopes()
+	read := action == "operation" || action == "snapshot" || action == "audit" || action == "operational_apparatus_summary" || strings.HasPrefix(action, "get_")
+	if slices.Contains(scopes, "role:operator") || slices.Contains(scopes, "role:backend") || read && slices.Contains(scopes, "role:auditor") {
+		return nil
+	}
+	return fault.New(fault.Authorization, "participant-fixture-role-forbidden", nil)
 }
 
-type participantHTTPFixture struct {
-	plane    control.ControlPlane
-	service  control.ParticipantService
-	identity participantHTTPIdentity
-}
-
-type participantHTTPRoute func(participantHTTPFixture, *http.Request, []byte) (any, string, int, error)
+type participantHTTPFixture struct{ plane control.ControlPlane }
 
 func participantFixtureClock() time.Time {
 	return time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -143,14 +72,41 @@ var participantFixtureManifest = sync.OnceValues(func() (binding.BackendManifest
 	return stub.Manifest(stub.DefaultOptions())
 })
 
-var participantFixtureValidator = sync.OnceValues(admission.New) //nolint:gochecknoglobals // The validator is immutable.
+var participantFixtureEnvelope = sync.OnceValues(func() (binding.RealizationEnvelopeV1, error) { //nolint:gochecknoglobals // Immutable compiled data or a synchronized process-level cache.
+	var envelope binding.RealizationEnvelopeV1
+	files, err := contractCorpus.Open()
+	if err != nil {
+		return envelope, err
+	}
+	raw, err := fs.ReadFile(files, "realization-envelopes/reference-emulation/in-process-v1.json")
+	if err != nil {
+		return envelope, err
+	}
+	err = json.Unmarshal(raw, &envelope)
+	return envelope, err
+})
 
-func openParticipantFixture(identity participantHTTPIdentity) (participantHTTPFixture, error) {
+func openParticipantFixture(ctx context.Context) (participantHTTPFixture, error) {
+	return openParticipantFixtureWithStore(ctx, store.NewMemory())
+}
+
+func openParticipantFixtureWithStore(ctx context.Context, ledger provider.AtomicStore) (participantHTTPFixture, error) {
+	return openParticipantFixtureWithCrossing(ctx, ledger, nil)
+}
+
+func openParticipantFixtureWithCrossing(ctx context.Context, ledger provider.AtomicStore, crossing control.CrossingResolver) (participantHTTPFixture, error) {
+	if err := ctx.Err(); err != nil {
+		return participantHTTPFixture{}, err
+	}
 	manifest, err := participantFixtureManifest()
 	if err != nil {
 		return participantHTTPFixture{}, err
 	}
-	config := stub.Configuration{Clock: participantFixtureClock}
+	envelope, err := participantFixtureEnvelope()
+	if err != nil {
+		return participantHTTPFixture{}, err
+	}
+	config := stub.Configuration{Clock: participantFixtureClock, Envelope: &envelope}
 	provisioner, err := stub.NewProvisionerWithConfiguration(config)
 	if err != nil {
 		return participantHTTPFixture{}, err
@@ -176,17 +132,13 @@ func openParticipantFixture(identity participantHTTPIdentity) (participantHTTPFi
 	supervision := control.DefaultSupervision()
 	// Allow race-instrumented ledger commits and cleanup while corpus cases run concurrently.
 	supervision.Commit, supervision.Drain = 15*time.Second, 15*time.Second
-	plane, err := control.New(target, control.Options{
-		Store: store.NewMemory(), Clock: participantFixtureClock, Authority: participantFixtureAuthority{}, Supervision: supervision,
+	plane, err := control.New(target, control.Options{ //nolint:contextcheck // This constructor owns startup and accepts no context parameter.
+		Store: ledger, Clock: participantFixtureClock, Authority: participantFixtureAuthority{}, Supervision: supervision, CrossingPolicy: crossing, EnforceFinalSinkFlowControl: new(false),
 	})
 	if err != nil {
 		return participantHTTPFixture{}, err
 	}
-	service, err := control.ParticipantServiceFor(plane, nil)
-	if err != nil {
-		return participantHTTPFixture{}, errors.Join(err, plane.Close())
-	}
-	return participantHTTPFixture{plane: plane, service: service, identity: identity}, nil
+	return participantHTTPFixture{plane: plane}, nil
 }
 
 func (input participantHTTPRequest) requestBody(files map[string][]byte) ([]byte, error) {
@@ -210,7 +162,7 @@ func (input participantHTTPRequest) requestBody(files map[string][]byte) ([]byte
 	return raw, nil
 }
 
-func participantHTTPRunner(pattern string, route participantHTTPRoute) Runner {
+func participantHTTPRunner(_ string) Runner {
 	return func(ctx context.Context, c Case) (json.RawMessage, error) {
 		var input participantHTTPRequest
 		if err := json.Unmarshal(c.Files["request.json"], &input); err != nil {
@@ -224,74 +176,98 @@ func participantHTTPRunner(pattern string, route participantHTTPRoute) Runner {
 		if err != nil {
 			return nil, err
 		}
+		if input.Streamed || len(input.ChunkSizes) > 0 {
+			request.Body = &recordedBodyReader{body: raw, chunks: slices.Clone(input.ChunkSizes), interrupted: input.StreamDisconnected || input.StreamComplete != nil && !*input.StreamComplete}
+			request.ContentLength = -1
+		}
 		for name, value := range input.Headers {
 			request.Header.Set(name, value)
 		}
-		return replayParticipantHTTP(request, input, pattern, route, raw)
+		return replayParticipantHTTP(request, input)
 	}
 }
 
-func replayParticipantHTTP(r *http.Request, input participantHTTPRequest, pattern string, route participantHTTPRoute, raw []byte) (json.RawMessage, error) {
-	recorder := httptest.NewRecorder()
-	var replayErr error
-	var octets octetBody
-	mux := http.NewServeMux()
-	mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-		body, revision, status, err := dispatchParticipantHTTP(r, input, route, raw) //nolint:contextcheck // Owner construction has no context parameter. Runtime calls use r.Context().
-		if err != nil {
-			replayErr = err
-			return
-		}
-		octets, replayErr = writeParticipantHTTP(w, body, revision, status)
-	})
-	mux.ServeHTTP(recorder, r)
-	if replayErr != nil {
-		return nil, replayErr
+func replayParticipantHTTP(r *http.Request, input participantHTTPRequest) (result json.RawMessage, err error) {
+	handler, err := openRecordedHTTP(r.Context(), input)
+	if err != nil {
+		return nil, err
 	}
-	headers := make(map[string]string)
+	defer func() { err = errors.Join(err, handler.Close()) }()
+	return serveRecordedHTTP(handler, r, input)
+}
+
+func openRecordedHTTP(ctx context.Context, input participantHTTPRequest) (*httpapi.Handler, error) {
+	fixture, err := openParticipantFixture(ctx)
+	if err != nil {
+		return nil, err
+	}
+	security := httpapi.DefaultSecurity()
+	security.TrustProxyIdentityHeaders = true
+	security.TrustedIdentities = map[string]httpapi.Principal{
+		"operator": {Identity: "operator", TargetName: fixtureTargetName, Roles: []httpapi.Role{httpapi.Backend, httpapi.Operator, httpapi.Auditor}},
+		"auditor":  {Identity: "auditor", TargetName: fixtureTargetName, Roles: []httpapi.Role{httpapi.Auditor}},
+	}
+	if input.Principal == "recorded" {
+		target := fixtureTargetName
+		if input.TargetBound != nil && !*input.TargetBound {
+			target = "other-target"
+		}
+		actor := input.Identity
+		if actor == "" {
+			actor = "recorded"
+		}
+		roles := make([]httpapi.Role, 0, len(input.Roles))
+		for _, role := range input.Roles {
+			roles = append(roles, httpapi.Role(role))
+		}
+		security.TrustedIdentities["recorded"] = httpapi.Principal{Identity: actor, TargetName: target, Roles: roles}
+	}
+	if input.Limits.MaxRequestBytes > 0 {
+		security.MaxRequestBytes = int64(input.Limits.MaxRequestBytes)
+	}
+	handler, err := httpapi.New(fixture.plane, httpapi.Options{Security: &security, Version: recordedReleaseVersion})
+	if err != nil {
+		return nil, errors.Join(err, fixture.plane.Close())
+	}
+	return handler, nil
+}
+
+func serveRecordedHTTP(handler *httpapi.Handler, r *http.Request, input participantHTTPRequest) (json.RawMessage, error) {
+	security := httpapi.DefaultSecurity()
+	if input.Principal != "" && input.Principal != "anonymous" {
+		r.Header.Set(security.IdentityHeader, input.Principal)
+		if input.Verified == nil || *input.Verified {
+			r.Header.Set(security.VerifiedHeader, "true")
+		}
+	}
+	if input.Principal == "invalid" {
+		r.Header.Set("Authorization", "Bearer invalid-token")
+	}
+	for name, value := range input.Headers {
+		r.Header.Set(name, value)
+	}
+	recorder := httptest.NewRecorder()
+	tracker := &observedResponse{ResponseWriter: recorder}
+	handler.ServeHTTP(tracker, r)
+	if !tracker.started {
+		return json.Marshal(map[string]any{"status_code": nil, "headers": map[string]string{}, "body": nil})
+	}
+	headers := map[string]string{}
 	for _, name := range []string{"content-type", "retry-after", "x-raes-snapshot-revision"} {
 		if value := recorder.Header().Get(name); value != "" {
 			headers[name] = value
 		}
 	}
-	content := recorder.Body.Bytes()
-	if octets != nil {
-		content = octets
-	}
-	body, err := recordedHTTPBody(content)
+	body, err := recordedHTTPBody(recorder.Body.Bytes(), recorder.Code >= 400)
 	if err != nil {
 		return nil, err
 	}
 	return json.Marshal(participantHTTPResponse{recorder.Code, headers, body})
 }
 
-// writeParticipantHTTP writes the route result. A refusal has an empty
-// object body. It returns binary content to the replay. It does not serve it.
-func writeParticipantHTTP(w http.ResponseWriter, body any, revision string, status int) (octetBody, error) {
-	if status != http.StatusOK {
-		body = struct{}{}
-	}
-	if content, ok := body.(octetBody); ok {
-		w.Header().Set("Content-Type", "application/octet-stream")
-		w.WriteHeader(status)
-		return content, nil
-	}
-	encoded, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	if revision != "" {
-		w.Header().Set("X-Raes-Snapshot-Revision", revision)
-	}
-	w.WriteHeader(status)
-	_, err = w.Write(encoded)
-	return nil, err
-}
-
 // recordedHTTPBody applies the reference record projection. It keeps a JSON
 // body without diagnostic wording. Other bytes record as null.
-func recordedHTTPBody(raw []byte) (json.RawMessage, error) {
+func recordedHTTPBody(raw []byte, diagnostic bool) (json.RawMessage, error) {
 	if !json.Valid(raw) {
 		return json.RawMessage(termNull), nil
 	}
@@ -299,11 +275,8 @@ func recordedHTTPBody(raw []byte) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(machinePayload(value, false))
+	return json.Marshal(machinePayload(value, diagnostic))
 }
-
-// octetBody is a binary response body.
-type octetBody []byte
 
 type participantHTTPResponse struct {
 	Status  int               `json:"status_code"`
@@ -311,100 +284,46 @@ type participantHTTPResponse struct {
 	Body    json.RawMessage   `json:"body"`
 }
 
-func dispatchParticipantHTTP(r *http.Request, input participantHTTPRequest, route participantHTTPRoute, raw []byte) (body any, revision string, status int, err error) {
-	limit := input.Limits.MaxRequestBytes
-	if limit == 0 {
-		limit = referenceRequestBytes
-	}
-	declared, _ := strconv.ParseInt(r.Header.Get("Content-Length"), 10, 64)
-	if len(raw) > limit || declared > int64(limit) {
-		return nil, "", http.StatusRequestEntityTooLarge, nil
-	}
-	identity, verified := input.trustedIdentity()
-	if !verified {
-		return nil, "", http.StatusUnauthorized, nil
-	}
-	read := r.Method == http.MethodGet
-	if !identity.allows(stubTargetRef, read) {
-		return nil, "", http.StatusForbidden, nil
-	}
-	if r.Pattern == cancellationDispatchRoute && !slices.Contains(identity.scopes, "role:operator") {
-		return nil, "", http.StatusForbidden, nil
-	}
-	if participant := r.PathValue("participant_address"); read && participant != "" {
-		// In the reference fixture administrative reads are uncrossed. Supply the
-		// corresponding explicit Go grant only to this trusted read identity.
-		identity.scopes = append(identity.scopes, "participant-control:"+participant+":reader")
-	}
-	fixture, err := openParticipantFixture(identity)
-	if err != nil {
-		return nil, "", 0, err
-	}
-	defer func() { err = errors.Join(err, fixture.plane.Close()) }()
-	return route(fixture, r, raw)
+type observedResponse struct {
+	http.ResponseWriter
+
+	started bool
 }
 
-func participantRuntimeStatus(err error, invalid int) (int, error) {
-	if err == nil {
-		return http.StatusOK, nil
-	}
-	category, classified := fault.CategoryOf(err)
-	if !classified {
-		return 0, fmt.Errorf("participant fixture runtime: %w", err)
-	}
-	switch category {
-	case fault.Authorization:
-		return http.StatusForbidden, nil
-	case fault.NotFound:
-		return http.StatusNotFound, nil
-	case fault.Conflict:
-		return http.StatusConflict, nil
-	case fault.InvalidInput:
-		return invalid, nil
-	case fault.Operational, fault.EvidenceIntegrity:
-	}
-	return 0, fmt.Errorf("participant fixture runtime: %w", err)
+func (w *observedResponse) WriteHeader(status int) {
+	w.started = true
+	w.ResponseWriter.WriteHeader(status)
+}
+func (w *observedResponse) Write(body []byte) (int, error) {
+	w.started = true
+	return w.ResponseWriter.Write(body)
 }
 
-func participantReadResult[T any](view *T, revision int64, err error) (any, string, int, error) {
-	status, err := participantRuntimeStatus(err, http.StatusUnprocessableEntity)
-	if status != http.StatusOK {
-		return nil, "", status, err
-	}
-	if view == nil {
-		return nil, "", http.StatusNotFound, nil
-	}
-	return view, strconv.FormatInt(revision, 10), http.StatusOK, nil
+type recordedBodyReader struct {
+	body        []byte
+	chunks      []int
+	interrupted bool
 }
 
-func participantStatus(f participantHTTPFixture, r *http.Request, _ []byte) (any, string, int, error) {
-	participant := r.PathValue("participant_address")
-	if !address.Valid(participant) {
-		return nil, "", http.StatusNotFound, nil
+func (b *recordedBodyReader) Read(out []byte) (int, error) {
+	if len(b.body) == 0 {
+		if b.interrupted {
+			return 0, io.ErrUnexpectedEOF
+		}
+		return 0, io.EOF
 	}
-	return participantReadResult(f.service.ReadStatus(r.Context(), f.identity, participant, control.ParticipantViewScope{}))
+	maximum := len(b.body)
+	for len(b.chunks) > 0 && b.chunks[0] == 0 {
+		b.chunks = b.chunks[1:]
+	}
+	if len(b.chunks) > 0 {
+		maximum = min(maximum, b.chunks[0])
+	}
+	count := copy(out, b.body[:maximum])
+	b.body = b.body[count:]
+	if len(b.chunks) > 0 {
+		b.chunks[0] -= count
+	}
+	return count, nil
 }
-
-func participantHistory(f participantHTTPFixture, r *http.Request, _ []byte) (any, string, int, error) {
-	participant := r.PathValue("participant_address")
-	if !address.Valid(participant) {
-		return nil, "", http.StatusNotFound, nil
-	}
-	return participantReadResult(f.service.ReadHistory(r.Context(), f.identity, participant, r.PathValue("episode_id"), control.ParticipantViewScope{}))
-}
-
-func participantContext(f participantHTTPFixture, r *http.Request, _ []byte) (any, string, int, error) {
-	query := r.URL.Query()
-	if !query.Has("view_ref") {
-		return nil, "", http.StatusUnprocessableEntity, nil
-	}
-	participant := r.PathValue("participant_address")
-	if !address.Valid(participant) {
-		return nil, "", http.StatusNotFound, nil
-	}
-	request := control.ParticipantContextRequest{
-		ViewRef: query.Get("view_ref"), EpisodeID: query.Get("episode_id"),
-		DerivationBasisRef: query.Get("derivation_basis_ref"), PayloadRef: query.Get("payload_ref"),
-	}
-	return participantReadResult(f.service.ReadContext(r.Context(), f.identity, participant, request, control.ParticipantViewScope{}))
-}
+func (*recordedBodyReader) Close() error { return nil }

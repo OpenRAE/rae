@@ -1,0 +1,11 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/internal/contract/domainprofile.Dialect untyped string = \"https://json-schema.org/draft/2020-12/schema\"",
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/domainprofile.CheckModel(name string, value any) (bool, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/domainprofile.Decode(data []byte) (any, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/domainprofile.DefinitionDigest(definition any) (string, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/domainprofile.Digest(value any) (string, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/domainprofile.Inert(uri string) bool",
+  "func github.com/OpenRAE/rae/implementations/go/internal/contract/domainprofile.Limit(limits any, name string, fallback int) int",
+  "package domainprofile",
+  "var github.com/OpenRAE/rae/implementations/go/internal/contract/domainprofile.ErrModel error"
+]

@@ -1,0 +1,10 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/pyrepr.Int(value any) (*math/big.Int, bool)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/pyrepr.IsInteger(number encoding/json.Number) bool",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/pyrepr.Items(value any) ([]any, bool)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/pyrepr.Quote(value string) string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/pyrepr.Repr(value any) string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/pyrepr.Str(value any) string",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/pyrepr.Truthy(value any) bool",
+  "package pyrepr"
+]

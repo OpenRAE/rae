@@ -1,0 +1,11 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.Check(uri string, opts github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.Options) error",
+  "package urisafety",
+  "type github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.Options constraints[] struct{ForbiddenSchemes []string \"\" embedded=false; ForbidFragment bool \"\" embedded=false} unexported-fields=false comparable=false",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.ErrCredentials error",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.ErrForbiddenScheme error",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.ErrFragment error",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.ErrInvalid error",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.ErrNotAbsolute error",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/urisafety.ErrSecretQuery error"
+]

@@ -1,0 +1,3 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/processor/planning.Result constraints[] struct{Plan github.com/OpenRAE/rae/implementations/go/processor/planning.ExecutionPlan \"\" embedded=false; Resources map[string]int \"\" embedded=false; Diagnostics []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic \"\" embedded=false} unexported-fields=false comparable=false"
+]

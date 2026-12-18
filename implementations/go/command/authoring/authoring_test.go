@@ -13,8 +13,8 @@ import (
 // of another host, and that each record keeps its leaf behavior.
 func TestCommandsAreFreshRecords(t *testing.T) {
 	first := authoring.Commands()
-	if len(first) != 18 {
-		t.Fatalf("commands = %d, want 18", len(first))
+	if len(first) != 19 {
+		t.Fatalf("commands = %d, want 19", len(first))
 	}
 	first[0].Path[0] = "changed"
 	first[0].Summary = "changed"

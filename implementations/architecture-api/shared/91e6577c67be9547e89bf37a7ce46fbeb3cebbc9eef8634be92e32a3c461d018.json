@@ -1,0 +1,12 @@
+[
+  "const github.com/OpenRAE/rae/implementations/tooling/go/devtool.OSVClean github.com/OpenRAE/rae/implementations/tooling/go/devtool.OSVOutcome = \"clean\"",
+  "const github.com/OpenRAE/rae/implementations/tooling/go/devtool.OSVError github.com/OpenRAE/rae/implementations/tooling/go/devtool.OSVOutcome = \"scanner-error\"",
+  "const github.com/OpenRAE/rae/implementations/tooling/go/devtool.OSVFindings github.com/OpenRAE/rae/implementations/tooling/go/devtool.OSVOutcome = \"findings\"",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/devtool.ClassifyOSV(code int) github.com/OpenRAE/rae/implementations/tooling/go/devtool.OSVOutcome",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/devtool.Ensure(ctx context.Context, root string, artifactID string, localInput string) (string, error)",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/devtool.HostPlatform() (string, error)",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/devtool.ScanOSV(ctx context.Context, binary string, lockfile string, report string) (int, error)",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/devtool.Tools() []string",
+  "package devtool",
+  "type github.com/OpenRAE/rae/implementations/tooling/go/devtool.OSVOutcome constraints[] string comparable=true"
+]

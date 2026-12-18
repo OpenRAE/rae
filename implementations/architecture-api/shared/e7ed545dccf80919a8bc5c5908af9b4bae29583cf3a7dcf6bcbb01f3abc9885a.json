@@ -1,0 +1,8 @@
+[
+  "method github.com/OpenRAE/rae/implementations/go/processor.Compilation func (github.com/OpenRAE/rae/implementations/go/processor.Compilation).Diagnostics() []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic selected=func() []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic",
+  "method github.com/OpenRAE/rae/implementations/go/processor.Compilation func (github.com/OpenRAE/rae/implementations/go/processor.Compilation).Document() map[string]any selected=func() map[string]any",
+  "method github.com/OpenRAE/rae/implementations/go/processor.Compilation func (github.com/OpenRAE/rae/implementations/go/processor.Compilation).Model() github.com/OpenRAE/rae/implementations/go/processor.RuntimeModel selected=func() github.com/OpenRAE/rae/implementations/go/processor.RuntimeModel",
+  "method github.com/OpenRAE/rae/implementations/go/processor.Compilation func (github.com/OpenRAE/rae/implementations/go/processor.Compilation).Networks() int selected=func() int",
+  "method github.com/OpenRAE/rae/implementations/go/processor.Compilation func (github.com/OpenRAE/rae/implementations/go/processor.Compilation).Nodes() int selected=func() int",
+  "type github.com/OpenRAE/rae/implementations/go/processor.Compilation constraints[] interface{Diagnostics() []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic; Document() map[string]any; Model() github.com/OpenRAE/rae/implementations/go/processor.RuntimeModel; Networks() int; Nodes() int; compiledScenario()} comparable=true"
+]

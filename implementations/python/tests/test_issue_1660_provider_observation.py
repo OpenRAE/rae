@@ -20,6 +20,7 @@ from raes_runtime.control_plane_store_snapshots import _snapshot_payload
 from raes_runtime.manager import RuntimeManager
 from raes_runtime.observation_execution import ConfiguredObservationRuntime
 from raes_runtime.operation_command_commitment import native_command_commitment
+from raes_runtime.operation_supervision_configuration import OperationSupervisionConfiguration
 from raes_runtime.registry import RuntimeTarget
 from test_issue_1212_observation_demand import _runtime_capability, _runtime_capability_id, _selector
 from test_issue_1241_materialization_context import attesting_plan
@@ -165,12 +166,15 @@ def test_provider_apply_preserves_materialization_submission(tmp_path, outcome):
     selected = RuntimeTarget(name="stub", manifest=manifest, provisioner=backend, operation_provider=provider)
     provider.store = LocalControlPlaneStore(tmp_path / "ledger")
     archive = RunMaterializationArchive(tmp_path / "archive")
+    # This case checks retained evidence; archive finalization has no two-second performance claim.
+    supervision = OperationSupervisionConfiguration(observation_ms=10000)
     with RuntimeManager(
         selected,
         operation_evidence=provider,
         store=provider.store,
         materialization_archive=archive,
         run_scope="run:run-1",
+        supervision=supervision,
     ) as runtime:
         execution = plan(model, manifest, scope=PlanScope(target_name=selected.name, run_id="run-1"))
         assert execution.is_valid, execution.diagnostics
@@ -180,7 +184,7 @@ def test_provider_apply_preserves_materialization_submission(tmp_path, outcome):
         )
         result = runtime.apply(execution)
         assert result.success is (outcome == "succeeded"), result.diagnostics
-        assert result.materialization_attestation is not None
+        assert result.materialization_attestation is not None, result.diagnostics
         assert result.snapshot.materialization_attestations == runtime.snapshot.materialization_attestations
         (reference,) = result.snapshot.materialization_attestations
         assert (tmp_path / "archive" / reference.reference.ref_path).is_file()

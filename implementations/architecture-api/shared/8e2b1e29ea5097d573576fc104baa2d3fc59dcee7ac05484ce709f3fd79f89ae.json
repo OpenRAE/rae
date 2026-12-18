@@ -1,0 +1,4 @@
+[
+  "package wrapverb",
+  "var github.com/OpenRAE/rae/implementations/tooling/go/lint/wrapverb.Analyzer *golang.org/x/tools/go/analysis.Analyzer"
+]

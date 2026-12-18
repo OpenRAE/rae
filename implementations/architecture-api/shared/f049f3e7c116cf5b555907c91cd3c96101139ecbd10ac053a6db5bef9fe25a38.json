@@ -1,0 +1,13 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/base/digest.Prefix untyped string = \"sha256:\"",
+  "func github.com/OpenRAE/rae/implementations/go/base/digest.NewChecksum(algorithm string) (hash.Hash, bool)",
+  "func github.com/OpenRAE/rae/implementations/go/base/digest.SHA256(data []byte) string",
+  "func github.com/OpenRAE/rae/implementations/go/base/digest.Valid(text string) bool",
+  "method hash.Hash func (hash.Hash).BlockSize() int selected=func() int",
+  "method hash.Hash func (hash.Hash).Reset() selected=func()",
+  "method hash.Hash func (hash.Hash).Size() int selected=func() int",
+  "method hash.Hash func (hash.Hash).Sum(b []byte) []byte selected=func(b []byte) []byte",
+  "method hash.Hash func (io.Writer).Write(p []byte) (n int, err error) selected=func(p []byte) (n int, err error)",
+  "package digest",
+  "type hash.Hash constraints[] interface{BlockSize() int; Reset(); Size() int; Sum(b []byte) []byte; io.Writer} comparable=true"
+]

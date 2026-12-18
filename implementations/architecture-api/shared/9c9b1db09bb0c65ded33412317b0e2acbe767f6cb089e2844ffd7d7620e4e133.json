@@ -1,0 +1,8 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/graph.Cycles(input map[string][]string, less github.com/OpenRAE/rae/implementations/go/internal/base/graph.Less) ([][]string, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/graph.HasCycle(input map[string][]string) bool",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/graph.Order(input map[string][]string, less github.com/OpenRAE/rae/implementations/go/internal/base/graph.Less) ([]string, error)",
+  "package graph",
+  "type github.com/OpenRAE/rae/implementations/go/internal/base/graph.Less constraints[] func(string, string) bool comparable=false",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/graph.ErrGraph error"
+]

@@ -79,7 +79,7 @@ func TestLeavesAreTheRetainedCommands(t *testing.T) {
 	want := []string{
 		"sdl format", "sdl resolve", "sdl verify-imports", "sdl publish",
 		"semantic parse", "semantic validate", "semantic normalize", "semantic resolve", "semantic compile", "semantic transform", "semantic inspect", "semantic conformance",
-		"processor manifest", "processor plan", "processor reconcile", "processor satisfiability", "processor exploit-path", "conformance processor",
+		"processor manifest", "processor plan", "processor reconcile", "processor satisfiability", "processor exploit-path", "conformance processor", "conformance backend",
 	}
 	if diff := cmp.Diff(want, paths); diff != "" {
 		t.Fatal(diff)

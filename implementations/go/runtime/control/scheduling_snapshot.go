@@ -11,9 +11,9 @@ func schedulingSnapshotOwner(field string) string {
 	switch field {
 	case keySchemaVersion, "time_model_state", "materialization_attestations", "participant_outcome_history", "mixed_composition_states", "mixed_composition_history", "participant_control_evaluation_history", "participant_autonomous_execution_states", "participant_execution_services", "participant_resource_budget_states", "participant_resource_pool_states", "participant_resource_budget_events":
 		return "runtime"
-	case "entries", "evaluation_history", "evaluation_results", "information_state_history", "joint_action_records", "metadata", "orchestration_history", "orchestration_results", "participant_behavior_history", "participant_control_history", "participant_crossing_history", "participant_episode_closure_records", "participant_episode_history", "participant_episode_results", "proposition_truth_results", "shared_state_history", "shared_state_records", "time_management_contexts":
+	case "entries", evaluationHistoryKey, evaluationResultsKey, "information_state_history", "joint_action_records", "metadata", orchestrationHistoryKey, orchestrationResultsKey, "participant_behavior_history", "participant_control_history", crossingHistory, "participant_episode_closure_records", "participant_episode_history", "participant_episode_results", propositionTruthResultsKey, "shared_state_history", "shared_state_records", "time_management_contexts":
 		return "mapping"
-	case "realization_envelope", "realization_observations", "realization_provenance":
+	case "realization_envelope", "realization_observations", realizationProvenanceKey:
 		return "value"
 	default:
 		return ""

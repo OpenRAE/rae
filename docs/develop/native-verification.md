@@ -48,6 +48,10 @@ Other routes read selected working-tree files.
 Files under `research/` retain the existing exclusion.
 Private-key fixture exclusions do not exempt files from Gitleaks.
 
+The added-file size check retains the base branch's metadata exemptions.
+These cover `implementations/architecture-api/`, `implementations/architecture.json`, and `implementations/go/runtime/httpapi/openapi.json`.
+Other hygiene and secret checks still apply.
+
 Native hygiene is read-only.
 It fails on formatting defects instead of applying the retained tools' automatic edits.
 Correct the reported file and stage it again.

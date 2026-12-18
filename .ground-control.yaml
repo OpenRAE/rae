@@ -43,6 +43,7 @@ workflow:
   #       message: ([.[] | select(.Action == "output" and (.Test == $name or ((.Test // "") | startswith($name + "/")))) | .Output] | join("") | .[:4000])}' "$output"
   codex_review:
     pre_push_cap: 1
+    parallel: 2
   review_disposition:
     enabled: false
     mode: shadow

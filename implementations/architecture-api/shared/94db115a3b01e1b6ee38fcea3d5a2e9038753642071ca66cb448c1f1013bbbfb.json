@@ -1,0 +1,17 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/base/fault.Authorization github.com/OpenRAE/rae/implementations/go/base/fault.Category = 4",
+  "const github.com/OpenRAE/rae/implementations/go/base/fault.Conflict github.com/OpenRAE/rae/implementations/go/base/fault.Category = 2",
+  "const github.com/OpenRAE/rae/implementations/go/base/fault.EvidenceIntegrity github.com/OpenRAE/rae/implementations/go/base/fault.Category = 6",
+  "const github.com/OpenRAE/rae/implementations/go/base/fault.InvalidInput github.com/OpenRAE/rae/implementations/go/base/fault.Category = 1",
+  "const github.com/OpenRAE/rae/implementations/go/base/fault.NotFound github.com/OpenRAE/rae/implementations/go/base/fault.Category = 3",
+  "const github.com/OpenRAE/rae/implementations/go/base/fault.Operational github.com/OpenRAE/rae/implementations/go/base/fault.Category = 5",
+  "func github.com/OpenRAE/rae/implementations/go/base/fault.CategoryOf(err error) (github.com/OpenRAE/rae/implementations/go/base/fault.Category, bool)",
+  "func github.com/OpenRAE/rae/implementations/go/base/fault.New(category github.com/OpenRAE/rae/implementations/go/base/fault.Category, code string, cause error) error",
+  "method *github.com/OpenRAE/rae/implementations/go/base/fault.Error func (*github.com/OpenRAE/rae/implementations/go/base/fault.Error).Category() github.com/OpenRAE/rae/implementations/go/base/fault.Category selected=func() github.com/OpenRAE/rae/implementations/go/base/fault.Category",
+  "method *github.com/OpenRAE/rae/implementations/go/base/fault.Error func (*github.com/OpenRAE/rae/implementations/go/base/fault.Error).Code() string selected=func() string",
+  "method *github.com/OpenRAE/rae/implementations/go/base/fault.Error func (*github.com/OpenRAE/rae/implementations/go/base/fault.Error).Error() string selected=func() string",
+  "method *github.com/OpenRAE/rae/implementations/go/base/fault.Error func (*github.com/OpenRAE/rae/implementations/go/base/fault.Error).Unwrap() error selected=func() error",
+  "package fault",
+  "type github.com/OpenRAE/rae/implementations/go/base/fault.Error constraints[] struct{} unexported-fields=true comparable=true",
+  "var github.com/OpenRAE/rae/implementations/go/base/fault.ErrDefinition error"
+]

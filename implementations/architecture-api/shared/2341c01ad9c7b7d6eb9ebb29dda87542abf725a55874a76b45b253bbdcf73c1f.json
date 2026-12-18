@@ -1,0 +1,8 @@
+[
+  "func github.com/OpenRAE/rae/implementations/go/sdl/language.ApplyEdit(source github.com/OpenRAE/rae/implementations/go/sdl.SourceContext, options github.com/OpenRAE/rae/implementations/go/sdl.ParseOptions, edit github.com/OpenRAE/rae/implementations/go/sdl/language.Edit) (github.com/OpenRAE/rae/implementations/go/sdl/language.EditResult, error)",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/language.Completions(source github.com/OpenRAE/rae/implementations/go/sdl.SourceContext, options github.com/OpenRAE/rae/implementations/go/sdl.ParseOptions, cursorPath string, prefix string) (map[string]any, error)",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/language.Diagnostics(source github.com/OpenRAE/rae/implementations/go/sdl.SourceContext, options github.com/OpenRAE/rae/implementations/go/sdl.ParseOptions) ([]github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic, error)",
+  "func github.com/OpenRAE/rae/implementations/go/sdl/language.Format(source github.com/OpenRAE/rae/implementations/go/sdl.SourceContext, options github.com/OpenRAE/rae/implementations/go/sdl.ParseOptions) (github.com/OpenRAE/rae/implementations/go/sdl/language.EditResult, error)",
+  "type github.com/OpenRAE/rae/implementations/go/sdl/language.Edit constraints[] struct{Operation string \"\" embedded=false; Pointer string \"\" embedded=false; Value any \"\" embedded=false} unexported-fields=false comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/sdl/language.EditResult constraints[] struct{Status string \"\" embedded=false; Content []byte \"\" embedded=false; Diagnostics []github.com/OpenRAE/rae/implementations/go/contract/diagnostic.Diagnostic \"\" embedded=false} unexported-fields=false comparable=false"
+]

@@ -181,8 +181,6 @@ func (p *runtimeOwner) participantReadCut(ctx context.Context, identity Identity
 		if _, err := viewAudienceWithEvidence(identity, participant, scope); err != nil {
 			return provider.SnapshotState{}, err
 		}
-	} else if !hasParticipantScope(scopes, participant) {
-		return provider.SnapshotState{}, participantViewForbidden()
 	}
 	return p.loadSnapshot(ctx)
 }

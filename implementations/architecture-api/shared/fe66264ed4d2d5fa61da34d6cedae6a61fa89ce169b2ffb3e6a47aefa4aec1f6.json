@@ -1,0 +1,9 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/base/address.MaxLength untyped int = 2048",
+  "func github.com/OpenRAE/rae/implementations/go/base/address.CompilerOwnedTemporalSubject(address string) bool",
+  "func github.com/OpenRAE/rae/implementations/go/base/address.PlanRoot(domain string) (string, bool)",
+  "func github.com/OpenRAE/rae/implementations/go/base/address.Render(parts ...string) (string, error)",
+  "func github.com/OpenRAE/rae/implementations/go/base/address.Valid(s string) bool",
+  "package address",
+  "var github.com/OpenRAE/rae/implementations/go/base/address.ErrAddress error"
+]

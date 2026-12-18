@@ -1,0 +1,12 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/randstream.BlockBytes untyped int = 32",
+  "const github.com/OpenRAE/rae/implementations/go/internal/base/randstream.KeyBytes untyped int = 32",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/randstream.Block(key github.com/OpenRAE/rae/implementations/go/internal/base/randstream.Key, address []byte, coordinate int64, offset int64, length int) ([]byte, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/randstream.BoundedInt(key github.com/OpenRAE/rae/implementations/go/internal/base/randstream.Key, address []byte, coordinate int64, minimum *math/big.Int, maximum *math/big.Int, maxAttempts int) (github.com/OpenRAE/rae/implementations/go/internal/base/randstream.Draw, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/randstream.DeriveKey(profile string, rootEntropy []byte) (github.com/OpenRAE/rae/implementations/go/internal/base/randstream.Key, error)",
+  "func github.com/OpenRAE/rae/implementations/go/internal/base/randstream.PublicSeed(encoding string, value string) ([]byte, error)",
+  "package randstream",
+  "type github.com/OpenRAE/rae/implementations/go/internal/base/randstream.Draw constraints[] struct{Value *math/big.Int \"\" embedded=false; Attempts int \"\" embedded=false; Exhausted bool \"\" embedded=false} unexported-fields=false comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/internal/base/randstream.Key constraints[] [32]byte comparable=true",
+  "var github.com/OpenRAE/rae/implementations/go/internal/base/randstream.ErrInput error"
+]

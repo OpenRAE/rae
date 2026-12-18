@@ -31,7 +31,7 @@ func TestParticipantViewsRefuseInvalidScopeAtTheirPublicBoundary(t *testing.T) {
 	}
 }
 
-func TestParticipantViewsRequireTheParticipantGrantWithoutCrossing(t *testing.T) {
+func TestParticipantViewsRequireAnAdministrativeRoleWithoutCrossing(t *testing.T) {
 	owner, _ := emptyOwner(t)
 	const participant, episode = "participants.blue.rl", "ep-blue-002"
 	operator := startupIdentity("operator")
@@ -40,7 +40,7 @@ func TestParticipantViewsRequireTheParticipantGrantWithoutCrossing(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, scope := range []string{operatorScope, backendScope, auditorScope} {
+	for _, scope := range []string{"role:participant", "participant-control:" + participant + ":controller"} {
 		t.Run(scope, func(t *testing.T) {
 			actor := admissionBoundaryIdentity{startupIdentity: operator, scopes: []string{scope}}
 			checkParticipantReadGrant(t, service, actor, participant, episode)
@@ -55,15 +55,15 @@ func checkParticipantReadGrant(t *testing.T, service ParticipantService, actor I
 	scope := ParticipantViewScope{}
 	status, revision, err := service.ReadStatus(t.Context(), actor, participant, scope)
 	if category, _ := fault.CategoryOf(err); category != fault.Authorization || status != nil || revision != 0 {
-		t.Errorf("status read without the participant grant returned %v at revision %d", err, revision)
+		t.Errorf("status read without an administrative role returned %v at revision %d", err, revision)
 	}
 	history, revision, err := service.ReadHistory(t.Context(), actor, participant, episode, scope)
 	if category, _ := fault.CategoryOf(err); category != fault.Authorization || history != nil || revision != 0 {
-		t.Errorf("history read without the participant grant returned %v at revision %d", err, revision)
+		t.Errorf("history read without an administrative role returned %v at revision %d", err, revision)
 	}
 	view, revision, err := service.ReadContext(t.Context(), actor, participant, ParticipantContextRequest{ViewRef: "context:read"}, scope)
 	if category, _ := fault.CategoryOf(err); category != fault.Authorization || view != nil || revision != 0 {
-		t.Errorf("context read without the participant grant returned %v at revision %d", err, revision)
+		t.Errorf("context read without an administrative role returned %v at revision %d", err, revision)
 	}
 }
 

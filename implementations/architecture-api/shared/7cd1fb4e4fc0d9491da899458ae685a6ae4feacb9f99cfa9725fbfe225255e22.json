@@ -1,0 +1,3 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/runtime/execution.RuntimeSequenceReference constraints[] struct{SchemaVersion string \"\" embedded=false; EngineID string \"\" embedded=false; Kind string \"\" embedded=false; ExecutionID string \"\" embedded=false; ScopeID string \"\" embedded=false; RequestDigest string \"\" embedded=false; WorkerID string \"\" embedded=false; StateQueue string \"\" embedded=false; ActivityBudget time.Duration \"\" embedded=false; PollInterval time.Duration \"\" embedded=false} unexported-fields=false comparable=true"
+]

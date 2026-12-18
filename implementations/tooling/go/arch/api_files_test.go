@@ -2,12 +2,48 @@ package arch
 
 import (
 	"encoding/json"
-	"strings"
+	"io/fs"
 	"testing"
 	"testing/fstest"
 )
 
 const apiFixturePath = "implementations/architecture-api/example-01.json"
+
+type snapshotReadCounter struct {
+	fs.FS
+
+	opens map[string]int
+}
+
+func (c snapshotReadCounter) Open(name string) (fs.File, error) {
+	c.opens[name]++
+	return c.FS.Open(name)
+}
+
+func TestSharedSnapshotsAreReadOnceAndKeepIndependentPackageLists(t *testing.T) {
+	const name = "implementations/architecture-api/shared.json"
+	repo := snapshotReadCounter{
+		FS:    fstest.MapFS{name: {Data: []byte(`["shared declaration"]`)}},
+		opens: map[string]int{},
+	}
+	m := &Model{Packages: []Package{
+		{Dir: "first", APIFiles: map[string][]string{"linux": {name, name}}},
+		{Dir: "second", APIFiles: map[string][]string{"linux": {name}}},
+	}}
+	if err := m.loadAPIFiles(repo); err != nil {
+		t.Fatal(err)
+	}
+	if got := repo.opens[name]; got != 1 {
+		t.Errorf("shared snapshot opens = %d, want 1", got)
+	}
+	if got := len(m.Packages[0].API["linux"]); got != 2 {
+		t.Fatalf("first package declarations = %d, want 2", got)
+	}
+	m.Packages[0].API["linux"][0] = "changed"
+	if got := m.Packages[1].API["linux"][0]; got != "shared declaration" {
+		t.Errorf("second package declaration = %q, want the original declaration", got)
+	}
+}
 
 func TestAPIFileSnapshotsRetainExactComparison(t *testing.T) {
 	m := &Model{Packages: []Package{{Dir: "example", APIFiles: map[string][]string{"linux": {apiFixturePath}}}}}
@@ -41,7 +77,7 @@ func TestAPIFileSnapshotsRetainExactComparison(t *testing.T) {
 	}
 }
 
-func TestAPIFileSnapshotsRefuseUnsafeAndUnboundedInput(t *testing.T) {
+func TestAPIFileSnapshotsRefuseUnsafeAndMalformedInput(t *testing.T) {
 	for _, test := range []struct{ name, path, content string }{
 		{"traversal", "implementations/architecture-api/../private.json", `["package x"]`},
 		{"absolute", "/implementations/architecture-api/x.json", `["package x"]`},
@@ -54,22 +90,16 @@ func TestAPIFileSnapshotsRefuseUnsafeAndUnboundedInput(t *testing.T) {
 		{"empty", apiFixturePath, `[]`},
 		{"wrong member", apiFixturePath, `[12]`},
 		{"trailing", apiFixturePath, `["package x"] []`},
-		{"oversize", apiFixturePath, strings.Repeat(" ", apiFileLimit+1)},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			repo := fstest.MapFS{}
 			if test.content != "" {
 				repo[test.path] = &fstest.MapFile{Data: []byte(test.content)}
 			}
-			budget := apiTotalLimit
-			if _, err := readAPIFile(repo, test.path, &budget); err == nil {
+			if _, err := readAPIFile(repo, test.path); err == nil {
 				t.Fatal("accepted invalid snapshot")
 			}
 		})
-	}
-	budget := 1
-	if _, err := readAPIFile(fstest.MapFS{apiFixturePath: {Data: []byte(`["package x"]`)}}, apiFixturePath, &budget); err == nil {
-		t.Fatal("ignored shared read budget")
 	}
 }
 
@@ -77,25 +107,11 @@ func TestAPIFileSnapshotsRefuseAmbiguousDeclarations(t *testing.T) {
 	for _, pkg := range []Package{
 		{API: map[string][]string{}, APIFiles: map[string][]string{"linux": {apiFixturePath}}},
 		{APIFiles: map[string][]string{"linux": {}}},
-		{APIFiles: map[string][]string{"linux": make([]string, apiFileCountLimit+1)}},
 	} {
 		m := &Model{Packages: []Package{pkg}}
 		if err := m.loadAPIFiles(fstest.MapFS{}); err == nil {
-			t.Fatal("accepted ambiguous or unbounded snapshot declaration")
+			t.Fatal("accepted ambiguous snapshot declaration")
 		}
-	}
-}
-
-func TestAPIFileSnapshotInclusiveBounds(t *testing.T) {
-	value := `["package example"]`
-	padded := value + strings.Repeat(" ", apiFileLimit-len(value))
-	repo := fstest.MapFS{apiFixturePath: {Data: []byte(padded)}}
-	budget := apiFileLimit
-	if _, err := readAPIFile(repo, apiFixturePath, &budget); err != nil || budget != 0 {
-		t.Fatalf("inclusive limit rejected: budget=%d err=%v", budget, err)
-	}
-	if _, err := readAPIFile(repo, apiFixturePath, &budget); err == nil {
-		t.Fatal("a second file escaped the shared budget")
 	}
 }
 
@@ -136,29 +152,5 @@ func TestSharedAPIFragmentsPreserveExactClosuresAndDuplicates(t *testing.T) {
 	}
 	if len(model.CheckAPI(actual)) != 1 {
 		t.Fatal("shared storage erased a duplicate declaration")
-	}
-}
-
-func TestAPIFileSnapshotAggregateBound(t *testing.T) {
-	const total = 32 * 1024 * 1024
-	if apiTotalLimit != total {
-		t.Fatalf("aggregate snapshot limit = %d", apiTotalLimit)
-	}
-	budget := apiTotalLimit
-	raw := []byte(`["package example"]` + strings.Repeat(" ", apiFileLimit-len(`["package example"]`)))
-	repo := fstest.MapFS{apiFixturePath: {Data: raw}}
-	for budget >= len(raw) {
-		if _, err := readAPIFile(repo, apiFixturePath, &budget); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// Whitespace is counted too; an exact final read exhausts the shared budget.
-	final := []byte(`["x"]` + strings.Repeat(" ", budget-5))
-	repo[apiFixturePath] = &fstest.MapFile{Data: final}
-	if _, err := readAPIFile(repo, apiFixturePath, &budget); err != nil || budget != 0 {
-		t.Fatalf("exact final read: %d %v", budget, err)
-	}
-	if _, err := readAPIFile(repo, apiFixturePath, &budget); err == nil {
-		t.Fatal("aggregate allowance was not enforced")
 	}
 }

@@ -1,0 +1,7 @@
+[
+  "method context.Context func (context.Context).Deadline() (deadline time.Time, ok bool) selected=func() (deadline time.Time, ok bool)",
+  "method context.Context func (context.Context).Done() <-chan struct{} selected=func() <-chan struct{}",
+  "method context.Context func (context.Context).Err() error selected=func() error",
+  "method context.Context func (context.Context).Value(key any) any selected=func(key any) any",
+  "type context.Context constraints[] interface{Deadline() (deadline time.Time, ok bool); Done() <-chan struct{}; Err() error; Value(key any) any} comparable=true"
+]

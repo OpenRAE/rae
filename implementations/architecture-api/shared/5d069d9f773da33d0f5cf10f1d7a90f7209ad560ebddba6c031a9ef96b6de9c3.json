@@ -1,0 +1,4 @@
+[
+  "method error func (error).Error() string selected=func() string",
+  "type error constraints[] interface{Error() string} comparable=true"
+]

@@ -130,6 +130,7 @@ func resolveSpec() spec {
 	return spec{path: []string{groupSDL, leafResolve}, summary: "Resolve SDL imports and write/update the lockfile.", operands: []string{operandPath},
 		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			lockfile := flags.String("lockfile", "", "Override lockfile path (default: alongside SDL as "+lockfileName+").")
+			pathOption(flags, "lockfile", false)
 			return func(ctx context.Context, c call) int { return c.resolve(ctx, *lockfile) }
 		}}
 }
@@ -197,8 +198,11 @@ func publishSpec() spec {
 	return spec{path: []string{groupSDL, leafPublish}, summary: "Package an SDL module and report its usable immutable OCI layout.", operands: []string{operandPath},
 		define: func(flags *pflag.FlagSet) func(context.Context, call) int {
 			output := flags.String("output-dir", "dist", "Directory for the versioned OCI layout slot; result layout_dir is the usable immutable layout.")
+			pathOption(flags, "output-dir", false)
 			signer := flags.String("signer-id", "", "Signer identity label.")
+			annotate(flags, "signer-id", "empty-default")
 			key := flags.String("private-key", "", "Optional Ed25519 PEM private key used to sign the module bundle.")
+			pathOption(flags, "private-key", true)
 			return func(ctx context.Context, c call) int { return c.publish(ctx, *output, *signer, *key) }
 		}}
 }

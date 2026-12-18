@@ -1,0 +1,6 @@
+[
+  "method github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment func (github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment).Document() any selected=func() any",
+  "method github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment func (github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment).Profile() github.com/OpenRAE/rae/implementations/go/contract/admission.FragmentProfile selected=func() github.com/OpenRAE/rae/implementations/go/contract/admission.FragmentProfile",
+  "type github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment constraints[] interface{Document() any; Profile() github.com/OpenRAE/rae/implementations/go/contract/admission.FragmentProfile; admittedFragment()} comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/contract/admission.FragmentProfile constraints[] string comparable=true"
+]

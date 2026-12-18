@@ -69,7 +69,7 @@ func TestProbeArchiveUsesProtectedImmutableReferenceBytes(t *testing.T) {
 		t.Fatal("materialization semantic identity changed")
 	}
 	path := stringValue(reference, "ref_path")
-	if err = archive.root.Chmod(path, 0o644); err != nil {
+	if err = probeArchiveRoot(t, archive).Chmod(path, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = archive.ReadMaterialization(t.Context(), record); err == nil {
@@ -95,10 +95,10 @@ func TestProbeArchiveRejectsTraversalAndSymlinkSubstitution(t *testing.T) {
 	if _, err = archive.ReadMaterialization(t.Context(), forged); err == nil {
 		t.Fatal("archive accepted traversal")
 	}
-	if err = archive.root.Rename("runs/run-1/attestations", "runs/run-1/retained"); err != nil {
+	if err = probeArchiveRoot(t, archive).Rename("runs/run-1/attestations", "runs/run-1/retained"); err != nil {
 		t.Fatal(err)
 	}
-	if err = archive.root.Symlink("retained", "runs/run-1/attestations"); err != nil {
+	if err = probeArchiveRoot(t, archive).Symlink("retained", "runs/run-1/attestations"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = archive.ReadMaterialization(t.Context(), record); err == nil {
@@ -180,4 +180,18 @@ func TestProbeArchiveRejectsAnInvalidRecordBeforeReading(t *testing.T) {
 	if _, err = archive.ReadMaterialization(t.Context(), record); err == nil {
 		t.Fatal("an invalid checksum contract acquired protected archive bytes")
 	}
+}
+
+func probeArchiveRoot(t *testing.T, archive *probeArchive) *os.Root {
+	t.Helper()
+	root, err := os.OpenRoot(archive.directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := root.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return root
 }

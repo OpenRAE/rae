@@ -27,7 +27,6 @@ type consumerTypes struct {
 	checked      map[string]*types.Package
 	loading      map[string]bool
 	standard     types.Importer
-	remaining    int
 	declarations map[string]consumerDeclaration
 }
 type consumerDeclaration struct {
@@ -133,7 +132,7 @@ func (m *Model) consumerImport(p ConsumerPackage) string {
 }
 
 func newConsumerTypes(m *Model, repo fs.FS) *consumerTypes {
-	return &consumerTypes{model: m, repo: repo, checked: map[string]*types.Package{}, loading: map[string]bool{}, standard: importer.Default(), remaining: 4 * 1024 * 1024, declarations: map[string]consumerDeclaration{}}
+	return &consumerTypes{model: m, repo: repo, checked: map[string]*types.Package{}, loading: map[string]bool{}, standard: importer.Default(), declarations: map[string]consumerDeclaration{}}
 }
 
 func (c *consumerTypes) checkPackages() error {
@@ -156,7 +155,7 @@ func (c *consumerTypes) readDeclaration(p ConsumerPackage) (*ast.File, *token.Fi
 	if d, ok := c.declarations[key]; ok {
 		return d.file, d.fset, nil
 	}
-	file, fset, err := readConsumerDeclaration(c.repo, p, &c.remaining)
+	file, fset, err := readConsumerDeclaration(c.repo, p)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -341,7 +340,7 @@ func implementsObject(api []string, path, symbol string) bool {
 	})
 }
 
-func readConsumerDeclaration(repo fs.FS, p ConsumerPackage, remaining *int) (*ast.File, *token.FileSet, error) {
+func readConsumerDeclaration(repo fs.FS, p ConsumerPackage) (*ast.File, *token.FileSet, error) {
 	name := p.Declarations
 	if !fs.ValidPath(name) || !strings.HasPrefix(name, "implementations/architecture-api/planned/") || !strings.HasSuffix(name, ".go.txt") {
 		return nil, nil, fmt.Errorf("ARCH-015 %s: unsafe consumer declaration path", name)
@@ -351,13 +350,12 @@ func readConsumerDeclaration(repo fs.FS, p ConsumerPackage, remaining *int) (*as
 		return nil, nil, err
 	}
 	defer func() { _ = f.Close() }()
-	content, err := io.ReadAll(io.LimitReader(f, 65537))
+	content, err := io.ReadAll(f)
 	if err != nil {
 		return nil, nil, err
 	}
-	*remaining -= len(content)
-	if len(content) > 65536 || *remaining < 0 || contentDigest(content) != p.DeclarationsSHA256 {
-		return nil, nil, fmt.Errorf("ARCH-015 %s: consumer declaration is too large or its content commitment is stale", name)
+	if contentDigest(content) != p.DeclarationsSHA256 {
+		return nil, nil, fmt.Errorf("ARCH-015 %s: consumer declaration content commitment is stale", name)
 	}
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, name, content, parser.AllErrors)

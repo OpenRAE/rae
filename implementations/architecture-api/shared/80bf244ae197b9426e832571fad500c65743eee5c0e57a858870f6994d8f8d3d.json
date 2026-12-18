@@ -1,0 +1,4 @@
+[
+  "type github.com/OpenRAE/rae/implementations/go/runtime/provider.ObservationMetadata constraints[] struct{SelectorKey string \"json:\\\"SelectorKey\\\"\" embedded=false; IntegrityRef string \"json:\\\"IntegrityRef\\\"\" embedded=false} unexported-fields=false comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/runtime/provider.ObservationResult constraints[] struct{Collected []github.com/OpenRAE/rae/implementations/go/runtime/provider.ObservationMetadata \"\" embedded=false; Retained []github.com/OpenRAE/rae/implementations/go/runtime/provider.ObservationMetadata \"\" embedded=false; Exported []github.com/OpenRAE/rae/implementations/go/runtime/provider.ObservationMetadata \"\" embedded=false; OperationalCount int \"\" embedded=false; Disclosures []github.com/OpenRAE/rae/implementations/go/contract/admission.Fragment \"\" embedded=false} unexported-fields=false comparable=false"
+]
