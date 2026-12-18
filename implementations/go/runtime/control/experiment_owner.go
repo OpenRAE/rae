@@ -41,6 +41,10 @@ func (p *runtimeOwner) admitExperiment(ctx context.Context, identity Identity, r
 	options := experiment.Options{
 		Inputs: request.Inputs, Identity: actor, Host: host, Journal: experimentJournal{p}, Calls: experimentCaller{p}, Clock: p.clock,
 		AdmissionBudget: p.supervision.Admission, ExecutionBudget: p.supervision.Execution, StoreBudget: p.supervision.Commit,
+		TargetScope: p.targetRef(),
+	}
+	if componentPresent(request.OutcomeVerifier) {
+		options.OutcomeVerifier = trialOutcomeVerifier{request.OutcomeVerifier}
 	}
 	if request.Replacement != nil {
 		if !componentPresent(request.Replacement.Archive) {

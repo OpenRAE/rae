@@ -4,7 +4,7 @@ Stop new admission, request cancellation, and inspect the retained outcome of an
 
 ## Before you start
 
-Use RAES 11.0.2.
+Use the Go runtime in the prepared cutover checkout.
 Keep the original runtime owner, target/run scope, operation ID, actor identity, and store.
 Install the target's operation provider and a trusted evidence resolver before requesting native controls.
 Use operator authority for P2 stop, control, and resolution requests.
@@ -13,30 +13,28 @@ Administrative reads need their existing role and original actor/scope checks.
 These requests change admission or operation state and can invoke backend controls.
 Cancellation and service shutdown do not prove native cessation.
 
-`RuntimeControlPlane` separates short state writes from native phase execution.
+`control.ControlPlane` separates short state writes from native phase execution.
 Each phase keeps its target/run effect reservation. Its backend calls run outside
 the state writer. Authorized stop and control requests can use the writer during
 those calls.
 
 ## Local composition
 
-Local execution uses AnyIO with separate effect, control and store capacity.
+Local execution uses the Go bounded adapter with separate effect, control, and store capacity.
 Worker interruptions leave independent controls and drain available. HTTP
 callers receive a redacted failure.
 Create the runtime in its serving process. An inherited execution adapter
 refuses calls after a fork.
 
-Use one runtime owner for each backend component. A direct `RuntimeManager`
-supports `with` and `close()`. Close refuses while a synchronous callback is
-active.
+Use one runtime owner for each backend component. Use `Close()` on the installed runtime owner.
+An incomplete drain retains ownership for another close attempt.
 
 It stops the internal clock driver before releasing ownership. Later
 effect or time calls through that manager are refused. This allows a host to
 hand the components to a control plane after close. It does not destroy backend
 resources or prove that external effects stopped.
 
-Configure apparatus bounds through `OperationSupervisionConfiguration` in
-`raes_runtime.operation_supervision_configuration` and pass it as `supervision=`.
+Configure apparatus bounds through `control.Supervision` and pass it in `control.Options.Supervision`.
 The default execution limit is 30 seconds. Admission, observation, store calls
 and drain each have a 2-second limit. Default capacity is 1 effect, 2 control
 and 4 store calls.
@@ -52,8 +50,7 @@ command digest, invocation/attempt, deployment and owner generations, predecesso
 revision, effect scope and budget origin. The ledger consumes dispatch permission
 before calling a backend. A lost reply to that write grants no permission.
 
-SQLite schema 12 stores these facts in this release.
-Schema 7 introduced the earlier supervision records.
+The Go ledger uses format version 1 and refuses Python-written stores.
 P0 keeps them only while the process lives.
 
 Opaque command commitments use HMAC-SHA256. Only the live artifact owner holds
@@ -71,10 +68,10 @@ and release checks. The snapshot, status and audit then commit together.
 
 A stale candidate never replaces the current snapshot.
 
-Install the optional protocol through `RuntimeTarget.operation_provider`, with
+Install the optional protocol through the target's installed operation provider, with
 all four contract IDs declared and all six methods installed. See the
 [backend integration reference](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/backend-operation-supervision.md).
-Supply a trusted `OperationEvidenceResolver` as `operation_evidence=`. It must
+Supply a trusted the trusted operation evidence resolver through the owner options. It must
 resolve authorized witnesses bound to their content.
 
 It must establish their
@@ -100,7 +97,7 @@ guide makes no new interruption or continuation promise for those controllers.
 3. Read the control disposition and parent operation separately.
 4. Resolve exclusion only through independently verified absence and cessation evidence.
 
-P0/P1 embedders call `stop_admission()` or `cancel_operation()` through their
+P0/P1 embedders call `StopAdmission` or `SuperviseOperation` through their
 trusted host. P2 uses the existing administrative identity boundary:
 
 | Route | Required authority and behavior |
@@ -163,7 +160,7 @@ retains an acquired mutation until its physical worker settles. Queue overload
 and deadlines return bounded unavailable responses. Every response remains
 uncacheable and redacted. Store failure can prevent progress.
 
-`close()` bounds drain. If callbacks or store close remain unresolved, it raises
+`Close()` bounds drain. If callbacks or store close remain unresolved, it raises
 and retains ownership for another drain attempt. It does not claim that a
 cancelled future stopped a backend. A completed close keeps durable reservations
 for uncertain distributed grants. Reopening never reissues consumed permission.
@@ -172,16 +169,15 @@ It grants no fresh budget when clock/command continuity is unavailable.
 
 ## Optional distributed delivery
 
-Install the `distributed` Python extra for the Temporal SDK and PostgreSQL
-client. The local composition does not require either service. The host sets up
+The Go runtime module pins its Temporal SDK and PostgreSQL driver.
+The local composition does not require either service. The host sets up
 and runs an approved self-hosted Temporal service. It also owns a separate RAE
 ledger database and role. This package provisions neither.
 
-Construct `PostgreSQLControlPlaneStore(PostgreSQLStoreConfiguration(...))` from
-host-owned connection settings. The default TLS mode is `verify-full`.
-Credentials use `SecretStr`, never a request, URL or process argument.
-Call `initialize_schema()` explicitly with a schema-owning credential to bootstrap
-the store.
+Construct `store.NewPostgreSQL` from a host-owned `store.PostgreSQLConfig` and a separately acquired password.
+The default TLS mode is `verify-full`.
+Keep credentials out of requests, URLs, process arguments, and logs.
+Call `store.InitializePostgreSQL` explicitly with schema-owning authority before opening the ledger.
 
 The runtime role needs access only to the ledger tables/sequences and
 its own owner-lock session. Keep it separate from Temporal history, visibility
@@ -191,8 +187,8 @@ must also account for effects absent from the backup.
 
 ### Share one database across run stores
 
-Set `PostgreSQLStoreConfiguration.namespace` to select a separate ledger schema.
-Use a stable name for the engine and each run returned by `store_factory(run_id)`.
+Set `PostgreSQLConfig.Namespace` to select a separate ledger schema.
+Use a stable name for the engine and each run returned by the admitted run-store factory.
 Names use lowercase ASCII letters, digits, and underscores, starting with a letter.
 The maximum length is 63 characters.
 
@@ -201,15 +197,24 @@ The host selects names; run requests cannot change them.
 
 <!-- example-skip: Requires approved PostgreSQL connection settings and an operator-owned database. -->
 
-```python
-from dataclasses import replace
-from raes_runtime.control_plane_store_postgresql import PostgreSQLControlPlaneStore
+```go
+package example
 
-# configuration contains approved, host-owned database settings.
-engine_store = PostgreSQLControlPlaneStore(replace(configuration, namespace="engine"))
-trial_store = PostgreSQLControlPlaneStore(replace(configuration, namespace="trial_one"))
-engine_store.initialize_schema()
-trial_store.initialize_schema()
+import (
+    "context"
+    "github.com/OpenRAE/rae/implementations/go/runtime/store"
+)
+
+func initializeLedgers(ctx context.Context, configuration store.PostgreSQLConfig, password string) error {
+    engine := configuration
+    engine.Namespace = "engine"
+    if err := store.InitializePostgreSQL(ctx, engine, password); err != nil {
+        return err
+    }
+    trial := configuration
+    trial.Namespace = "trial_one"
+    return store.InitializePostgreSQL(ctx, trial, password)
+}
 ```
 
 Both stores use the same database.
@@ -235,29 +240,27 @@ Sharing a database does not permit conflicting owners of the same backend resour
 
 It does not enable P3 or automatic failover.
 
-Omitting `namespace` retains the existing `public` ledger, owner lock, and stored identity.
+Omitting `Namespace` retains the existing `public` ledger, owner lock, and stored identity.
 Connections select `public` explicitly and ignore custom search paths for legacy ledger selection.
 Named stores never fall back to `public` or move its records.
-The private ledger schema remains version 5.
+The Go ledger format is version 1. It does not import Python ledger formats.
 
 ### Connect distributed delivery
 
-`TemporalExecutionAdapter` accepts `TemporalExecutionConfiguration` and an
-async `client_factory`. The factory returns an authenticated SDK client on its
-owning loop. Pass the adapter as `distributed_execution=`. Namespace and worker
-identity are explicit. Workflow, effect and control queues must be distinct.
+Use `temporal.Dial` with host-owned endpoint, namespace, TLS, and authorization settings.
+Pass the admitted client and `temporal.Configuration` to `temporal.New`.
+Install the resulting adapter through the control owner's distributed execution options.
+Namespace and worker identity are explicit. Workflow, effect, and control queues must differ.
 
 The host owns endpoint approval, mTLS, authorization and network policy
 following the [self-hosted service guide](https://docs.temporal.io/self-hosted-guide).
 
-`TemporalOperationActivities` takes the installed provider, worker identity and
-separate effect/control `RemoteOperationAuthority` clients. Each client has its
+`temporal.NewWorker` takes the installed provider, worker identity, and separately configured effect/control authority clients. Each client has its
 own bounded HTTP pool and a protected P2 bearer credential. Configure HTTPS.
 The explicit insecure-loopback option is only for isolated local test sockets.
 
 The configured worker must have the BACKEND role and the exact target binding.
-Use `create_temporal_workers()` to construct the three SDK workers and run them
-under the host's lifecycle manager. Their whole activity jobs and physical
+Construct the worker through `temporal.NewWorker` and run it under the host's lifecycle manager. Their whole activity jobs and physical
 backend calls drain separately from the service owner's lifecycle.
 
 Workers retrieve the exact admitted request, recheck capability/willingness,
@@ -280,7 +283,7 @@ history-head, idempotency and atomic-audit gates as the local store.
 
 The host must bind all access to the same backend resources to this authority.
 An in-process component claim prevents another control plane/store or direct
-`RuntimeManager` from reusing installed components. It complements external
+runtime owners from reusing installed components. It complements external
 resource fencing. Different processes, proxies or database paths cannot prove
 ownership of shared physical resources by holding unrelated leases.
 
@@ -310,5 +313,5 @@ Drain the runtime before releasing host components.
 Run native teardown through its authorized owner after effect reconciliation.
 
 Distributed deployment is unverified here without approved Temporal/PostgreSQL versions, TLS, worker grants, readback, and cleanup evidence.
-Read the {py:class}`RuntimeControlPlane <raes_runtime.RuntimeControlPlane>`
+Read the [Go runtime API reference](../api/runtime.md)
 and [supervision contract explanation](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/backend-operation-supervision.md).

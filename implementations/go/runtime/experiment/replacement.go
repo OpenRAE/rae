@@ -134,7 +134,7 @@ func archiveMatchesSource(run any, source RecordSource) bool {
 			return false
 		}
 		observed := attemptObservations(source.Observations, id)
-		if text(attempts[index], "cleanup_receipt_ref") != text(observed[termCleanup], "observation", "receipt", "receipt_id") {
+		if text(attempts[index], "cleanup_receipt_ref") != text(observed[termCleanup], termObservation, termReceipt, "receipt_id") {
 			return false
 		}
 		expected := nonNilStrings(source.OperationRefs[id])
@@ -151,7 +151,7 @@ func archiveMatchesSource(run any, source RecordSource) bool {
 		if !slices.Equal(expected, actual) {
 			return false
 		}
-		if !truth(at(observed[termCapture], "observation", "complete")) && text(run, "run_status") == termCompleted {
+		if !truth(at(observed[termCapture], termObservation, "complete")) && text(run, "run_status") == termCompleted {
 			return false
 		}
 	}
@@ -162,7 +162,7 @@ func (c *coordinator) restoreChild(ctx context.Context, child map[string]any) er
 	exists := false
 	for _, slot := range c.slotSnapshot() {
 		view, _ := transportView(slot.plan)
-		exists = exists || text(view, termPlanID) == text(child, "plan", termPlanID)
+		exists = exists || text(view, termPlanID) == text(child, termPlan, termPlanID)
 	}
 	if exists {
 		return nil
@@ -171,7 +171,7 @@ func (c *coordinator) restoreChild(ctx context.Context, child map[string]any) er
 		return integrity()
 	}
 	var plan binding.AdmittedTrialPlanV1
-	if convert(child["plan"], &plan) != nil {
+	if convert(child[termPlan], &plan) != nil {
 		return integrity()
 	}
 	slots, err := c.planSlots(ctx, plan, text(child, "root_entry_id"))
@@ -204,7 +204,7 @@ func (c *coordinator) replacementHistory(ctx context.Context, s trialSlot, t Tri
 		result.Plan = new(binding.AdmittedTrialPlanV1)
 		result.ParentRun = new(binding.ExperimentRunV1)
 		result.SupersededRun = new(binding.ExperimentRunV1)
-		if convert(m["plan"], result.Plan) != nil || convert(m["parent_run"], result.ParentRun) != nil || convert(m["superseded_run"], result.SupersededRun) != nil || convert(m["cleanup_receipts"], &result.CleanupReceipts) != nil {
+		if convert(m[termPlan], result.Plan) != nil || convert(m["parent_run"], result.ParentRun) != nil || convert(m["superseded_run"], result.SupersededRun) != nil || convert(m["cleanup_receipts"], &result.CleanupReceipts) != nil {
 			return nil, false, integrity()
 		}
 		history = append(history, result)
@@ -249,7 +249,7 @@ func (c *coordinator) allocateChild(ctx context.Context, s trialSlot, t Trial, r
 	if err != nil {
 		return false, err
 	}
-	_, err = c.claim(ctx, replacementSchema, map[string]any{termExperimentID: c.id, "root_entry_id": s.root, "ordinal": at(childView, "replacement_origin", "ordinal"), "plan": result.Plan, "superseded_run": result.SupersededRun, "parent_run": result.ParentRun, "cleanup_receipts": result.CleanupReceipts})
+	_, err = c.claim(ctx, replacementSchema, map[string]any{termExperimentID: c.id, "root_entry_id": s.root, "ordinal": at(childView, "replacement_origin", "ordinal"), termPlan: result.Plan, "superseded_run": result.SupersededRun, "parent_run": result.ParentRun, "cleanup_receipts": result.CleanupReceipts})
 	if err != nil {
 		return false, err
 	}

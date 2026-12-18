@@ -167,4 +167,4 @@ The [W3C conformance guidance](https://www.w3.org/TR/qaframe-spec/) supports exp
 
 <!-- go-api implementations/go/conformance/realization 0496e19eb88f2155662ea75eb46bfe9a6557899fbb10db2829aefb443c6eba49 -->
 
-<!-- go-api implementations/go/runtime/conformance 8d50cfa4f82cc6c03b58e54419e7eb1fa79e6e662a49f788824ee54a5d1c2834 -->
+<!-- go-api implementations/go/runtime/conformance 0300745e0c50b675e17da2de4787f85b865118169bd6b993eb12d562be8e5de7 -->

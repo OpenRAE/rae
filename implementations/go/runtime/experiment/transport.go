@@ -40,7 +40,7 @@ func checkRuntimeValue(document any) error {
 	return err
 }
 func checkTrialRequest(request Trial) error {
-	return checkRuntimeValue(map[string]any{"plan": request.Plan, termPlanEntryID: request.PlanEntryID, "execution_attempt_id": request.ExecutionAttemptID, "instantiated_sdl_digest": request.Realization.SnapshotDigest, "provisioning_plan": request.Realization.ProvisioningPlan, "orchestration_plan": request.Realization.OrchestrationPlan, "evaluation_plan": request.Realization.EvaluationPlan})
+	return checkRuntimeValue(map[string]any{termPlan: request.Plan, termPlanEntryID: request.PlanEntryID, "execution_attempt_id": request.ExecutionAttemptID, "instantiated_sdl_digest": request.Realization.SnapshotDigest, "provisioning_plan": request.Realization.ProvisioningPlan, "orchestration_plan": request.Realization.OrchestrationPlan, "evaluation_plan": request.Realization.EvaluationPlan})
 }
 func checkTrialResult(result Observation) error {
 	return checkRuntimeValue(map[string]any{"operation_receipts": result.OperationReceipts, "execution_snapshot": result.Snapshot, "evidence": result.Evidence, "cleanup_receipt": result.CleanupReceipt, "cleanup_evidence": result.CleanupEvidence})

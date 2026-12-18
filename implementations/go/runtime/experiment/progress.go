@@ -55,6 +55,9 @@ func (c *coordinator) Advance(ctx context.Context, id Identity) (Progress, error
 	return Progress{ExperimentID: c.id, State: state}, nil
 }
 func (c *coordinator) advanceSlot(ctx context.Context, s trialSlot, records []Decision, cancelled bool) (Progress, bool, error) {
+	if assignedEntry(records, s.entry.PlanEntryID) || assignedEntry(records, s.root) {
+		return c.advanceAssignedSlot(ctx, s, records, cancelled)
+	}
 	attempts := slotAttempts(records, c.id, s.entry.PlanEntryID)
 	if err := validateRetainedAttempts(c.id, s, attempts); err != nil {
 		return Progress{}, false, err
@@ -62,29 +65,19 @@ func (c *coordinator) advanceSlot(ctx context.Context, s trialSlot, records []De
 	if len(attempts) == 0 && cancelled {
 		return Progress{}, false, nil
 	}
-	request := s.request(nil)
-	if len(attempts) > 0 {
-		request = s.request(attempts[len(attempts)-1])
-	} else {
-		request.ExecutionAttemptID = attemptID(c.id, s.entry.PlanEntryID, 1)
-		request.Attempt = 1
-	}
-	request.Identity = c.options.Identity
-	retired, retirementErr := ownerCall(ctx, c, "control", c.options.ExecutionBudget, func(work context.Context) (bool, error) {
-		return c.options.Host.IsRetired(work, copyTrial(request))
-	})
+	retired, retirementErr := c.slotRetired(ctx, s, attempts)
 	if retirementErr != nil || retired {
 		return Progress{}, false, retirementErr
 	}
-	var attempt map[string]any
 	if len(attempts) == 0 {
-		d, err := c.startAttempt(ctx, s, 1)
-		if err != nil {
-			return Progress{}, false, err
+		waiting, blocked, startErr := c.localStartBound(s, records)
+		if blocked || startErr != nil {
+			return waiting, blocked, startErr
 		}
-		attempt = decisionMap(d)
-	} else {
-		attempt = attempts[len(attempts)-1]
+	}
+	attempt, err := c.currentAttempt(ctx, s, attempts)
+	if err != nil {
+		return Progress{}, false, err
 	}
 	t := s.request(attempt)
 	t.Identity = c.options.Identity
@@ -106,7 +99,7 @@ func slotAttempts(records []Decision, experimentID, entryID string) []map[string
 			result = append(result, m)
 		}
 	}
-	slices.SortFunc(result, func(a, b map[string]any) int { return integer(a["attempt"]) - integer(b["attempt"]) })
+	slices.SortFunc(result, func(a, b map[string]any) int { return integer(a[termAttempt]) - integer(b[termAttempt]) })
 	return result
 }
 func findAttemptDecision(records []Decision, schema, attempt string) map[string]any {
@@ -126,23 +119,22 @@ func attemptObservations(records []Decision, attempt string) map[string]map[stri
 		if record.SchemaVersion() == observationSchema {
 			m := decisionMap(record)
 			if text(m, termExecutionAttemptID) == attempt {
-				result[text(m, "observation", "kind")] = m
+				result[text(m, termObservation, "kind")] = m
 			}
 		}
 	}
 	return result
 }
 func (c *coordinator) startAttempt(ctx context.Context, s trialSlot, ordinal int) (Decision, error) { //nolint:ireturn // Durable starts use the sealed journal decision.
-	now := c.now()
-	seconds := integer(at(s.view, "entries", s.entry.PlanEntryID, "execution_controls", "attempt_timeout_seconds"))
-	if seconds < 1 || int64(seconds) > 253402300799-now.Unix() {
-		return nil, integrity()
+	d, err := c.attemptCandidate(s, ordinal)
+	if err != nil {
+		return nil, err
 	}
-	return c.claim(ctx, attemptSchema, map[string]any{termExperimentID: c.id, termPlanEntryID: s.entry.PlanEntryID, termRunID: s.entry.RunID, "attempt": ordinal, termExecutionAttemptID: attemptID(c.id, s.entry.PlanEntryID, ordinal), termStartedAt: runtimeTimestamp(now), "deadline": runtimeTimestamp(time.Unix(now.Unix()+int64(seconds), int64(now.Nanosecond())).UTC())})
+	return c.claim(ctx, attemptSchema, decisionMap(d))
 }
 func (c *coordinator) advanceTrial(ctx context.Context, s trialSlot, t Trial, records []Decision, cancelled bool) (string, error) {
 	known := attemptObservations(records, t.ExecutionAttemptID)
-	execution := at(known[termExecution], "observation")
+	execution := at(known[termExecution], termObservation)
 	if execution == nil {
 		return c.advanceExecution(ctx, s, t, records, known, cancelled)
 	}
@@ -310,7 +302,7 @@ func observationDocument(o Observation) (map[string]any, error) {
 	case termCapture:
 		m["complete"] = o.Complete
 	case termCleanup:
-		m["receipt"], m["idempotent_effects"], m["verified_compensations"] = o.CleanupReceipt, o.IdempotentEffects, nonNilStrings(o.VerifiedCompensations)
+		m[termReceipt], m["idempotent_effects"], m["verified_compensations"] = o.CleanupReceipt, o.IdempotentEffects, nonNilStrings(o.VerifiedCompensations)
 	case termRetry:
 		results := map[string]any{}
 		for key, result := range o.ObligationResults {
@@ -411,7 +403,7 @@ func cleanupPlan(s trialSlot, t Trial) map[string]any {
 	return object(at(s.view, "cleanup_plans", text(s.view, "entries", t.PlanEntryID, "execution_controls", "cleanup_plan_ref")))
 }
 func (c *coordinator) validateCleanup(s trialSlot, t Trial, m map[string]any) error {
-	receipt := object(m["receipt"])
+	receipt := object(m[termReceipt])
 	if text(receipt, termExecutionAttemptID) != t.ExecutionAttemptID {
 		return integrity()
 	}
@@ -507,13 +499,13 @@ func reusable(s trialSlot, t Trial, receipt any) bool {
 	return slices.Equal(boundaries, actual)
 }
 func (c *coordinator) recordTerminal(ctx context.Context, s trialSlot, t Trial, observed map[string]map[string]any, captureState string) error {
-	cleanup := at(observed[termCleanup], "observation", "receipt")
-	state := text(observed[termExecution], "observation", "state")
+	cleanup := at(observed[termCleanup], termObservation, termReceipt)
+	state := text(observed[termExecution], termObservation, "state")
 	if text(cleanup, "trial_outcome") != state {
 		return integrity()
 	}
 	capture := termFailed
-	if captureState == termSucceeded && truth(at(observed[termCapture], "observation", "complete")) {
+	if captureState == termSucceeded && truth(at(observed[termCapture], termObservation, "complete")) {
 		capture = termSucceeded
 	}
 	result, readErr := c.terminalResult(ctx, s, t, capture, reusable(s, t, cleanup))
@@ -529,8 +521,16 @@ func (c *coordinator) recordTerminal(ctx context.Context, s trialSlot, t Trial, 
 		operationRefs = append(operationRefs, text(view, "operation_id"))
 	}
 	slices.Sort(operationRefs)
-	receipt := map[string]any{"schema_version": "batch-execution-receipt/v1", "receipt_id": "batch:" + t.ExecutionAttemptID, termPlanID: at(s.view, termPlanID), termPlanDigest: at(s.view, termPlanDigest), termPlanEntryID: t.PlanEntryID, termRunID: t.RunID, termExecutionAttemptID: t.ExecutionAttemptID, "dispatch_ordinal": s.entry.DispatchOrdinal, "scheduling_policy_id": c.schedule.SchedulingPolicyID, "effective_parallelism": 1, "attempt_deadline": t.Deadline, "trial_outcome": state, termOperationRefs: operationRefs, "cleanup_receipt_ref": at(cleanup, "receipt_id")}
-	_, err := c.claim(ctx, terminalSchema, map[string]any{termExecutionAttemptID: t.ExecutionAttemptID, "receipt": receipt, termCaptureStatus: capture, "reusable": reusable(s, t, cleanup)})
+	parallelism := 1
+	records, err := c.load(ctx)
+	if err != nil {
+		return err
+	}
+	if assignment := retainedAssignment(records, t.ExecutionAttemptID); assignment != nil {
+		parallelism = integer(assignment["effective_parallelism"])
+	}
+	receipt := map[string]any{termSchemaVersion: "batch-execution-receipt/v1", "receipt_id": "batch:" + t.ExecutionAttemptID, termPlanID: at(s.view, termPlanID), termPlanDigest: at(s.view, termPlanDigest), termPlanEntryID: t.PlanEntryID, termRunID: t.RunID, termExecutionAttemptID: t.ExecutionAttemptID, "dispatch_ordinal": s.entry.DispatchOrdinal, "scheduling_policy_id": c.schedule.SchedulingPolicyID, "effective_parallelism": parallelism, "attempt_deadline": t.Deadline, "trial_outcome": state, termOperationRefs: operationRefs, "cleanup_receipt_ref": at(cleanup, "receipt_id")}
+	_, err = c.claim(ctx, terminalSchema, map[string]any{termExecutionAttemptID: t.ExecutionAttemptID, termReceipt: receipt, termCaptureStatus: capture, "reusable": reusable(s, t, cleanup)})
 	if timer := c.deadlines[t.ExecutionAttemptID]; timer != nil {
 		timer.timer.Stop()
 		delete(c.deadlines, t.ExecutionAttemptID)
@@ -570,11 +570,11 @@ func (c *coordinator) finishAttempt(ctx context.Context, s trialSlot, t Trial, r
 }
 func (c *coordinator) retry(ctx context.Context, s trialSlot, t Trial, records []Decision, terminal map[string]any) (bool, string, error) {
 	policy := at(cleanupPlan(s, t), "retry_policy")
-	if text(terminal, "receipt", "trial_outcome") != termFailed || t.Attempt >= integer(at(policy, "max_attempts")) {
+	if text(terminal, termReceipt, "trial_outcome") != termFailed || t.Attempt >= integer(at(policy, "max_attempts")) {
 		return false, "", nil
 	}
 	observed := attemptObservations(records, t.ExecutionAttemptID)
-	execution := at(observed[termExecution], "observation")
+	execution := at(observed[termExecution], termObservation)
 	if !truth(at(execution, "ceased")) {
 		return false, "", nil
 	}
@@ -583,8 +583,8 @@ func (c *coordinator) retry(ctx context.Context, s trialSlot, t Trial, records [
 	}
 	switch text(policy, "after_effect_policy") {
 	case "idempotent":
-		return truth(at(observed[termCleanup], "observation", "idempotent_effects")), "", nil
-	case "reset", "compensate":
+		return truth(at(observed[termCleanup], termObservation, "idempotent_effects")), "", nil
+	case termReset, termCompensate:
 		state, err := c.phase(ctx, s, t, termRetry, observed, func(work context.Context) (Phase, error) { return c.options.Host.PrepareRetry(work, copyTrial(t)) })
 		if err != nil {
 			return false, "", err
@@ -595,7 +595,7 @@ func (c *coordinator) retry(ctx context.Context, s trialSlot, t Trial, records [
 		if state != termSucceeded {
 			return false, termCleanupFailed, nil
 		}
-		if truth(at(observed[termRetry], "observation", "ready")) {
+		if truth(at(observed[termRetry], termObservation, "ready")) {
 			return true, "", nil
 		}
 		return false, termCleanupFailed, nil
@@ -607,7 +607,7 @@ func (c *coordinator) Cancel(ctx context.Context, id Identity) error {
 	if err := c.authorize(ctx, id); err != nil {
 		return err
 	}
-	_, err := c.claim(ctx, cancelSchema, map[string]any{termExperimentID: c.id, "actor_id": id.ActorID})
+	_, err := c.claim(ctx, cancelSchema, map[string]any{termExperimentID: c.id, termActorID: id.ActorID})
 	if err != nil {
 		return err
 	}
@@ -619,6 +619,9 @@ func (c *coordinator) Cancel(ctx context.Context, id Identity) error {
 		return err
 	}
 	for _, slot := range c.slotSnapshot() {
+		if assignedEntry(records, slot.entry.PlanEntryID) {
+			continue
+		}
 		for _, attempt := range slotAttempts(records, c.id, slot.entry.PlanEntryID) {
 			t := slot.request(attempt)
 			t.Identity = c.options.Identity
@@ -672,7 +675,7 @@ func (c *coordinator) Results(ctx context.Context, id Identity) ([]Observation, 
 }
 func observationFromMap(m map[string]any) (Observation, error) {
 	o := Observation{Kind: text(m, "kind"), State: text(m, "state"), Ceased: truth(m["ceased"]), EffectsAbsent: truth(m["effects_absent"]), Complete: truth(m["complete"]), Reusable: truth(m["ready"]), IdempotentEffects: truth(m["idempotent_effects"])}
-	for key, target := range map[string]any{"configurations": &o.Configurations, termEvidence: &o.Evidence, "receipt": &o.CleanupReceipt, "verified_compensations": &o.VerifiedCompensations} {
+	for key, target := range map[string]any{"configurations": &o.Configurations, termEvidence: &o.Evidence, termReceipt: &o.CleanupReceipt, "verified_compensations": &o.VerifiedCompensations} {
 		if value, exists := m[key]; exists {
 			raw, err := json.Marshal(value)
 			if err != nil || json.Unmarshal(raw, target) != nil {
@@ -685,12 +688,12 @@ func observationFromMap(m map[string]any) (Observation, error) {
 
 func validateRetainedAttempts(id string, s trialSlot, attempts []map[string]any) error {
 	for index, a := range attempts {
-		ordinal := integer(a["attempt"])
+		ordinal := integer(a[termAttempt])
 		if ordinal != index+1 || ordinal > integer(at(cleanupPlan(s, s.request(a)), "retry_policy", "max_attempts")) || text(a, termRunID) != s.entry.RunID || text(a, termExecutionAttemptID) != attemptID(id, s.entry.PlanEntryID, ordinal) {
 			return integrity()
 		}
 		started, se := time.Parse(time.RFC3339Nano, text(a, termStartedAt))
-		deadline, de := time.Parse(time.RFC3339Nano, text(a, "deadline"))
+		deadline, de := time.Parse(time.RFC3339Nano, text(a, termDeadline))
 		seconds := integer(at(s.view, "entries", s.entry.PlanEntryID, "execution_controls", "attempt_timeout_seconds"))
 		if se != nil || de != nil || deadline.Unix()-started.Unix() != int64(seconds) || deadline.Nanosecond() != started.Nanosecond() {
 			return integrity()
@@ -744,4 +747,41 @@ func (c *coordinator) restartAttempt(ctx context.Context, s trialSlot, t Trial) 
 		return Progress{}, true, err
 	}
 	return c.progress(termProgress, s.request(decisionMap(attempt))), true, nil
+}
+
+func (c *coordinator) localStartBound(slot trialSlot, records []Decision) (Progress, bool, error) {
+	if c.schedule.AdmittedParallelismFloor > 1 {
+		return Progress{}, false, fault.New(fault.Conflict, "experiment-parallelism-needs-assignment", nil)
+	}
+	if c.occupiedEntries(records, slot.entry.PlanEntryID) >= 1 {
+		waiting := c.progress(termPending, slot.request(nil))
+		waiting.ExecutionAttemptID = nil
+		return waiting, true, nil
+	}
+	return Progress{}, false, nil
+}
+
+func (c *coordinator) slotRetired(ctx context.Context, s trialSlot, attempts []map[string]any) (bool, error) {
+	request := s.request(nil)
+	if len(attempts) > 0 {
+		request = s.request(attempts[len(attempts)-1])
+	} else {
+		request.ExecutionAttemptID = attemptID(c.id, s.entry.PlanEntryID, 1)
+		request.Attempt = 1
+	}
+	request.Identity = c.options.Identity
+	return ownerCall(ctx, c, "control", c.options.ExecutionBudget, func(work context.Context) (bool, error) {
+		return c.options.Host.IsRetired(work, copyTrial(request))
+	})
+}
+
+func (c *coordinator) currentAttempt(ctx context.Context, s trialSlot, attempts []map[string]any) (map[string]any, error) {
+	if len(attempts) > 0 {
+		return attempts[len(attempts)-1], nil
+	}
+	decision, err := c.startAttempt(ctx, s, 1)
+	if err != nil {
+		return nil, err
+	}
+	return decisionMap(decision), nil
 }

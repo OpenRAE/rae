@@ -4,7 +4,7 @@ Serve an authenticated administration interface for an existing runtime owner.
 
 ## Before you start
 
-Use the Python P2 adapter in RAES 11.0.2.
+Use the Go `runtime/httpapi` adapter from the prepared checkout.
 Construct one durable P1 core with your installed target, private store, and evidence owners.
 Obtain service credentials through the deployment's approved secret channel.
 You need authority to configure the host, service network, TLS proxy, and store permissions.
@@ -30,7 +30,7 @@ operation that caller may use. It calls RAES with a private service identity.
 It releases only an authorized, governed result.
 
 Never give a browser, participant agent, plugin, or mobile client a P2 token or
-proxy identity. Never give one the `RuntimeControlPlane` object or its store.
+proxy identity. Never give one the `control.ControlPlane` object or its store.
 Possession of any of these is administrative access.
 
 RAES does not authenticate your end users. An organizational host keeps its
@@ -52,8 +52,8 @@ only `GET`, and the other two serve only `POST`, `PUT`, `PATCH`, or `DELETE`.
 | `operator-resolution` | operator | `POST /operations/{operation_id}/resolution` |
 
 Every authenticated route also requires an identity bound to this exact
-target. FastAPI's `/openapi.json`, `/docs`, and `/redoc` describe the API. They
-carry no runtime state.
+target. `GET /openapi.json` describes the API and carries no runtime state.
+The Go handler supplies no interactive API documentation server.
 
 The core applies further checks after admission:
 
@@ -68,60 +68,67 @@ A read role admits the full snapshot, even when the identity also carries an
 audience binding. An identity with bindings but no role is refused on every
 route. There is no participant-limited P2 credential.
 
-`app.state.control_plane_route_authority` maps each `(method, path)` to its
-authority. Use it to build a proxy allowlist for your host's outbound calls.
+The handler keeps its route inventory private and fixed.
+Use the OpenAPI methods and paths to build your host's proxy allowlist.
+The handler and core retain their own authority checks.
 
 ## Configure service identities
 
-This fragment requires your host's `control_plane` and `secret_store` objects.
-It does not create a standalone server.
+This Go function requires a host-owned durable P1 control plane and an approved service token.
+It constructs an HTTP handler, not a standalone server.
+Obtain the token through your deployment's secret channel before calling it.
 
-<!-- example-skip: Requires a host-owned control plane and deployment secret channel. -->
-```python
-from raes_runtime import ControlPlaneProfile
-from raes_runtime.control_plane_api import create_control_plane_app
-from raes_runtime.control_plane_security import (
-    ControlPlaneIdentity,
-    ControlPlaneRole,
-    ControlPlaneSecurityConfig,
-    ParticipantAudienceSubjectBinding,
+<!-- example-skip: Requires a host-owned durable control plane and service credential. -->
+<!-- example-skip: Requires a host-owned runtime, approved credentials, and authenticated principals. -->
+```go
+package example
+
+import (
+    "github.com/OpenRAE/rae/implementations/go/runtime/control"
+    "github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
+    "github.com/OpenRAE/rae/implementations/go/runtime/profile"
 )
 
-host_service = ControlPlaneIdentity(
-    identity="host-service",
-    roles=frozenset({ControlPlaneRole.BACKEND}),
-    target_name=control_plane.target_name,
-    participant_audience_subjects=(
-        ParticipantAudienceSubjectBinding("participant.alice", "audience:alice-console"),
-    ),
-)
-security = ControlPlaneSecurityConfig(
-    bearer_tokens={secret_store.read("raes-host-token"): host_service},
-)
-app = create_control_plane_app(control_plane, security=security, profile=ControlPlaneProfile.P2)
+func hostHandler(plane control.ControlPlane, token string) (*httpapi.Handler, error) {
+    owner, err := control.OwnerInfo(plane)
+    if err != nil {
+        return nil, err
+    }
+    security := httpapi.DefaultSecurity()
+    security.BearerTokens = map[string]httpapi.Principal{
+        token: {
+            Identity: "host-service",
+            Roles: []httpapi.Role{httpapi.Backend},
+            TargetName: owner.TargetName,
+            AudienceSubjects: []httpapi.SubjectBinding{
+                {ParticipantAddress: "participant.alice", SubjectRef: "audience:alice-console"},
+            },
+        },
+    }
+    return httpapi.New(plane, httpapi.Options{Security: &security, Profile: profile.P2})
+}
 ```
 
-Load each bearer token from your deployment's secret channel. Use a frozenset
-for roles and tuples for bindings. The configuration refuses mistyped or
-mutable authority fields.
+The constructor validates and copies credentials, roles, subject bindings, and limits.
+It requires an exact target identity and rejects malformed or oversized identity fields.
+The limits remain 256 characters per name or scope entry and 64 scope entries.
+A participant address in a binding cannot contain `:`.
+Leading or trailing whitespace in a token or identity is refused.
+Remove a secret file's trailing newline through its authorized reader before construction.
 
-It also refuses an identity name or binding set that exceeds the operation record limits.
-The limits are 256 characters per name or scope entry, and 64 scope entries. A participant address in a binding cannot contain `:`.
-It refuses a token or identity name with leading or trailing whitespace, so
-strip a trailing newline from a secret file before you use it.
-
-The two trust flags must be real `bool` values, and the size and queue limits must be `int` values.
-Parse strings from environment variables or YAML before you pass them.
-An unknown bearer token fails with `401`. It never falls back to proxy headers.
+An unknown bearer token fails with `401`.
+It never falls back to proxy headers.
+`httpapi.DefaultSecurity()` admits no credential until the host supplies one.
+Enable `TrustProxyIdentityHeaders` only behind a proxy that strips caller-supplied identity headers and sets verified ones.
 
 Every transport-admission refusal returns the same body for its status: `401`
 is always `unauthorized`, and `403` is always `forbidden`. The specific reason
 goes only to the audit log. A malformed request body gets `422` only after the
 caller is admitted.
 
-Enable `trust_proxy_identity_headers` only behind a proxy that strips
+Enable `TrustProxyIdentityHeaders` only behind a proxy that strips
 client-supplied identity headers and sets verified ones.
-`ControlPlaneSecurityConfig.strict_defaults()` trusts no token or header.
+`httpapi.DefaultSecurity()` trusts no token or header.
 
 ## Release participant views safely
 
@@ -140,14 +147,14 @@ client-supplied identity headers and sets verified ones.
 The adapter checks the size of every HTTP request before it routes,
 authenticates, or parses it. The check covers every method and path: the
 public probes, the API description routes, and paths that match no route.
-`ControlPlaneSecurityConfig.max_request_bytes` sets the limit. The default is
+`Security.MaxRequestBytes` sets the limit. The default is
 1,000,000 bytes.
 
 - **Declared length.** A request gets `400` with `invalid content-length` when
   it has more than one `Content-Length` header or a value that is not plain
   digits. A declared length above the limit gets `413` before the adapter reads
   any of the body.
-- **Counted bytes.** The adapter counts the body bytes that the ASGI server
+- **Counted bytes.** The adapter counts the body bytes that the Go HTTP server
   delivers, whatever the header says. When a chunk would take the total past
   the limit, the adapter returns `413` with `request too large`. It does not
   keep that chunk or read the rest of the body.
@@ -166,12 +173,12 @@ public probes, the API description routes, and paths that match no route.
   that audit write fails or its queue is full, the response stays the same. The
   log gets a fixed message with no error details.
 
-Your ASGI server and proxy own the rest of this boundary:
+Your Go HTTP server and proxy own the rest of this boundary:
 
-- Set a proxy body limit no larger than `max_request_bytes`.
+- Set a proxy body limit no larger than `MaxRequestBytes`.
 - Limit header size, request time, idle time, and open connections. The adapter
   sets no time limit on a slow body, and each open request can buffer up to
-  `max_request_bytes`.
+  `MaxRequestBytes`.
 - The server parses HTTP framing, such as chunked bodies and requests that send
   both `Content-Length` and `Transfer-Encoding`. The adapter sees only the
   body bytes that the server passes on.
@@ -183,8 +190,7 @@ Your ASGI server and proxy own the rest of this boundary:
 - Serve P2 on an administration or service network. Participants must not
   reach its socket.
 - End TLS at your proxy. Authenticate service callers there as well.
-- Run one worker with reload disabled. The adapter refuses a multi-worker
-  environment.
+- Run one owning process. If `WEB_CONCURRENCY` or `UVICORN_WORKERS` is set, its value must be one.
 - Keep tokens out of URLs, process arguments, environment dumps, logs, crash
   reports, fixtures, backups, and SDL.
 - Every response carries `Cache-Control: no-store`. Do not configure proxy
@@ -213,17 +219,12 @@ Temporal/PostgreSQL delivery, see [supervised execution](supervised-execution.md
 For authored world effects, explicit OCI configuration and occurrence readback,
 see [external inject execution](external-injects.md).
 
-Register the route inside `create_control_plane_app()`, before the adapter
-checks its route inventory. Do not change the returned app. Its routes,
-middleware, exception handlers, and dependency overrides are sealed at
-construction; after any change, startup fails and every request gets a redacted
-`500`.
-
-Declare one transport authority with the dependencies in
-`raes_runtime.control_plane_api._auth`. A public probe is GET-only and must
-return no runtime value. Then apply the operation's own subject policy in the
-core. A stream, callback, or export must authorize every item it releases.
-
+Maintainers add routes to the private inventory before handler construction.
+The constructor checks that inventory against the OpenAPI description.
+Consumers do not mutate a returned handler or register routes on it.
+Keep each route's method, authority, target binding, and domain policy together.
+A public probe returns no runtime value.
+A stream, callback, or export must authorize every item it releases.
 
 For complete run history and measured result counts, see [experiment records](experiment-records.md).
 
@@ -234,19 +235,19 @@ Then verify that an unknown token receives `401` and an unauthorized role receiv
 Use disposable credentials for refusal checks. Keep their values out of recorded commands and logs.
 A successful health probe does not prove participant authorization or native backend readiness.
 
-If startup refuses worker count or sealed configuration, correct the host configuration before retrying.
-Do not remove authority checks or edit the returned app.
+If startup refuses worker count or invalid configuration, correct the host configuration before retrying.
+Do not remove authority checks or bypass the constructor.
 Stop admission and drain through the existing runtime owner before shutting down the server.
 Closing the service does not destroy native resources.
 Reconcile uncertain operations before native cleanup or resource reuse.
 
 Deployment remains unverified without its proxy, identity, network, store, and native-effect evidence.
-Read the {py:func}`create_control_plane_app() <raes_runtime.control_plane_api.create_control_plane_app>`
+Read the [Go HTTP API reference](../api/http.md) for the public constructor and transport contracts.
 and [participant boundary explanation](../participant-control-explanation.md#keep-four-planes-separate).
 
 ## Compose the Go handler
 
-Python remains the released implementation until the Go cutover.
+The published Python release remains active until the combined cutover.
 The checkout contains the Go adapter in `implementations/go/runtime/httpapi`.
 It takes an existing runtime owner and starts no listener.
 
@@ -254,15 +255,8 @@ Use `httpapi.DefaultSecurity()` to obtain settings with no built-in credentials.
 Add your approved service credentials and target-bound principals.
 Pass those settings and an explicitly selected P1 owner to `httpapi.New`:
 
-```go
-handler, err := httpapi.New(plane, httpapi.Options{
-    Security: &security,
-    Profile:  profile.P2,
-})
-if err != nil {
-    return err
-}
-```
+Use the complete [`httpapi.New` composition above](#configure-service-identities).
+
 
 Pass `handler` to your host's existing Go HTTP server.
 The host retains listener, TLS, credential, and provider ownership.

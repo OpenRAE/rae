@@ -6,9 +6,9 @@ The published contracts remain the authority.
 
 ## Public packages
 
-Consumers import `base/fault`, `base/ingress`, `base/canonjson`, `base/digest`, `base/address`, `base/clock`, `contract/binding`, `contract/validation` and `contract/admission`.
-All other packages are below `internal`.
-The [consumer API reference](../../docs/decisions/issue-1825-public-go-api.md) names the planned packages and their owners.
+The [consumer API reference](../../docs/decisions/issue-1825-public-go-api.md) lists the supported packages and their future repository owners.
+Public packages include SDL, processor, contracts, portable backend interfaces, and the staged runtime.
+Packages below `internal` remain private implementation details.
 The [external consumer fixture](testdata/consumer) imports these packages at a pinned module version.
 It uses `GOWORK=off` and read-only module resolution.
 Module files do not contain `replace` directives.
@@ -34,6 +34,7 @@ Use `contract/admission.New` and its `Validate` method for complete semantic adm
 This owner binds all published invariant rules and checks supplemental model rules.
 Its `CheckPortable` method preserves the portable entry point's local validation claim.
 It does not establish full contextual conformance.
+
 Trusted context uses explicit family interfaces.
 The [admission guide](contract/admission/README.md) describes those interfaces and their ownership.
 The constructor requires all 180 published invariant IDs and validates its consumed catalogs.
@@ -42,6 +43,7 @@ The lower-level `validation.Validate` interface also supports explicit owner-sup
 Supply those rules to `validation.New` or `WithRules`.
 Each rule has a `Key` with the published contract and invariant IDs.
 The validator rejects unknown keys, duplicate registrations and missing callbacks.
+
 It invokes rules only where their schema branches apply.
 A missing applicable rule prevents admission.
 A rule that needs context must declare `RequiresContext`.
@@ -86,6 +88,6 @@ The admission owner supplies the domain rules.
 
 CI checks generation, built packaging, schema parity, portable admission parity and the existing Go quality gates.
 The portable admission inventory covers 363 recorded decisions.
-The complete CLI command remains a separate port.
+The composed CLI is in `cmd/raes`; SDL tools also have the `cmd/raes-mcp` entry point.
 Local tests select the affected packages and cases.
 Full test, mutation and fuzz suites run only in CI.

@@ -25,9 +25,9 @@ PUBLIC_DOCS_EXAMPLE_TESTS = (
     "implementations/python/tests/test_public_guide_examples.py",
     "implementations/python/tests/test_public_docs_policy.py::test_checked_in_quickstart_scenario_parses",
     "implementations/python/tests/test_sdl_reference_quick_example.py::test_quick_example_passes_semantic_validation",
-    "implementations/python/tests/test_public_docs_policy.py::test_first_scenario_tutorial_shows_real_format_results",
     "implementations/python/tests/test_public_docs_policy.py::test_participant_control_claim_example_is_bounded",
-    "implementations/python/tests/test_issue_938_landing_page.py::test_quickstart_prints_the_output_the_page_shows",
+    "implementations/python/tests/test_issue_938_landing_page.py",
+    "implementations/python/tests/test_issue_613_scenario_plan_guide.py",
 )
 RUFF_CONFIG = PROJECT_ROOT / "pyproject.toml"
 UV_LOCK = "uv.lock"

@@ -5,18 +5,17 @@ The semantic commands do not call a backend or change the input file.
 
 ## Before you start
 
-Use Python 3.14 and RAES 11.0.2 in a virtual environment.
-For the checkout commands below, use the repository's supported uv setup.
-For an installed package, run `raes` instead of `uv run --project implementations/python raes`.
+Use the Go `raes` command from the [quickstart](../quickstart.md).
+These instructions use local files and the existing composed command tree.
 
 Save the [first scenario](../_static/examples/first-scenario.sdl.yaml) as `scenario.sdl.yaml`.
 For the portable-record check, save the
-[successful operation fixture](https://github.com/OpenRAE/rae/blob/v11.0.2/contracts/fixtures/control-plane/operation-status-v1/valid/succeeded.json)
+[successful operation fixture](https://github.com/OpenRAE/rae/blob/go-cutover/contracts/fixtures/control-plane/operation-status-v1/valid/succeeded.json)
 as `operation-status.json`. You need read access to both files.
-Run the commands from the repository root when using uv.
+Run these commands from the directory that holds your input files.
 
 Semantic commands read text in memory. They do not expand SDL `imports`.
-For a file with imports, use [file validation from Python](python.md#read-and-validate-a-file).
+For a file with imports, use [file validation from Go](go.md#read-and-validate-a-file).
 A valid composed scenario can fail semantic CLI parsing with `sdl.parse`.
 
 ## Check available operations
@@ -24,7 +23,7 @@ A valid composed scenario can fail semantic CLI parsing with `sdl.parse`.
 Read the help without changing any artifact:
 
 ```console
-uv run --project implementations/python raes semantic --help
+raes semantic --help
 ```
 
 The result lists the supported commands. It does not establish support for every contract/operation pair.
@@ -34,7 +33,7 @@ The result lists the supported commands. It does not establish support for every
 Parse the scenario and obtain one JSON result:
 
 ```console
-uv run --project implementations/python raes semantic parse scenario.sdl.yaml \
+raes semantic parse scenario.sdl.yaml \
   --contract sdl-yaml/v1 --output json
 ```
 
@@ -48,7 +47,7 @@ Read `status` and `diagnostics` when using `--output json`.
 Select the portable contract explicitly and supply its bytes through stdin:
 
 ```console
-uv run --project implementations/python raes semantic validate - \
+raes semantic validate - \
   --contract operation-status-v1 --output json < operation-status.json
 ```
 
@@ -61,7 +60,7 @@ If validation fails, correct the source record through its owner. Do not replace
 Print the normalized result without rewriting the source:
 
 ```console
-uv run --project implementations/python raes semantic normalize scenario.sdl.yaml \
+raes semantic normalize scenario.sdl.yaml \
   --contract sdl-yaml/v1 --migration-policy reject
 ```
 
@@ -73,7 +72,7 @@ For rejected legacy data, select its [owning migration](https://github.com/OpenR
 Compile the scenario and inspect the returned summary:
 
 ```console
-uv run --project implementations/python raes semantic compile scenario.sdl.yaml \
+raes semantic compile scenario.sdl.yaml \
   --contract sdl-yaml/v1 --output json
 ```
 
@@ -86,7 +85,7 @@ Continue with [plan inspection](../sdl/validate-compile-plan.md#inspect-the-plan
 Select the canonical transform:
 
 ```console
-uv run --project implementations/python raes semantic transform scenario.sdl.yaml \
+raes semantic transform scenario.sdl.yaml \
   --contract sdl-yaml/v1 --transform canonical --output json
 ```
 
@@ -97,7 +96,8 @@ No command above saves an output file. Redirect stdout only to a new path that y
 ## Logs and unexpected failures
 
 Results go to stdout. Diagnostics and operational logs go to stderr.
-Logs include exception types and code locations, but omit exception messages.
+Logs retain classified, value-free operational failures.
+Keep private input and credentials out of diagnostic reports.
 
 Use `raes --log-level DEBUG <command>` for more records.
 Replace `<command>` with the command you need; do not include credentials in its arguments.
@@ -117,13 +117,13 @@ Pack distribution belongs to OpenRAE/env-packs.
 The result is a checked artifact or an explicit refusal. No infrastructure cleanup is needed.
 Delete disposable input copies and redirected output when you no longer need them.
 Read [command results and exit codes](../semantic-cli-results.md) for automation.
-Read the [RAES 11.0.2 CLI source](https://github.com/OpenRAE/rae/tree/v11.0.2/implementations/python/packages/raes_cli) for implementation details
+Read the [Go command composition](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/runtime/command) for implementation details
 and [artifact concepts](../concepts.md) for validation limits.
 
 ## Check the Go port in a checkout
 
-Python remains the released implementation until the Go cutover.
-The checkout also contains the Go `raes` executable.
+The checkout stages the Go `raes` executable until extraction and the combined cutover.
+The runtime release supplies this executable after #1804.
 Build it from the repository root:
 
 ```console

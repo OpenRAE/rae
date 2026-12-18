@@ -42,7 +42,7 @@ func (c *coordinator) phaseObservation(ctx context.Context, s trialSlot, t Trial
 		if err != nil {
 			return err
 		}
-		if !same(prior["observation"], payload) || text(prior, "snapshot_json") != snapshot {
+		if !same(prior[termObservation], payload) || text(prior, "snapshot_json") != snapshot {
 			return integrity()
 		}
 		return nil
@@ -73,12 +73,12 @@ func (c *coordinator) retainVerifiedObservation(ctx context.Context, t Trial, ve
 		return err
 	}
 	if prior := known[verified.value.Kind]; prior != nil {
-		if !same(prior["observation"], payload) || text(prior, "snapshot_json") != snapshot {
+		if !same(prior[termObservation], payload) || text(prior, "snapshot_json") != snapshot {
 			return integrity()
 		}
 		return nil
 	}
-	d, err := c.claim(ctx, observationSchema, map[string]any{termExecutionAttemptID: t.ExecutionAttemptID, "observation": payload, "observed_at": runtimeTimestamp(c.now()), "snapshot_json": snapshot})
+	d, err := c.claim(ctx, observationSchema, map[string]any{termExecutionAttemptID: t.ExecutionAttemptID, termObservation: payload, termObservedAt: runtimeTimestamp(c.now()), "snapshot_json": snapshot})
 	if err != nil {
 		return err
 	}

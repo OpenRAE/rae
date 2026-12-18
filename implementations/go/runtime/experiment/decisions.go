@@ -29,6 +29,8 @@ const (
 	interruptionSchema = "runtime-trial-interruption/v1"
 	studySchema        = "runtime-study-definition/v1"
 	publicationSchema  = "runtime-record-publication/v1"
+	assignmentSchema   = "runtime-trial-assignment/v1"
+	outcomeSchema      = "runtime-trial-outcome/v1"
 )
 
 var experimentOwner = sync.OnceValues(admission.New) //nolint:gochecknoglobals // Compiled immutable contract owners; no caller records are cached.
@@ -60,7 +62,7 @@ func DecodeDecision(data []byte) (Decision, error) { //nolint:ireturn // Only th
 	if !ok {
 		return nil, invalidDecision()
 	}
-	schema := text(document, "schema_version")
+	schema := text(document, termSchemaVersion)
 	identity, err := decisionIdentity(document, schema)
 	if err != nil {
 		return nil, err
@@ -189,12 +191,16 @@ func decisionIdentity(m map[string]any, schema string) ([]any, error) {
 	}
 	id := []any{schema}
 	switch schema {
+	case assignmentSchema:
+		id = append(id, at(m, "assignment", termExecutionAttemptID))
+	case outcomeSchema:
+		id = append(id, at(m, "outcome", "assignment_digest"), m["sequence"])
 	case experimentSchema, cancelSchema, studySchema:
 		id = append(id, m[termExperimentID])
 	case attemptSchema:
-		id = append(id, m[termExperimentID], m[termPlanEntryID], m["attempt"])
+		id = append(id, m[termExperimentID], m[termPlanEntryID], m[termAttempt])
 	case observationSchema:
-		id = append(id, m[termExecutionAttemptID], at(m, "observation", "kind"))
+		id = append(id, m[termExecutionAttemptID], at(m, termObservation, "kind"))
 	case terminalSchema, interruptionSchema:
 		id = append(id, m[termExecutionAttemptID])
 	case replacementSchema:
@@ -220,6 +226,8 @@ func validateDecision(m map[string]any, schema string) error {
 		return invalidDecision()
 	}
 	switch schema {
+	case assignmentSchema, outcomeSchema:
+		return validateHandoffDecision(m, schema)
 	case experimentSchema:
 		return validateAdmissionDecision(m)
 	case attemptSchema:
@@ -229,7 +237,7 @@ func validateDecision(m map[string]any, schema string) error {
 	case terminalSchema:
 		return validateTerminalDecision(m)
 	case cancelSchema:
-		if !fields(m, "schema_version experiment_id actor_id", "") || !identityString(m["actor_id"]) {
+		if !fields(m, "schema_version experiment_id actor_id", "") || !identityString(m[termActorID]) {
 			return invalidDecision()
 		}
 	case interruptionSchema:
@@ -255,7 +263,7 @@ func validateDecision(m map[string]any, schema string) error {
 	return nil
 }
 func validateAttemptDecision(m map[string]any) error {
-	if !fields(m, "schema_version experiment_id plan_entry_id run_id attempt execution_attempt_id started_at deadline", "") || !identityString(m[termPlanEntryID]) || !identityString(m[termRunID]) || integer(m["attempt"]) < 1 || integer(m["attempt"]) > 1000 || !timestamp(m[termStartedAt]) || !timestamp(m["deadline"]) {
+	if !fields(m, "schema_version experiment_id plan_entry_id run_id attempt execution_attempt_id started_at deadline", "") || !identityString(m[termPlanEntryID]) || !identityString(m[termRunID]) || integer(m[termAttempt]) < 1 || integer(m[termAttempt]) > 1000 || !timestamp(m[termStartedAt]) || !timestamp(m[termDeadline]) {
 		return invalidDecision()
 	}
 	return nil
@@ -267,10 +275,10 @@ func validateTerminalDecision(m map[string]any) error {
 	if _, ok := m["reusable"].(bool); !ok {
 		return invalidDecision()
 	}
-	return localModel("batch-execution-receipt-v1", m["receipt"])
+	return localModel("batch-execution-receipt-v1", m[termReceipt])
 }
 func validateAdmissionDecision(m map[string]any) error {
-	if !fields(m, "schema_version experiment_id plan_digest realization_digests actor_id authorization_scope", "") || !sha(m[termPlanDigest]) || !identityString(m["actor_id"]) || !identities(m["authorization_scope"], 1, 64) {
+	if !fields(m, "schema_version experiment_id plan_digest realization_digests actor_id authorization_scope", "") || !sha(m[termPlanDigest]) || !identityString(m[termActorID]) || !identities(m["authorization_scope"], 1, 64) {
 		return invalidDecision()
 	}
 	ds := array(m["realization_digests"])
@@ -297,12 +305,12 @@ func validateObservationDecision(m map[string]any) error {
 			return invalidDecision()
 		}
 	}
-	if m["observed_at"] == nil {
-		delete(m, "observed_at")
-	} else if !timestamp(m["observed_at"]) {
+	if m[termObservedAt] == nil {
+		delete(m, termObservedAt)
+	} else if !timestamp(m[termObservedAt]) {
 		return invalidDecision()
 	}
-	return validateObservationMap(object(m["observation"]))
+	return validateObservationMap(object(m[termObservation]))
 }
 func validateObservationMap(m map[string]any) error {
 	if err := observationShape(m); err != nil {
@@ -320,7 +328,7 @@ func validateObservationMap(m map[string]any) error {
 	if v, ok := m["verified_compensations"]; ok && !identities(v, 0, 4096) {
 		return invalidDecision()
 	}
-	if v, ok := m["receipt"]; ok {
+	if v, ok := m[termReceipt]; ok {
 		return localModel(contractTrialCleanupReceipt, v)
 	}
 	return observationObligations(m)
@@ -443,7 +451,7 @@ func validateReplacementDecision(m map[string]any) error {
 	if err != nil {
 		return err
 	}
-	raw, err := json.Marshal(m["plan"])
+	raw, err := json.Marshal(m[termPlan])
 	if err != nil {
 		return invalidDecision()
 	}
@@ -473,10 +481,28 @@ func decisionMap(d Decision) map[string]any {
 
 //nolint:ireturn // Only the decision owner mints this sealed interface.
 func makeDecision(schema string, m map[string]any) (Decision, error) {
-	m["schema_version"] = schema
+	m[termSchemaVersion] = schema
 	raw, err := json.Marshal(m)
 	if err != nil {
 		return nil, invalidDecision()
 	}
 	return DecodeDecision(raw)
+}
+
+func validateHandoffDecision(m map[string]any, schema string) error {
+	switch schema {
+	case assignmentSchema:
+		if !fields(m, "schema_version assignment", "") {
+			return invalidDecision()
+		}
+		_, err := checkedHandoff("assigned-trial-v1", m["assignment"])
+		return err
+	case outcomeSchema:
+		if !fields(m, "schema_version outcome sequence", "") || integer(m["sequence"]) < 1 {
+			return invalidDecision()
+		}
+		_, err := checkedHandoff("trial-outcome-v1", m["outcome"])
+		return err
+	}
+	return invalidDecision()
 }

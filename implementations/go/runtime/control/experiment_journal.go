@@ -3,10 +3,12 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/runtime/experiment"
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
+	"github.com/OpenRAE/rae/implementations/go/runtime/store"
 )
 
 type experimentJournal struct{ owner *runtimeOwner }
@@ -19,6 +21,10 @@ func (j experimentJournal) Load(ctx context.Context) ([]experiment.Decision, err
 	if err != nil {
 		return nil, err
 	}
+	return decodeExperimentRecords(records)
+}
+
+func decodeExperimentRecords(records []provider.RuntimeDecision) ([]experiment.Decision, error) {
 	decisions := make([]experiment.Decision, 0, len(records))
 	for _, record := range records {
 		if record == nil {
@@ -35,6 +41,43 @@ func (j experimentJournal) Load(ctx context.Context) ([]experiment.Decision, err
 		decisions = append(decisions, decision)
 	}
 	return decisions, nil
+}
+
+func (j experimentJournal) ClaimBatch(ctx context.Context, candidates []experiment.Decision, expected []string) error {
+	if err := j.owner.ready(); err != nil {
+		return err
+	}
+	retained, err := j.owner.store.LoadRuntimeDecisions(ctx)
+	if err != nil {
+		return err
+	}
+	experimentRecords, err := decodeExperimentRecords(retained)
+	if err != nil {
+		return err
+	}
+	ids := make([]string, len(experimentRecords))
+	for i, d := range experimentRecords {
+		ids[i] = d.ID()
+	}
+	if !slices.Equal(ids, expected) {
+		return provider.ErrConflict
+	}
+	allIDs := make([]string, len(retained))
+	for i, d := range retained {
+		allIDs[i] = d.ID()
+	}
+	batch := make([]provider.RuntimeDecision, len(candidates))
+	for i, candidate := range candidates {
+		if !componentPresent(candidate) {
+			return invalidJournalRecord()
+		}
+		batch[i], err = provider.DecodeRuntimeDecision(candidate.JSON())
+		if err != nil || batch[i].ID() != candidate.ID() {
+			return invalidJournalRecord()
+		}
+	}
+	_, err = store.ClaimRuntimeDecisions(ctx, j.owner.store, batch, allIDs)
+	return err
 }
 
 func (j experimentJournal) Claim(ctx context.Context, decision experiment.Decision) (bool, error) {
@@ -102,7 +145,7 @@ func retiringTrialRetryRequirements(decisions []provider.RuntimeDecision, scope 
 		}
 		version := decision.SchemaVersion()
 		switch version {
-		case "runtime-trial-attempt/v1", "runtime-trial-terminal/v1", "runtime-trial-observation/v1":
+		case trialAttemptDecisionVersion, "runtime-trial-terminal/v1", "runtime-trial-observation/v1":
 		default:
 			continue
 		}
@@ -113,7 +156,7 @@ func retiringTrialRetryRequirements(decisions []provider.RuntimeDecision, scope 
 		switch {
 		case version == "runtime-trial-terminal/v1":
 			terminals[row.Attempt] = row
-		case version == "runtime-trial-attempt/v1" && "run:"+row.Run == scope:
+		case version == trialAttemptDecisionVersion && "run:"+row.Run == scope:
 			starts = append(starts, row)
 		case row.Observation.Kind == retryPhase:
 			ready[row.Attempt] = row.Observation.Ready

@@ -4,6 +4,9 @@ Choose a question, inspect a concrete example, and identify what remains unknown
 The [concepts page](concepts.md) defines the terms used below.
 These routes support study. They do not announce scientific results.
 
+The [Go guide](guides/go.md) describes the prepared port.
+The historical evidence below does not qualify its native execution or final release pair.
+
 ## Start from your first result
 
 The [first-scenario exercise](tutorials/first-scenario.md) checks and formats a

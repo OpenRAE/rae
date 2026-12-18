@@ -4,7 +4,7 @@ Retain a checked world-effect result for one authored inject occurrence.
 
 ## Before you start
 
-Use RAES 11.0.2 and an explicitly installed backend-owned provider.
+Use the tested Go checkout from the [quickstart](../quickstart.md) and an explicitly installed backend-owned provider.
 Keep the original compiled plan, live snapshot, target/run scope, and private operation store.
 Obtain the host's operator/backend authority and an exact execution permit.
 You need permission to change the selected native nodes.
@@ -12,7 +12,7 @@ These steps can execute source code and change infrastructure state.
 Verify the provider's readback, cessation, and cleanup procedures before submitting an occurrence.
 
 An operator with the right role can trigger one authored inject against chosen
-live nodes. Use `RuntimeControlPlane.submit_inject(request, identity=...)` or
+live nodes. Use `ControlPlane.SubmitInject(ctx, identity, request)` or
 P2 `POST /injects/trigger`. The runtime uses its existing operation ledger,
 supervision and store. A queued snapshot or accepted receipt proves no world
 effect on its own.
@@ -28,11 +28,11 @@ Configure the provider through the existing control-plane seams:
 
 1. Provision the selected nodes with the backend's own target. Keep their live
    snapshot and target/run scope.
-2. Pass the backend's `InjectExecutionResolver` as `inject_execution` to the
-   control plane. Pass its `OperationEvidenceResolver` as
-   `operation_evidence`. Use the same retained snapshot and store.
+2. Pass the backend's `control.InjectExecutionResolver` as `Options.InjectExecution` to the
+   control plane. Pass its `result.EvidenceResolver` as
+   `Options.Evidence`. Use the same retained snapshot and store.
 3. Register the original execution plan through
-   `register_planner_produced_plan`.
+   `ControlPlane.RegisterPlannerProducedPlan`.
 
 The provider acts as the target's operation provider. It must refuse other
 commands. The host checks who supplied the source, issues permits and keeps
@@ -48,8 +48,8 @@ effect. It must not report success.
 Send a strict `inject-trigger-request-v1` body using the exact plan, inject,
 bindings, target/run, placement, fresh occurrence and retry key. The trusted
 permit binds that exact request and its predecessor/order position. The first
-head is `inject-order:genesis`. Get later heads through
-`raes_runtime.inject_claims.inject_order_head`.
+head is `inject-order:genesis`. The installed permit owner supplies later heads from the retained, defaulted occurrence chain.
+The Go runtime checks that chain before it admits another claim.
 
 Arrival order does not issue a
 permit or repair a stale head. An exact retry returns the original receipt.
@@ -72,9 +72,9 @@ requires target-bound operator/backend authority. All responses use
 | `GET /operations/{id}/inject-artifacts/{artifact_id}` | Retained approved evidence bytes as a binary attachment; the ID is never a filesystem path. |
 | `GET /operations/{id}/inject-correlation` | The exact successful occurrence/outcome/result join, only after verified application and successful settlement. |
 
-The corresponding SDK methods are `get_inject_occurrence`, `get_inject_outcome`,
-`get_inject_result`, `get_inject_artifact` and `get_inject_correlation` with
-optional trusted `identity`. They apply the existing actor/scope read policy.
+The corresponding SDK methods are `InjectOccurrence`, `InjectOutcome`,
+`InjectResult`, `InjectArtifact`, and `InjectCorrelation` with
+explicit context and trusted identity. They apply the existing actor/scope read policy.
 The store commits evidence manifests and bytes with the outcome. Later target
 changes and restart do not change that record. Keep evidence non-secret.
 This realization does not accept secret inputs or store secret outputs.
@@ -91,11 +91,11 @@ failure and crashes cannot become success. Unknown effects keep their invocation
 reservation. They never restore consumed dispatch authority.
 
 P0 holds process-lifetime state. P1 and served P2 retain claims, ordering,
-evidence and startup state in the existing store. Local records migrate to
-schema 12. PostgreSQL records use schema 5 with one owner.
+evidence and startup state in the existing store. The Go ledger uses format version 1 with one owner.
+It refuses Python-written stores.
 
-The earlier inject migration introduced schemas 10 and 3. Older records gain no
-invented occurrence or readback. Reopening never reruns an effect on its own.
+Historical Python schema migrations do not make those stores readable by Go.
+Records gain no invented occurrence or readback. Reopening never reruns an effect on its own.
 
 Reconciliation can append checked, linked facts. It cannot rewrite an immutable
 indeterminate outcome or grant another dispatch. An accepted control request or
@@ -125,13 +125,13 @@ gate. Full integration runs remain in CI/CD.
 ## Compose an explicit participant delivery
 
 World execution and participant delivery use separate operations. Install
-`ParticipantInjectRuntimeBinding(model=compiled_model, resolver=owner)` as the
-control plane's `inject_delivery` option, alongside its crossing-policy owner
-and `behavior_specifications=compiled_model.behavior_specifications`.
+the binding from `control.NewInjectDeliveryBinding(compiledModel, resolver)` as the
+control plane's `Options.InjectDelivery` option, alongside its crossing-policy owner
+using the original compiled model.
 
 The model must retain the original instantiated compiler context. The projection
-owner implements `resolve_delivery(delivery, application, correlation, snapshot)`
-and returns `ParticipantInjectResolution`: a governed content carrier, crossing
+owner implements `InjectDeliveryResolver.ResolveDelivery`
+and returns `control.InjectResolution`: a governed content carrier, crossing
 evidence and the trusted logical-order cut.
 
 The carrier pins the declared result item, observation boundary and disclosure basis. It supports bounded UTF-8 or
@@ -139,27 +139,26 @@ base64 content with an explicit media type. The owner approves the entire carrie
 including correlation references; world read authorization alone grants no
 participant disclosure.
 
-After `submit_inject` has settled, submit a
-`ParticipantInjectApplicationModel` through
-`deliver_participant_inject(application, identity=...)` or
+After `SubmitInject` has settled, submit a
+`binding.ParticipantInjectApplicationV1` through
+`ControlPlane.DeliverParticipantInject(ctx, identity, application)` or
 `POST /injects/deliver`. Pin the world operation, compiled delivery address and
 original authored-binding digest, participant, episode and expected snapshot
 revision. Disclosure carries no control reference and needs no controller
 binding. The caller needs both world read authority and an authenticated audience
 binding for the authored audience. The return value names the delivery operation
 and its governed carrier. `GET /operations/{id}/inject-delivery` and
-`get_inject_delivery` read that retained carrier under current authorization.
+`InjectDelivery` read that retained carrier under current authorization.
 
 External direction and intervention additionally pin the exact accepted API-409
 v2 event ID, occurrence revision and digest. Install the matching
-`MixedControlRuntimeBinding`; its owner implements `resolve_delivery_cut(policy,
-application, snapshot)` using the same admitted logical order as the projection
+binding from `control.NewMixedControlBinding`; its owner implements `DeliveryCutResolver.ResolveDeliveryCut` using the same admitted logical order as the projection
 owner. The runtime checks the original episode policy, exact edge/kind/controller,
 state and target history, live grants, evidence and validity.
 
 Audience authority and source-controller authority remain separate. Delivery and control policy
 revisions can differ. To plan this opt-in composition, pass
-`mixed_control_admission=plane.mixed_control_planning_admission()` to `plan`.
+the admission returned by `plane.MixedControlPlanningAdmission(ctx)` through `planning.Options.MixedControlAdmission`.
 Plan registration independently checks the installed compiler context. Planning
 without this explicit context retains its refusal of unsupported reusable paths.
 
@@ -204,7 +203,7 @@ through the existing observation lifecycle after world readback. It preserves au
 World effects and capture are separate facts.
 Required capture failure retains the actual world outcome and withholds dependent delivery.
 Optional unavailability or failure does not veto execution
-or delivery. `get_inject_capture` or
+or delivery. `InjectCapture` or
 `GET /operations/{world_id}/inject-capture` reads the retained capture result.
 Capture, emission and participant observation have distinct evidence. This does
 not relax the generic atomicity guard for native mutating plans.
@@ -214,8 +213,7 @@ anchors. An independent world occurrence remains valid without participants, but
 its participant join is explicitly refused. A future schedule-free authored join
 needs its own discriminated contract and reader admission; no anchors are
 fabricated. Legacy flat-control bindings retain their original interpretation
-and are not silently converted to reusable occurrences. Local stores use
-schema 12 and PostgreSQL ledgers use schema 5; older readers refuse the new records.
+and are not silently converted to reusable occurrences. The Go ledger format is version 1; Python stores need a separate migration plan.
 
 ## Finish
 
@@ -227,5 +225,5 @@ Preserve failed and unknown outcomes. Reconcile uncertain effects before native 
 The backend distribution owns cleanup of its resources.
 
 Native execution remains unverified without the exact provider release, RAES pairing, installed capabilities, authorized invocation, readback, and cleanup evidence.
-Read the {py:class}`RuntimeControlPlane <raes_runtime.RuntimeControlPlane>`
+Read the [Go runtime API](../api/runtime.md)
 and [inject contract explanation](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/inject-occurrence-contracts.md).

@@ -8,6 +8,9 @@ The source links below identify inspected Python behavior at commit
 `e71ddbc29e9e06658ddbe2b2c12edf8ed424f044`. This is a source snapshot,
 not a claim about the latest release. Compare it with your installed version.
 
+The [Go guide](guides/go.md) describes the prepared port.
+The historical evidence below does not qualify its native execution or final release pair.
+
 ## Authored scenario
 
 A scenario records an author's intended environment and behavior.
@@ -35,6 +38,7 @@ An omitted field does not give unrestricted permission to add state.
 Realization builds an environment under admitted scenario requirements.
 A processor compiles those requirements. It plans against a backend's declared
 support. The backend performs concrete operations.
+
 It must honor an exact request or reject it. It cannot silently approximate it.
 The [planner tests][realization-tests] demonstrate this boundary with test manifests.
 
