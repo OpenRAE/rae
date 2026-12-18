@@ -116,6 +116,10 @@ In this checkout, `runtime/control` implements `BindSequence` and `AdvanceSequen
 ADR-104's P0/P1/P2 profiles describe reference capabilities, not proof of Go delivery.
 P3 coordinated multi-process, multi-tenant service remains a nonclaim.
 
+The [native release design](../decisions/issue-1802-go-release-design.md) adds `releaseevidence` in the tooling module.
+It prepares Go archives, SBOMs and admission evidence with protected policy.
+The active Python publisher remains until #1804.
+
 ## Data flows and protection boundaries
 
 ```mermaid
@@ -443,6 +447,8 @@ flowchart BT
 | `implementations/go/cmd/raes` | command | false | false | implementations/go/command/authoring, implementations/go/runtime/command, implementations/go/runtime/release |
 | `implementations/tooling/go/cmd/crossingcheck` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/concept, implementations/go/contract/profile, implementations/go/contract/validation, implementations/tooling/go/governance |
 | `implementations/go/internal/runtime/crossingobserve` | runtime | false | false | implementations/go/base/canonjson, implementations/go/base/ingress, implementations/go/backend/stub, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/runtime, implementations/go/runtime/control, implementations/go/runtime/provider, implementations/go/runtime/store, implementations/go/runtime/profile |
+| `implementations/tooling/go/internal/release` | tooling | false | false | implementations/go/base/fault, implementations/go/base/ingress, implementations/tooling/go/archive, implementations/tooling/go/governance |
+| `implementations/tooling/go/cmd/releaseevidence` | tooling | false | false | implementations/tooling/go/internal/release |
 
 | Consumer repository owner | Module |
 | --- | --- |
@@ -506,6 +512,7 @@ flowchart BT
 | `docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md` | `c5201fa70c4ec42ba652acd92b92bb98493c107f273ec3e319477ad58d9febb9` |
 | `docs/decisions/adrs/adr-066-observability-evidence-plane-separation.md` | `938ce2443ce7bd9e5cfa151d9740610ac23fa4338efa48c3cb022c7543bab24a` |
 | `docs/decisions/adrs/adr-104-runtime-control-plane-architecture.md` | `790d2c4119d2c37562aaad3d5cee3ffa4740ac150511f035f3376dd46d28e4b0` |
+| `docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md` | `054bcf18e86c99aaa979cab7eac10b895ce7d068fc02ffa5fa8d24aff25f02e3` |
 | `docs/decisions/adrs/adr-113-reusable-execution-machinery.md` | `6d904befc0d37d44b07ed083d297c7a0e3ba0d520d79f9ddce1999477c78e91d` |
 | `docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md` | `e7994a017f64937bfa48edfb8600b933e2acca330a2d5ebaef8a6ae95fcc91be` |
 | `docs/decisions/adrs/adr-116-shared-exceptions-and-operational-logging.md` | `a4e20904762d23ff25162b910ab91032fdaac84b38ef727401c7fe501dde6ffa` |
@@ -535,8 +542,9 @@ flowchart BT
 | `docs/decisions/issue-1797-cli-completion-decision.md` | `888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea` |
 | `docs/decisions/issue-1797-runtime-transport-api-proposal.md` | `a196c96e1b6122e47a2044428e0fad854bed2f3ba32753b13344cc0c2daeaf34` |
 | `docs/decisions/issue-1798-participant-crossing-design.md` | `c51a59bc9e8c137ad57eb61b7795123db71c6caed4665e8286fb0eacabd4205e` |
-| `docs/decisions/issue-1799-go-governance-design.md` | `f2a344371d8b55fe3c8dc3fcefd7ac6bff8d3ccdedf19242ef2c871c783b65cf` |
+| `docs/decisions/issue-1799-go-governance-design.md` | `9fbb964e24a2d2d296103186c1a6a9a454c478277eef79549e6be4aa03de2a56` |
 | `docs/decisions/issue-1800-research-instruments-design.md` | `c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8` |
+| `docs/decisions/issue-1802-go-release-design.md` | `404e1fd3289fd8783c45ff89fb0407cc854955f345b618f8d90793cbabac1181` |
 | `docs/decisions/issue-1803-go-documentation-design.md` | `ff7568b5bfa643163ec4674762327853e97bc1d78a97fe1f454118c17fc63b18` |
 | `docs/decisions/issue-1825-public-go-api.md` | `b929812e519a7f82bae3eb0a11234d4995300e1d4b874ce92f8479d3ba1fd36b` |
 | `docs/decisions/issue-1859-go-architecture-contract-design.md` | `83d4bcf9bc2dfd9b311d529311c9fb2474cefe2de0b9a3f495dfd3d4bd2e6c5f` |
@@ -547,18 +555,18 @@ flowchart BT
 | `docs/decisions/issue-2116-numeric-parameter-derivations-design.md` | `548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base 22288074dc7860370614c0d583016d669169c47e51f5f4433afa0ea492449a26 -->
-<!-- go-component contract b221215d7916376f2c77621da8bb9293ad202b875fb51cdb485c6cb8b77fc673 -->
-<!-- go-component sdl db16eae4a38b02f3df209064a3addeb08964679e17e37e3a6e189428b721d684 -->
-<!-- go-component processor 18c69039a7ccc039bffecda848f1f3a6a241987fddf67443004e906746b902c1 -->
-<!-- go-component backend 1e814b704986df941a35a052cf47fd374527a3eeaae16a242ee105ae41925bf4 -->
-<!-- go-component runtime c58f95e26a93e68075810769f16fe41df095ca09297f83309f26fd95b9418299 -->
-<!-- go-component conformance c167593d5a399b55a72616f86082b6e44ffa69ba3b1d41f04a134da5e29c6478 -->
-<!-- go-component app 82c38bc889184c20e98a14ee28706e129e91cb04c9ac35f1aa63a41041e8fac9 -->
-<!-- go-component adapter 9553ef2f7f84ebfc08d572de0edc8d351a176aaaac8c0fcbcef7feaf74af4633 -->
-<!-- go-component command f4d7b88bc94f407f1d1a1d132079f0360587106d6f81447c18dbd66d309fb909 -->
-<!-- go-component parity 6d2382b6a82cd1bd2e0df10093745cd89f349ae3858541d4b106383b1bce2ff9 -->
-<!-- go-component tooling 21c974c60243c52535c02293e0d944de608cbb40b98c32fd6ca4928abd1af118 -->
+<!-- go-component base 01048f823dc1a3f2a05a054b5b480defb570d9fe51d18dbc3933a7bc1388ac27 -->
+<!-- go-component contract a17a9827d03b71fa0179cfb84e1cf9c613821864c3d76879ad00c8f48a4910dd -->
+<!-- go-component sdl 8c9c7332b92c4fa3ebe6f11fb04bd740adf7d4e95c324e4950d9a59845d6428f -->
+<!-- go-component processor b89416339e48703d3533aba8bd66d8fe6f163570ce92d662538e0554e7e0f46f -->
+<!-- go-component backend 4eb74eee1ee68650e9125f259a7127332c94520423e2f50717e4f9184789564a -->
+<!-- go-component runtime 54d1bba302a53d4c400effb11e6ee60d6baee19f0c63295ee353bb2e0f6a0152 -->
+<!-- go-component conformance bdc58a498cb4f2fb7a1d07b39c12c82059871227bda8d2be7cc27452bb07db21 -->
+<!-- go-component app 1cb0dac01771773f5c2be78362c455b20671f801735aaaf30d180993e1d81cf6 -->
+<!-- go-component adapter ffbbcf23b1988a3937ea08597122030274b007044ca832ede830fc7a71b55c45 -->
+<!-- go-component command c7516ca0e9c5ab1aa0fea8944985018012ae892ddee523af5d9e97beab3be30d -->
+<!-- go-component parity 3dbd8ddb5a11247295f61576521b716f3881c3f3b2ea40de83037d16cf597403 -->
+<!-- go-component tooling 6b7177a6969d17618d3b2e48041a952a5960ecc3278a301a3a89d3cced067d05 -->
 
 <!-- /go-view -->
 

@@ -1327,6 +1327,7 @@ jobs:
     name: go (${{ matrix.name }}, ${{ matrix.path }})
     needs: [trust-ref, go-test, go-proof, go-model-check, governance-parity]
     runs-on: ubuntu-24.04
+    cache-mode: read
     # Tests run in bounded groups; this job retains every module-level gate.
     timeout-minutes: ${{ needs.trust-ref.outputs.mutation-tests == 'true' && 360 || 25 }}
     strategy:
@@ -2238,6 +2239,28 @@ jobs:
           go -C implementations/tooling/go test ./governance \
             -covermode=atomic -coverpkg=./... \
             -run '^(TestReferenceParity|TestLiveReferenceParity|TestToolingPolicyLiveParity)$' -count=1 -v \
+            -args "-test.gocoverdir=${RUNNER_TEMP}/go-research-coverage"
+      - name: Require the release sandbox regression environment
+        if: matrix.mode == 'reference'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
+          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+      - name: Check active Python release smoke isolation
+        if: matrix.mode == 'reference'
+        env:
+          RAES_REQUIRE_RELEASE_SANDBOX: "1"
+        run: |
+          implementations/python/.venv/bin/python -m pytest -q -o addopts= \
+            implementations/python/tests/test_release_smoke_sandbox.py
+      - name: Compare the native release verifier with frozen Python
+        if: matrix.mode == 'reference'
+        env:
+          GOVERNANCE_REFERENCE_PYTHON: ${{ github.workspace }}/implementations/python/.venv/bin/python
+        run: |
+          test -x "${GOVERNANCE_REFERENCE_PYTHON}"
+          go -C implementations/tooling/go test ./internal/release -covermode=atomic -coverpkg=./... \
+            -run '^TestNativeVerifierMatchesFrozenPythonReference$' -count=1 -v \
             -args "-test.gocoverdir=${RUNNER_TEMP}/go-research-coverage"
       - name: Compare Go and Python research recording and publication
         if: matrix.mode == 'reference'

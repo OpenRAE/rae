@@ -1,0 +1,164 @@
+# Prepared for #1804. Install at .github/workflows/go-publish.yml with the native caller.
+name: Publish admitted Go artifacts
+on:
+  workflow_call:
+    outputs:
+      published:
+        value: ${{ jobs.publish-github.outputs.published }}
+    inputs:
+      source-sha:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+      release-id:
+        required: true
+        type: string
+      release-is-draft:
+        required: true
+        type: boolean
+      assets:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish-github:
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-release-distributions-${{ inputs.source-sha }}
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-release-evidence-${{ inputs.source-sha }}
+          path: evidence
+      - name: Rehash, reconcile and publish the exact admitted set
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.source-sha }}
+          EXPECTED_TAG: ${{ inputs.tag }}
+          EXPECTED_RELEASE_ID: ${{ inputs.release-id }}
+          EXPECTED_DRAFT: ${{ inputs.release-is-draft }}
+          ADMITTED_ASSETS: ${{ inputs.assets }}
+        run: |
+          set -euo pipefail
+          shopt -s inherit_errexit
+          [[ "${EXPECTED_SHA}" =~ ^[0-9a-f]{40}$ ]]
+          [[ "${EXPECTED_TAG}" =~ ^implementations/go/v[01]\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "${EXPECTED_RELEASE_ID}" =~ ^[1-9][0-9]*$ ]]
+          [[ "${GITHUB_REPOSITORY}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "${EXPECTED_DRAFT}" = true || "${EXPECTED_DRAFT}" = false ]]
+          version="${EXPECTED_TAG#implementations/go/v}"
+          expected_names="$(printf '%s\n' "rae-${version}-source.tar.gz" "raes-mcp-${version}-linux-amd64.tar.gz" 'build-inventory.json' 'release-evidence-index.json' "rae-${version}-source.tar.gz.cdx.json" "raes-mcp-${version}-linux-amd64.tar.gz.cdx.json" | LC_ALL=C sort)"
+          jq -e 'type == "array" and length == 6 and all(.[]; (keys | sort) == ["filename","sha256","size"] and (.filename | type) == "string" and (.sha256 | test("^[0-9a-f]{64}$")) and (.size | type) == "number" and .size >= 0 and .size <= 536870912 and .size == (.size | floor)) and ([.[].filename] | unique | length) == 6' <<<"${ADMITTED_ASSETS}" >/dev/null
+          test "$(jq -r '.[].filename' <<<"${ADMITTED_ASSETS}" | LC_ALL=C sort)" = "${expected_names}"
+          actual_names="$(find dist evidence -mindepth 1 -maxdepth 1 -printf '%y %f\n' | LC_ALL=C sort)"
+          test "${actual_names}" = "$(sed 's/^/f /' <<<"${expected_names}")"
+          verify_local() {
+            local name="$1" size="$2" digest="$3" file
+            case "${name}" in
+              *.json) file="evidence/${name}" ;;
+              *) file="dist/${name}" ;;
+            esac
+            test -f "${file}" && test ! -L "${file}"
+            test "$(stat -c '%s' "${file}")" = "${size}"
+            printf '%s  %s\n' "${digest}" "${file}" | sha256sum --check --strict --quiet
+          }
+          while IFS=$'\t' read -r name size digest; do
+            verify_local "${name}" "${size}" "${digest}"
+          done < <(jq -r '.[] | [.filename,.size,.sha256] | @tsv' <<<"${ADMITTED_ASSETS}")
+          resolve_tag() {
+            local ref type sha object depth=0
+            ref="$(gh api --method GET --paginate --slurp "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${EXPECTED_TAG}")"
+            ref="$(jq -c --arg ref "refs/tags/${EXPECTED_TAG}" 'add | map(select(.ref == $ref)) | if length == 0 then null elif length == 1 then .[0] else error("ambiguous tag") end' <<<"${ref}")"
+            if [ "${ref}" = null ]; then printf 'absent\n'; return 0; fi
+            type="$(jq -er '.object.type' <<<"${ref}")"
+            sha="$(jq -er '.object.sha' <<<"${ref}")"
+            while [ "${type}" = tag ]; do
+              depth=$((depth+1))
+              test "${depth}" -le 16
+              [[ "${sha}" =~ ^[0-9a-f]{40}$ ]]
+              object="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/git/tags/${sha}")"
+              type="$(jq -er '.object.type' <<<"${object}")"
+              sha="$(jq -er '.object.sha' <<<"${object}")"
+            done
+            test "${type}" = commit
+            [[ "${sha}" =~ ^[0-9a-f]{40}$ ]]
+            printf '%s\n' "${sha}"
+          }
+          revalidate() {
+            local object
+            object="$(gh api --method GET "repos/${GITHUB_REPOSITORY}/releases/${EXPECTED_RELEASE_ID}")"
+            test "$(jq -er '.id | tostring' <<<"${object}")" = "${EXPECTED_RELEASE_ID}"
+            test "$(jq -er '.tag_name' <<<"${object}")" = "${EXPECTED_TAG}"
+            local draft
+            draft="$(jq -r '.draft' <<<"${object}")"
+            [[ "${draft}" = true || "${draft}" = false ]]
+            if [ "${EXPECTED_DRAFT}" = false ]; then test "${draft}" = false; fi
+            local tag_state
+            tag_state="$(resolve_tag)"
+            if [ "${tag_state}" = absent ]; then
+              test "${draft}" = true
+              test "$(jq -er '.target_commitish' <<<"${object}")" = "${EXPECTED_SHA}"
+            else
+              test "${tag_state}" = "${EXPECTED_SHA}"
+            fi
+            printf '%s\n' "${draft}"
+          }
+          initial_draft="$(revalidate)"
+          attached="$(gh api --method GET --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases/${EXPECTED_RELEASE_ID}/assets")"
+          attached="$(jq -ce 'if type == "array" and all(.[]; type == "array") then add else error("invalid asset listing") end' <<<"${attached}")"
+          jq -e 'type == "array" and all(.[]; (.id | type) == "number" and .id > 0 and .id == (.id | floor) and (.name | type) == "string") and ([.[].name] | unique | length) == length' <<<"${attached}" >/dev/null
+          unknown="$(comm -23 <(jq -r '.[].name' <<<"${attached}" | LC_ALL=C sort) <(printf '%s\n' "${expected_names}"))"
+          test -z "${unknown}"
+          if [ "${initial_draft}" = false ]; then
+            test "$(jq -r '.[].name' <<<"${attached}" | LC_ALL=C sort)" = "${expected_names}"
+          fi
+          expected_ids='{}'
+          while IFS=$'\t' read -r name size digest; do
+            verify_local "${name}" "${size}" "${digest}"
+            case "${name}" in *.json) file="evidence/${name}" ;; *) file="dist/${name}" ;; esac
+            asset_id="$(jq -r --arg name "${name}" '.[] | select(.name == $name) | .id' <<<"${attached}")"
+            if [ -z "${asset_id}" ]; then
+              test "${initial_draft}" = true
+              test "$(revalidate)" = true
+              response="$(gh api --method POST -H 'Content-Type: application/octet-stream' --input "${file}" "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${EXPECTED_RELEASE_ID}/assets?name=${name}")"
+              test "$(jq -er '.name' <<<"${response}")" = "${name}"
+              asset_id="$(jq -er '.id | tostring' <<<"${response}")"
+            fi
+            [[ "${asset_id}" =~ ^[1-9][0-9]*$ ]]
+            expected_ids="$(jq -c --arg name "${name}" --arg id "${asset_id}" '. + {($name):$id}' <<<"${expected_ids}")"
+            readback="$(mktemp "${RUNNER_TEMP}/go-release-readback.XXXXXX")"
+            gh api --method GET -H 'Accept: application/octet-stream' "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" > "${readback}"
+            cmp -s "${file}" "${readback}"
+            rm "${readback}"
+          done < <(jq -r '.[] | [.filename,.size,.sha256] | @tsv' <<<"${ADMITTED_ASSETS}")
+          test "$(revalidate)" = "${initial_draft}"
+          if [ "$(resolve_tag)" = absent ]; then
+            test "${initial_draft}" = true
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+              -f "ref=refs/tags/${EXPECTED_TAG}" -f "sha=${EXPECTED_SHA}" >/dev/null
+          fi
+          test "$(resolve_tag)" = "${EXPECTED_SHA}"
+          if [ "${initial_draft}" = true ]; then
+            finalized="$(gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${EXPECTED_RELEASE_ID}" -F draft=false)"
+            test "$(jq -er '.id | tostring' <<<"${finalized}")" = "${EXPECTED_RELEASE_ID}"
+            test "$(jq -er '.tag_name' <<<"${finalized}")" = "${EXPECTED_TAG}"
+            test "$(jq -r '.draft' <<<"${finalized}")" = false
+          fi
+          test "$(revalidate)" = false
+          final_assets="$(gh api --method GET --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases/${EXPECTED_RELEASE_ID}/assets")"
+          test "$(jq -er 'add | .[].name' <<<"${final_assets}" | LC_ALL=C sort)" = "${expected_names}"
+          final_ids="$(jq -cS 'add | map({key:.name,value:(.id | tostring)}) | from_entries' <<<"${final_assets}")"
+          test "${final_ids}" = "$(jq -cS . <<<"${expected_ids}")"
+          echo 'Published the exact admitted Go artifacts and retained evidence.'
+          echo 'published=true' >> "${GITHUB_OUTPUT}"

@@ -431,3 +431,12 @@ It preserves the reference's required-check selection for numeric and other JSON
 <!-- go-api implementations/tooling/go/governance 17fd9795e7e04c1957e091fa07172fa53dd67bce47c642c36b5ee236edcb3e8f -->
 
 <!-- go-api implementations/tooling/go/cmd/policycheck dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
+
+## Release workflow input inventory
+
+`ReleaseWorkflowActions` returns pinned action identities from a named release workflow and its local reusable calls.
+It reuses the closed workflow parser and confined repository readers.
+Cycles are visited once; invalid pins, links, aliases and duplicate keys fail.
+The [release design](issue-1802-go-release-design.md) owns the consuming release operation.
+
+<!-- go-api implementations/tooling/go/governance 669a793749b1880cfb28ae38fca31af28820df125ae75a77bce24e4259f49a2e -->

@@ -315,6 +315,24 @@ jobs:
           )
           PY
 
+      - name: Read protected smoke policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: trusted-release
+          sparse-checkout: implementations/tooling/release-please/python-smoke-sandbox.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Require installed candidate isolation
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
+          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          /usr/bin/bwrap --version
+          /usr/bin/bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session --clearenv \
+            --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
+
       - name: Smoke-test the installed release wheel (#537)
         env:
           SMOKE_VENV: ${{ runner.temp }}/raes-release-smoke
@@ -329,19 +347,18 @@ jobs:
             exit 1
           fi
 
+          RELEASE_SMOKE_PYTHON_PREFIX="$(uv run --project implementations/tooling/python --frozen --no-default-groups \
+            python -I -c 'from pathlib import Path; import sys; print(Path(sys._base_executable).parent.parent)')"
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.python_closure smoke --profile public-linux-x86_64-cp314-all-extras \
             --candidate "${wheels[0]}" --environment "${SMOKE_VENV}" \
             --wheelhouse "${WHEELHOUSE}" --offline
           smoke_home="$(mktemp -d "${RUNNER_TEMP}/raes-release-smoke-cwd.XXXXXX")"
           report_path="${smoke_home}/conformance.json"
-          (
-            cd "${smoke_home}"
-            env -u PYTHONPATH -u PYTHONHOME HOME="${smoke_home}" \
-              "${SMOKE_VENV}/bin/raes" conformance backend --profile provisioning-only > "${report_path}"
-          )
-          EXPECTED_VERSION="${EXPECTED_TAG#v}" REPORT_PATH="${report_path}" \
-            "${SMOKE_VENV}/bin/python" - <<'PY'
+          source "${GITHUB_WORKSPACE}/trusted-release/implementations/tooling/release-please/python-smoke-sandbox.sh"
+          RELEASE_SMOKE_REPORT="${report_path}"
+          run_release_python_smoke "${SMOKE_VENV}/bin/raes" conformance backend --profile provisioning-only > "${report_path}"
+          run_release_python_smoke "${SMOKE_VENV}/bin/python" - <<'PY'
           import json
           import os
           from importlib.metadata import version
@@ -376,19 +393,18 @@ jobs:
             exit 1
           fi
 
+          RELEASE_SMOKE_PYTHON_PREFIX="$(uv run --project implementations/tooling/python --frozen --no-default-groups \
+            python -I -c 'from pathlib import Path; import sys; print(Path(sys._base_executable).parent.parent)')"
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.python_closure smoke --profile public-linux-x86_64-cp314-all-extras \
             --candidate "${sdist_wheels[0]}" --environment "${SMOKE_VENV}" \
             --wheelhouse "${WHEELHOUSE}" --offline
           smoke_home="$(mktemp -d "${RUNNER_TEMP}/raes-release-sdist-smoke-cwd.XXXXXX")"
           report_path="${smoke_home}/conformance.json"
-          (
-            cd "${smoke_home}"
-            env -u PYTHONPATH -u PYTHONHOME HOME="${smoke_home}" \
-              "${SMOKE_VENV}/bin/raes" conformance backend --profile provisioning-only > "${report_path}"
-          )
-          EXPECTED_VERSION="${EXPECTED_TAG#v}" REPORT_PATH="${report_path}" \
-            "${SMOKE_VENV}/bin/python" - <<'PY'
+          source "${GITHUB_WORKSPACE}/trusted-release/implementations/tooling/release-please/python-smoke-sandbox.sh"
+          RELEASE_SMOKE_REPORT="${report_path}"
+          run_release_python_smoke "${SMOKE_VENV}/bin/raes" conformance backend --profile provisioning-only > "${report_path}"
+          run_release_python_smoke "${SMOKE_VENV}/bin/python" - <<'PY'
           import json
           import os
           from importlib.metadata import version
