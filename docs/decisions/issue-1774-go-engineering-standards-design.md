@@ -97,5 +97,6 @@ This check requires equal module inventories in the Go matrices, OSV, and covera
 Each module step must reach each module in a required job.
 
 Each matrix module runs `go build ./...` before the other quality gates.
+The product module also builds for macOS and Windows, as [the build design](issue-2155-go-cross-platform-build-design.md) specifies.
 `GOWORK=off` prevents a workspace from replacing the module dependency closure.
 See [the coverage design](issue-1858-go-module-verification-design.md).

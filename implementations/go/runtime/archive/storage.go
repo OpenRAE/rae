@@ -6,7 +6,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"syscall"
 	"unicode/utf8"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
@@ -59,7 +58,7 @@ func openArchiveDirectory(parent *os.Root, name string, create bool) (*os.Root, 
 	return child, nil
 }
 func readArchiveBytes(directory *os.Root, name string) (data []byte, err error) {
-	file, err := directory.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	file, err := host.openNoFollow(directory, name, os.O_RDONLY, 0)
 	if err != nil {
 		return nil, archiveFailure(err, true)
 	}
@@ -83,7 +82,7 @@ func readArchiveBytes(directory *os.Root, name string) (data []byte, err error) 
 }
 func publishArchiveBytes(directory *os.Root, name string, data []byte) (err error) {
 	temporary := ".attestation-" + archiveNonce() + ".tmp"
-	file, err := directory.OpenFile(temporary, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o600)
+	file, err := host.openNoFollow(directory, temporary, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return archiveFailure(err, false)
 	}
@@ -110,7 +109,7 @@ func publishArchiveBytes(directory *os.Root, name string, data []byte) (err erro
 	return nil
 }
 func syncArchiveDirectory(directory *os.Root) (err error) {
-	file, err := directory.OpenFile(".", os.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW, 0)
+	file, err := directory.Open(".")
 	if err != nil {
 		return archiveFailure(err, false)
 	}

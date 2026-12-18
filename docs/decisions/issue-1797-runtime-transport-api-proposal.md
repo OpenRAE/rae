@@ -94,6 +94,9 @@ Move shared protected-file operations out of the temporary conformance archive i
 The conformance owner retains its temporary directory and cleanup policy.
 The shared owner preserves bounded SDL, safe labels, private file modes, immutable publication, digest checks, and synchronization.
 It rejects symbolic links and special files before reading their content.
+
+A host without the necessary file primitive refuses the archive before any write.
+[The build design](issue-2155-go-cross-platform-build-design.md) lists the supported hosts.
 It introduces no alternate record format or persistence protocol.
 
 ## Adapter and executable ownership

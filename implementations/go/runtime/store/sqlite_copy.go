@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"golang.org/x/sys/unix"
 	"modernc.org/sqlite"
 
 	"github.com/OpenRAE/rae/implementations/go/runtime/provider"
@@ -81,8 +80,7 @@ func (d copyDirectory) publish(stage, name string, previous fs.FileInfo) (bool, 
 		if actual != nil {
 			return false, provider.ErrConflict
 		}
-		fd := int(d.dir.Fd())
-		err = unix.Renameat2(fd, stage, fd, name, unix.RENAME_NOREPLACE)
+		err = host.renameExclusive(d.dir, stage, name)
 		if errors.Is(err, fs.ErrExist) {
 			return false, provider.ErrConflict
 		}

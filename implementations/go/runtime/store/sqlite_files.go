@@ -90,13 +90,11 @@ func writableDirectory(path string, create, strict bool) (*os.Root, *os.File, fs
 }
 
 func safeDirectory(info fs.FileInfo) bool {
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	return ok && info.IsDir() && int64(stat.Uid) == int64(os.Geteuid())
+	return info.IsDir() && host.owned(info)
 }
 
 func safeFile(info fs.FileInfo) bool {
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	return ok && info.Mode().IsRegular() && int64(stat.Uid) == int64(os.Geteuid()) && stat.Nlink == 1
+	return info.Mode().IsRegular() && host.owned(info) && host.singleLink(info)
 }
 
 func inspectedFile(root *os.Root, name string, fixMode bool) (fs.FileInfo, error) {
@@ -113,7 +111,7 @@ func inspectedFile(root *os.Root, name string, fixMode bool) (fs.FileInfo, error
 	if !fixMode {
 		return nil, errUnavailableStore
 	}
-	file, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	file, err := host.openNoFollow(root, name, os.O_RDONLY, 0)
 	if err != nil {
 		return nil, errUnavailableStore
 	}
@@ -164,6 +162,9 @@ func acquireLocal(ctx context.Context, path string, create, strict bool) (*local
 	if err := requireSingleWorker(); err != nil {
 		return nil, err
 	}
+	if !host.supported {
+		return nil, errUnavailableStore
+	}
 	root, dir, id, err := writableDirectory(path, create, strict)
 	if err != nil {
 		return nil, err
@@ -176,26 +177,15 @@ func acquireLocal(ctx context.Context, path string, create, strict bool) (*local
 	return owner, nil
 }
 
-func tryLock(file *os.File) error {
-	err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
-	if errors.Is(err, syscall.EWOULDBLOCK) || errors.Is(err, syscall.EAGAIN) {
-		return provider.ErrConflict
-	}
-	if err != nil {
-		return errUnavailableStore
-	}
-	return nil
-}
-
 func (l *localOwner) acquire(ctx context.Context) error {
-	if err := tryLock(l.dir); err != nil {
+	if err := host.tryLock(l.dir); err != nil {
 		return err
 	}
 	if _, err := inspectedFile(l.root, lockName, true); err != nil {
 		return err
 	}
 	var err error
-	l.lock, err = l.root.OpenFile(lockName, os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, privateFile)
+	l.lock, err = host.openNoFollow(l.root, lockName, os.O_CREATE|os.O_RDWR, privateFile)
 	if err != nil {
 		return errUnavailableStore
 	}
@@ -203,7 +193,7 @@ func (l *localOwner) acquire(ctx context.Context) error {
 	if err != nil || !safeFile(l.lockID) || l.lockID.Mode().Perm() != privateFile {
 		return errUnavailableStore
 	}
-	if err := tryLock(l.lock); err != nil {
+	if err := host.tryLock(l.lock); err != nil {
 		return err
 	}
 	return l.check(ctx)

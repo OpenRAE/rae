@@ -2,9 +2,7 @@ package module
 
 import (
 	"context"
-	"errors"
 	"os"
-	"syscall"
 	"time"
 )
 
@@ -14,7 +12,7 @@ func lockFile(ctx context.Context, root *os.Root, name string) (*os.File, error)
 	if err := ctx.Err(); err != nil {
 		return nil, operational(err)
 	}
-	file, err := root.OpenFile(name, os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0600)
+	file, err := host.openNoFollow(root, name, os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return nil, operational(err)
 	}
@@ -33,13 +31,13 @@ func lockFile(ctx context.Context, root *os.Root, name string) (*os.File, error)
 			_ = file.Close()
 			return nil, operational(canceled)
 		}
-		err = syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
-		if err == nil {
-			return file, nil
-		}
-		if !errors.Is(err, syscall.EWOULDBLOCK) && !errors.Is(err, syscall.EAGAIN) {
+		locked, err := host.tryLock(file)
+		if err != nil {
 			_ = file.Close()
 			return nil, operational(err)
+		}
+		if locked {
+			return file, nil
 		}
 		select {
 		case <-bounded.Done():

@@ -2090,6 +2090,16 @@ jobs:
         env:
           RAES_GO_COMPILER_GATE: required
         run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m pytest -q -o addopts= implementations/python/tests/test_issue_1858_go_inventory.py::test_declared_cycle_fails_the_compiler_gate
+      - name: Build the product module for each supported system
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          # The named packages fail the build if a constraint excludes them.
+          for target in linux/amd64 darwin/arm64 windows/amd64; do
+            echo "Build for ${target}"
+            GOOS="${target%/*}" GOARCH="${target#*/}" go -C implementations/go build ./... ./sdl ./processor/trial
+          done
       - name: Fuzz each product fuzz target for a bounded time
         working-directory: implementations/go
         # Allow time to discover targets and compile test binaries on a cold runner.

@@ -144,6 +144,10 @@ func maintain(ctx context.Context, request maintenanceArgs) (err error) {
 	if !validTarget(request.target) || !runIdentifier.MatchString(request.run) {
 		return errInvalidScope
 	}
+	// A copy needs an exclusive rename, so refuse it before any write.
+	if request.verb != checkVerb && !host.copies {
+		return errUnavailableStore
+	}
 	if request.verb == restoreVerb {
 		return restore(ctx, request)
 	}
