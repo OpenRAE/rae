@@ -1,8 +1,8 @@
 """The landing pages route readers and say the same thing (issues 938, 1932).
 
-``docs/public/quickstart.md`` owns the first exercise. This test runs its
-validation command the way a reader does, against the checked-in quickstart
-scenario, and compares the result with what the page promises.
+``docs/public/quickstart.md`` owns the first exercise. The native test
+TestPublicGoQuickstartRunsItsStatedCommand executes its command and checks
+the promised output. This module checks the retained landing-page routes.
 
 ``README.md`` and the hosted front page are routing pages. The README is also
 the PyPI description, so it links hosted URLs where the front page links
@@ -16,15 +16,12 @@ route repository readers to the same first exercise and research explanation.
 from __future__ import annotations
 
 import re
-import shlex
 from pathlib import Path, PurePosixPath
 
 import pytest
 from defusedxml import ElementTree
-from public_go_examples import invoke
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-QUICKSTART_SCENARIO = REPO_ROOT / "docs" / "public" / "_static" / "examples" / "first-scenario.sdl.yaml"
 ECOSYSTEM_DIAGRAM = REPO_ROOT / "docs" / "public" / "_static" / "raes-ecosystem.svg"
 LANDING_PAGES = ("README.md", "docs/public/index.md")
 HOSTED_DOCS = "https://openrae.github.io/rae/"
@@ -46,11 +43,6 @@ STABLE_HEADINGS = (
     "Cite RAES",
 )
 
-# The native command and its stated output are executed from a reader directory.
-_COMMAND_AND_OUTPUT = re.compile(
-    r"```console\n(?P<command>raes [^`]+?)\n```.*?```text\n(?P<output>.*?)\n```",
-    re.DOTALL,
-)
 # The parts of a landing page that are not shared: the title (the single H1
 # line, which can follow a lead line), the README badges, and the front page's
 # toctree.
@@ -81,17 +73,6 @@ def _hosted_url(target: str) -> str:
     if path.stem == "index":
         return f"{HOSTED_DOCS}{path.parent}/"
     return f"{HOSTED_DOCS}{path.with_suffix('.html')}"
-
-
-def test_quickstart_prints_the_output_the_page_shows(tmp_path: Path) -> None:
-    page = "docs/public/quickstart.md"
-    match = _COMMAND_AND_OUTPUT.search((REPO_ROOT / page).read_text(encoding="utf-8"))
-    assert match is not None, f"{page} has no quickstart command followed by its output"
-    (tmp_path / QUICKSTART_SCENARIO.name).write_bytes(QUICKSTART_SCENARIO.read_bytes())
-
-    completed = invoke(*shlex.split(match.group("command"))[1:], cwd=tmp_path)
-    assert completed.exit_code == 0, completed.stderr
-    assert completed.stdout.rstrip("\n") == match.group("output")
 
 
 def test_readme_and_front_page_share_their_text_and_links() -> None:

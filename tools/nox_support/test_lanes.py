@@ -416,7 +416,7 @@ def _run_docs(
     _sync_project(session)
     _run_docs_prose(session, reporter)
     reporter.run(
-        "docs / executable quickstart",
+        "docs / source policy and retained Python checks",
         lambda: _run(
             session,
             "uv",
@@ -429,6 +429,24 @@ def _run_docs(
             "pytest",
             "-q",
             *PUBLIC_DOCS_EXAMPLE_TESTS,
+        ),
+    )
+    reporter.run(
+        "docs / executable Go examples",
+        lambda: _run(
+            session,
+            "go",
+            "-C",
+            str(REPO_ROOT / "implementations" / "go"),
+            "test",
+            "./cmd/raes",
+            "./command/authoring",
+            "./runtime/control",
+            "-run",
+            "^Test(PublicGoQuickstartRunsItsStatedCommand|PublicGoLibraryExample|PublicCLIGuideSamples|"
+            "PublicFirstScenarioLearningAndFormat|PublicPlanGuide.*|OperationalGoGuideExamplesCompile)$",
+            "-count=1",
+            "-timeout=300s",
         ),
     )
     target = "docs" if include_external_links else "docs-local"

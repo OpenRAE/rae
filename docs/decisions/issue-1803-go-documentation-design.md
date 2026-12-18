@@ -121,6 +121,14 @@ Use the Python assigned-trial tests as behavior references.
 Keep Python product code unchanged.
 
 Transfer executable documentation coverage to native test owners and preserve negative cases.
+Run the CLI, tutorial, and scenario-plan examples in the runtime-owned `cmd/raes` tests.
+Use the composed command in process, with isolated working directories and the original source blocks.
+
+Keep the Python source-policy and diagnostic cross-checks until cutover.
+The entry-point tests use the existing YAML library to merge the guide's raw steps before native admission.
+They do not build or launch Go from a Python test.
+The retained documentation lane runs the native example tests directly.
+
 Run the existing architecture design check before implementation.
 Run exact package cases locally; full, race, integration, fuzz, mutation, and coverage gates remain in CI.
 

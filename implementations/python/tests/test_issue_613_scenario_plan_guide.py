@@ -3,19 +3,16 @@
 ``docs/public/sdl/validate-compile-plan.md`` builds the corpus example
 ``examples/scenarios/guided-web-probe.sdl.yaml`` one section at a time. The
 corpus tests already admit the finished file. These checks pin the guide to it:
-the guide's steps rebuild the file, every intermediate step validates, and each
-output and diagnostic that the guide shows is what the shipped tools return.
+the guide's steps rebuild the file, and the Python diagnostic cross-check remains
+until cutover. Native TestPublicPlanGuide tests execute every intermediate step,
+output, diagnostic and plan projection through the Go command owner.
 """
 
 from __future__ import annotations
 
-import subprocess
-from pathlib import Path
-
 import pytest
 import yaml
 from paths import EXAMPLES_DIR, REPO_ROOT
-from public_go_examples import invoke
 from raes.language_service import language_diagnostics
 
 GUIDE = REPO_ROOT / "docs" / "public" / "sdl" / "validate-compile-plan.md"
@@ -68,77 +65,12 @@ def _edited_scenario(old: str, new: str) -> str:
     return text.replace(old, new)
 
 
-def _write(directory: Path, text: str) -> Path:
-    path = directory / "guided-web-probe.sdl.yaml"
-    path.write_text(text, encoding="utf-8")
-    return path
-
-
-def _invoke(*args: str):
-    return invoke(*args)
-
-
-def _run_guide_script(name: str, directory: Path) -> str:
-    """Run the guide's jq projection against the actual native plan."""
-    block = _block(name)
-    assert name == "plan-script" and block.startswith("jq ")
-    result = subprocess.run(
-        ["bash", "-eu", "-c", block], cwd=directory, capture_output=True, text=True, check=False, timeout=30
-    )
-    assert result.returncode == 0, result.stderr
-    return result.stdout
-
-
 def _assert_failure_row(code: str, message: str) -> None:
     assert f"| `{code}` | `{message}` |" in GUIDE.read_text(encoding="utf-8")
 
 
 def test_guide_steps_rebuild_the_corpus_example() -> None:
     assert _document_after(len(STEPS)) == yaml.safe_load(SCENARIO.read_text(encoding="utf-8"))
-
-
-@pytest.mark.parametrize("step_count", range(1, len(STEPS) + 1), ids=STEPS)
-def test_every_guide_step_validates(step_count: int, tmp_path: Path) -> None:
-    scenario = _write(tmp_path, yaml.safe_dump(_document_after(step_count), sort_keys=False))
-
-    result = _invoke("semantic", "validate", str(scenario))
-
-    assert result.exit_code == 0, result.output
-    assert result.stdout == _block("validate-output")
-
-
-def test_guide_compile_output_is_an_excerpt_of_the_cli_output() -> None:
-    result = _invoke("semantic", "compile", str(SCENARIO), "--output", "json")
-
-    assert result.exit_code == 0, result.output
-    assert _block("compile-output") in result.stdout
-
-
-def test_guide_plan_script_prints_the_documented_plan(tmp_path: Path) -> None:
-    result = _invoke("processor", "plan", str(SCENARIO), "--format", "json")
-
-    # The reference dry-run manifest declares no capture offers, so the complete
-    # plan carries a capture.offer-missing error and the command exits 1.
-    assert result.exit_code == 1, result.output
-    (tmp_path / "plan.json").write_text(result.stdout, encoding="utf-8")
-
-    assert _run_guide_script("plan-script", tmp_path) == _block("plan-output")
-
-
-def test_guide_duplicate_key_failure_matches_the_tools(tmp_path: Path) -> None:
-    # The guide's example mistake: appending the condition binding as a second `nodes` key.
-    text = SCENARIO.read_text(encoding="utf-8") + "\n" + _block("condition-binding")
-    scenario = _write(tmp_path, text)
-
-    result = _invoke("semantic", "validate", str(scenario))
-
-    assert result.exit_code == 1
-    assert result.stdout + result.stderr == _block("invalid-output")
-    structured = _invoke("semantic", "validate", str(scenario), "--output", "json")
-    assert structured.exit_code == 1
-    assert '"status": "invalid"' in structured.stdout
-    assert _block("diagnostics-script").strip() == "raes semantic validate guided-web-probe.sdl.yaml --output json"
-    _assert_failure_row("sdl.mapping_key_conflict", "Duplicate mapping key 'nodes'.")
 
 
 @pytest.mark.parametrize(
@@ -183,27 +115,8 @@ def test_guide_duplicate_key_failure_matches_the_tools(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_guide_common_failures_match_the_tools(
-    old: str, new: str, code: str, messages: list[str], tmp_path: Path
-) -> None:
+def test_guide_common_failures_match_the_tools(old: str, new: str, code: str, messages: list[str]) -> None:
     text = _edited_scenario(old, new)
 
-    result = _invoke("semantic", "validate", str(_write(tmp_path, text)))
-
-    assert result.exit_code == 1
-    assert result.stdout == "validate: invalid\n"
-    assert result.stderr.startswith(f"error [{code}] ")
     assert [diagnostic["message"] for diagnostic in language_diagnostics(text)["diagnostics"]] == messages
     _assert_failure_row(code, messages[0])
-
-
-def test_guide_parse_accepts_what_validate_rejects(tmp_path: Path) -> None:
-    broken = _write(tmp_path, _edited_scenario(*MISSING_ASSERTION))
-
-    finished = _invoke("semantic", "parse", str(SCENARIO))
-    parsed = _invoke("semantic", "parse", str(broken))
-    validated = _invoke("semantic", "validate", str(broken))
-
-    assert (finished.exit_code, finished.stdout) == (0, _block("parse-output"))
-    assert (parsed.exit_code, parsed.stdout) == (0, _block("parse-output"))
-    assert (validated.exit_code, validated.stdout) == (1, "validate: invalid\n")
