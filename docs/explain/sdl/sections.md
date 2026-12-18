@@ -736,11 +736,15 @@ nodes:
       availability: critical
 ```
 
-**Switch** nodes are pure connectivity objects. They may define `type` and an optional `description`, but `source`, `resources`, `os`, `architecture`, `os_version`, `features`, `conditions`, `injects`, `roles`, `services`, `asset_value`, and `runtime` are rejected.
+**Switch** nodes are only connectivity objects. They can define `type` and an
+optional `description`. The model rejects these fields on a switch: `source`,
+`resources`, `os`, `architecture`, `os_version`, `features`, `conditions`,
+`injects`, `roles`, `services`, `asset_value`, and `runtime`.
 
-**Compute** is a portable resource kind, not a synonym for virtual machine.
-Without another declaration a backend may realize a compute node with any
-admitted substrate. Authors constrain that choice at the scenario root:
+**Compute** is a portable resource kind. It is not a synonym for a virtual
+machine. If there is no other declaration, a backend can realize a compute
+node with any admitted substrate. Authors constrain that choice at the
+scenario root:
 
 ```yaml
 realization:
@@ -755,90 +759,150 @@ realization:
 
 Use `posture: exact` with an exact domain to require one mechanism. The
 portable mechanisms are `virtual-machine`, `operating-system-container`, and
-`physical-device`; governed extension terms remain available for modes such as
-reference emulation. Planning preserves this constraint separately from the
-node kind, and runtime evidence records the mechanism actually selected.
-Historical `type: vm` is accepted only by explicit migration, where it becomes
-`type: compute` plus an exact `virtual-machine` constraint.
+`physical-device`. Governed extension terms stay available for modes such as
+reference emulation. Planning keeps this constraint separate from the node
+kind. Runtime evidence records the mechanism that the backend really
+selected. The historical `type: vm` is accepted only by explicit migration.
+The migration changes it to `type: compute` plus an exact `virtual-machine`
+constraint.
 
-For **compute** nodes, `resources` remain optional at the SDL layer to preserve abstract specifications, but a compute node without `resources` emits a non-fatal advisory because many deployment backends will need explicit sizing or well-defined defaults.
+For **compute** nodes, `resources` stay optional at the SDL layer. This keeps
+abstract specifications possible. But a compute node without `resources`
+emits a non-fatal advisory. The reason is that many deployment backends need
+explicit sizes or well-defined defaults.
 
-**Target-node architecture:** `architecture` is the CPU architecture the target node or guest requires. Canonical values are `x86_64` and `aarch64`; case-insensitive aliases (`amd64`, `x64`, `x86-64`, `arm64`) normalize to them, and a custom architecture uses the governed `x-<owner>:<term>` extension form. It is distinct from a runtime package's artifact architecture and from a backend host's architecture. Absence means the scenario imposes no target-node architecture requirement; it never implies the host, runner, or image architecture. When a node declares `architecture`, every architecture-constrained runtime package on that node must resolve to the same canonical value, and a node without `architecture` may not carry an architecture-constrained package.
+**Target-node architecture:** `architecture` is the CPU architecture that the
+target node or guest requires. These rules apply:
 
-**Feature list shorthand:** `features: [nginx, php]` expands to `{nginx: "", php: ""}` (no role binding required).
+- The canonical values are `x86_64` and `aarch64`.
+- Aliases normalize to them, with no attention to case: `amd64`, `x64`,
+  `x86-64`, and `arm64`.
+- A custom architecture uses the governed `x-<owner>:<term>` extension form.
+- It is different from the artifact architecture of a runtime package, and
+  from the architecture of a backend host.
+- If it is absent, the scenario has no requirement for the target-node
+  architecture. Absence never implies the architecture of the host, the
+  runner, or the image.
+- When a node declares `architecture`, each runtime package on that node that
+  has an architecture constraint must resolve to the same canonical value.
+- A node without `architecture` cannot have a package with an architecture
+  constraint.
 
-When `features`, `conditions`, or `injects` use the `{name: role}` form, the role must be declared in the node's `roles` map.
+**Feature list shorthand:** `features: [nginx, php]` expands to
+`{nginx: "", php: ""}`. No role binding is necessary.
 
-Concrete service bindings on a compute node must be unique by `protocol` + `port`. Reusing `53/tcp` and `53/udp` is valid; declaring `443/tcp` twice on the same node is rejected. If a service binding also has a `name`, that `name` must be unique within the node and can be targeted directly as `nodes.<node>.services.<service_name>`.
+When `features`, `conditions`, or `injects` use the `{name: role}` form, the
+node must declare the role in its `roles` map.
 
-A `services` entry identifies an authored node-local transport binding. It does
-not authorize any source to reach the port, prove a live listener, publish a
-host port, or classify an `internal`/`external` audience. Traffic authorization
-is declared separately through `infrastructure.*.acls`; observed bind state is
-recorded in `runtime.service_listeners`, and host publication is recorded in
-`runtime.network.published_ports`. Service entries are closed-world objects, so
-an unmodeled field such as `role` is rejected rather than interpreted as policy
-or silently dropped.
+Concrete service bindings on a compute node must be unique by `protocol` and
+`port`. You can use `53/tcp` and `53/udp` on the same node. But you cannot
+declare `443/tcp` two times on the same node. A service binding can also have
+a `name`. Then that `name` must be unique in the node. You can target it
+directly as `nodes.<node>.services.<service_name>`.
 
-`runtime` is authored declarative contract state for compute nodes across VM and container realizations. Every
-field present there requires exact state, constrains acceptable state, or marks
-an explicitly open realization point. A value does not become an SDL
+A `services` entry identifies an authored transport binding local to the
+node. It does not do these things:
+
+- Authorize a source to reach the port.
+- Prove that a listener is live.
+- Publish a host port.
+- Classify an `internal` or `external` audience.
+
+`infrastructure.*.acls` declares traffic authorization separately.
+`runtime.service_listeners` records the observed bind state.
+`runtime.network.published_ports` records host publication. Service entries
+are closed-world objects. Thus the model rejects a field that it does not
+model, such as `role`. It does not interpret that field as policy or silently
+drop it.
+
+`runtime` is authored declarative contract state for compute nodes. This
+applies to VM and container realizations. Each field in it has one of these
+functions:
+
+- It requires exact state.
+- It constrains the acceptable state.
+- It marks an explicitly open realization point.
+
+A value does not become an SDL
 requirement merely because Docker, a scanner, or a participant-visible probe
-reported it. Captured facts stay in a source evidence bundle and
-`ExperimentEvidenceRecordModel`; an author must deliberately promote a fact to
-the smallest semantically correct SDL field before it can affect compilation.
-Model defaults are likewise not proof of author declaration: explicitness is
-tracked through `model_fields_set` and SEM-218, not inferred from
-`model_dump()` output.
+reported it. Captured facts stay in a source evidence bundle and in
+`ExperimentEvidenceRecordModel`. An author must deliberately promote a fact to
+the smallest SDL field that is semantically correct. Only then can it affect
+compilation. Model defaults are also not proof of an author declaration.
+`model_fields_set` and SEM-218 track explicitness. The output of
+`model_dump()` does not show it.
 
-Some historical runtime type and field names describe the observation that
-motivated the surface. Their carrier semantics are nevertheless declarative:
-presence in authored `Node.runtime` makes the value contract state. Mounts
-describe required filesystem attachments, including filesystem type,
-propagation, stability, whether a backend may generate the source, and
-sensitivity classifications for the source and option strings. Mount sources
-or options classified as
-`redacted` or `operator_secret` must omit the raw value. This sensitivity
-vocabulary is an OpenRAE runtime contract, not an adopted taxonomy from Docker,
-Compose, or the cited scenario-language precedents. `filesystem_inventory` records
-runtime-observed filesystem entries with absolute path, entry type, ownership,
-UID/GID, mode, size, digest algorithm/value pairs, source-package path,
-provenance, stability, and sensitivity classification.
-`local_control_interfaces` describe path-local control APIs such as Unix
-sockets; host-side bind sources use `bind_source_sensitivity` and must omit
-`bind_source` when classified as `redacted` or `operator_secret`; `processes`
-records the supervised or load-bearing process set, including the primary
-execution identity; `environment` records observed runtime environment
-variables with provenance and value classification, where redacted and
-operator-secret values omit raw data and `secret_fixture` is the explicit
-exercise-fixture disclosure; `linux_capabilities` records container/Linux
-capability policy; `operational_policy` records restart policy and required
-resource policy. Its `memory`, `memory_swap`, `cpu`, and `pids` fields govern
-node/container capacity. Its `process_limits` collection separately governs
-portable soft/hard process limits: `open_file_descriptors` counts descriptors
-and `locked_memory_bytes` counts bytes; each value is a non-negative integer,
-`unlimited`, or a whole-field variable. Every record selects a declared
-`runtime.processes` identity and states whether the limit applies only to that
-process or to its subtree. All populated selector fields must match the same
-declared process. A redacted command must be omitted and paired with another
-stable selector such as name, role, user, or working directory; command content
-cannot be authored and then discarded from identity. Native names such as
-`nofile`/`memlock`, Docker
-`ulimits`, systemd directives, and raw `/proc` data are backend dialect or
-evidence, not SDL. An authored empty collection requires exact absence, while
-omission creates no closed requirement unless a `realization` designation
-explicitly opens or constrains the concern. `container` records observed
-host/container configuration and
-namespace/security facts, including `seccomp_profile` (the portable seccomp
-posture — `default`, `unconfined`, a named profile, or a profile path) and
-`security_opt` (the bounded list of backend-native engine security options
-such as `seccomp:unconfined` or `no-new-privileges`); a seccomp posture is a
-distinct security control from `privileged`, so it is recorded separately (see
-[ADR-028](../../decisions/adrs/adr-028-container-seccomp-security-options-surface.md));
-`packages` records package-manager rows. A package without `repository` is
-obtained from the target's ordinary configured sources. The optional
-`repository` child declares required final repository state through a closed,
-versioned profile. Profile `apt` version `1` is the initial portable form:
+Some historical names of runtime types and fields describe the observation
+that caused the surface. But the semantics of their carriers are
+declarative. A value in authored `Node.runtime` is contract state. The runtime
+fields have these meanings:
+
+- Mounts describe required filesystem attachments. This includes the
+  filesystem type, the propagation, the stability, and whether a backend can
+  generate the source. It also includes the sensitivity classifications for
+  the source and option strings. A mount source or option classified as
+  `redacted` or `operator_secret` must omit the raw value. This sensitivity
+  vocabulary is an OpenRAE runtime contract. It is not a taxonomy from Docker,
+  Compose, or the cited precedents for scenario languages.
+- `filesystem_inventory` records filesystem entries that the runtime
+  observes. Each entry has an absolute path, an entry type, ownership, a UID
+  and GID, a mode, a size, and pairs of digest algorithm and value. It also
+  has a source-package path, provenance, stability, and a sensitivity
+  classification.
+- `local_control_interfaces` describe control APIs local to a path, such as
+  Unix sockets. Host-side bind sources use `bind_source_sensitivity`. They
+  must omit `bind_source` when it is classified as `redacted` or
+  `operator_secret`.
+- `processes` records the supervised or important processes. This includes
+  the primary execution identity.
+- `environment` records the observed runtime environment variables, with
+  provenance and a value classification. Redacted and operator-secret values
+  omit raw data. `secret_fixture` is the explicit disclosure of an exercise
+  fixture.
+- `linux_capabilities` records the capability policy of the container or of
+  Linux.
+- `operational_policy` records the restart policy and the required resource
+  policy.
+
+The `memory`, `memory_swap`, `cpu`, and `pids` fields of `operational_policy`
+govern the capacity of the node or container. Its `process_limits` collection
+separately governs portable soft and hard process limits:
+
+- `open_file_descriptors` counts descriptors. `locked_memory_bytes` counts
+  bytes.
+- Each value is an integer that is not negative, `unlimited`, or a
+  whole-field variable.
+- Each record selects a declared `runtime.processes` identity. It states if
+  the limit applies only to that process or to its subtree.
+- All populated selector fields must match the same declared process.
+- A redacted command must be omitted. Another stable selector must go with
+  it, such as the name, the role, the user, or the working directory. You
+  cannot author command content and then discard it from the identity.
+- Native names such as `nofile` and `memlock`, Docker `ulimits`, systemd
+  directives, and raw `/proc` data are backend dialect or evidence. They are
+  not SDL.
+- An authored empty collection requires exact absence. Omission makes no
+  closed requirement, unless a `realization` designation explicitly opens or
+  constrains the concern.
+
+`container` records the observed configuration of the host and the
+container, and facts about namespaces and security. It includes these
+fields:
+
+- `seccomp_profile`: the portable seccomp posture. This is `default`,
+  `unconfined`, a named profile, or a profile path.
+- `security_opt`: the bounded list of native engine security options of the
+  backend, such as `seccomp:unconfined` or `no-new-privileges`.
+
+A seccomp posture is a security control that is different from `privileged`.
+Thus the model records it separately (see
+[ADR-028](../../decisions/adrs/adr-028-container-seccomp-security-options-surface.md)).
+
+`packages` records rows of the package manager. A package without
+`repository` comes from the ordinary configured sources of the target. The
+optional `repository` child declares the required final repository state. It
+uses a closed, versioned profile. Profile `apt` version `1` is the initial
+portable form:
 
 ```yaml
 packages:
@@ -857,33 +921,43 @@ packages:
         digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 ```
 
-Repository and signing-key URIs are credential-free HTTPS locations. The key
-digest pins the exact public OpenPGP bytes, and `format` states whether those
-bytes are `openpgp-ascii-armored` or `openpgp-binary`; a backend must not infer
-the format from content. `suite` and the non-empty, duplicate-free
-`components` collection are structured APT values, not fragments of a `deb`
-line. The package manager must be exactly `apt`, matching the profile. Backend
-implementations own dedicated keyring/source-list paths and safe fetching,
-digest verification, rendering, locking, installation, and independent
-readback. The SDL cannot supply a `signed-by` path, an options map, a command,
-credentials, or private key material. `source` remains an opaque provenance
-label and `purl` remains package identity metadata; neither is parsed as a
-repository or executable value. New acquisition semantics use optional pinned
-domain profiles; they do not extend the legacy APT options surface.
+Repository and signing-key URIs are HTTPS locations without credentials. The
+key digest pins the exact public OpenPGP bytes. `format` states if those bytes
+are `openpgp-ascii-armored` or `openpgp-binary`. A backend must not infer the
+format from the content. `suite` and the `components` collection are
+structured APT values. They are not fragments of a `deb` line. The
+`components` collection must not be empty and must not have duplicates. The
+package manager must be exactly `apt`, to agree with the profile.
 
-`software_components` records
-node-local software identity at component granularity with stable OpenRAE ids,
-component type, version, purl/CPE/hash identifiers, package or manifest
-lineage, and runtime paths when required; and `dependency_manifests` records
-required manifest files. Software components are required final state, not
-invocation surfaces, process snapshots, HTTP route inventory, or scanner
-capture method (see
+Backend implementations own these items: the dedicated keyring and
+source-list paths, safe fetching, digest verification, rendering, locking,
+installation, and independent readback. The SDL cannot supply a `signed-by`
+path, an options map, a command, credentials, or private key material.
+`source` stays an opaque provenance label. `purl` stays metadata for package
+identity. Neither is parsed as a repository or an executable value. New
+acquisition semantics use optional pinned domain profiles. They do not extend
+the legacy APT options surface.
+
+`software_components` records the identity of software local to the node, at
+the level of components. Each component has these items:
+
+- A stable OpenRAE ID and a component type.
+- A version.
+- Identifiers such as purl, CPE, and hashes.
+- The lineage of its package or manifest.
+- Runtime paths, when they are necessary.
+
+`dependency_manifests` records the required manifest files. Software
+components are required final state. They are not invocation surfaces,
+process snapshots, an inventory of HTTP routes, or the capture method of a
+scanner. See
 [ADR-056](../../decisions/adrs/adr-056-runtime-observed-values-and-credential-posture.md)
-for the cross-surface observed-value and credential-posture inventory, and
-[ADR-034](../../decisions/adrs/adr-034-runtime-software-component-inventory.md)).
+for the inventory of observed values and credential posture across surfaces.
+Also see
+[ADR-034](../../decisions/adrs/adr-034-runtime-software-component-inventory.md).
 
-For progressive authoring, use `software_components` with an enclosing open
-scope and add only the choices that matter:
+For progressive authoring, use `software_components` in an open scope around
+it. Add only the choices that are important:
 
 ```yaml
 name: software-outcome
@@ -899,13 +973,14 @@ nodes:
         - {component_id: editor, name: editor, presence: optional, version: "2.0"}
 ```
 
-The distribution uses the governed extension form, not a new core catalog
-entry. A component can add an exact `version`, an independently named
-`version_constraint`, or an exact `package` refinement. `package_version` is
-not its application version. `package_ref` names a legacy package row explicitly;
-equal names do not imply a relation. Optional acquisition `refinements` carry
-pinned public profile definitions and bounded values through the existing plan
-host. The target must independently support their semantics before execution.
+The distribution uses the governed extension form. It is not a new entry in
+the core catalog. A component can add an exact `version`, a
+`version_constraint` with its own name, or an exact `package` refinement.
+`package_version` is not the application version of the component.
+`package_ref` names a legacy package row explicitly. Equal names do not imply
+a relation. Optional acquisition `refinements` carry pinned public profile
+definitions and bounded values through the current plan host. The target must
+support their semantics independently before execution.
 
 `model` is an optional field on a software component.
 Use a name that includes a revision when the experiment needs that exact revision.
@@ -940,519 +1015,726 @@ The backend cannot replace it with another choice from the source family.
 Omit `model` to let the backend choose it in an open software scope.
 Literal names fix an exact model. Variables follow the existing rules for constrained values.
 
-`runtime.repository_state` separately records shared repository and trust
-identities; component `repository_refs` and repository `trust_ref` resolve there.
-Use `presence: forbidden` for explicit final absence. An internal cache, private
-route or prebuilt image needs no authored repository, digest or acquisition
-telemetry. Requested software/OS descriptions use observation demand without
-promoting backend selections to evidence or authorizing retention/export.
-See the normative [software requirement contract](../../../specs/sdl/software-requirements.md)
-for version relation identities, compatibility, support and security boundaries.
+`runtime.repository_state` separately records the shared identities of
+repositories and trust. Component `repository_refs` and repository
+`trust_ref` resolve there. Use `presence: forbidden` for explicit final
+absence. An internal cache, a private route, or a prebuilt image needs no
+authored repository, digest, or acquisition telemetry. Requested descriptions
+of software and the OS use observation demand. They do not promote backend
+selections to evidence. They do not authorize retention or export. See the
+normative [software requirement contract](../../../specs/sdl/software-requirements.md)
+for the identities of version relations, compatibility, support, and security
+boundaries.
 
-Container health results are evidence, not `runtime` fields. Put the authored
-healthcheck definition in `conditions`, bind it through `Node.conditions`, and
-record status, failing streak, timestamps, exit codes, and output separately;
-the valid portable fixture
+Container health results are evidence. They are not `runtime` fields. Put the
+authored healthcheck definition in `conditions`, and bind it through
+`Node.conditions`. Record the status, the failing streak, the timestamps, the
+exit codes, and the output separately. The valid portable fixture
 [`runtime-health-observation.json`](../../../contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/runtime-health-observation.json)
-shows that carrier. Scanner identity/version/database, scan time, raw findings,
-and advisory snapshot state likewise belong in evidence. Derived severity
-counts belong in `ExperimentDerivedMeasureModel`; they do not automatically
-become native weakness facts. Authored classifications use standalone external concept bindings.
+shows that carrier. These scanner facts also belong in evidence: the identity,
+version, and database of the scanner, the scan time, the raw findings, and
+the state of the advisory snapshot. Derived severity counts belong in
+`ExperimentDerivedMeasureModel`. They do not automatically become native
+weakness facts. Authored classifications use separate external concept
+bindings.
 
-`runtime.service_manager_units` records portable unit identity plus selected
-service-manager state. Each entry carries a stable OpenRAE `unit_id`, used as the
-key for comparison, and may carry a governed `manager_kind` and an exact native
-`unit_name`. Native names are preserved without normalization or a fabricated
-suffix, so OpenRC or private names such as `nginx` remain valid. Omitted
-manager/name leaves preserve partial knowledge and inherited open-scope
-delegation; explicit `unknown` is a knowledge state, not delegation.
+`runtime.service_manager_units` records portable unit identity and selected
+state of the service manager. Each entry has a stable OpenRAE `unit_id`, which
+is the key for comparison. It can have a governed `manager_kind` and an exact
+native `unit_name`. The model keeps native names with no normalization and no
+invented suffix. Thus OpenRC names or private names such as `nginx` stay
+valid. An omitted manager or name keeps partial knowledge and the delegation
+of an inherited open scope. An explicit `unknown` is a state of knowledge. It
+is not delegation.
 
-An explicitly selected `systemd` manager enables the existing lifecycle
-profile: a suffixed native name, `unit_type` (`service`/`socket`/`target`/`timer`/`path`/
-`mount`/`automount`/`swap`/`device`/`slice`/`scope`/`other`), and the
-participant-observable state quadruple `load_state` (loaded/not_found/masked/
-error/merged/stub/bad_setting/unknown), `active_state` (active/reloading/
-inactive/failed/activating/deactivating/unknown), bounded free-form `sub_state`
-(e.g. `running`/`exited`/`dead`), and `enabled_state` (enabled/enabled_runtime/
-disabled/static/alias/masked/generated/indirect/transient/unknown). The last
-run is classified via `result` (success/exit_code/signal/timeout/watchdog/
-oom_kill/core_dump/start_limit_hit/resources/protocol/other/unknown) with
-optional `exit_code` (only valid when `result` is `exit_code`) and a short
-`status_text` for evidence like `226/NAMESPACE`. Optional fields capture the
-`main_pid` when a live process exists, the `unit_file_path` (cross-checked
-against `runtime.filesystem_inventory` when that inventory is non-empty), and
-a redactable `exec_start` (`command_kind` `absolute_path` / `redacted`, with
-`command_redacted` forcing an empty `command`). An optional `service` ref
-pointing at the same-node `Node.services[].name` (bare or
-`nodes.<node>.services.<name>`) ties a unit to the transport service it
-launches. Private manager identity does not authorize use of the systemd state
-fields; richer non-systemd state requires an exact admitted domain profile.
-The historical omitted-manager default remains readable, but does not become
-authored systemd intent. This surface is observed WHAT-IS state: it is not
-`Node.services` (transport bindings), not `conditions` (authored
-monitoring/readiness intent), not `runtime.processes` (live processes — a
-failed, disabled, static, or active/exited unit may have no live process),
-not `runtime.container.init_process` (container PID-1/init configuration),
-not `runtime.operational_policy.restart` (orchestrator restart policy), not
-`runtime.ssh_servers` (sshd policy — `sshd.service` lifecycle is the unit,
-sshd directives are the SSH surface), and not package/software/filesystem
-inventory. Raw `systemctl`, `journalctl`, unit-file text, and backend
-inspector payloads are not portable schema; secret-bearing `ExecStart` values
-must be classified `redacted` and omit the raw command (see
+An explicitly selected `systemd` manager enables the current lifecycle
+profile. The profile has these fields:
+
+- A native name with a suffix.
+- `unit_type`: `service`, `socket`, `target`, `timer`, `path`, `mount`,
+  `automount`, `swap`, `device`, `slice`, `scope`, or `other`.
+- `load_state`: loaded, not_found, masked, error, merged, stub, bad_setting,
+  or unknown.
+- `active_state`: active, reloading, inactive, failed, activating,
+  deactivating, or unknown.
+- `sub_state`: bounded free-form text, such as `running`, `exited`, or
+  `dead`.
+- `enabled_state`: enabled, enabled_runtime, disabled, static, alias, masked,
+  generated, indirect, transient, or unknown.
+- `result`, which classifies the last run: success, exit_code, signal,
+  timeout, watchdog, oom_kill, core_dump, start_limit_hit, resources,
+  protocol, other, or unknown.
+- An optional `exit_code`. It is valid only when `result` is `exit_code`.
+- A short `status_text` for evidence such as `226/NAMESPACE`.
+
+The four state fields are the state that participants can observe. Optional
+fields capture these facts:
+
+- The `main_pid`, when a live process exists.
+- The `unit_file_path`. It is checked against
+  `runtime.filesystem_inventory` when that inventory is not empty.
+- An `exec_start` that you can redact. Its `command_kind` is `absolute_path`
+  or `redacted`. `command_redacted` forces an empty `command`.
+- A `service` reference to `Node.services[].name` on the same node, as a bare
+  name or as `nodes.<node>.services.<name>`. It ties a unit to the transport
+  service that it starts.
+
+A private manager identity does not authorize the use of the systemd state
+fields. Richer state that is not systemd state needs an exact admitted domain
+profile. The historical default for an omitted manager stays readable. But it
+does not become authored systemd intent.
+
+This surface is observed WHAT-IS state. It is different from these surfaces:
+
+- `Node.services`, which has transport bindings.
+- `conditions`, which has authored intent for monitoring and readiness.
+- `runtime.processes`, which has live processes. A unit that is failed,
+  disabled, static, or active and exited can have no live process.
+- `runtime.container.init_process`, which has the PID-1 and init
+  configuration of the container.
+- `runtime.operational_policy.restart`, which has the restart policy of the
+  orchestrator.
+- `runtime.ssh_servers`, which has sshd policy. The lifecycle of
+  `sshd.service` is the unit. The sshd directives are the SSH surface.
+- The inventories of packages, software, and the filesystem.
+
+Raw `systemctl` and `journalctl` output, unit-file text, and the payloads of
+backend inspectors are not portable schema. `ExecStart` values with secrets
+must be classified `redacted` and must omit the raw command (see
 [ADR-035](../../decisions/adrs/adr-035-service-manager-unit-state-runtime-surface.md)).
 
-`runtime.local_identity` records the observed local identity database — the
-node-scoped `/etc/passwd`, `/etc/group`, and sudo/sudoers facts. `users` carry
-`username`, `uid`, `primary_gid`, `primary_group`, `gecos`, `home`, `shell`,
-`supplemental_groups`, and the three distinct status facts `disabled`,
-`locked`, and `no_login` (a no-login shell is not the same fact as a locked
-password or a disabled account), plus `provenance` and `stability`. `groups`
-carry `name`, `gid`, and `members`. `sudo_rules` model privilege grants as
-structured `principal`/`principal_kind`, `run_as_users`/`run_as_groups`,
-`host_scope`, and a portable `commands` scope, with `nopasswd` and a
-`command_redacted` flag; an optional `raw_entry` may carry the original
-sudoers line as descriptive evidence only. This is observed inventory: it is
-distinct from the top-level `accounts` provisioning surface, and service
-accounts recorded here are not implicitly compiled into account placements
-(see [ADR-024](../../decisions/adrs/adr-024-local-identity-inventory-surface.md)).
+`runtime.local_identity` records the observed local identity database. These
+are the node-scoped facts of `/etc/passwd`, `/etc/group`, and sudo and
+sudoers. It has these collections:
 
-`runtime.network` records deliberately required container network state,
-distinct from the `infrastructure` topology declaration. `hostname`,
-`domainname`, aliases/DNS names, addresses, prefix, gateway, MAC, backend
-configuration, and published bindings are contract facts when authored.
-Docker network IDs, endpoint IDs, generated DNS names, and incidental inspect
-output are not accepted by the SDL schema; preserve them in evidence and the
-inventory mapping ledger instead. The valid portable fixture
+- `users` have `username`, `uid`, `primary_gid`, `primary_group`, `gecos`,
+  `home`, `shell`, `supplemental_groups`, `provenance`, and `stability`. They
+  also have three different status facts: `disabled`, `locked`, and
+  `no_login`. A no-login shell is not the same fact as a locked password or a
+  disabled account.
+- `groups` have `name`, `gid`, and `members`.
+- `sudo_rules` model privilege grants. They have a structured `principal`
+  and `principal_kind`, `run_as_users` and `run_as_groups`, `host_scope`, and
+  a portable `commands` scope. They also have `nopasswd` and a
+  `command_redacted` flag. An optional `raw_entry` can have the original
+  sudoers line, but only as descriptive evidence.
+
+This is observed inventory. It is different from the top-level `accounts`
+provisioning surface. Service accounts recorded here are not implicitly
+compiled into account placements (see
+[ADR-024](../../decisions/adrs/adr-024-local-identity-inventory-surface.md)).
+
+`runtime.network` records container network state that the author
+deliberately requires. It is different from the topology declaration in
+`infrastructure`. These items are contract facts when an author writes them:
+`hostname`, `domainname`, aliases and DNS names, addresses, the prefix, the
+gateway, the MAC, the backend configuration, and published bindings. The SDL
+schema does not accept Docker network IDs, endpoint IDs, generated DNS names, and incidental
+inspect output. Keep them in evidence and in the inventory mapping ledger.
+The valid portable fixture
 [`docker-network-endpoint-observation.json`](../../../contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/docker-network-endpoint-observation.json)
-demonstrates the evidence side. `published_ports` keeps container port, host IP,
-host port, and protocol distinct from the authored `services` declaration and image-default
+shows the evidence side. `published_ports` keeps the container port, the host
+IP, the host port, and the protocol separate. It keeps them separate from the
+authored `services` declaration and from the image default
 `source.build.config.exposed_ports`
 (see [ADR-025](../../decisions/adrs/adr-025-container-network-realization-surface.md)).
 
-`runtime.network_sensors` records observed passive or inline NSM/IDS sensor
-posture hosted by the node. Each entry has a stable `network_sensor_id`, bounded
-implementation/kind/posture/capture-mode fields, capture interfaces such as
-`any`, and `monitored_network_refs` naming the declared switch-backed networks
-whose traffic the sensor observes. Monitoring scope is distinct from network
-attachment: `runtime.network.endpoints` can show that a node is multi-homed,
-while `runtime.network_sensors` states that the node observes those networks.
-Configuration, log, and evidence refs are checked against
-`runtime.filesystem_inventory` when that inventory is non-empty. Fully
-qualified refs such as `nodes.suricata.runtime.network_sensors.suricata`
-participate in relationships, generic reference validation, and module import
-rewriting (see
+`runtime.network_sensors` records the observed posture of passive or inline
+NSM and IDS sensors on the node. Each entry has these items:
+
+- A stable `network_sensor_id`.
+- Bounded fields for the implementation, the kind, the posture, and the
+  capture mode.
+- Capture interfaces, such as `any`.
+- `monitored_network_refs`. These name the declared networks, backed by
+  switches, whose traffic the sensor observes.
+
+The monitoring scope is different from the network attachment.
+`runtime.network.endpoints` can show that a node has more than one network.
+`runtime.network_sensors` states that the node observes those networks.
+Configuration, log, and evidence references are checked against
+`runtime.filesystem_inventory` when that inventory is not empty. Fully
+qualified references such as
+`nodes.suricata.runtime.network_sensors.suricata` take part in relationships,
+generic reference validation, and the rewriting of module imports (see
 [ADR-042](../../decisions/adrs/adr-042-network-sensor-runtime-monitoring.md)).
 
-`runtime.service_listeners` records known in-node listener facts. A stable
-listener id is required; transport protocol, port or Unix socket path, bind
-address or interface, address family, listener scope, optional same-node
-service ref, optional process owner ref/name, readiness evidence, provenance,
-evidence refs, and typed correlations to `runtime.network.published_ports` may
-be supplied independently. Missing endpoint facts remain missing and must be
-completed or rejected by a backend operation that requires an admitted
-endpoint. The surface is
-distinct from `Node.services` (authored service identity), from
-`runtime.network.published_ports` (host publication), and from
-protocol-specific runtime inventories such as HTTP applications, DNS, mail, and
-database services. A wildcard address such as `0.0.0.0` or `::` is a wildcard
-inside the node namespace; a partial or wildcard description grants no access,
-and host exposure remains a published-port fact. Fully
-qualified refs such as
-`nodes.web.runtime.service_listeners.gunicorn-http-ipv4` participate in
-relationships, generic reference validation, and module import rewriting (see
+`runtime.service_listeners` records known listener facts in the node. A
+stable listener ID is necessary. You can supply these facts independently:
+
+- The transport protocol.
+- The port or the Unix socket path.
+- The bind address or interface, the address family, and the listener scope.
+- An optional service reference on the same node.
+- An optional reference to the owning process, or its name.
+- Readiness evidence, provenance, and evidence references.
+- Typed correlations to `runtime.network.published_ports`.
+
+Missing endpoint facts stay missing. A backend operation that requires an
+admitted endpoint must complete them or reject them. The surface is different
+from these items:
+
+- `Node.services`, which is the authored service identity.
+- `runtime.network.published_ports`, which is host publication.
+- Runtime inventories for specific protocols, such as HTTP applications, DNS,
+  mail, and database services.
+
+A wildcard address such as `0.0.0.0` or `::` is a wildcard in the namespace of
+the node. A partial or wildcard description gives no access. Host exposure
+stays a published-port fact. Fully qualified references such as
+`nodes.web.runtime.service_listeners.gunicorn-http-ipv4` take part in
+relationships, generic reference validation, and the rewriting of module
+imports (see
 [ADR-043](../../decisions/adrs/adr-043-runtime-service-listener-surface.md)).
 
-`runtime.network_detection_engines` records observed IDS/NDR detection-engine
-state hosted by the node: engine identity, parser families, rule-source
-inventories, network zoning/address-set variables, output streams,
-reload/control channels, and evidence refs. It is distinct from passive sensor
-posture (`runtime.network_sensors`), SIEM manager inventory
-(`runtime.security_monitoring_managers`), software component identity, raw
-filesystem evidence, HTTP applications, and transport services. Each engine
-has a stable `network_detection_engine_id`; child collections use stable ids for rule sources,
-network sets, output streams, and control channels. File/path refs are checked
-against `runtime.filesystem_inventory` when that inventory is non-empty, and
-network-set refs resolve to switch-backed infrastructure entries. Fully
-qualified refs such as
+`runtime.network_detection_engines` records the observed state of IDS and NDR
+detection engines on the node. This state has these items: the engine
+identity, parser families, inventories of rule sources, variables for network
+zones and address sets, output streams, reload and control channels, and
+evidence references. It is different from these items:
+
+- The posture of passive sensors (`runtime.network_sensors`).
+- The inventory of SIEM managers (`runtime.security_monitoring_managers`).
+- The identity of software components.
+- Raw filesystem evidence, HTTP applications, and transport services.
+
+Each engine has a stable `network_detection_engine_id`. Child collections use
+stable IDs for rule sources, network sets, output streams, and control
+channels. File and path references are checked against
+`runtime.filesystem_inventory` when that inventory is not empty. Network-set
+references resolve to infrastructure entries that switches back. Fully
+qualified references such as
 `nodes.suricata.runtime.network_detection_engines.suricata-engine.output_streams.eve-json`
-participate in relationships, generic reference validation, and module import
-rewriting (see
+take part in relationships, generic reference validation, and the rewriting
+of module imports (see
 [ADR-044](../../decisions/adrs/adr-044-network-detection-engine-runtime-inventory.md)).
 
-`runtime.applications` records the participant-observable HTTP application
-route/API/UI surface — what an adversary, defender, agent, scanner, or evaluator
-can observe of the web application itself, distinct from the transport-level
-`services` binding and from the host exposure in `runtime.network`. Each entry
-is a `RuntimeApplicationSurface` with a stable `application_id`, an optional
-`service` referencing the owning same-node `Node.services[].name` (bare name or
-the qualified `nodes.<node>.services.<name>` form), a `protocol`/`framework`
-classification, and an optional `base_path`. Each `routes` entry carries a
-stable `route_id` (the route `path` is data, never a mapping key, and may carry
-path variables and be shared across methods), normalized HTTP `methods`,
-observable `auth_required`/`session_required`/`auth_scheme`, typed `parameters`
-located by `path`/`query`/`header`/`cookie`/`form`/`json_body`/`uploaded_file`,
-`responses` with status code and content type, `templates`/`static_assets`
-associations resolving to the node's observed file inventory,
-`redirects`, observable error/disclosure behavior in
-`disclosures`, and `exposed_fields` for route-visible fixture secrets or
-intentionally exposed diagnostic fields classified with the shared runtime
-sensitivity vocabulary — `redacted` and `operator_secret` fields omit their raw
-value, while `secret_fixture` fields may carry deliberate exercise fixture
-values (see
+`runtime.applications` records the HTTP application surface of routes, APIs,
+and UIs that participants can observe. This is what an adversary, defender,
+agent, scanner, or evaluator can observe of the web application itself. It is
+different from the transport-level `services` binding and from the host
+exposure in `runtime.network`. Each entry is a `RuntimeApplicationSurface`
+with these items:
+
+- A stable `application_id`.
+- An optional `service` that refers to the owning `Node.services[].name` on
+  the same node, as a bare name or in the qualified form
+  `nodes.<node>.services.<name>`.
+- A `protocol` and `framework` classification.
+- An optional `base_path`.
+
+Each `routes` entry has these items:
+
+- A stable `route_id`. The route `path` is data. It is never a mapping key.
+  It can have path variables, and more than one method can share it.
+- Normalized HTTP `methods`.
+- The observable `auth_required`, `session_required`, and `auth_scheme`.
+- Typed `parameters`, located by `path`, `query`, `header`, `cookie`,
+  `form`, `json_body`, or `uploaded_file`.
+- `responses` with a status code and a content type.
+- `templates` and `static_assets` associations. These resolve to the
+  observed file inventory of the node.
+- `redirects`.
+- `disclosures`, for the observable behavior of errors and disclosures.
+- `exposed_fields`, for fixture secrets that the route shows or diagnostic
+  fields that it shows on purpose.
+
+The shared runtime sensitivity vocabulary classifies the `exposed_fields`.
+`redacted` and `operator_secret` fields omit their raw value. `secret_fixture`
+fields can have deliberate values of exercise fixtures (see
 [ADR-026](../../decisions/adrs/adr-026-application-http-surface-inventory.md)
 and
 [ADR-057](../../decisions/adrs/adr-057-runtime-secret-name-classifier-boundaries.md)).
 
-`runtime.database_services` records the participant-observable database
-logical state — what an adversary, defender, agent, scanner, or evaluator can
-observe of a database itself, distinct from the transport-level `services`
-binding, the host exposure in `runtime.network`, and the HTTP surface in
-`runtime.applications`. Each entry is a `RuntimeDatabaseService` with a stable
-`database_service_id`, an optional `service` referencing the owning same-node
-`Node.services[].name`, and distinct `engine`/`protocol`/`version` facts — a
-PostgreSQL service is never modelled as `protocol: other`. `listeners` record
-what the database process listens on (the wildcard `*`, an IP, a hostname, or a
-Unix socket path) and are not host publication, which remains
-`runtime.network.published_ports`. `databases` carry typed `schemas` and
-`tables`; `roles` are database-local authorization principals, not OS accounts
-or top-level `accounts`; and every database, schema, table, and role has a
-stable `*_id` symbol kept separate from its observed `name`, plus an `origin`
-classification so engine built-ins (`template0`, `postgres`) are not mistaken
-for scenario-authored objects. `grants` are typed privilege facts structured by
-grantee role, target object, and privileges. `settings` carry a `provenance`
-(introspection, configuration file, image default, operator override, runtime
-default) and a value classification reusing the shared runtime sensitivity
-vocabulary — `redacted`/`operator_secret` settings omit their raw value, so
-PostgreSQL secret areas such as `primary_conninfo`, password attributes, and
-TLS key material never enter the model. An application-to-database access edge
-reuses the top-level `relationships` graph: the relationship endpoints resolve
-to the runtime application and the database service or logical database, and a
-typed `database_access` block keeps the access `role_ref` and `auth_method`
+`runtime.database_services` records the logical state of databases that
+participants can observe. This is what an adversary, defender, agent, scanner,
+or evaluator can observe of a database itself. It is different from the
+transport-level `services` binding, the host exposure in `runtime.network`,
+and the HTTP surface in `runtime.applications`. Each entry is a
+`RuntimeDatabaseService` with these items:
+
+- A stable `database_service_id`.
+- An optional `service` that refers to the owning `Node.services[].name` on
+  the same node.
+- Separate `engine`, `protocol`, and `version` facts. A PostgreSQL service is
+  never modelled as `protocol: other`.
+- `listeners`. These record where the database process listens: the wildcard
+  `*`, an IP, a hostname, or a Unix socket path. They are not host
+  publication, which stays in `runtime.network.published_ports`.
+- `databases`, which have typed `schemas` and `tables`.
+- `roles`. These are authorization principals local to the database. They are
+  not OS accounts or top-level `accounts`.
+- `grants`. These are typed privilege facts, structured by the grantee role,
+  the target object, and the privileges.
+- `settings`.
+
+Each database, schema, table, and role has a stable `*_id` symbol. It is
+separate from its observed `name`. Each also has an `origin` classification.
+Thus engine built-ins (`template0`, `postgres`) are not mistaken for objects
+that the scenario author wrote.
+
+`settings` have a `provenance`: introspection, a configuration file, an image
+default, an operator override, or a runtime default. They also have a value
+classification that uses the shared runtime sensitivity vocabulary.
+`redacted` and `operator_secret` settings omit their raw value. Thus
+PostgreSQL secret areas never enter the model. Examples are
+`primary_conninfo`, password attributes, and TLS key material.
+
+An access edge from an application to a database uses the top-level
+`relationships` graph. The relationship endpoints resolve to the runtime
+application and to the database service or the logical database. A typed
+`database_access` block keeps the access `role_ref` and `auth_method`
 structurally validated (see
 [ADR-029](../../decisions/adrs/adr-029-database-logical-state-runtime-surface.md)).
 
-Three further typed relationship subtypes attach domain-specific access detail
-to a top-level edge without re-typing the families they reference:
-`forwarding_edge` (a forwarding agent's target listener role, redacted
-enrollment identity, protocol, and parse format), `service_integration` (a
-platform-to-engine integration's kind, direction, and API auth principal), and
-`proxy_upstream` (a reverse-proxy route's upstream node/service and
-TLS-termination posture, which must agree with the route's own
-`upstream_target`). See
+Three more typed relationship subtypes attach access detail for a specific
+domain to a top-level edge. They do not type again the families that they
+refer to:
+
+- `forwarding_edge`: the target listener role of a forwarding agent, the
+  redacted enrollment identity, the protocol, and the parse format.
+- `service_integration`: the kind and direction of an integration from a
+  platform to an engine, and its API auth principal.
+- `proxy_upstream`: the upstream node and service of a reverse-proxy route,
+  and its TLS-termination posture. This must agree with the
+  `upstream_target` of the route.
+
+See
 [ADR-052](../../decisions/adrs/adr-052-typed-runtime-relationship-subtypes.md).
 
-`runtime.dns_services` records observed DNS logical and protocol state hosted
-by the node: authoritative zones, RRsets, typed common RDATA, resolver policy,
-forwarders, DNSSEC validation posture, dynamic-update posture, logging posture,
-bounded settings, and evidence refs. It is distinct from `Node.services`
-(transport listeners such as UDP/TCP 53), `runtime.container` resolver client
-options, `runtime.network` endpoint aliases/generated DNS names, HTTP
-applications, filesystem evidence, and generic relationships. Each service has
-a stable `dns_service_id` and optional same-node `service` ref. Zones use
-stable `zone_id` values and observed DNS names. `rrsets` group records by
-owner, class, type, and TTL; typed payloads exist for SOA, MX, SRV, TXT, A,
-and AAAA, with target/rdata fields and an `other` + `type_code` path for
-additional IANA RR types. `configuration_file_refs`, `log_file_refs`, and
-`zone_file_refs` are checked against `runtime.filesystem_inventory` when that
-inventory is non-empty. Fully qualified refs such as
-`nodes.dns.runtime.dns_services.bind.zones.corp.rrsets.web-a` participate in
-relationships, generic reference validation, and module import rewriting (see
+`runtime.dns_services` records the observed logical and protocol state of DNS
+on the node. This state has these items: authoritative zones, RRsets, typed
+common RDATA, resolver policy, forwarders, the posture of DNSSEC validation,
+the posture of dynamic updates, the logging posture, bounded settings, and
+evidence references. It is different from these items:
+
+- `Node.services`, which has transport listeners such as UDP and TCP 53.
+- The resolver client options in `runtime.container`.
+- The endpoint aliases and generated DNS names in `runtime.network`.
+- HTTP applications, filesystem evidence, and generic relationships.
+
+Each service has a stable `dns_service_id` and an optional `service`
+reference on the same node. Zones use stable `zone_id` values and observed DNS
+names. `rrsets` group records by owner, class, type, and TTL. Typed payloads
+exist for SOA, MX, SRV, TXT, A, and AAAA, with target and rdata fields. An
+`other` plus `type_code` path covers other IANA RR types.
+`configuration_file_refs`, `log_file_refs`, and `zone_file_refs` are checked
+against `runtime.filesystem_inventory` when that inventory is not empty. Fully
+qualified references such as
+`nodes.dns.runtime.dns_services.bind.zones.corp.rrsets.web-a` take part in
+relationships, generic reference validation, and the rewriting of module
+imports (see
 [ADR-039](../../decisions/adrs/adr-039-dns-service-runtime-inventory.md)).
 
-`runtime.security_monitoring_managers` records observed SIEM and
-security-monitoring manager state hosted by the node: manager identity,
-same-node transport ownership, listeners, manager modules/components, enrolled
-agents, agent groups, detection or monitoring content sets, parsed detection
-definitions, bounded settings, and evidence refs. It is distinct from
-`Node.services` transport bindings, `runtime.processes` process snapshots,
-`runtime.service_manager_units` lifecycle state, filesystem evidence, raw logs,
-alert telemetry, and raw vendor rule/config payloads. Each manager has a stable
-`security_monitoring_manager_id`; child collections use stable ids for listeners, components,
-agents, groups, content sets, detection definitions, and settings.
-`content_sets` is corpus/file inventory, while `detection_definitions` is the
-typed manifest of loaded parsed definitions from that corpus. Detection
-definitions preserve portable engine/kind, native id, source file/span,
-canonical digest, loaded/parser-accepted state, level/severity, predicates,
-decoder constraints, correlation refs, tags, MITRE/compliance mappings, and
-optional target refs. Agent group member refs resolve to manager-local agents,
-agent `group_refs` resolve to manager-local groups, setting `component_ref`
-values resolve to manager-local components, detection `content_set_ref` values
-resolve to manager-local content sets, and detection correlation refs resolve
-to manager-local definitions. File refs and setting source paths are checked
-against `runtime.filesystem_inventory` when that inventory is non-empty. Fully
-qualified refs such as
-`nodes.siem.runtime.security_monitoring_managers.wazuh.agents.001` participate
-in relationships, generic reference validation, and module import rewriting
-(see
+`runtime.security_monitoring_managers` records the observed state of SIEM and
+security-monitoring managers on the node. This state has these items:
+
+- The manager identity and the ownership of transport on the same node.
+- Listeners, manager modules, and components.
+- Enrolled agents and agent groups.
+- Content sets for detection or monitoring.
+- Parsed detection definitions.
+- Bounded settings and evidence references.
+
+It is different from these items: `Node.services` transport bindings,
+`runtime.processes` process snapshots, `runtime.service_manager_units`
+lifecycle state, filesystem evidence, raw logs, alert telemetry, and raw
+payloads of vendor rules and configuration.
+
+Each manager has a stable `security_monitoring_manager_id`. Child collections
+use stable IDs for listeners, components, agents, groups, content sets,
+detection definitions, and settings. `content_sets` is the inventory of
+corpora and files. `detection_definitions` is the typed manifest of the
+loaded, parsed definitions from that corpus. Detection definitions keep these
+items:
+
+- The portable engine and kind, and the native ID.
+- The source file and span, and the canonical digest.
+- The loaded state and the state of acceptance by the parser.
+- The level or severity, the predicates, and the decoder constraints.
+- Correlation references, tags, and MITRE and compliance mappings.
+- Optional target references.
+
+These references resolve inside the manager:
+
+- Agent group member references resolve to agents of the manager.
+- Agent `group_refs` resolve to groups of the manager.
+- Setting `component_ref` values resolve to components of the manager.
+- Detection `content_set_ref` values resolve to content sets of the manager.
+- Detection correlation references resolve to definitions of the manager.
+
+File references and setting source paths are checked against
+`runtime.filesystem_inventory` when that inventory is not empty. Fully
+qualified references such as
+`nodes.siem.runtime.security_monitoring_managers.wazuh.agents.001` take part
+in relationships, generic reference validation, and the rewriting of module
+imports (see
 [ADR-040](../../decisions/adrs/adr-040-security-monitoring-manager-runtime-inventory.md)
 and
 [ADR-045](../../decisions/adrs/adr-045-security-monitoring-detection-definition-semantics.md)).
 
-`runtime.mail_services` records the participant-observable mail-server logical
-state, distinct from transport-level `services`, host publication in
-`runtime.network`, HTTP application routes, filesystem evidence, and top-level
-scenario accounts. Each entry is a `RuntimeMailService` with a stable
-`mail_service_id`, optional same-node `Node.services[].name` reference,
-engine/version/name data, and typed child records for components, listeners,
-domains, mailbox stores, mailboxes, aliases, routing rules, queues, and
-settings. `listeners` bind SMTP/ESMTP, submission, IMAP/IMAPS, POP3, LMTP,
-Sieve, or other mail protocols to same-node transport services and carry
-advertised capabilities, banners, AUTH mechanisms, and TLS/STARTTLS posture.
-`mailboxes` are service-local runtime records with address, domain/store refs,
-role/status, authentication mechanisms, and credential-strength classification;
-raw passwords and hashes are not representable on mailbox records. `settings`
-carry provenance and source paths; explicit `redacted`/`operator_secret`
-classifications omit raw values, while credential-shaped names remain scenario
-content under ADR-057. Mail
-client, DNS, logging/SIEM, relay, and similar edges stay in top-level
-`relationships`; a typed `mail_access` block records mail protocol/auth/TLS and
-mailbox/domain/listener refs when an edge needs mail-specific semantics (see
+`runtime.mail_services` records the logical state of mail servers that
+participants can observe. It is different from these items: transport-level
+`services`, host publication in `runtime.network`, HTTP application routes,
+filesystem evidence, and top-level scenario accounts. Each entry is a
+`RuntimeMailService` with these items:
+
+- A stable `mail_service_id`.
+- An optional reference to `Node.services[].name` on the same node.
+- Data for the engine, the version, and the name.
+- Typed child records for components, listeners, domains, mailbox stores,
+  mailboxes, aliases, routing rules, queues, and settings.
+
+`listeners` bind mail protocols to transport services on the same node. The
+protocols are SMTP and ESMTP, submission, IMAP and IMAPS, POP3, LMTP, Sieve,
+and others. Listeners have advertised capabilities, banners, AUTH mechanisms,
+and the TLS and STARTTLS posture. `mailboxes` are runtime records local to the
+service. They have an address, domain and store references, a role and
+status, authentication mechanisms, and a classification of the credential
+strength. Mailbox records cannot show raw passwords and hashes. `settings`
+have provenance and source paths. Explicit `redacted` and `operator_secret`
+classifications omit raw values. Names with the shape of credentials stay
+scenario content under ADR-057.
+
+Edges for mail clients, DNS, logging and SIEM, relays, and similar items stay
+in top-level `relationships`. When an edge needs semantics specific to mail,
+a typed `mail_access` block records the mail protocol, the authentication,
+the TLS, and the mailbox, domain, and listener references (see
 [ADR-038](../../decisions/adrs/adr-038-runtime-mail-service-logical-state.md)).
 
-`runtime.identity_authorities` records observed directory, domain, realm,
-identity-provider, cloud-IAM, authorization-system, and federation state. It is
-not a provisioning command surface and it is not an Active Directory, LDAP,
-SCIM, SAML, OIDC, or IAM schema clone. Each authority has a stable
-`identity_authority_id`; optional namespace facts such as `domain_name`, `realm`,
-`issuer`, `tenant_id`, and `base_dn`; protocol/API services that may reference
-same-node `Node.services[].name` transport bindings; identity-bearing
-subjects; policies; and typed relationships for membership, trust,
-federation, delegation, ownership, synchronization, and association. Stable
-OpenRAE ids (`identity_authority_id`, `service_id`, `subject_id`, `policy_id`, and
-`relationship_id`) are the portable reference surface and must be unique across
-the owning authority's local namespace. Provider-stable object identifiers
-remain observed data: use the specific field when one exists
-(`distinguished_name`, `principal_name`, `service_principal_names`,
-`issuer`, `tenant_id`, `base_dn`) or a bounded `attributes` entry for values
-such as AD `objectGUID`/SID, LDAP `entryUUID`, SCIM `id`/`externalId`, SAML
-NameID, or the OIDC `iss` + `sub` pair. Attribute and policy setting values use
-the runtime sensitivity vocabulary: explicit `redacted`/`operator_secret`
-classifications omit raw values, and credential-shaped names do not force
-omission under ADR-057.
-Local authority references resolve against all stable ids in the owning
-authority; fully qualified references such as
-`nodes.ad.runtime.identity_authorities.corp-domain.subjects.alice` participate
-in top-level relationships, objectives, module import rewriting, and generic
-reference validation (see
+`runtime.identity_authorities` records the observed state of directories,
+domains, realms, identity providers, cloud IAM, authorization systems, and
+federation. It is not a surface for provisioning commands. It is not a copy of
+the schema of Active Directory, LDAP, SCIM, SAML, OIDC, or IAM. Each authority
+has these items:
+
+- A stable `identity_authority_id`.
+- Optional namespace facts such as `domain_name`, `realm`, `issuer`,
+  `tenant_id`, and `base_dn`.
+- Protocol and API services. These can refer to transport bindings in
+  `Node.services[].name` on the same node.
+- Subjects that have identity.
+- Policies.
+- Typed relationships for membership, trust, federation, delegation,
+  ownership, synchronization, and association.
+
+Stable OpenRAE IDs are the portable reference surface. These are
+`identity_authority_id`, `service_id`, `subject_id`, `policy_id`, and
+`relationship_id`. They must be unique across the local namespace of the
+owning authority. Stable object identifiers of the provider stay observed
+data. Use the specific field when one exists: `distinguished_name`,
+`principal_name`, `service_principal_names`, `issuer`, `tenant_id`, or
+`base_dn`. If not, use a bounded `attributes` entry. Examples are AD
+`objectGUID` and SID, LDAP `entryUUID`, SCIM `id` and `externalId`, SAML
+NameID, and the OIDC pair of `iss` and `sub`.
+
+The values of attributes and policy settings use the runtime sensitivity
+vocabulary. Explicit `redacted` and `operator_secret` classifications omit raw
+values. Under ADR-057, names with the shape of credentials do not force
+omission. Local authority references resolve against all stable IDs in the
+owning authority. Fully qualified references such as
+`nodes.ad.runtime.identity_authorities.corp-domain.subjects.alice` take part
+in top-level relationships, objectives, the rewriting of module imports, and
+generic reference validation (see
 [ADR-032](../../decisions/adrs/adr-032-directory-domain-identity-runtime-surface.md)).
 
-`runtime.app_authorizations` records observed application-internal
-role-based access control stores — the in-app RBAC of a search cluster,
-key-value store, dashboard, threat-intel platform, or case-management
-application, distinct from the wire-protocol directory state in
-`runtime.identity_authorities` and from database engine GRANTs in
-`runtime.database_services`. Each entry is a `RuntimeAppAuthorization` with a
-stable `app_authorization_id`, an open `resource_vocabulary` spine
-discriminator (`index_pattern`, `cql_resource`, `redis_acl`, `app_resource`,
-`unknown`, `other`) that names the resource space the store governs, and an
-`auth_enabled` flag. Tier placement (storage RBAC for OpenSearch/Cassandra/Redis
-versus presentation RBAC for dashboards, Cortex, Shuffle, and TheHive) is
-derived from which spine references the authorization, never declared on the
-model. `principals` are users, service accounts, API keys, or backend roles
-with `reserved`/`hidden` flags; a principal never stores a raw bcrypt hash,
-API key, or password — its credential posture is recorded purely via a
-`credential_classification` (`none`, `redacted`, `operator_secret`), and a
-secret-shaped principal name alone does not force a redaction classification.
-`roles` are named local roles. The defining addition over a directory is the
-resource-scoped `permission_grants` entry (role reference → `actions` →
-`resource_patterns`) with an `allow`/`deny` effect and a `resource_kind`; the
-grant's `resource_kind` is the single author-settable source of truth for the
-resource vocabulary, while the authorization's `resource_vocabulary` is the
-declared set validated against the grants. `role_mappings` bind backend roles,
-users, or hosts onto a local role, and `tenants` model namespace scopes. An
-authorization that declares a concrete (non-`unknown`) `resource_vocabulary`
-must carry at least one permission grant with a matching `resource_kind`, and
-`permission_grants`/`role_mappings` `role_ref` values resolve to roles declared
-within the same authorization. Fully qualified refs such as
+`runtime.app_authorizations` records observed stores of role-based access
+control inside applications. This is the RBAC inside a search cluster, a
+key-value store, a dashboard, a threat-intel platform, or a case-management
+application. It is different from the directory state of wire protocols in
+`runtime.identity_authorities`. It is also different from the GRANTs of
+database engines in `runtime.database_services`. Each entry is a
+`RuntimeAppAuthorization` with these items:
+
+- A stable `app_authorization_id`.
+- An open `resource_vocabulary` spine discriminator: `index_pattern`,
+  `cql_resource`, `redis_acl`, `app_resource`, `unknown`, or `other`. It
+  names the resource space that the store governs.
+- An `auth_enabled` flag.
+
+The tier comes from the spine that refers to the authorization. The model
+never declares it. Storage RBAC applies to OpenSearch, Cassandra, and Redis.
+Presentation RBAC applies to dashboards, Cortex, Shuffle, and TheHive. The
+children have these meanings:
+
+- `principals` are users, service accounts, API keys, or backend roles, with
+  `reserved` and `hidden` flags. A principal never stores a raw bcrypt hash,
+  API key, or password. Only a `credential_classification` records its
+  credential posture: `none`, `redacted`, or `operator_secret`. A principal
+  name with the shape of a secret does not by itself force a redaction
+  classification.
+- `roles` are named local roles.
+- `permission_grants` are the defining addition over a directory. Each grant
+  is scoped to a resource: role reference → `actions` → `resource_patterns`.
+  It has an `allow` or `deny` effect and a `resource_kind`.
+- `role_mappings` bind backend roles, users, or hosts to a local role.
+- `tenants` model namespace scopes.
+
+The `resource_kind` of the grant is the one source of truth for the resource
+vocabulary that an author can set. The `resource_vocabulary` of the
+authorization is the declared set that the grants are validated against. An
+authorization can declare a concrete `resource_vocabulary` that is not
+`unknown`. Then it must have at least one permission grant with a matching
+`resource_kind`. The `role_ref` values of `permission_grants` and
+`role_mappings` resolve to roles that the same authorization declares. Fully
+qualified references such as
 `nodes.indexer.runtime.app_authorizations.opensearch-security.roles.admin`
-participate in relationships, generic reference validation, and module import
-rewriting (see
+take part in relationships, generic reference validation, and the rewriting
+of module imports (see
 [ADR-046](../../decisions/adrs/adr-046-app-authorization-runtime-inventory.md)).
 
-`runtime.scheduled_jobs` records observed recurring scheduled jobs hosted by
-the node as a cadence-plus-run-state primitive only, distinct from
-`runtime.service_manager_units` (systemd-scoped lifecycle, including the
-`timer` unit kind) and from the forwarding/sync inputs and outputs that belong
-to the referencing forwarding agent. Each entry is a `RuntimeScheduledJob` with
-a stable `scheduled_job_id`, an `enabled` flag, an optional `command_ref`, an
-optional `schedule`, and an optional `run_state`. The `schedule` carries a
-closed structural `kind` (`interval`, `cron`, `calendar`) and an opaque `spec`
-string; the recurrence vocabulary is fixed (POSIX crontab / RFC 5545 RRULE /
-fixed interval) and therefore carries neither `unknown` nor `other`. The
-`run_state` records observed `last_run`/`next_run` timestamps and an open
-`last_result` outcome (`success`, `failure`, `pending`, `unknown`, `other`).
-Inputs, outputs, and trigger targets are intentionally absent — a bare-container
-ENTRYPOINT cadence loop is encoded here, while what the loop ships is the
-referencing forwarding agent's concern and an event trigger is a relationship,
-not a recurrence. Fully qualified refs such as
-`nodes.sync.runtime.scheduled_jobs.misp-pull` participate in relationships,
-generic reference validation, and module import rewriting (see
+`runtime.scheduled_jobs` records observed recurring scheduled jobs on the
+node. It is only a primitive for cadence and run state. It is different from
+`runtime.service_manager_units`, which has the systemd lifecycle, including
+the `timer` unit kind. It is also different from the inputs and outputs of
+forwarding and sync, which belong to the forwarding agent that refers to the
+job. Each entry is a `RuntimeScheduledJob` with these items:
+
+- A stable `scheduled_job_id`.
+- An `enabled` flag.
+- An optional `command_ref`.
+- An optional `schedule`. It has a closed structural `kind` (`interval`,
+  `cron`, or `calendar`) and an opaque `spec` string. The recurrence
+  vocabulary is fixed by POSIX crontab, RFC 5545 RRULE, and fixed intervals.
+  Thus it has no `unknown` and no `other`.
+- An optional `run_state`. It records the observed `last_run` and `next_run`
+  timestamps and an open `last_result` outcome: `success`, `failure`,
+  `pending`, `unknown`, or `other`.
+
+Inputs, outputs, and trigger targets are absent on purpose. This surface
+encodes the cadence loop of an ENTRYPOINT in a bare container. What the loop
+ships is the concern of the forwarding agent that refers to it. An event
+trigger is a relationship, not a recurrence. Fully qualified references such
+as `nodes.sync.runtime.scheduled_jobs.misp-pull` take part in relationships,
+generic reference validation, and the rewriting of module imports (see
 [ADR-047](../../decisions/adrs/adr-047-scheduled-job-runtime-inventory.md)).
 
-`runtime.datastore_services` records the participant-observable logical state of
-a node's *non-relational* datastore — the OpenSearch/Elasticsearch search
-cluster, the Cassandra wide-column store, and the Redis key-value store that the
-irreducibly-relational `runtime.database_services` cannot shape. Each entry is a
-`RuntimeDatastoreService` with a stable `datastore_service_id`, an optional
-`service` referencing the owning same-node `Node.services[].name`, an open
-`engine` fact, and an open `data_model` spine discriminator (`search_index`,
-`wide_column`, `key_value`, `relational`, `unknown`, `other`). The discriminator
-drives a required-profile guard so an under-populated instance fails validation:
-a `search_index` requires at least one `partition` with `kind: index` carrying
-shard/replica geometry; a search cluster may also record native UUID,
-node/shard/document aggregate counts, and byte-normalized store size, while each
-index partition may record native UUID, live and deleted document counts,
-byte-normalized store size, creation timestamp, and open/closed status. A
-`wide_column` store requires at least one `keyspace`
-partition with a `replication_strategy` and `replication_factor`; and a
-`key_value` store requires a `persistence` profile and rejects relational
-object-tree (`keyspace`/`column_family`) partitions. `cluster`, `persistence`,
-and `transport_security` are single nested postures, while `nodes`,
-`partitions`, `templates`, `mappings`, and `settings` are id-bearing child
-collections. `templates` and `mappings` are bounded manifests rather than raw
-engine payloads: templates carry index patterns, selected settings, optional
-mapping refs, digests, and evidence refs; mappings carry partition refs,
-field-count/type census, dynamic policy, dynamic-template count, date-detection
-posture, schema digests, and evidence refs. A concrete `search_index` service
-must carry at least one structured mapping manifest. `aliases`,
-`lifecycle_policies`, `ingest_pipelines`, `pubsub_channels`, `queues_streams`,
-and `backup_targets` remain bare reference-name lists. Each `node` additionally
-carries product-neutral engine
-provenance and runtime posture (`engine_version`, `build_hash`, `build_type`,
-initial/maximum `heap_init_bytes`/`heap_max_bytes` byte bounds, and
-`memory_locked`), a typed per-node `plugins` inventory
-(`RuntimeDatastoreEnginePlugin{plugin_id, name, version}` — retaining the
-per-plugin version the former service-level `engine_plugins` list dropped), and a
-typed `endpoints` inventory
-(`RuntimeDatastoreNodeEndpoint{endpoint_id, role, protocol, address, port}`)
-whose open `client`/`peer` role taxonomy distinguishes the participant-facing
-listener from the inter-node one without naming any engine's protocol (replacing
-the single ambiguous node `address`). Node plugin and endpoint ids share the
-datastore service-wide stable-id namespace and are targetable as nested refs
-(see
-[ADR-058](../../decisions/adrs/adr-058-datastore-node-engine-provenance-and-endpoints.md)
-amending ADR-048). `settings` reuse the shared runtime sensitivity
-vocabulary: explicit `redacted`/`operator_secret` classifications omit raw
-values, while credential-shaped setting names remain scenario content unless
-the author marks the value withheld. `datatype_census` remains a key-value
-datatype census and is not a search-index document count. Application-internal
-RBAC is delegated to
-`runtime.app_authorizations` via the string `authorization_ref` (resolved to a
-same-node `app_authorization_id`), so the surface carries no embedded
-principal/role/grant. Fully qualified refs such as
+`runtime.datastore_services` records the logical state of the
+*non-relational* datastores of a node that participants can observe. Examples
+are the OpenSearch or Elasticsearch search cluster, the Cassandra wide-column
+store, and the Redis key-value store. `runtime.database_services` is
+relational at its core and cannot give them their shape. Each entry is a
+`RuntimeDatastoreService` with these items:
+
+- A stable `datastore_service_id`.
+- An optional `service` that refers to the owning `Node.services[].name` on
+  the same node.
+- An open `engine` fact.
+- An open `data_model` spine discriminator: `search_index`, `wide_column`,
+  `key_value`, `relational`, `unknown`, or `other`.
+
+The discriminator drives a required-profile guard. Thus an instance with too
+little data fails validation:
+
+- A `search_index` requires at least one `partition` with `kind: index` and
+  shard and replica geometry. A search cluster can also record a native UUID,
+  aggregate counts of nodes, shards, and documents, and the store size
+  normalized to bytes. Each index partition can record a native UUID, the
+  counts of live and deleted documents, the store size normalized to bytes,
+  the creation timestamp, and an open or closed status.
+- A `wide_column` store requires at least one `keyspace` partition with a
+  `replication_strategy` and a `replication_factor`.
+- A `key_value` store requires a `persistence` profile. It rejects
+  partitions of the relational object tree (`keyspace` and
+  `column_family`).
+
+`cluster`, `persistence`, and `transport_security` are single nested
+postures. `nodes`, `partitions`, `templates`, `mappings`, and `settings` are
+child collections with IDs. `templates` and `mappings` are bounded manifests.
+They are not raw engine payloads:
+
+- Templates have index patterns, selected settings, optional mapping
+  references, digests, and evidence references.
+- Mappings have partition references, a census of field counts and types,
+  the dynamic policy, the count of dynamic templates, the posture of date
+  detection, schema digests, and evidence references.
+
+A concrete `search_index` service must have at least one structured mapping
+manifest. `aliases`, `lifecycle_policies`, `ingest_pipelines`,
+`pubsub_channels`, `queues_streams`, and `backup_targets` stay simple lists of
+reference names.
+
+Each `node` also has these items:
+
+- Engine provenance and runtime posture that do not depend on a product:
+  `engine_version`, `build_hash`, `build_type`, the initial and maximum byte
+  limits `heap_init_bytes` and `heap_max_bytes`, and `memory_locked`.
+- A typed `plugins` inventory for each node:
+  `RuntimeDatastoreEnginePlugin{plugin_id, name, version}`. This keeps the
+  version of each plugin, which the old `engine_plugins` list at service
+  level lost.
+- A typed `endpoints` inventory:
+  `RuntimeDatastoreNodeEndpoint{endpoint_id, role, protocol, address, port}`.
+  Its open taxonomy of `client` and `peer` roles tells the listener for
+  participants apart from the listener between nodes. It does not name the
+  protocol of an engine. It replaces the one ambiguous node `address`.
+
+The IDs of node plugins and endpoints share the namespace of stable IDs of
+the full datastore service. You can target them as nested references (see
+[ADR-058](../../decisions/adrs/adr-058-datastore-node-engine-provenance-and-endpoints.md),
+which amends ADR-048).
+
+`settings` use the shared runtime sensitivity vocabulary. Explicit
+`redacted` and `operator_secret` classifications omit raw values. Setting
+names with the shape of credentials stay scenario content, unless the author
+marks the value as held back. `datatype_census` stays a census of key-value
+datatypes. It is not a count of search-index documents. The surface delegates
+RBAC inside the application to `runtime.app_authorizations` through the string
+`authorization_ref`. This resolves to an `app_authorization_id` on the same
+node. Thus the surface has no embedded principal, role, or grant. Fully
+qualified references such as
 `nodes.indexer.runtime.datastore_services.opensearch-store.partitions.alerts-index`
 and
 `nodes.indexer.runtime.datastore_services.opensearch-store.mappings.alerts-mapping`
-participate in relationships, generic reference validation, and module import
-rewriting (see
+take part in relationships, generic reference validation, and the rewriting
+of module imports (see
 [ADR-048](../../decisions/adrs/adr-048-datastore-service-runtime-inventory.md)).
 
-`runtime.platform_applications` records the declared logical state of a node's
-participant-visible platform application. Each entry has a stable
-`platform_application_id`, an optional same-node `service` ref, product
-metadata, and composable provider-neutral `capabilities`. Capability kinds are
-`threat_intelligence_management`, `intelligence_exchange`, `case_management`,
-`analysis_execution`, `workflow_automation`, `analytics_presentation`,
-`unknown`, and `other`. One application may declare several capabilities. A
-capability describes a functional role only; it does not imply a product,
-configuration profile, loaded content, policy, transport binding, execution,
-or completeness.
+`runtime.platform_applications` records the declared logical state of the
+platform application of a node that participants can see. Each entry has
+these items:
 
-`platform_kind` and `content_objects` remain accepted as deprecated compatible
-input. The former is classification only and the latter remains a bounded
-manifest—typed `kind`, bounded `attributes`, typed `references`,
-`marking_refs`, and `evidence_refs`, never a raw object body. Neither field
-implies a capability. Within an application, all child stable ids share one
-namespace; legacy content-object `references` resolve to sibling
-`content_object_id` values and `marking_refs` to sibling `marking_id` values.
-The string `authorization_ref` resolves to a same-node
-`app_authorization_id`. Fully qualified refs such as
-`nodes.tip.runtime.platform_applications.opencti.capabilities.exchange`
-participate in relationships, generic reference validation, and module import
-rewriting (see
+- A stable `platform_application_id`.
+- An optional `service` reference on the same node.
+- Product metadata.
+- `capabilities` that can be composed and that do not depend on a provider.
+
+The capability kinds are `threat_intelligence_management`,
+`intelligence_exchange`, `case_management`, `analysis_execution`,
+`workflow_automation`, `analytics_presentation`, `unknown`, and `other`. One
+application can declare more than one capability. A capability describes
+only a functional role. It does not imply a product, a configuration profile,
+loaded content, policy, a transport binding, execution, or completeness.
+
+`platform_kind` and `content_objects` stay accepted as deprecated compatible
+input. `platform_kind` is only a classification. `content_objects` stays a
+bounded manifest. It has a typed `kind`, bounded `attributes`, typed
+`references`, `marking_refs`, and `evidence_refs`. It never has a raw object
+body. Neither field implies a capability. In an application, all stable IDs
+of children share one namespace. Legacy content-object `references` resolve to
+sibling `content_object_id` values. `marking_refs` resolve to sibling
+`marking_id` values. The string `authorization_ref` resolves to an
+`app_authorization_id` on the same node. Fully qualified references such as
+`nodes.tip.runtime.platform_applications.opencti.capabilities.exchange` take
+part in relationships, generic reference validation, and the rewriting of
+module imports (see
 [ADR-049](../../decisions/adrs/adr-049-platform-application-runtime-inventory.md)).
 
-`runtime.forwarding_agents` records observed forwarding / intel-sync agent state
-hosted by the node: the agent-side `(source, transform, ship-target, buffer)`
-shipping spine that the SIEM/security-monitoring *manager* half
+`runtime.forwarding_agents` records the observed state of forwarding and
+intel-sync agents on the node. This is the shipping spine on the agent side:
+source, transform, ship target, and buffer. Two surfaces cannot give it its
+shape. These are the *manager* half of SIEM and security monitoring
 (`runtime.security_monitoring_managers`) and the detection-engine *consumer*
-(`runtime.network_detection_engines`) cannot shape. Each entry is a
-`RuntimeForwardingAgent` with a stable `forwarding_agent_id`, an open
-`agent_kind` spine discriminator (`log_forwarder`, `content_sync`, `unknown`,
-`other`), and typed children: `sources` (tailed path, API pull, queue, or listening-socket inputs),
-`transforms` (`passthrough`/`parse`/`ioc_to_rule`), `ship_targets` (downstream
-event-ingest and/or enrollment endpoints), an optional `buffer_policy`
-(queue/back-pressure posture), `reload_channels` (downstream rule-reload sockets),
-and bounded `settings`. The discriminator drives a required-profile guard:
-`log_forwarder` requires a `buffer_policy` and at least one `ship_target` carrying
-an ingestion endpoint and rejects any `ioc_to_rule` transform; `content_sync`
-requires at least one `api_pull` source, one `ioc_to_rule` transform, and one
-`reload_channel`, and rejects a `buffer_policy` and any `ship_target` enrollment
-endpoint. A ship target's `target_node_ref`, when concrete, resolves to a defined
-node, and a `target_service_ref` resolves to a service on the referenced node
-(or, absent a node ref, on the owning node). Ship-target enrollment identities
-use the closed `none`/`redacted`/`operator_secret` lattice and carry no raw value
-field; forwarding settings use explicit redaction classifications to omit raw
-values, not name-derived omission. Cadence composes a `runtime.scheduled_jobs` entry
-and the inter-node trust edge composes a relationship forwarding edge — neither is
-re-typed here. Fully qualified refs such as
+(`runtime.network_detection_engines`). Each entry is a
+`RuntimeForwardingAgent` with these items:
+
+- A stable `forwarding_agent_id`.
+- An open `agent_kind` spine discriminator: `log_forwarder`,
+  `content_sync`, `unknown`, or `other`.
+- `sources`: tailed paths, API pulls, queues, or listening sockets as
+  inputs.
+- `transforms`: `passthrough`, `parse`, or `ioc_to_rule`.
+- `ship_targets`: downstream endpoints for event ingestion, enrollment, or
+  both.
+- An optional `buffer_policy`: the posture of the queue and of back
+  pressure.
+- `reload_channels`: downstream sockets for rule reloads.
+- Bounded `settings`.
+
+The discriminator drives a required-profile guard:
+
+- `log_forwarder` requires a `buffer_policy` and at least one `ship_target`
+  with an ingestion endpoint. It rejects all `ioc_to_rule` transforms.
+- `content_sync` requires at least one `api_pull` source, one `ioc_to_rule`
+  transform, and one `reload_channel`. It rejects a `buffer_policy` and all
+  enrollment endpoints of ship targets.
+
+A concrete `target_node_ref` of a ship target resolves to a defined node. A
+`target_service_ref` resolves to a service on the referenced node. If there
+is no node reference, it resolves to a service on the owning node. The
+enrollment identities of ship targets use the closed lattice `none`,
+`redacted`, and `operator_secret`. They have no field for a raw value.
+Forwarding settings use explicit redaction classifications to omit raw
+values. They do not use omission that comes from names. A
+`runtime.scheduled_jobs` entry gives the cadence. A relationship forwarding
+edge gives the trust edge between nodes. This surface types neither of them
+again. Fully qualified references such as
 `nodes.sensor.runtime.forwarding_agents.wazuh-sidecar.ship_targets.manager`
-participate in relationships, generic reference validation, and module import
-rewriting (see
+take part in relationships, generic reference validation, and the rewriting
+of module imports (see
 [ADR-050](../../decisions/adrs/adr-050-forwarding-agent-runtime-inventory.md)).
 
-Top-level `forwarding_agents` uses the same `RuntimeForwardingAgent` model for
-off-node infrastructure forwarders that are not inventoried scenario nodes. A
-relationship `forwarding_edge.forwarder_ref` may resolve to either registry, and
-`forwarding_agent_id` values are unique across both. Because a scenario-level
-agent has no owning node, any concrete `target_service_ref` on its ship target
-must also name a concrete `target_node_ref`.
+Top-level `forwarding_agents` uses the same `RuntimeForwardingAgent` model
+for infrastructure forwarders off the nodes. These forwarders are not
+inventoried scenario nodes. A relationship `forwarding_edge.forwarder_ref`
+can resolve to either registry. `forwarding_agent_id` values are unique
+across both. An agent at scenario level has no owning node. Thus a concrete
+`target_service_ref` on its ship target must also name a concrete
+`target_node_ref`.
 
-`runtime.orchestration_authorities` records observed container-spawn
-orchestration-authority state hosted by the node: the authority to *spawn*
-containers/workloads through a control interface — a SOAR orchestrator or an
-analyzer engine holding `docker.sock` read-write. `RuntimeControlInterface`
-(`runtime.local_control_interfaces`) types the docker.sock *shell* — a present
-read-write Unix socket — but carries no field for what the holder is authorized to
-*do*; this family carries the spawn contract. Each entry is a
-`RuntimeOrchestrationAuthority` with a stable `orchestration_authority_id`, an open
-`engine` taxonomy (`docker`/`containerd`/`podman`/`kubernetes`/`cri_o`), an optional
-`scope`, typed `spawn_templates` (image + purpose), an optional `lifecycle_policy`,
-typed `realized_children` (observed spawned workloads), and an open
-`privilege_class` discriminator (`host_root_equivalent`, `namespaced`, `unknown`,
-`other`). The `control_interface_ref` is the `control_interface_id` of a same-node
-`RuntimeControlInterface` — referenced, never duplicated — and resolves at scenario
-scope. The discriminator drives a required-profile guard: a `host_root_equivalent`
-authority requires a concrete `control_interface_ref` (model-local), and at
-scenario scope that interface must resolve to a read-write docker socket (a
-read-write `unix_socket` whose path ends in `docker.sock`). Fully qualified refs
+`runtime.orchestration_authorities` records the observed state of authorities
+on the node that spawn containers. This is the authority to *spawn*
+containers or workloads through a control interface. Examples are a SOAR
+orchestrator or an analyzer engine that has `docker.sock` read-write.
+`RuntimeControlInterface` (`runtime.local_control_interfaces`) types the
+docker.sock *shell*, which is a read-write Unix socket that is present. But it
+has no field for what the holder can *do*. This family has the spawn
+contract. Each entry is a `RuntimeOrchestrationAuthority` with these items:
+
+- A stable `orchestration_authority_id`.
+- An open `engine` taxonomy: `docker`, `containerd`, `podman`, `kubernetes`,
+  or `cri_o`.
+- An optional `scope`.
+- Typed `spawn_templates`, each with an image and a purpose.
+- An optional `lifecycle_policy`.
+- Typed `realized_children`, which are the observed spawned workloads.
+- An open `privilege_class` discriminator: `host_root_equivalent`,
+  `namespaced`, `unknown`, or `other`.
+
+The `control_interface_ref` is the `control_interface_id` of a
+`RuntimeControlInterface` on the same node. The surface refers to it and
+never copies it. It resolves at scenario scope. The discriminator drives a
+required-profile guard. A `host_root_equivalent` authority requires a
+concrete `control_interface_ref`, in the model. At scenario scope, that
+interface must resolve to a read-write docker socket. This is a read-write
+`unix_socket` whose path ends in `docker.sock`. Fully qualified references
 such as
 `nodes.soar.runtime.orchestration_authorities.shuffle-orborus.spawn_templates.worker`
-participate in relationships, generic reference validation, and module import
-rewriting (see
+take part in relationships, generic reference validation, and the rewriting
+of module imports (see
 [ADR-051](../../decisions/adrs/adr-051-orchestration-authority-runtime-inventory.md)).
 
-`source` identifies the node's artifact by provider-neutral `name` and
-`version`. When that artifact is a custom-built container image, the optional
-`source.build` block records its observable build/provenance facts without
-making any container engine the normative deployment model. `build` captures
-the `base_image` and `base_image_digest`; the `dockerfile_path` and structured
-`instructions` (typed `instruction` kind plus tokenized `arguments` — raw
-recipe text is intentionally not stored, since `${...}` in shell/Dockerfile
-syntax would collide with SDL variable substitution); the `layers` chain with
-per-layer `digest`, `created_by`, `size`, and `empty` flag; `build_args` with a
-`value_classification` so secret build arguments are redacted rather than
-recorded, except for explicitly disclosed `secret_fixture` exercise values;
-`copied_sources` mapping build-context `source_path` to in-image
-`destination_path`; `config` recording image *defaults* (entrypoint, command,
-working directory, exposed ports, native-keyed `labels`, and
-`default_environment`); `source_inputs` mapping source-package inputs to
-runtime destinations with optional checksums; and `attestation`, which records
-attestation `status` (availability) separately from `verification` (result) so
-that "no registry-visible attestation" is a distinct, falsifiable fact rather
-than an inferred verification failure. Image-default `config` facts are kept
-separate from runtime-effective facts under `runtime.container`; the same value
-may appear in both with different meanings. See
+`source` identifies the artifact of the node by a `name` and a `version` that
+do not depend on a provider. The artifact can be a custom-built container
+image. Then the optional `source.build` block records its observable build and
+provenance facts. It does not make a container engine the normative
+deployment model. `build` captures these items:
+
+- The `base_image` and the `base_image_digest`.
+- The `dockerfile_path` and structured `instructions`. Each instruction has a
+  typed `instruction` kind and tokenized `arguments`. The model does not
+  store the raw recipe text on purpose. The reason is that `${...}` in shell
+  or Dockerfile syntax would collide with SDL variable substitution.
+- The `layers` chain. Each layer has a `digest`, `created_by`, a `size`, and
+  an `empty` flag.
+- `build_args` with a `value_classification`. Secret build arguments are
+  redacted, not recorded. The exception is `secret_fixture` exercise values
+  that are explicitly disclosed.
+- `copied_sources`. These map a `source_path` in the build context to a
+  `destination_path` in the image.
+- `config`. This records the *defaults* of the image: the entrypoint, the
+  command, the working directory, the exposed ports, the `labels` with native
+  keys, and `default_environment`.
+- `source_inputs`. These map the inputs of a source package to runtime
+  destinations, with optional checksums.
+- `attestation`. This records the attestation `status` (availability)
+  separately from `verification` (the result). Thus "no attestation that the
+  registry shows" is a separate fact that can be shown false. It is not an
+  inferred failure of verification.
+
+The image default `config` facts stay separate from the effective runtime
+facts under `runtime.container`. The same value can occur in both with
+different meanings. See
 [ADR-023](../../decisions/adrs/adr-023-container-image-build-provenance-surface.md).
 
 ---
