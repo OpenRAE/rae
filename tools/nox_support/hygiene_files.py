@@ -53,11 +53,7 @@ def read_hygiene_file(handle: BinaryIO) -> bytes:
     return data
 
 
-@contextmanager
-def hygiene_snapshot(
-    root: Path, paths: Sequence[str], *, writable: bool = False, attributes: bool = False
-) -> Iterator[Path]:
-    """Run path-only tools on private copies and apply fixes through held descriptors."""
+def _snapshot_names(paths: Sequence[str], *, attributes: bool) -> dict[str, bool]:
     if len(paths) > _PATH_LIMIT:
         raise InvalidInputError("hygiene file count exceeds its limit")
     names = dict.fromkeys(paths, True)
@@ -67,17 +63,48 @@ def hygiene_snapshot(
                 names.setdefault((parent / ".gitattributes").as_posix(), False)
                 if len(names) > _PATH_LIMIT:
                     raise InvalidInputError("hygiene file count exceeds its limit")
+    return names
+
+
+def _enter_snapshot_file(
+    current: ExitStack, root: Path, name: str, *, writable: bool, required: bool
+) -> BinaryIO | None:
+    try:
+        return current.enter_context(open_hygiene_file(root, name, writable=writable))
+    except FileNotFoundError:
+        if required:
+            raise
+        return None
+
+
+def _apply_hygiene_fixes(snapshot: Path, originals: Sequence[tuple[str, BinaryIO, bytes]]) -> None:
+    for name, handle, original in originals:
+        with open_hygiene_file(snapshot, name) as fixed:
+            data = read_hygiene_file(fixed)
+        if data == original:
+            continue
+        handle.seek(0)
+        if read_hygiene_file(handle) != original:
+            raise InvalidInputError("hygiene input changed during a fixer invocation")
+        handle.seek(0)
+        handle.write(data)
+        handle.truncate()
+
+
+@contextmanager
+def hygiene_snapshot(
+    root: Path, paths: Sequence[str], *, writable: bool = False, attributes: bool = False
+) -> Iterator[Path]:
+    """Run path-only tools on private copies and apply fixes through held descriptors."""
+    names = _snapshot_names(paths, attributes=attributes)
     with ExitStack() as held, tempfile.TemporaryDirectory(prefix="raes-hygiene-") as temporary:
         snapshot = Path(temporary)
         originals: list[tuple[str, BinaryIO, bytes]] = []
         total = 0
         for name, selected in names.items():
             with ExitStack() as current:
-                try:
-                    handle = current.enter_context(open_hygiene_file(root, name, writable=writable and selected))
-                except FileNotFoundError:
-                    if selected:
-                        raise
+                handle = _enter_snapshot_file(current, root, name, writable=writable and selected, required=selected)
+                if handle is None:
                     continue
                 data = read_hygiene_file(handle)
                 total += len(data)
@@ -94,14 +121,4 @@ def hygiene_snapshot(
             yield snapshot
         finally:
             if writable:
-                for name, handle, original in originals:
-                    with open_hygiene_file(snapshot, name) as fixed:
-                        data = read_hygiene_file(fixed)
-                    if data == original:
-                        continue
-                    handle.seek(0)
-                    if read_hygiene_file(handle) != original:
-                        raise InvalidInputError("hygiene input changed during a fixer invocation")
-                    handle.seek(0)
-                    handle.write(data)
-                    handle.truncate()
+                _apply_hygiene_fixes(snapshot, originals)

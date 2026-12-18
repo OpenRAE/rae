@@ -11,11 +11,12 @@ import (
 
 const mergePolicyPath = "implementations/tooling/branch-merge-policy.json"
 const mergeContextKey = "context"
+const mergePolicyShapeRule = "merge-policy-shape"
 
 func mergePolicy(r *repository) []Finding {
 	policy, err := mergePolicyObject(r)
 	if err != nil {
-		return []Finding{finding("merge-policy-shape", err.Error(), mergePolicyPath)}
+		return []Finding{finding(mergePolicyShapeRule, err.Error(), mergePolicyPath)}
 	}
 	version, _ := yamlKey(policy.get("schema_version")).(json.Number)
 	if policy == nil || !textKeysWithin(policy, "schema_version", "branches") || len(policy.keys) != 2 || version != "1" {
@@ -52,7 +53,7 @@ func mergePolicyObject(r *repository) (*mapping, error) {
 }
 
 func mergePolicyShape() []Finding {
-	return []Finding{finding("merge-policy-shape", "policy must declare schema_version 1 and a branch mapping", mergePolicyPath)}
+	return []Finding{finding(mergePolicyShapeRule, "policy must declare schema_version 1 and a branch mapping", mergePolicyPath)}
 }
 
 func optionalPath(name *string) string {
@@ -64,13 +65,13 @@ func optionalPath(name *string) string {
 
 func mergeBranch(r *repository, branch string, rules *mapping) []Finding {
 	if rules == nil || len(rules.keys) != 3 || !textKeysWithin(rules, "merge_queue", "strict_status_checks", "required_checks") {
-		return []Finding{finding("merge-policy-shape", branch+": malformed branch rules", mergePolicyPath)}
+		return []Finding{finding(mergePolicyShapeRule, branch+": malformed branch rules", mergePolicyPath)}
 	}
 	queue, isQueue := rules.get("merge_queue").(bool)
 	strict, isStrict := rules.get("strict_status_checks").(bool)
 	checks, isChecks := rules.get("required_checks").([]any)
 	if !isQueue || !isStrict || !isChecks || len(checks) == 0 {
-		return []Finding{finding("merge-policy-shape", branch+": malformed branch rules", mergePolicyPath)}
+		return []Finding{finding(mergePolicyShapeRule, branch+": malformed branch rules", mergePolicyPath)}
 	}
 	findings := []Finding{}
 	if !queue && !strict {
@@ -86,7 +87,7 @@ func mergeBranch(r *repository, branch string, rules *mapping) []Finding {
 		findings = append(findings, mergeProducer(r, branch, check, queue)...)
 	}
 	if duplicate {
-		findings = append(findings, finding("merge-policy-shape", branch+": duplicate required context", mergePolicyPath))
+		findings = append(findings, finding(mergePolicyShapeRule, branch+": duplicate required context", mergePolicyPath))
 	}
 	return findings
 }
@@ -94,7 +95,7 @@ func mergeBranch(r *repository, branch string, rules *mapping) []Finding {
 func mergeProducer(r *repository, branch string, check *mapping, queue bool) []Finding {
 	kind := mergeProducerKind(check)
 	if kind == "" {
-		return []Finding{finding("merge-policy-shape", branch+": malformed required check", mergePolicyPath)}
+		return []Finding{finding(mergePolicyShapeRule, branch+": malformed required check", mergePolicyPath)}
 	}
 	context := pythonStr(check.get(mergeContextKey))
 	if kind == "app" {

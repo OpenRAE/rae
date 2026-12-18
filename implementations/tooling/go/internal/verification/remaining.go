@@ -8,6 +8,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
+const repoRootArgument = "--repo-root"
+
 func canonicalLane(lane string) string {
 	switch lane {
 	case "hook-pre-push", "verify-completion":
@@ -67,9 +69,9 @@ func (r runner) remainingSteps(lane string) []step {
 	case laneQualifyInstall, laneQualifyProof:
 		return r.qualificationSteps(c, lane)
 	case laneOpacityProof:
-		return r.commandSteps(c, "prooftool", append([]string{"--repo-root", r.dir, "proof", "check"}, r.forward...))
+		return r.commandSteps(c, "prooftool", append([]string{repoRootArgument, r.dir, "proof", "check"}, r.forward...))
 	case laneCrossing:
-		return r.commandSteps(c, "researchcapture", append([]string{"--repo-root", r.dir, "crossing"}, r.forward...))
+		return r.commandSteps(c, "researchcapture", append([]string{repoRootArgument, r.dir, "crossing"}, r.forward...))
 	default:
 		return nil
 	}
@@ -158,7 +160,7 @@ func (r runner) scanModule(ctx context.Context, c *ciRun, moduleDir string) stag
 	if err != nil {
 		return refusal(statusError, "OSV requires a safe -output-dir for retained scanner evidence", 1)
 	}
-	result := c.nativeTool(ctx, r.dir, "devartifact", "--repo-root", r.dir, "osv-scan", "--lockfile", filepath.Join(dir, "go.mod"), "--report", report)
+	result := c.nativeTool(ctx, r.dir, "devartifact", repoRootArgument, r.dir, "osv-scan", "--lockfile", filepath.Join(dir, "go.mod"), "--report", report)
 	if result.ExitCode == 0 && !validEvidenceJSON(ctx, report) {
 		return refusal(statusError, "expected OSV report is missing or invalid", 1)
 	}

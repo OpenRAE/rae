@@ -340,11 +340,10 @@ def _normalize_paths(paths: Iterable[str]) -> list[str]:
             continue
         try:
             with open_hygiene_file(REPO_ROOT, path):
-                pass
+                seen.add(path)
+                normalized.append(path)
         except FileNotFoundError:
             continue
-        seen.add(path)
-        normalized.append(path)
     return normalized
 
 

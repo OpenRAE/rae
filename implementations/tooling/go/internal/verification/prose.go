@@ -11,6 +11,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
+const valeConfigPath = ".vale.ini"
+
 type proseRun struct {
 	runner
 
@@ -108,14 +110,14 @@ func (p *proseRun) prepare(ctx context.Context) stageResult {
 	p.vale, p.ste = tools[0], tools[1]
 	packageRoot := filepath.Dir(filepath.Dir(tools[2]))
 	p.style = filepath.Join(packageRoot, ".ste.yml")
-	if !regularPath(p.root, ".vale.ini") {
+	if !regularPath(p.root, valeConfigPath) {
 		return refusal(statusError, "Vale configuration is unavailable", 1)
 	}
-	config, err := p.root.ReadFile(".vale.ini")
+	config, err := p.root.ReadFile(valeConfigPath)
 	if err != nil || p.copyStyles(packageRoot) != nil {
 		return refusal(statusError, "documentation styles could not be staged", 1)
 	}
-	p.config = filepath.Join(p.scratch, ".vale.ini")
+	p.config = filepath.Join(p.scratch, valeConfigPath)
 	if err := os.WriteFile(p.config, config, 0o600); err != nil { // #nosec G703 -- The graph created this private scratch directory; the filename is fixed.
 		return refusal(statusError, "private Vale configuration could not be written", 1)
 	}
