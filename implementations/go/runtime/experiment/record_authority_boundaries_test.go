@@ -1,12 +1,14 @@
 package experiment
 
 import (
+	"context"
 	"encoding/json"
 	"maps"
 	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
@@ -149,4 +151,82 @@ func TestRecordProductionRefusesMalformedRetainedExecutionSnapshotJSON(t *testin
 	if _, err := c.Records(t.Context(), c.options.Identity, RecordOptions{}); err == nil {
 		t.Fatal("malformed retained snapshot became a run record")
 	}
+}
+
+func TestRecordEvidenceUsesOnlyTheAdmittedBackendManifest(t *testing.T) {
+	ref := scienceReference(t)
+	c, _ := scienceRuntime(t, ref)
+	source := recordSourceForSlot(t, c.slotSnapshot()[0], ref.Case)
+	authority, run := recordAuthority(t, c, source, ref.Case.Run)
+	for name, test := range map[string]struct {
+		supplied validation.Value
+		valid    bool
+	}{
+		"absent": {validation.Value{}, true}, "original": {admittedRecordValue(t, contractBackendManifest, authority.backend), true},
+		"different": {admittedRecordValue(t, contractBackendManifest, renamedProvisioner(t, authority.backend)), false},
+		"foreign":   {admittedRecordValue(t, "experiment-evidence-record-v1", ref.Record), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			provider, streams := scienceReader(t, ref)
+			reader := evidenceProvider(func(ctx context.Context, run binding.ExperimentRunV1) (EvidenceInputs, error) {
+				opened, openErr := provider.Open(ctx, run)
+				opened.Inputs.BackendManifest = test.supplied
+				return opened, openErr
+			})
+			inputs, closers, openErr := c.openEvidence(t.Context(), source, run, reader)
+			if (openErr == nil) != test.valid || len(closers) == 0 {
+				t.Fatal("backend verdict =", openErr)
+			}
+			if test.valid && !same(json.RawMessage(inputs.BackendManifest.JSON()), json.RawMessage(authority.backend)) {
+				t.Fatal("evidence lost its admitted backend")
+			}
+			if closeErr := closeReaders(t.Context(), closers); closeErr != nil || (*streams)[0].closed != 1 {
+				t.Fatal("evidence reader ownership changed", closeErr)
+			}
+		})
+	}
+	c.options.Inputs.ApparatusManifests = nil
+	if _, err := c.admittedBackend(source, validation.Value{}); err == nil {
+		t.Fatal("evidence admitted without its original backend")
+	}
+}
+
+func recordAuthority(t *testing.T, c *coordinator, source RecordSource, raw []byte) (recordContext, binding.ExperimentRunV1) {
+	t.Helper()
+	authority, err := c.recordContext(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var run binding.ExperimentRunV1
+	if err = json.Unmarshal(raw, &run); err != nil {
+		t.Fatal(err)
+	}
+	return authority, run
+}
+
+func admittedRecordValue(t *testing.T, contract string, raw []byte) validation.Value {
+	t.Helper()
+	owner, err := experimentOwner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, err := owner.Validate(contract, raw, runtimeIngress(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return value
+}
+
+func renamedProvisioner(t *testing.T, manifest []byte) []byte {
+	t.Helper()
+	var changed map[string]any
+	if err := json.Unmarshal(manifest, &changed); err != nil {
+		t.Fatal(err)
+	}
+	object(object(changed["capabilities"])["provisioner"])["name"] = "other-provisioner"
+	altered, err := json.Marshal(changed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return altered
 }

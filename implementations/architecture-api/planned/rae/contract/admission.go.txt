@@ -186,6 +186,8 @@ type ExperimentEvidenceInputs struct {
 	CaptureSpecs, EvidenceRecords map[string]validation.Value
 	ArtifactReaders               map[string]io.Reader
 	Scenarios                     []EvidenceScenario
+	Limits                        *AssociatedArtifactLimits
+	BackendManifest               validation.Value
 }
 
 func ValidateExperimentRun(v *Validator, task, run validation.Value, inputs *ExperimentEvidenceInputs) error

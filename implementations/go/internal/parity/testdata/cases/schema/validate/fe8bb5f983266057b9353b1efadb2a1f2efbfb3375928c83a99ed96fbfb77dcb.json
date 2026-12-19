@@ -1,0 +1,14 @@
+{
+  "args": [
+    "experiment-evidence-record-v1"
+  ],
+  "command": "validate",
+  "files": {
+    "payload.json": "sha256:33f5f867c924ca33b37c01fa135ae152b4287b08dc234f085c22784653f2c465"
+  },
+  "name": "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-pcap",
+  "result": {
+    "valid": true
+  },
+  "surface": "schema"
+}

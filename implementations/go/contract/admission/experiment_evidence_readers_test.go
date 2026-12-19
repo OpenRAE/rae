@@ -1,6 +1,7 @@
 package admission
 
 import (
+	"bytes"
 	"io"
 	"testing"
 )
@@ -24,8 +25,9 @@ type finalEvidenceReader struct {
 func (r finalEvidenceReader) Read(buffer []byte) (int, error) { return copy(buffer, r.data), r.failure }
 func TestExperimentEvidenceNormalizesForeignEOFAfterOneInspection(t *testing.T) {
 	failure := &singleInspectionEOFError{}
-	data, _, err := readEvidence(finalEvidenceReader{data: []byte("proof"), failure: failure}, 5, "sha256")
-	if err != nil || string(data) != "proof" || failure.calls != 1 {
+	var data bytes.Buffer
+	_, err := readArtifact(finalEvidenceReader{data: []byte("proof"), failure: failure}, 5, "sha256", &data)
+	if err != nil || data.String() != "proof" || failure.calls != 1 {
 		t.Fatal("foreign EOF escaped the reader boundary", err, failure.calls)
 	}
 }

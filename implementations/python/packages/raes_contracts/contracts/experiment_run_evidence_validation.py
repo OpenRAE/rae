@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import BinaryIO
 
+from ..artifact_bytes import AssociatedArtifactValidationLimits
 from .evidence_satisfaction import (
     ValidatedRunEvidence,
     task_claims_required_evidence,
@@ -20,6 +21,7 @@ from .experiment_evidence_refinement import (
     validate_evidence_requirement_relations_against_artifacts,
 )
 from .experiment_run import ExperimentRunModel, validate_experiment_run_structure_against_task
+from .participant_manifests import BackendManifestV2Model
 
 
 @dataclass(frozen=True)
@@ -30,6 +32,8 @@ class ExperimentRunEvidenceInputs:
     evidence_records: Mapping[str, ExperimentEvidenceRecordModel]
     artifact_readers: Mapping[str, BinaryIO]
     scenarios: Mapping[str, AuthoredScenarioEvidence] = field(default_factory=dict)
+    limits: AssociatedArtifactValidationLimits | None = None
+    backend_manifest: BackendManifestV2Model | None = None
 
 
 def validate_experiment_run_against_task(
@@ -61,6 +65,8 @@ def validate_experiment_run_against_task(
         capture_specs=evidence.capture_specs,
         evidence_records=evidence.evidence_records,
         artifact_readers=evidence.artifact_readers,
+        limits=evidence.limits,
+        backend_manifest=evidence.backend_manifest,
     )
 
 

@@ -12,7 +12,7 @@ func studyFactorDeclarations(v any) error {
 			return invalid()
 		}
 		switch stringAt(factor, "factor_kind") {
-		case "blocking", "stratification", "apparatus", "control":
+		case "blocking", "stratification", planeApparatus, "control":
 		default:
 			return invalid()
 		}

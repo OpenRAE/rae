@@ -60,7 +60,10 @@ func TestCheckMatchesThePythonReference(t *testing.T) {
 		{"1http://example.org/", ErrNotAbsolute, ErrNotAbsolute},
 		{"h_t://example.org/", ErrNotAbsolute, ErrNotAbsolute},
 		{"Secret-Key", ErrNotAbsolute, ErrNotAbsolute},
-		{"data:,x", nil, ErrForbiddenScheme},
+		{"data:,x", ErrForbiddenScheme, ErrForbiddenScheme},
+		{"DATA:,x", ErrForbiddenScheme, ErrForbiddenScheme},
+		{"javascript:example", ErrForbiddenScheme, ErrForbiddenScheme},
+		{"vbscript:example", ErrForbiddenScheme, ErrForbiddenScheme},
 	}
 	strict := Options{ForbiddenSchemes: []string{"data", "FTP"}, ForbidFragment: true}
 	for _, test := range tests {

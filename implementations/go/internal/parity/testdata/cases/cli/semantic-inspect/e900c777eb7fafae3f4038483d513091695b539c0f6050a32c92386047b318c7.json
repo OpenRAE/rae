@@ -1,0 +1,60 @@
+{
+  "args": [
+    "semantic",
+    "inspect",
+    "--output",
+    "json",
+    "--contract",
+    "experiment-evidence-record-v1",
+    "input.json"
+  ],
+  "command": "semantic inspect",
+  "files": {
+    "input.json": "sha256:cb03045618603c348735dfc85bfc370b2132c2b4eee550e18771b72be1c0cfbd"
+  },
+  "name": "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-binary",
+  "result": {
+    "exit_code": 0,
+    "stdout": {
+      "contract_id": "experiment-evidence-record-v1",
+      "diagnostics": [],
+      "migration_policy": null,
+      "normalization_profile": null,
+      "operation": "inspect",
+      "payload": {
+        "member_count": 17,
+        "members": [
+          "capture_requirement_ref",
+          "capture_spec_ref",
+          "capture_window_ref",
+          "captured_at",
+          "collection_coverage",
+          "evidence_kind",
+          "evidence_record_id",
+          "output_contract",
+          "provenance_refs",
+          "raw_content",
+          "record_version",
+          "redaction_state",
+          "run_ref",
+          "schema_version",
+          "sensitivity",
+          "source_refs",
+          "task_ref"
+        ],
+        "phase": "inspection",
+        "root_type": "object"
+      },
+      "processor_profile": null,
+      "provenance": {
+        "filesystem": "read-only",
+        "network": "disabled"
+      },
+      "source_format": null,
+      "status": "success",
+      "transform_profile": null,
+      "validation_strength": "semantic"
+    }
+  },
+  "surface": "cli"
+}

@@ -45,6 +45,7 @@ Owner errors are returned without private values.
 `MaterializationCompiler` calls the configured SDL semantic and compiler owner.
 It must return full phase data for the exact source bytes.
 `SourceSHA256` binds those bytes.
+
 `Document` preserves supplied fields for canonical identity.
 `FullDocument` includes model defaults for checks.
 Resources keep original plan and prior snapshot data.
@@ -91,6 +92,31 @@ The selected participant and apparatus manifests own their targets.
 The result carries each canonical target ID.
 A failure returns an `InvalidInput` fault without the supplied value.
 
+## Experiment evidence
+
+`ValidateExperimentRun` joins a task and run to the exact inputs in `ExperimentEvidenceInputs`.
+It checks identities, the capture period, provenance and artifact bytes before it accepts an evidence claim.
+It never opens a locator.
+The caller keeps ownership of each reader and closes it.
+
+A structured output contract selects JSON content through `field_selectors`.
+The `whole-file-v1` contract proves exact retained bytes and has no field selectors.
+It makes no claim about file format.
+
+Whole-file evidence also needs these inputs:
+
+- `BackendManifest` holds the original admitted backend manifest. One original offer must cover the emitted media type.
+- The evidence record has `collection_coverage` with status `complete`, the full capture period and the original configuration digest.
+- The record has no loss disclosure.
+
+`Limits` sets the caller's item, artifact and total byte limits.
+A nil value selects 1,024 items, 64 MiB for each artifact and 256 MiB in total.
+The limits apply before the first read.
+Structured content keeps its 64 MiB limit.
+A caller can raise the limits for whole files, because their verification streams the bytes.
+
+The [capture reference](../../../../docs/migration/required-capture-admission.md) gives the complete consumer contract.
+
 ## Metadata pattern syntax
 
 `ParsePythonPattern` checks metadata syntax through the existing Python-pattern parser.
@@ -107,14 +133,17 @@ The [predicate crosswalk](../../../../specs/conformance/contract-predicate-sourc
 links each rule to its code and reference owner.
 The portable parity inventory in `internal/parity/admission-inventory.json`
 fixes the recorded case set.
+
 Full admission checks cover the complete packaged fixture inventory.
 The maintainer chose separate full and structural reference results.
 `TestFullValidationGoldenCorpus` scans the full fixture tree and published registry.
-It checks 701 contract fixtures and one original selector regression.
+It checks every contract fixture and one original selector regression.
 Its separate Python results include 172 contextual comparisons with fixed owners.
+
 Each remaining row has model validation or an explicit missing-context refusal.
 A positive structural result may fail against a different parent or a real execution.
 The table pins owner input hashes and retains every original input and result.
+
 Cases with no trusted owner cannot grant contextual admission.
 Context tests use separate reference-admitted data and refusal cases.
 The [regression crosswalk](../../../../specs/conformance/contract-validation-regressions.md)

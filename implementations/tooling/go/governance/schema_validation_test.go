@@ -2,7 +2,6 @@ package governance
 
 import (
 	"encoding/json"
-	"errors"
 	"slices"
 	"testing"
 )
@@ -20,11 +19,7 @@ func TestCandidateSchemaRepository(t *testing.T) {
 				t.Fatal(err)
 			}
 			_, err = candidateSchema(data)
-			if slices.Contains(unsupportedRepositorySchemas(), name) {
-				if !errors.Is(err, errSchemaPattern) {
-					t.Fatalf("expected unsupported syntax: %v", err)
-				}
-			} else if err != nil {
+			if err != nil {
 				t.Fatal(err)
 			}
 		})
@@ -53,8 +48,37 @@ func TestJSONArtifactCandidate(t *testing.T) {
 
 func TestJSONArtifactRepository(t *testing.T) {
 	report, err := Check(t.Context(), Request{Tool: jsonArtifactCheck, Root: "../../../..", Paths: []string{schemasPrefix}})
-	if !errors.Is(err, errSchemaPattern) {
+	if err != nil || report.ExitCode != 0 {
 		t.Fatalf("JSON artifact repository: %+v %v", report, err)
+	}
+}
+
+func TestJSONArtifactSealsOnlyConsistentFixtures(t *testing.T) {
+	const schema = "contracts/schemas/authoring-adapters/authoring-adapter-vector-v1.json"
+	const fixtures = "contracts/fixtures/authoring-adapters/authoring-adapter-vector-v1/"
+	repo, err := openRepository("../../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = repo.root.Close() }()
+	read := func(name string) []byte {
+		data, err := repo.read(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	// A migration fixture stays as written, so its absent digests still fail.
+	for kind, exit := range map[string]int{"valid": 0, "migration": 1} {
+		t.Run(kind, func(t *testing.T) {
+			root, name := t.TempDir(), fixtures+kind+"/reference.json"
+			testWrite(t, root, schema, read(schema))
+			testWrite(t, root, name, read(fixtures+"valid/reference.json"))
+			report, err := Check(t.Context(), Request{Tool: jsonArtifactCheck, Root: root, Paths: []string{name}})
+			if err != nil || report.ExitCode != exit {
+				t.Fatalf("%+v %v", report, err)
+			}
+		})
 	}
 }
 
@@ -98,34 +122,11 @@ func TestCandidateSchemaReference(t *testing.T) {
 	}
 }
 
-// These exact published schemas contain syntax Go cannot compile.
-func unsupportedRepositorySchemas() []string {
-	return []string{
-		"contracts/schemas/artifact-requirements/artifact-requirement-v1.json",
-		"contracts/schemas/control-plane/assigned-trial-v1.json",
-		"contracts/schemas/control-plane/backend-operation-request-v1.json",
-		"contracts/schemas/control-plane/workflow-step-dispatch-v1.json",
-		"contracts/schemas/plans/admitted-trial-plan-v1.json",
-		"contracts/schemas/plans/backend-realization-preparation-v1.json",
-		"contracts/schemas/plans/evaluation-plan-v1.json",
-		"contracts/schemas/plans/orchestration-plan-v1.json",
-		"contracts/schemas/plans/provisioning-plan-v1.json",
-		"contracts/schemas/satisfiability/scenario-satisfiability-evidence-v1.json",
-		"contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json",
-		"contracts/schemas/sdl/instantiated-scenario-snapshot-v1.json",
-		"contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json",
-		"contracts/schemas/sdl/instantiated-scenario-v1.json",
-		"contracts/schemas/sdl/materialized-scenario-v1.json",
-		"contracts/schemas/sdl/sdl-authoring-input-v1.json",
-		"contracts/schemas/sdl/sdl-semantic-migration-context-v1.json",
-	}
-}
-
 func nativeCandidateVerdict(name, profile string, schema, value any, reference bool) bool {
 	want := reference
 	// Exact reference cases affected by Go character classes and anchors.
 	switch name {
-	case "schema-15-value-23", "schema-16-value-24", "schema-16-value-25", "schema-17-value-27", "schema-18-value-26":
+	case "schema-15-value-23", "schema-16-value-24", "schema-16-value-25", "schema-17-value-27":
 		want = false
 	}
 	pattern, _ := object(schema).get("pattern").(string)

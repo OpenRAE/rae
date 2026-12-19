@@ -6,6 +6,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 )
 
 const jsonArtifactCheck = "json-artifacts"
@@ -34,7 +36,7 @@ func (c *checker) jsonArtifacts(ctx context.Context, r *repository) (Report, err
 		if err := ctx.Err(); err != nil {
 			return Report{}, err
 		}
-		if err := validateJSONBatch(r, batch); err != nil {
+		if err := c.validateJSONBatch(r, batch); err != nil {
 			if errors.Is(err, errSchemaPattern) {
 				return Report{}, err
 			}
@@ -79,7 +81,7 @@ func jsonValidationBatches(targets []jsonTarget) []jsonValidationBatch {
 	return batches
 }
 
-func validateJSONBatch(r *repository, batch jsonValidationBatch) error {
+func (c *checker) validateJSONBatch(r *repository, batch jsonValidationBatch) error {
 	if batch.mode == jsonMetaschemaMode {
 		return validateJSONMetaschemas(r, batch.paths)
 	}
@@ -92,7 +94,7 @@ func validateJSONBatch(r *repository, batch jsonValidationBatch) error {
 		return err
 	}
 	for _, name := range batch.paths {
-		value, err := readJSONArtifact(r, name)
+		value, err := c.sealedJSONArtifact(r, name)
 		if err != nil {
 			return err
 		}
@@ -101,6 +103,30 @@ func validateJSONBatch(r *repository, batch jsonValidationBatch) error {
 		}
 	}
 	return nil
+}
+
+// sealedJSONArtifact reads one artifact. A contract fixture can omit derived
+// fields, so the contract owner fills them before the schema check.
+func (c *checker) sealedJSONArtifact(r *repository, name string) (any, error) {
+	value, err := readJSONArtifact(r, name)
+	parts := strings.Split(name, "/")
+	if err != nil || !strings.HasPrefix(name, contractFixturesPrefix) || len(parts) < 5 {
+		return value, err
+	}
+	text, err := r.text(name)
+	if err != nil {
+		return nil, err
+	}
+	validator, err := c.contractValidator()
+	if err != nil {
+		return nil, err
+	}
+	contract, kind := parts[len(parts)-3], parts[len(parts)-2]
+	sealed, err := admission.SealFixture(validator, contract, kind, []byte(text), referenceLimits())
+	if err != nil {
+		return nil, err
+	}
+	return decodeJSON(sealed, 0, false)
 }
 
 func readJSONArtifact(r *repository, name string) (any, error) {

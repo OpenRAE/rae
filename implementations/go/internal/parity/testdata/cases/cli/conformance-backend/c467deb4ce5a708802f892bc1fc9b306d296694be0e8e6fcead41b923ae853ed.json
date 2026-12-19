@@ -52,7 +52,7 @@
         "taxonomy_revision": "rev8"
       },
       "contract_digests": {
-        "backend-manifest-v2": "sha256:9f867a033c61ef5d76fc6a0d341428e6190f472cf0dc91df771f9e093e29bffe",
+        "backend-manifest-v2": "sha256:4c20dc040cfe4c5fe7ac495c3d55c49012e3a45a45b1e07aef69df9c06549006",
         "operation-receipt-v1": "sha256:6449c3dd60d34b2d40f8bfee5c6bb3360f2ceee3c04c0d34ec520dbc036cd7ed",
         "operation-status-v1": "sha256:980c11cc8980258a94864107f78ebab3f9e654fc5b1ee17a9912c67fbcf75354",
         "runtime-snapshot-v1": "sha256:afe6fa250bedf172dfacb4062c5fd920ac263e6bf9b6a58e0f8cb54376d3dfe9"

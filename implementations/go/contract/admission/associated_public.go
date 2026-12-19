@@ -3,7 +3,9 @@ package admission
 import (
 	"encoding/json"
 	"io"
+	"maps"
 	"math"
+	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
@@ -16,8 +18,8 @@ func associatedManifestLimits() ingress.Limits {
 	return ingress.Limits{MaxBytes: 16 * 1048576, MaxDepth: 64}
 }
 
-// AssociatedArtifactLimits are the caller's resource limits for one manifest
-// validation. They apply before the published byte binding.
+// AssociatedArtifactLimits are the caller's resource limits for one manifest or
+// experiment evidence validation. They apply before any payload read.
 type AssociatedArtifactLimits struct{ MaxArtifacts, MaxTotalBytes, MaxArtifactBytes int }
 
 // DefaultAssociatedArtifactLimits returns the reference defaults: 1,024
@@ -29,21 +31,17 @@ func DefaultAssociatedArtifactLimits() AssociatedArtifactLimits {
 
 // allows reports whether the limits are valid and the declared artifact sizes
 // stay within them. The published binding still checks the actual bytes.
-func (limits AssociatedArtifactLimits) allows(manifest any) bool {
-	artifacts := object(at(manifest, "artifacts"))
+func (limits AssociatedArtifactLimits) allows(artifacts []any) bool {
 	if limits.MaxArtifacts < 1 || limits.MaxTotalBytes < 0 || limits.MaxArtifactBytes < 0 || len(artifacts) > limits.MaxArtifacts {
 		return false
 	}
-	var total int64
+	remaining := limits.MaxTotalBytes
 	for _, artifact := range artifacts {
 		size, ok := integer(at(artifact, "size_bytes"))
-		if !ok || size < 0 || int64(size) > int64(limits.MaxArtifactBytes) {
+		if !ok || size < 0 || size > limits.MaxArtifactBytes || size > remaining {
 			return false
 		}
-		total += int64(size)
-		if total > int64(limits.MaxTotalBytes) {
-			return false
-		}
+		remaining -= size
 	}
 	return true
 }
@@ -86,7 +84,7 @@ func ValidateAssociatedManifest(v *Validator, manifest binding.AssociatedArtifac
 	if err != nil {
 		return validation.Value{}, err
 	}
-	if !limits.allows(document) {
+	if !limits.allows(slices.Collect(maps.Values(object(at(document, "artifacts"))))) {
 		return validation.Value{}, invalid()
 	}
 	if parent == nil {

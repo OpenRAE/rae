@@ -8,6 +8,7 @@ import (
 
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
+	"github.com/OpenRAE/rae/implementations/go/internal/contract/capture"
 )
 
 // ExperimentEvidenceInputs contains acquired bytes and their concrete authorities.
@@ -16,8 +17,17 @@ type ExperimentEvidenceInputs struct {
 	CaptureSpecs, EvidenceRecords map[string]validation.Value
 	ArtifactReaders               map[string]io.Reader
 	Scenarios                     []EvidenceScenario
+	// Limits replace the default limits: 1,024 items, 64 MiB for each artifact
+	// and 256 MiB in total. Structured content keeps its 64 MiB limit.
+	Limits *AssociatedArtifactLimits
+	// BackendManifest is the original admitted backend manifest. Whole-file
+	// evidence requires it; the zero value means that it is absent.
+	BackendManifest validation.Value
 }
-type evidenceRequirement struct{ spec, requirement any }
+type evidenceRequirement struct {
+	spec, requirement any
+	terms             capture.Dimensions
+}
 type evidenceBinding struct{ requirement, version, artifactID, digest, locator string }
 type experimentEvidence struct {
 	owner        *Validator
@@ -26,6 +36,9 @@ type experimentEvidence struct {
 	records      map[string][]any
 	readers      map[string]io.Reader
 	content      map[string]*experimentEvidencePayload
+	verified     map[string]bool
+	backend      *evidenceBackend
+	maxItems     int
 }
 
 // ValidateExperimentRun checks task protocol, provenance and content-backed evidence.
@@ -43,23 +56,17 @@ func ValidateExperimentRun(v *Validator, task, run validation.Value, inputs *Exp
 		return err
 	}
 	relations := append(slices.Clone(array(at(taskView, "evidence_requirement_relations"))), array(at(runView, "evidence_requirement_relations"))...)
-	if len(relations) > 0 {
-		if inputs == nil {
-			return invalid()
-		}
-		if err = v.experimentEvidenceRelations(relations, *inputs); err != nil {
-			return err
-		}
-	}
 	if inputs == nil {
-		if taskClaimsEvidence(taskView) {
-			return invalid()
-		}
-		return nil
+		return require(len(relations) == 0 && !taskClaimsEvidence(taskView))
 	}
 	state, err := v.prepareExperimentEvidence(taskView, runView, *inputs)
 	if err != nil {
 		return err
+	}
+	if len(relations) > 0 {
+		if err = v.experimentEvidenceRelations(relations, *inputs); err != nil {
+			return err
+		}
 	}
 	return state.validate()
 }
@@ -85,29 +92,47 @@ func (e *Validator) experimentEvidenceRelations(relations []any, inputs Experime
 	}
 	specs := make([]binding.ExperimentCaptureSpecV1, 0, len(inputs.CaptureSpecs))
 	for _, value := range inputs.CaptureSpecs {
-		if value.ContractID() != contractExperimentCapture {
-			return invalid()
-		}
-		transport, err := value.Transport()
+		spec, err := captureSpecTransport(value)
 		if err != nil {
 			return err
-		}
-		spec, ok := transport.(binding.ExperimentCaptureSpecV1)
-		if !ok {
-			return invalid()
 		}
 		specs = append(specs, spec)
 	}
 	return CheckEvidenceRequirementRelations(e, fragments, slices.Clone(inputs.Scenarios), specs)
 }
+func captureSpecTransport(value validation.Value) (binding.ExperimentCaptureSpecV1, error) {
+	if value.ContractID() != contractExperimentCapture {
+		return binding.ExperimentCaptureSpecV1{}, invalid()
+	}
+	transport, err := value.Transport()
+	if err != nil {
+		return binding.ExperimentCaptureSpecV1{}, err
+	}
+	spec, ok := transport.(binding.ExperimentCaptureSpecV1)
+	if !ok {
+		return binding.ExperimentCaptureSpecV1{}, invalid()
+	}
+	return spec, nil
+}
+
+// defaultEvidenceLimits bound the in-memory validation of structured evidence.
+func defaultEvidenceLimits() AssociatedArtifactLimits {
+	return AssociatedArtifactLimits{MaxArtifacts: 1024, MaxTotalBytes: 256 << 20, MaxArtifactBytes: 64 << 20}
+}
 func (e *Validator) prepareExperimentEvidence(task, run any, inputs ExperimentEvidenceInputs) (*experimentEvidence, error) {
-	if len(inputs.CaptureSpecs) > 1024 || len(inputs.EvidenceRecords) > 1024 || len(inputs.ArtifactReaders) > 1024 || len(array(at(run, "evidence_artifacts"))) > 1024 {
+	limits := defaultEvidenceLimits()
+	if inputs.Limits != nil {
+		limits = *inputs.Limits
+		limits.MaxArtifacts = min(limits.MaxArtifacts, 1024)
+	}
+	if !limits.allows(array(at(run, "evidence_artifacts"))) || max(len(inputs.CaptureSpecs), len(inputs.EvidenceRecords), len(inputs.ArtifactReaders)) > limits.MaxArtifacts {
 		return nil, invalid()
 	}
-	if err := evidenceArtifactBounds(run); err != nil {
+	backend, err := e.loadEvidenceBackend(inputs.BackendManifest)
+	if err != nil {
 		return nil, err
 	}
-	state := &experimentEvidence{owner: e, task: task, run: run, requirements: map[string]evidenceRequirement{}, records: map[string][]any{}, readers: maps.Clone(inputs.ArtifactReaders), content: map[string]*experimentEvidencePayload{}}
+	state := &experimentEvidence{owner: e, task: task, run: run, requirements: map[string]evidenceRequirement{}, records: map[string][]any{}, readers: maps.Clone(inputs.ArtifactReaders), content: map[string]*experimentEvidencePayload{}, verified: map[string]bool{}, backend: backend, maxItems: limits.MaxArtifacts}
 	specs, err := state.loadCaptureSpecs(inputs.CaptureSpecs)
 	if err != nil {
 		return nil, err
@@ -118,6 +143,9 @@ func (e *Validator) prepareExperimentEvidence(task, run any, inputs ExperimentEv
 	}
 	if !evidenceSuppliedSet(at(run, "traceability", "capture_spec_refs"), specs, "capture_spec_id", "spec_version") || !evidenceSuppliedSet(at(run, "traceability", "evidence_record_refs"), records, "evidence_record_id", "record_version") {
 		return nil, invalid()
+	}
+	if err := evidenceRetainedOriginals(run, records); err != nil {
+		return nil, err
 	}
 	if err := evidenceAugmentationProducers(run); err != nil {
 		return nil, err
@@ -131,13 +159,21 @@ func (s *experimentEvidence) loadCaptureSpecs(inputs map[string]validation.Value
 		if err != nil {
 			return nil, err
 		}
+		transport, err := captureSpecTransport(inputs[id])
+		if err != nil {
+			return nil, err
+		}
+		terms, err := capture.SpecDimensions(transport)
+		if err != nil {
+			return nil, err
+		}
 		specs = append(specs, spec)
 		for id, requirement := range object(at(spec, "capture_requirements")) {
 			if _, present := s.requirements[id]; present {
 				return nil, invalid()
 			}
-			s.requirements[id] = evidenceRequirement{spec, requirement}
-			if len(s.requirements) > 1024 {
+			s.requirements[id] = evidenceRequirement{spec, requirement, terms[id]}
+			if len(s.requirements) > s.maxItems {
 				return nil, invalid()
 			}
 		}
@@ -162,19 +198,27 @@ func (s *experimentEvidence) loadEvidenceRecords(inputs map[string]validation.Va
 	return records, nil
 }
 
+// evidenceSuppliedSet requires one supplied value for each referenced identity.
 func evidenceSuppliedSet(refs any, values []any, idField, versionField string) bool {
 	referenced := rowTupleSet(refs, fieldRefID, fieldRefVersion)
 	supplied := rowTupleSet(values, idField, versionField)
-	return equalSet(referenced, supplied)
+	return len(supplied) == len(values) && equalSet(referenced, supplied)
 }
-func evidenceArtifactBounds(run any) error {
-	remaining := int64(256 << 20)
-	for _, artifact := range array(at(run, "evidence_artifacts")) {
-		size, ok := number(at(artifact, "size_bytes"))
-		if !ok || !size.IsInt() || !size.Num().IsInt64() || size.Sign() < 0 || size.Num().Int64() > remaining {
-			return invalid()
+
+// evidenceRetainedOriginals refuses a supplied record that differs from the
+// original record that the run's execution accounting retains.
+func evidenceRetainedOriginals(run any, records []any) error {
+	supplied := map[string]any{}
+	for _, record := range records {
+		supplied[join(stringAt(record, "evidence_record_id"), stringAt(record, "record_version"))] = record
+	}
+	for _, attempt := range array(at(run, "execution_accounting", "attempts")) {
+		for _, original := range array(at(attempt, "evidence_records")) {
+			record, present := supplied[join(stringAt(original, "evidence_record_id"), stringAt(original, "record_version"))]
+			if present && !equal(record, original) {
+				return invalid()
+			}
 		}
-		remaining -= size.Num().Int64()
 	}
 	return nil
 }
@@ -196,7 +240,7 @@ func evidenceAugmentationProducers(run any) error {
 }
 func (s *experimentEvidence) validate() error {
 	bindings := map[string]evidenceBinding{}
-	for _, id := range slices.Sorted(maps.Keys(s.requirements)) {
+	for _, id := range s.requirementOrder() {
 		requirement := s.requirements[id]
 		records := s.records[join(stringAt(requirement.spec, "capture_spec_id"), id)]
 		if len(records) != 1 {
@@ -210,12 +254,32 @@ func (s *experimentEvidence) validate() error {
 		if err != nil {
 			return err
 		}
+		if requirement.terms.OutputContract == termWholeFileV1 {
+			if err = s.fileOffer(requirement, artifact); err != nil {
+				return err
+			}
+		}
 		if err = s.validateContent(requirement.requirement, record, artifact); err != nil {
 			return err
 		}
 		bindings[id] = evidenceBinding{id, stringAt(record, "record_version"), stringAt(artifact, termArtifactID), stringAt(artifact, "checksum", "algorithm") + ":" + stringAt(artifact, "checksum", termValue), stringAt(artifact, "uri")}
 	}
 	return evidenceTaskBindings(s.task, s.run, bindings)
+}
+
+// requirementOrder puts structured content before whole files. One forward-only
+// reader can then serve both, because only structured content retains bytes.
+func (s *experimentEvidence) requirementOrder() []string {
+	return slices.SortedFunc(maps.Keys(s.requirements), func(a, b string) int {
+		left, right := s.requirements[a].terms.OutputContract == termWholeFileV1, s.requirements[b].terms.OutputContract == termWholeFileV1
+		if left != right {
+			if right {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a, b)
+	})
 }
 func evidenceTaskBindings(task, run any, bindings map[string]evidenceBinding) error {
 	for _, requirement := range array(at(task, "evaluation_protocol", "observation_requirements")) {
