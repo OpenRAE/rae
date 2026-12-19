@@ -24,7 +24,7 @@ repository. The `python-distribution-go-cutover` record in
 | Repository | Publishes |
 | --- | --- |
 | `OpenRAE/runtime` | The `raes` executable and the control-plane HTTP API |
-| `OpenRAE/rae` | The `raes-mcp` server, the public Go modules, the OpenRAE SDL, and the published contracts |
+| `OpenRAE/sdl` | The `raes-mcp` server, the public Go modules, the OpenRAE SDL, and the published contracts |
 
 Each artifact has one publisher.
 

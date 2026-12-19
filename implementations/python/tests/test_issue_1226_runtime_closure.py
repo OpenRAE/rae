@@ -31,7 +31,7 @@ PROJECT_LOCK = REPO_ROOT / "implementations" / "python" / "uv.lock"
 _ENVIRONMENT = target_environment("3.12", "x86_64-unknown-linux-gnu", full_version="3.12.14")
 
 _METADATA = """Metadata-Version: 2.3
-Name: raes
+Name: openrae-sdl
 Version: 1.2.3
 Requires-Python: >=3.11,<3.15
 Requires-Dist: typer>=0.12.0
@@ -44,10 +44,10 @@ Provides-Extra: docs
 
 
 def _wheel(tmp_path: Path, metadata: str = _METADATA) -> Path:
-    path = tmp_path / "raes-1.2.3-py3-none-any.whl"
+    path = tmp_path / "openrae_sdl-1.2.3-py3-none-any.whl"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("raes/__init__.py", "")
-        archive.writestr("raes-1.2.3.dist-info/METADATA", metadata)
+        archive.writestr("openrae_sdl-1.2.3.dist-info/METADATA", metadata)
     return path
 
 
@@ -63,7 +63,7 @@ def _package(name: str, version: str, *dependencies: str) -> dict[str, Any]:
 # their own trees, and nothing else is reachable from the declared roots.
 _LOCK: dict[str, Any] = {
     "package": [
-        _package("raes", "1.2.3"),
+        _package("openrae-sdl", "1.2.3"),
         _package("typer", "0.24.1", "click"),
         _package("click", "8.4.2"),
         _package("pytest", "9.0.3", "pluggy"),
@@ -98,7 +98,7 @@ def test_wheel_metadata_is_read_without_installing_or_importing_the_candidate(
     tmp_path: Path,
 ) -> None:
     metadata = wheel_metadata(_wheel(tmp_path))
-    assert metadata.name == "raes"
+    assert metadata.name == "openrae-sdl"
     assert str(metadata.version) == "1.2.3"
 
 
@@ -136,13 +136,13 @@ def test_extras_qualifier_on_a_declared_root_pulls_its_extra_tree(
     """
 
     metadata = """Metadata-Version: 2.3
-Name: raes
+Name: openrae-sdl
 Version: 1.2.3
 Requires-Dist: server[fast]
 """
     lock = {
         "package": [
-            _package("raes", "1.2.3"),
+            _package("openrae-sdl", "1.2.3"),
             {
                 "name": "server",
                 "version": "1.0.0",
@@ -153,9 +153,9 @@ Requires-Dist: server[fast]
             _package("turbo", "3.0.0"),
         ]
     }
-    path = tmp_path / "raes-1.2.3-py3-none-any.whl"
+    path = tmp_path / "openrae_sdl-1.2.3-py3-none-any.whl"
     with zipfile.ZipFile(path, "w") as archive:
-        archive.writestr("raes-1.2.3.dist-info/METADATA", metadata)
+        archive.writestr("openrae_sdl-1.2.3.dist-info/METADATA", metadata)
     closure = reconcile_runtime_closure(
         wheel_metadata(path),
         lock=lock,
@@ -174,9 +174,9 @@ def test_reconciled_closure_agrees_with_the_incumbent_walker() -> None:
     """Seeding from declared roots must not resolve a different set."""
 
     lock = tomllib.loads(PROJECT_LOCK.read_text(encoding="utf-8"))
-    raes = next(item for item in lock["package"] if item["name"] == "raes")
+    raes = next(item for item in lock["package"] if item["name"] == "openrae-sdl")
     installed = {str(item["name"]): str(item["version"]) for item in lock["package"] if item.get("version")}
-    lines = ["Metadata-Version: 2.3", "Name: raes", "Version: 9.9.9"]
+    lines = ["Metadata-Version: 2.3", "Name: openrae-sdl", "Version: 9.9.9"]
     for dependency in raes.get("dependencies", []):
         extras = dependency.get("extra") or []
         suffix = f"[{','.join(extras)}]" if extras else ""
@@ -190,7 +190,7 @@ def test_reconciled_closure_agrees_with_the_incumbent_walker() -> None:
     )
     expected = {
         str(package["name"])
-        for package in locked_closure(lock, _ENVIRONMENT, root_name="raes", include_root_optional=False)
+        for package in locked_closure(lock, _ENVIRONMENT, root_name="openrae-sdl", include_root_optional=False)
     }
     assert {component.name for component in closure.components} == expected
 
@@ -216,7 +216,7 @@ def test_markers_are_evaluated_against_the_selected_target(tmp_path: Path) -> No
 def test_dependency_missing_from_the_lock_fails_rather_than_being_omitted(
     tmp_path: Path,
 ) -> None:
-    lock = {"package": [_package("raes", "1.2.3"), _package("click", "8.4.2")]}
+    lock = {"package": [_package("openrae-sdl", "1.2.3"), _package("click", "8.4.2")]}
     with pytest.raises(RuntimeClosureError) as excinfo:
         _reconcile(tmp_path, lock=lock)
     assert excinfo.value.code == "runtime-closure-unlocked-dependency"
@@ -225,7 +225,7 @@ def test_dependency_missing_from_the_lock_fails_rather_than_being_omitted(
 def test_invalid_lock_marker_is_an_unlocked_dependency(tmp_path: Path) -> None:
     lock = {
         "package": [
-            _package("raes", "1.2.3"),
+            _package("openrae-sdl", "1.2.3"),
             {**_package("typer", "0.24.1", "click"), "resolution-markers": ["python_version >>> '3'"]},
             _package("click", "8.4.2"),
         ]
@@ -274,7 +274,7 @@ def test_locked_version_violating_the_declared_specifier_fails(
 ) -> None:
     lock = {
         "package": [
-            _package("raes", "1.2.3"),
+            _package("openrae-sdl", "1.2.3"),
             _package("typer", "0.1.0", "click"),
             _package("click", "8.4.2"),
         ]
@@ -291,7 +291,7 @@ def test_unknown_extra_is_refused(tmp_path: Path) -> None:
 
 
 def test_wheel_without_metadata_is_refused(tmp_path: Path) -> None:
-    path = tmp_path / "raes-1.2.3-py3-none-any.whl"
+    path = tmp_path / "openrae_sdl-1.2.3-py3-none-any.whl"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("raes/__init__.py", "")
     with pytest.raises(RuntimeClosureError) as excinfo:
@@ -317,9 +317,9 @@ def test_real_project_lock_separates_runtime_from_the_developer_closure() -> Non
     """
 
     lock = tomllib.loads(PROJECT_LOCK.read_text(encoding="utf-8"))
-    raes = next(item for item in lock["package"] if item["name"] == "raes")
+    raes = next(item for item in lock["package"] if item["name"] == "openrae-sdl")
     installed = {str(item["name"]): str(item["version"]) for item in lock["package"] if item.get("version")}
-    metadata_lines = ["Metadata-Version: 2.3", "Name: raes", "Version: 9.9.9"]
+    metadata_lines = ["Metadata-Version: 2.3", "Name: openrae-sdl", "Version: 9.9.9"]
     metadata_lines += [f"Requires-Dist: {item['name']}" for item in raes.get("dependencies", [])]
     metadata = Metadata.from_email("\n".join(metadata_lines) + "\n", validate=False)
     closure = reconcile_runtime_closure(

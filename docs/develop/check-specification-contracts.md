@@ -2,7 +2,7 @@
 
 Compare a local checkout with its exact specifications and published schemas.
 These checks do not deploy a backend or qualify a live service.
-OpenRAE/rae owns the portable artifacts and admission checks.
+OpenRAE/sdl owns the portable artifacts and admission checks.
 Each backend distribution owns its native effects and cleanup.
 
 ## Prepare the checkout

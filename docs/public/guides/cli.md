@@ -12,7 +12,7 @@ For an installed package, run `raes` instead of `uv run --project implementation
 
 Save the [first scenario](../_static/examples/first-scenario.sdl.yaml) as `scenario.sdl.yaml`.
 For the portable-record check, save the
-[successful operation fixture](https://github.com/OpenRAE/rae/blob/v11.0.2/contracts/fixtures/control-plane/operation-status-v1/valid/succeeded.json)
+[successful operation fixture](https://github.com/OpenRAE/sdl/blob/v11.0.2/contracts/fixtures/control-plane/operation-status-v1/valid/succeeded.json)
 as `operation-status.json`. You need read access to both files.
 Run the commands from the repository root when using uv.
 
@@ -67,7 +67,7 @@ uv run --project implementations/python raes semantic normalize scenario.sdl.yam
 ```
 
 An accepted result uses current semantics. Normalization does not authorize a legacy semantic conversion.
-For rejected legacy data, select its [owning migration](https://github.com/OpenRAE/rae/blob/main/docs/migration/README.md).
+For rejected legacy data, select its [owning migration](https://github.com/OpenRAE/sdl/blob/main/docs/migration/README.md).
 
 ## Summarize compiled resources
 

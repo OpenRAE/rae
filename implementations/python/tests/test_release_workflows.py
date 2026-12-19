@@ -103,7 +103,7 @@ esac
         **os.environ,
         "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
         "GH_TOKEN": "test-token",
-        "GITHUB_REPOSITORY": "OpenRAE/rae",
+        "GITHUB_REPOSITORY": "OpenRAE/sdl",
         "EXPECTED_SHA": "a" * 40,
         "EXPECTED_TAG": "v3.4.5",
         "EXPECTED_RELEASE_ID": "1234",
@@ -143,8 +143,8 @@ def _run_github_finalization(
     )["run"]
     dist = tmp_path / "dist"
     dist.mkdir()
-    (dist / "raes-3.4.5-py3-none-any.whl").write_bytes(b"tested wheel")
-    (dist / "raes-3.4.5.tar.gz").write_bytes(b"tested sdist")
+    (dist / "openrae_sdl-3.4.5-py3-none-any.whl").write_bytes(b"tested wheel")
+    (dist / "openrae_sdl-3.4.5.tar.gz").write_bytes(b"tested sdist")
     # The finalization step also attaches the release evidence to the durable
     # Release and digest-compares it on readback (#1226).
     evidence = tmp_path / "evidence"
@@ -249,8 +249,8 @@ case "${1-}:${2-}" in
       echo "release asset not found" >&2
       exit 1
     fi
-    if [ "$MISMATCH_DOWNLOAD" = "1" ] && [ -f "$destination/raes-3.4.5-py3-none-any.whl" ]; then
-      printf '%s\n' tampered > "$destination/raes-3.4.5-py3-none-any.whl"
+    if [ "$MISMATCH_DOWNLOAD" = "1" ] && [ -f "$destination/openrae_sdl-3.4.5-py3-none-any.whl" ]; then
+      printf '%s\n' tampered > "$destination/openrae_sdl-3.4.5-py3-none-any.whl"
     fi
     if [ "$TAMPER_EVIDENCE_READBACK" = "1" ]; then
       # An unmatched glob must not leak a non-zero status out of the stub.
@@ -298,14 +298,14 @@ exit 64
         **os.environ,
         "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
         "GH_TOKEN": "test-token",
-        "GITHUB_REPOSITORY": "OpenRAE/rae",
+        "GITHUB_REPOSITORY": "OpenRAE/sdl",
         "RUNNER_TEMP": str(tmp_path),
         "EXPECTED_SHA": "a" * 40,
         "EXPECTED_TAG": "v3.4.5",
         "EXPECTED_RELEASE_ID": "1234",
         "EXPECTED_DRAFT": "true",
-        "WHEEL_NAME": "raes-3.4.5-py3-none-any.whl",
-        "SDIST_NAME": "raes-3.4.5.tar.gz",
+        "WHEEL_NAME": "openrae_sdl-3.4.5-py3-none-any.whl",
+        "SDIST_NAME": "openrae_sdl-3.4.5.tar.gz",
         # The tag now resolves over the API rather than from a working tree.
         "REF_JSON": json.dumps(
             {
@@ -707,7 +707,7 @@ def test_release_builds_and_smokes_the_verified_sha_before_publish() -> None:
         assert "uv pip install" not in smoke
         assert "env -u PYTHONPATH -u PYTHONHOME" in smoke
         assert "conformance backend --profile provisioning-only" in smoke
-        assert 'installed_version = version("raes")' in smoke
+        assert 'installed_version = version("openrae-sdl")' in smoke
         assert 'installed_version != os.environ["EXPECTED_VERSION"]' in smoke
         assert 'report.get("passed") is not True' in smoke
         assert 'not report.get("cases")' in smoke
@@ -1255,7 +1255,7 @@ def _run_exact_commit_gate(
             **os.environ,
             "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
             "GITHUB_OUTPUT": str(output),
-            "GITHUB_REPOSITORY": "OpenRAE/rae",
+            "GITHUB_REPOSITORY": "OpenRAE/sdl",
             "STUB_PARENT": _PARENT,
             **environment,
         },
@@ -1532,9 +1532,9 @@ exit "$PYPI_CURL_EXIT"
             "RUNNER_TEMP": str(tmp_path),
             "GITHUB_OUTPUT": str(github_output),
             "EXPECTED_TAG": "v3.4.5",
-            "WHEEL_NAME": "raes-3.4.5-py3-none-any.whl",
+            "WHEEL_NAME": "openrae_sdl-3.4.5-py3-none-any.whl",
             "WHEEL_SHA256": "1" * 64,
-            "SDIST_NAME": "raes-3.4.5.tar.gz",
+            "SDIST_NAME": "openrae_sdl-3.4.5.tar.gz",
             "SDIST_SHA256": "2" * 64,
             "PYPI_STATUS": status,
             "PYPI_BODY": body,
@@ -1569,7 +1569,7 @@ def test_pypi_reconciliation_skips_an_already_published_release(tmp_path: Path) 
     result = _run_pypi_reconciliation(
         tmp_path,
         status="200",
-        body=_pypi_body(("raes-3.4.5-py3-none-any.whl", "1" * 64), ("raes-3.4.5.tar.gz", "2" * 64)),
+        body=_pypi_body(("openrae_sdl-3.4.5-py3-none-any.whl", "1" * 64), ("openrae_sdl-3.4.5.tar.gz", "2" * 64)),
     )
 
     assert result.returncode == 0, result.stderr
@@ -1584,12 +1584,12 @@ def test_pypi_reconciliation_completes_only_the_missing_distribution(tmp_path: P
     result = _run_pypi_reconciliation(
         tmp_path,
         status="200",
-        body=_pypi_body(("raes-3.4.5-py3-none-any.whl", "1" * 64)),
+        body=_pypi_body(("openrae_sdl-3.4.5-py3-none-any.whl", "1" * 64)),
     )
 
     assert result.returncode == 0, result.stderr
     assert _pypi_outputs(tmp_path)["pending"] == "true"
-    assert "does not yet carry raes-3.4.5.tar.gz" in result.stdout
+    assert "does not yet carry openrae_sdl-3.4.5.tar.gz" in result.stdout
 
 
 @pytest.mark.integration
@@ -1599,11 +1599,11 @@ def test_pypi_reconciliation_refuses_a_same_name_digest_mismatch(tmp_path: Path)
     result = _run_pypi_reconciliation(
         tmp_path,
         status="200",
-        body=_pypi_body(("raes-3.4.5-py3-none-any.whl", "9" * 64), ("raes-3.4.5.tar.gz", "2" * 64)),
+        body=_pypi_body(("openrae_sdl-3.4.5-py3-none-any.whl", "9" * 64), ("openrae_sdl-3.4.5.tar.gz", "2" * 64)),
     )
 
     assert result.returncode != 0
-    assert "already stores raes-3.4.5-py3-none-any.whl with different bytes" in result.stderr
+    assert "already stores openrae_sdl-3.4.5-py3-none-any.whl with different bytes" in result.stderr
     assert "pending" not in _pypi_outputs(tmp_path)
 
 
@@ -1687,7 +1687,7 @@ def test_github_attachment_refuses_a_conflicting_existing_asset(tmp_path: Path) 
     )
 
     assert result.returncode != 0
-    assert "already stores raes-3.4.5-py3-none-any.whl with different bytes" in result.stderr
+    assert "already stores openrae_sdl-3.4.5-py3-none-any.whl with different bytes" in result.stderr
     assert "patch" not in (tmp_path / "gh-calls.log").read_text(encoding="utf-8").splitlines()
 
 

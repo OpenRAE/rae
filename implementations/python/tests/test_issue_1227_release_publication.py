@@ -25,9 +25,9 @@ from tools.release_evidence_admission import (
 from tools.release_evidence_publication import admitted_publication_subjects
 
 _IDENTITY = ReleaseIdentity(
-    repository="OpenRAE/rae",
+    repository="OpenRAE/sdl",
     source_sha="a" * 40,
-    workflow_ref="OpenRAE/rae/.github/workflows/release-please.yml@refs/heads/main",
+    workflow_ref="OpenRAE/sdl/.github/workflows/release-please.yml@refs/heads/main",
     workflow_sha="e" * 40,
     run_id="1234567890",
     run_attempt="1",
@@ -48,8 +48,8 @@ def _write(path: Path, payload: bytes) -> Path:
 def _index(
     tmp_path: Path,
     *,
-    wheel_name: str = "raes-1.2.3-py3-none-any.whl",
-    sdist_name: str = "raes-1.2.3.tar.gz",
+    wheel_name: str = "openrae_sdl-1.2.3-py3-none-any.whl",
+    sdist_name: str = "openrae_sdl-1.2.3.tar.gz",
 ) -> dict[str, object]:
     """Build one evidence index over a named wheel/sdist pair.
 
@@ -79,9 +79,9 @@ def test_admitted_subjects_are_the_wheel_and_sdist_digests(tmp_path: Path) -> No
     subjects = admitted_publication_subjects(index=_index(tmp_path), expected_tag="v1.2.3")
 
     assert subjects == {
-        "wheel_name": "raes-1.2.3-py3-none-any.whl",
+        "wheel_name": "openrae_sdl-1.2.3-py3-none-any.whl",
         "wheel_sha256": _sha256(b"wheel-bytes"),
-        "sdist_name": "raes-1.2.3.tar.gz",
+        "sdist_name": "openrae_sdl-1.2.3.tar.gz",
         "sdist_sha256": _sha256(b"sdist-bytes"),
     }
 
@@ -89,7 +89,7 @@ def test_admitted_subjects_are_the_wheel_and_sdist_digests(tmp_path: Path) -> No
 def test_sdist_named_for_another_version_is_refused(tmp_path: Path) -> None:
     """A correctly-shaped sdist from a different version is not this release."""
 
-    index = _index(tmp_path, sdist_name="raes-9.9.9.tar.gz")
+    index = _index(tmp_path, sdist_name="openrae_sdl-9.9.9.tar.gz")
 
     with pytest.raises(AdmissionError) as excinfo:
         admitted_publication_subjects(index=index, expected_tag="v1.2.3")
@@ -97,7 +97,7 @@ def test_sdist_named_for_another_version_is_refused(tmp_path: Path) -> None:
 
 
 def test_wheel_named_for_another_version_is_refused(tmp_path: Path) -> None:
-    index = _index(tmp_path, wheel_name="raes-9.9.9-py3-none-any.whl")
+    index = _index(tmp_path, wheel_name="openrae_sdl-9.9.9-py3-none-any.whl")
 
     with pytest.raises(AdmissionError) as excinfo:
         admitted_publication_subjects(index=index, expected_tag="v1.2.3")
@@ -105,9 +105,9 @@ def test_wheel_named_for_another_version_is_refused(tmp_path: Path) -> None:
 
 
 def test_wheel_version_prefix_must_be_a_whole_version_field(tmp_path: Path) -> None:
-    """`raes-1.2.30-...` does not satisfy a `1.2.3` release."""
+    """`openrae_sdl-1.2.30-...` does not satisfy a `1.2.3` release."""
 
-    index = _index(tmp_path, wheel_name="raes-1.2.30-py3-none-any.whl")
+    index = _index(tmp_path, wheel_name="openrae_sdl-1.2.30-py3-none-any.whl")
 
     with pytest.raises(AdmissionError) as excinfo:
         admitted_publication_subjects(index=index, expected_tag="v1.2.3")
@@ -166,9 +166,9 @@ def test_emitted_scalars_are_shell_safe_key_values(tmp_path: Path) -> None:
     rendered = render_publication_outputs(admitted_publication_subjects(index=_index(tmp_path), expected_tag="v1.2.3"))
 
     assert rendered.splitlines() == [
-        "wheel_name=raes-1.2.3-py3-none-any.whl",
+        "wheel_name=openrae_sdl-1.2.3-py3-none-any.whl",
         f"wheel_sha256={_sha256(b'wheel-bytes')}",
-        "sdist_name=raes-1.2.3.tar.gz",
+        "sdist_name=openrae_sdl-1.2.3.tar.gz",
         f"sdist_sha256={_sha256(b'sdist-bytes')}",
     ]
     # A GitHub Actions output line is terminated per value; an injected newline
@@ -201,7 +201,7 @@ def test_cli_verify_accepts_an_emit_subjects_sink() -> None:
             "--evidence-dir",
             "evidence",
             "--signer-workflow",
-            "OpenRAE/rae/.github/workflows/release-please.yml",
+            "OpenRAE/sdl/.github/workflows/release-please.yml",
             "--release-tag",
             "v1.2.3",
             "--emit-subjects",

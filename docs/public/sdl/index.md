@@ -29,14 +29,14 @@ Then compile the scenario and read its plan.
 The published schemas and normative specifications remain the authority for
 accepted fields and meaning:
 
-- [SDL schema for OpenRAE 11.0.2](https://github.com/OpenRAE/rae/tree/v11.0.2/contracts/schemas/sdl)
-- [SDL document and source rules](https://github.com/OpenRAE/rae/blob/v11.0.2/specs/sdl/document-model.md)
-- [Exact section catalog](https://github.com/OpenRAE/rae/blob/v11.0.2/specs/sdl/sections.md)
-- [Reference resolution rules](https://github.com/OpenRAE/rae/blob/v11.0.2/specs/sdl/references.md)
-- [Normative SDL specification index](https://github.com/OpenRAE/rae/tree/v11.0.2/specs/sdl)
-- [Worked examples](https://github.com/OpenRAE/rae/tree/main/examples/scenarios)
+- [SDL schema for OpenRAE 11.0.2](https://github.com/OpenRAE/sdl/tree/v11.0.2/contracts/schemas/sdl)
+- [SDL document and source rules](https://github.com/OpenRAE/sdl/blob/v11.0.2/specs/sdl/document-model.md)
+- [Exact section catalog](https://github.com/OpenRAE/sdl/blob/v11.0.2/specs/sdl/sections.md)
+- [Reference resolution rules](https://github.com/OpenRAE/sdl/blob/v11.0.2/specs/sdl/references.md)
+- [Normative SDL specification index](https://github.com/OpenRAE/sdl/tree/v11.0.2/specs/sdl)
+- [Worked examples](https://github.com/OpenRAE/sdl/tree/main/examples/scenarios)
 
-The development specification defines [safe-state declarations](https://github.com/OpenRAE/rae/blob/dev/specs/sdl/safe-state.md).
+The development specification defines [safe-state declarations](https://github.com/OpenRAE/sdl/blob/dev/specs/sdl/safe-state.md).
 It describes desired states, observed proof, and the backend execution boundary.
 
 ## Finish

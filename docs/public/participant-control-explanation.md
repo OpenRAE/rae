@@ -7,7 +7,7 @@ The cited specifications and decisions retain normative authority.
 ## Keep four planes separate
 
 For backend authors, the
-[modular provider contract reference](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/modular-participant-control-contracts.md)
+[modular provider contract reference](https://github.com/OpenRAE/sdl/blob/dev/docs/explain/reference/modular-participant-control-contracts.md)
 describes closed profile selections, typed results and requested effects, and
 how the reference runtime orchestrates them. Publishing these contracts does not install a provider.
 
@@ -38,7 +38,7 @@ cancellation of execution attempts. Parent denial applies before execution.
 
 Independent consequences need their own authority. Evaluation eligibility
 supplies no effect permission. See the
-[migration rules](https://github.com/OpenRAE/rae/blob/dev/docs/migration/control-applicability-and-evaluation.md).
+[migration rules](https://github.com/OpenRAE/sdl/blob/dev/docs/migration/control-applicability-and-evaluation.md).
 
 | Plane | What it contains | What it does not imply |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ participant-control intent in:
 Issue #1013 publishes SEM-234's revisioned semantic definition and finite admission examples.
 The installed runtime executes simultaneous mixed arrangements.
 It also executes staged handoffs.
-The [mixed-control demonstration](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/mixed-control-demonstration.md)
+The [mixed-control demonstration](https://github.com/OpenRAE/sdl/blob/dev/docs/explain/reference/mixed-control-demonstration.md)
 checks these paths with controlled test providers.
 It establishes no native backend qualification or simulation-to-operation transfer.
 The broader ASR-537 research requirement remains DRAFT.
@@ -118,9 +118,9 @@ Do not treat a shared adapter, passing conformance probe, paired backend run,
 or successful transfer trial as backend equivalence. The contract, runtime and
 evidence have separate owners and limits. Reusable control combined with mixed runtime remains refused.
 Distributed dispatch combined with local portable mixed services also remains refused.
-See the [current support reference](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/revised-control-semantics.md),
-[migration checklist](https://github.com/OpenRAE/rae/blob/dev/docs/migration/revised-control.md),
-and [executable examples](https://github.com/OpenRAE/rae/blob/dev/docs/examples/revised-control.md).
+See the [current support reference](https://github.com/OpenRAE/sdl/blob/dev/docs/explain/reference/revised-control-semantics.md),
+[migration checklist](https://github.com/OpenRAE/sdl/blob/dev/docs/migration/revised-control.md),
+and [executable examples](https://github.com/OpenRAE/sdl/blob/dev/docs/examples/revised-control.md).
 
 ## Read the crossing examples
 
@@ -212,12 +212,12 @@ this bounded behavior. A manifest entry alone is not runtime support. It is
 not conformance.
 
 All seven finite cases are exercised and bounded in
-[the ASR-535 assurance tests](https://github.com/OpenRAE/rae/blob/dev/implementations/python/tests/test_asr_535_participant_flow_assurance.py).
+[the ASR-535 assurance tests](https://github.com/OpenRAE/sdl/blob/dev/implementations/python/tests/test_asr_535_participant_flow_assurance.py).
 
 ## Select a behavioral claim
 
 Read the current
-[behavioral-relation catalog](https://github.com/OpenRAE/rae/blob/main/contracts/concept-authority/behavioral-relations-v1.json)
+[behavioral-relation catalog](https://github.com/OpenRAE/sdl/blob/main/contracts/concept-authority/behavioral-relations-v1.json)
 instead of defining relation meaning in a report.
 
 | Question | Catalog relation | Required boundary |
@@ -323,7 +323,7 @@ The claim binding follows.
 ```
 <!-- participant-crossing-claim:end -->
 
-The [machine-check specification](https://github.com/OpenRAE/rae/blob/dev/specs/formal/participant-semantics/participant-crossing-machine-check.md)
+The [machine-check specification](https://github.com/OpenRAE/sdl/blob/dev/specs/formal/participant-semantics/participant-crossing-machine-check.md)
 gives the complete boundary.
 
 ## Treat adversarial participants as a boundary problem
@@ -360,7 +360,7 @@ exfiltration denial, adaptive denial with replay, handoff denial, and apparatus 
 A permitted attack can succeed without violating the selected policy.
 Apparatus invalidation is not a successful safety observation.
 
-The [evaluation evidence guide](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/adversarial-control-evaluation.md)
+The [evaluation evidence guide](https://github.com/OpenRAE/sdl/blob/dev/docs/explain/reference/adversarial-control-evaluation.md)
 records exact source and configuration bindings, separate measures, reproduction, and unsupported conditions.
 RAE evaluation does not require a concrete backend implementation.
 Concrete backend claims still require their own exact realization evidence.
@@ -382,6 +382,6 @@ It does not establish that an external release operation occurred.
 
 ## Reference and next task
 
-Read the [crossing contract](https://github.com/OpenRAE/rae/blob/main/contracts/schemas/participant-runtime/participant-crossing-occurrence-v1.json)
+Read the [crossing contract](https://github.com/OpenRAE/sdl/blob/main/contracts/schemas/participant-runtime/participant-crossing-occurrence-v1.json)
 for exact data fields. Use the [control-plane guide](guides/control-plane.md)
 to configure the administrative host boundary.

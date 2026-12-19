@@ -19,13 +19,13 @@ from tools.release_evidence_verifier import (
     parse_verifier_output,
 )
 
-_REPOSITORY = "OpenRAE/rae"
-_WORKFLOW = "OpenRAE/rae/.github/workflows/release-please.yml@refs/heads/main"
+_REPOSITORY = "OpenRAE/sdl"
+_WORKFLOW = "OpenRAE/sdl/.github/workflows/release-please.yml@refs/heads/main"
 # `gh attestation verify` 2.101.0, run on 2026-10-11 with the production argv
 # against a file that has no attestation, printed nothing on stdout, printed
 # this on stderr and exited 1. The digest is that of the probed file.
 _NO_ATTESTATION_STDERR = (
-    "\nError: HTTP 404: Not Found (https://api.github.com/repos/OpenRAE/rae/attestations/"
+    "\nError: HTTP 404: Not Found (https://api.github.com/repos/OpenRAE/sdl/attestations/"
     "sha256:9b5841449ee6ea2f6d063746c9828605acb3b8f55172729f0470c14b8308da4c"
     "?per_page=30&predicate_type=https%3A%2F%2Fslsa.dev%2Fprovenance%2Fv1)\n"
 )
@@ -37,7 +37,7 @@ def _bundle(**overrides: object) -> str:
             "signature": {
                 "certificate": {
                     "issuer": "https://token.actions.githubusercontent.com",
-                    "sourceRepositoryURI": "https://github.com/OpenRAE/rae",
+                    "sourceRepositoryURI": "https://github.com/OpenRAE/sdl",
                     "buildSignerURI": f"https://github.com/{_WORKFLOW}",
                 }
             }
@@ -50,9 +50,9 @@ def _bundle(**overrides: object) -> str:
 
 def test_command_pins_repository_and_signer_workflow() -> None:
     command = build_verify_command(
-        artifact_path="/tmp/raes-1.2.3-py3-none-any.whl",
+        artifact_path="/tmp/openrae_sdl-1.2.3-py3-none-any.whl",
         repository=_REPOSITORY,
-        signer_workflow="OpenRAE/rae/.github/workflows/release-please.yml",
+        signer_workflow="OpenRAE/sdl/.github/workflows/release-please.yml",
     )
     assert command[0] == "gh"
     assert command[1:3] == ["attestation", "verify"]
@@ -67,7 +67,7 @@ def test_command_is_fixed_argv_without_shell_interpolation() -> None:
     command = build_verify_command(
         artifact_path="/tmp/a b;rm -rf /",
         repository=_REPOSITORY,
-        signer_workflow="OpenRAE/rae/.github/workflows/release-please.yml",
+        signer_workflow="OpenRAE/sdl/.github/workflows/release-please.yml",
     )
     assert "/tmp/a b;rm -rf /" in command
     assert all(isinstance(part, str) for part in command)
@@ -90,7 +90,7 @@ def test_missing_attestation_reply_is_refused(tmp_path: Path, monkeypatch: pytes
     gh.write_text(f"#!/bin/sh\nprintf '%s' '{_NO_ATTESTATION_STDERR}' >&2\nexit 1\n", encoding="utf-8")
     gh.chmod(0o700)
     monkeypatch.setenv("PATH", str(tmp_path))
-    wheel = tmp_path / "raes-1.2.3-py3-none-any.whl"
+    wheel = tmp_path / "openrae_sdl-1.2.3-py3-none-any.whl"
     wheel.write_bytes(b"wheel")
 
     with pytest.raises(VerifierError) as excinfo:
@@ -99,7 +99,7 @@ def test_missing_attestation_reply_is_refused(tmp_path: Path, monkeypatch: pytes
             evidence_dir=tmp_path,
             index={"subjects": [{"path": wheel.name, "sha256": "0" * 64}], "evidence": []},
             repository=_REPOSITORY,
-            signer_workflow="OpenRAE/rae/.github/workflows/release-please.yml",
+            signer_workflow="OpenRAE/sdl/.github/workflows/release-please.yml",
         )
     assert excinfo.value.code == "verifier-rejected"
 
@@ -147,7 +147,7 @@ def test_ambiguous_multiple_attestations_are_refused() -> None:
 
 
 def test_source_repository_uri_that_is_not_a_github_url_is_refused() -> None:
-    payload = _bundle(sourceRepositoryURI="https://evil.example/OpenRAE/rae")
+    payload = _bundle(sourceRepositoryURI="https://evil.example/OpenRAE/sdl")
     with pytest.raises(VerifierError) as excinfo:
         parse_verifier_output(payload)
     assert excinfo.value.code == "verifier-identity-untrusted-host"

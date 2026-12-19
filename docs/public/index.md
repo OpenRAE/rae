@@ -41,15 +41,15 @@ cite OpenRAE in your work, use the [citation guide](citation.md).
   [command-line guide](guides/cli.md). To write and check a larger scenario,
   [validate, compile, and inspect a scenario plan](sdl/validate-compile-plan.md).
 - **Reference (look up facts):** Use the [API reference](api/index.rst), the
-  [SDL specifications](https://github.com/OpenRAE/rae/tree/main/specs/sdl), and
-  the [published contracts](https://github.com/OpenRAE/rae/tree/main/contracts).
+  [SDL specifications](https://github.com/OpenRAE/sdl/tree/main/specs/sdl), and
+  the [published contracts](https://github.com/OpenRAE/sdl/tree/main/contracts).
 - **Explanation (understand):** Read the [core concepts](concepts.md), the
   [research context](research.md), and the [current limits](limitations.md).
 
 ## Choose your route
 
 - **Scenario authors:** Start with the [SDL guide](sdl/index.md). Browse the
-  [worked examples](https://github.com/OpenRAE/rae/tree/main/examples/scenarios).
+  [worked examples](https://github.com/OpenRAE/sdl/tree/main/examples/scenarios).
 - **Pack authors:** Follow the env-packs
   [quickstart](https://github.com/OpenRAE/env-packs/blob/main/docs/public/quickstart.md).
 - **Python and CLI users:** Use the [Python guide](guides/python.md), the
@@ -70,10 +70,10 @@ cite OpenRAE in your work, use the [citation guide](citation.md).
 - **Researchers:** Review the [research context](research.md),
   [current limits](limitations.md), and [citation guide](citation.md).
 - **Contributors:** Follow
-  [CONTRIBUTING.md](https://github.com/OpenRAE/rae/blob/main/CONTRIBUTING.md),
-  the [governance model](https://github.com/OpenRAE/rae/blob/main/GOVERNANCE.md),
+  [CONTRIBUTING.md](https://github.com/OpenRAE/sdl/blob/main/CONTRIBUTING.md),
+  the [governance model](https://github.com/OpenRAE/sdl/blob/main/GOVERNANCE.md),
   and the
-  [developer documentation index](https://github.com/OpenRAE/rae/blob/main/docs/README.md).
+  [developer documentation index](https://github.com/OpenRAE/sdl/blob/main/docs/README.md).
 - **Help:** See [get help](support.md) for issues and private security
   reports.
 
@@ -139,9 +139,9 @@ Use the [citation guide](citation.md). It gives the software citation. Also
 record the release or commit, scenario, backend, and run evidence that you used.
 
 OpenRAE is released under the
-[MIT License](https://github.com/OpenRAE/rae/blob/main/LICENSE). Third-party
+[MIT License](https://github.com/OpenRAE/sdl/blob/main/LICENSE). Third-party
 notices are in
-[THIRD_PARTY_NOTICES.md](https://github.com/OpenRAE/rae/blob/main/THIRD_PARTY_NOTICES.md).
+[THIRD_PARTY_NOTICES.md](https://github.com/OpenRAE/sdl/blob/main/THIRD_PARTY_NOTICES.md).
 
 ```{toctree}
 :hidden:

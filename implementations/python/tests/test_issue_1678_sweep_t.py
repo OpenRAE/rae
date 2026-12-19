@@ -2542,7 +2542,7 @@ def test_closure_destination_that_is_a_file_is_refused(tmp_path: Path) -> None:
 def test_closure_candidate_that_cannot_be_read_is_refused(tmp_path: Path) -> None:
     from tools.python_closure_wheelhouse import candidate_digest
 
-    candidate = tmp_path / "raes-1.0.tar.gz"
+    candidate = tmp_path / "openrae_sdl-1.0.tar.gz"
     candidate.write_bytes(b"candidate")
     unreadable = _installers2_unreadable(candidate)
     with pytest.raises(InvalidInputError, match="candidate distribution is unreadable"):
@@ -3317,11 +3317,11 @@ def test_release_evidence_verifier_output_that_is_not_utf8_is_unparsable() -> No
 def test_runtime_closure_refuses_a_wheel_metadata_field_it_cannot_parse(tmp_path: Path, field: str) -> None:
     from tools.release_evidence_sbom import RuntimeClosureError, wheel_metadata
 
-    header = "Metadata-Version: 2.3\nName: raes\n"
+    header = "Metadata-Version: 2.3\nName: openrae-sdl\n"
     version = "" if field.startswith("Version:") else "Version: 1.2.3\n"
-    wheel = tmp_path / "raes-1.2.3-py3-none-any.whl"
+    wheel = tmp_path / "openrae_sdl-1.2.3-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
-        archive.writestr("raes-1.2.3.dist-info/METADATA", f"{header}{version}{field}\n")
+        archive.writestr("openrae_sdl-1.2.3.dist-info/METADATA", f"{header}{version}{field}\n")
 
     with pytest.raises(RuntimeClosureError) as refused:
         wheel_metadata(wheel)
@@ -3924,10 +3924,10 @@ def _nox2_wheel(tmp_path: Path, *, compress_type: int = zipfile.ZIP_DEFLATED) ->
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        info = zipfile.ZipInfo("raes-1.2.3.dist-info/METADATA")
+        info = zipfile.ZipInfo("openrae_sdl-1.2.3.dist-info/METADATA")
         info.compress_type = compress_type
-        archive.writestr(info, b"Metadata-Version: 2.3\nName: raes\nVersion: 1.2.3\n" * 20)
-    return tmp_path / "raes-1.2.3-py3-none-any.whl", bytearray(buffer.getvalue())
+        archive.writestr(info, b"Metadata-Version: 2.3\nName: openrae-sdl\nVersion: 1.2.3\n" * 20)
+    return tmp_path / "openrae_sdl-1.2.3-py3-none-any.whl", bytearray(buffer.getvalue())
 
 
 def _nox2_member_data_start(data: bytearray) -> int:

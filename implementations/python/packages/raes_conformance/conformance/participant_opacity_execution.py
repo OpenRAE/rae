@@ -311,7 +311,7 @@ def measure_point(
 
 def _raes_version() -> str:
     try:
-        return distribution_version("raes")
+        return distribution_version("openrae-sdl")
     except PackageNotFoundError:
         return "0.0.0+unknown"
 

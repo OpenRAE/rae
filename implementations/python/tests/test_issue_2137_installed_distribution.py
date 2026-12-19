@@ -41,7 +41,7 @@ def _runtime_closure(root: str) -> set[str]:
 
 
 def test_distributed_extra_requires_pg8000_and_never_psycopg():
-    extra = [item for item in metadata.requires("raes") or () if "extra == 'distributed'" in item]
+    extra = [item for item in metadata.requires("openrae-sdl") or () if "extra == 'distributed'" in item]
     assert any(item.startswith("pg8000==1.31.8") for item in extra)
     assert not any(item.lower().startswith("psycopg") for item in extra)
 

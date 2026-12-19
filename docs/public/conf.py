@@ -17,7 +17,7 @@ author = "Brad Edwards"
 # literal (GOV-901). The honest PEP 440 sentinel `0.0.0+unknown` is used when
 # the distribution is not installed, so the docs never imply a false release.
 try:
-    release = _distribution_version("raes")
+    release = _distribution_version("openrae-sdl")
 except PackageNotFoundError:
     release = "0.0.0+unknown"
 version = release.split("+", 1)[0]
@@ -80,7 +80,7 @@ html_title = "OpenRAE Documentation"
 html_static_path = ["_static"]
 
 html_theme_options = {
-    "source_repository": "https://github.com/OpenRAE/rae",
+    "source_repository": "https://github.com/OpenRAE/sdl",
     "source_branch": "main",
     "source_directory": "docs/public/",
     "navigation_with_keys": True,

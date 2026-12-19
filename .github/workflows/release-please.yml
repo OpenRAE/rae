@@ -259,8 +259,8 @@ jobs:
           import zipfile
 
           dist_dir = os.environ["DIST_DIR"]
-          wheels = glob.glob(os.path.join(dist_dir, "raes-*.whl"))
-          sdists = glob.glob(os.path.join(dist_dir, "raes-*.tar.gz"))
+          wheels = glob.glob(os.path.join(dist_dir, "openrae_sdl-*.whl"))
+          sdists = glob.glob(os.path.join(dist_dir, "openrae_sdl-*.tar.gz"))
           if len(wheels) != 1:
               sys.exit(f"expected exactly one wheel, found {wheels}")
           if len(sdists) != 1:
@@ -323,7 +323,7 @@ jobs:
           EXPECTED_TAG: ${{ needs.resolve-release.outputs.tag }}
         run: |
           set -euo pipefail
-          wheels=("${DIST_DIR}"/raes-*.whl)
+          wheels=("${DIST_DIR}"/openrae_sdl-*.whl)
           if [ "${#wheels[@]}" -ne 1 ] || [ ! -f "${wheels[0]}" ]; then
             echo "Expected exactly one release wheel, found: ${wheels[*]}" >&2
             exit 1
@@ -348,7 +348,7 @@ jobs:
           from pathlib import Path
 
           report = json.loads(Path(os.environ["REPORT_PATH"]).read_text(encoding="utf-8"))
-          installed_version = version("raes")
+          installed_version = version("openrae-sdl")
           if installed_version != os.environ["EXPECTED_VERSION"]:
               raise SystemExit(
                   f"installed release version {installed_version!r} does not match tag {os.environ['EXPECTED_VERSION']!r}"
@@ -370,7 +370,7 @@ jobs:
           EXPECTED_TAG: ${{ needs.resolve-release.outputs.tag }}
         run: |
           set -euo pipefail
-          sdist_wheels=("${DIST_DIR}"/from-sdist/raes-*.whl)
+          sdist_wheels=("${DIST_DIR}"/from-sdist/openrae_sdl-*.whl)
           if [ "${#sdist_wheels[@]}" -ne 1 ] || [ ! -f "${sdist_wheels[0]}" ]; then
             echo "Expected exactly one release sdist-built wheel, found: ${sdist_wheels[*]}" >&2
             exit 1
@@ -395,7 +395,7 @@ jobs:
           from pathlib import Path
 
           report = json.loads(Path(os.environ["REPORT_PATH"]).read_text(encoding="utf-8"))
-          installed_version = version("raes")
+          installed_version = version("openrae-sdl")
           if installed_version != os.environ["EXPECTED_VERSION"]:
               raise SystemExit(
                   f"installed sdist version {installed_version!r} does not match tag {os.environ['EXPECTED_VERSION']!r}"
@@ -433,8 +433,8 @@ jobs:
         with:
           name: release-distributions-${{ needs.resolve-release.outputs.release_sha }}
           path: |
-            ${{ runner.temp }}/raes-release-dist/raes-*.whl
-            ${{ runner.temp }}/raes-release-dist/raes-*.tar.gz
+            ${{ runner.temp }}/raes-release-dist/openrae_sdl-*.whl
+            ${{ runner.temp }}/raes-release-dist/openrae_sdl-*.tar.gz
           if-no-files-found: error
           retention-days: 7
 
@@ -482,8 +482,8 @@ jobs:
       - name: Measure the received bytes before signing
         run: |
           set -euo pipefail
-          wheels=(dist/raes-*.whl)
-          sdists=(dist/raes-*.tar.gz)
+          wheels=(dist/openrae_sdl-*.whl)
+          sdists=(dist/openrae_sdl-*.tar.gz)
           if [ "${#wheels[@]}" -ne 1 ] || [ ! -f "${wheels[0]}" ] \
             || [ "${#sdists[@]}" -ne 1 ] || [ ! -f "${sdists[0]}" ]; then
             echo "Expected exactly one wheel and one sdist before signing" >&2
@@ -501,8 +501,8 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            dist/raes-*.whl
-            dist/raes-*.tar.gz
+            dist/openrae_sdl-*.whl
+            dist/openrae_sdl-*.tar.gz
             evidence/*.json
           push-to-registry: false
 
@@ -759,11 +759,11 @@ jobs:
           status="$(
             curl --silent --show-error --location --max-time 60 --retry 3 \
               --write-out '%{http_code}' --output "${response}" \
-              "https://pypi.org/pypi/raes/${version}/json"
+              "https://pypi.org/pypi/openrae-sdl/${version}/json"
           )"
 
           if [ "${status}" = "404" ]; then
-            echo "PyPI carries no raes ${version}; the whole distribution set is pending"
+            echo "PyPI carries no openrae-sdl ${version}; the whole distribution set is pending"
             echo "pending=true" >>"${GITHUB_OUTPUT}"
             exit 0
           fi

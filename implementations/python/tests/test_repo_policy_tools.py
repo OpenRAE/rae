@@ -832,8 +832,8 @@ def _exercise_python_compatibility(
         output_dir = Path(command[command.index("--out-dir") + 1])
         output_dir.mkdir(parents=True, exist_ok=True)
         if build_artifacts:
-            (output_dir / "raes-3.3.0-py3-none-any.whl").write_bytes(b"wheel")
-            (output_dir / "raes-3.3.0.tar.gz").write_bytes(b"sdist")
+            (output_dir / "openrae_sdl-3.3.0-py3-none-any.whl").write_bytes(b"wheel")
+            (output_dir / "openrae_sdl-3.3.0.tar.gz").write_bytes(b"sdist")
 
     monkeypatch.setenv(nox_config.EXPECTED_PYTHON_ENV, "3.14")
     monkeypatch.setenv("UV_PYTHON", "cpython-3.14")

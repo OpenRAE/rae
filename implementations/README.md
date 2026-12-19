@@ -10,7 +10,7 @@ They do not define normative meaning.
 | `tooling/` | Reviewed development inputs and frozen tooling environment | [Tooling reference](tooling/README.md) |
 | `formal/participant_crossing/` | Model-check adapter and negative corpus | [Counterexample guide](formal/participant_crossing/README.md) |
 
-OpenRAE/rae owns these portable contracts and runtime admission checks.
+OpenRAE/sdl owns these portable contracts and runtime admission checks.
 Each concrete backend distribution owns its native execution, credentials, rollback, and teardown.
 A reference stub is not a production backend.
 

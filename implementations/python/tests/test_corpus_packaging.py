@@ -90,7 +90,7 @@ def built_wheel(tmp_path_factory: pytest.TempPathFactory) -> Path:
         cwd=PROJECT_ROOT,
     )
     assert result.returncode == 0, f"wheel build failed:\n{result.stdout}\n{result.stderr}"
-    wheels = list(out_dir.glob("raes-*.whl"))
+    wheels = list(out_dir.glob("openrae_sdl-*.whl"))
     assert len(wheels) == 1, f"expected exactly one wheel, found {wheels}"
     return wheels[0]
 
@@ -170,7 +170,7 @@ def test_installed_wheel_version_entrypoint_stays_lazy(installed_python: Path, t
         [
             str(installed_python),
             "-c",
-            "from importlib.metadata import version; print(f\"raes {version('raes')}\")",
+            "from importlib.metadata import version; print(f\"raes {version('openrae-sdl')}\")",
         ],
         cwd=tmp_path,
         env=environment,
@@ -393,7 +393,7 @@ def built_sdist(tmp_path_factory: pytest.TempPathFactory) -> Path:
         cwd=PROJECT_ROOT,
     )
     assert result.returncode == 0, f"sdist build failed:\n{result.stdout}\n{result.stderr}"
-    sdists = list(out_dir.glob("raes-*.tar.gz"))
+    sdists = list(out_dir.glob("openrae_sdl-*.tar.gz"))
     assert len(sdists) == 1, f"expected exactly one sdist, found {sdists}"
     return sdists[0]
 

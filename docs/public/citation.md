@@ -8,7 +8,7 @@ Use this software citation when OpenRAE contributes to your work:
   title   = {OpenRAE: Open Reproducible Agentic Environments},
   year    = {2026},
   license = {MIT},
-  url     = {https://github.com/OpenRAE/rae}
+  url     = {https://github.com/OpenRAE/sdl}
 }
 ```
 
