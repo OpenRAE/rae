@@ -71,7 +71,7 @@ def test_scorecard_badge_is_backed_by_recorded_live_evidence() -> None:
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     evidence = (REPO_ROOT / "docs" / "decisions" / "issue-839-scorecard-evidence.md").read_text(encoding="utf-8")
 
-    badge = "https://api.securityscorecards.dev/projects/github.com/OpenRAE/rae/badge"
+    badge = "https://api.securityscorecards.dev/projects/github.com/OpenRAE/sdl/badge"
     assert badge in readme
     assert "https://github.com/OpenRAE/rae/actions/runs/34099892356" in evidence
     assert "056fe65c57d1489489cff978019011f284106ba9" in evidence
@@ -81,7 +81,7 @@ def test_scorecard_badge_is_backed_by_recorded_live_evidence() -> None:
 def test_best_practices_proposal_is_factual_about_single_maintainer_limits() -> None:
     proposal = json.loads((REPO_ROOT / ".bestpractices.json").read_text(encoding="utf-8"))
 
-    assert proposal["repo_url"] == "https://github.com/OpenRAE/rae"
+    assert proposal["repo_url"] == "https://github.com/OpenRAE/sdl"
     assert proposal["license"] == "MIT"
     assert proposal["bus_factor_status"] == "Unmet"
     assert proposal["two_person_review_status"] == "Unmet"
@@ -94,8 +94,8 @@ def test_live_repository_identity_uses_openrae_owner() -> None:
     mcp = json.loads((REPO_ROOT / ".mcp.json").read_text(encoding="utf-8"))
     previous_owner = "RAE" + "System"
 
-    assert ground_control["github_repo"] == "OpenRAE/rae"
-    assert mcp["mcpServers"]["ground-control"]["env"]["GH_REPO"] == "OpenRAE/rae"
+    assert ground_control["github_repo"] == "OpenRAE/sdl"
+    assert mcp["mcpServers"]["ground-control"]["env"]["GH_REPO"] == "OpenRAE/sdl"
 
     for relative_path in (
         ".bestpractices.json",

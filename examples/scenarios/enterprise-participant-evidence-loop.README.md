@@ -75,7 +75,7 @@ It establishes neither Wazuh effectiveness nor model-defense robustness.
 
 ## Runtime binding
 
-`OpenRAE/rae` owns this scenario, portable processing, and runtime contracts.
+`OpenRAE/sdl` owns this scenario, portable processing, and runtime contracts.
 A backend owns native realization and produces evidence.
 [ADR-115](../../docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md) assigns that role.
 For example, [OpenRAE/lilrae](https://github.com/OpenRAE/lilrae) owns the separate PyPI distribution `lilrae`.
@@ -107,11 +107,11 @@ It established no full semantic equivalence.
 These links identify the original evidence work.
 They give no current support guarantee:
 
-- OpenRAE scenario: [OpenRAE/rae#598](https://github.com/OpenRAE/rae/issues/598).
-- Participant binding: [OpenRAE/rae#599](https://github.com/OpenRAE/rae/issues/599).
-- Two-backend proof: [OpenRAE/rae#600](https://github.com/OpenRAE/rae/issues/600), formerly associated with `examples/corpus/reference-demonstration/`.
-- Libvirt participant runtime: [OpenRAE/rae#614](https://github.com/OpenRAE/rae/issues/614).
-- Libvirt evaluator readback: [OpenRAE/rae#615](https://github.com/OpenRAE/rae/issues/615).
+- OpenRAE scenario: [OpenRAE/sdl#598](https://github.com/OpenRAE/sdl/issues/598).
+- Participant binding: [OpenRAE/sdl#599](https://github.com/OpenRAE/sdl/issues/599).
+- Two-backend proof: [OpenRAE/sdl#600](https://github.com/OpenRAE/sdl/issues/600), formerly associated with `examples/corpus/reference-demonstration/`.
+- Libvirt participant runtime: [OpenRAE/sdl#614](https://github.com/OpenRAE/sdl/issues/614).
+- Libvirt evaluator readback: [OpenRAE/sdl#615](https://github.com/OpenRAE/sdl/issues/615).
 - APTL realization work: Brad-Edwards/aptl#556, Brad-Edwards/aptl#557, and Brad-Edwards/aptl#558.
 
 ## Limitations

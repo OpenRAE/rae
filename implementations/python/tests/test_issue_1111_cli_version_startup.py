@@ -51,7 +51,7 @@ def test_exact_version_arguments_bypass_typer_command_imports(
 
     cli_entrypoint.main()
 
-    assert capsys.readouterr().out == f"raes {version('raes')}\n"
+    assert capsys.readouterr().out == f"raes {version('openrae-sdl')}\n"
     assert "raes_cli.main" not in sys.modules
 
 

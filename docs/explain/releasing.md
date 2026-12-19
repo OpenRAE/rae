@@ -8,12 +8,12 @@ Do not execute a release or deployment to test documentation.
 For generated release entries, read [CHANGELOG.md](../../CHANGELOG.md).
 For license boundaries, read [LICENSE](../../LICENSE) and [component notices](../../THIRD_PARTY_NOTICES.md).
 
-`raes` is published to **PyPI**, and releases are automated with
+`openrae-sdl` is published to **PyPI**, and releases are automated with
 [release-please](https://github.com/googleapis/release-please) (#684). You never
 hand-edit the version or `CHANGELOG.md`: release-please derives both from the
 Conventional Commit history on `main`.
 
-`raes` ships the published contract corpus as package data.
+`openrae-sdl` ships the published contract corpus as package data.
 Thus an installed wheel supports `raes conformance backend` and SDL semantic validation. Every release binds the code and the corpus in one versioned artifact
 (#537). PyPI publication additionally requires the repository's canonical
 verification graph to pass for the exact commit named by the release (GOV-928).
@@ -139,7 +139,7 @@ bytes must not be replaced.
 - `.release-please-manifest.json` — the version source of truth: `{".": "X.Y.Z"}`.
 - `implementations/python/packages/raes/_version.py` — build version source
   (release-please rewrites it). `raes.__version__` derives from the installed
-  `raes` distribution metadata.
+  `openrae-sdl` distribution metadata.
   The `raes` and `raes-mcp` console scripts are the only current commands.
 - `.github/workflows/canonical-verification.yml` — reusable exact-commit
   verification graph called by both ordinary CI and the release workflow. Its
@@ -163,7 +163,7 @@ Every release produces evidence bound to the exact bytes it publishes (#1226):
 
 The runtime SBOM is **not** a dump of the smoke environment. That environment installs the full projected requirements and then the candidate with `--no-deps`.
 It also holds the published `dev` and `docs` extras.
-Reading it back would incorrectly classify Sphinx and pytest as runtime dependencies of `raes`. The closure
+Reading it back would incorrectly classify Sphinx and pytest as runtime dependencies of `openrae-sdl`. The closure
 is instead reconciled from three independent sources: the built wheel's own
 `Requires-Dist` metadata, the reviewed lock, and the observed installation. Any
 disagreement fails the release rather than silently dropping a dependency edge.
@@ -197,9 +197,9 @@ Public publication requires no enterprise retention service or separate copy.
 ### Verifying a release as a consumer
 
 ```console
-$ gh attestation verify raes-1.2.3-py3-none-any.whl \
-    --repo OpenRAE/rae \
-    --signer-workflow OpenRAE/rae/.github/workflows/release-please.yml
+$ gh attestation verify openrae_sdl-1.2.3-py3-none-any.whl \
+    --repo OpenRAE/sdl \
+    --signer-workflow OpenRAE/sdl/.github/workflows/release-please.yml
 ```
 
 Download the SBOM and build inventory from the same Release to inspect the
@@ -317,8 +317,8 @@ branch head.
 Before merging a Release Please PR, the maintainer checks the existing PyPI
 project's *Publishing* settings for this exact Trusted Publisher tuple:
 
-- PyPI project: `raes`
-- Owner/repository: `OpenRAE/rae`
+- PyPI project: `openrae-sdl`
+- Owner/repository: `OpenRAE/sdl`
 - Workflow: `release-please.yml`
 - Environment: `pypi`
 
@@ -340,5 +340,5 @@ finalization.
 ## Pinning from a downstream backend
 
 ```
-raes==<X.Y.Z>
+openrae-sdl==<X.Y.Z>
 ```

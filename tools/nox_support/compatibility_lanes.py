@@ -73,7 +73,7 @@ for module in (
 # Concrete backends ship in their own distributions (issue #967).
 for module in ("raes_backend_libvirt", "raes_reference_backend"):
     assert importlib.util.find_spec(module) is None, module
-requires_python = metadata("raes")["Requires-Python"]
+requires_python = metadata("openrae-sdl")["Requires-Python"]
 support = SpecifierSet(requires_python)
 assert Version("3.13") not in support
 assert Version("3.14") in support
@@ -182,8 +182,8 @@ def _build_compatibility_distributions(
             _uv_build(session, selector=selector, kind="--sdist", out_dir=dist_dir, target=PROJECT_ROOT),
         ),
     )
-    wheels = sorted(dist_dir.glob("raes-*.whl"))
-    source_distributions = sorted(dist_dir.glob("raes-*.tar.gz"))
+    wheels = sorted(dist_dir.glob("openrae_sdl-*.whl"))
+    source_distributions = sorted(dist_dir.glob("openrae_sdl-*.tar.gz"))
     if len(wheels) != 1 or len(source_distributions) != 1:
         raise OperationalError("compatibility build must produce exactly one wheel and one source distribution")
     reporter.run(
@@ -196,7 +196,7 @@ def _build_compatibility_distributions(
             target=source_distributions[0],
         ),
     )
-    sdist_wheels = sorted((dist_dir / "from-sdist").glob("raes-*.whl"))
+    sdist_wheels = sorted((dist_dir / "from-sdist").glob("openrae_sdl-*.whl"))
     if len(sdist_wheels) != 1:
         raise OperationalError("compatibility sdist build must produce exactly one wheel")
     return wheels[0], sdist_wheels[0]

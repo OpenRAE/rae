@@ -17,9 +17,9 @@ The optional P2 HTTP adapter serves one durable P1 control-plane core. It is an
 administration and service interface for a trusted host application. It is not
 a participant API.
 
-[API-404](https://github.com/OpenRAE/rae/blob/main/docs/requirements/API-404/requirement.md)
+[API-404](https://github.com/OpenRAE/sdl/blob/main/docs/requirements/API-404/requirement.md)
 owns the guarantees. The
-[trust-boundary decision](https://github.com/OpenRAE/rae/blob/main/docs/decisions/issue-1356-control-plane-participant-access-preflight.md)
+[trust-boundary decision](https://github.com/OpenRAE/sdl/blob/main/docs/decisions/issue-1356-control-plane-participant-access-preflight.md)
 owns the route and release rules. Follow them if this guide seems to differ.
 
 ## Keep participants behind your host

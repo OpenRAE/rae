@@ -104,9 +104,9 @@ catalog, and superseded or deprecated ADRs, for manual review. It also excludes 
 `THIRD_PARTY_NOTICES.md`. These exclusions do not give permission to change
 protected text. New maintained passages still need the checks below.
 
-Issues [#1509](https://github.com/OpenRAE/rae/issues/1509) and
-[#1562](https://github.com/OpenRAE/rae/issues/1562) describe these coverage gaps.
-[#1931](https://github.com/OpenRAE/rae/issues/1931) delivers changed-path coverage.
+Issues [#1509](https://github.com/OpenRAE/sdl/issues/1509) and
+[#1562](https://github.com/OpenRAE/sdl/issues/1562) describe these coverage gaps.
+[#1931](https://github.com/OpenRAE/sdl/issues/1931) delivers changed-path coverage.
 The earlier issues stay open. This change does not claim a corpus cleanup.
 
 #### Set up the existing tools
@@ -222,10 +222,10 @@ The `docs-local` lane checks the source boundary, examples, HTML, and output
 inventory. The `docs-links` lane checks external links. Keep local tests targeted
 and pre-commit limited to hygiene and secrets.
 
-Issue [#1799](https://github.com/OpenRAE/rae/issues/1799) owns the Go documentation guards.
-Issue [#1803](https://github.com/OpenRAE/rae/issues/1803) owns the Go documentation build
+Issue [#1799](https://github.com/OpenRAE/sdl/issues/1799) owns the Go documentation guards.
+Issue [#1803](https://github.com/OpenRAE/sdl/issues/1803) owns the Go documentation build
 and instruction migration. Keep equivalent changed-path checks at cutover.
-Issue [#1804](https://github.com/OpenRAE/rae/issues/1804) owns publication.
+Issue [#1804](https://github.com/OpenRAE/sdl/issues/1804) owns publication.
 Until cutover, published usage gives the behavior of the supported Python release.
 Before you give an SDL, runtime, or backend artifact name, find its source owner.
 

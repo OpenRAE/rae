@@ -5,7 +5,7 @@ OpenRAE SDL has community support on a best-effort basis.
 
 ## Choose a route
 
-- Report bugs and documentation problems through [GitHub issues](https://github.com/OpenRAE/rae/issues/new/choose).
+- Report bugs and documentation problems through [GitHub issues](https://github.com/OpenRAE/sdl/issues/new/choose).
 - Propose language or contract changes through the feature request template.
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md) to submit a change.
 - Report suspected vulnerabilities privately through [SECURITY.md](SECURITY.md).
@@ -39,7 +39,7 @@ Issues and pull requests are handled as time permits.
 Runnable examples help the maintainer assess a report.
 There is no commercial support channel for this repository.
 
-OpenRAE/rae owns portable contracts and runtime admission.
+OpenRAE/sdl owns portable contracts and runtime admission.
 A concrete backend distribution owns its credentials, native effects, rollback, and teardown.
 Name that distribution and its version when reporting backend behavior.
 Do not post its credentials here.

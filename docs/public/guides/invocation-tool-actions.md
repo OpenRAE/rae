@@ -23,8 +23,8 @@ Choose one of two ways to host tool calls:
 | `participant-invocation-tool-actions/v2` | Runtime-owned delivery invocation | `invoke_delivery(invocation, tools)` |
 
 V1 keeps its policy and outer action history. V2 starts from a saved delivery
-and has its own scope. V2 needs no autonomous policy or outer action contract. [ADR-092 section 10](https://github.com/OpenRAE/rae/blob/main/docs/decisions/adrs/adr-092-autonomous-benign-participants-under-shared-time.md)
-and the [delivery-tool contract](https://github.com/OpenRAE/rae/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md)
+and has its own scope. V2 needs no autonomous policy or outer action contract. [ADR-092 section 10](https://github.com/OpenRAE/sdl/blob/main/docs/decisions/adrs/adr-092-autonomous-benign-participants-under-shared-time.md)
+and the [delivery-tool contract](https://github.com/OpenRAE/sdl/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md)
 define the rules.
 
 ## Declare the relation and capability
@@ -126,4 +126,4 @@ The tool implementation owns native cleanup after verified cessation.
 
 External tool behavior is unverified without the exact implementation release, admitted binding, dispatch receipt, native readback, and cleanup evidence.
 Read the [runtime API reference](../api/runtime.rst)
-and [delivery-tool semantics](https://github.com/OpenRAE/rae/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md).
+and [delivery-tool semantics](https://github.com/OpenRAE/sdl/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md).

@@ -288,7 +288,7 @@ every named assertion must be an invariant or postcondition.
 
 Validate once more. The command prints `validate: success`. The finished file
 is also in the OpenRAE repository as
-[`examples/scenarios/guided-web-probe.sdl.yaml`](https://github.com/OpenRAE/rae/blob/main/examples/scenarios/guided-web-probe.sdl.yaml).
+[`examples/scenarios/guided-web-probe.sdl.yaml`](https://github.com/OpenRAE/sdl/blob/main/examples/scenarios/guided-web-probe.sdl.yaml).
 
 ## Read diagnostics
 

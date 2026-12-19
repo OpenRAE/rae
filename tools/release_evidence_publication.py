@@ -29,7 +29,7 @@ from tools.release_evidence_admission import (
 # The published distribution name. Only a stable SemVer release is publishable,
 # so the tag maps to exactly one PEP 440 release version with no normalization
 # ambiguity to resolve at the publication boundary.
-_PROJECT_NAME = "raes"
+_PROJECT_NAME = "openrae_sdl"
 _STABLE_RELEASE_TAG = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 
 # The roles a publisher consumes, and the scalars it receives for each, in a

@@ -68,7 +68,7 @@ def collect():
         "environment": {
             "python": platform.python_version(),
             "implementation": sys.implementation.name,
-            "raes": version("raes"),
+            "raes": version("openrae-sdl"),
             "pydantic": version("pydantic"),
             "pytest": version("pytest"),
         },
