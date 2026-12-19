@@ -88,7 +88,7 @@
     "repo/contracts/fixtures/backend-manifest/backend-manifest-v2/invalid/unknown-workflow-state-predicate.json": "sha256:7cc3bc9dd67788d1951c767673d3e167a70723fc70b9d5a65ce783f4eff4dad7",
     "repo/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/feature-support-bounded.json": "sha256:75b7bcb0535af7492472e6e43ed43d2aca293db59cd3ff8edac709d44e9ab0d0",
     "repo/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/operation-supervision.json": "sha256:716730cb9212e37b7f7c3e6bd1ddfccd28500db91bd395b0b04ed83bd784e130",
-    "repo/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub.json": "sha256:80f13f0a59620a1ae18a0868b7d5cc912eca654d3225889be52406a4ba8b3bcd",
+    "repo/contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub.json": "sha256:25ab1f2fe8e101adbe41b2f431c518d7dbc8e28be3169f523588a1906ecb85e9",
     "repo/contracts/fixtures/candidate-synthesis/sdl-candidate-synthesis-input-v1/invalid/ambiguous-ordering.json": "sha256:c3efdc35521db605f492d2bcff99a974ad1fb9729ee3b8acc48765d88c684fcf",
     "repo/contracts/fixtures/candidate-synthesis/sdl-candidate-synthesis-input-v1/invalid/missing-native-semantics.json": "sha256:d1949b3c68a1d592c37f3082141dc630170e08957a3105c867e3f8df2fc3e43b",
     "repo/contracts/fixtures/candidate-synthesis/sdl-candidate-synthesis-input-v1/invalid/non-reproducible-transformation.json": "sha256:4ae5f70640e17eb1d20984fb09a3f0f0aa418eb5cf66bd7d69776f95859e8949",
@@ -405,6 +405,8 @@
     "repo/contracts/fixtures/experiment-core/experiment-capture-spec-v1/invalid/missing-capture-requirements.json": "sha256:b378c89f4e91f8a24027bb75620588e25756ded8b4d612b64e16d0e38abb530d",
     "repo/contracts/fixtures/experiment-core/experiment-capture-spec-v1/invalid/under-specified-capture-window.json": "sha256:d9c0cdd68abdbbe720b1c8ea27b8831d7c7f2bf630dfd8a76d223d6d851be5af",
     "repo/contracts/fixtures/experiment-core/experiment-capture-spec-v1/valid/reference.json": "sha256:b161b35e10eb8988214d89396023b364c3a2f256d626f84fa31a714a5a93cc75",
+    "repo/contracts/fixtures/experiment-core/experiment-capture-spec-v1/valid/whole-file-binary.json": "sha256:137cef5a7a30cfc4b150dc58dfed419a81666863bd5cc556d811dba857ec5da9",
+    "repo/contracts/fixtures/experiment-core/experiment-capture-spec-v1/valid/whole-file-pcap.json": "sha256:1cd7cc87e19e4a957312402bf25610169b16f107e3979fced3e4e2605ca98b3c",
     "repo/contracts/fixtures/experiment-core/experiment-derived-measure-v1/invalid/invalid-generated-at.json": "sha256:3e2004022b15301679e69dbb568e4a63cc649282e29178b5efdb7a001c8b98fa",
     "repo/contracts/fixtures/experiment-core/experiment-derived-measure-v1/invalid/missing-source-evidence.json": "sha256:30bb17108ac62cc49086ffce8bae5cb431c01ee928a6ddf6f149623cc5d2a6dd",
     "repo/contracts/fixtures/experiment-core/experiment-derived-measure-v1/invalid/non-reported-with-value.json": "sha256:6ea00a1f0ddd25f080f95ba7efabf8bc575527f465002c7dd45c557a95c778d5",
@@ -424,6 +426,8 @@
     "repo/contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json": "sha256:d1bbe05227a609f85c9ad9688319d9e1bef06efca22a8543a655d76e85a35cc8",
     "repo/contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/runtime-health-observation.json": "sha256:9315cb95072e7fbf2f555c2ee9dd6b9468cc4a7b4bb30e4233016735b610f08a",
     "repo/contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/scanner-vulnerability-observation.json": "sha256:203e205f065f842d15e1982ec4192f857a46a5e9a347bb27caeab8f9e6e6fdcf",
+    "repo/contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-binary.json": "sha256:cb03045618603c348735dfc85bfc370b2132c2b4eee550e18771b72be1c0cfbd",
+    "repo/contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-pcap.json": "sha256:33f5f867c924ca33b37c01fa135ae152b4287b08dc234f085c22784653f2c465",
     "repo/contracts/fixtures/experiment-core/experiment-run-v1/context-invalid/typed-treatment-duplicate-point.json": "sha256:c27c72b0f482918ddcebd74e037251dc6e8111113170894b3f43c9e615780641",
     "repo/contracts/fixtures/experiment-core/experiment-run-v1/invalid/augmentation-comparability-without-observer-effect.json": "sha256:91cc6ac55fd9dbe1b2a5b82ea6c06717b6fa3b8f26e384200a9c696ab5348ace",
     "repo/contracts/fixtures/experiment-core/experiment-run-v1/invalid/augmentation-environment-without-effect.json": "sha256:16f82fd3908249ddff012dbc8885c9cdc3123e51cd4be01238d5747038570cf9",
@@ -904,7 +908,7 @@
           "environment_digest": null,
           "evidence_origin": null,
           "evidence_refs": [
-            "fixture:backend-manifest-v2:valid:stub:sha256:80f13f0a59620a1ae18a0868b7d5cc912eca654d3225889be52406a4ba8b3bcd"
+            "fixture:backend-manifest-v2:valid:stub:sha256:25ab1f2fe8e101adbe41b2f431c518d7dbc8e28be3169f523588a1906ecb85e9"
           ],
           "execution_basis": "fixture-only",
           "expected_observation_strengths": [],
@@ -921,7 +925,7 @@
           "passed": true,
           "policy_binding": null,
           "portable_state_unchanged": null,
-          "probe_digest": "sha256:80f13f0a59620a1ae18a0868b7d5cc912eca654d3225889be52406a4ba8b3bcd",
+          "probe_digest": "sha256:25ab1f2fe8e101adbe41b2f431c518d7dbc8e28be3169f523588a1906ecb85e9",
           "probe_kind": null,
           "probe_set_digest": null,
           "profile_digest": null,
@@ -3087,7 +3091,7 @@
         "taxonomy_revision": "rev8"
       },
       "contract_digests": {
-        "backend-manifest-v2": "sha256:9f867a033c61ef5d76fc6a0d341428e6190f472cf0dc91df771f9e093e29bffe",
+        "backend-manifest-v2": "sha256:4c20dc040cfe4c5fe7ac495c3d55c49012e3a45a45b1e07aef69df9c06549006",
         "evaluation-history-event-stream-v1": "sha256:684167d87bc9b3eaa2945b386b7b0fc4d9e0008097aabbd42853c0245fc44571",
         "evaluation-result-envelope-v1": "sha256:61d283c67f54b993b7620c808c4c20149dc301140f8b7d80c0c6438c569f934b",
         "operation-receipt-v1": "sha256:6449c3dd60d34b2d40f8bfee5c6bb3360f2ceee3c04c0d34ec520dbc036cd7ed",
@@ -3115,7 +3119,7 @@
       "profile_version": "backend-profile/v1",
       "provenance": {
         "fixture_origin": "unknown",
-        "fixture_set_digest": "sha256:78cf5f92027a861589d610a13d81eca72385f8ea8c1f115f258730ddc3fc2abf"
+        "fixture_set_digest": "sha256:454df6a25dd7af89ba58bca9b000812376f3a76bf4dacf2c40f45b986be07f06"
       },
       "reporter_version": "12.0.0",
       "required_case_refs": [

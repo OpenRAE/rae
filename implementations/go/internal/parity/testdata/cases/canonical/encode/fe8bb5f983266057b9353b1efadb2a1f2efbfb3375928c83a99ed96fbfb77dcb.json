@@ -1,0 +1,14 @@
+{
+  "args": [],
+  "command": "encode",
+  "files": {
+    "value.json": "sha256:33f5f867c924ca33b37c01fa135ae152b4287b08dc234f085c22784653f2c465"
+  },
+  "name": "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-pcap",
+  "result": {
+    "jcs": "sha256:44158e87a649b56ee481fe56479b7e00743c041dc4c5576e424d27911d1f227f",
+    "sorted_ascii": "sha256:44158e87a649b56ee481fe56479b7e00743c041dc4c5576e424d27911d1f227f",
+    "sorted_unicode": "sha256:44158e87a649b56ee481fe56479b7e00743c041dc4c5576e424d27911d1f227f"
+  },
+  "surface": "canonical"
+}

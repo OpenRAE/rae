@@ -1,0 +1,42 @@
+{
+  "args": [
+    "semantic",
+    "validate",
+    "--output",
+    "json",
+    "--contract",
+    "experiment-evidence-record-v1",
+    "input.json"
+  ],
+  "command": "semantic validate",
+  "files": {
+    "input.json": "sha256:cb03045618603c348735dfc85bfc370b2132c2b4eee550e18771b72be1c0cfbd"
+  },
+  "name": "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-binary",
+  "result": {
+    "exit_code": 0,
+    "stdout": {
+      "contract_id": "experiment-evidence-record-v1",
+      "diagnostics": [],
+      "migration_policy": null,
+      "normalization_profile": null,
+      "operation": "validate",
+      "payload": {
+        "admitted": true,
+        "member_count": 17,
+        "phase": "contract-admission",
+        "root_type": "object"
+      },
+      "processor_profile": null,
+      "provenance": {
+        "filesystem": "read-only",
+        "network": "disabled"
+      },
+      "source_format": null,
+      "status": "success",
+      "transform_profile": null,
+      "validation_strength": "semantic"
+    }
+  },
+  "surface": "cli"
+}

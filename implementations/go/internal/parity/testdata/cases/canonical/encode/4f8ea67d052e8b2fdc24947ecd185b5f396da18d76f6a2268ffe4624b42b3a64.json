@@ -1,0 +1,14 @@
+{
+  "args": [],
+  "command": "encode",
+  "files": {
+    "value.json": "sha256:1cd7cc87e19e4a957312402bf25610169b16f107e3979fced3e4e2605ca98b3c"
+  },
+  "name": "contracts/fixtures/experiment-core/experiment-capture-spec-v1/valid/whole-file-pcap",
+  "result": {
+    "jcs": "sha256:4cc2a9ffd6f1f14f51a6f8d1758819e03eb91d2c2f11903b8adcc9a92f816d54",
+    "sorted_ascii": "sha256:4cc2a9ffd6f1f14f51a6f8d1758819e03eb91d2c2f11903b8adcc9a92f816d54",
+    "sorted_unicode": "sha256:4cc2a9ffd6f1f14f51a6f8d1758819e03eb91d2c2f11903b8adcc9a92f816d54"
+  },
+  "surface": "canonical"
+}

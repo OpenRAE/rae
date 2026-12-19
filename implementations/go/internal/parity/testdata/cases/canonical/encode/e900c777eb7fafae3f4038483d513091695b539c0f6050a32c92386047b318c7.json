@@ -1,0 +1,14 @@
+{
+  "args": [],
+  "command": "encode",
+  "files": {
+    "value.json": "sha256:cb03045618603c348735dfc85bfc370b2132c2b4eee550e18771b72be1c0cfbd"
+  },
+  "name": "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-binary",
+  "result": {
+    "jcs": "sha256:244c27d40a8b34bbb79ab09e7cadd2a8bb2fc7bfcbe6af558f086045c6abdf74",
+    "sorted_ascii": "sha256:244c27d40a8b34bbb79ab09e7cadd2a8bb2fc7bfcbe6af558f086045c6abdf74",
+    "sorted_unicode": "sha256:244c27d40a8b34bbb79ab09e7cadd2a8bb2fc7bfcbe6af558f086045c6abdf74"
+  },
+  "surface": "canonical"
+}

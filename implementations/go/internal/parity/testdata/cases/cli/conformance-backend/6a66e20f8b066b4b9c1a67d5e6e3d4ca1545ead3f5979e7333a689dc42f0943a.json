@@ -1928,7 +1928,7 @@
         "taxonomy_revision": "rev8"
       },
       "contract_digests": {
-        "backend-manifest-v2": "sha256:9f867a033c61ef5d76fc6a0d341428e6190f472cf0dc91df771f9e093e29bffe"
+        "backend-manifest-v2": "sha256:4c20dc040cfe4c5fe7ac495c3d55c49012e3a45a45b1e07aef69df9c06549006"
       },
       "contract_versions": {
         "backend-manifest-v2": "BackendManifestV2Model"
