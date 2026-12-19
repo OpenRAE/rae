@@ -514,6 +514,7 @@
   ],
   "schema_version": "backend-manifest/v2",
   "supported_contract_versions": [
+    "whole-file-v1",
     "workflow-step-dispatch-v1",
     "workflow-step-response-v1",
     "backend-manifest-v2",

@@ -2,14 +2,11 @@ package admission
 
 import (
 	"bytes"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"strings"
 
-	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/internal/base/urisafety"
@@ -29,8 +26,17 @@ func (s *experimentEvidence) validateContent(requirement, record, artifact any) 
 	if err := evidenceContentMetadata(requirement, record, artifact); err != nil {
 		return err
 	}
-	if err := evidenceLocator(stringAt(artifact, "uri")); err != nil {
+	if err := evidenceLocators(record, artifact); err != nil {
 		return err
+	}
+	for _, integrity := range stringsOf(at(requirement, "integrity_requirements")) {
+		if !evidenceIntegrityProved(integrity, stringAt(artifact, "checksum", "algorithm")) {
+			return invalid()
+		}
+	}
+	contract := stringAt(requirement, "output_contract")
+	if contract == termWholeFileV1 {
+		return s.verifyFile(artifact)
 	}
 	content, err := s.evidencePayload(artifact)
 	if err != nil {
@@ -39,12 +45,6 @@ func (s *experimentEvidence) validateContent(requirement, record, artifact any) 
 	if !strings.EqualFold(content.checksum, stringAt(artifact, "checksum", termValue)) {
 		return invalid()
 	}
-	for _, integrity := range stringsOf(at(requirement, "integrity_requirements")) {
-		if !evidenceIntegrityProved(integrity, stringAt(artifact, "checksum", "algorithm")) {
-			return invalid()
-		}
-	}
-	contract := stringAt(requirement, "output_contract")
 	document, present := content.documents[contract]
 	if !present {
 		document, err = s.owner.evidenceOutput(content.data, stringAt(artifact, "media_type"), contract)
@@ -60,6 +60,31 @@ func (s *experimentEvidence) validateContent(requirement, record, artifact any) 
 	}
 	return nil
 }
+
+// verifyFile streams the exact declared bytes and retains none of them. Bytes
+// that another requirement already verified need no second read.
+func (s *experimentEvidence) verifyFile(artifact any) error {
+	identity, err := jsonDigest(artifact)
+	if err != nil {
+		return err
+	}
+	if s.verified[identity] || s.content[identity] != nil {
+		return nil
+	}
+	size, ok := integer(at(artifact, "size_bytes"))
+	if !ok {
+		return invalid()
+	}
+	checksum, err := readArtifact(s.readers[stringAt(artifact, termArtifactID)], int64(size), stringAt(artifact, "checksum", "algorithm"), nil)
+	if err != nil {
+		return evidenceReadError(err)
+	}
+	if !strings.EqualFold(checksum, stringAt(artifact, "checksum", termValue)) {
+		return invalid()
+	}
+	s.verified[identity] = true
+	return nil
+}
 func (s *experimentEvidence) evidencePayload(artifact any) (*experimentEvidencePayload, error) {
 	identity, err := jsonDigest(artifact)
 	if err != nil {
@@ -67,19 +92,16 @@ func (s *experimentEvidence) evidencePayload(artifact any) (*experimentEvidenceP
 	}
 	content := s.content[identity]
 	if content == nil {
-		reader := s.readers[stringAt(artifact, termArtifactID)]
-		if reader == nil {
+		size, ok := integer(at(artifact, "size_bytes"))
+		if !ok || size < 0 || size > experimentEvidenceLimits().MaxBytes {
 			return nil, invalid()
 		}
-		size, ok := number(at(artifact, "size_bytes"))
-		if !ok || !size.IsInt() || !size.Num().IsInt64() || size.Sign() < 0 || size.Num().Int64() > 64<<20 {
-			return nil, invalid()
-		}
-		data, checksum, err := readEvidence(reader, int(size.Num().Int64()), stringAt(artifact, "checksum", "algorithm"))
+		var data bytes.Buffer
+		checksum, err := readArtifact(s.readers[stringAt(artifact, termArtifactID)], int64(size), stringAt(artifact, "checksum", "algorithm"), &data)
 		if err != nil {
-			return nil, err
+			return nil, evidenceReadError(err)
 		}
-		content = &experimentEvidencePayload{data: data, checksum: checksum, documents: map[string]any{}}
+		content = &experimentEvidencePayload{data: data.Bytes(), checksum: checksum, documents: map[string]any{}}
 		s.content[identity] = content
 	}
 	return content, nil
@@ -95,6 +117,15 @@ func evidenceContentMetadata(requirement, record, artifact any) error {
 	}
 	return nil
 }
+
+// evidenceLocators checks the artifact locator and an optional record locator.
+func evidenceLocators(record, artifact any) error {
+	if err := evidenceLocator(stringAt(artifact, "uri")); err != nil || at(record, "raw_content", "content_uri") == nil {
+		return err
+	}
+	return evidenceLocator(stringAt(record, "raw_content", "content_uri"))
+}
+
 func evidenceLocator(uri string) error {
 	for _, character := range uri {
 		if character < 32 || character == 127 {
@@ -121,56 +152,12 @@ func evidenceLocator(uri string) error {
 	}
 	return nil
 }
-func readEvidence(reader io.Reader, size int, algorithm string) (data []byte, checksum string, err error) {
-	hash, ok := digest.NewChecksum(algorithm)
-	if !ok {
-		return nil, "", invalid()
-	}
-	var payload bytes.Buffer
-	buffer := make([]byte, 64<<10)
-	for payload.Len() <= size {
-		n, readErr := readEvidenceChunk(reader, buffer[:min(len(buffer), size+1-payload.Len())])
-		if n > 0 {
-			_, _ = payload.Write(buffer[:n])
-			_, _ = hash.Write(buffer[:n])
-		}
-		if readErr != nil {
-			if !errors.Is(readErr, io.EOF) {
-				return nil, "", readErr
-			}
-			break
-		}
-		if n == 0 {
-			return nil, "", evidenceReaderFailure()
-		}
-	}
-	if payload.Len() != size {
-		return nil, "", invalid()
-	}
-	return payload.Bytes(), hex.EncodeToString(hash.Sum(nil)), nil
-}
 
-// Only installed reader calls can panic or return untrusted counts/errors.
-func readEvidenceChunk(reader io.Reader, buffer []byte) (n int, err error) {
-	defer func() {
-		if recover() != nil {
-			n = 0
-			err = evidenceReaderFailure()
-		}
-	}()
-	n, err = reader.Read(buffer)
-	if n < 0 || n > len(buffer) {
-		return 0, evidenceReaderFailure()
+// evidenceReadError reports a foreign reader failure without its detail.
+func evidenceReadError(err error) error {
+	if !errors.Is(err, errArtifactReader) {
+		return err
 	}
-	if err != nil {
-		if errors.Is(err, io.EOF) {
-			return n, io.EOF
-		}
-		return 0, evidenceReaderFailure()
-	}
-	return n, nil
-}
-func evidenceReaderFailure() error {
 	slog.Error("experiment evidence reader failed", slog.String("failure_class", "foreign"))
 	return fault.New(fault.Operational, "experiment-evidence-read-failed", nil)
 }

@@ -17,6 +17,7 @@ from raes_contracts.contracts.experiment_spec import ExperimentSpecModel
 from raes_contracts.contracts.experiment_study_contract import ExperimentStudyModel
 from raes_contracts.contracts.experiment_task import ExperimentTaskModel
 
+from .artifact_bytes import AssociatedArtifactValidationLimits, read_artifact_bytes
 from .artifact_checksums import checksum_hasher
 from .canonical import canonical_json_bytes
 from .diagnostics import Diagnostic, Severity
@@ -24,7 +25,6 @@ from .digests import sha256_digest
 from .json_ingress import parse_bounded_json_object
 
 _DOMAIN = "associated-artifact"
-_CHUNK_SIZE = 64 * 1024
 _ARTIFACTS_ADDRESS = "#/artifacts"
 _MAX_MANIFEST_BYTES = 16 * 1024 * 1024
 
@@ -67,19 +67,6 @@ class ExperimentArtifactParent:
         if matches and reference.ref_version is not None:
             matches = getattr(self.parent, version_field) == reference.ref_version
         return matches
-
-
-@dataclass(frozen=True)
-class AssociatedArtifactValidationLimits:
-    """Caller policy limits for one manifest validation."""
-
-    max_artifacts: int = 1024
-    max_artifact_bytes: int = 1024 * 1024 * 1024
-    max_total_bytes: int = 4 * 1024 * 1024 * 1024
-
-    def __post_init__(self) -> None:
-        if self.max_artifacts < 1 or self.max_artifact_bytes < 0 or self.max_total_bytes < 0:
-            raise ValueError("associated-artifact validation limits must be non-negative and allow an artifact")
 
 
 def _normalized_canonical_value(value: JSONValue) -> JSONValue:
@@ -133,19 +120,11 @@ def _diagnostic(code: str, address: str, message: str) -> Diagnostic:
 
 def _read_and_hash(reader: BinaryIO, algorithm: str, declared_size: int) -> tuple[int, str] | None:
     try:
-        digest = checksum_hasher(algorithm)
+        checksum_hasher(algorithm)
     except ValueError:
         return None
-    total = 0
-    while total <= declared_size:
-        chunk = reader.read(min(_CHUNK_SIZE, declared_size + 1 - total))
-        if not isinstance(chunk, bytes):
-            raise TypeError("artifact reader must return bytes")
-        if not chunk:
-            break
-        digest.update(chunk)
-        total += len(chunk)
-    return total, digest.hexdigest()
+    total, checksum, _ = read_artifact_bytes(reader, algorithm, declared_size)
+    return total, checksum
 
 
 def _resource_limit_diagnostics(

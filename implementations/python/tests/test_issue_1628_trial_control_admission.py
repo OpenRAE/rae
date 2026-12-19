@@ -128,10 +128,11 @@ def test_legacy_manifest_omits_declaration_and_retains_digest():
     payload = json.loads(
         (REPO_ROOT / "contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub.json").read_text()
     )
-    # This digest pins the declaration before workflow dispatch was introduced.
+    # This digest pins the declaration before workflow dispatch and whole-file capture.
     # Current stub parity is checked separately in test_backend_manifest.py.
+    later_contracts = {*WORKFLOW_DISPATCH_CONTRACTS, "whole-file-v1"}
     payload["supported_contract_versions"] = [
-        contract for contract in payload["supported_contract_versions"] if contract not in WORKFLOW_DISPATCH_CONTRACTS
+        contract for contract in payload["supported_contract_versions"] if contract not in later_contracts
     ]
     model = BackendManifestV2Model.model_validate(payload)
     assert "operation_supervision" not in model.model_dump(mode="json")["capabilities"]

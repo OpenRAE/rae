@@ -159,7 +159,33 @@ func (c *coordinator) openEvidence(ctx context.Context, source RecordSource, run
 	if err = c.validateEvidenceInputs(source, opened.Inputs); err != nil {
 		return nil, closers, err
 	}
+	if opened.Inputs.BackendManifest, err = c.admittedBackend(source, opened.Inputs.BackendManifest); err != nil {
+		return nil, closers, err
+	}
 	return &opened.Inputs, closers, nil
+}
+
+// admittedBackend returns the original backend manifest of the run. A provider
+// cannot replace it: a supplied manifest must have the same content.
+func (c *coordinator) admittedBackend(source RecordSource, supplied validation.Value) (validation.Value, error) {
+	authority, err := c.recordContext(source)
+	if err != nil {
+		return validation.Value{}, err
+	}
+	if authority.backend == nil {
+		return validation.Value{}, integrity()
+	}
+	owner, err := experimentOwner()
+	if err != nil {
+		return validation.Value{}, err
+	}
+	if contract := supplied.ContractID(); contract != "" {
+		projected, projectErr := admission.ManifestModelProjection(owner, contract, supplied.JSON())
+		if projectErr != nil || contract != contractBackendManifest || !same(json.RawMessage(projected), json.RawMessage(authority.backend)) {
+			return validation.Value{}, integrity()
+		}
+	}
+	return owner.Validate(contractBackendManifest, authority.backend, runtimeIngress(), nil)
 }
 func closeReaders(ctx context.Context, closers []io.Closer) error {
 	var closeFailure error

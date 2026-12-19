@@ -7,7 +7,11 @@ from dataclasses import dataclass
 from raes.authored_scenario_evidence import AuthoredScenarioEvidenceView
 from raes.scenario import ScenarioContent
 from raes_backend_protocols.capabilities import ObservationCapabilities, ObservationCaptureOffer
-from raes_contracts.capture_dimensions import CAPTURE_DIMENSIONS, project_capture_dimensions
+from raes_contracts.capture_dimensions import (
+    CAPTURE_DIMENSIONS,
+    capture_requirement_dimensions,
+    project_capture_dimensions,
+)
 from raes_contracts.contracts import (
     ExperimentCaptureSpecModel,
     ExperimentEvidenceRequirementRelationModel,
@@ -16,6 +20,7 @@ from raes_contracts.contracts import (
 from raes_contracts.diagnostics import Diagnostic, Severity
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.evidence_integrity import evidence_integrity_modes
+from raes_contracts.evidence_output_validation import WHOLE_FILE_CONTRACT
 from raes_contracts.evidence_requirements import EvidenceRequirement
 
 _CHANNEL_CAPTURE_KIND = {
@@ -140,19 +145,7 @@ def compile_capture_spec_demands(
                 CaptureDemand(
                     demand_id=requirement.requirement_id,
                     address=(f"capture_specs.{capture_spec.capture_spec_id}.capture_requirements.{requirement_id}"),
-                    **project_capture_dimensions(
-                        requirement,
-                        source="capture",
-                        overrides={
-                            "channel_refs": (requirement.channel_ref.ref_id,),
-                            "window_kinds": tuple(sorted({windows[ref] for ref in requirement.window_refs})),
-                            "disclosure": (
-                                "redacted"
-                                if requirement.redaction_policy is not None or requirement.sensitivity == "redacted"
-                                else "full"
-                            ),
-                        },
-                    ),
+                    **capture_requirement_dimensions(requirement, windows),
                 )
             )
     return tuple(demands)
@@ -223,6 +216,10 @@ def capture_admission_diagnostics(
             continue
         if set(demand.integrity_modes) - evidence_integrity_modes():
             diagnostics.append(_diagnostic(demand, "integrity-verifier-unavailable"))
+            continue
+        if demand.output_contract == WHOLE_FILE_CONTRACT and demand.redaction_policy is not None:
+            # Matching policy names cannot prove that a file's bytes are redacted.
+            diagnostics.append(_diagnostic(demand, "redaction-verifier-unavailable"))
             continue
         if not offers:
             diagnostics.append(_diagnostic(demand, "offer-missing"))

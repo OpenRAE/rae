@@ -55,7 +55,7 @@ func TestEvidenceRecordPinsEveryExecutionAndCaptureAuthority(t *testing.T) {
 				}
 				target[test.field] = test.value
 			}
-			err := evidenceRecordBinding(task, run, evidenceRequirement{capture, requirement}, record)
+			err := evidenceRecordBinding(task, run, evidenceRequirement{spec: capture, requirement: requirement}, record)
 			if (err == nil) != (test.name == "exact") {
 				t.Fatalf("evidence authority admission = %v", err)
 			}
@@ -157,7 +157,7 @@ func TestEvidenceRelationAndProducerInputsRetainConcreteAuthority(t *testing.T) 
 		}
 	}
 	for _, value := range []any{json.Number("-1"), json.Number("1.5"), json.Number("268435457"), "1"} {
-		if err := evidenceArtifactBounds(map[string]any{"evidence_artifacts": []any{map[string]any{"size_bytes": value}}}); err == nil {
+		if defaultEvidenceLimits().allows([]any{map[string]any{"size_bytes": value}}) {
 			t.Fatal("invalid artifact size admitted", value)
 		}
 	}

@@ -146,11 +146,12 @@ func TestEvidenceReadersRequireExactBoundedContentAndProgress(t *testing.T) {
 		{"unknown-algorithm", strings.NewReader("abc"), 3, "foreign", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			data, checksum, err := readEvidence(test.reader, test.size, test.algorithm)
+			var data bytes.Buffer
+			checksum, err := readArtifact(test.reader, int64(test.size), test.algorithm, &data)
 			if (err == nil) != test.valid {
 				t.Fatalf("content admission = %v, want %v", err, test.valid)
 			}
-			if test.valid && (len(data) != test.size || checksum == "") {
+			if test.valid && (data.Len() != test.size || checksum == "") {
 				t.Fatal("admitted content lost its size or checksum")
 			}
 			if err != nil && strings.Contains(err.Error(), "private") {

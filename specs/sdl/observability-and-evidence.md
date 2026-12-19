@@ -72,9 +72,9 @@ An authored evidence requirement MUST declare:
 - loss-disclosure expectation.
 
 Requirements intended for executable admission also declare an exact
-`output_contract` and one or more RFC 6901 `field_selectors`. These terms are
-capture demand: they say which structured evidence fields must be emitted, not
-merely which artifact type or channel may exist.
+`output_contract`. Structured contracts require one or more RFC 6901 `field_selectors`.
+The [whole-file contract](required-file-capture.md) requires an empty selector list.
+These terms distinguish required structured content from required retained bytes.
 
 Authored evidence requirements:
 

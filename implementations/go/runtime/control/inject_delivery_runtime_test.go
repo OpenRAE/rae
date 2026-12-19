@@ -131,8 +131,8 @@ func configureDirectedDeliveryPlanner(t *testing.T, manifest *binding.BackendMan
 		t.Fatal(err)
 	}
 	observation["capture_offers"] = []any{map[string]any{
-		"offer_id": "briefing-evidence", "offer_version": "1.0.0", "output_contract": "runtime-snapshot-v1",
-		"field_selectors": []string{""}, "artifact_roles": []string{"delivery_evidence"}, "media_types": []string{"text/plain"},
+		"offer_id": "briefing-evidence", "offer_version": "1.0.0", "output_contract": "experiment-evidence-record-v1",
+		"field_selectors": []string{""}, "artifact_roles": []string{"delivery_evidence"}, "media_types": []string{"application/json"},
 		"capture_kind": "log", "source_classes": []string{"*"}, "source_refs": []string{"*"},
 		"scopes": []string{"*"}, "scope_refs": []string{"web", "nodes.web", "provision.node.web"},
 		"channel_kinds": []string{"backend-log"}, "window_kinds": []string{"*"}, "integrity_modes": []string{"*"},

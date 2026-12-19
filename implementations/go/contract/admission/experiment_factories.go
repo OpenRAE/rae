@@ -38,7 +38,7 @@ var experimentFactoryJSON = map[string]string{ //nolint:gochecknoglobals // Fixe
 	"ExperimentFixedSelectionPolicyModel":          defaultBindingDescriptorRefsJSON,
 	"ExperimentSampleSelectionPolicyModel":         defaultBindingDescriptorRefsJSON,
 	"ExperimentEpisodeControlModel":                `{"termination_condition_refs":[]}`,
-	"ExperimentEvidenceRecordModel":                `{"provenance_refs":[]}`,
+	modelExperimentEvidence:                        `{"provenance_refs":[]}`,
 	termExperimentEvidenceRequirementRelationModel: `{"provenance_refs":[],"refinement_dimensions":[]}`,
 	"ExperimentExecutionAccountingModel":           `{"participant_configurations":[]}`,
 	"ExperimentFactorLevelEffectsModel":            `{"bindings":[],"selections":[]}`,
@@ -102,7 +102,7 @@ func experimentRootModel(id string) string {
 	case "experiment-derived-measure-v1":
 		return "ExperimentDerivedMeasureModel"
 	case "experiment-evidence-record-v1":
-		return "ExperimentEvidenceRecordModel"
+		return modelExperimentEvidence
 	case termExperimentRunV1:
 		return modelExperimentRun
 	case contractExperimentStudy:

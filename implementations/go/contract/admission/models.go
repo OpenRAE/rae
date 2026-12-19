@@ -36,6 +36,8 @@ func (e *Validator) localModels(id string, root any) error {
 		return propositionTruth(root)
 	case termRuntimeSnapshotV1:
 		return e.snapshotLocalModels(root)
+	case contractExperimentCapture:
+		return captureSpecWindows(root)
 	case contractExperimentStudy:
 		return studyFactorDeclarations(root)
 	case "semantic-profile-v1":

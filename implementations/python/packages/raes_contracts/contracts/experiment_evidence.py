@@ -14,7 +14,7 @@ from ..versions import (
     EXPERIMENT_EVIDENCE_RECORD_SCHEMA_VERSION,
 )
 from . import experiment_evidence_refinement as _evidence_refinement
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, Sha256DigestString
 from .experiment_artifacts import (
     ExperimentDerivedMeasureReferenceModel,
     _validate_unique_experiment_references,
@@ -41,6 +41,21 @@ ExperimentEvidenceRequirementRelationModel = _evidence_refinement.ExperimentEvid
 validate_evidence_requirement_relations = _evidence_refinement.validate_evidence_requirement_relations
 
 
+class ExperimentCollectionCoverageModel(ContractModel):
+    """Original collector assertion, independent of retained byte integrity."""
+
+    status: Literal["complete", "incomplete", "unknown"]
+    started_at: Rfc3339DateTimeString
+    ended_at: Rfc3339DateTimeString
+    configuration_digest: Sha256DigestString
+
+    @model_validator(mode="after")
+    def _validate_period(self) -> ExperimentCollectionCoverageModel:
+        if parse_rfc3339_datetime("ended_at", self.ended_at) < parse_rfc3339_datetime("started_at", self.started_at):
+            raise ValueError("collection coverage ends before it starts")
+        return self
+
+
 class ExperimentEvidenceRecordModel(ContractModel):
     """Raw captured EXP-708 evidence record, distinct from derived measures."""
 
@@ -61,6 +76,9 @@ class ExperimentEvidenceRecordModel(ContractModel):
     sensitivity: Literal["public", "internal", "restricted", "redacted"]
     redaction_state: Literal["none", "redacted", "withheld"]
     redaction_policy: NonEmptyString | None = None
+    collection_coverage: ExperimentCollectionCoverageModel | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     provenance_refs: list[ExperimentReferenceModel] = Field(default_factory=list)
     typed_description: TypedRealizationDescriptionModel | None = None
 

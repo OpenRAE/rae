@@ -46,12 +46,16 @@ func definitionRules() map[string]func(any) error {
 		"ServiceMaterialization":                  sdlServiceMaterializationFields,
 		"ServiceSearchIndexSchemaMaterialization": sdlServiceMaterializationFields,
 		"ExperimentArtifactRefModel":              func(v any) error { return timestamps(v, "created_at") },
-		"ExperimentCaptureRequirementModel":       experimentCaptureSelectors,
-		modelExperimentRunPlan:                    experimentAllocationControl,
-		"RealizationDesignation":                  sdlDesignation,
-		"OrderVariationPoint":                     sdlOrder,
-		"AlternativeVariationPoint":               sdlAlternative,
-		"ParticipantInjectDelivery":               sdlInjectDelivery,
+		"ExperimentCaptureRequirementModel":       experimentCaptureRequirement,
+		"ObservationCaptureOfferModel":            captureOffer,
+		"ExperimentCollectionCoverageModel": func(v any) error {
+			return interval(v, "started_at", "ended_at")
+		},
+		modelExperimentRunPlan:      experimentAllocationControl,
+		"RealizationDesignation":    sdlDesignation,
+		"OrderVariationPoint":       sdlOrder,
+		"AlternativeVariationPoint": sdlAlternative,
+		"ParticipantInjectDelivery": sdlInjectDelivery,
 		"ParticipantControlContextAssetModel": func(v any) error {
 			return controlContextLocal(termParticipantControlContextAssetV1, v)
 		},
@@ -368,7 +372,7 @@ func controlResultSlot(v any) error {
 // A whole-field variable reference is also permitted.
 func evidenceEnumerations() map[string][]string {
 	return map[string][]string{
-		"source_class":    {"scenario_native_observability", "participant_action", "participant_observation", "scenario_state", "processor_backend", "apparatus", "external", termOther},
+		"source_class":    {"scenario_native_observability", "participant_action", "participant_observation", "scenario_state", "processor_backend", planeApparatus, "external", termOther},
 		"channel":         {"packet_capture", "log", "trace", "metric", "file_artifact", "screen_capture", "api_response", "database_record", "participant_output", termOther},
 		"redaction":       {"none", "redact_sensitive", "redact_secrets", "aggregate_only", "derived_only", termOther},
 		"integrity":       {"none", "checksum", "signature", "chain_of_custody", "timestamped", termOther},
@@ -392,7 +396,7 @@ func evidenceRequirementModel(v any) error {
 	if at(v, "channel") == nil && !listed("channel_refs") && !present("boundary_kind") {
 		return invalid()
 	}
-	if present("output_contract") != listed("field_selectors") || present("capture_spec_ref") != present("capture_requirement_ref") {
+	if fileSelectors(stringAt(v, "output_contract"), stringsOf(at(v, "field_selectors"))) != nil || present("capture_spec_ref") != present("capture_requirement_ref") {
 		return invalid()
 	}
 	return mediaDeclaration(stringAt(v, "output_contract"), stringsOf(at(v, "media_types")))

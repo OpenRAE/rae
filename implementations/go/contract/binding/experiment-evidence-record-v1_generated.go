@@ -11,6 +11,7 @@ type ExperimentEvidenceRecordV1 struct {
 	CaptureSpecRef        Field[d8e8bc266e5772e8ff1c093]   "json:\"capture_spec_ref,omitzero\""
 	CaptureWindowRef      Field[string]                    "json:\"capture_window_ref,omitzero\""
 	CapturedAt            Field[string]                    "json:\"captured_at,omitzero\""
+	CollectionCoverage    Field[json.RawMessage]           "json:\"collection_coverage,omitzero\""
 	EvidenceKind          Field[string]                    "json:\"evidence_kind,omitzero\""
 	EvidenceRecordId      Field[string]                    "json:\"evidence_record_id,omitzero\""
 	OutputContract        Field[string]                    "json:\"output_contract,omitzero\""
