@@ -75,7 +75,13 @@ for (const [message, version] of [
   ['feat: add a feature', '10.4.0'],
   ['fix: fix a defect', '10.3.1'],
   ['refactor: rearrange internals', undefined],
+  ['perf: make a path faster', '10.3.1'],
   ['docs: improve the guide', undefined],
+  ['chore: change internals', undefined],
+  ['test: add a case', undefined],
+  ['ci: change a workflow', undefined],
+  ['build: change the build', undefined],
+  ['style: format the code', undefined],
   ['chore: change internals\n\nBREAKING CHANGE: remove public modules', '11.0.0'],
 ]) {
   test(`ancestry range preserves classification of ${message.split('\n')[0]}`, async t => {
