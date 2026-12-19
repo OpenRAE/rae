@@ -610,6 +610,9 @@ adrs:
       - date: 2026-12-01
         ref: "#1731"
         summary: "Component qualification runs for every pull request into dev except release bookkeeping, because a positive path filter cannot list every shared input."
+      - date: 2026-12-19
+        ref: "#2176"
+        summary: "The release workflow attaches the distributions to the GitHub Release only and does not publish to PyPI, because the Go port replaces the Python implementation."
   - id: ADR-108
     path: docs/decisions/adrs/adr-108-modular-participant-control-and-governed-effects.md
     amendments:

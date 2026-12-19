@@ -5,8 +5,6 @@ To get started and run a scenario, see [LilRÆ](https://github.com/openrae/lilra
 [![CI](https://github.com/OpenRAE/sdl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OpenRAE/sdl/actions/workflows/ci.yml)
 [![Docs](https://github.com/OpenRAE/sdl/actions/workflows/docs.yml/badge.svg?branch=main)](https://openrae.github.io/sdl/)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/OpenRAE/sdl/badge)](https://securityscorecards.dev/viewer/?uri=github.com/OpenRAE/sdl)
-[![PyPI](https://img.shields.io/pypi/v/openrae-sdl.svg)](https://pypi.org/project/openrae-sdl/)
-[![Python](https://img.shields.io/pypi/pyversions/openrae-sdl.svg)](https://pypi.org/project/openrae-sdl/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/OpenRAE/sdl/blob/main/LICENSE)
 
 OpenRAE, the Open Reproducible Agentic Environments, helps you describe an

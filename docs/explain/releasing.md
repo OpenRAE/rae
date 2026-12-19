@@ -8,14 +8,16 @@ Do not execute a release or deployment to test documentation.
 For generated release entries, read [CHANGELOG.md](../../CHANGELOG.md).
 For license boundaries, read [LICENSE](../../LICENSE) and [component notices](../../THIRD_PARTY_NOTICES.md).
 
-`openrae-sdl` is published to **PyPI**, and releases are automated with
+Each release attaches the `openrae-sdl` wheel and sdist to its **GitHub Release**.
+The release workflow does not publish to PyPI (#2176), because the Go port replaces the Python implementation.
+Releases are automated with
 [release-please](https://github.com/googleapis/release-please) (#684). You never
 hand-edit the version or `CHANGELOG.md`: release-please derives both from the
 Conventional Commit history on `main`.
 
 `openrae-sdl` ships the published contract corpus as package data.
 Thus an installed wheel supports `raes conformance backend` and SDL semantic validation. Every release binds the code and the corpus in one versioned artifact
-(#537). PyPI publication additionally requires the repository's canonical
+(#537). Publication additionally requires the repository's canonical
 verification graph to pass for the exact commit named by the release (GOV-928).
 
 <a id="how-a-release-happens"></a>
@@ -49,41 +51,31 @@ verification graph to pass for the exact commit named by the release (GOV-928).
    It checks that the admitted wheel and sdist filenames match the resolved tag version. This is the last job permitted to run repository code.
    On success it exports four validated scalars as job outputs.
    These are the wheel and sdist basenames and their SHA-256 digests. A refused release exports nothing.
-7. Only those tested distributions cross into the `pypi` environment. Each publisher downloads the artifact.
+7. The `publish-github` job is the only publisher. It downloads the tested distributions.
    It requires exactly the two admitted filenames.
-   It rehashes the bytes against the admitted digests immediately before the destination operation. Neither publisher checks out or executes repository source.
+   It rehashes the bytes against the admitted digests immediately before the destination operation. It does not check out or execute repository source.
    Publication credentials never coexist with candidate code in the same job.
-   The publishers make identity checks over the API.
-8. Each destination is then reconciled independently — this is deliberately
-   not a transaction:
-   - **PyPI.** The workflow queries the release's JSON API before uploading.
-     PyPI reports a SHA-256 for every stored file.
-     An "already exists" answer is not proof of byte identity. If every expected file is present with matching bytes, no upload is needed.
-     A missing file leaves that upload pending.
-     A same-name file with different bytes fails the run. An unreachable or unexpected API response fails
-     rather than being read as "not published".
-   - **GitHub.** The job revalidates the Release object id, draft state, exact tag ref, and fully dereferenced commit SHA.
-     It reconciles each distribution and retained evidence asset separately.
-     GitHub publishes no server-side asset digest, so presence comes from the
-     Release's asset listing and identity from a byte comparison. Exactly three
-     outcomes are allowed: matching existing bytes (already published),
-     confirmed absence (upload, then read the stored bytes back and compare),
-     or failure. A failed asset listing or download never establishes absence.
-     A transient API error cannot cause an overwrite.
-     Nothing is ever overwritten. The Release identity is re-read after
-     attachment before the numeric Release id is made public.
+   The publisher makes identity checks over the API.
+8. The job revalidates the Release object id, draft state, exact tag ref, and fully dereferenced commit SHA.
+   It reconciles each distribution and retained evidence asset separately.
+   GitHub publishes no server-side asset digest, so presence comes from the
+   Release's asset listing and identity from a byte comparison. Exactly three
+   outcomes are allowed: matching existing bytes (already published),
+   confirmed absence (upload, then read the stored bytes back and compare),
+   or failure. A failed asset listing or download never establishes absence.
+   A transient API error cannot cause an overwrite.
+   Nothing is ever overwritten. The Release identity is re-read after
+   attachment before the numeric Release id is made public.
 
-   Keeping these jobs separate means a failed attachment or finalization is
-   retried without attempting a second PyPI upload. A public-finalization response can be lost after GitHub applies it.
+   A public-finalization response can be lost after GitHub applies it.
    Before accepting that public Release, the retry downloads and byte-compares both attached distributions.
    It also rechecks the id, tag, and commit SHA.
 
 GitHub exposes draft Releases only to push-capable identities. Consequently,
-the release-resolution job and the pre-PyPI revalidation job each need
-job-scoped `contents: write` even though their release operations are reads.
+the release-resolution job needs job-scoped `contents: write` even though its release operations are reads.
 The workflow default, canonical verifier, real-container gate, and build job
 remain `contents: read`; the GitHub finalization job already needs write access
-for attachment and publication. Checkouts in either write-scoped job must not
+for attachment and publication. A checkout in a write-scoped job must not
 persist the elevated credential, and the permission correction must not
 introduce a PAT or long-lived publication secret.
 
@@ -176,15 +168,15 @@ published artifact.
 ### How it is signed and admitted
 
 Signing runs in its own `attest-release` job through
-`actions/attest-build-provenance`. That job checks out nothing and holds no PyPI environment or `contents: write`.
+`actions/attest-build-provenance`. That job checks out nothing and holds no `contents: write`.
 It measures the received bytes before signing them.
 An attestation credential cannot authorize publication.
 
 A separate `admit-release` job then verifies each subject with
 `gh attestation verify`, pinned to the issuer, repository, and signer workflow
 recorded in `implementations/tooling/admission-policy.json`. Those approved
-identities come from reviewed policy, never from the bundle being verified. Both
-publishers depend on that job, so absent or rejected evidence blocks the handoff
+identities come from reviewed policy, never from the bundle being verified. The
+publisher depends on that job, so absent or rejected evidence blocks the handoff
 instead of being an optional report. A cryptographically valid signature over
 the wrong repository, workflow, run, attempt, or subject is a rejection.
 
@@ -232,41 +224,39 @@ still changes the digest, and a version file without exactly one marked literal
 fails closed.
 
 Skipping checks cannot bypass publication verification. After the release PR lands, the workflow keeps the GitHub Release private as a draft.
-It runs the canonical graph against the exact tagged commit. PyPI upload,
-GitHub artifact attachment, and public Release finalization depend directly on
+It runs the canonical graph against the exact tagged commit.
+GitHub artifact attachment and public Release finalization depend directly on
 that successful graph. On automatic pushes, release resolution also requires the Release Please job to finish successfully.
 Output from a skipped, cancelled, or failed job is never sufficient.
 
 ## External tag-protection control
 
 Configure a GitHub tag ruleset for `v*` that prevents tag deletion and updates
-outside the explicitly approved release authority. The workflow revalidates mutable GitHub state at both publication boundaries.
-It cannot make a tag immutable after PyPI accepts an artifact.
+outside the explicitly approved release authority. The workflow revalidates mutable GitHub state before publication.
+It cannot make a tag immutable.
 Repository code must not grant itself permission to rewrite live organization rulesets. This
 ruleset remains a maintainer-owned external control and a release-readiness
 requirement.
 
 ## Recovering a partial publication
 
-Publication is two independently reconciled destinations, so a run that
-published to PyPI and then failed on GitHub is a normal, recoverable state. The
+A run can attach some assets and then fail. This is a normal, recoverable state. The
 governing rule is that recovery republishes **the original tested bytes** and
 never rebuilds a new artifact under an existing version.
 
 **Start here: re-run the failed jobs on the original run.** In the Actions UI,
 open the release run and use **re-run failed jobs**. This reuses that run's own
 distribution and evidence artifacts, so `build-release` does not run again and
-the bytes are the ones that were admitted. The publishers reconcile each
-destination and complete only what is outstanding:
+the bytes are the ones that were admitted. The publisher reconciles each
+asset and completes only what is outstanding:
 
 | Observed state | What the re-run does |
 | --- | --- |
-| PyPI published, GitHub not attached | Skips the PyPI upload (digests already match) and attaches/finalizes GitHub. |
-| PyPI partially uploaded | Uploads only the missing file; the present one is verified byte-identical first. |
-| GitHub asset or evidence already attached | Leaves it in place after a byte comparison. |
-| Outcome uncertain (lost API response) | Queries each destination and compares bytes before doing anything. |
-| Destination query itself fails | Stops. An unavailable answer is never read as "not published". |
-| Same version, different bytes at a destination | Fails visibly. See below. |
+| Asset or evidence not attached | Attaches it and reads the stored bytes back. |
+| Asset or evidence already attached | Leaves it in place after a byte comparison. |
+| Outcome uncertain (lost API response) | Queries the Release and compares bytes before doing anything. |
+| Release query itself fails | Stops. An unavailable answer is never read as "not published". |
+| Same version, different bytes on the Release | Fails visibly. See below. |
 
 Actions artifacts are retained for **seven days**. Within that window the
 re-run is sufficient when the original workflow can complete publication.
@@ -275,10 +265,9 @@ re-run is sufficient when the original workflow can complete publication.
 original workflow definition; it does not pick up a fix merged afterward. For
 example, the missing repository argument on the GitHub asset upload (#1414)
 will fail again on that run even after the fix is merged.
-If the version is
-already on PyPI, do not dispatch a fresh run to rebuild it. Stop and cut a new
+If the Release already holds a distribution, do not dispatch a fresh run to rebuild it. Stop and cut a new
 patch release through the normal reviewed process so the corrected workflow
-publishes a new version. If PyPI publication has not happened, use the existing
+publishes a new version. If the Release holds no distribution, use the existing
 tag dispatch procedure below after the fix reaches `main`.
 
 **If the artifacts have aged out.** The distribution artifact is the only
@@ -291,7 +280,7 @@ This design forbids silent replacement of a published version. Cut a new patch r
 The release evidence itself outlives the artifact window, because it is
 attached to the durable GitHub Release.
 
-**A same-version digest mismatch is an incident, not a retry.** If PyPI or the
+**A same-version digest mismatch is an incident, not a retry.** If the
 Release already stores a file under an expected name with different bytes, the
 run fails and says so. Do not overwrite it, move the tag, or rebuild. Establish
 where the divergent bytes came from, then publish a new version.
@@ -301,44 +290,29 @@ where the divergent bytes came from, then publish a new version.
 `workflow_dispatch` accepts an existing stable-SemVer tag (`vX.Y.Z`) that
 resolves to a commit reachable from `main` and has a policy base. The workflow resolves the tag once to a full SHA.
 It runs canonical verification, the required real-container lane, build, and corpus checks.
-It also runs exact wheel and sdist installation smokes, conformance, evidence admission, and OIDC publication.
+It also runs exact wheel and sdist installation smokes, conformance, evidence admission, and GitHub publication.
 
-Use this for a draft from an older run that failed **before** PyPI publication.
+Use this for a draft from an older run that failed **before** it attached a distribution.
 It preserves the bound tag, commit, and numeric Release identity.
 
-It applies current publication gates instead of the old workflow definition. Never use manual dispatch for a version already on PyPI.
+It applies current publication gates instead of the old workflow definition. Never use manual dispatch for a version whose Release already holds a distribution.
 It rebuilds instead of reusing the original admitted artifacts, even if the resulting bytes match. While original artifacts remain available and that workflow can complete publication, re-run its failed jobs.
 Otherwise stop and cut a new patch release.
 Manual dispatch is not a verification bypass and never builds from the current
 branch head.
 
-## Verify PyPI trusted publishing and release controls
-
-Before merging a Release Please PR, the maintainer checks the existing PyPI
-project's *Publishing* settings for this exact Trusted Publisher tuple:
-
-- PyPI project: `openrae-sdl`
-- Owner/repository: `OpenRAE/sdl`
-- Workflow: `release-please.yml`
-- Environment: `pypi`
-
-The GitHub `pypi` environment must allow deployments only from `main`. Its
-publisher job alone receives that environment and `id-token: write`; it also
-has job-scoped `contents: write` solely so its post-approval identity check can
-see the still-draft GitHub Release. Resolution, canonical verification,
-distribution installation, GitHub attachment, and CLI execution cannot mint
-the PyPI publishing credential. The workflow uses short-lived OIDC rather than
-a stored PyPI API token. A successful historical publish attestation can prove which identity published that file.
-It does not prove that private publisher settings or account tokens remain unchanged today.
+## Verify branch and tag controls
 
 Check the protected `main` and `dev` merge policies and the `v*` tag rule before
 authorizing a release. This is a single-maintainer decision; do not require a
 fictional second approver or deputy. Preserve the separation of machine
-permissions between verification, signing, PyPI publication, and GitHub
-finalization.
+permissions between verification, signing, and GitHub
+publication.
 
 ## Pinning from a downstream backend
 
+Pin the wheel of an exact GitHub Release:
+
 ```
-openrae-sdl==<X.Y.Z>
+openrae-sdl @ https://github.com/OpenRAE/sdl/releases/download/v<X.Y.Z>/openrae_sdl-<X.Y.Z>-py3-none-any.whl
 ```
