@@ -18,6 +18,10 @@ func TestSchemaPatternGoSyntax(t *testing.T) {
 		{`(?s)^.$`, "\n", true}, {`^.$`, "\n", false},
 		{`^a$`, "a\n", false}, {`^a\z`, "a", true},
 		{`\Qa.b\E`, "a.b", true}, {`b`, "abc", true},
+		// The published schemas use these two spellings.
+		{`^a$(?![\s\S])`, "a", true}, {`^a$(?![\s\S])`, "a\n", false}, {`^a$(?![\s\S])`, "ab", false},
+		{`^[kK\u212a]$`, "\u212a", true}, {`^[kK\u212a]$`, "u", false}, {`^\u0041$`, "A", true},
+		{`^\\u0041$`, `\u0041`, true}, {`^\\u0041$`, "A", false},
 	} {
 		re, err := compileSchemaPattern(tc.pattern)
 		if err != nil {
@@ -31,7 +35,10 @@ func TestSchemaPatternGoSyntax(t *testing.T) {
 }
 
 func TestSchemaPatternUnsupported(t *testing.T) {
-	for _, source := range []string{`(`, `(?=a)`, `(a)\1`, `a\Z`, `\N{LATIN CAPITAL LETTER A}`} {
+	for _, source := range []string{
+		`(`, `(?=a)`, `(a)\1`, `a\Z`, `\N{LATIN CAPITAL LETTER A}`,
+		`a(?![\s\S])`, `a$(?!b)`, `a\$(?![\s\S])`, `[$(?![\s\S])]`, `\u12`, `\ud83d\ude00`,
+	} {
 		if _, err := compileSchemaPattern(source); !errors.Is(err, errSchemaPattern) {
 			t.Errorf("%q: %v", source, err)
 		}
