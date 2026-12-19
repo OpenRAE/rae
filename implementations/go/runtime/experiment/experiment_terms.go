@@ -53,6 +53,7 @@ const (
 
 const (
 	contractTrialCleanupReceipt = "trial-cleanup-receipt-v1"
+	contractBackendManifest     = "backend-manifest-v2"
 	contractExperimentRun       = "experiment-run-v1"
 	contractExperimentStudy     = "experiment-study-v1"
 )

@@ -16,13 +16,19 @@ func evidenceRecordBinding(task, run any, source evidenceRequirement, record any
 	if err := evidenceExecutionIdentity(task, run, record); err != nil {
 		return err
 	}
-	if err := evidenceWindow(run, spec, requirement, record); err != nil {
+	if err := evidenceWindow(run, source, record); err != nil {
 		return err
 	}
 	if err := evidenceDisclosure(requirement, record); err != nil {
 		return err
 	}
-	return evidenceSource(run, requirement, record)
+	if err := evidenceSource(run, requirement, record); err != nil {
+		return err
+	}
+	if source.terms.OutputContract == termWholeFileV1 {
+		return evidenceCollection(run, source, record)
+	}
+	return nil
 }
 func evidenceExecutionIdentity(task, run, record any) error {
 	ref := map[string]any{fieldRefKind: kindRun, fieldRefID: at(run, termRunID), fieldRefVersion: at(run, "run_version")}
@@ -36,21 +42,28 @@ func evidenceExecutionIdentity(task, run, record any) error {
 	ref = map[string]any{fieldRefKind: "apparatus-context", fieldRefID: at(apparatus, "apparatus_context_id"), fieldRefVersion: at(apparatus, "context_version")}
 	return require(at(record, "apparatus_context_ref") == nil || referenceSatisfies(ref, at(record, "apparatus_context_ref")))
 }
-func evidenceWindow(run, spec, requirement, record any) error {
+func evidenceRecordWindow(source evidenceRequirement, record any) (any, error) {
 	id := stringAt(record, "capture_window_ref")
-	if !set(at(requirement, "window_refs"))[id] {
-		return invalid()
+	if !set(at(source.requirement, "window_refs"))[id] {
+		return nil, invalid()
 	}
 	var window any
 	count := 0
-	for _, candidate := range array(at(spec, "capture_windows")) {
+	for _, candidate := range array(at(source.spec, "capture_windows")) {
 		if stringAt(candidate, "window_id") == id {
 			window = candidate
 			count++
 		}
 	}
 	if count != 1 {
-		return invalid()
+		return nil, invalid()
+	}
+	return window, nil
+}
+func evidenceWindow(run any, source evidenceRequirement, record any) error {
+	window, err := evidenceRecordWindow(source, record)
+	if err != nil {
+		return err
 	}
 	start, end, err := evidenceWindowBounds(run, window)
 	if err != nil {

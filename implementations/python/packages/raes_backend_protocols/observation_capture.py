@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from raes_contracts.capture_dimensions import CAPTURE_SET_FIELDS, capture_offer_payload
 from raes_contracts.contracts.evidence_output_contracts import validate_evidence_output_offer
+from raes_contracts.evidence_output_validation import validate_file_selectors
 
 
 def _validate_unique_non_empty_strings(field_name: str, values: Collection[str]) -> None:
@@ -52,6 +53,7 @@ class ObservationCaptureOffer:
         _validate_offer_collections(self)
         _validate_offer_governance(self)
         validate_evidence_output_offer(self.output_contract, self.media_types)
+        validate_file_selectors(self.output_contract, self.field_selectors)
 
     def to_payload(self) -> dict[str, object]:
         """Return the canonical plain-data representation."""
@@ -72,7 +74,7 @@ def _validate_offer_identity(offer: ObservationCaptureOffer) -> None:
 def _validate_offer_collections(offer: ObservationCaptureOffer) -> None:
     for field_name in CAPTURE_SET_FIELDS:
         _validate_unique_non_empty_strings(f"ObservationCaptureOffer.{field_name}", getattr(offer, field_name))
-    if not all((offer.field_selectors, offer.artifact_roles, offer.media_types, offer.source_classes, offer.scopes)):
+    if not all((offer.artifact_roles, offer.media_types, offer.source_classes, offer.scopes)):
         raise ValueError("capture offers require fields, artifact roles, media types, source classes, and scopes")
     if not offer.channel_kinds and not offer.channel_refs:
         raise ValueError("capture offers must declare channel_kinds or channel_refs")

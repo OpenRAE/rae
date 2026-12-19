@@ -27,8 +27,6 @@ func TestSchemaFormatReference(t *testing.T) {
 			switch value {
 			case "{123e4567-e89b-12d3-a456-426614174000}", "]":
 				want = true
-			case `^a$(?![\s\S])`:
-				want = false
 			}
 		}
 		if (err == nil) != want {

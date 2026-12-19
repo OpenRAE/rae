@@ -18,7 +18,7 @@
           "capability_feature": null,
           "claim_bindings": [],
           "cleanup_verified": null,
-          "configuration_digest": "sha256:e472cab80e8d6db93b7b01cf643b0d9e4fb1ae246b83860be4e2a7eeed83053a",
+          "configuration_digest": "sha256:d022ad30014452dc6265d8a75be2f7da0a27bda1369a6ce078d331506a1537ed",
           "contract_name": "processor-manifest-v2",
           "declared_support_level": null,
           "diagnostics": [],
@@ -59,7 +59,7 @@
           "capability_feature": "runtime-control-plane",
           "claim_bindings": [],
           "cleanup_verified": null,
-          "configuration_digest": "sha256:e472cab80e8d6db93b7b01cf643b0d9e4fb1ae246b83860be4e2a7eeed83053a",
+          "configuration_digest": "sha256:d022ad30014452dc6265d8a75be2f7da0a27bda1369a6ce078d331506a1537ed",
           "contract_name": "processor-manifest-v2",
           "declared_support_level": "declared",
           "diagnostics": [
@@ -162,7 +162,7 @@
       "profile_digest": "sha256:6321922ac0a766f9654c0785761f184fcec730d8baf1413c43aa3c2073d5db0e",
       "profile_version": "v1",
       "provenance": {
-        "planning_backend_digest": "sha256:e472cab80e8d6db93b7b01cf643b0d9e4fb1ae246b83860be4e2a7eeed83053a",
+        "planning_backend_digest": "sha256:d022ad30014452dc6265d8a75be2f7da0a27bda1369a6ce078d331506a1537ed",
         "requested_features": [
           "runtime-control-plane"
         ],

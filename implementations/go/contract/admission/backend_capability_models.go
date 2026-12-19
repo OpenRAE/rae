@@ -1,6 +1,9 @@
 package admission
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 func (e *Validator) vocabularyFields(v any, prefix string, fields ...string) error {
 	for _, field := range fields {
@@ -112,6 +115,18 @@ func (e *Validator) observationCapability(v any) error {
 		}
 	}
 	return nil
+}
+
+// captureOffer requires an implemented proof path for the offered content.
+func captureOffer(offer any) error {
+	contract, selectors := stringAt(offer, "output_contract"), stringsOf(at(offer, "field_selectors"))
+	if slices.ContainsFunc(selectors, func(selector string) bool { return !canonicalPointer(selector) }) || set(at(offer, "scope_refs"))["*"] || (stringAt(offer, "disclosure") == "full") != (at(offer, "redaction_policy") == nil) {
+		return invalid()
+	}
+	if err := fileSelectors(contract, selectors); err != nil {
+		return err
+	}
+	return mediaDeclaration(contract, stringsOf(at(offer, "media_types")))
 }
 
 func cleanupCapability(v any) error {

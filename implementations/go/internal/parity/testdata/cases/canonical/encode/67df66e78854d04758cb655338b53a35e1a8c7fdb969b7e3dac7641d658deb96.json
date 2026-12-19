@@ -2,13 +2,13 @@
   "args": [],
   "command": "encode",
   "files": {
-    "value.json": "sha256:80f13f0a59620a1ae18a0868b7d5cc912eca654d3225889be52406a4ba8b3bcd"
+    "value.json": "sha256:25ab1f2fe8e101adbe41b2f431c518d7dbc8e28be3169f523588a1906ecb85e9"
   },
   "name": "contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub",
   "result": {
-    "jcs": "sha256:e01b700d7639b01f4daf56969d9fd8de26fce54d85dc415e3c21695f62e455d9",
-    "sorted_ascii": "sha256:e01b700d7639b01f4daf56969d9fd8de26fce54d85dc415e3c21695f62e455d9",
-    "sorted_unicode": "sha256:e01b700d7639b01f4daf56969d9fd8de26fce54d85dc415e3c21695f62e455d9"
+    "jcs": "sha256:a369895a3290a348c3ae23baa9fc61cbad7447b0d4a3d080379797a1aa60250b",
+    "sorted_ascii": "sha256:a369895a3290a348c3ae23baa9fc61cbad7447b0d4a3d080379797a1aa60250b",
+    "sorted_unicode": "sha256:a369895a3290a348c3ae23baa9fc61cbad7447b0d4a3d080379797a1aa60250b"
   },
   "surface": "canonical"
 }

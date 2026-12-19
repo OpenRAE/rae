@@ -9,6 +9,7 @@ package urisafety
 import (
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -44,9 +45,9 @@ type Options struct {
 	ForbidFragment   bool
 }
 
-// Check refuses a relative URI, a forbidden scheme, credential userinfo, a
-// fragment when opts forbids one, and a query field whose name looks like a
-// secret.
+// Check refuses a relative URI, a scheme that carries inline content, a
+// forbidden scheme of opts, credential userinfo, a fragment when opts forbids
+// one, and a query field whose name looks like a secret.
 func Check(uri string, opts Options) error {
 	parts, err := split(uri)
 	if err != nil {
@@ -57,10 +58,8 @@ func Check(uri string, opts Options) error {
 	if scheme == "" || (scheme == "http" || scheme == "https") && parts.netloc == "" {
 		return ErrNotAbsolute
 	}
-	for _, forbidden := range opts.ForbiddenSchemes {
-		if scheme == fold.String(forbidden) {
-			return ErrForbiddenScheme
-		}
+	if inlineScheme(scheme) || slices.ContainsFunc(opts.ForbiddenSchemes, func(forbidden string) bool { return scheme == fold.String(forbidden) }) {
+		return ErrForbiddenScheme
 	}
 	if strings.Contains(parts.netloc, "@") {
 		return ErrCredentials
@@ -72,6 +71,12 @@ func Check(uri string, opts Options) error {
 		return ErrSecretQuery
 	}
 	return nil
+}
+
+// inlineScheme reports whether a URI of the scheme holds its own content. Such
+// a URI is a payload or a program, not a locator.
+func inlineScheme(scheme string) bool {
+	return scheme == "data" || scheme == "javascript" || scheme == "vbscript"
 }
 
 type uriParts struct {

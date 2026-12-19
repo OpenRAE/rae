@@ -141,6 +141,7 @@ It cannot erase independent prohibitions.
 The compiler keeps those immutable fragments in typed observation-demand records.
 It also projects every capture dimension into typed capture-demand records.
 Planning compares each demand against one complete capture offer.
+`internal/contract/capture` owns this match ([#2167 design](issue-2167-go-whole-file-capture-design.md)).
 It never combines dimensions from separate offers.
 
 The planner projects observation demands into each phase plan.

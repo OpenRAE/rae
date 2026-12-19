@@ -379,7 +379,7 @@ The delivery uses a breaking-change PR title and documents the migration.
 Generated bindings add `ScenarioSatisfiabilityEvidenceV2` and
 `InstantiatedScenarioSnapshotV2`. Existing binding types remain.
 
-<!-- go-api implementations/go/contract/binding 5054607604136f9c335cbdbd623d06773bf7fbe2034164ebd1ada94c508e0de0 -->
+<!-- go-api implementations/go/contract/binding 09b0076e3e624fa4c5c627943d5886a3f819acf13812fc16c05142af8c9e8d33 -->
 
 The two schema versions also add generated public Go binding types. Their exact
 API records bring the architecture snapshot total above 16 MiB. The checker

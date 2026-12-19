@@ -150,6 +150,8 @@ An acknowledgement alone does not establish publication.
 The producer closes evidence readers on rejection, success, and late completion after timeout.
 It preserves a safe failed-validation result when a reader or evidence owner fails.
 
+The [#2167 design](issue-2167-go-whole-file-capture-design.md) defines whole-file evidence, its limits and the original backend input.
+
 ## Integrity and deterministic behavior
 
 The integrity chain has this direction:
@@ -270,7 +272,7 @@ It uses the same compiler, lineage and selection checks as archive admission.
 `JointActionConflict` classifies joint action access conflicts for model admission and for the #2079 runtime-snapshot rules.
 `Parser.TransformContext` applies a transformation with caller cancellation. `Parser.Transform` uses a background context.
 
-<!-- go-api implementations/go/contract/admission edb7609855717e46a44aa35b2e8d5b58815843f4402261c44a82bab604212708 -->
+<!-- go-api implementations/go/contract/admission b1ff7861395c29200ce33ad13740b2e8a63e76e5705ff0bcda9013ff8ab41b81 -->
 <!-- go-api implementations/go/internal/sdl/authoring 256e9119402bb83bdb063edd9a46a6b4ef09d623bc892ff4fe20828a5879070c -->
 <!-- go-api implementations/go/sdl ec51c7e22544b4cf42006b37d12dce96f7769b0aca2bd1f939ac56949cd8ca4b -->
 <!-- go-api implementations/go/processor/trial cff2870a5253b514e0df3afaae8827898d203f9e75baad26aaa71cb9cf264f31 -->

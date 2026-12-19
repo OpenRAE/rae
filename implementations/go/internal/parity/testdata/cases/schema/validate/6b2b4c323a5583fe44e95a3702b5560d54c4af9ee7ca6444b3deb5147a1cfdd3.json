@@ -1,0 +1,14 @@
+{
+  "args": [
+    "experiment-capture-spec-v1"
+  ],
+  "command": "validate",
+  "files": {
+    "payload.json": "sha256:137cef5a7a30cfc4b150dc58dfed419a81666863bd5cc556d811dba857ec5da9"
+  },
+  "name": "experiment-capture-spec-v1/routed/contracts/fixtures/experiment-core/experiment-capture-spec-v1/valid/whole-file-binary.json",
+  "result": {
+    "valid": true
+  },
+  "surface": "schema"
+}

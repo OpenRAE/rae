@@ -143,8 +143,10 @@ Fixed checks use ordinary string and character operations where a regex is unnec
 
 Requirement policy contains no pattern translator or separate matching engine.
 Issue #1983 removes the candidate-schema spelling adapter and its Python parser call.
-Configurable patterns use Go `regexp` syntax without translation, including its character classes, dot and anchor rules.
+Configurable patterns use Go `regexp` syntax, including its character classes, dot and anchor rules.
+Only the [two schema spellings](issue-1983-go-patterns-design.md#schema-spellings) get a Go form before compilation.
 Malformed or unsupported patterns refuse evaluation as configuration errors.
+
 The schema compiler's existing regexp callback owns this boundary; it adds no matching engine or upstream patch.
 Finite floats reach schema validation as their exact binary values, preserving mixed integer comparisons.
 
@@ -210,16 +212,16 @@ It adds no package, exported identifier or dependency edge.
 | Reporting | `Check` and `cmd/policycheck:run` retain ordered findings, report modes and command exit behavior. |
 
 The configurable pattern seam is the existing `UseRegexpEngine` callback.
-Compile unchanged source with `regexp.Compile`.
+Compile source with `regexp.Compile`, after `schema_pattern.go` changes the two approved schema spellings.
 Use `MatchString` for schema search semantics.
 Requirement patterns retain their separate match-from-start behavior.
-Do not add anchors, translate escapes, or share a matcher that changes either contract.
+Do not add anchors, translate other syntax, or share a matcher that changes either contract.
 
 Go-supported flags, Unicode properties and quoted literals must remain available.
 Go's [regexp syntax reference](https://pkg.go.dev/regexp/syntax) defines supported syntax and repetition limits.
-Lookaround, backreferences and Python-only escapes fail compilation.
+Other lookaround, backreferences and Python-only escapes fail compilation.
 ASCII shorthand classes and strict end anchors can change verdicts for patterns that compile in both languages.
-These are deliberate syntax-profile changes, not reasons to retain translation.
+These are deliberate syntax-profile changes, not reasons to add translation.
 
 The current `python` parameter also controls schema dialect and root-shape behavior.
 Removing regex profiles must preserve those controls and format assertion choices.
@@ -274,13 +276,17 @@ Keep schema-path predicates separate from `portableManifestPath`, which owns adm
 The current predicate has LF-sensitive lookahead behavior; compare embedded and trailing newline cases explicitly.
 Do not silently broaden path admission or retain a general Python lookaround/anchor emulator to preserve those cases.
 
-Eleven published schema files contain negative lookahead at the reviewed revision.
+Seventeen published schema files contain a strict end or a four-digit Unicode escape that Go does not accept.
 Examples include `contracts/schemas/plans/evaluation-plan-v1.json` and `contracts/schemas/sdl/sdl-authoring-input-v1.json`.
-Their `$(?![\s\S])` suffix currently relies on the spelling adapter.
+A change to one schema makes `json-artifacts` check all schemas and fixtures.
+A refusal of these files thus stopped each schema change.
 
-Standard compilation must refuse these unchanged schemas.
-`TestCandidateSchemaRepository` and `TestJSONArtifactRepository` therefore need precise expectations for native refusals, with supported-schema success cases retained.
-This is a cutover constraint. It does not authorize schema edits, restored translation or weaker validation.
+[#2167](https://github.com/OpenRAE/rae/issues/2167) approves exact Go forms for these two spellings only.
+`TestCandidateSchemaRepository` and `TestJSONArtifactRepository` check that each published schema compiles and each selected fixture is valid.
+This exception does not authorize schema edits, other translation or weaker validation.
+
+Contract fixtures can omit derived fields.
+`json_artifacts.go` fills them with `admission.SealFixture` before the schema check, as the Python reference does.
 The retained Python gates stay enforced until #1804.
 
 Existing tests include `schema_pattern_test.go`, `schema_validation_test.go`, `schema_coverage_test.go` and `artifact_pattern_test.go`.

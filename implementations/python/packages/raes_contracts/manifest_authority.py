@@ -40,6 +40,7 @@ PROCESSOR_SUPPORTED_CONTRACT_IDS = (
 # profiles, processor manifests, and authoring-side request artifacts are
 # separate authority surfaces and do not belong in this declaration field.
 BACKEND_SUPPORTED_CONTRACT_IDS = (
+    "whole-file-v1",
     *WORKFLOW_DISPATCH_CONTRACTS,
     *BACKEND_OPERATION_CONTRACT_IDS,
     *MIXED_BACKEND_CONTRACT_IDS,

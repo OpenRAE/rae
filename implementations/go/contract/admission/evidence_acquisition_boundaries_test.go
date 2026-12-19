@@ -2,8 +2,8 @@ package admission
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
-	"strings"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
@@ -113,7 +113,7 @@ func (r malformedBoundaryReader) Read(buffer []byte) (int, error) {
 }
 func TestEvidenceReadersContainPanicsAndImpossibleReadCounts(t *testing.T) {
 	for _, panicRead := range []bool{false, true} {
-		if _, _, err := readEvidence(malformedBoundaryReader{panicRead: panicRead}, 1, "sha256"); err == nil || strings.Contains(err.Error(), "private") {
+		if _, err := readArtifact(malformedBoundaryReader{panicRead: panicRead}, 1, "sha256", nil); !errors.Is(err, errArtifactReader) {
 			t.Fatal("foreign reader failure escaped", err)
 		}
 	}

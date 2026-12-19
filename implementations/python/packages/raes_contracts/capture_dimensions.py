@@ -154,7 +154,24 @@ def project_capture_dimensions(
     return projected
 
 
+def capture_requirement_dimensions(requirement: object, windows: Mapping[str, str]) -> dict[str, object]:
+    """Project one capture requirement for admission and emitted-offer binding."""
+
+    return project_capture_dimensions(
+        requirement,
+        source="capture",
+        overrides={
+            "channel_refs": (requirement.channel_ref.ref_id,),
+            "window_kinds": tuple(sorted({windows[ref] for ref in requirement.window_refs})),
+            "disclosure": "redacted"
+            if requirement.redaction_policy is not None or requirement.sensitivity == "redacted"
+            else "full",
+        },
+    )
+
+
 __all__ = [
+    "capture_requirement_dimensions",
     "CAPTURE_DIMENSIONS",
     "CAPTURE_SET_FIELDS",
     "capture_offer_fields",

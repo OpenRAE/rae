@@ -51,7 +51,7 @@ type d532f86acf4a5c057000715 struct {
 	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
 }
 
-type d532f86acf4ae4405bb6d17 d532f86acf4d4d3f8cff751
+type d532f86acf4ae4405bb6d17 d532f86acf4f43cfd38caac
 
 type d532f86acf4cbbfb08ccc0e struct {
 	ArtifactId    Field[string]                    "json:\"artifact_id,omitzero\""
@@ -67,7 +67,9 @@ type d532f86acf4cbbfb08ccc0e struct {
 	Uri           Field[string]                    "json:\"uri,omitzero\""
 }
 
-type d532f86acf4d4d3f8cff751 struct {
+type d532f86acf4dd69d260d7e6 d532f86acf4cbbfb08ccc0e
+
+type d532f86acf4f43cfd38caac struct {
 	CaptureKind            Field[string]                  "json:\"capture_kind,omitzero\""
 	CaptureScope           Field[string]                  "json:\"capture_scope,omitzero\""
 	ChannelRef             Field[d532f86acf4f4a839b049be] "json:\"channel_ref,omitzero\""
@@ -86,8 +88,6 @@ type d532f86acf4d4d3f8cff751 struct {
 	Title                  Field[string]                  "json:\"title,omitzero\""
 	WindowRefs             Field[[]string]                "json:\"window_refs,omitzero\""
 }
-
-type d532f86acf4dd69d260d7e6 d532f86acf4cbbfb08ccc0e
 
 type d532f86acf4f4a839b049be d532f86acf43d3f57126c1f
 

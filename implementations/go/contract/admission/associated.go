@@ -1,13 +1,10 @@
 package admission
 
 import (
-	"encoding/hex"
 	"io"
 	"maps"
-	"reflect"
 	"strings"
 
-	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 	"github.com/OpenRAE/rae/implementations/go/internal/base/urisafety"
@@ -151,24 +148,8 @@ func associatedBytes(artifacts any, readers map[string]io.Reader) error {
 }
 
 func associatedPayload(artifact any, reader io.Reader, size int64) error {
-	if associatedReaderMissing(reader) {
-		return invalid()
-	}
-	checksum, ok := digest.NewChecksum(stringAt(artifact, "checksum", "algorithm"))
-	if !ok {
-		return invalid()
-	}
-	actual, err := io.CopyBuffer(checksum, io.LimitReader(reader, size+1), make([]byte, 64*1024))
-	return require(err == nil && actual == size && strings.EqualFold(hex.EncodeToString(checksum.Sum(nil)), stringAt(artifact, "checksum", "value")))
-}
-
-func associatedReaderMissing(reader io.Reader) bool {
-	if reader == nil {
-		return true
-	}
-	v := reflect.ValueOf(reader)
-	kind := v.Kind()
-	return (kind == reflect.Chan || kind == reflect.Func || kind == reflect.Interface || kind == reflect.Map || kind == reflect.Pointer || kind == reflect.Slice) && v.IsNil()
+	checksum, err := readArtifact(reader, size, stringAt(artifact, "checksum", "algorithm"), nil)
+	return require(err == nil && strings.EqualFold(checksum, stringAt(artifact, "checksum", "value")))
 }
 
 func associatedLocal(v any) error {

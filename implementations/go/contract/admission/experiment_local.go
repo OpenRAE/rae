@@ -12,9 +12,43 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/internal/base/timestamp"
 )
 
-func experimentCaptureSelectors(v any) error {
+func experimentCaptureRequirement(v any) error {
 	for _, selector := range stringsOf(at(v, "field_selectors")) {
 		if !canonicalPointer(selector) {
+			return invalid()
+		}
+	}
+	contract := stringAt(v, "output_contract")
+	if err := fileSelectors(contract, stringsOf(at(v, "field_selectors"))); err != nil {
+		return err
+	}
+	return mediaDeclaration(contract, stringsOf(at(v, "expected_media_types")))
+}
+
+// fileSelectors separates retention of a whole file from selection of
+// structured content. A selector without an output contract selects nothing.
+func fileSelectors(contract string, selectors []string) error {
+	return require((contract != "" && contract != termWholeFileV1) == (len(selectors) > 0))
+}
+
+// captureSpecWindows requires one bounded window for each whole-file capture.
+// Its single coverage record cannot prove more than one period.
+func captureSpecWindows(spec any) error {
+	windows := map[string]any{}
+	for _, window := range array(at(spec, "capture_windows")) {
+		windows[stringAt(window, "window_id")] = window
+	}
+	for _, requirement := range object(at(spec, "capture_requirements")) {
+		if stringAt(requirement, "output_contract") != termWholeFileV1 {
+			continue
+		}
+		refs := stringsOf(at(requirement, "window_refs"))
+		if len(refs) != 1 {
+			return invalid()
+		}
+		window := windows[refs[0]]
+		kind := stringAt(window, "window_kind")
+		if kind != kindRun && kind != kindTask && (at(window, "starts_at") == nil || at(window, "ends_at") == nil) {
 			return invalid()
 		}
 	}
@@ -167,6 +201,9 @@ func mediaDeclaration(id string, media []string) error {
 	if id == "" && len(media) == 0 {
 		return nil
 	}
+	if id == termWholeFileV1 {
+		return require(len(media) > 0 && !slices.ContainsFunc(media, func(item string) bool { return !concreteMediaType(item) }))
+	}
 	allowed := map[string]bool{"application/json": true}
 	switch id {
 	case "":
@@ -178,6 +215,13 @@ func mediaDeclaration(id string, media []string) error {
 		return invalid()
 	}
 	return require(subset(media, allowed))
+}
+
+// concreteMediaType accepts one type and subtype without a wildcard or a parameter.
+func concreteMediaType(media string) bool {
+	const tokens = "abcdefghijklmnopqrstuvwxyz0123456789!#$&^_.+-"
+	kind, subtype, found := strings.Cut(media, "/")
+	return found && kind != "" && subtype != "" && strings.Trim(kind, tokens) == "" && strings.Trim(subtype, tokens) == ""
 }
 func evidenceContent(i validation.Invocation) error {
 	raw := at(i.Instance, "raw_content")

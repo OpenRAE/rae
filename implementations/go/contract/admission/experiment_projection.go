@@ -141,6 +141,8 @@ func experimentConstructorOmissions(model string, document map[string]any) {
 		omitExperimentEmpty(document, "realized_selections")
 	case modelExperimentStudy:
 		omitExperimentNull(document, "definition_ref")
+	case modelExperimentEvidence:
+		omitExperimentNull(document, "collection_coverage")
 	case modelAdmittedTrialEntry, modelTrialInputRefs, "AdmittedTrialPlanProfilesModel", modelTrialApparatus, modelTrialMixedApparatus, "AdmittedSelectionRecordModel", modelAdmittedTrialPlan:
 		trialModelProjection(document)
 	}

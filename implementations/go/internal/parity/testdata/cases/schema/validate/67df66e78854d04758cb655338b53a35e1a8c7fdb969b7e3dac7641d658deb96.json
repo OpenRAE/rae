@@ -4,7 +4,7 @@
   ],
   "command": "validate",
   "files": {
-    "payload.json": "sha256:80f13f0a59620a1ae18a0868b7d5cc912eca654d3225889be52406a4ba8b3bcd"
+    "payload.json": "sha256:25ab1f2fe8e101adbe41b2f431c518d7dbc8e28be3169f523588a1906ecb85e9"
   },
   "name": "contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub",
   "result": {

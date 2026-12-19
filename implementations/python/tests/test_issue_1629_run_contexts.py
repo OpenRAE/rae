@@ -218,12 +218,15 @@ def test_delayed_result_stays_with_original_run_and_unknown_effects_block_reuse(
         with pytest.raises(ConflictError, match="reserved"):
             second.submit_provisioning(second_request)
         release.set()
+        # The submitter has timed out; wait for the actual backend work before checking its late result.
+        assert engine._execution_adapter.drain(timeout_ms=_THREAD_SYNC_SECONDS * 1000)
         assert second.get_snapshot() == before
         assert second.get_operation(receipts[0].operation_id) is None
         assert first.get_operation(receipts[0].operation_id).state is OperationState.INDETERMINATE
     finally:
         release.set()
         worker.join(_THREAD_SYNC_SECONDS)
+        assert engine._execution_adapter.drain(timeout_ms=_THREAD_SYNC_SECONDS * 1000)
         engine.close()
 
 
