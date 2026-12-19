@@ -36,6 +36,7 @@ Its `CheckPortable` method preserves the portable entry point's local validation
 It does not establish full contextual conformance.
 
 Trusted context uses explicit family interfaces.
+
 The [admission guide](contract/admission/README.md) describes those interfaces and their ownership.
 The constructor requires all 180 published invariant IDs and validates its consumed catalogs.
 
@@ -45,6 +46,7 @@ Each rule has a `Key` with the published contract and invariant IDs.
 The validator rejects unknown keys, duplicate registrations and missing callbacks.
 
 It invokes rules only where their schema branches apply.
+
 A missing applicable rule prevents admission.
 A rule that needs context must declare `RequiresContext`.
 The trusted caller supplies that context directly.
@@ -69,6 +71,17 @@ Numbers retain their exact JSON form.
 Union fields retain raw JSON until the schema checks their branches.
 Open objects retain their extra members.
 The types do not replace schema or semantic checks.
+
+## Supported systems
+
+The module builds for Linux, macOS and Windows.
+CI builds it for `linux/amd64`, `darwin/arm64` and `windows/amd64`.
+CI runs the Go tests on Linux only.
+
+Windows refuses the module cache, local OCI publication, the run archive and the SQLite store.
+macOS refuses SQLite backup and restore.
+Each refusal occurs before a write.
+The [build design](../../docs/decisions/issue-2155-go-cross-platform-build-design.md) lists each operation.
 
 ## Generation and checks
 

@@ -187,6 +187,9 @@ The published graph needs no workspace lock.
 Persistent cache and layout operations use explicit host directories.
 They check file identity and safe modes.
 They retain no-follow checks, bounded locks, staging, immutable versions, and atomic pointers.
+
+A host without the necessary file primitives refuses them before any write.
+[The build design](issue-2155-go-cross-platform-build-design.md) lists the supported hosts.
 Recovery validates orphaned versions before publication.
 Cache checks compare the whole tree with the verified archive inventory.
 It never trusts a local manifest as independent evidence.

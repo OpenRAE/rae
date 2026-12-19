@@ -1,6 +1,7 @@
 # Reference case inventory
 
 The [machine-readable inventory](../../../implementations/tooling/release/reference-cases.json) names every test function in the #1226, #1227 and #1414 release modules and `test_release_workflows.py` at `8cf8d43153d163931df00c6cc78ef3fa139d678c`.
+It also names each case added to those modules after that revision.
 It groups the cases by applicable contract and lists the native checks for that group.
 A group maps an invariant family; it does not claim that a Go archive has Python wheel semantics.
 

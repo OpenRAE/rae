@@ -73,7 +73,10 @@ SQLite uses WAL, full synchronization, foreign keys, and a bounded busy timeout.
 Admission runs SQLite `quick_check` before it accepts a Go database.
 An operating system lock covers runtime and maintenance access.
 The store checks the directory, database, lock, and sidecar identities.
+
 Private files use mode 0600 and the store directory uses mode 0700 on Unix.
+Windows refuses the SQLite store before any write.
+[The build design](issue-2155-go-cross-platform-build-design.md) lists the supported hosts.
 
 PostgreSQL uses an explicit schema initialization operation.
 A session advisory lock excludes a second owner within the namespace.
@@ -150,7 +153,9 @@ Both take the runtime lease and keep the execution generation and effect-stop st
 Backup uses a consistent SQLite copy that includes committed WAL data.
 The command checks the copy before it publishes it.
 A backup destination cannot use a runtime database, database sidecar, or owner lock name.
+
 On the admitted Linux platform, no-replace rename publishes the complete file without overwriting a competing destination.
+Other hosts refuse backup and restore before any write.
 
 Restore checks the source, destination, and scope before publication.
 Replacement keeps a validated pre-restore copy.

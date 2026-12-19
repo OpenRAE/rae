@@ -351,6 +351,7 @@
         "test_go_coverage_reducer_handles_download_layouts_and_refuses_incomplete_data",
         "test_tooling_gate_collects_native_coverage_without_changing_proof_identity",
         "test_go_architecture_check_runs_once_from_the_repository_root",
+        "test_go_architecture_job_builds_the_product_for_each_supported_system",
         "test_parity_corpus_check_runs_in_the_gate_and_uploads_a_fresh_corpus",
         "test_phase_e_finalizes_go_integration_deliveries",
         "test_every_canonical_job_waits_for_the_trusted_ref_gate",

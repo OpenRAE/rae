@@ -2011,6 +2011,39 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     assert gremlins == {"unleash": {"threshold": {"efficacy": 99.99, "mutant-coverage": 99.99}}}
 
 
+@pytest.mark.parametrize("failing", [None, "linux/amd64", "darwin/arm64", "windows/amd64"])
+def test_go_architecture_job_builds_the_product_for_each_supported_system(tmp_path: Path, failing: str | None) -> None:
+    """Run the workflow step with a recorded compiler, and fail it on each target."""
+
+    step = _named_step(
+        _load(CANONICAL_PATH)["jobs"]["go-architecture"], "Build the product module for each supported system"
+    )
+    assert "if" not in step
+    assert not step.get("continue-on-error")
+    compiler = tmp_path / "go"
+    compiler.write_text(
+        "#!/bin/bash\n"
+        'echo "${GOOS}/${GOARCH} ${CGO_ENABLED} $*" >> "${CALLS}"\n'
+        '[ "${GOOS}/${GOARCH}" != "${FAILING}" ]\n',
+        encoding="utf-8",
+    )
+    compiler.chmod(0o700)
+    calls = tmp_path / "calls.log"
+    result = subprocess.run(
+        ["bash", "-e", "-c", step["run"]],
+        env={**step["env"], "PATH": f"{tmp_path}:/usr/bin:/bin", "CALLS": str(calls), "FAILING": failing or ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    targets = ["linux/amd64", "darwin/arm64", "windows/amd64"]
+    reached = targets if failing is None else targets[: targets.index(failing) + 1]
+    assert (result.returncode == 0) is (failing is None), result.stderr
+    assert calls.read_text(encoding="utf-8").splitlines() == [
+        f"{target} 0 -C implementations/go build ./... ./sdl ./processor/trial" for target in reached
+    ]
+
+
 @pytest.mark.parametrize(
     ("event", "head", "base", "state", "repository", "enabled"),
     [
