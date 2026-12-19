@@ -60,7 +60,7 @@ redirects = json.loads((Path(__file__).parent / "redirects.json").read_text(enco
 linkcheck_timeout = 15
 linkcheck_workers = 1
 linkcheck_ignore = [
-    r"^https://github\.com/(?:RAESystem|OpenRAE)/rae(?:/|$)",
+    r"^https://github\.com/OpenRAE/sdl(?:/|$)",
 ]
 
 # -- MyST (Markdown) settings --------------------------------------------------

@@ -88,7 +88,8 @@ Use the release's schemas, fixtures, and migration evidence for the new values.
 ## GitHub organization rename
 
 The GitHub organization changed from RAESystem to OpenRAE.
-Live repository configuration, clone URLs, issue links, evidence references, and documentation use `OpenRAE/rae`.
+Issue #2176 then renamed the repository from `OpenRAE/rae` to `OpenRAE/sdl`.
+Live repository configuration, clone URLs, and current documentation links use `OpenRAE/sdl`.
 
 The published schema namespace moved from `https://raesystem.github.io/rae/schemas/`
 to `https://openrae.github.io/rae/schemas/`.

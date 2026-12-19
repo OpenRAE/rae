@@ -167,7 +167,7 @@ def test_public_docs_linkcheck_is_bounded_serialized_and_skips_own_repository() 
 
     assert config["linkcheck_timeout"] == 15
     assert config["linkcheck_workers"] == 1
-    assert config["linkcheck_ignore"] == [r"^https://github\.com/(?:RAESystem|OpenRAE)/rae(?:/|$)"]
+    assert config["linkcheck_ignore"] == [r"^https://github\.com/OpenRAE/sdl(?:/|$)"]
 
 
 def _stated_format_steps(tutorial: str) -> list[tuple[str, int, str]]:
