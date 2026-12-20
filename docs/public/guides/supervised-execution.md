@@ -73,7 +73,7 @@ A stale candidate never replaces the current snapshot.
 
 Install the optional protocol through `RuntimeTarget.operation_provider`, with
 all four contract IDs declared and all six methods installed. See the
-[backend integration reference](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/backend-operation-supervision.md).
+[backend integration reference](https://github.com/OpenRAE/sdl/blob/dev/docs/explain/reference/backend-operation-supervision.md).
 Supply a trusted `OperationEvidenceResolver` as `operation_evidence=`. It must
 resolve authorized witnesses bound to their content.
 
@@ -195,7 +195,7 @@ No TLS mode falls back to plaintext.
 The ledger does not read libpq environment variables or default files.
 It refuses to connect when a libpq security input has no matching setting.
 It also refuses `PGREQUIREAUTH`, `PGCHANNELBINDING=require`, and `PGSERVICE`.
-See [Replace the PostgreSQL driver](https://github.com/OpenRAE/rae/blob/main/docs/migration/runtime-lifetime.md#replace-the-postgresql-driver).
+See [Replace the PostgreSQL driver](https://github.com/OpenRAE/sdl/blob/main/docs/migration/runtime-lifetime.md#replace-the-postgresql-driver).
 
 Call `initialize_schema()` explicitly with a schema-owning credential to bootstrap
 the store.
@@ -328,4 +328,4 @@ Run native teardown through its authorized owner after effect reconciliation.
 
 Distributed deployment is unverified here without approved Temporal/PostgreSQL versions, TLS, worker grants, readback, and cleanup evidence.
 Read the {py:class}`RuntimeControlPlane <raes_runtime.RuntimeControlPlane>`
-and [supervision contract explanation](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/backend-operation-supervision.md).
+and [supervision contract explanation](https://github.com/OpenRAE/sdl/blob/main/docs/explain/reference/backend-operation-supervision.md).

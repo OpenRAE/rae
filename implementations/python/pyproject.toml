@@ -3,7 +3,7 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "raes"
+name = "openrae-sdl"
 description = "Contracts and reference tooling for reproducible agentic environments."
 dynamic = ["readme", "version"]
 requires-python = ">=3.14,<3.15"

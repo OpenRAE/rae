@@ -27,16 +27,16 @@ from tools.release_evidence_admission import (
 )
 
 _IDENTITY = ReleaseIdentity(
-    repository="OpenRAE/rae",
+    repository="OpenRAE/sdl",
     source_sha="a" * 40,
-    workflow_ref="OpenRAE/rae/.github/workflows/release-please.yml@refs/heads/main",
+    workflow_ref="OpenRAE/sdl/.github/workflows/release-please.yml@refs/heads/main",
     workflow_sha="e" * 40,
     run_id="1234567890",
     run_attempt="1",
     tag="v1.2.3",
 )
 
-_REPOSITORY = "OpenRAE/rae"
+_REPOSITORY = "OpenRAE/sdl"
 _SOURCE_SHA = "a" * 40
 _WORKFLOW_REF = f"{_REPOSITORY}/.github/workflows/release-please.yml@refs/heads/main"
 _RUN_ID = "1234567890"
@@ -65,9 +65,9 @@ def release(tmp_path: Path) -> dict[str, object]:
 
     dist = tmp_path / "dist"
     evidence = tmp_path / "evidence"
-    wheel = _write(dist / "raes-1.2.3-py3-none-any.whl", b"wheel-bytes")
-    sdist = _write(dist / "raes-1.2.3.tar.gz", b"sdist-bytes")
-    derived = _write(dist / "from-sdist" / "raes-1.2.3-py3-none-any.whl", b"derived-bytes")
+    wheel = _write(dist / "openrae_sdl-1.2.3-py3-none-any.whl", b"wheel-bytes")
+    sdist = _write(dist / "openrae_sdl-1.2.3.tar.gz", b"sdist-bytes")
+    derived = _write(dist / "from-sdist" / "openrae_sdl-1.2.3-py3-none-any.whl", b"derived-bytes")
 
     for subject, name in ((wheel, "wheel"), (sdist, "sdist")):
         _write(
@@ -78,7 +78,7 @@ def release(tmp_path: Path) -> dict[str, object]:
                     "specVersion": "1.6",
                     "metadata": {
                         "component": {
-                            "name": "raes",
+                            "name": "openrae-sdl",
                             "version": "1.2.3",
                             "hashes": [{"alg": "SHA-256", "content": _sha256(subject.read_bytes())}],
                         }
@@ -184,7 +184,7 @@ def test_extra_distribution_file_is_refused(release: dict[str, object]) -> None:
     _expect(
         release,
         "admission-unexpected-distribution",
-        lambda: _write(release["dist"] / "raes-9.9.9-py3-none-any.whl", b"smuggled"),
+        lambda: _write(release["dist"] / "openrae_sdl-9.9.9-py3-none-any.whl", b"smuggled"),
     )
 
 

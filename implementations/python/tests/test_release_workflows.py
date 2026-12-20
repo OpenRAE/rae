@@ -65,62 +65,6 @@ def _uses(workflow: dict[str, Any]) -> list[str]:
     return refs
 
 
-def _run_pypi_identity_revalidation(
-    tmp_path: Path,
-    *,
-    release_json: str,
-    ref_json: str,
-    tag_json: str = "",
-) -> subprocess.CompletedProcess[str]:
-    if shutil.which("bash") is None or shutil.which("jq") is None:
-        pytest.skip("the release identity shell policy requires bash and jq")
-    script = _named_step(
-        _load(RELEASE_PATH)["jobs"]["publish-pypi"],
-        "Revalidate release identity immediately before PyPI",
-    )["run"]
-    gh_stub = tmp_path / "gh"
-    gh_stub.write_text(
-        """#!/bin/sh
-set -eu
-case "$1" in
-  release)
-    printf '%s\n' "$RELEASE_JSON"
-    ;;
-  api)
-    case "$*" in
-      */git/ref/tags/*) printf '%s\n' "$REF_JSON" ;;
-      */git/tags/*) printf '%s\n' "$TAG_JSON" ;;
-      *) echo "unexpected gh api request: $*" >&2; exit 64 ;;
-    esac
-    ;;
-  *) echo "unexpected gh request: $*" >&2; exit 64 ;;
-esac
-""",
-        encoding="utf-8",
-    )
-    gh_stub.chmod(0o700)
-    environment = {
-        **os.environ,
-        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
-        "GH_TOKEN": "test-token",
-        "GITHUB_REPOSITORY": "OpenRAE/rae",
-        "EXPECTED_SHA": "a" * 40,
-        "EXPECTED_TAG": "v3.4.5",
-        "EXPECTED_RELEASE_ID": "1234",
-        "EXPECTED_DRAFT": "true",
-        "RELEASE_JSON": release_json,
-        "REF_JSON": ref_json,
-        "TAG_JSON": tag_json,
-    }
-    return subprocess.run(
-        ["bash", "-c", script],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=environment,
-    )
-
-
 def _run_github_finalization(
     tmp_path: Path,
     *,
@@ -128,6 +72,7 @@ def _run_github_finalization(
     mismatched_download: bool = False,
     tampered_evidence_readback: bool = False,
     moved_tag: bool = False,
+    annotated_tag: bool = False,
     published_assets: bool = False,
     published_evidence: bool = False,
     conflicting_evidence: bool = False,
@@ -143,8 +88,8 @@ def _run_github_finalization(
     )["run"]
     dist = tmp_path / "dist"
     dist.mkdir()
-    (dist / "raes-3.4.5-py3-none-any.whl").write_bytes(b"tested wheel")
-    (dist / "raes-3.4.5.tar.gz").write_bytes(b"tested sdist")
+    (dist / "openrae_sdl-3.4.5-py3-none-any.whl").write_bytes(b"tested wheel")
+    (dist / "openrae_sdl-3.4.5.tar.gz").write_bytes(b"tested sdist")
     # The finalization step also attaches the release evidence to the durable
     # Release and digest-compares it on readback (#1226).
     evidence = tmp_path / "evidence"
@@ -249,8 +194,8 @@ case "${1-}:${2-}" in
       echo "release asset not found" >&2
       exit 1
     fi
-    if [ "$MISMATCH_DOWNLOAD" = "1" ] && [ -f "$destination/raes-3.4.5-py3-none-any.whl" ]; then
-      printf '%s\n' tampered > "$destination/raes-3.4.5-py3-none-any.whl"
+    if [ "$MISMATCH_DOWNLOAD" = "1" ] && [ -f "$destination/openrae_sdl-3.4.5-py3-none-any.whl" ]; then
+      printf '%s\n' tampered > "$destination/openrae_sdl-3.4.5-py3-none-any.whl"
     fi
     if [ "$TAMPER_EVIDENCE_READBACK" = "1" ]; then
       # An unmatched glob must not leak a non-zero status out of the stub.
@@ -294,26 +239,27 @@ exit 64
     )
     git_stub.chmod(0o700)
 
+    tag_commit = {"type": "commit", "sha": ("c" if moved_tag else "a") * 40}
     environment = {
         **os.environ,
         "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
         "GH_TOKEN": "test-token",
-        "GITHUB_REPOSITORY": "OpenRAE/rae",
+        "GITHUB_REPOSITORY": "OpenRAE/sdl",
         "RUNNER_TEMP": str(tmp_path),
         "EXPECTED_SHA": "a" * 40,
         "EXPECTED_TAG": "v3.4.5",
         "EXPECTED_RELEASE_ID": "1234",
         "EXPECTED_DRAFT": "true",
-        "WHEEL_NAME": "raes-3.4.5-py3-none-any.whl",
-        "SDIST_NAME": "raes-3.4.5.tar.gz",
+        "WHEEL_NAME": "openrae_sdl-3.4.5-py3-none-any.whl",
+        "SDIST_NAME": "openrae_sdl-3.4.5.tar.gz",
         # The tag now resolves over the API rather than from a working tree.
         "REF_JSON": json.dumps(
             {
                 "ref": "refs/tags/v3.4.5",
-                "object": {"type": "commit", "sha": ("c" if moved_tag else "a") * 40},
+                "object": {"type": "tag", "sha": "b" * 40} if annotated_tag else tag_commit,
             }
         ),
-        "TAG_JSON": "",
+        "TAG_JSON": json.dumps({"object": tag_commit}) if annotated_tag else "",
         "STATE_FILE": str(state_file),
         "STATE_COUNTER": str(state_counter),
         "CALL_LOG": str(call_log),
@@ -707,7 +653,7 @@ def test_release_builds_and_smokes_the_verified_sha_before_publish() -> None:
         assert "uv pip install" not in smoke
         assert "env -u PYTHONPATH -u PYTHONHOME" in smoke
         assert "conformance backend --profile provisioning-only" in smoke
-        assert 'installed_version = version("raes")' in smoke
+        assert 'installed_version = version("openrae-sdl")' in smoke
         assert 'installed_version != os.environ["EXPECTED_VERSION"]' in smoke
         assert 'report.get("passed") is not True' in smoke
         assert 'not report.get("cases")' in smoke
@@ -717,31 +663,11 @@ def test_release_builds_and_smokes_the_verified_sha_before_publish() -> None:
 def test_publication_is_split_retry_safe_and_finalizes_the_same_release() -> None:
     workflow = _load(RELEASE_PATH)
     jobs = workflow["jobs"]
-    publish_pypi = jobs["publish-pypi"]
-    assert set(publish_pypi["needs"]) == {
-        "resolve-release",
-        "verify-release",
-        "build-release",
-        # Absent or rejected evidence must block the handoff, so admission is a
-        # predecessor of publication rather than an optional report (#1226).
-        "admit-release",
-    }
-    assert "needs.verify-release.result == 'success'" in publish_pypi["if"]
-    assert "needs.build-release.result == 'success'" in publish_pypi["if"]
-    assert "github.ref == 'refs/heads/main'" in publish_pypi["if"]
-    assert publish_pypi["environment"] == "pypi"
-    assert publish_pypi["permissions"] == {"contents": "write", "id-token": "write"}
-
-    # OIDC is held by exactly two reviewed boundaries: the publisher, and the
-    # signer. They are separate jobs so an attestation credential never carries
-    # publication capability, and vice versa (#1226).
+    # Only the signer holds a release OIDC identity. It is separate from the
+    # publisher, so an attestation credential never carries publication
+    # capability (#1226).
     oidc_jobs = {name for name, job in jobs.items() if job.get("permissions", {}).get("id-token") == "write"}
-    assert oidc_jobs == {"publish-pypi", "attest-release"}
-
-    for name, job in jobs.items():
-        if name == "publish-pypi":
-            continue
-        assert job.get("environment") != "pypi"
+    assert oidc_jobs == {"attest-release"}
 
     attest = jobs["attest-release"]
     assert attest["permissions"] == {
@@ -759,46 +685,22 @@ def test_publication_is_split_retry_safe_and_finalizes_the_same_release() -> Non
     }
 
     upload = _named_step(jobs["build-release"], "Upload the tested release distributions")
-    pypi_download = _named_step(publish_pypi, "Download the tested release distributions")
-    assert upload["with"]["name"] == pypi_download["with"]["name"]
-    assert pypi_download["with"]["path"] == "dist/"
-    pypi_names = [step.get("name") for step in publish_pypi["steps"]]
-    revalidate_index = pypi_names.index("Revalidate release identity immediately before PyPI")
-    publish_index = pypi_names.index("Publish to PyPI (OIDC trusted publishing)")
-    # Nothing but the read-only destination reconciliation may sit between
-    # identity revalidation and the upload, so no unvetted work can intervene
-    # once the release identity has been proven (#1227).
-    assert pypi_names[revalidate_index + 1 : publish_index] == ["Reconcile the PyPI destination"]
-    assert all(not step.get("uses", "").startswith("actions/checkout@") for step in publish_pypi["steps"])
-    revalidation = publish_pypi["steps"][revalidate_index]
-    assert revalidation["env"] == {
-        "GH_TOKEN": "${{ github.token }}",
-        "EXPECTED_SHA": "${{ needs.resolve-release.outputs.release_sha }}",
-        "EXPECTED_TAG": "${{ needs.resolve-release.outputs.tag }}",
-        "EXPECTED_RELEASE_ID": "${{ needs.resolve-release.outputs.release_id }}",
-        "EXPECTED_DRAFT": "${{ needs.resolve-release.outputs.release_is_draft }}",
-    }
-    revalidation_script = revalidation["run"]
-    assert 'gh release view "${EXPECTED_TAG}"' in revalidation_script
-    assert '"${current_release_id}" != "${EXPECTED_RELEASE_ID}"' in revalidation_script
-    assert '"${current_draft}" != "${EXPECTED_DRAFT}"' in revalidation_script
-    assert '"${current_ref}" != "refs/tags/${EXPECTED_TAG}"' in revalidation_script
-    assert 'while [ "${current_type}" = "tag" ]' in revalidation_script
-    assert '"${current_sha}" != "${EXPECTED_SHA}"' in revalidation_script
-
     publish_github = jobs["publish-github"]
     assert set(publish_github["needs"]) == {
         "resolve-release",
         "verify-release",
         "build-release",
+        # Absent or rejected evidence must block the handoff, so admission is a
+        # predecessor of publication rather than an optional report (#1226).
         "admit-release",
-        "publish-pypi",
     }
-    assert "needs.publish-pypi.result == 'success'" in publish_github["if"]
+    assert "needs.verify-release.result == 'success'" in publish_github["if"]
+    assert "needs.build-release.result == 'success'" in publish_github["if"]
     assert "github.ref == 'refs/heads/main'" in publish_github["if"]
     assert publish_github["permissions"] == {"contents": "write"}
     github_download = _named_step(publish_github, "Download the tested release distributions")
     assert github_download["with"]["name"] == upload["with"]["name"]
+    assert github_download["with"]["path"] == "dist/"
     finalization = _named_step(publish_github, "Revalidate, attach, and publish the GitHub Release")["run"]
     assert '"${current_release_id}" != "${EXPECTED_RELEASE_ID}"' in finalization
     assert '"${current_tag_sha}" != "${EXPECTED_SHA}"' in finalization
@@ -820,43 +722,6 @@ def test_publication_is_split_retry_safe_and_finalizes_the_same_release() -> Non
 
 
 @pytest.mark.integration
-def test_pre_pypi_identity_revalidation_dereferences_annotated_tag(tmp_path: Path) -> None:
-    result = _run_pypi_identity_revalidation(
-        tmp_path,
-        release_json='{"databaseId":1234,"isDraft":true,"tagName":"v3.4.5"}',
-        ref_json='{"ref":"refs/tags/v3.4.5","object":{"type":"tag","sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}',
-        tag_json='{"object":{"type":"commit","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}',
-    )
-
-    assert result.returncode == 0, result.stderr
-    assert "Revalidated Release 1234, v3.4.5" in result.stdout
-
-
-@pytest.mark.integration
-def test_pre_pypi_identity_revalidation_rejects_replaced_release(tmp_path: Path) -> None:
-    result = _run_pypi_identity_revalidation(
-        tmp_path,
-        release_json='{"databaseId":9999,"isDraft":true,"tagName":"v3.4.5"}',
-        ref_json='{"ref":"refs/tags/v3.4.5","object":{"type":"commit","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}',
-    )
-
-    assert result.returncode != 0
-    assert "Release object changed: expected id 1234, got 9999" in result.stderr
-
-
-@pytest.mark.integration
-def test_pre_pypi_identity_revalidation_rejects_moved_tag(tmp_path: Path) -> None:
-    result = _run_pypi_identity_revalidation(
-        tmp_path,
-        release_json='{"databaseId":1234,"isDraft":true,"tagName":"v3.4.5"}',
-        ref_json='{"ref":"refs/tags/v3.4.5","object":{"type":"commit","sha":"cccccccccccccccccccccccccccccccccccccccc"}}',
-    )
-
-    assert result.returncode != 0
-    assert f"Release tag moved: expected {'a' * 40}, got {'c' * 40}" in result.stderr
-
-
-@pytest.mark.integration
 def test_github_finalization_revalidates_release_object_after_attachment(tmp_path: Path) -> None:
     result = _run_github_finalization(
         tmp_path,
@@ -874,15 +739,48 @@ def test_github_finalization_revalidates_release_object_after_attachment(tmp_pat
 
 
 @pytest.mark.integration
-def test_github_finalization_rejects_moved_tag_before_attachment(tmp_path: Path) -> None:
+def test_github_finalization_dereferences_annotated_tag(tmp_path: Path) -> None:
+    result = _run_github_finalization(
+        tmp_path,
+        release_states=[
+            '{"databaseId":1234,"isDraft":true,"tagName":"v3.4.5"}',
+            '{"databaseId":1234,"isDraft":true,"tagName":"v3.4.5"}',
+            '{"databaseId":1234,"isDraft":false,"tagName":"v3.4.5"}',
+        ],
+        annotated_tag=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "gh-calls.log").read_text(encoding="utf-8").splitlines() == [
+        *_FRESH_ATTACHMENT_CALLS,
+        "patch",
+    ]
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("annotated_tag", [False, True])
+def test_github_finalization_rejects_moved_tag_before_attachment(tmp_path: Path, annotated_tag: bool) -> None:
     result = _run_github_finalization(
         tmp_path,
         release_states=['{"databaseId":1234,"isDraft":true,"tagName":"v3.4.5"}'],
         moved_tag=True,
+        annotated_tag=annotated_tag,
     )
 
     assert result.returncode != 0
     assert f"Release tag moved: expected {'a' * 40}, got {'c' * 40}" in result.stderr
+    assert (tmp_path / "gh-calls.log").read_text(encoding="utf-8") == ""
+
+
+@pytest.mark.integration
+def test_github_finalization_rejects_replaced_release_before_attachment(tmp_path: Path) -> None:
+    result = _run_github_finalization(
+        tmp_path,
+        release_states=['{"databaseId":9999,"isDraft":true,"tagName":"v3.4.5"}'],
+    )
+
+    assert result.returncode != 0
+    assert "Release object changed: expected id 1234, got 9999" in result.stderr
     assert (tmp_path / "gh-calls.log").read_text(encoding="utf-8") == ""
 
 
@@ -1000,12 +898,10 @@ def test_every_always_job_gates_on_each_dependency_result() -> None:
 
 
 def test_publication_requires_successful_evidence_admission() -> None:
-    """Rejected release evidence must block both publishers (#1226)."""
+    """Rejected release evidence must block publication (#1226)."""
 
     jobs = _load(RELEASE_PATH)["jobs"]
-    for publisher in ("publish-pypi", "publish-github"):
-        condition = str(jobs[publisher]["if"])
-        assert "needs.admit-release.result == 'success'" in condition, publisher
+    assert "needs.admit-release.result == 'success'" in str(jobs["publish-github"]["if"])
     # And admission itself cannot run ahead of a successful signing boundary.
     assert "needs.attest-release.result == 'success'" in str(jobs["admit-release"]["if"])
     assert "needs.build-release.result == 'success'" in str(jobs["attest-release"]["if"])
@@ -1104,10 +1000,8 @@ _REVIEWED_JOB_WRITE_SCOPES = {
     ("release-please.yml", "release-please"): {"contents", "pull-requests"},
     ("release-please.yml", "resolve-release"): {"contents"},
     # Signing holds an OIDC and attestation identity only. It has no `contents`
-    # write and no PyPI environment, so an attestation credential cannot
-    # authorize publication (#1226).
+    # write, so an attestation credential cannot authorize publication (#1226).
     ("release-please.yml", "attest-release"): {"attestations", "id-token"},
-    ("release-please.yml", "publish-pypi"): {"contents", "id-token"},
     ("release-please.yml", "publish-github"): {"contents"},
     ("release-please.yml", "sync-dev"): {"pull-requests"},
     ("scorecard.yml", "analysis"): {"security-events", "id-token"},
@@ -1255,7 +1149,7 @@ def _run_exact_commit_gate(
             **os.environ,
             "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
             "GITHUB_OUTPUT": str(output),
-            "GITHUB_REPOSITORY": "OpenRAE/rae",
+            "GITHUB_REPOSITORY": "OpenRAE/sdl",
             "STUB_PARENT": _PARENT,
             **environment,
         },
@@ -1375,21 +1269,18 @@ def test_no_release_publication_step_overwrites_a_published_file() -> None:
     assert "--clobber" not in source
 
 
-def test_credentialed_publishers_check_out_no_candidate_source() -> None:
+def test_credentialed_publisher_checks_out_no_candidate_source() -> None:
     """Publication credentials never coexist with candidate code in a job.
 
-    Both publishers hold a write credential, so a checked-out release tree
+    The publisher holds a write credential, so a checked-out release tree
     would put candidate-controlled scripts in a job that can publish. The
-    identity checks they need are available over the API.
+    identity checks it needs are available over the API.
     """
 
     jobs = _load(RELEASE_PATH)["jobs"]
 
-    for name in ("publish-pypi", "publish-github"):
-        steps = jobs[name]["steps"]
-        assert all(not step.get("uses", "").startswith("actions/checkout@") for step in steps), (
-            f"{name} must not check out candidate source"
-        )
+    steps = jobs["publish-github"]["steps"]
+    assert all(not step.get("uses", "").startswith("actions/checkout@") for step in steps)
 
 
 def test_admission_exports_the_validated_artifact_identity() -> None:
@@ -1413,47 +1304,25 @@ def test_admission_exports_the_validated_artifact_identity() -> None:
     assert admit_step.get("id")
 
 
-def test_both_publishers_require_the_admitted_artifact_identity() -> None:
-    """Each destination operation is gated on the admitted names and digests."""
+def test_publisher_requires_the_admitted_artifact_identity() -> None:
+    """The destination operation is gated on the admitted names and digests."""
 
     jobs = _load(RELEASE_PATH)["jobs"]
 
-    for name in ("publish-pypi", "publish-github"):
-        job = jobs[name]
-        assert "admit-release" in job["needs"], name
-        verify = _named_step(job, "Verify the admitted release distributions")
-        env = verify["env"]
-        for scalar in ("WHEEL_NAME", "WHEEL_SHA256", "SDIST_NAME", "SDIST_SHA256"):
-            assert env[scalar] == f"${{{{ needs.admit-release.outputs.{scalar.lower()} }}}}", (name, scalar)
-        # The publisher recomputes the digest itself rather than trusting the
-        # artifact channel that delivered the file.
-        assert "sha256sum" in verify["run"]
-        # Verification precedes the destination write in the job.
-        names = [step.get("name") for step in job["steps"]]
-        destination = (
-            "Publish to PyPI (OIDC trusted publishing)"
-            if name == "publish-pypi"
-            else "Revalidate, attach, and publish the GitHub Release"
-        )
-        assert names.index("Verify the admitted release distributions") < names.index(destination), name
-
-
-def test_pypi_publication_reconciles_the_destination_before_upload() -> None:
-    """An already-published version is completed, not overwritten or assumed."""
-
-    publish_pypi = _load(RELEASE_PATH)["jobs"]["publish-pypi"]
-    names = [step.get("name") for step in publish_pypi["steps"]]
-    reconcile_index = names.index("Reconcile the PyPI destination")
-    publish_index = names.index("Publish to PyPI (OIDC trusted publishing)")
-
-    assert reconcile_index < publish_index
-    reconcile = publish_pypi["steps"][reconcile_index]
-    assert reconcile.get("id")
-    # A digest comparison, not an "already exists" response, decides the skip.
-    assert "digests" in reconcile["run"]
-    assert "sha256" in reconcile["run"]
-    publish_step = publish_pypi["steps"][publish_index]
-    assert publish_step["if"] == f"steps.{reconcile['id']}.outputs.pending == 'true'"
+    job = jobs["publish-github"]
+    assert "admit-release" in job["needs"]
+    verify = _named_step(job, "Verify the admitted release distributions")
+    env = verify["env"]
+    for scalar in ("WHEEL_NAME", "WHEEL_SHA256", "SDIST_NAME", "SDIST_SHA256"):
+        assert env[scalar] == f"${{{{ needs.admit-release.outputs.{scalar.lower()} }}}}", scalar
+    # The publisher recomputes the digest itself rather than trusting the
+    # artifact channel that delivered the file.
+    assert "sha256sum" in verify["run"]
+    # Verification precedes the destination write in the job.
+    names = [step.get("name") for step in job["steps"]]
+    assert names.index("Verify the admitted release distributions") < names.index(
+        "Revalidate, attach, and publish the GitHub Release"
+    )
 
 
 def test_github_attachment_reconciles_each_asset_before_upload() -> None:
@@ -1469,178 +1338,6 @@ def test_github_attachment_reconciles_each_asset_before_upload() -> None:
     assert "gh release download" in attach
     assert "gh release upload" in attach
     assert "--clobber" not in attach
-
-
-def _run_pypi_reconciliation(
-    tmp_path: Path,
-    *,
-    status: str,
-    body: str,
-    curl_exit: int = 0,
-    curl_error: str = "",
-) -> subprocess.CompletedProcess[str]:
-    """Execute the PyPI destination reconciliation against a stubbed registry.
-
-    A non-zero ``curl_exit`` is a transport failure as real curl reports one:
-    no body is written, ``--write-out`` still prints the status, the error goes
-    to stderr and curl exits with its own code.
-    """
-
-    if shutil.which("bash") is None or shutil.which("jq") is None:
-        pytest.skip("the PyPI reconciliation shell policy requires bash and jq")
-
-    script = _named_step(
-        _load(RELEASE_PATH)["jobs"]["publish-pypi"],
-        "Reconcile the PyPI destination",
-    )["run"]
-
-    curl_stub = tmp_path / "curl"
-    curl_stub.write_text(
-        """#!/bin/sh
-set -eu
-destination=""
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --output) destination="$2"; shift 2 ;;
-    *) shift ;;
-  esac
-done
-test -n "$destination"
-if [ "$PYPI_CURL_EXIT" -eq 0 ]; then
-  printf '%s' "$PYPI_BODY" > "$destination"
-else
-  printf 'curl: (%s) %s\\n' "$PYPI_CURL_EXIT" "$PYPI_CURL_ERROR" >&2
-fi
-printf '%s' "$PYPI_STATUS"
-exit "$PYPI_CURL_EXIT"
-""",
-        encoding="utf-8",
-    )
-    curl_stub.chmod(0o700)
-
-    github_output = tmp_path / "github-output"
-    github_output.write_text("", encoding="utf-8")
-    completed = subprocess.run(
-        ["bash", "-c", script],
-        check=False,
-        capture_output=True,
-        text=True,
-        cwd=tmp_path,
-        env={
-            **os.environ,
-            "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
-            "RUNNER_TEMP": str(tmp_path),
-            "GITHUB_OUTPUT": str(github_output),
-            "EXPECTED_TAG": "v3.4.5",
-            "WHEEL_NAME": "raes-3.4.5-py3-none-any.whl",
-            "WHEEL_SHA256": "1" * 64,
-            "SDIST_NAME": "raes-3.4.5.tar.gz",
-            "SDIST_SHA256": "2" * 64,
-            "PYPI_STATUS": status,
-            "PYPI_BODY": body,
-            "PYPI_CURL_EXIT": str(curl_exit),
-            "PYPI_CURL_ERROR": curl_error,
-        },
-    )
-    return completed
-
-
-def _pypi_outputs(tmp_path: Path) -> dict[str, str]:
-    lines = (tmp_path / "github-output").read_text(encoding="utf-8").splitlines()
-    return dict(line.split("=", 1) for line in lines if "=" in line)
-
-
-def _pypi_body(*files: tuple[str, str]) -> str:
-    return json.dumps({"urls": [{"filename": name, "digests": {"sha256": digest}} for name, digest in files]})
-
-
-@pytest.mark.integration
-def test_pypi_reconciliation_publishes_an_absent_version(tmp_path: Path) -> None:
-    result = _run_pypi_reconciliation(tmp_path, status="404", body="{}")
-
-    assert result.returncode == 0, result.stderr
-    assert _pypi_outputs(tmp_path)["pending"] == "true"
-
-
-@pytest.mark.integration
-def test_pypi_reconciliation_skips_an_already_published_release(tmp_path: Path) -> None:
-    """Matching destination digests are success, so a rerun completes GitHub."""
-
-    result = _run_pypi_reconciliation(
-        tmp_path,
-        status="200",
-        body=_pypi_body(("raes-3.4.5-py3-none-any.whl", "1" * 64), ("raes-3.4.5.tar.gz", "2" * 64)),
-    )
-
-    assert result.returncode == 0, result.stderr
-    assert _pypi_outputs(tmp_path)["pending"] == "false"
-    assert "already on PyPI" in result.stdout
-
-
-@pytest.mark.integration
-def test_pypi_reconciliation_completes_only_the_missing_distribution(tmp_path: Path) -> None:
-    """A partial upload leaves the outstanding file pending, not the whole set."""
-
-    result = _run_pypi_reconciliation(
-        tmp_path,
-        status="200",
-        body=_pypi_body(("raes-3.4.5-py3-none-any.whl", "1" * 64)),
-    )
-
-    assert result.returncode == 0, result.stderr
-    assert _pypi_outputs(tmp_path)["pending"] == "true"
-    assert "does not yet carry raes-3.4.5.tar.gz" in result.stdout
-
-
-@pytest.mark.integration
-def test_pypi_reconciliation_refuses_a_same_name_digest_mismatch(tmp_path: Path) -> None:
-    """A published file with different bytes is an incident, never an overwrite."""
-
-    result = _run_pypi_reconciliation(
-        tmp_path,
-        status="200",
-        body=_pypi_body(("raes-3.4.5-py3-none-any.whl", "9" * 64), ("raes-3.4.5.tar.gz", "2" * 64)),
-    )
-
-    assert result.returncode != 0
-    assert "already stores raes-3.4.5-py3-none-any.whl with different bytes" in result.stderr
-    assert "pending" not in _pypi_outputs(tmp_path)
-
-
-@pytest.mark.integration
-@pytest.mark.parametrize("status", ["403", "500"])
-def test_pypi_reconciliation_refuses_an_uncertain_destination(tmp_path: Path, status: str) -> None:
-    """An ambiguous destination answer is never read as "not published"."""
-
-    result = _run_pypi_reconciliation(tmp_path, status=status, body="{}")
-
-    assert result.returncode != 0
-    assert f"HTTP {status}" in result.stderr
-    assert "pending" not in _pypi_outputs(tmp_path)
-
-
-@pytest.mark.integration
-@pytest.mark.parametrize(
-    ("curl_exit", "curl_error"),
-    # The exit codes and message forms curl 8.7.1 printed for an unresolvable
-    # host, a refused connection and a connect timeout; host, port and elapsed
-    # time differ.
-    [
-        (6, "Could not resolve host: pypi.org"),
-        (7, "Failed to connect to pypi.org port 443 after 0 ms: Couldn't connect to server"),
-        (28, "Connection timed out after 60002 milliseconds"),
-    ],
-    ids=["resolve", "connect", "timeout"],
-)
-def test_pypi_reconciliation_stops_at_a_transport_failure(tmp_path: Path, curl_exit: int, curl_error: str) -> None:
-    """``set -e`` ends the step on curl's exit, so its ``000`` never reaches the status check."""
-
-    result = _run_pypi_reconciliation(tmp_path, status="000", body="", curl_exit=curl_exit, curl_error=curl_error)
-
-    assert result.returncode == curl_exit
-    assert f"curl: ({curl_exit}) {curl_error}" in result.stderr
-    assert "HTTP 000" not in result.stderr
-    assert "pending" not in _pypi_outputs(tmp_path)
 
 
 @pytest.mark.integration
@@ -1687,11 +1384,11 @@ def test_github_attachment_refuses_a_conflicting_existing_asset(tmp_path: Path) 
     )
 
     assert result.returncode != 0
-    assert "already stores raes-3.4.5-py3-none-any.whl with different bytes" in result.stderr
+    assert "already stores openrae_sdl-3.4.5-py3-none-any.whl with different bytes" in result.stderr
     assert "patch" not in (tmp_path / "gh-calls.log").read_text(encoding="utf-8").splitlines()
 
 
-def test_publishers_consume_the_original_artifact_and_never_rebuild() -> None:
+def test_publisher_consumes_the_original_artifact_and_never_rebuilds() -> None:
     """Recovery reuses the admitted bytes; an absent artifact halts the run.
 
     A publisher that could rebuild would silently replace a same-version
@@ -1703,7 +1400,7 @@ def test_publishers_consume_the_original_artifact_and_never_rebuild() -> None:
     jobs = _load(RELEASE_PATH)["jobs"]
     expected_artifact = "release-distributions-${{ needs.resolve-release.outputs.release_sha }}"
 
-    for name in ("admit-release", "publish-pypi", "publish-github"):
+    for name in ("admit-release", "publish-github"):
         job = jobs[name]
         download = _named_step(job, "Download the tested release distributions")
         assert download["with"]["name"] == expected_artifact, name

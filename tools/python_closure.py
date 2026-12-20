@@ -126,7 +126,7 @@ def _build(profile: PythonClosureProfile, source: Path, out_dir: Path, *, contex
             cwd=root,
             environment=environment,
         )
-        sdists = sorted(out_dir.glob("raes-*.tar.gz"))
+        sdists = sorted(out_dir.glob("openrae_sdl-*.tar.gz"))
         if len(sdists) != 1:
             raise OperationalError("constrained build did not produce exactly one source distribution")
         _run(

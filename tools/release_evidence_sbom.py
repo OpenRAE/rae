@@ -54,7 +54,7 @@ class RuntimeClosureError(EvidenceIntegrityError):
         self.code = code
 
 
-_ROOT_NAME = "raes"
+_ROOT_NAME = "openrae-sdl"
 
 
 @dataclass(frozen=True)

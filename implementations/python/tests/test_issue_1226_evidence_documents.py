@@ -37,7 +37,7 @@ def _sbom(**overrides: object) -> dict:
         "closure": _COMPONENTS,
         "subject_name": "raes",
         "subject_version": "1.2.3",
-        "subject_filename": "raes-1.2.3-py3-none-any.whl",
+        "subject_filename": "openrae_sdl-1.2.3-py3-none-any.whl",
         "subject_digest": _SUBJECT_DIGEST,
         "subject_role": "wheel",
     }
@@ -116,8 +116,8 @@ def test_evidence_document_errors_are_input_refusals() -> None:
 def _inventory(**overrides: object) -> dict:
     kwargs: dict = {
         "subjects": [
-            {"role": "wheel", "filename": "raes-1.2.3-py3-none-any.whl", "sha256": _SUBJECT_DIGEST},
-            {"role": "sdist", "filename": "raes-1.2.3.tar.gz", "sha256": "b" * 64},
+            {"role": "wheel", "filename": "openrae_sdl-1.2.3-py3-none-any.whl", "sha256": _SUBJECT_DIGEST},
+            {"role": "sdist", "filename": "openrae_sdl-1.2.3.tar.gz", "sha256": "b" * 64},
         ],
         "inputs": BuildInputs(
             interpreter={
@@ -135,9 +135,9 @@ def _inventory(**overrides: object) -> dict:
         "lock_hashes": {"project_lock_sha256": "d" * 64, "tool_lock_sha256": "e" * 64},
         "policy_hashes": {"tooling_policy_sha256": "f" * 64},
         "release": {
-            "repository": "OpenRAE/rae",
+            "repository": "OpenRAE/sdl",
             "source_sha": "1" * 40,
-            "workflow_ref": "OpenRAE/rae/.github/workflows/release-please.yml@refs/heads/main",
+            "workflow_ref": "OpenRAE/sdl/.github/workflows/release-please.yml@refs/heads/main",
             "workflow_sha": "2" * 40,
             "run_id": "42",
             "run_attempt": "1",
@@ -193,7 +193,7 @@ def test_inventory_carries_no_credential_bearing_environment() -> None:
 
 def test_inventory_refuses_a_subject_without_a_digest() -> None:
     with pytest.raises(EvidenceDocumentError) as excinfo:
-        _inventory(subjects=[{"role": "wheel", "filename": "raes-1.2.3-py3-none-any.whl"}])
+        _inventory(subjects=[{"role": "wheel", "filename": "openrae_sdl-1.2.3-py3-none-any.whl"}])
     assert excinfo.value.code == "evidence-subject-digest-invalid"
 
 

@@ -23,5 +23,5 @@ The tests use controlled providers. They check bounded RAE behavior.
 Reusable control with mixed runtime remains unsupported.
 Remote dispatch with local mixed services is also refused.
 Two passing paths do not prove that they work together.
-Read the [control support reference](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/revised-control-semantics.md)
+Read the [control support reference](https://github.com/OpenRAE/sdl/blob/dev/docs/explain/reference/revised-control-semantics.md)
 for the selected bindings and evidence limits.

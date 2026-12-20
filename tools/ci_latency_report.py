@@ -15,7 +15,7 @@ the measurement contract in
 
 Produce the cohort with the GitHub CLI, then pipe it in, for example:
 
-    gh api 'repos/OpenRAE/rae/actions/workflows/ci.yml/runs?branch=dev&event=pull_request&per_page=20' \
+    gh api 'repos/OpenRAE/sdl/actions/workflows/ci.yml/runs?branch=dev&event=pull_request&per_page=20' \
       --jq '[.workflow_runs[] | {run: ., jobs: []}]' \
       | python tools/ci_latency_report.py
 

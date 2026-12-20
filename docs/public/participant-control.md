@@ -9,7 +9,7 @@ A manifest declaration alone does not install enforcement.
 Keep world state, governed participant views, participant-visible history, and protected evidence separate.
 Use only the caller identity and scope admitted by your host.
 Never expose a P2 token, raw snapshot, or store to a participant.
-Read the [participant crossing specification](https://github.com/OpenRAE/rae/blob/main/specs/formal/participant-semantics/information-flow-control.md)
+Read the [participant crossing specification](https://github.com/OpenRAE/sdl/blob/main/specs/formal/participant-semantics/information-flow-control.md)
 before changing policy. It retains normative authority.
 
 ## Choose the route for your role
@@ -45,10 +45,10 @@ observation boundary. Reuse the action, control, or inject carrier.
   carrier.
 
 The
-[mixed-control fixture](https://github.com/OpenRAE/rae/blob/main/contracts/fixtures/sdl/mixed-control-v1/valid/mixed-control-participant.yaml),
-[participant-directed inject fixture](https://github.com/OpenRAE/rae/blob/main/contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml),
+[mixed-control fixture](https://github.com/OpenRAE/sdl/blob/main/contracts/fixtures/sdl/mixed-control-v1/valid/mixed-control-participant.yaml),
+[participant-directed inject fixture](https://github.com/OpenRAE/sdl/blob/main/contracts/fixtures/sdl/participant-inject-delivery-v1/valid/participant-directed.yaml),
 and
-[episode policy fixture](https://github.com/OpenRAE/rae/blob/main/contracts/fixtures/sdl/participant-episode-policy-v1/valid/analyst-shift-episode.yaml)
+[episode policy fixture](https://github.com/OpenRAE/sdl/blob/main/contracts/fixtures/sdl/participant-episode-policy-v1/valid/analyst-shift-episode.yaml)
 show the governed authoring shapes. They show SDL checks. They do not show
 runtime delivery or episode execution.
 
@@ -120,7 +120,7 @@ not mean the view was delivered. Retrying the same request returns the denied
 outcome, including after the local store is reopened.
 
 Use the
-[participant-control migration guide](https://github.com/OpenRAE/rae/blob/dev/docs/migration/participant-information-flow-control.md)
+[participant-control migration guide](https://github.com/OpenRAE/sdl/blob/dev/docs/migration/participant-information-flow-control.md)
 for legacy, opt-in, required, rollout, and rollback steps. After the first
 governed write, keep a resolver-aware reader. Keep the crossing history,
 operation, idempotency, and audit write set. Never delete crossing facts. Do
@@ -146,9 +146,9 @@ The stub test double declares all six participant-policy features
 `unsupported`. Some tests use stronger manifests. Those tests do not make the
 stub a native implementation. OpenRAE ships no concrete backend. Start with the
 [backend guide](backends.md). Then read the
-[feature-admission implementation](https://github.com/OpenRAE/rae/blob/main/implementations/python/packages/raes_backend_protocols/participant_feature_admission.py),
+[feature-admission implementation](https://github.com/OpenRAE/sdl/blob/main/implementations/python/packages/raes_backend_protocols/participant_feature_admission.py),
 and
-[finite participant-policy probes](https://github.com/OpenRAE/rae/blob/dev/implementations/python/packages/raes_conformance/conformance/participant_policy_probes.py).
+[finite participant-policy probes](https://github.com/OpenRAE/sdl/blob/dev/implementations/python/packages/raes_conformance/conformance/participant_policy_probes.py).
 
 ### Researcher
 
@@ -180,7 +180,7 @@ environment values, host paths, and raw proof. Do not place these values in
 responses, logs, fixtures, screenshots, or docs.
 
 For current delivery status, evidence, and known limits, use the
-[participant-control adoption index](https://github.com/OpenRAE/rae/tree/main/docs/research/participant-io-control)
+[participant-control adoption index](https://github.com/OpenRAE/sdl/tree/main/docs/research/participant-io-control)
 and [current project limitations](limitations.md).
 
 ## Select a behavioral claim

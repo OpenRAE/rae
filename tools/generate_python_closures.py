@@ -396,7 +396,7 @@ def generate(*, check: bool, repo_root: Path = REPO_ROOT) -> bool:
     definitions = (
         _LockDefinition(
             lock_path=repo_root / "implementations" / "python" / "uv.lock",
-            root_name="raes",
+            root_name="openrae-sdl",
             include_root_optional=True,
             targets=TARGETS,
         ),

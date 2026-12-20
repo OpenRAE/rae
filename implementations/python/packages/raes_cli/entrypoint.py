@@ -14,7 +14,7 @@ def _distribution_version() -> str:
     """Return the governed distribution version or its honest sentinel."""
 
     try:
-        return version("raes")
+        return version("openrae-sdl")
     except PackageNotFoundError:
         return _NOT_INSTALLED_VERSION
 

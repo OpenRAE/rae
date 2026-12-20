@@ -150,5 +150,5 @@ Continue with [validate, compile, and inspect a scenario plan](../sdl/validate-c
 For exact fields, use the [SDL reference](../api/sdl.rst).
 For the relationship between declarations and execution, read [OpenRAE concepts](../concepts.md).
 
-The [example catalogue](https://github.com/OpenRAE/rae/blob/main/examples/README.md) gives purposes, required support, and limits for larger examples.
+The [example catalogue](https://github.com/OpenRAE/sdl/blob/main/examples/README.md) gives purposes, required support, and limits for larger examples.
 [Backend ownership](../backends.md) identifies the separate distributions responsible for concrete deployment and native execution.

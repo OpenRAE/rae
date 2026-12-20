@@ -230,4 +230,4 @@ Do not allocate a new attempt to recover a lost reply.
 External transport and native execution remain unverified by these portable examples.
 Qualification needs the exact backend release, OpenRAE pairing, installed services, authorized delivery, readback, and cleanup evidence.
 Read the {py:class}`AssignedTrial <raes_runtime.runtime_assigned_trial.AssignedTrial>`
-and [runtime lifetime explanation](https://github.com/OpenRAE/rae/blob/main/docs/decisions/issue-1629-shared-runtime-design.md).
+and [runtime lifetime explanation](https://github.com/OpenRAE/sdl/blob/main/docs/decisions/issue-1629-shared-runtime-design.md).

@@ -161,7 +161,7 @@ jobs:
         run: |
           uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
             build --profile "$CLOSURE_PROFILE" --out-dir "$RUNNER_TEMP/raes-dist"
-          wheels=("$RUNNER_TEMP"/raes-dist/raes-*.whl)
+          wheels=("$RUNNER_TEMP"/raes-dist/openrae_sdl-*.whl)
           uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
             smoke --profile "$CLOSURE_PROFILE" --candidate "${wheels[0]}" --environment "$RUNNER_TEMP/raes-installed"
       - name: Exercise actual delivery and ledger transactions from the installed wheel

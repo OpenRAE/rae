@@ -176,8 +176,8 @@ The diagnostic contains `dependency reference ... is ambiguous; use one of`.
 
 Behavior `authority_scope_refs` also reject ambiguous local names before rewriting, with the standalone diagnostic.
 Use a qualified name such as `nodes.web` when another declaration shares the bare name.
-Other reference families are tracked in [issue #1575](https://github.com/OpenRAE/rae/issues/1575).
-Reference-typed action arguments are neither resolved nor namespaced on import; see [issue #1574](https://github.com/OpenRAE/rae/issues/1574).
+Other reference families are tracked in [issue #1575](https://github.com/OpenRAE/sdl/issues/1575).
+Reference-typed action arguments are neither resolved nor namespaced on import; see [issue #1574](https://github.com/OpenRAE/sdl/issues/1574).
 
 Authored tool identities and action/observation relations cannot contain `__private` segments, including parameter-supplied values.
 Export the declaration and use its public import address.

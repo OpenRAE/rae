@@ -79,7 +79,7 @@ a remote installer into a shell.
 Install the separate locked project and verification-tool environments:
 
 ```shell
-git clone https://github.com/OpenRAE/rae.git
+git clone https://github.com/OpenRAE/sdl.git
 cd rae
 git switch dev
 uv sync --project implementations/python --all-extras --frozen

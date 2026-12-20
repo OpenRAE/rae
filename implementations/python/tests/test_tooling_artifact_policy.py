@@ -522,7 +522,7 @@ def test_python_closure_anchors_relative_paths_before_temporary_cwd(
     def fake_run(command: list[str], **_kwargs: object) -> None:
         calls.append(command)
         if "--sdist" in command:
-            (tmp_path / "build-output" / "raes-1.tar.gz").write_bytes(b"sdist")
+            (tmp_path / "build-output" / "openrae_sdl-1.tar.gz").write_bytes(b"sdist")
 
     monkeypatch.setattr(python_closure, "_run", fake_run)
     monkeypatch.setattr(python_closure, "load_wheelhouse_manifest", lambda _profile: {"artifacts": []})

@@ -43,8 +43,8 @@ def _recording_runner(seen: list[list[str]]):
                         "signature": {
                             "certificate": {
                                 "issuer": "https://token.actions.githubusercontent.com",
-                                "sourceRepositoryURI": "https://github.com/OpenRAE/rae",
-                                "buildSignerURI": "https://github.com/OpenRAE/rae/.github/workflows/release-please.yml@refs/heads/main",
+                                "sourceRepositoryURI": "https://github.com/OpenRAE/sdl",
+                                "buildSignerURI": "https://github.com/OpenRAE/sdl/.github/workflows/release-please.yml@refs/heads/main",
                             }
                         }
                     }
@@ -56,9 +56,9 @@ def _recording_runner(seen: list[list[str]]):
 
 
 _ENVIRONMENT = {
-    "GITHUB_REPOSITORY": "OpenRAE/rae",
+    "GITHUB_REPOSITORY": "OpenRAE/sdl",
     "GITHUB_SHA": "a" * 40,
-    "GITHUB_WORKFLOW_REF": "OpenRAE/rae/.github/workflows/release-please.yml@refs/heads/main",
+    "GITHUB_WORKFLOW_REF": "OpenRAE/sdl/.github/workflows/release-please.yml@refs/heads/main",
     "GITHUB_WORKFLOW_SHA": "b" * 40,
     "GITHUB_RUN_ID": "42",
     "GITHUB_RUN_ATTEMPT": "1",
@@ -67,7 +67,7 @@ _ENVIRONMENT = {
 
 def test_release_identity_reads_named_environment_fields() -> None:
     identity = release_identity(_ENVIRONMENT)
-    assert identity["repository"] == "OpenRAE/rae"
+    assert identity["repository"] == "OpenRAE/sdl"
     assert identity["run_attempt"] == "1"
     assert identity["source_sha"] != identity["workflow_sha"]
 
@@ -99,7 +99,7 @@ def test_approved_producers_come_from_the_reviewed_admission_policy() -> None:
     producers = approved_producers(REPO_ROOT)
     assert producers
     assert all(isinstance(item, ProducerIdentity) for item in producers)
-    assert all(item.repository == "OpenRAE/rae" for item in producers)
+    assert all(item.repository == "OpenRAE/sdl" for item in producers)
     assert all(item.issuer == "https://token.actions.githubusercontent.com" for item in producers)
     assert all("release-please.yml" in item.workflow_ref for item in producers)
 
@@ -174,7 +174,7 @@ def _verify_args(tmp_path: Path) -> list[str]:
         "--evidence-dir",
         str(tmp_path / "evidence"),
         "--signer-workflow",
-        "OpenRAE/rae/.github/workflows/release-please.yml",
+        "OpenRAE/sdl/.github/workflows/release-please.yml",
         "--release-tag",
         "v1.0.0",
         "--repo-root",
@@ -261,8 +261,8 @@ def test_every_admitted_artifact_is_sent_to_the_verifier(tmp_path: Path) -> None
     evidence = tmp_path / "evidence"
     (dist / "from-sdist").mkdir(parents=True)
     evidence.mkdir()
-    wheel = dist / "raes-1.0.0-py3-none-any.whl"
-    derived = dist / "from-sdist" / "raes-1.0.0-py3-none-any.whl"
+    wheel = dist / "openrae_sdl-1.0.0-py3-none-any.whl"
+    derived = dist / "from-sdist" / "openrae_sdl-1.0.0-py3-none-any.whl"
     inventory = evidence / "build-inventory.json"
     index_file = evidence / "release-evidence-index.json"
     wheel.write_bytes(b"wheel")
@@ -272,8 +272,8 @@ def test_every_admitted_artifact_is_sent_to_the_verifier(tmp_path: Path) -> None
 
     index = {
         "subjects": [
-            {"path": "raes-1.0.0-py3-none-any.whl", "sha256": _digest(wheel)},
-            {"path": "from-sdist/raes-1.0.0-py3-none-any.whl", "sha256": _digest(derived)},
+            {"path": "openrae_sdl-1.0.0-py3-none-any.whl", "sha256": _digest(wheel)},
+            {"path": "from-sdist/openrae_sdl-1.0.0-py3-none-any.whl", "sha256": _digest(derived)},
         ],
         "evidence": [{"filename": "build-inventory.json", "sha256": _digest(inventory)}],
     }
@@ -283,8 +283,8 @@ def test_every_admitted_artifact_is_sent_to_the_verifier(tmp_path: Path) -> None
         distribution_dir=dist,
         evidence_dir=evidence,
         index=index,
-        repository="OpenRAE/rae",
-        signer_workflow="OpenRAE/rae/.github/workflows/release-please.yml",
+        repository="OpenRAE/sdl",
+        signer_workflow="OpenRAE/sdl/.github/workflows/release-please.yml",
         runner=_recording_runner(seen),
     )
     assert len(seen) == 4
@@ -344,8 +344,8 @@ def test_the_evidence_index_is_itself_verified_as_an_attested_subject(tmp_path: 
         distribution_dir=dist,
         evidence_dir=evidence,
         index=index,
-        repository="OpenRAE/rae",
-        signer_workflow="OpenRAE/rae/.github/workflows/release-please.yml",
+        repository="OpenRAE/sdl",
+        signer_workflow="OpenRAE/sdl/.github/workflows/release-please.yml",
         runner=_recording_runner(seen),
     )
     assert "release-evidence-index.json" in {Path(command[3]).name for command in seen}
