@@ -43,7 +43,7 @@ def test_scorecard_workflow_is_pinned_least_privilege_and_publishes_sarif() -> N
     scorecard_step = next(
         step for step in analysis["steps"] if step.get("uses", "").startswith("ossf/scorecard-action@")
     )
-    assert scorecard_step["uses"] == ("ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e")
+    assert scorecard_step["uses"] == ("ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5")
     assert scorecard_step["with"] == {
         "results_file": "results.sarif",
         "results_format": "sarif",

@@ -582,13 +582,13 @@ def test_python_release_notes_do_not_make_docs_or_maintenance_releasable() -> No
     Release Please skips a release PR when the generated notes contain no
     visible section. Keep release-bearing types visible and hide repository-only
     types explicitly. The action pin binds this policy to the engine version
-    exercised by the issue-684 behavior probe; changing engines requires a new
+    that ``run.test.cjs`` exercises. Changing engines requires a new
     eligibility check, not just a configuration-shape check.
     """
 
     release_job = _load(RELEASE_PATH)["jobs"]["release-please"]
     assert next(step for step in release_job["steps"] if step.get("id") == "rp")["uses"] == (
-        "googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7"
+        "googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759"
     )
     package = _load(RELEASE_CONFIG_PATH)["packages"]["."]
     assert package["release-type"] == "python"
@@ -636,8 +636,8 @@ def test_release_pr_uses_tested_ancestry_adapter_and_matching_engine() -> None:
     tooling = REPO_ROOT / "implementations/tooling/release-please"
     package = json.loads((tooling / "package.json").read_text())
     lock = json.loads((tooling / "package-lock.json").read_text())
-    assert package["dependencies"] == {"release-please": "17.6.0"}
-    assert lock["packages"]["node_modules/release-please"]["version"] == "17.6.0"
+    assert package["dependencies"] == {"release-please": "17.12.0"}
+    assert lock["packages"]["node_modules/release-please"]["version"] == "17.12.0"
 
 
 def test_every_shell_draft_release_inspection_has_push_capable_token() -> None:
