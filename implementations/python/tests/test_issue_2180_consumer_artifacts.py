@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 from raes_contracts.errors import InvalidInputError
-
 from tools.license_inventory import inspect_artifacts
 
 

@@ -11,7 +11,6 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
-
 from tools.license_inventory import Component, Edge, Evidence, Inventory, Observed, read_inventory
 from tools.license_policy import evaluate_licenses, parse_expression, read_policy, selected_grants
 from tools.tooling_artifact_policy_common import validate_tooling_record

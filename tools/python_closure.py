@@ -442,10 +442,6 @@ def main(argv: Iterable[str] | None = None) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(run_application(main))
-
-
 def _smoke_dependency_evidence(
     profile: PythonClosureProfile,
     candidate: Path,
@@ -509,3 +505,7 @@ def _install_smoke_candidate(
         cwd=root,
         environment=environment,
     )
+
+
+if __name__ == "__main__":
+    raise SystemExit(run_application(main))

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any, BinaryIO, Literal, TextIO, get_type_hints
 
 from pydantic import BaseModel, ConfigDict, ValidationError, create_model
-from raes_contracts.errors import OperationalError
+from raes_contracts.errors import InvalidInputError, OperationalError
 from raes_contracts.operational_logging import get_logger
 
 
@@ -246,7 +246,7 @@ def _reject_constant(value: str) -> None:
     raise ValueError("non-finite JSON number")
 
 
-class _RpcError(ValueError):
+class _RpcError(InvalidInputError):
     def __init__(self, code: int, message: str) -> None:
         super().__init__(message)
         self.code = code
