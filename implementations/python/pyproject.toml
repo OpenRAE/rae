@@ -191,6 +191,7 @@ line-length = 120
 "**/tools/gitleaks_tool.py" = "py312"
 "**/tools/license_inventory.py" = "py312"
 "**/tools/license_policy.py" = "py312"
+"**/tools/license_grants.py" = "py312"
 "**/tools/license_runtime.py" = "py312"
 "**/tools/release_evidence_sbom.py" = "py312"
 "**/tools/maintained_client_acquisition.py" = "py312"

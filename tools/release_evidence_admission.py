@@ -20,7 +20,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypedDict, Unpack
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from tools.release_evidence_sbom import ReconciledClosure
@@ -493,21 +493,22 @@ def _verify_attestations(
             )
 
 
-class AdmissionPaths(TypedDict, total=False):
-    repo_root: Path | None
-    test_subject_dir: Path | None
+@dataclass(frozen=True)
+class AdmissionPaths:
+    distribution_dir: Path
+    repo_root: Path | None = None
+    test_subject_dir: Path | None = None
 
 
 def verify_admission(
     *,
-    distribution_dir: Path,
+    paths: AdmissionPaths,
     evidence_dir: Path,
     index: Mapping[str, Any],
     attestations: Mapping[str, ProducerIdentity],
     approved_producers: Sequence[ProducerIdentity],
     expected: ReleaseIdentity,
     policy_hashes: Mapping[str, str],
-    **paths: Unpack[AdmissionPaths],
 ) -> None:
     """Refuse the release unless every subject and sidecar is admissible.
 
@@ -516,11 +517,9 @@ def verify_admission(
     itself into acceptance.
     """
 
-    unknown = paths.keys() - AdmissionPaths.__annotations__.keys()
-    if unknown:
-        raise TypeError(f"verify_admission() got an unexpected keyword argument {next(iter(unknown))!r}")
-    repo_root = paths.get("repo_root")
-    test_subject_dir = paths.get("test_subject_dir")
+    distribution_dir = paths.distribution_dir
+    repo_root = paths.repo_root
+    test_subject_dir = paths.test_subject_dir
     _validate_index(index)
     if index.get("schema_version") != SCHEMA_VERSION:
         raise AdmissionError(

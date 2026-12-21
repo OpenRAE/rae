@@ -1825,7 +1825,7 @@
       "provenance": [
         {
           "path": "implementations/python/pyproject.toml",
-          "sha256": "3a1ff3819d94d5b33baa9a1ab40112781ab397046f2765c886850da8d38abcd6",
+          "sha256": "79b275ebcfb017c3be3f418259e00b35f6be4b6837665b4cffc7934779f9fd1e",
           "kind": "build-configuration"
         },
         {
@@ -30840,7 +30840,7 @@
     },
     {
       "path": "implementations/python/pyproject.toml",
-      "sha256": "3a1ff3819d94d5b33baa9a1ab40112781ab397046f2765c886850da8d38abcd6",
+      "sha256": "79b275ebcfb017c3be3f418259e00b35f6be4b6837665b4cffc7934779f9fd1e",
       "owner": "openrae-sdl"
     }
   ]

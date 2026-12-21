@@ -44,6 +44,7 @@ from tools.python_closure_wheelhouse import operator_path
 from tools.release_evidence_admission import (
     INDEX_FILENAME,
     AdmissionError,
+    AdmissionPaths,
     ProducerIdentity,
     ReleaseIdentity,
     build_evidence_index,
@@ -463,15 +464,13 @@ def _verify(args: argparse.Namespace) -> str:
         expected_release={**identity, "tag": args.release_tag},
     )
     verify_admission(
-        distribution_dir=args.distribution_dir,
+        paths=AdmissionPaths(args.distribution_dir, args.repo_root, args.test_subject_dir),
         evidence_dir=args.evidence_dir,
         index=index,
         attestations=attestations,
         approved_producers=approved,
         expected=ReleaseIdentity(**identity, tag=args.release_tag),
         policy_hashes=policy_hashes,
-        repo_root=args.repo_root,
-        test_subject_dir=args.test_subject_dir,
     )
     # Unconditional: the admitted subject names must correspond to the
     # release being published on every admission, not only when a caller

@@ -16,11 +16,13 @@ from pathlib import Path
 
 import pytest
 from test_issue_2180_release_licenses import RELEASE_VERSION, generated_release, release_template  # noqa: F401
+
 from tools.release_evidence_admission import (
     INDEX_FILENAME,
     REQUIRED_EVIDENCE,
     SCHEMA_VERSION,
     AdmissionError,
+    AdmissionPaths,
     ProducerIdentity,
     ReleaseIdentity,
     verify_admission,
@@ -78,6 +80,9 @@ def _verify(release: dict[str, object], **overrides: object) -> None:
         "test_subject_dir": release["test_subject_dir"],
     }
     kwargs.update(overrides)
+    kwargs["paths"] = AdmissionPaths(
+        kwargs.pop("distribution_dir"), kwargs.pop("repo_root", None), kwargs.pop("test_subject_dir", None)
+    )
     verify_admission(**kwargs)  # type: ignore[arg-type]
 
 

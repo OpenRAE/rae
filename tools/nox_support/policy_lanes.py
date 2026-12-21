@@ -73,17 +73,7 @@ def run_hygiene(
         return
 
     text_paths = select_text_paths(paths)
-    # Supplier evidence must retain the exact bytes hashed from upstream wheels.
-    # Keep authored notices editable and retain all paths in security scans.
-    authored_notices = {
-        "implementations/tooling/licenses/notices/option-ext/NOTICE",
-        "implementations/tooling/licenses/notices/webpki-root-certs/NOTICE",
-    }
-    editable_text_paths = [
-        path
-        for path in text_paths
-        if not path.startswith("implementations/tooling/licenses/notices/") or path in authored_notices
-    ]
+    editable_text_paths = _editable_text_paths(text_paths)
     yaml_paths = suffix_paths(paths, (".yaml", ".yml"))
     json_paths = suffix_paths(paths, (".json",))
     private_key_paths = [path for path in paths if not path.startswith(PRIVATE_KEY_EXCLUDE_PREFIXES)]
@@ -388,3 +378,17 @@ def _check_file_sizes(session: nox.Session, reporter: SessionReporter, paths: Se
                 ),
                 detail=f"{len(candidates)} files; limit {maxkb} KB",
             )
+
+
+def _editable_text_paths(text_paths: Sequence[str]) -> list[str]:
+    # Supplier evidence must retain the exact bytes hashed from upstream wheels.
+    # Keep authored notices editable and retain all paths in security scans.
+    authored_notices = {
+        "implementations/tooling/licenses/notices/option-ext/NOTICE",
+        "implementations/tooling/licenses/notices/webpki-root-certs/NOTICE",
+    }
+    return [
+        path
+        for path in text_paths
+        if not path.startswith("implementations/tooling/licenses/notices/") or path in authored_notices
+    ]

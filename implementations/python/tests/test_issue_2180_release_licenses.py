@@ -9,6 +9,7 @@ import pytest
 from packaging.metadata import Metadata
 from packaging.specifiers import SpecifierSet
 from raes_contracts.errors import InvalidInputError
+
 from tools import release_evidence_admission as admission
 from tools.release_evidence import release_identity
 from tools.release_evidence_sbom import RuntimeClosureError, reconcile_runtime_closure
@@ -338,14 +339,13 @@ def generated_release(tmp_path, release_template):
 
 def admit_release(release):
     admission.verify_admission(
-        distribution_dir=release["dist"],
+        paths=admission.AdmissionPaths(release["dist"], test_subject_dir=release["test_subject_dir"]),
         evidence_dir=release["evidence"],
         index=release["index"],
         attestations=release["attestations"],
         approved_producers=(release["approved"],),
         expected=release["identity"],
         policy_hashes=release["index"]["policy"],
-        test_subject_dir=release["test_subject_dir"],
     )
 
 

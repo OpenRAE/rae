@@ -342,7 +342,6 @@ def verify_consumer_archive(repo_root: Path, artifact: Path, role: str, *, relea
         inspect_artifacts,
         read_inventory,
     )
-    from tools.research_evidence import RELEASE_MANAGED_VERSION_SOURCE
     from tools.verified_tree_archive import TreeLimits
 
     if role not in {"wheel", "sdist"}:
@@ -357,13 +356,7 @@ def verify_consumer_archive(repo_root: Path, artifact: Path, role: str, *, relea
             TreeLimits(20000, 20000, 0, 256 * 1024 * 1024, False),
         )
     )
-    version_source = (repo_root / RELEASE_MANAGED_VERSION_SOURCE).read_bytes()
-    match = re.search(rb'^__version__ = "([^"\n]+)"', version_source, re.MULTILINE)
-    if match is None:
-        raise EvidenceDocumentError("license-artifact-version", "missing checkout version")
-    version = match[1].decode("ascii")
-    if release_version is not None and version != release_version.removeprefix("v"):
-        raise EvidenceDocumentError("license-artifact-version", "checkout version differs from release")
+    version = _checkout_release_version(repo_root, release_version)
     stem = f"openrae_sdl-{version}"
     files = _archive_relative_files(files, role, stem)
     project = tomllib.loads((repo_root / _PYPROJECT_PATH).read_text())["project"]
@@ -527,3 +520,16 @@ def _verify_metadata_requirements(
             _ARTIFACT_METADATA,
             "generated metadata differs from reviewed project",
         )
+
+
+def _checkout_release_version(repo_root: Path, release_version: str | None) -> str:
+    from tools.research_evidence import RELEASE_MANAGED_VERSION_SOURCE
+
+    version_source = (repo_root / RELEASE_MANAGED_VERSION_SOURCE).read_bytes()
+    match = re.search(rb'^__version__ = "([^"\n]+)"', version_source, re.MULTILINE)
+    if match is None:
+        raise EvidenceDocumentError("license-artifact-version", "missing checkout version")
+    version = match[1].decode("ascii")
+    if release_version is not None and version != release_version.removeprefix("v"):
+        raise EvidenceDocumentError("license-artifact-version", "checkout version differs from release")
+    return version
