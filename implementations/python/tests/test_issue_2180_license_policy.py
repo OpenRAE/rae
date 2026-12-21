@@ -10,7 +10,6 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
-
 from tools.license_inventory import Component, Edge, Inventory, read_inventory
 from tools.license_policy import evaluate_licenses, parse_expression, read_policy, selected_grants
 from tools.tooling_artifact_policy_common import validate_tooling_record
@@ -1022,3 +1021,53 @@ def test_cached_native_wheels_match_exact_manifests(target):
             inspected += 1
     if not inspected:
         pytest.skip(f"no cached wheels for {target}")
+
+
+@pytest.mark.parametrize("target", TARGETS)
+def test_target_supplier_metadata_is_exactly_pinned(target):
+    from tools.license_runtime import reviewed_legal_evidence, validate_dependency_legal_evidence
+
+    graph = read_inventory(ROOT)
+    record = next(c for c in graph.components if c.name == "z3-solver")
+    manifest = next(
+        json.loads((ROOT / e.path).read_text())
+        for e in record.provenance
+        if e.kind == "native-build-manifest" and json.loads((ROOT / e.path).read_text())["target"] == target
+    )
+    profile = f"public-{target}-all-extras"
+    evidence = reviewed_legal_evidence(graph, record, wheel_filename=manifest["wheel_artifact"]["filename"])
+    assert evidence["metadata_sha256"] == manifest["supplier_metadata"]["sha256"]
+    validate_dependency_legal_evidence(graph, {record.name: record.version}, {record.name: evidence}, profile=profile)
+    evidence["metadata_sha256"] = "0" * 64
+    with pytest.raises(InvalidInputError, match="differs from reviewed inventory"):
+        validate_dependency_legal_evidence(
+            graph, {record.name: record.version}, {record.name: evidence}, profile=profile
+        )
+
+
+def test_macos_wheel_legal_evidence_uses_target_manifest(tmp_path, monkeypatch):
+    import zipfile
+
+    from tools import license_runtime
+
+    graph = read_inventory(ROOT)
+    record = next(c for c in graph.components if c.name == "z3-solver")
+    manifest = json.loads(
+        (ROOT / "implementations/tooling/licenses/native-builds/macos-arm64-cp314/z3-solver-4.16.0.0.json").read_text()
+    )
+    wheel = tmp_path / manifest["wheel_artifact"]["filename"]
+    metadata = manifest["supplier_metadata"]
+    prefix = metadata["record_member"].removesuffix("METADATA")
+    reviewed = license_runtime.reviewed_legal_evidence(graph, record)
+    with zipfile.ZipFile(wheel, "w") as archive:
+        archive.writestr(metadata["record_member"], metadata["text"])
+        for notice in record.notices:
+            if notice.kind == "supplier-license":
+                archive.writestr(prefix + Path(notice.path).name, (ROOT / notice.path).read_bytes())
+    # This fixture isolates legal evidence; native binary reconciliation has
+    # separate exact-artifact tests and is unchanged by the metadata selection.
+    monkeypatch.setattr(license_runtime, "reconcile_native_wheel", lambda *_: None)
+    evidence = license_runtime.reconcile_dependency_wheels(graph, [wheel])[record.name]
+    assert evidence["metadata"] == reviewed["metadata"]
+    assert evidence["metadata_sha256"] != reviewed["metadata_sha256"]
+    assert evidence["metadata_sha256"] == metadata["sha256"]

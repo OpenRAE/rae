@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from raes_contracts.errors import OperationalError
 from raes_contracts.experiment_spec import MAX_EXPERIMENT_SPEC_BYTES
 
 from raes_mcp.stdio import StdioServer
@@ -23,16 +22,16 @@ from raes_mcp.stdio import StdioServer
 _MAX_INPUT_BYTES = MAX_EXPERIMENT_SPEC_BYTES
 
 
-def _find_repo_root(start: Path) -> Path:
+def _find_repo_root(start: Path) -> Path | None:
     for candidate in (start, *start.parents):
         if (candidate / ".git").exists() or (candidate / ".ground-control.yaml").exists():
             return candidate
     # An installed distribution has no repository checkout, so the example documents are unavailable.
-    raise OperationalError(f"could not locate OpenRAE repo root from {start}")
+    return None
 
 
 _REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
-_EXAMPLES_DIR = _REPO_ROOT / "examples" / "experiments"
+_EXAMPLES_DIR = _REPO_ROOT / "examples" / "experiments" if _REPO_ROOT else None
 
 _ALLOWED_EXAMPLES = {
     "sweep": "techvault-red-tactic-sweep.exp.yaml",
@@ -95,6 +94,8 @@ def _run_experiment_get_example(name: str) -> str:
     filename = _ALLOWED_EXAMPLES.get(name.lower().strip())
     if filename is None:
         return f"Unknown example '{name}'. Available: {', '.join(sorted(_ALLOWED_EXAMPLES))}"
+    if _EXAMPLES_DIR is None:
+        return f"Example file not available: {filename}"
     path = _EXAMPLES_DIR / filename
     if not path.exists():
         return f"Example file not found: {filename}"

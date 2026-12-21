@@ -9,14 +9,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from raes_contracts.errors import OperationalError
-
 from raes_mcp.stdio import StdioServer
 
 # Docs / examples on disk — allowlisted filenames only
 
 
-def _find_repo_root(start: Path) -> Path:
+def _find_repo_root(start: Path) -> Path | None:
     """Walk up from a known module file until a repo-root marker is found.
 
     Avoids hard-coded `parents[N]` indices that break when the package is
@@ -26,12 +24,12 @@ def _find_repo_root(start: Path) -> Path:
         if (candidate / ".git").exists() or (candidate / ".ground-control.yaml").exists():
             return candidate
     # An installed distribution has no repository checkout, so the reference documents are unavailable.
-    raise OperationalError(f"could not locate OpenRAE repo root from {start}")
+    return None
 
 
 _REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
-_DOCS_DIR = _REPO_ROOT / "docs" / "explain" / "sdl"
-_EXAMPLES_DIR = _REPO_ROOT / "examples" / "scenarios"
+_DOCS_DIR = _REPO_ROOT / "docs" / "explain" / "sdl" if _REPO_ROOT else None
+_EXAMPLES_DIR = _REPO_ROOT / "examples" / "scenarios" if _REPO_ROOT else None
 
 _ALLOWED_DOCS = frozenset({"sections.md", "parser.md", "validation.md"})
 _ALLOWED_EXAMPLES = frozenset(
@@ -46,6 +44,8 @@ _ALLOWED_EXAMPLES = frozenset(
 def _read_doc(name: str) -> str:
     if name not in _ALLOWED_DOCS:
         return f"Documentation file not available: {name}"
+    if _DOCS_DIR is None:
+        return f"Documentation file not available: {name}"
     path = _DOCS_DIR / name
     if not path.exists():
         return f"Documentation file not found: {name}"
@@ -54,6 +54,8 @@ def _read_doc(name: str) -> str:
 
 def _read_example(name: str) -> str:
     if name not in _ALLOWED_EXAMPLES:
+        return f"Example file not available: {name}"
+    if _EXAMPLES_DIR is None:
         return f"Example file not available: {name}"
     path = _EXAMPLES_DIR / name
     if not path.exists():

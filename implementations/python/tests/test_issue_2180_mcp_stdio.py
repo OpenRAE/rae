@@ -123,3 +123,44 @@ def test_structured_results_and_stdout_are_preserved(capsys):
     assert json.loads(result["content"][0]["text"]) == {"result": 42}
     assert "diagnostic" not in output.getvalue()
     assert "diagnostic" in capsys.readouterr().err
+
+
+def test_console_without_checkout_in_closure_environment(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from tools.python_closure_profiles import closure_environment, load_python_closure_profile
+
+    root = Path(__file__).resolve().parents[3]
+    profile = load_python_closure_profile(root, "public-linux-x86_64-cp314-all-extras")
+    environment = closure_environment(
+        profile, context_id=profile.acquisition_context_ids[0], home=tmp_path, cache_dir=tmp_path / "cache"
+    )
+    # Simulate installed files with no checkout marker, including on hosts whose
+    # temporary-directory ancestors contain a synthetic .git marker.
+    script = """from pathlib import Path
+original = Path.exists
+def exists(path):
+    return False if path.name in {".git", ".ground-control.yaml"} else original(path)
+Path.exists = exists
+import runpy
+import sys
+runpy.run_path(str(Path(sys.executable).parent / "raes-mcp"), run_name="__main__")
+"""
+    messages = ready() + [request("tools/call", {"name": "sdl_overview", "arguments": {}}, identifier=2)]
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        input="\n".join(map(json.dumps, messages)) + "\n",
+        text=True,
+        capture_output=True,
+        cwd=tmp_path,
+        env=environment,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    replies = [json.loads(line) for line in result.stdout.splitlines()]
+    assert replies[0]["id"] == 1
+    assert replies[1]["id"] == 2
+    assert not replies[1]["result"]["isError"]
+    assert replies[1]["result"]["content"][0]["text"]

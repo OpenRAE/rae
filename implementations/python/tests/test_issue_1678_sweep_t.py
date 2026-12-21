@@ -27,7 +27,6 @@ import yaml
 from contract_fixtures import load_contract_fixture
 from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError, OperationalError
 from test_pr_body_guard import GROUND_CONTROL_REQUIREMENT_FREE
-
 from tools.policy.common import PolicyFailure
 from tools.verified_tool_installation import ToolInstallationError
 
@@ -119,9 +118,8 @@ def test_crossing_cli_reports_a_damaged_catalog_revision_as_failed_validation(tm
 
 
 def test_crossing_cli_keeps_a_build_defect_out_of_the_refusal(tmp_path, monkeypatch, capsys, caplog):
-    from raes_contracts.operational_logging import run_application
-
     from implementations.formal.participant_crossing import __main__, export
+    from raes_contracts.operational_logging import run_application
 
     root = _crossing_workspace(tmp_path, export)
     check = export.check
@@ -249,7 +247,6 @@ def test_deprecation_lifecycle_reads_an_undecodable_publication_catalog_as_no_to
 
 def test_sdl_lineage_reports_an_undecodable_publication_catalog(tmp_path):
     from raes_contracts.provenance import SDLLineageLedgerModel
-
     from tools import check_sdl_lineage
 
     _write(tmp_path, _SCHEMA_PUBLICATION_MANIFEST, _digit_limit_document())
@@ -1391,7 +1388,6 @@ def test_tooling_authority_beyond_the_integer_digit_limit_is_malformed(tmp_path)
 )
 def test_selection_cli_refuses_an_authority_beyond_the_integer_digit_limit(tmp_path, capsys, arguments, damaged):
     from test_tooling_artifact_policy import _seed_policy
-
     from tools import check_tooling_artifact_policy
 
     _seed_policy(tmp_path)
@@ -1405,7 +1401,6 @@ def test_selection_cli_refuses_an_authority_beyond_the_integer_digit_limit(tmp_p
 
 def test_policy_documents_beyond_the_integer_digit_limit_are_parse_failures(tmp_path):
     from test_tooling_artifact_policy import _seed_policy
-
     from tools.tooling_artifact_policy_common import ARTIFACT_LOCK_PATH, load_documents
 
     _seed_policy(tmp_path)
@@ -1705,7 +1700,6 @@ def test_scientific_completeness_reports_an_unreadable_witness(tmp_path, content
 @_JSON_CASES
 def test_sdl_lineage_reports_an_unreadable_authority(tmp_path, content):
     from raes_contracts.provenance import LineageDisposition, SDLLineageLedgerModel
-
     from tools import check_sdl_lineage
 
     ledger = SDLLineageLedgerModel.model_validate(
@@ -3724,7 +3718,6 @@ _NOX2_UNPARSEABLE_PYTHON = pytest.mark.parametrize(
 @_NOX2_UNPARSEABLE_PYTHON
 def test_repo_policy_layering_check_refuses_a_changed_file_it_cannot_parse(tmp_path: Path, source: bytes) -> None:
     from raes_contracts.errors import InvalidInputError
-
     from tools.policy.repo_policy import _check_layering
 
     _nox2_write(tmp_path / "pkg/module.py", source)
@@ -3740,9 +3733,8 @@ def test_repo_policy_layering_check_refuses_a_changed_file_it_cannot_parse(tmp_p
 def test_repo_policy_module_boundary_check_refuses_a_changed_file_it_cannot_parse(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: bytes
 ) -> None:
-    from raes_contracts.errors import InvalidInputError
-
     import tools.policy.repo_policy as repo_policy
+    from raes_contracts.errors import InvalidInputError
 
     _nox2_write(tmp_path / "pkg/module.py", source)
     rule = {"id": "pkg", "root": "pkg", "allowed_top_level_imports": []}
@@ -3891,7 +3883,6 @@ def _nox2_order(**changes: object) -> dict[str, object]:
 )
 def test_requirement_order_policy_of_the_wrong_shape_is_invalid_input(tmp_path: Path, order: object) -> None:
     from raes_contracts.errors import InvalidInputError
-
     from tools.policy.requirement_governance import load_policy
 
     _nox2_write(tmp_path / "tools/policy/requirement_order.yaml", json.dumps(order))
@@ -4052,9 +4043,8 @@ def test_adr_pin_gate_refuses_a_base_revision_that_git_reads_as_an_option(revisi
 
 
 def test_adr_pin_gate_git_reader_refuses_a_reference_that_starts_with_a_dash(tmp_path: Path) -> None:
-    from raes_contracts.errors import InvalidInputError
-
     import tools.check_adr_immutability as adr_gate
+    from raes_contracts.errors import InvalidInputError
 
     with pytest.raises(InvalidInputError, match="must not start with '-'"):
         adr_gate._git_show(tmp_path, "--output=/tmp/adr-gate-probe:docs/a.md")
@@ -4939,7 +4929,6 @@ _TOOLING2_WRONG_TYPED_AUTHORITIES = {
 )
 def test_tooling2_repository_policy_reports_a_wrong_typed_authority_value(tmp_path, relative, edit, rule_id):
     from test_tooling_artifact_policy import _seed_policy
-
     from tools.check_tooling_artifact_policy import evaluate_tooling_artifact_policy
 
     _seed_policy(tmp_path)
@@ -5033,7 +5022,6 @@ def _tooling2_deepen(path: Path, key: str) -> None:
 
 def test_tooling2_repository_policy_reports_an_authority_nested_beyond_the_recursion_limit(tmp_path):
     from test_tooling_artifact_policy import _seed_policy
-
     from tools.check_tooling_artifact_policy import evaluate_tooling_artifact_policy
 
     _seed_policy(tmp_path)
@@ -5062,7 +5050,6 @@ def test_tooling2_repository_policy_reports_an_authority_nested_beyond_the_recur
 )
 def test_tooling2_policy_schema_nested_beyond_the_recursion_limit_is_scanned_for_references(tmp_path, key, expected):
     from test_tooling_artifact_policy import _seed_policy
-
     from tools.tooling_artifact_policy_common import ARTIFACT_LOCK_PATH, POLICY_SCHEMAS, load_documents
 
     _seed_policy(tmp_path)
@@ -5286,7 +5273,6 @@ def _sweep_t_recursive_schema(schema: dict) -> None:
 
 def _sweep_t_tooling_failures(tmp_path: Path, edit_schema, edit_lock=None) -> set[tuple[str, str, str | None]]:
     from test_tooling_artifact_policy import _seed_policy
-
     from tools.check_tooling_artifact_policy import evaluate_tooling_artifact_policy
     from tools.tooling_artifact_policy_common import ARTIFACT_LOCK_PATH, POLICY_SCHEMAS
 
