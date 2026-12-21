@@ -21,9 +21,23 @@ requirements:
     - RUN-311
     - ADR-012
 routing:
-  enabled: true
-  default_provider: claude
-  stages: {}
+  stages:
+    architecture_preflight: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
+    codebase_assessment: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
+    design_architecture: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
+    planning: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    implementation: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    clause_mapping: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    quality_assurance: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    transition_reconcile: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    core_review: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
+    security_review: {provider: codex, model: gpt-6-sol, effort: xhigh, access_program: daybreak_blue}
+    review_fix_application: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
+    publish_repair: {provider: codex, model: gpt-6.1-sol, effort: medium, access_program: standard}
+    pr_body: {provider: codex, model: gpt-6.1-sol, effort: medium, access_program: standard}
+    ci_repair: {provider: codex, model: gpt-6.1-sol, effort: medium, access_program: standard}
+    finding_verification: {provider: codex, model: gpt-6.1-sol, effort: medium, access_program: standard}
+    knowledge_ingest: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
 sonarcloud:
   project_key: Brad-Edwards_aces
   organization: brad-edwards
