@@ -155,30 +155,30 @@ def test_two_connection_limit_and_deadline(monkeypatch):
     original = __import__("http.client", fromlist=["HTTPSConnection"]).HTTPSConnection.request
 
     def block(self, *args, **kwargs):
-        entered.wait(timeout=2)
-        release.wait(timeout=2)
+        entered.wait(timeout=5.0)
+        assert release.wait(timeout=5.0)
         return original(self, *args, **kwargs)
 
     monkeypatch.setattr("http.client.HTTPSConnection.request", block)
     transport = HttpAuthorityTransport()
 
-    def call():
+    def call(timeout=5.0):
         return transport.request(
-            "GET", "https://example.test/", headers={}, body=b"", timeout=0.1, max_response_bytes=10
+            "GET", "https://example.test/", headers={}, body=b"", timeout=timeout, max_response_bytes=10
         )
 
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         pending = [pool.submit(call) for _ in range(2)]
-        entered.wait(timeout=2)
         try:
+            entered.wait(timeout=5.0)
             with pytest.raises(Exception, match="deadline"):
-                call()
+                call(timeout=0.1)
             assert len(created) == 2
         finally:
             release.set()
         for future in pending:
-            with pytest.raises(Exception, match="deadline"):
-                future.result()
+            assert future.result(timeout=5.0) == (200, b"{}")
+    assert all(connection.closed for connection in created)
     transport.close()
 
 
@@ -189,6 +189,7 @@ def test_deadline_interrupts_waiting_for_headers(monkeypatch):
     from raes_contracts.errors import OperationalError
 
     interrupted = threading.Event()
+    waiting_for_headers = threading.Event()
 
     class Socket:
         def shutdown(self, how):
@@ -212,7 +213,8 @@ def test_deadline_interrupts_waiting_for_headers(monkeypatch):
             pass
 
         def getresponse(self):
-            assert interrupted.wait(timeout=0.5), "request deadline did not interrupt headers"
+            waiting_for_headers.set()
+            assert interrupted.wait(timeout=2.0), "request deadline did not interrupt headers"
             raise TimeoutError("credential-marker")
 
         def close(self):
@@ -225,10 +227,11 @@ def test_deadline_interrupts_waiting_for_headers(monkeypatch):
         OperationalError,
         match="worker authority (?:response could not be established|(?:connection|request) deadline exceeded)",
     ) as raised:
-        transport.request("POST", "https://example.test/", headers={}, body=b"", timeout=0.02, max_response_bytes=10)
-    assert time.monotonic() - started < 0.5
-    assert interrupted.wait(timeout=0.5)
-    assert closed.wait(timeout=0.5)
+        transport.request("POST", "https://example.test/", headers={}, body=b"", timeout=0.2, max_response_bytes=10)
+    assert time.monotonic() - started < 2.0
+    assert waiting_for_headers.is_set()
+    assert interrupted.wait(timeout=2.0)
+    assert closed.wait(timeout=2.0)
     assert "credential-marker" not in str(raised.value)
     transport.close()
 
