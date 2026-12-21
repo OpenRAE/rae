@@ -13,11 +13,9 @@ from raes_contracts.errors import InvalidInputError
 from raes_contracts.json_serialization import sorted_json_text
 from raes_contracts.timestamps import utc_now
 
+from tools import release_managed_source
 from tools.evidence_bundle_index import revision_key
 from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
-from tools.release_managed_source import (
-    RELEASE_MANAGED_VERSION_SOURCE as RELEASE_MANAGED_VERSION_SOURCE,
-)
 from tools.release_managed_source import (
     release_managed_source_bytes,
 )
@@ -25,6 +23,13 @@ from tools.release_managed_source import (
 # v2 binds the Release Please version literal as a placeholder, so a release
 # commit does not change the identity of the source it releases. v1 captures
 # hashed the literal and stay valid only as historical records.
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
 SOURCE_PROFILE = "python-reference-source/v2"
 HISTORICAL_SOURCE_PROFILES = frozenset({"python-reference-source/v1", SOURCE_PROFILE})
 _SOURCE_KEYS = {"profile", "base_revision", "checkout_state", "implementation_digest"}

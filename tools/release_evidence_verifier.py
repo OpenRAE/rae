@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import subprocess
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 from raes_contracts.errors import InvalidInputError, RaesError
 
@@ -161,21 +162,7 @@ def parse_verifier_output(
 
     entry = _sole_attestation(payload)
     certificate = _certificate(entry)
-    if expected_source_sha is not None:
-        result = entry.get("verificationResult", {})
-        statement = result.get("statement", {}) if isinstance(result, Mapping) else {}
-        predicate = statement.get("predicate", {}) if isinstance(statement, Mapping) else {}
-        if (
-            not isinstance(predicate, Mapping)
-            or statement.get("predicateType") != RELEASE_PREDICATE_TYPE
-            or predicate.get("source_sha") != expected_source_sha
-            or expected_release is not None
-            and dict(predicate) != dict(expected_release)
-        ):
-            raise VerifierError(
-                "verifier-source-revision-mismatch",
-                "attestation resolved release revision or producer association differs",
-            )
+    _verify_source(entry, expected_source_sha, expected_release)
     issuer = certificate.get("issuer")
     if not isinstance(issuer, str) or not issuer:
         raise VerifierError(
@@ -222,3 +209,23 @@ __all__ = [
     "parse_verifier_output",
     "run_verifier",
 ]
+
+
+def _verify_source(
+    entry: Mapping[str, Any], expected_source_sha: str | None, expected_release: Mapping[str, str] | None
+) -> None:
+    if expected_source_sha is not None:
+        result = entry.get("verificationResult", {})
+        statement = result.get("statement", {}) if isinstance(result, Mapping) else {}
+        predicate = statement.get("predicate", {}) if isinstance(statement, Mapping) else {}
+        if (
+            not isinstance(predicate, Mapping)
+            or statement.get("predicateType") != RELEASE_PREDICATE_TYPE
+            or predicate.get("source_sha") != expected_source_sha
+            or expected_release is not None
+            and dict(predicate) != dict(expected_release)
+        ):
+            raise VerifierError(
+                "verifier-source-revision-mismatch",
+                "attestation resolved release revision or producer association differs",
+            )

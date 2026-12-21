@@ -30,7 +30,7 @@ import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict, Unpack
 
 from raes_contracts.errors import InvalidInputError, OperationalError
 from raes_contracts.operational_logging import run_application
@@ -165,8 +165,6 @@ def generate(
     repo_root = paths.repo_root
     distribution_dir = paths.distribution_dir
     evidence_dir = paths.evidence_dir
-    environment_dir = paths.environment_dir
-    sdist_environment_dir = paths.sdist_environment_dir
 
     if paths.distributed_environment_dir is None or paths.sdist_distributed_environment_dir is None:
         raise ReleaseEvidenceError(
@@ -186,80 +184,10 @@ def generate(
     lock = tomllib.loads((repo_root / "implementations" / "python" / "uv.lock").read_text(encoding="utf-8"))
 
     evidence_dir.mkdir(parents=True, exist_ok=True)
-    subject_digests: dict[str, str] = {}
-    closures = {}
-    consumer_results = {}
 
-    # The sdist declares the same requirements it builds into; its runtime
-    # closure is read from the wheel built out of it, while the SBOM subject
-    # stays the original archive. The derived wheel is recorded as the metadata
-    # source so the relationship is explicit rather than implied.
-    for role, subject_path, metadata_path, base_venv, distributed_venv in (
-        ("wheel", wheel, wheel, environment_dir, paths.distributed_environment_dir),
-        (
-            "sdist",
-            sdist,
-            derived,
-            sdist_environment_dir,
-            paths.sdist_distributed_environment_dir,
-        ),
-    ):
-        metadata = wheel_metadata(metadata_path)
-        subject_digest = digest_file(subject_path)[1]
-        subject_digests[role] = subject_digest
-        for configuration, target_venv in (
-            ("base", base_venv),
-            ("distributed", distributed_venv),
-        ):
-            closure = reconcile_runtime_closure(
-                metadata,
-                lock=lock,
-                installed_versions=observed_installation(target_venv),
-                environment=markers,
-                extras=() if configuration == "base" else ("distributed",),
-            )
-            from tools.consumer_verification import (
-                RESULT_FILENAME,
-                artifact_identity,
-                validate_result,
-            )
-            from tools.license_runtime import bind_runtime_roots
-            from tools.release_evidence_admission import load_bounded_json
-
-            bind_runtime_roots(closure, metadata, markers, configuration)
-            closures[role, configuration] = closure
-            result_path = target_venv / RESULT_FILENAME
-            if not result_path.is_file() or result_path.is_symlink():
-                raise ReleaseEvidenceError(
-                    "consumer-verification-missing",
-                    "offline consumer verification record is required",
-                )
-            consumer_results[role, configuration] = validate_result(
-                load_bounded_json(result_path, digest_file(result_path)[1]),
-                subject=artifact_identity(subject_path),
-                installed_artifact=artifact_identity(metadata_path),
-                profile=profile_id,
-                configuration=configuration,
-                installed_versions=observed_installation(target_venv),
-            )
-            document = render_runtime_sbom(
-                closure=closure,
-                subject_name=str(metadata.name),
-                subject_version=str(metadata.version),
-                subject_filename=subject_path.name,
-                subject_digest=subject_digest,
-                subject_role=role,
-            )
-            document["configuration"] = configuration
-            if role == "sdist":
-                document["metadata"]["component"]["properties"].append(
-                    {
-                        "name": "raes:metadata-source-digest",
-                        "value": digest_file(derived)[1],
-                    }
-                )
-            filename = f"{role}.cdx.json" if configuration == "base" else f"{role}.distributed.cdx.json"
-            _write_json(evidence_dir / filename, document)
+    subject_digests, closures, consumer_results = _generate_runtime_documents(
+        paths, profile_id, markers, lock, wheel, sdist, derived
+    )
 
     policy_hashes = {"tooling_policy_sha256": tooling_policy_sha256(repo_root)}
     inventory = render_build_inventory(
@@ -306,25 +234,7 @@ def generate(
     )
     _write_json(evidence_dir / INVENTORY_FILENAME, inventory)
 
-    for role, subject_path in (("wheel", wheel), ("sdist", sdist)):
-        subject = {
-            "role": role,
-            "filename": subject_path.name,
-            "sha256": digest_file(subject_path)[1],
-        }
-        if role == "sdist":
-            subject["test_subject"] = inventory["test_subjects"][0]
-        for configuration in ("base", "distributed"):
-            report = render_license_report(
-                repo_root=repo_root,
-                subject=subject,
-                profile_id=profile_id,
-                configuration=configuration,
-                release=inventory["release"],
-                observed=closures[role, configuration],
-                consumer_verification=consumer_results[role, configuration],
-            )
-            _write_json(evidence_dir / f"{role}.{configuration}.licenses.json", report)
+    _generate_license_reports(paths, profile_id, wheel, sdist, inventory, closures, consumer_results)
 
     index = build_evidence_index(
         distribution_dir=distribution_dir,
@@ -398,6 +308,11 @@ def _workflow_actions(repo_root: Path) -> list[dict[str, str]]:
         raise ReleaseEvidenceError("workflow-input-invalid", str(exc)) from exc
 
 
+class AttestationExpectation(TypedDict, total=False):
+    expected_source_sha: str | None
+    expected_release: Mapping[str, str] | None
+
+
 def collect_attestations(
     *,
     distribution_dir: Path,
@@ -406,11 +321,15 @@ def collect_attestations(
     repository: str,
     signer_workflow: str,
     runner: Callable[[Sequence[str]], str] = run_verifier,
-    expected_source_sha: str | None = None,
-    expected_release: Mapping[str, str] | None = None,
+    **expectation: Unpack[AttestationExpectation],
 ) -> dict[str, ProducerIdentity]:
     """Verify every admitted artifact through the maintained verifier."""
 
+    unknown = expectation.keys() - AttestationExpectation.__annotations__.keys()
+    if unknown:
+        raise TypeError(f"collect_attestations() got an unexpected keyword argument {next(iter(unknown))!r}")
+    expected_source_sha = expectation.get("expected_source_sha")
+    expected_release = expectation.get("expected_release")
     attestations: dict[str, ProducerIdentity] = {}
     for record in index["subjects"]:
         path = distribution_dir / record["path"]
@@ -609,3 +528,129 @@ if __name__ == "__main__":
 _native_inputs = native_inputs
 
 _tool_inputs = tool_inputs
+
+
+def _generate_runtime_documents(
+    paths: GeneratePaths,
+    profile_id: str,
+    markers: Mapping[str, str],
+    lock: Mapping[str, Any],
+    wheel: Path,
+    sdist: Path,
+    derived: Path,
+) -> tuple[dict[str, str], dict[tuple[str, str], Any], dict[tuple[str, str], Any]]:
+    evidence_dir = paths.evidence_dir
+    environment_dir = paths.environment_dir
+    sdist_environment_dir = paths.sdist_environment_dir
+    subject_digests: dict[str, str] = {}
+    closures = {}
+    consumer_results = {}
+    # The sdist declares the same requirements it builds into; its runtime
+    # closure is read from the wheel built out of it, while the SBOM subject
+    # stays the original archive. The derived wheel is recorded as the metadata
+    # source so the relationship is explicit rather than implied.
+    for role, subject_path, metadata_path, base_venv, distributed_venv in (
+        ("wheel", wheel, wheel, environment_dir, paths.distributed_environment_dir),
+        (
+            "sdist",
+            sdist,
+            derived,
+            sdist_environment_dir,
+            paths.sdist_distributed_environment_dir,
+        ),
+    ):
+        metadata = wheel_metadata(metadata_path)
+        subject_digest = digest_file(subject_path)[1]
+        subject_digests[role] = subject_digest
+        for configuration, target_venv in (
+            ("base", base_venv),
+            ("distributed", distributed_venv),
+        ):
+            closure = reconcile_runtime_closure(
+                metadata,
+                lock=lock,
+                installed_versions=observed_installation(target_venv),
+                environment=markers,
+                extras=() if configuration == "base" else ("distributed",),
+            )
+            from tools.consumer_verification import (
+                RESULT_FILENAME,
+                artifact_identity,
+                validate_result,
+            )
+            from tools.license_runtime import bind_runtime_roots
+            from tools.release_evidence_admission import load_bounded_json
+
+            bind_runtime_roots(closure, metadata, markers, configuration)
+            closures[role, configuration] = closure
+            result_path = target_venv / RESULT_FILENAME
+            if not result_path.is_file() or result_path.is_symlink():
+                raise ReleaseEvidenceError(
+                    "consumer-verification-missing",
+                    "offline consumer verification record is required",
+                )
+            consumer_results[role, configuration] = validate_result(
+                load_bounded_json(result_path, digest_file(result_path)[1]),
+                subject=artifact_identity(subject_path),
+                installed_artifact=artifact_identity(metadata_path),
+                profile=profile_id,
+                configuration=configuration,
+                installed_versions=observed_installation(target_venv),
+            )
+            document = render_runtime_sbom(
+                closure=closure,
+                subject_name=str(metadata.name),
+                subject_version=str(metadata.version),
+                subject_filename=subject_path.name,
+                subject_digest=subject_digest,
+                subject_role=role,
+            )
+            document["configuration"] = configuration
+            if role == "sdist":
+                document["metadata"]["component"]["properties"].append(
+                    {
+                        "name": "raes:metadata-source-digest",
+                        "value": digest_file(derived)[1],
+                    }
+                )
+            filename = _sbom_filename(role, configuration)
+            _write_json(evidence_dir / filename, document)
+
+    return subject_digests, closures, consumer_results
+
+
+def _generate_license_reports(
+    paths: GeneratePaths,
+    profile_id: str,
+    wheel: Path,
+    sdist: Path,
+    inventory: Mapping[str, Any],
+    closures: Mapping[tuple[str, str], Any],
+    consumer_results: Mapping[tuple[str, str], Any],
+) -> None:
+    repo_root = paths.repo_root
+    evidence_dir = paths.evidence_dir
+    for role, subject_path in (("wheel", wheel), ("sdist", sdist)):
+        subject = {
+            "role": role,
+            "filename": subject_path.name,
+            "sha256": digest_file(subject_path)[1],
+        }
+        if role == "sdist":
+            subject["test_subject"] = inventory["test_subjects"][0]
+        for configuration in ("base", "distributed"):
+            report = render_license_report(
+                repo_root=repo_root,
+                subject=subject,
+                profile_id=profile_id,
+                configuration=configuration,
+                release=inventory["release"],
+                observed=closures[role, configuration],
+                consumer_verification=consumer_results[role, configuration],
+            )
+            _write_json(evidence_dir / f"{role}.{configuration}.licenses.json", report)
+
+
+def _sbom_filename(role: str, configuration: str) -> str:
+    suffix = "" if configuration == "base" else ".distributed"
+    return f"{role}{suffix}.cdx.json"

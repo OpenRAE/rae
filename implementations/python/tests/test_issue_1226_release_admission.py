@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 from test_issue_2180_release_licenses import RELEASE_VERSION, generated_release, release_template  # noqa: F401
+
 from tools.release_evidence_admission import (
     INDEX_FILENAME,
     REQUIRED_EVIDENCE,
@@ -344,3 +345,37 @@ def test_required_evidence_names_are_fixed_not_index_supplied() -> None:
         "sdist.distributed.licenses.json",
     }
     assert INDEX_FILENAME == "release-evidence-index.json"
+
+
+@pytest.mark.parametrize("kind", ["missing", "directory", "symlink", "parent-symlink", "outside"])
+def test_digest_file_rejects_unconfined_or_nonregular_paths(tmp_path: Path, kind: str) -> None:
+    from tools.release_evidence_admission import digest_file
+
+    root = tmp_path / "root"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    payload = outside / "payload"
+    payload.write_bytes(b"evidence")
+    candidate = root / "candidate"
+    if kind == "directory":
+        candidate.mkdir()
+    elif kind == "symlink":
+        candidate.symlink_to(payload)
+    elif kind == "parent-symlink":
+        candidate.symlink_to(outside, target_is_directory=True)
+        candidate = candidate / "payload"
+    elif kind == "outside":
+        candidate = payload
+    with pytest.raises(AdmissionError):
+        digest_file(candidate, root=root)
+
+
+def test_digest_file_accepts_contained_regular_file(tmp_path: Path) -> None:
+    from tools.release_evidence_admission import digest_file
+
+    payload = tmp_path / "payload"
+    payload.write_bytes(b"evidence")
+    size, digest = digest_file(payload, root=tmp_path)
+    assert size == len(b"evidence")
+    assert digest == hashlib.sha256(b"evidence").hexdigest()

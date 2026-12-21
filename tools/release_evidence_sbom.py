@@ -246,37 +246,12 @@ def edges(
         key = canonicalize_name(requirement.name)
         if key in requested:
             requested[key].update(requirement.extras)
-    changed = True
-    while changed:
-        changed = False
-        for key, package in selected.items():
-            dependencies = list(package.get("dependencies", []))
-            for extra in requested[key]:
-                dependencies.extend(package.get("optional-dependencies", {}).get(extra, []))
-            for dependency in dependencies:
-                marker = dependency.get("marker")
-                if marker and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
-                    continue
-                child = canonicalize_name(str(dependency.get("name", "")))
-                if child in requested:
-                    before = len(requested[child])
-                    requested[child].update(dependency.get("extra", []))
-                    changed |= before != len(requested[child])
+    _propagate_extras(selected, requested, environment)
     graph: dict[str, list[str]] = {}
     for key, package in selected.items():
         names = []
-        dependencies = list(package.get("dependencies", []))
-        for extra in requested[key]:
-            dependencies.extend(package.get("optional-dependencies", {}).get(extra, []))
-        for dependency in dependencies:
-            if not isinstance(dependency, Mapping):
-                continue
-            marker = dependency.get("marker")
-            if isinstance(marker, str) and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
-                continue
-            child = canonicalize_name(str(dependency.get("name", "")))
-            if child in selected and child != key:
-                names.append(child)
+        dependencies = _package_dependencies(package, requested[key])
+        names = _dependency_names(dependencies, selected, environment, key)
         graph[key] = sorted(dict.fromkeys(names))
     return graph
 
@@ -461,3 +436,45 @@ _declared_roots = declared_roots
 _edges = edges
 
 _resolve = resolve_closure
+
+
+def _propagate_extras(
+    selected: Mapping[str, Mapping[str, Any]], requested: dict[str, set[str]], environment: Mapping[str, str]
+) -> None:
+    changed = True
+    while changed:
+        changed = False
+        for key, package in selected.items():
+            dependencies = _package_dependencies(package, requested[key])
+            for dependency in dependencies:
+                marker = dependency.get("marker")
+                if marker and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
+                    continue
+                child = canonicalize_name(str(dependency.get("name", "")))
+                if child in requested:
+                    before = len(requested[child])
+                    requested[child].update(dependency.get("extra", []))
+                    changed |= before != len(requested[child])
+
+
+def _package_dependencies(package: Mapping[str, Any], extras: set[str]) -> list[Any]:
+    dependencies = list(package.get("dependencies", []))
+    for extra in extras:
+        dependencies.extend(package.get("optional-dependencies", {}).get(extra, []))
+    return dependencies
+
+
+def _dependency_names(
+    dependencies: Sequence[Any], selected: Mapping[str, Mapping[str, Any]], environment: Mapping[str, str], key: str
+) -> list[str]:
+    names = []
+    for dependency in dependencies:
+        if not isinstance(dependency, Mapping):
+            continue
+        marker = dependency.get("marker")
+        if isinstance(marker, str) and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
+            continue
+        child = canonicalize_name(str(dependency.get("name", "")))
+        if child in selected and child != key:
+            names.append(child)
+    return names

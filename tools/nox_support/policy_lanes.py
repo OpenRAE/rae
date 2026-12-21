@@ -23,6 +23,10 @@ from tools.nox_support.runner import (
 )
 from tools.python_closure_profiles import frozen_tool_command
 
+_BASE_REV_OPTION = "--base-rev"
+_CHECK_OPTION = "--check"
+
+
 _NO_TEXT_FILES_REASON = "no text files selected"
 _STAGED_SKIP_REASON = "skipped on staged check; runs on push and verify"
 _NOXFILE_PATH = "noxfile.py"
@@ -108,30 +112,7 @@ def run_hygiene(
         detail=f"{len(json_paths)} JSON files from {selection.source}",
     ) if json_paths else reporter.skip("hygiene / json syntax", "no JSON files selected")
 
-    # License evidence JSON has a separate, policy-enforced 2 MiB bound.
-    license_evidence_paths = [
-        path
-        for path in paths
-        if path == "implementations/tooling/license-inventory.json"
-        or (path.startswith("implementations/tooling/licenses/") and path.endswith(".json"))
-    ]
-    ordinary_paths = [path for path in paths if path not in license_evidence_paths]
-    for candidates, maxkb in (
-        (ordinary_paths, MAX_LARGE_FILE_KB),
-        (license_evidence_paths, "2048"),
-    ):
-        if candidates:
-            reporter.run(
-                "hygiene / added large files",
-                lambda candidates=candidates, maxkb=maxkb: run_pre_commit_hook(
-                    session,
-                    "check-added-large-files",
-                    "--maxkb",
-                    maxkb,
-                    paths=candidates,
-                ),
-                detail=f"{len(candidates)} files; limit {maxkb} KB",
-            )
+    _check_file_sizes(session, reporter, paths)
 
     reporter.run(
         "hygiene / merge conflict markers",
@@ -177,10 +158,10 @@ def run_policy(session: nox.Session, reporter: SessionReporter, *args: str) -> N
     repo_args, requirement_args, skip_requirement = split_policy_session_args(list(args))
     arg_list = list(args)
     adr_pin_args: list[str] = []
-    if "--base-rev" in arg_list:
-        base_index = arg_list.index("--base-rev")
+    if _BASE_REV_OPTION in arg_list:
+        base_index = arg_list.index(_BASE_REV_OPTION)
         if base_index + 1 < len(arg_list):
-            adr_pin_args = ["--base-rev", arg_list[base_index + 1]]
+            adr_pin_args = [_BASE_REV_OPTION, arg_list[base_index + 1]]
     reporter.run(
         "policy / repo policy",
         lambda: run_project_python(session, "tools/check_repo_policy.py", *repo_args),
@@ -230,11 +211,11 @@ def run_contracts(session: nox.Session, reporter: SessionReporter, *args: str) -
             json_artifact_args.append(arg)
             index += 1
             continue
-        if arg == "--base-rev":
+        if arg == _BASE_REV_OPTION:
             if index + 1 < len(arg_list):
                 base_rev = arg_list[index + 1]
-                schema_publication_args = ["--base-rev", base_rev]
-                json_artifact_args.extend(["--base-rev", base_rev])
+                schema_publication_args = [_BASE_REV_OPTION, base_rev]
+                json_artifact_args.extend([_BASE_REV_OPTION, base_rev])
             index += 2
             continue
         if arg == "--requirement-uid":
@@ -314,7 +295,7 @@ def run_participant_opacity_proof(session: nox.Session, reporter: SessionReporte
 def run_lint(session: nox.Session, reporter: SessionReporter) -> None:
     reporter.run(
         "lint / ruff format (project)",
-        lambda: run_ruff(session, "format", "--check", ".", project_relative=True),
+        lambda: run_ruff(session, "format", _CHECK_OPTION, ".", project_relative=True),
     )
     reporter.run(
         "lint / ruff check (project)",
@@ -322,7 +303,7 @@ def run_lint(session: nox.Session, reporter: SessionReporter) -> None:
     )
     reporter.run(
         "lint / ruff format (tooling)",
-        lambda: run_ruff(session, "format", "--check", "tools", _NOXFILE_PATH),
+        lambda: run_ruff(session, "format", _CHECK_OPTION, "tools", _NOXFILE_PATH),
     )
     reporter.run(
         "lint / ruff check (tooling)",
@@ -339,7 +320,7 @@ def run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: lis
     if project_paths:
         reporter.run(
             "lint / ruff format (changed project files)",
-            lambda: run_ruff(session, "format", "--check", *project_paths, project_relative=True),
+            lambda: run_ruff(session, "format", _CHECK_OPTION, *project_paths, project_relative=True),
             detail=f"{len(project_paths)} files",
         )
         reporter.run(
@@ -363,7 +344,7 @@ def run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: lis
     if tooling_paths:
         reporter.run(
             "lint / ruff format (changed tooling files)",
-            lambda: run_ruff(session, "format", "--check", *tooling_paths),
+            lambda: run_ruff(session, "format", _CHECK_OPTION, *tooling_paths),
             detail=f"{len(tooling_paths)} files",
         )
         reporter.run(
@@ -380,3 +361,30 @@ def run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: lis
             "lint / ruff check (changed tooling files)",
             "no changed tooling Python files",
         )
+
+
+def _check_file_sizes(session: nox.Session, reporter: SessionReporter, paths: Sequence[str]) -> None:
+    # License evidence JSON has a separate, policy-enforced 2 MiB bound.
+    license_evidence_paths = [
+        path
+        for path in paths
+        if path == "implementations/tooling/license-inventory.json"
+        or (path.startswith("implementations/tooling/licenses/") and path.endswith(".json"))
+    ]
+    ordinary_paths = [path for path in paths if path not in license_evidence_paths]
+    for candidates, maxkb in (
+        (ordinary_paths, MAX_LARGE_FILE_KB),
+        (license_evidence_paths, "2048"),
+    ):
+        if candidates:
+            reporter.run(
+                "hygiene / added large files",
+                lambda candidates=candidates, maxkb=maxkb: run_pre_commit_hook(
+                    session,
+                    "check-added-large-files",
+                    "--maxkb",
+                    maxkb,
+                    paths=candidates,
+                ),
+                detail=f"{len(candidates)} files; limit {maxkb} KB",
+            )

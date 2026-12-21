@@ -18,6 +18,9 @@ from tools.tooling_artifact_policy_common import (
     read_tooling_document,
 )
 
+_PYTHON_PROJECTION = "tooling-python-projection"
+
+
 PYTHON_PROJECT_LOCK_PATH = "implementations/python/uv.lock"
 PYTHON_TOOL_LOCK_PATH = "implementations/tooling/python/uv.lock"
 _EXPECTED_CONTEXT_IDS = frozenset({"python-public"})
@@ -94,17 +97,7 @@ def closure_binding_failures(
                 PROFILES_PATH,
             )
         )
-    python = value.get("python", {})
-    if isinstance(python, Mapping) and str(python.get("abi", "")) != "cp" + str(python.get("version", "")).replace(
-        ".", ""
-    ):
-        failures.append(
-            failure(
-                "tooling-python-abi",
-                "Python ABI must match the selected CPython feature release",
-                PROFILES_PATH,
-            )
-        )
+    failures.extend(_abi_failures(value))
     if not project_scoped and _value_set(value.get("purposes", [])) != {
         "tool",
         "build",
@@ -157,7 +150,7 @@ def _projection_read_failure(
 
     if not is_regular_repo_file(repo_root, manifest_path) or not is_regular_repo_file(repo_root, requirements_path):
         return failure(
-            "tooling-python-projection",
+            _PYTHON_PROJECTION,
             "Python closure projection is missing or non-regular",
             manifest_path,
         )
@@ -166,7 +159,7 @@ def _projection_read_failure(
     ).stat().st_size > _PROJECTION_SIZE_LIMIT
     if oversized:
         return failure(
-            "tooling-python-projection",
+            _PYTHON_PROJECTION,
             "Python closure projection exceeds the size limit",
             manifest_path,
         )
@@ -189,7 +182,7 @@ def _projection_drift_failures(
     except (OSError, InvalidInputError):
         return [
             failure(
-                "tooling-python-projection",
+                _PYTHON_PROJECTION,
                 "Python closure projection could not be parsed",
                 manifest_path,
             )
@@ -306,3 +299,19 @@ def profile_semantic_failures(repo_root: Path, profiles: Mapping[str, Any]) -> l
 
 
 __all__ = ("profile_semantic_failures",)
+
+
+def _abi_failures(value: Mapping[str, Any]) -> list[PolicyFailure]:
+    failures: list[PolicyFailure] = []
+    python = value.get("python", {})
+    if isinstance(python, Mapping) and str(python.get("abi", "")) != "cp" + str(python.get("version", "")).replace(
+        ".", ""
+    ):
+        failures.append(
+            failure(
+                "tooling-python-abi",
+                "Python ABI must match the selected CPython feature release",
+                PROFILES_PATH,
+            )
+        )
+    return failures

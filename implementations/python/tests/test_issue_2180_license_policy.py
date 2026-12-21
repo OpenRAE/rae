@@ -2,6 +2,7 @@
 
 import json
 import shutil
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from pathlib import Path
 
@@ -10,18 +11,19 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
-from tools.license_inventory import Component, Edge, Inventory, read_inventory
+
+from tools.license_inventory import Component, Edge, Evidence, Inventory, Observed, read_inventory
 from tools.license_policy import evaluate_licenses, parse_expression, read_policy, selected_grants
 from tools.tooling_artifact_policy_common import validate_tooling_record
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def component(expression="MIT", selected="MIT", **kw):
+def component(expression: str = "MIT", selected: str = "MIT", **kw: object) -> Component:
     return Component("root", "example", "1", "software", expression, selected, ("MIT",), (), (), (), **kw)
 
 
-def inventory(*components, edges=()):
+def inventory(*components: Component, edges: Iterable[Edge] = ()) -> Inventory:
     return Inventory(
         ROOT,
         "",
@@ -44,7 +46,7 @@ def inventory(*components, edges=()):
         ("(MIT OR Apache-2.0) AND BSD-3-Clause", "MIT AND BSD-3-Clause", {"MIT", "BSD-3-Clause"}),
     ],
 )
-def test_expression_choices(expression, choice, grants):
+def test_expression_choices(expression: str, choice: str, grants: set[str]) -> None:
     assert selected_grants(parse_expression(expression), parse_expression(choice)) == grants
 
 
@@ -57,18 +59,18 @@ def test_expression_choices(expression, choice, grants):
         ("MIT WITH LLVM-exception", "MIT"),
     ],
 )
-def test_invalid_choice(expression, choice):
+def test_invalid_choice(expression: str, choice: str) -> None:
     with pytest.raises(InvalidInputError):
         selected_grants(parse_expression(expression), parse_expression(choice))
 
 
 @pytest.mark.parametrize("expression", ["", "MIT trailing", "MIT OR", "(MIT", "MIT WITH", "MIT AND ()"])
-def test_malformed(expression):
+def test_malformed(expression: str) -> None:
     with pytest.raises(InvalidInputError):
         parse_expression(expression)
 
 
-def test_policy_retains_grants():
+def test_policy_retains_grants() -> None:
     assert {"MIT", "Apache-2.0", "CC0-1.0", "PSF-2.0"} <= read_policy(ROOT).allowed
 
 
@@ -76,7 +78,7 @@ def test_policy_retains_grants():
     "grant",
     ["LGPL-3.0-only", "GPL-2.0-only", "AGPL-3.0-only", "MPL-2.0", "CDLA-Permissive-2.0", "UNKNOWN", "NOASSERTION", ""],
 )
-def test_recursive_prohibited_and_unknown(grant):
+def test_recursive_prohibited_and_unknown(grant: str) -> None:
     child = replace(component(grant, grant), component_id="child")
     graph = inventory(component(), child, edges=(Edge("root", "child", "test", "base", "runtime"),))
     assert any(
@@ -84,7 +86,7 @@ def test_recursive_prohibited_and_unknown(grant):
     )
 
 
-def test_and_obligations_and_with_approval():
+def test_and_obligations_and_with_approval() -> None:
     policy = read_policy(ROOT)
     record = component("MIT AND Apache-2.0", "MIT AND Apache-2.0")
     assert any(f.rule_id == "license-grant" for f in evaluate_licenses(policy, inventory(record)).failures)
@@ -94,7 +96,7 @@ def test_and_obligations_and_with_approval():
 
 @settings(max_examples=20, deadline=None)
 @given(st.permutations([("root", "b"), ("b", "c"), ("c", "root")]))
-def test_cycles_and_edge_order(edges):
+def test_cycles_and_edge_order(edges: list[tuple[str, str]]) -> None:
     records = [replace(component(), component_id=name) for name in ("root", "b", "c")]
     graph = inventory(*records, edges=[Edge(a, b, "test", "base", "runtime") for a, b in edges])
     result = evaluate_licenses(read_policy(ROOT), graph)
@@ -102,12 +104,14 @@ def test_cycles_and_edge_order(edges):
     assert [d.component_id for d in result.decisions if d.configuration == "distributed"] == ["root"]
 
 
-def test_original_terms_cannot_be_waived():
+def test_original_terms_cannot_be_waived() -> None:
+    policy = read_policy(ROOT)
+    graph = inventory(component())
     with pytest.raises(TypeError):
-        evaluate_licenses(read_policy(ROOT), inventory(component()), waiver=True)
+        evaluate_licenses(policy, graph, waiver=True)
 
 
-def test_required_notice_and_native_provenance():
+def test_required_notice_and_native_provenance() -> None:
     record = component()
     result = evaluate_licenses(read_policy(ROOT), inventory(record))
     assert {f.rule_id for f in result.failures} == {"license-notice"}
@@ -116,13 +120,13 @@ def test_required_notice_and_native_provenance():
     assert all(not f.waivable for f in result.failures)
 
 
-def test_tool_reachability_overrides_tool_classification():
+def test_tool_reachability_overrides_tool_classification() -> None:
     record = replace(component(), scope="tool", execution_boundary="CI only")
     result = evaluate_licenses(read_policy(ROOT), inventory(record))
     assert "license-tool-leakage" in {f.rule_id for f in result.failures}
 
 
-def test_unreachable_copyleft_is_not_a_consumer_grant():
+def test_unreachable_copyleft_is_not_a_consumer_grant() -> None:
     child = replace(component("LGPL-3.0-only", "LGPL-3.0-only"), component_id="isolated")
     result = evaluate_licenses(read_policy(ROOT), inventory(component(), child))
     assert not any(f.rule_id == "license-grant" for f in result.failures)
@@ -130,7 +134,7 @@ def test_unreachable_copyleft_is_not_a_consumer_grant():
 
 @settings(max_examples=20, deadline=None)
 @given(st.integers(min_value=1, max_value=12), st.booleans())
-def test_arbitrary_chain_reachability(length, close_cycle):
+def test_arbitrary_chain_reachability(length: int, close_cycle: bool) -> None:
     ids = ["root", *(f"child-{i}" for i in range(length))]
     records = [replace(component(), component_id=name) for name in ids]
     edges = [Edge(a, b, "test", "base", "runtime") for a, b in zip(ids, ids[1:], strict=False)]
@@ -141,7 +145,7 @@ def test_arbitrary_chain_reachability(length, close_cycle):
     assert len(result.decisions) == len(ids)
 
 
-def test_conjunction_matching_preserves_overlapping_choices():
+def test_conjunction_matching_preserves_overlapping_choices() -> None:
     original = parse_expression("(MIT OR Apache-2.0) AND MIT")
     assert selected_grants(original, parse_expression("MIT AND Apache-2.0")) == {"MIT", "Apache-2.0"}
     original = parse_expression("(MIT AND Apache-2.0) AND BSD-3-Clause")
@@ -159,7 +163,7 @@ NATIVE_MANIFEST = "implementations/tooling/licenses/native-builds/temporalio-1.3
 POLICY_PATH = "implementations/tooling/license-policy.json"
 
 
-def make_exception_graph(tmp_path, identity):
+def make_exception_graph(tmp_path: Path, identity: str) -> Inventory:
     original = read_inventory(ROOT)
     parent = next(c for c in original.components if c.component_id == "temporalio")
     child = next(c for c in original.components if c.component_id == identity)
@@ -187,41 +191,43 @@ def make_exception_graph(tmp_path, identity):
 
 
 @pytest.fixture
-def exception_graph(tmp_path):
+def exception_graph(tmp_path: Path) -> Inventory:
     return make_exception_graph(tmp_path, OPTION_EXT)
 
 
 @pytest.fixture
-def certificate_graph(tmp_path):
+def certificate_graph(tmp_path: Path) -> Inventory:
     return make_exception_graph(tmp_path, WEBPKI)
 
 
-def exception_rules(graph, configuration="distributed"):
+def exception_rules(graph: Inventory, configuration: str = "distributed") -> set[str]:
     return {f.rule_id for f in evaluate_licenses(read_policy(ROOT), graph, configuration=configuration).failures}
 
 
-def test_pinned_exception_passes_distributed(exception_graph):
+def test_pinned_exception_passes_distributed(exception_graph: Inventory) -> None:
     assert exception_rules(exception_graph) == set()
     decisions = evaluate_licenses(read_policy(ROOT), exception_graph, configuration="distributed").decisions
     assert next(d.grants for d in decisions if d.component_id == OPTION_EXT) == ("MPL-2.0",)
 
 
-def test_pinned_exception_rejects_base(exception_graph):
+def test_pinned_exception_rejects_base(exception_graph: Inventory) -> None:
     assert "license-exception-configuration" in exception_rules(exception_graph, "base")
 
 
-def test_pinned_certificate_data_passes_distributed(certificate_graph):
+def test_pinned_certificate_data_passes_distributed(certificate_graph: Inventory) -> None:
     policy = read_policy(ROOT)
     child = certificate_graph.components[1]
-    assert child.sha256 == child.upstream_sha256 == WEBPKI_SHA256
-    assert child.kind == "data" and child.unmodified is True
+    assert child.sha256 == child.upstream_sha256
+    assert child.upstream_sha256 == WEBPKI_SHA256
+    assert child.kind == "data"
+    assert child.unmodified is True
     assert "CDLA-Permissive-2.0" not in policy.allowed
     result = evaluate_licenses(policy, certificate_graph, configuration="distributed")
     assert result.failures == ()
     assert next(d.grants for d in result.decisions if d.component_id == WEBPKI) == ("CDLA-Permissive-2.0",)
 
 
-def test_pinned_certificate_data_rejects_base(certificate_graph):
+def test_pinned_certificate_data_rejects_base(certificate_graph: Inventory) -> None:
     assert "license-exception-configuration" in exception_rules(certificate_graph, "base")
 
 
@@ -249,7 +255,9 @@ def test_pinned_certificate_data_rejects_base(certificate_graph):
         ("provenance", (), "drift"),
     ],
 )
-def test_pinned_certificate_data_rejects_drift(certificate_graph, field, value, rule):
+def test_pinned_certificate_data_rejects_drift(
+    certificate_graph: Inventory, field: str, value: object, rule: str
+) -> None:
     parent, child = certificate_graph.components
     graph = replace(certificate_graph, components=(parent, replace(child, **{field: value})))
     assert f"license-exception-{rule}" in exception_rules(graph)
@@ -258,7 +266,7 @@ def test_pinned_certificate_data_rejects_drift(certificate_graph, field, value, 
 @pytest.mark.parametrize(
     "mutation", ["digest", "missing-hash", "version", "license", "purl", "missing-component", "parent"]
 )
-def test_certificate_data_checks_supplier_sbom(certificate_graph, mutation):
+def test_certificate_data_checks_supplier_sbom(certificate_graph: Inventory, mutation: str) -> None:
     path = certificate_graph.repo_root / NATIVE_MANIFEST
     document = json.loads(path.read_text())
     for sbom in document["sboms"]:
@@ -291,7 +299,7 @@ def test_certificate_data_checks_supplier_sbom(certificate_graph, mutation):
         "Mozilla trusted certificate authorities",
     ],
 )
-def test_certificate_data_requires_complete_notice(certificate_graph, location, fragment):
+def test_certificate_data_requires_complete_notice(certificate_graph: Inventory, location: str, fragment: str) -> None:
     parent, child = certificate_graph.components
     path = certificate_graph.repo_root / (
         child.notices[0].path if location == "component" else "THIRD_PARTY_NOTICES.md"
@@ -310,7 +318,9 @@ def test_certificate_data_requires_complete_notice(certificate_graph, location, 
 
 @pytest.mark.parametrize("kind", ["software", "data"])
 @pytest.mark.parametrize("expression", ["CDLA-Permissive-2.0", "MIT AND CDLA-Permissive-2.0"])
-def test_certificate_authorization_does_not_cover_other_components(certificate_graph, kind, expression):
+def test_certificate_authorization_does_not_cover_other_components(
+    certificate_graph: Inventory, kind: str, expression: str
+) -> None:
     parent, child = certificate_graph.components
     child = replace(
         child,
@@ -342,7 +352,9 @@ def test_certificate_authorization_does_not_cover_other_components(certificate_g
         ("kind", "data", "identity"),
     ],
 )
-def test_pinned_exception_rejects_component_drift(exception_graph, field, value, rule):
+def test_pinned_exception_rejects_component_drift(
+    exception_graph: Inventory, field: str, value: object, rule: str
+) -> None:
     parent, child = exception_graph.components
     child = replace(child, **{field: value})
     graph = replace(exception_graph, components=(parent, child))
@@ -350,24 +362,12 @@ def test_pinned_exception_rejects_component_drift(exception_graph, field, value,
 
 
 @pytest.mark.parametrize("mutation", ["digest", "missing-hash", "version", "license", "missing-component", "parent"])
-def test_pinned_exception_checks_supplier_sbom(exception_graph, mutation):
+def test_pinned_exception_checks_supplier_sbom(exception_graph: Inventory, mutation: str) -> None:
     path = exception_graph.repo_root / NATIVE_MANIFEST
     data = json.loads(path.read_text())
     for sbom in data["sboms"]:
         records = sbom["document"]["components"]
-        child = next(c for c in records if c.get("name") == "option-ext")
-        if mutation == "digest":
-            child["hashes"][0]["content"] = "0" * 64
-        elif mutation == "missing-hash":
-            child.pop("hashes")
-        elif mutation == "version":
-            child["version"] = "0.2.1"
-        elif mutation == "license":
-            child["licenses"] = [{"expression": "MIT"}]
-        elif mutation == "missing-component":
-            records.remove(child)
-        else:
-            data["version"] = "1.39.0"
+        _mutate_exception_sbom(records, data, mutation)
     path.write_text(json.dumps(data))
     # Refresh the evidence digest: supplier content must be checked independently.
     components = tuple(
@@ -386,7 +386,7 @@ def test_pinned_exception_checks_supplier_sbom(exception_graph, mutation):
 @pytest.mark.parametrize(
     "mutation", ["missing-parent", "wrong-parent-version", "missing-native-input", "missing-provenance"]
 )
-def test_pinned_exception_requires_temporal_parent(exception_graph, mutation):
+def test_pinned_exception_requires_temporal_parent(exception_graph: Inventory, mutation: str) -> None:
     parent, child = exception_graph.components
     if mutation == "missing-parent":
         parent = replace(parent, component_id="other")
@@ -403,7 +403,7 @@ def test_pinned_exception_requires_temporal_parent(exception_graph, mutation):
 
 @pytest.mark.parametrize("location", ["component", "distribution"])
 @pytest.mark.parametrize("missing", ["license", "source", "version-source", "copyright"])
-def test_pinned_exception_requires_full_shipped_notice(exception_graph, location, missing):
+def test_pinned_exception_requires_full_shipped_notice(exception_graph: Inventory, location: str, missing: str) -> None:
     parent, child = exception_graph.components
     path = exception_graph.repo_root / (child.notices[0].path if location == "component" else "THIRD_PARTY_NOTICES.md")
     text = path.read_text()
@@ -427,7 +427,7 @@ def test_pinned_exception_requires_full_shipped_notice(exception_graph, location
 
 
 @pytest.mark.parametrize("grant", ["MPL-2.0", "LGPL-3.0-only", "GPL-2.0-only", "AGPL-3.0-only"])
-def test_exception_does_not_authorize_other_components(exception_graph, grant):
+def test_exception_does_not_authorize_other_components(exception_graph: Inventory, grant: str) -> None:
     parent, child = exception_graph.components
     child = replace(child, component_id="unapproved", expression=grant, selected=grant, obligations=(grant,))
     parent = replace(parent, native_inputs=("unapproved",))
@@ -454,7 +454,7 @@ def test_exception_does_not_authorize_other_components(exception_graph, grant):
     ],
 )
 @pytest.mark.parametrize("index", [0, 1])
-def test_exception_contract_is_closed_and_pinned(mutation, index):
+def test_exception_contract_is_closed_and_pinned(mutation: str, index: int) -> None:
     data = json.loads((ROOT / POLICY_PATH).read_text())
     assert len(data.get("authorized_exceptions", [])) == 2
     entry = data["authorized_exceptions"][index]
@@ -483,7 +483,7 @@ def test_exception_contract_is_closed_and_pinned(mutation, index):
         validate_tooling_record(ROOT, data, POLICY_PATH)
 
 
-def test_exception_requires_notice_bytes_in_observed_artifact(exception_graph):
+def test_exception_requires_notice_bytes_in_observed_artifact(exception_graph: Inventory) -> None:
     from tools.license_inventory import Observed, ObservedComponent
 
     components = tuple(ObservedComponent(c.name, c.version, c.expression, ()) for c in exception_graph.components)
@@ -494,7 +494,7 @@ def test_exception_requires_notice_bytes_in_observed_artifact(exception_graph):
 
 
 @pytest.mark.parametrize("mutation", ["version", "edge", "project"])
-def test_production_policy_reconciles_resolved_graph(monkeypatch, mutation):
+def test_production_policy_reconciles_resolved_graph(monkeypatch: pytest.MonkeyPatch, mutation: str) -> None:
     from tools import check_tooling_artifact_policy as checker
 
     lock_path = ROOT / "implementations/python/uv.lock"
@@ -510,7 +510,7 @@ def test_production_policy_reconciles_resolved_graph(monkeypatch, mutation):
     else:
         project_text = project_text.replace("dependencies = [", 'dependencies = [\n    "iniconfig",', 1)
 
-    def read(path, *args, **kwargs):
+    def read(path: Path, *args: object, **kwargs: object) -> str:
         if path == lock_path:
             return lock_text
         if path == project_path:
@@ -525,7 +525,7 @@ def test_production_policy_reconciles_resolved_graph(monkeypatch, mutation):
     )
 
 
-def test_lock_root_dependency_drift_is_refused(monkeypatch):
+def test_lock_root_dependency_drift_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     from tools.check_tooling_artifact_policy import evaluate_tooling_artifact_policy
 
     lock_path = ROOT / "implementations/python/uv.lock"
@@ -536,7 +536,7 @@ def test_lock_root_dependency_drift_is_refused(monkeypatch):
         "dependencies = [", 'dependencies = [\n    { name = "iniconfig" },', 1
     )
 
-    def read(path, *args, **kwargs):
+    def read(path: Path, *args: object, **kwargs: object) -> str:
         return changed if path == lock_path else original(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, "read_text", read)
@@ -547,7 +547,7 @@ TARGETS = ("linux-x86_64-cp314", "linux-arm64-cp314", "macos-arm64-cp314")
 
 
 @pytest.fixture
-def native_graph(tmp_path):
+def native_graph(tmp_path: Path) -> Inventory:
     graph = read_inventory(ROOT)
     parent = next(c for c in graph.components if c.component_id == "cffi")
     records = (parent, *(c for c in graph.components if c.component_id in parent.native_inputs))
@@ -568,14 +568,14 @@ def native_graph(tmp_path):
     )
 
 
-def native_rules(graph, target, observed=None):
+def native_rules(graph: Inventory, target: str, observed: Observed | None = None) -> set[str]:
     result = evaluate_licenses(
         read_policy(ROOT), graph, observed, profile=f"public-{target}-all-extras", configuration="base"
     )
     return {f.rule_id for f in result.failures}
 
 
-def mutate_native_manifest(graph, target, mutate):
+def mutate_native_manifest(graph: Inventory, target: str, mutate: Callable[[dict[str, object]], None]) -> Inventory:
     parent = graph.components[0]
     for evidence in parent.provenance:
         if evidence.kind != "native-build-manifest":
@@ -605,7 +605,7 @@ def mutate_native_manifest(graph, target, mutate):
 
 
 @pytest.mark.parametrize("target", TARGETS[1:])
-def test_native_x86_only_manifest_rejects_other_targets(native_graph, target):
+def test_native_x86_only_manifest_rejects_other_targets(native_graph: Inventory, target: str) -> None:
     records = tuple(
         replace(
             c,
@@ -622,13 +622,13 @@ def test_native_x86_only_manifest_rejects_other_targets(native_graph, target):
 
 
 @pytest.mark.parametrize("target", TARGETS)
-def test_native_complete_target_evidence_passes(native_graph, target):
+def test_native_complete_target_evidence_passes(native_graph: Inventory, target: str) -> None:
     assert native_rules(native_graph, target) == set()
 
 
 @pytest.mark.parametrize("mutation", ["wheel", "binary", "missing-binary", "identity"])
-def test_native_digest_drift_fails_closed(native_graph, mutation):
-    def mutate(data):
+def test_native_digest_drift_fails_closed(native_graph: Inventory, mutation: str) -> None:
+    def mutate(data: dict[str, object]) -> None:
         if mutation == "wheel":
             data.setdefault("wheel_artifact", {})["sha256"] = "0" * 64
         elif mutation == "binary":
@@ -644,7 +644,7 @@ def test_native_digest_drift_fails_closed(native_graph, mutation):
 
 @pytest.mark.parametrize("target", TARGETS)
 @pytest.mark.parametrize("bad_digest", [False, True])
-def test_native_observed_binary_digest_is_reconciled(native_graph, target, bad_digest):
+def test_native_observed_binary_digest_is_reconciled(native_graph: Inventory, target: str, bad_digest: bool) -> None:
     from tools.license_inventory import Observed
 
     for e in native_graph.components[0].provenance:
@@ -662,7 +662,7 @@ def test_native_observed_binary_digest_is_reconciled(native_graph, target, bad_d
 
 @pytest.mark.parametrize("target", TARGETS)
 @pytest.mark.parametrize("mutation", ["none", "digest", "other-platform"])
-def test_native_observed_wheel_digest_is_reconciled(native_graph, target, mutation):
+def test_native_observed_wheel_digest_is_reconciled(native_graph: Inventory, target: str, mutation: str) -> None:
     from tools.license_inventory import Observed
 
     lock = json.loads(
@@ -683,7 +683,7 @@ def test_native_observed_wheel_digest_is_reconciled(native_graph, target, mutati
 
 
 @pytest.mark.parametrize("target", TARGETS)
-def test_all_reviewed_native_components_pass_for_target(target):
+def test_all_reviewed_native_components_pass_for_target(target: str) -> None:
     graph = read_inventory(ROOT)
     result = evaluate_licenses(
         read_policy(ROOT), graph, profile=f"public-{target}-all-extras", configuration="distributed"
@@ -697,7 +697,7 @@ def test_all_reviewed_native_components_pass_for_target(target):
 
 
 @pytest.mark.parametrize("expression", ["NOASSERTION", "NONE", "UNKNOWN", "MIT OR", "MIT AND NOASSERTION"])
-def test_isolated_tool_requires_resolved_grant(expression):
+def test_isolated_tool_requires_resolved_grant(expression: str) -> None:
     tool = replace(
         component(expression, expression), component_id="isolated", scope="tool", execution_boundary="CI only"
     )
@@ -705,7 +705,7 @@ def test_isolated_tool_requires_resolved_grant(expression):
     assert "license-tool-grant-evidence" in {f.rule_id for f in result.failures}
 
 
-def test_tool_output_overlapping_consumer_source_is_rejected():
+def test_tool_output_overlapping_consumer_source_is_rejected() -> None:
     tool = replace(
         component(), component_id="isolated", scope="tool", execution_boundary="CI only", outputs=("packages/runtime",)
     )
@@ -714,7 +714,7 @@ def test_tool_output_overlapping_consumer_source_is_rejected():
     assert "license-tool-leakage" in {f.rule_id for f in result.failures}
 
 
-def test_build_tool_without_reviewed_grant_fails_even_with_empty_outputs():
+def test_build_tool_without_reviewed_grant_fails_even_with_empty_outputs() -> None:
     graph = read_inventory(ROOT)
     graph = replace(
         graph,
@@ -728,7 +728,7 @@ def test_build_tool_without_reviewed_grant_fails_even_with_empty_outputs():
 
 
 @pytest.fixture
-def supplier_checkout(tmp_path):
+def supplier_checkout(tmp_path: Path) -> Inventory:
     graph = read_inventory(ROOT)
     for directory in ("licenses", "python/smoke"):
         shutil.copytree(ROOT / "implementations/tooling" / directory, tmp_path / "implementations/tooling" / directory)
@@ -736,11 +736,11 @@ def supplier_checkout(tmp_path):
     return replace(graph, repo_root=tmp_path, files=())
 
 
-def refresh_manifest(graph, path, document):
+def refresh_manifest(graph: Inventory, path: Path, document: dict[str, object]) -> Inventory:
     path.write_text(json.dumps(document))
     relative = path.relative_to(graph.repo_root).as_posix()
 
-    def refreshed(entries):
+    def refreshed(entries: tuple[Evidence, ...]) -> tuple[Evidence, ...]:
         return tuple(replace(e, sha256=sha256_hex(path.read_bytes())) if e.path == relative else e for e in entries)
 
     return replace(
@@ -756,7 +756,9 @@ def refresh_manifest(graph, path, document):
     "expression",
     ["LGPL-3.0-only", "GPL-2.0-only", "MPL-2.0", "Apache-2.0 OR GPL-2.0-only", "MIT OR Apache-2.0", "UNKNOWN", None],
 )
-def test_every_supplier_sbom_component_requires_review(supplier_checkout, target, expression):
+def test_every_supplier_sbom_component_requires_review(
+    supplier_checkout: Inventory, target: str, expression: str | None
+) -> None:
     graph = supplier_checkout
     profile = f"public-{target}-all-extras"
     assert not any(
@@ -777,7 +779,7 @@ def test_every_supplier_sbom_component_requires_review(supplier_checkout, target
 
 @pytest.mark.parametrize("target", ["linux-x86_64-cp314", "linux-arm64-cp314", "macos-arm64-cp314"])
 @pytest.mark.parametrize("name", ["option-ext", "webpki-root-certs"])
-def test_exception_binds_exact_evaluated_target(supplier_checkout, target, name):
+def test_exception_binds_exact_evaluated_target(supplier_checkout: Inventory, target: str, name: str) -> None:
     graph = supplier_checkout
     profile = f"public-{target}-all-extras"
     assert not any(
@@ -799,7 +801,7 @@ def test_exception_binds_exact_evaluated_target(supplier_checkout, target, name)
 
 
 @pytest.mark.parametrize("name", ["cffi", "pygments", "python-dateutil", "sse-starlette", "univers"])
-def test_all_declared_legal_files_required_by_policy(name):
+def test_all_declared_legal_files_required_by_policy(name: str) -> None:
     graph = read_inventory(ROOT)
     record = next(c for c in graph.components if c.name == name)
     missing = replace(record, notices=tuple(e for e in record.notices if "AUTHOR" not in e.path))
@@ -814,7 +816,7 @@ def test_all_declared_legal_files_required_by_policy(name):
     "mutation",
     ["license", "legacy-license", "classifier", "declaration", "missing-authors", "missing-license", "altered"],
 )
-def test_same_version_wheel_legal_evidence_fails_closed(tmp_path, mutation):
+def test_same_version_wheel_legal_evidence_fails_closed(tmp_path: Path, mutation: str) -> None:
     import zipfile
 
     from tools.license_runtime import reconcile_dependency_wheels
@@ -827,7 +829,7 @@ def test_same_version_wheel_legal_evidence_fails_closed(tmp_path, mutation):
     files["METADATA"] = (ROOT / metadata_path).read_bytes()
     wheel = tmp_path / f"pygments-{record.version}-py3-none-any.whl"
 
-    def write():
+    def write() -> None:
         with zipfile.ZipFile(wheel, "w") as archive:
             for name, payload in files.items():
                 archive.writestr(f"pygments-{record.version}.dist-info/" + name, payload)
@@ -854,16 +856,9 @@ def test_same_version_wheel_legal_evidence_fails_closed(tmp_path, mutation):
 @pytest.mark.parametrize("name", ["cffi", "websockets"])
 @pytest.mark.parametrize("target", TARGETS)
 @pytest.mark.parametrize("mutation", ["flag", "inputs", "manifests", "all"])
-def test_locked_native_dependency_cannot_remove_review(name, target, mutation):
+def test_locked_native_dependency_cannot_remove_review(name: str, target: str, mutation: str) -> None:
     graph = read_inventory(ROOT)
-    changes = {}
-    if mutation in {"flag", "all"}:
-        changes["native"] = False
-    if mutation in {"inputs", "all"}:
-        changes["native_inputs"] = ()
-    if mutation in {"manifests", "all"}:
-        record = next(c for c in graph.components if c.component_id == name)
-        changes["provenance"] = tuple(e for e in record.provenance if e.kind != "native-build-manifest")
+    changes = _removed_native_review(graph, name, mutation)
     graph = replace(
         graph, components=tuple(replace(c, **changes) if c.component_id == name else c for c in graph.components)
     )
@@ -877,7 +872,7 @@ def test_locked_native_dependency_cannot_remove_review(name, target, mutation):
     "name,rule", [("pygments", "license-supplier-mismatch"), ("native:watchfiles:notify", "license-native-provenance")]
 )
 @pytest.mark.parametrize("target", TARGETS)
-def test_inventory_cannot_replace_supplier_or_native_grant(name, rule, target):
+def test_inventory_cannot_replace_supplier_or_native_grant(name: str, rule: str, target: str) -> None:
     graph = read_inventory(ROOT)
     graph = replace(
         graph,
@@ -893,7 +888,7 @@ def test_inventory_cannot_replace_supplier_or_native_grant(name, rule, target):
 
 
 @pytest.mark.parametrize("mutation", ["expression", "selected"])
-def test_native_input_grants_match_manifest(mutation):
+def test_native_input_grants_match_manifest(mutation: str) -> None:
     graph = read_inventory(ROOT)
     graph = replace(
         graph,
@@ -906,7 +901,7 @@ def test_native_input_grants_match_manifest(mutation):
 
 
 @pytest.mark.parametrize("tag", ["py3-none-any", "cp314-cp314-manylinux_2_28_x86_64"])
-def test_observed_binary_requires_native_even_without_platform_tag(tmp_path, tag):
+def test_observed_binary_requires_native_even_without_platform_tag(tmp_path: Path, tag: str) -> None:
     import zipfile
 
     from tools.license_runtime import reconcile_dependency_wheels
@@ -928,14 +923,14 @@ def test_observed_binary_requires_native_even_without_platform_tag(tmp_path, tag
         reconcile_dependency_wheels(graph, [wheel])
 
 
-def test_legacy_supplier_requires_reviewed_normalization():
+def test_legacy_supplier_requires_reviewed_normalization() -> None:
     graph = read_inventory(ROOT)
     policy = replace(read_policy(ROOT), aliases=())
     result = evaluate_licenses(policy, graph, profile=graph.profiles[0], configuration="distributed")
     assert any(f.rule_id == "license-supplier-mismatch" and f.path == "h11" for f in result.failures)
 
 
-def test_native_observation_rejects_unexpected_binary(native_graph):
+def test_native_observation_rejects_unexpected_binary(native_graph: Inventory) -> None:
     from tools.license_inventory import Observed
 
     parent = native_graph.components[0]
@@ -951,7 +946,7 @@ def test_native_observation_rejects_unexpected_binary(native_graph):
 
 
 @pytest.mark.parametrize("target", TARGETS)
-def test_platform_wheel_audit_covers_every_consumer(target):
+def test_platform_wheel_audit_covers_every_consumer(target: str) -> None:
     from tools.license_runtime import locked_platform_dependencies
 
     graph = read_inventory(ROOT)
@@ -961,14 +956,18 @@ def test_platform_wheel_audit_covers_every_consumer(target):
     for name in names:
         record = next(c for c in graph.components if c.name == name)
         if name in tools:
-            assert record.scope == "tool" and record.execution_boundary
-            assert not record.outputs and not record.paths
+            assert record.scope == "tool"
+            assert record.execution_boundary
+            assert not record.outputs
+            assert not record.paths
         else:
-            assert record.scope == "consumer" and record.native and record.native_inputs
+            assert record.scope == "consumer"
+            assert record.native
+            assert record.native_inputs
             assert len([e for e in record.provenance if e.kind == "native-build-manifest"]) == 3
 
 
-def test_runtime_replay_rejects_inventory_supplier_grant_substitution():
+def test_runtime_replay_rejects_inventory_supplier_grant_substitution() -> None:
     from tools.license_runtime import reviewed_legal_evidence, validate_dependency_legal_evidence
 
     graph = read_inventory(ROOT)
@@ -980,7 +979,7 @@ def test_runtime_replay_rejects_inventory_supplier_grant_substitution():
         validate_dependency_legal_evidence(graph, {record.name: record.version}, evidence)
 
 
-def test_cryptography_manifest_uses_pinned_wheel_binary():
+def test_cryptography_manifest_uses_pinned_wheel_binary() -> None:
     """The manylinux2014 pin must not carry a different wheel build's binary."""
     manifest = json.loads(
         (ROOT / "implementations/tooling/licenses/native-builds/cryptography-50.0.0.json").read_text()
@@ -991,7 +990,7 @@ def test_cryptography_manifest_uses_pinned_wheel_binary():
 
 
 @pytest.mark.parametrize("target", TARGETS)
-def test_cached_native_wheels_match_exact_manifests(target):
+def test_cached_native_wheels_match_exact_manifests(target: str) -> None:
     """Inspect bytes without loading foreign-platform native libraries."""
     import os
     import zipfile
@@ -1024,7 +1023,7 @@ def test_cached_native_wheels_match_exact_manifests(target):
 
 
 @pytest.mark.parametrize("target", TARGETS)
-def test_target_supplier_metadata_is_exactly_pinned(target):
+def test_target_supplier_metadata_is_exactly_pinned(target: str) -> None:
     from tools.license_runtime import reviewed_legal_evidence, validate_dependency_legal_evidence
 
     graph = read_inventory(ROOT)
@@ -1045,7 +1044,7 @@ def test_target_supplier_metadata_is_exactly_pinned(target):
         )
 
 
-def test_macos_wheel_legal_evidence_uses_target_manifest(tmp_path, monkeypatch):
+def test_macos_wheel_legal_evidence_uses_target_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import zipfile
 
     from tools import license_runtime
@@ -1071,3 +1070,47 @@ def test_macos_wheel_legal_evidence_uses_target_manifest(tmp_path, monkeypatch):
     assert evidence["metadata"] == reviewed["metadata"]
     assert evidence["metadata_sha256"] != reviewed["metadata_sha256"]
     assert evidence["metadata_sha256"] == metadata["sha256"]
+
+
+def _removed_native_review(graph: Inventory, name: str, mutation: str) -> dict[str, object]:
+    changes = {}
+    if mutation in {"flag", "all"}:
+        changes["native"] = False
+    if mutation in {"inputs", "all"}:
+        changes["native_inputs"] = ()
+    if mutation in {"manifests", "all"}:
+        record = next(c for c in graph.components if c.component_id == name)
+        changes["provenance"] = tuple(e for e in record.provenance if e.kind != "native-build-manifest")
+    return changes
+
+
+def _mutate_exception_sbom(records: list[dict[str, object]], data: dict[str, object], mutation: str) -> None:
+    child = next(c for c in records if c.get("name") == "option-ext")
+    if mutation == "digest":
+        child["hashes"][0]["content"] = "0" * 64
+    elif mutation == "missing-hash":
+        child.pop("hashes")
+    elif mutation == "version":
+        child["version"] = "0.2.1"
+    elif mutation == "license":
+        child["licenses"] = [{"expression": "MIT"}]
+    elif mutation == "missing-component":
+        records.remove(child)
+    else:
+        data["version"] = "1.39.0"
+
+
+def test_artifact_checks_every_component() -> None:
+    from tools.license_inventory import ObservedComponent
+
+    root = component()
+    child = replace(component(), component_id="child", name="child")
+    graph = inventory(root, child, edges=(Edge("root", "child", "test", "base", "runtime"),))
+    observed = Observed(
+        (),
+        (ObservedComponent("example", "1", "MIT", ("child",)), ObservedComponent("child", "1", "GPL-2.0-only", ())),
+        (),
+        (),
+    )
+    result = evaluate_licenses(read_policy(ROOT), graph, observed, profile="test", configuration="base")
+    assert "license-metadata" in {failure.rule_id for failure in result.failures}

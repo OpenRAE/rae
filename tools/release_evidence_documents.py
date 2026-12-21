@@ -26,15 +26,33 @@ same bytes and the evidence digest is stable across retries.
 
 from __future__ import annotations
 
+import base64
+import csv
+import io
 import re
+import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from email.message import Message
+from email.parser import BytesParser
+from pathlib import Path
 from typing import Any
 
+from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
+from packaging.utils import canonicalize_name
+from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
 
+from tools.license_inventory import Inventory, source_digest
 from tools.release_evidence_sbom import ReconciledClosure
 
+_ARTIFACT_SOURCE = "license-artifact-source"
+_ARTIFACT_METADATA = "license-artifact-metadata"
+
+
+_NOTICES_FILENAME = "THIRD_PARTY_NOTICES.md"
+_PYPROJECT_PATH = "implementations/python/pyproject.toml"
 CYCLONEDX_SPEC_VERSION = "1.6"
 BUILD_INVENTORY_SCHEMA_VERSION = "raes-build-inventory/v1"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -216,13 +234,13 @@ __all__ = [
 
 def render_license_report(
     *,
-    repo_root,
+    repo_root: Path,
     subject: Mapping[str, Any],
     profile_id: str,
     configuration: str,
     release: Mapping[str, Any],
-    observed=None,
-    consumer_verification=None,
+    observed: ReconciledClosure | None = None,
+    consumer_verification: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Evaluate reviewed authorities and serialize one subject/configuration result."""
     import json
@@ -297,7 +315,7 @@ def render_license_report(
                             INVENTORY_PATH,
                             SNAPSHOT_PATH,
                             "LICENSE",
-                            "THIRD_PARTY_NOTICES.md",
+                            _NOTICES_FILENAME,
                             *(p for p, _ in notices),
                         }
                     )
@@ -315,31 +333,22 @@ def render_license_report(
     return report
 
 
-def verify_consumer_archive(repo_root, artifact, role: str, *, release_version: str | None = None) -> None:
+def verify_consumer_archive(repo_root: Path, artifact: Path, role: str, *, release_version: str | None = None) -> None:
     """Reconcile every member to reviewed source or bounded generated metadata."""
-    import base64
-    import csv
-    import io
     import tomllib
-    from email.parser import BytesParser
-
-    from packaging.requirements import Requirement
-    from packaging.specifiers import SpecifierSet
-    from packaging.utils import canonicalize_name
-    from raes_contracts.digests import sha256_hex
 
     from tools.license_inventory import (
         archive_members,
         inspect_artifacts,
         read_inventory,
-        source_digest,
     )
     from tools.research_evidence import RELEASE_MANAGED_VERSION_SOURCE
     from tools.verified_tree_archive import TreeLimits
 
     if role not in {"wheel", "sdist"}:
         raise EvidenceDocumentError("license-artifact-role", "unsupported archive role")
-    inspect_artifacts([artifact])  # Apply shared limits and nested-archive rejection first.
+    # Apply shared limits and nested-archive rejection first.
+    inspect_artifacts([artifact])
     inventory = read_inventory(repo_root)
     files = dict(
         archive_members(
@@ -356,44 +365,17 @@ def verify_consumer_archive(repo_root, artifact, role: str, *, release_version: 
     if release_version is not None and version != release_version.removeprefix("v"):
         raise EvidenceDocumentError("license-artifact-version", "checkout version differs from release")
     stem = f"openrae_sdl-{version}"
-    if role == "sdist":
-        prefix = stem + "/"
-        if any(not path.startswith(prefix) for path in files):
-            raise EvidenceDocumentError("license-artifact-source", "invalid source archive root")
-        files = {path.removeprefix(prefix): payload for path, payload in files.items()}
-    project = tomllib.loads((repo_root / "implementations/python/pyproject.toml").read_text())["project"]
-    expected = {}
-    for path, digest, owner in inventory.files:
-        if source_digest(repo_root, path) != digest:
-            raise EvidenceDocumentError("license-artifact-source", "reviewed source digest differs")
-        if path.startswith("implementations/python/packages/"):
-            target = path.removeprefix("implementations/python/packages/")
-            if role == "sdist":
-                target = "packages/" + target
-        elif path.startswith("contracts/"):
-            target = ("_corpus/" if role == "sdist" else "raes_contracts/_corpus/") + path.removeprefix("contracts/")
-        elif role == "sdist" and path in {
-            "README.md",
-            "LICENSE",
-            "THIRD_PARTY_NOTICES.md",
-            "implementations/python/pyproject.toml",
-            "implementations/python/hatch_build.py",
-        }:
-            target = path.rsplit("/", 1)[-1]
-        else:
-            continue
-        record = next(c for c in inventory.components if c.component_id == owner)
-        if record.scope == "tool":
-            raise EvidenceDocumentError("license-artifact-tool", "tool source enters consumer archive")
-        expected[target] = (repo_root / path).read_bytes()
+    files = _archive_relative_files(files, role, stem)
+    project = tomllib.loads((repo_root / _PYPROJECT_PATH).read_text())["project"]
+    expected = _expected_archive_files(repo_root, inventory, role)
     if role == "wheel":
-        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        for name in ("LICENSE", _NOTICES_FILENAME):
             expected[stem + ".dist-info/licenses/" + name] = (repo_root / name).read_bytes()
         expected["raes_contracts/_corpus/provenance/THIRD_PARTY_NOTICES.md"] = (
-            repo_root / "THIRD_PARTY_NOTICES.md"
+            repo_root / _NOTICES_FILENAME
         ).read_bytes()
     if any(files.get(path) != payload for path, payload in expected.items()):
-        raise EvidenceDocumentError("license-artifact-source", "packaged source differs from reviewed checkout")
+        raise EvidenceDocumentError(_ARTIFACT_SOURCE, "packaged source differs from reviewed checkout")
     metadata_path = stem + ".dist-info/METADATA" if role == "wheel" else "PKG-INFO"
     generated = {metadata_path}
     if role == "wheel":
@@ -403,6 +385,26 @@ def verify_consumer_archive(repo_root, artifact, role: str, *, release_version: 
             "license-artifact-unreviewed",
             "archive member set differs from reviewed inventory",
         )
+    _verify_metadata(repo_root, files, metadata_path, project, version)
+    _verify_wheel_metadata_if_needed(repo_root, files, stem, project, role)
+
+
+def _verify_wheel_record(files: Mapping[str, bytes], stem: str) -> None:
+    record_path = stem + ".dist-info/RECORD"
+    rows = list(csv.reader(io.StringIO(files[record_path].decode())))
+    if (
+        any(len(row) != 3 for row in rows)
+        or len({row[0] for row in rows}) != len(rows)
+        or {row[0] for row in rows} != set(files)
+    ):
+        raise EvidenceDocumentError(_ARTIFACT_METADATA, "wheel RECORD member set differs")
+    for path, digest, size in rows:
+        _verify_record_row(files, record_path, path, digest, size)
+
+
+def _verify_metadata(
+    repo_root: Path, files: Mapping[str, bytes], metadata_path: str, project: Mapping[str, Any], version: str
+) -> None:
     metadata = BytesParser().parsebytes(files[metadata_path])
     requirements = [
         *project["dependencies"],
@@ -423,7 +425,95 @@ def verify_consumer_archive(repo_root, artifact, role: str, *, release_version: 
         or set(metadata.get_all("Classifier", [])) != set(project["classifiers"])
         or set(metadata.get_all("License-File", [])) != set(project["license-files"])
     ):
-        raise EvidenceDocumentError("license-artifact-metadata", "unexpected generated metadata fields")
+        raise EvidenceDocumentError(_ARTIFACT_METADATA, "unexpected generated metadata fields")
+    _verify_metadata_requirements(repo_root, metadata, version, requirements)
+
+
+def _verify_wheel_metadata(repo_root: Path, files: Mapping[str, bytes], stem: str, project: Mapping[str, Any]) -> None:
+    wheel = BytesParser().parsebytes(files[stem + ".dist-info/WHEEL"])
+    if (
+        wheel.get_all("Wheel-Version", []) != ["1.0"]
+        or wheel.get_all("Root-Is-Purelib", []) != ["true"]
+        or wheel.get_all("Generator", [])
+        != [
+            "hatchling "
+            + tomllib.loads((repo_root / _PYPROJECT_PATH).read_text())["build-system"]["requires"][0].split("==")[1]
+        ]
+        or wheel.get_all("Tag", []) != ["py3-none-any"]
+        or set(wheel.keys()) - {"Wheel-Version", "Generator", "Root-Is-Purelib", "Tag"}
+    ):
+        raise EvidenceDocumentError(_ARTIFACT_METADATA, "unexpected wheel fields")
+    import configparser
+
+    entries = configparser.ConfigParser()
+    entries.read_string(files[stem + ".dist-info/entry_points.txt"].decode())
+    if entries.sections() != ["console_scripts"] or dict(entries["console_scripts"]) != project["scripts"]:
+        raise EvidenceDocumentError(_ARTIFACT_METADATA, "entry points differ from reviewed project")
+    _verify_wheel_record(files, stem)
+
+
+def _verify_wheel_metadata_if_needed(
+    repo_root: Path, files: Mapping[str, bytes], stem: str, project: Mapping[str, Any], role: str
+) -> None:
+    if role == "wheel":
+        _verify_wheel_metadata(repo_root, files, stem, project)
+
+
+def _expected_archive_files(repo_root: Path, inventory: Inventory, role: str) -> dict[str, bytes]:
+    expected = {}
+    for path, digest, owner in inventory.files:
+        if source_digest(repo_root, path) != digest:
+            raise EvidenceDocumentError(_ARTIFACT_SOURCE, "reviewed source digest differs")
+        target = _archive_target(path, role)
+        if target is None:
+            continue
+        record = next(c for c in inventory.components if c.component_id == owner)
+        if record.scope == "tool":
+            raise EvidenceDocumentError("license-artifact-tool", "tool source enters consumer archive")
+        expected[target] = (repo_root / path).read_bytes()
+    return expected
+
+
+def _archive_relative_files(files: dict[str, bytes], role: str, stem: str) -> dict[str, bytes]:
+    if role == "sdist":
+        prefix = stem + "/"
+        if any(not path.startswith(prefix) for path in files):
+            raise EvidenceDocumentError(_ARTIFACT_SOURCE, "invalid source archive root")
+        files = {path.removeprefix(prefix): payload for path, payload in files.items()}
+    return files
+
+
+def _archive_target(path: str, role: str) -> str | None:
+    if path.startswith("implementations/python/packages/"):
+        target = path.removeprefix("implementations/python/packages/")
+        if role == "sdist":
+            target = "packages/" + target
+    elif path.startswith("contracts/"):
+        target = ("_corpus/" if role == "sdist" else "raes_contracts/_corpus/") + path.removeprefix("contracts/")
+    elif role == "sdist" and path in {
+        "README.md",
+        "LICENSE",
+        _NOTICES_FILENAME,
+        _PYPROJECT_PATH,
+        "implementations/python/hatch_build.py",
+    }:
+        target = path.rsplit("/", 1)[-1]
+    else:
+        target = None
+    return target
+
+
+def _verify_record_row(files: Mapping[str, bytes], record_path: str, path: str, digest: str, size: str) -> None:
+    wanted = "sha256=" + base64.urlsafe_b64encode(bytes.fromhex(sha256_hex(files[path]))).rstrip(b"=").decode()
+    if (path == record_path and (digest or size)) or (
+        path != record_path and (digest != wanted or size != str(len(files[path])))
+    ):
+        raise EvidenceDocumentError(_ARTIFACT_METADATA, "wheel RECORD digest differs")
+
+
+def _verify_metadata_requirements(
+    repo_root: Path, metadata: Message, version: str, requirements: Sequence[str]
+) -> None:
     if (
         canonicalize_name(str(metadata.get("Name", ""))) != "openrae-sdl"
         or metadata.get("Version") != version
@@ -434,42 +524,6 @@ def verify_consumer_archive(repo_root, artifact, role: str, *, release_version: 
         or metadata.get_payload(decode=True).decode("utf-8").strip() != (repo_root / "README.md").read_text().strip()
     ):
         raise EvidenceDocumentError(
-            "license-artifact-metadata",
+            _ARTIFACT_METADATA,
             "generated metadata differs from reviewed project",
         )
-    if role == "wheel":
-        wheel = BytesParser().parsebytes(files[stem + ".dist-info/WHEEL"])
-        if (
-            wheel.get_all("Wheel-Version", []) != ["1.0"]
-            or wheel.get_all("Root-Is-Purelib", []) != ["true"]
-            or wheel.get_all("Generator", [])
-            != [
-                "hatchling "
-                + tomllib.loads((repo_root / "implementations/python/pyproject.toml").read_text())["build-system"][
-                    "requires"
-                ][0].split("==")[1]
-            ]
-            or wheel.get_all("Tag", []) != ["py3-none-any"]
-            or set(wheel.keys()) - {"Wheel-Version", "Generator", "Root-Is-Purelib", "Tag"}
-        ):
-            raise EvidenceDocumentError("license-artifact-metadata", "unexpected wheel fields")
-        import configparser
-
-        entries = configparser.ConfigParser()
-        entries.read_string(files[stem + ".dist-info/entry_points.txt"].decode())
-        if entries.sections() != ["console_scripts"] or dict(entries["console_scripts"]) != project["scripts"]:
-            raise EvidenceDocumentError("license-artifact-metadata", "entry points differ from reviewed project")
-        record_path = stem + ".dist-info/RECORD"
-        rows = list(csv.reader(io.StringIO(files[record_path].decode())))
-        if (
-            any(len(row) != 3 for row in rows)
-            or len({row[0] for row in rows}) != len(rows)
-            or {row[0] for row in rows} != set(files)
-        ):
-            raise EvidenceDocumentError("license-artifact-metadata", "wheel RECORD member set differs")
-        for path, digest, size in rows:
-            wanted = "sha256=" + base64.urlsafe_b64encode(bytes.fromhex(sha256_hex(files[path]))).rstrip(b"=").decode()
-            if (path == record_path and (digest or size)) or (
-                path != record_path and (digest != wanted or size != str(len(files[path])))
-            ):
-                raise EvidenceDocumentError("license-artifact-metadata", "wheel RECORD digest differs")

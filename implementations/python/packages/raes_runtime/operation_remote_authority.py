@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from .runtime_sequence_reference import RuntimeSequenceReference
 
 _LOGGER = get_logger(__name__)
+_REQUEST_DEADLINE = "worker authority request deadline exceeded"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -106,32 +107,15 @@ class HttpAuthorityTransport:
         response = None
         active_socket = None
 
-        def interrupt():
-            sock = active_socket or (connection.sock if connection is not None else None)
-            if sock is not None:
-                with contextlib.suppress(OSError):
-                    sock.shutdown(socket.SHUT_RDWR)
-            if connection is not None:
-                connection.close()
+        def interrupt() -> None:
+            self._interrupt(connection, active_socket)
 
         timer = threading.Timer(max(0, deadline - time.monotonic()), interrupt)
         timer.daemon = True
         timer.start()
         try:
             target = urlsplit(url)
-            if target.scheme == "https":
-                connection = http.client.HTTPSConnection(
-                    target.hostname, target.port, timeout=timeout, context=self._context
-                )
-            elif (
-                target.scheme == "http"
-                and self._allow_insecure_loopback
-                and target.hostname
-                and ip_address(target.hostname).is_loopback
-            ):
-                connection = http.client.HTTPConnection(target.hostname, target.port, timeout=timeout)
-            else:
-                raise InvalidInputError("worker authority requires HTTPS")
+            connection = self._connection(url, timeout)
             with self._lock:
                 if self._closed:
                     raise OperationalError("worker authority transport is closed")
@@ -145,7 +129,7 @@ class HttpAuthorityTransport:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 connection.close()
-                raise OperationalError("worker authority request deadline exceeded")
+                raise OperationalError(_REQUEST_DEADLINE)
             connection.timeout = remaining
             if active_socket is not None:
                 active_socket.settimeout(remaining)
@@ -160,41 +144,82 @@ class HttpAuthorityTransport:
             active_socket = connection.sock
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise OperationalError("worker authority request deadline exceeded")
+                raise OperationalError(_REQUEST_DEADLINE)
             if active_socket is not None:
                 active_socket.settimeout(remaining)
             response = connection.getresponse()
-            if response.status != 200:
-                raise OperationalError("worker authority request was refused or unavailable")
-            if response.getheader("content-encoding", "identity").lower() != "identity":
-                raise InvalidInputError("worker authority content encoding is unsupported")
-            content = bytearray()
-            while True:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise OperationalError("worker authority request deadline exceeded")
-                if connection.sock is not None:
-                    connection.sock.settimeout(remaining)
-                chunk = response.read1(min(65536, max_response_bytes + 1 - len(content)))
-                if not chunk:
-                    break
-                content.extend(chunk)
-                if len(content) > max_response_bytes:
-                    raise InvalidInputError("worker authority response exceeds its bound")
-            return response.status, bytes(content)
+            return response.status, self._read_response(connection, response, deadline, max_response_bytes)
         except OSError, http.client.HTTPException, ValueError:
             raise OperationalError("worker authority response could not be established") from None
         finally:
             timer.cancel()
             try:
-                if response is not None:
-                    response.close()
-                if connection is not None:
-                    connection.close()
+                self._close_request(response, connection)
             finally:
                 with self._lock:
                     self._connections.discard(connection)
                 self._slots.release()
+
+    @staticmethod
+    def _close_request(
+        response: http.client.HTTPResponse | None, connection: http.client.HTTPConnection | None
+    ) -> None:
+        if response is not None:
+            response.close()
+        if connection is not None:
+            connection.close()
+
+    @staticmethod
+    def _interrupt(connection: http.client.HTTPConnection | None, active_socket: socket.socket | None) -> None:
+        sock = active_socket or (connection.sock if connection is not None else None)
+        if sock is not None:
+            with contextlib.suppress(OSError):
+                sock.shutdown(socket.SHUT_RDWR)
+        if connection is not None:
+            connection.close()
+
+    @staticmethod
+    def _read_response(
+        connection: http.client.HTTPConnection,
+        response: http.client.HTTPResponse,
+        deadline: float,
+        max_response_bytes: int,
+    ) -> bytes:
+        if response.status != 200:
+            raise OperationalError("worker authority request was refused or unavailable")
+        if response.getheader("content-encoding", "identity").lower() != "identity":
+            raise InvalidInputError("worker authority content encoding is unsupported")
+        content = bytearray()
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise OperationalError(_REQUEST_DEADLINE)
+            if connection.sock is not None:
+                connection.sock.settimeout(remaining)
+            chunk = response.read1(min(65536, max_response_bytes + 1 - len(content)))
+            if not chunk:
+                break
+            content.extend(chunk)
+            if len(content) > max_response_bytes:
+                raise InvalidInputError("worker authority response exceeds its bound")
+        return bytes(content)
+
+    def _connection(self, url: str, timeout: float) -> http.client.HTTPConnection:
+        target = urlsplit(url)
+        if target.scheme == "https":
+            connection = http.client.HTTPSConnection(
+                target.hostname, target.port, timeout=timeout, context=self._context
+            )
+        elif (
+            target.scheme == "http"
+            and self._allow_insecure_loopback
+            and target.hostname
+            and ip_address(target.hostname).is_loopback
+        ):
+            connection = http.client.HTTPConnection(target.hostname, target.port, timeout=timeout)
+        else:
+            raise InvalidInputError("worker authority requires HTTPS")
+        return connection
 
     def close(self) -> None:
         with self._lock:

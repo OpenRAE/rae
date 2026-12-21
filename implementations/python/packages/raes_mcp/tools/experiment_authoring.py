@@ -102,9 +102,7 @@ def _run_experiment_get_example(name: str) -> str:
     if _EXAMPLES_DIR is None:
         return f"Example file not available: {filename}"
     path = _EXAMPLES_DIR / filename
-    if not path.exists():
-        return f"Example file not found: {filename}"
-    return path.read_text(encoding="utf-8")
+    return path.read_text(encoding="utf-8") if path.exists() else f"Example file not found: {filename}"
 
 
 def register(mcp: StdioServer) -> None:
