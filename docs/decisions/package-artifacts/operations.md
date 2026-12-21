@@ -11,6 +11,7 @@ Connected tools report a failure for unavailable or corrupt input.
 A cache hit never changes expected hashes.
 Native curl, uv and container clients own networking.
 Private installers keep extraction limits. They keep ownership checks and no-follow checks.
+
 They keep per-identity locks. They keep atomic publication and crash recovery.
 
 Shared immutable seed import and filesystem-name allowlisting are retired.
@@ -69,6 +70,7 @@ the #1313 ADR amendments and current scope above take precedence.
 ## Ownership and activation
 
 This is an implementation acceptance contract. Targets below are proposed minimums. They do not measure an existing service. To qualify a profile, its issue must record actual evidence.
+
 It must name a primary and deputy. It must list the tested client, OS and provider versions. Repository maintainers accept that record.
 
 | Role | Accountable decisions and routine work |
@@ -82,6 +84,7 @@ It must name a primary and deputy. It must list the tested client, OS and provid
 The first deployment record must identify all service endpoints and the region/site.
 It must state public versus private visibility and name the budget/quota owner.
 It must list supported targets, artifact format/export support and key/CA references.
+
 It must give the maintenance window and escalation contact. It must contain no credential values. An unnamed service has no
 operational readiness claim. No hosted provider is silently selected by this ADR.
 
@@ -125,6 +128,7 @@ GC computes reachability from supported locks and release admission bundles.
 It also uses offline-export manifests and holds. It marks candidates and waits seven days.
 It rechecks references and then deletes through provider/client-supported APIs.
 It never edits a live uv cache. It never deletes a lock held by an active installer.
+
 Provider-generated cache keys and artifact names do not substitute for this
 reference graph. GC must retain OCI indexes, all selected manifests/layers and
 referenced signature/provenance objects together.
@@ -135,7 +139,9 @@ Monitor duration, byte count, lock wait and quarantine count.
 Monitor status/DB age, remaining disk/quota and promotion/backup lag.
 Monitor restore failures and publication state. Alert on any integrity failure,
 unauthorized promotion attempt, missing supported object or stale release
-status. Never log credentials, raw client stderr, signed URLs, response bodies
+status.
+
+Never log credentials, raw client stderr, signed URLs, response bodies
 or private package names into public PR logs. Public diagnostics use logical
 ids and stable failure codes. Restricted audit holds the authorized detail.
 
@@ -146,7 +152,10 @@ ids and stable failure codes. Restricted audit holds the authorized detail.
 Classify the failure through the maintained client's exit status. Required
 work fails after its bounded budget. Preserve safe diagnostics. Public clients
 may use an approved same-digest replica/origin in the defined order. Enterprise
-mirror-only clients stop. Confirm the retained object. Restore its original bytes to an approved provider if necessary.
+mirror-only clients stop.
+
+Confirm the retained object. Restore its original bytes to an approved provider if necessary.
+
 Verify the restored digest before enabling readers. Repository relocation changes locators through review without
 changing the digest. If all retained copies and upstream bytes are lost, mark
 that profile unavailable and make a new reviewed input selection. Never bless
@@ -158,6 +167,7 @@ Stop consumption/promotion of the affected identity. Security records the
 denial and publishes a higher-sequence status snapshot. Platform blocks the
 namespace/object and preserves restricted evidence. Enumerate affected locks,
 releases, runner seeds and exported bundles. Online clients recheck status.
+
 Disconnected sites receive the signed update through their authorized media process. Until imported, they have only their documented freshness window,
 not immediate revocation awareness. Rotate compromised credentials/keys through their owners.
 Invalidate derived installations. Require fresh admission before restoring use. Preserve historical release provenance.
@@ -165,20 +175,17 @@ Invalidate derived installations. Require fresh admission before restoring use. 
 ### Offline export and import
 
 1. Choose the exact source SHA and target OS/architecture/interpreter.
-   Choose the profile and lock/policy revision. Compute the full closure. It includes raw tools and executable
-   tree manifests, Python wheelhouse and build dependencies, interpreter/uv
-   bootstrap, OS package metadata/packages or signed base image, proof archive
-   and native prerequisites, OCI graph, source history, trust roots, dated
-   status/vulnerability data and notices. Live GitHub/OSV/Ground Control service
+   Choose the profile and lock/policy revision. Compute the full closure. The closure includes raw tools and executable tree manifests, Python wheelhouse and build dependencies, and interpreter/uv bootstrap.
+   It includes OS package metadata/packages or signed base image, proof archive and native prerequisites, and OCI graph.
+   It also includes source history, trust roots, dated status/vulnerability data and notices. Live GitHub/OSV/Ground Control service
    calls are explicitly outside the exported capability.
 2. Produce a credential-free export index.
    List each relative path, size, digest, artifact identity, platform and policy reference. Include signature/
    attestation verification material and its accepted producer identity. Sign
    the index using the approved export authority. Retain its bytes/digest.
 3. Verify the export on the connected side. Transfer by the site's approved media process.
-   Verify again before importing into quarantined local stores. Reject duplicates, traversal, absolute paths, symlinks, malformed
-   indexes, wrong platform, missing references, revoked artifacts, expired
-   status or a lower accepted sequence. Review redistribution eligibility
+   Verify again before importing into quarantined local stores. Reject duplicates, traversal, absolute paths, symlinks, malformed indexes, wrong platform and missing references.
+   Reject revoked artifacts, expired status or a lower accepted sequence. Review redistribution eligibility
    before any public export. Secrets are never a bootstrap dependency.
 4. Import through maintained Python/native/OCI/provider interfaces. Digest-preserving OCI copy must include the selected platform graph. Do not retag
    content and assume the reviewed multiarch digest survived. Run a complete
@@ -194,6 +201,7 @@ Invalidate derived installations. Require fresh admission before restoring use. 
 Restore storage/configuration to a new empty instance.
 Verify trust/status sequence and retained object digests.
 Reconstruct supported indexes with maintained tools.
+
 Rerun admission before opening read traffic. Test the loss of both application metadata and derived caches. Do not restore expired promotion credentials from a backup.
 Provision scoped replacements.
 
@@ -202,7 +210,9 @@ client and compare release identity and content. If PyPI succeeded, repair
 GitHub using the same admission bundle. If bytes are missing after Actions
 retention, restore that bundle. Do not rebuild and call the outputs identical.
 A mismatched same-version object requires incident handling and a reviewed new
-release. Rollback changes the client/profile or promoted pointer to an earlier
+release.
+
+Rollback changes the client/profile or promoted pointer to an earlier
 still-admissible immutable object. Revocation cannot be rolled back by selecting
 an older snapshot. Reverting an installer change never restores custom HTTP
 code, existence-only cache trust or skipped required tests.
@@ -268,6 +278,7 @@ The harness emits the exact OS, Python, filesystem, lock-library and install-pol
 It also emits elapsed case results. It runs 32 cold processes and 100 warm local clients.
 It kills a publisher at every durable checkpoint.
 It verifies live-publisher exclusion and dead-owner recovery. It also injects disk exhaustion.
+
 The adjacent unit cases cover archive traversal, links, special files, duplicates and bombs.
 They also cover cache/seed tampering, hardlinks, private-root modes and legacy quarantine.
 
@@ -278,8 +289,9 @@ Slices are never projected into canonical passed T05/T06/T07/T16 records. A
 legacy version-keyed cache that is group-writable only within a user-private
 group is a valid migration carrier; any other principal's write access remains
 terminal.
+
 Those cases also cover distinct OS principals, proof, repository services, OCI,
-export and program-wide GC and remain assigned to their downstream migration
+export and program-wide GC. They remain assigned to their downstream migration
 owners until complete case harnesses exist. A multi-user deployment must use an immutable root-owned seed and private job trees.
 It must not turn this local installed tree into a shared writable cache.
 
@@ -290,11 +302,11 @@ issue. They do not claim that the downstream acquisition migrations in
 issues #1137 and #1217–#1228 have landed.
 
 - T22: `tools/check_tooling_artifact_policy.py` validates the six closed schemas
-  and policy records under `implementations/tooling/`, requires exactly one
+  and policy records under `implementations/tooling/`. It requires exactly one
   disposition for every I01–I16, A01–A07, O01–O04, C01–C04, S01–S02 and D01
-  inventory row, checks every tracked workflow action against its exact commit,
-  rejects an unowned acquisition path or unknown dynamic executable, and checks
-  the discovered site count for already covered paths. Runtime lock-selection calls are discovered across all tracked Python files.
+  inventory row. It checks every tracked workflow action against its exact commit.
+  It rejects an unowned acquisition path or unknown dynamic executable.
+  It checks the discovered site count for already covered paths. Runtime lock-selection calls are discovered across all tracked Python files.
   They must exactly equal the declared consumer mapping. The acquisition-path dispositions identify the
   owning native client or downstream remediation issue.
 - T23: `implementations/python/tests/test_tooling_artifact_policy.py` changes version and digest independently.
@@ -307,7 +319,9 @@ Issue #839 extends T04/T23 through the same gate. Tests independently change an 
 They also change literal use-site input, origin, credential class, permission and runner.
 They change protected manual path, cache role, reusable-workflow contract and Dependabot target/group. The
 v2 policy also treats action-referenced locked payloads as runtime selection
-consumers. T08 continues to use the maintained real-curl fixture below; T10
+consumers.
+
+T08 continues to use the maintained real-curl fixture below. T10
 continues to describe maintained-client enterprise evidence and is not claimed
 by the action policy's bounded service exceptions.
 
@@ -358,9 +372,12 @@ raw project-lock, tool-lock and build-constraint digests.
   admission.
 
 Retention: the SBOMs, build inventory and evidence index are attached to the
-GitHub Release and digest-compared on readback. They outlive the seven-day Actions artifact retention. Retention owner: Release. Distribution attachment
+GitHub Release and digest-compared on readback. They outlive the seven-day Actions artifact retention. Retention owner: Release.
+
+Distribution attachment
 no longer overwrites. Issue #1227 replaced `--clobber` with per-asset reconciliation.
 An existing asset is byte-compared. A same-name mismatch fails visibly.
+
 Durable admission-bundle storage (#1224) and operations qualification (#1228)
 were cancelled by the milestone scope audit and are outside this issue.
 
@@ -413,7 +430,9 @@ a test file. `release-test-alpine` records the reviewed multi-platform index
 manifest, config, layer and uncompressed layer identities beneath it. The
 graph-bearing admission policy `oci-graph-v1` is the explicit opt-in.
 An image that references it must carry a complete graph on every platform.
-An image that does not reference it may not declare one at all. Index-only inputs such
+An image that does not reference it may not declare one at all.
+
+Index-only inputs such
 as the Scorecard action image and the development base image keep `oci-input-v1`
 unchanged.
 
@@ -443,23 +462,25 @@ Arm64 daemon execution would need evidence this repository does not have.
 - T07: concurrent real-container runs no longer contend for one native name.
   Each run generates an opaque bounded namespace.
   The driver commits every container and network name to it.
-  Ownership is still proven by the `raes.workspace`/`raes.address` labels and daemon readback, rather than a name prefix. Teardown runs on the success and every failure path, removes
-  exactly the addresses the driver reports as realized, and then asks the
-  runtime whether anything still carries this run's workspace label. That last check exists because forced removal is idempotent.
+  Ownership is still proven by the `raes.workspace`/`raes.address` labels and daemon readback, rather than a name prefix. Teardown runs on the success and every failure path.
+  It removes exactly the addresses the driver reports as realized.
+  It then asks the runtime whether anything still carries this run's workspace label. That last check exists because forced removal is idempotent.
   Tearing down an address that was never realized reports success while the real resource leaks.
+
   This is how the previous harness silently left a container behind on every conformance run. A failed teardown and a surviving resource are both reported failures.
   The survivor query names this run's exact workspace.
   A concurrent run's resources are never visible to it.
 - Runtime identity: the daemon readback compares the reviewed architecture, OS
   and uncompressed layer identities. The daemon's image id is deliberately not used.
   It means the config digest under one storage driver and the pulled manifest digest under another.
+
   The layer identities are intrinsic to the content.
   They survive a registry pull, an offline import and either driver. An integrity mismatch fails in optional and required mode alike.
   Only an availability failure may skip an optional local run.
 
 This evidence covers the OCI slices of T07, T10, T11, T13 and T17 only. It makes
 no claim about generic tool, Python, proof-runtime, promotion, signing or
-publisher controls, and no claim about registries, runtimes or architectures
+publisher controls. It makes no claim about registries, runtimes or architectures
 outside the qualified profile above.
 
 ### Issue #1220 proof input evidence
@@ -471,11 +492,14 @@ exact archive through one of two carriers. The first is the qualified curl
 client with the separately qualified `large-object` budget.
 The budget includes exact size and a 3,600-second transfer bound.
 It includes a native low-speed abort and curl's own bounded retries.
+
 A wall deadline covers the retry window. The second is an
 explicit `--local-input` copied from its opened inode. An alternate approved
 same-byte mirror is an operator choice (`--locator-ref`) in a new invocation.
 The bootstrap `fetch-inputs` command accepts the same explicit locator choice
-when one artifact is selected. Canonical CI selects
+when one artifact is selected.
+
+Canonical CI selects
 `official-isabelle-release`. It still verifies the archive against the unchanged lock size and SHA-256.
 It does so before carrying it to the proof job.
 
@@ -504,7 +528,9 @@ admits it under `bwrap --unshare-net`. The `nox -s proof-input-qualification`
 session runs `issue_1220_proof_input_harness.py`. `bootstrap_profile
 qualification-evidence --slice-evidence` binds each slice outcome to the exact
 harness digest as a `slice_results` entry of the proof host's canonical
-qualification record, beside T01. A slice names its canonical case, but no slice
+qualification record, beside T01.
+
+A slice names its canonical case, but no slice
 is recorded as a passed case. `nox -s local-installation-qualification` records
 the #1219 slices the same way. The slices are:
 
@@ -534,12 +560,12 @@ preflight remain #1225 scope.
 
 The frozen tooling project, generated build constraints, target-specific smoke
 exports, raw wheel manifests, and closed Python closure profiles implement the
-Python-owned slices of T03, T10, T11, T13, and T23. Evidence remains explicitly scoped. It does not relabel generic, OCI, native, proof,
+Python-owned slices of five cases. These are T03, T10, T11, T13, and T23. Evidence remains explicitly scoped. It does not relabel generic, OCI, native, proof,
 or publication controls as qualified.
 
 - T03: the blocking CPython 3.14 job selects an exact closure profile.
   Compatibility and release lanes build a direct wheel and an sdist-built wheel
-  with the same hash-complete Hatchling constraints, then install and exercise
+  with the same hash-complete Hatchling constraints. They then install and exercise
   each distribution outside the checkout.
 - T10: public, enterprise mirror-only, and offline contexts are closed profile
   records. Minimal environments discard ambient index, proxy, Python-path,
@@ -547,23 +573,23 @@ or publication controls as qualified.
   credential-free HTTPS locator, prohibits public fallback, and reports bounded
   failure categories without response bodies or locator text.
 - T11: bootstrap qualification exports target-specific raw wheels and exact
-  manifests, verifies the whole restored wheelhouse before installation, keeps
-  client caches disposable, and recreates tool and supported project
+  manifests. It verifies the whole restored wheelhouse before installation and keeps
+  client caches disposable. It recreates tool and supported project
   environments with network and Python downloads disabled.
 - T13: static and runtime checks reject stale generated projections, missing or
-  unexpected files, symlinks, non-regular entries, size drift, and SHA-256 drift
+  unexpected files, symlinks, and non-regular entries. They also reject size drift and SHA-256 drift
   before a package or candidate is installed.
 - T23: the canonical tooling-policy gate cross-checks exact direct pins,
   transitive locks, the preserved Z3 pin, build constraints, profile tuples,
-  extras/groups, manifest bindings, tracked invocation surfaces, and generated
+  and extras/groups before acquisition. It also checks manifest bindings, tracked invocation surfaces, and generated
   projection bytes before acquisition.
 
 Neither the project closure nor the tool closure includes macOS x86_64. The
-patched cryptography releases have no macOS x86_64 or universal wheel and there
-is no reviewed source fallback, so the macOS x86_64 bootstrap profile was
+patched cryptography releases have no macOS x86_64 or universal wheel. There
+is no reviewed source fallback. Thus, the macOS x86_64 bootstrap profile was
 retired rather than kept on a vulnerable pin (#1268).
 Input locks improve repeatability but do not prove byte-identical distributions
-across host SDKs, compilers, operating systems, or build times; candidate output
+across host SDKs, compilers, operating systems, or build times. Candidate output
 digests are evidence, not release admission.
 
 ### Issue #1222 live-runner input closure evidence
@@ -576,63 +602,71 @@ text below is a historical record.
 Issue #1222 brings the `tools/real-daemon/` AWS smoke and guest-certification
 setup (inventory row I13) under the admitted closure. The CirrOS guest disk is
 pinned in `artifacts.lock.json` as a `vm-base-image` artifact (reviewed digest,
-exact size, source, `official-cirros-download` locator) and selected through the
-tooling policy gate by `tools/real-daemon/live_runner_inputs.py`; `uv` is
-selected as the host profile's bootstrap payload and verified against the lock;
+exact size, source, `official-cirros-download` locator). It is selected through the
+tooling policy gate by `tools/real-daemon/live_runner_inputs.py`. `uv` is
+selected as the host profile's bootstrap payload and verified against the lock.
+
 `libvirt-python` and its build backend (setuptools/wheel) are pinned by exact
 version and hash in `tools/real-daemon/live-runner-python.txt` and the reviewed
-`tools/real-daemon/live-runner-python-closure.json` manifest, staged as a
-verified wheelhouse, and installed **fully offline**
-(`--offline --no-index --find-links <wheelhouse> --require-hashes`) so no
+`tools/real-daemon/live-runner-python-closure.json` manifest. They are staged as a
+verified wheelhouse and installed **fully offline**
+(`--offline --no-index --find-links <wheelhouse> --require-hashes`). Thus, no
 distribution or build dependency is resolved from a live index during
-certification. The live-runner inputs are execution-bound to their reviewed
-authorities: the base image is Canonical's exact published image **name (serial)**
+certification.
+
+The live-runner inputs are execution-bound to their reviewed
+authorities. The base image is Canonical's exact published image **name (serial)**
 (`tools/tool_versions.py`), resolved to the region's AMI id by owner + exact name
-(never "newest"); the native package set installs from an immutable
-`snapshot.ubuntu.com` archive timestamp (reproducible versions), with the
-`live-runner-ubuntu-24.04-x86_64` host profile as the reviewed authority for the
-package set and snapshot; and the declared **cpython-3.14** interpreter is
+(never "newest"). The native package set installs from an immutable
+`snapshot.ubuntu.com` archive timestamp (reproducible versions). The
+`live-runner-ubuntu-24.04-x86_64` host profile is the reviewed authority for the
+package set and snapshot. The declared **cpython-3.14** interpreter is
 pre-seeded, validated and used for `uv sync` rather than the ambient system
 python. libvirt/QEMU are required while KVM is optional (the runners use TCG
-`domain type="qemu"`). The scripts pre-seed and re-verify the transferred bytes,
-run under the host's default security driver (no `security_driver="none"`, no
-root QEMU user/group), use per-run scoped private directories under the libvirt
-images tree, require an explicit reviewed SSH ingress CIDR, pin the instance host
-key from the authenticated AWS console output before first contact
-(`StrictHostKeyChecking=yes`), transfer only Git-tracked revision-bound source,
-and invoke the guest-certified evidence run with a fixed argument vector (pulling
-its evidence back before teardown even on failure).
+`domain type="qemu"`).
+
+The scripts pre-seed and re-verify the transferred bytes.
+They run under the host's default security driver (no `security_driver="none"`, no root QEMU user/group).
+They use per-run scoped private directories under the libvirt images tree.
+They require an explicit reviewed SSH ingress CIDR.
+They pin the instance host key from the authenticated AWS console output before first contact (`StrictHostKeyChecking=yes`).
+
+They transfer only Git-tracked revision-bound source.
+They invoke the guest-certified evidence run with a fixed argument vector.
+They pull its evidence back before teardown even on failure.
 
 The in-repository slices of the acceptance cases are implemented as the hermetic
 `implementations/python/tests/test_issue_1222_live_runner_acquisition.py`:
 
-- **T13**: tampered guest-disk bytes fail admission before boot; an unpinned
-  `libvirt-python` requirement is rejected; the reviewed CirrOS digest/size is
-  the only admitted identity; the full valid acquisition path is exercised. The
+- **T13**: tampered guest-disk bytes fail admission before boot. An unpinned
+  `libvirt-python` requirement is rejected. The reviewed CirrOS digest/size is
+  the only admitted identity. The full valid acquisition path is exercised. The
   full missing-native/interpreter/VM and wrong-ABI rejection against a real host
   is an operator obligation, not covered by a Python-only wheelhouse test.
 - **T21**: both runner scripts carry no pipe-to-shell bootstrap, no ignored
   download, no ad-hoc curl acquisition, no host-security downgrade and no unsafe
-  `RUN_ID` interpolation; uv sync is frozen; the libvirt-python closure is
-  installed offline (`--offline --no-index --find-links --require-hashes`); the
-  first SSH connection is host-key-verified (`StrictHostKeyChecking=yes`); and
-  the apt package set is a subset of the reviewed host profile. The full
+  `RUN_ID` interpolation. uv sync is frozen. The libvirt-python closure is
+  installed offline (`--offline --no-index --find-links --require-hashes`). The
+  first SSH connection is host-key-verified (`StrictHostKeyChecking=yes`).
+  The apt package set is a subset of the reviewed host profile. The full
   governed-closure boot of both runner paths is operator-run.
 - **T07**: per-run unique AWS key/security-group/instance names and scoped run
   directories remove the fixed-resource collisions; cleanup acts only on
   owned resources. The measured cold/warm concurrency, quota-exhaustion and
-  disk-full envelope (service target 100 clients, 32 same-host installers) is
-  operator-run on the live host and recorded against the pending
+  disk-full envelope is operator-run on the live host. The targets are 100 service clients and 32 same-host installers.
+  Results are recorded against the pending
   `live-runner-ubuntu-24.04-x86_64-issue-1222-pending` qualification record.
 
 Scope and honesty limits: the CirrOS checksum is an upstream-published integrity
-value cross-checked against the release `MD5SUMS` (recorded as `absent-reviewed`
-authenticity, not an authenticated publisher signature). `libvirt-python` is
-sdist-only; the sdist and its setuptools/wheel build backend are hash-pinned and
-installed offline from the pre-seeded wheelhouse, so no build dependency is
-resolved from a live index. The native package set installs from an immutable
-`snapshot.ubuntu.com` archive timestamp, so package versions are reproducible;
-this is the live-runner's own reproducible native closure and does not implement
+value cross-checked against the release `MD5SUMS`. It is recorded as `absent-reviewed`
+authenticity, not an authenticated publisher signature. `libvirt-python` is
+sdist-only. The sdist and its setuptools/wheel build backend are hash-pinned and
+installed offline from the pre-seeded wheelhouse. Thus, no build dependency is
+resolved from a live index.
+
+The native package set installs from an immutable
+`snapshot.ubuntu.com` archive timestamp, so package versions are reproducible.
+This is the live-runner's own reproducible native closure and does not implement
 the broader offline export/import bundle (#1225). AWS provisioning/API behaviour
 remains a live external service; local preseed verification can run disconnected,
 but no air-gapped-AWS capability is claimed. The reviewed image serial and
@@ -649,10 +683,11 @@ The opt-in `--verify-remote` acquisition in the five vocabulary source checkers
 `tools/check_autonomous_behavior_vocabularies.py`) is migrated off `urllib` onto
 `tools.maintained_client_acquisition.acquire_locked_bytes()`. Each checker
 selects its snapshot through `load_tooling_artifact_selection()`
-(`profile_id="source-snapshot"`), verifies the pinned HTTPS host/URL, then
-admits either freshly transferred bytes or an approved local raw object against
+(`profile_id="source-snapshot"`). It verifies the pinned HTTPS host/URL. It then admits either freshly transferred bytes or an approved local raw object against
 the reviewed `artifacts.lock.json` raw identity before any source-specific
-parsing. Raw-byte identity/size (the lock `raw_manifest`) stays distinct from the
+parsing.
+
+Raw-byte identity/size (the lock `raw_manifest`) stays distinct from the
 source-specific semantic `source_digest`. No checker retains custom transport,
 retry, redirect, TLS or framing code. Evidence: implementation commit; tool
 `/usr/bin/curl` (>= 8.4.0) invoked only through the shared hardened argv; policy
@@ -660,25 +695,25 @@ retry, redirect, TLS or framing code. Evidence: implementation commit; tool
 
 - T09 (upstream outage/relocation, approved replica, then all copies absent):
   the `--local-input` / `--activitystreams-local-input` / `--fipa-local-input`
-  arguments admit an approved local raw object by the same locked raw identity;
-  a missing, corrupt, or mismatched local object is a terminal hard failure with
+  arguments admit an approved local raw object by the same locked raw identity.
+  A missing, corrupt, or mismatched local object is a terminal hard failure with
   no network fallback, and acquisition never rewrites the lock. Recovery is
   same-digest only.
 - T11 (air-gapped export/import): the default offline checks
   (source-metadata and catalog validation against the checked-in
-  `contracts/concept-authority/*` snapshots) succeed with egress blocked;
+  `contracts/concept-authority/*` snapshots) succeed with egress blocked.
   `--verify-remote` is not part of the default Nox policy lanes, so the live
   comparison is reported not evaluated rather than claimed.
 - T13 (missing/corrupt/wrong-platform input): selection and lock validation run
-  before transport; local-object admission rejects symlinks, non-regular files,
+  before transport. Local-object admission rejects symlinks, non-regular files,
   size drift, and SHA-256 drift without a network attempt and without executing
   imported content.
 - T21 (ATT&CK/ATLAS/NIST/W3C ActivityStreams/FIPA refresh): each source keeps
   its exact raw and canonical snapshot identities, acquires only through the
-  qualified maintained client, and surfaces an acquisition failure rather than
-  ignoring it; no custom network code remains. Verified offline by
+  qualified maintained client. It surfaces an acquisition failure rather than
+  ignoring it. No custom network code remains. Verified offline by
   `implementations/python/tests/test_issue_1221_vocabulary_maintained_client_acquisition.py`
-  and the existing per-source offline checkers; the tracked-scan disposition is
+  and the existing per-source offline checkers. The tracked-scan disposition is
   recorded under T22 by dropping the four now-transport-free checkers from the
   `acquisition_paths` inventory while their lock-selection consumer bindings
   remain.
