@@ -222,7 +222,8 @@ def test_deadline_interrupts_waiting_for_headers(monkeypatch):
     transport = HttpAuthorityTransport()
     started = time.monotonic()
     with pytest.raises(
-        OperationalError, match="worker authority (?:response could not be established|request deadline exceeded)"
+        OperationalError,
+        match="worker authority (?:response could not be established|(?:connection|request) deadline exceeded)",
     ) as raised:
         transport.request("POST", "https://example.test/", headers={}, body=b"", timeout=0.02, max_response_bytes=10)
     assert time.monotonic() - started < 0.5
