@@ -363,7 +363,7 @@ def _exception_supplier_matches(
                 or [h["content"] for h in component["hashes"] if h["alg"] == "SHA-256"] != [expected]
             ):
                 return False
-    except (InvalidInputError, KeyError, TypeError, AttributeError):
+    except InvalidInputError, KeyError, TypeError, AttributeError:
         return False
     return True
 
@@ -677,7 +677,7 @@ def _build_grant_failures(policy: Policy, inventory: Inventory, profile: str | N
                         _component_grants(policy, record)
                 else:
                     _component_grants(policy, record)
-            except (InvalidInputError, InvalidLicenseExpression):
+            except InvalidInputError, InvalidLicenseExpression:
                 failures.add(license_failure("tool-build-grant", record.component_id))
     return failures
 
@@ -715,7 +715,7 @@ def evaluate_licenses(
             continue
         try:
             locked_native[target] = locked_platform_dependencies(inventory, target)
-        except (InvalidInputError, OSError):
+        except InvalidInputError, OSError:
             failures.add(license_failure("native-provenance", "inventory"))
             locked_native[target] = set()
     reached: set[str] = set()
@@ -788,7 +788,7 @@ def evaluate_licenses(
                 if not supplier_grant_matches(policy, inventory, record):
                     failures.add(license_failure("supplier-mismatch", record.component_id))
                 reviewed_legal_evidence(inventory, record, policy)
-            except (InvalidInputError, OSError, ValueError):
+            except InvalidInputError, OSError, ValueError:
                 failures.add(license_failure("supplier-legal-evidence", record.component_id))
         for evidence in (*record.notices, *record.provenance):
             if (
@@ -805,7 +805,7 @@ def evaluate_licenses(
                     parse_expression(record.expression),
                     parse_expression(record.selected),
                 )
-            except (InvalidInputError, InvalidLicenseExpression):
+            except InvalidInputError, InvalidLicenseExpression:
                 failures.add(license_failure("tool-grant-evidence", record.component_id))
             consumer_paths = {path for path, _, _ in inventory.files}
             if isinstance(observed, Observed):

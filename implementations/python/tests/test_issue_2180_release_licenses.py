@@ -657,7 +657,7 @@ def test_added_artifact_dependency_requires_inventory_update(tmp_path, monkeypat
 
     with monkeypatch.context() as producer:
         producer.setattr(license_policy, "evaluate_licenses", skip_producer_graph)
-        producer.setattr(license_runtime, "validate_dependency_legal_evidence", lambda *_: None)
+        producer.setattr(license_runtime, "validate_dependency_legal_evidence", lambda *_, profile=None: None)
         release = make_release(tmp_path / "admission")
     with pytest.raises(InvalidInputError, match="license-component-reconciliation"):
         admit_release(release)

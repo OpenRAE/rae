@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from raes_contracts.errors import OperationalError
 from raes_contracts.experiment_spec import MAX_EXPERIMENT_SPEC_BYTES
 
 from raes_mcp.stdio import StdioServer
@@ -22,15 +23,19 @@ from raes_mcp.stdio import StdioServer
 _MAX_INPUT_BYTES = MAX_EXPERIMENT_SPEC_BYTES
 
 
-def _find_repo_root(start: Path) -> Path | None:
+def _find_repo_root(start: Path) -> Path:
     for candidate in (start, *start.parents):
         if (candidate / ".git").exists() or (candidate / ".ground-control.yaml").exists():
             return candidate
-    # An installed distribution has no repository checkout, so the example documents are unavailable.
-    return None
+    raise OperationalError("could not locate OpenRAE repo root")
 
 
-_REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
+try:
+    _REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
+except OperationalError:
+    # Installed distributions can start without the optional repository documents.
+    _REPO_ROOT = None
+
 _EXAMPLES_DIR = _REPO_ROOT / "examples" / "experiments" if _REPO_ROOT else None
 
 _ALLOWED_EXAMPLES = {

@@ -89,7 +89,7 @@ def _resolved_paths(
         return sorted(set(tracked_paths)), []
     try:
         return _tracked_paths(repo_root), []
-    except (OSError, UnicodeError, subprocess.SubprocessError):
+    except OSError, UnicodeError, subprocess.SubprocessError:
         return [], [
             failure(
                 "tooling-git-scan",
@@ -130,15 +130,9 @@ def evaluate_tooling_artifact_policy(
                         configuration=configuration,
                     ).failures
                 )
-    except (OSError, InvalidInputError):
-        failures.append(
-            PolicyFailure(
-                "license-authority", "license authorities are invalid", waivable=False
-            )
-        )
-    return sorted(
-        set(failures), key=lambda item: (item.path or "", item.rule_id, item.message)
-    )
+    except OSError, InvalidInputError:
+        failures.append(PolicyFailure("license-authority", "license authorities are invalid", waivable=False))
+    return sorted(set(failures), key=lambda item: (item.path or "", item.rule_id, item.message))
 
 
 def tooling_policy_sha256(repo_root: Path) -> str:
@@ -147,9 +141,7 @@ def tooling_policy_sha256(repo_root: Path) -> str:
     digest = sha256_hasher()
     authority_paths = sorted({*POLICY_SCHEMAS, *POLICY_SCHEMAS.values(), SNAPSHOT_PATH})
     for relative_path in authority_paths:
-        value = load_bounded_json_object(
-            repo_root, relative_path, max_bytes=MAX_JSON_BYTES
-        )
+        value = load_bounded_json_object(repo_root, relative_path, max_bytes=MAX_JSON_BYTES)
         encoded = sorted_json_text(value).encode()
         path_bytes = relative_path.encode()
         digest.update(len(path_bytes).to_bytes(8, "big"))
@@ -182,10 +174,7 @@ def _selection_matches(
     for artifact in as_list(lock.get("artifacts")):
         if not isinstance(artifact, Mapping):
             continue
-        if (
-            artifact.get("artifact_id") != artifact_id
-            or artifact.get("version") != version
-        ):
+        if artifact.get("artifact_id") != artifact_id or artifact.get("version") != version:
             continue
         matches.extend(
             (artifact, platform)
@@ -244,9 +233,7 @@ def select_tooling_host_profile(  # NOSONAR -- selection checks mirror the close
         if isinstance(item, Mapping) and item.get("host_profile_id") == host_profile_id
     ]
     if len(hosts) != 1:
-        raise InvalidInputError(
-            "requested host profile must resolve to exactly one reviewed entry"
-        )
+        raise InvalidInputError("requested host profile must resolve to exactly one reviewed entry")
     host = hosts[0]
     validate_tooling_record(repo_root, host, PROFILES_PATH, definition="hostProfile")
     documents = selected_artifact_documents(
@@ -277,9 +264,7 @@ def select_tooling_host_profile(  # NOSONAR -- selection checks mirror the close
             )
         ]
         if len(platform_matches) != 1:
-            raise InvalidInputError(
-                f"host profile must resolve exactly one reviewed {artifact_id} payload"
-            )
+            raise InvalidInputError(f"host profile must resolve exactly one reviewed {artifact_id} payload")
         artifact, platform = platform_matches[0]
         artifacts.append(
             {
@@ -295,9 +280,7 @@ def select_tooling_host_profile(  # NOSONAR -- selection checks mirror the close
     return {
         "host_profile": host,
         "artifacts": artifacts,
-        "policy_sha256": sha256_hex(
-            json.dumps({"host": host, "inputs": documents}, sort_keys=True).encode()
-        ),
+        "policy_sha256": sha256_hex(json.dumps({"host": host, "inputs": documents}, sort_keys=True).encode()),
     }
 
 
@@ -350,9 +333,7 @@ def _run_validation(args: argparse.Namespace) -> int:
 
 def _run_host_selection(args: argparse.Namespace) -> int:
     try:
-        selection = select_tooling_host_profile(
-            args.repo_root, host_profile_id=args.select_host_profile
-        )
+        selection = select_tooling_host_profile(args.repo_root, host_profile_id=args.select_host_profile)
     except InvalidInputError as exc:
         print(str(exc), file=sys.stderr)
         return 1

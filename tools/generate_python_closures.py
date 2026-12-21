@@ -42,14 +42,10 @@ def _artifact_lock_integer(literal: str) -> int:
     try:
         return int(literal)
     except ValueError as exc:
-        raise InvalidInputError(
-            "artifact lock contains an integer beyond the digit limit"
-        ) from exc
+        raise InvalidInputError("artifact lock contains an integer beyond the digit limit") from exc
 
 
-def reviewed_python_full_version(
-    python_version: str, *, repo_root: Path = REPO_ROOT
-) -> str:
+def reviewed_python_full_version(python_version: str, *, repo_root: Path = REPO_ROOT) -> str:
     """Resolve the exact interpreter patch version the artifact lock pins.
 
     Marker resolution is patch-sensitive, so the projection binds the reviewed
@@ -65,29 +61,20 @@ def reviewed_python_full_version(
         raise InvalidInputError("artifact lock is not valid UTF-8 JSON") from exc
     except RecursionError as exc:
         # Without a depth limit, the recursive decoder stops at the interpreter recursion limit.
-        raise InvalidInputError(
-            "artifact lock exceeds the decoder nesting limit"
-        ) from exc
+        raise InvalidInputError("artifact lock exceeds the decoder nesting limit") from exc
     entries = lock.get("artifacts", []) if isinstance(lock, dict) else None
     if not isinstance(entries, list):
-        raise InvalidInputError(
-            "artifact lock must be an object with an artifacts array"
-        )
+        raise InvalidInputError("artifact lock must be an object with an artifacts array")
     artifacts = [
         artifact
         for artifact in entries
-        if isinstance(artifact, Mapping)
-        and artifact.get("artifact_id") == f"cpython-{python_version}"
+        if isinstance(artifact, Mapping) and artifact.get("artifact_id") == f"cpython-{python_version}"
     ]
     if len(artifacts) != 1:
-        raise InvalidInputError(
-            f"artifact lock must pin exactly one cpython-{python_version} interpreter"
-        )
+        raise InvalidInputError(f"artifact lock must pin exactly one cpython-{python_version} interpreter")
     version = artifacts[0].get("version")
     if not isinstance(version, str) or not version.startswith(f"{python_version}."):
-        raise InvalidInputError(
-            f"cpython-{python_version} is pinned to an invalid version {version!r}"
-        )
+        raise InvalidInputError(f"cpython-{python_version} is pinned to an invalid version {version!r}")
     return version
 
 
@@ -121,9 +108,7 @@ def _build_group_dependencies(lock: Mapping[str, Any]) -> list[Mapping[str, Any]
     )
     if root is None:
         raise InvalidInputError("tool lock has no project root")
-    development = lock_table(
-        root.get("dev-dependencies", {}), "tool root development dependencies"
-    )
+    development = lock_table(root.get("dev-dependencies", {}), "tool root development dependencies")
     dependencies = lock_mappings(development.get("build", []))
     if not dependencies:
         raise InvalidInputError("tool lock has no build dependency group")
@@ -145,21 +130,15 @@ def _build_constraint_packages(
             target_environment(
                 python_version,
                 "x86_64-unknown-linux-gnu",
-                full_version=reviewed_python_full_version(
-                    python_version, repo_root=repo_root
-                ),
+                full_version=reviewed_python_full_version(python_version, repo_root=repo_root),
             ),
             root_name=_TOOL_ROOT_NAME,
             include_root_optional=False,
             initial_dependencies=dependencies,
         ):
             name = str(package["name"])
-            if selected.setdefault(name, package).get("version") != package.get(
-                "version"
-            ):
-                raise InvalidInputError(
-                    f"build constraint selects multiple versions of {name}"
-                )
+            if selected.setdefault(name, package).get("version") != package.get("version"):
+                raise InvalidInputError(f"build constraint selects multiple versions of {name}")
     return selected
 
 
@@ -181,9 +160,7 @@ def _sha256_artifact_hashes(package: Mapping[str, Any]) -> list[str]:
     )
 
 
-def render_build_constraints(
-    lock: Mapping[str, Any], *, repo_root: Path = REPO_ROOT
-) -> str:
+def render_build_constraints(lock: Mapping[str, Any], *, repo_root: Path = REPO_ROOT) -> str:
     """Render hash-complete build constraints for the reviewed build group."""
 
     selected = _build_constraint_packages(lock, repo_root=repo_root)
@@ -225,17 +202,13 @@ def _supported_tags(python_version: str, abi: str, platform: str) -> tuple[Tag, 
                     abis=[abi, "abi3", "none"],
                     platforms=platforms,
                 ),
-                *compatible_tags(
-                    python_version=version, interpreter=abi, platforms=platforms
-                ),
+                *compatible_tags(python_version=version, interpreter=abi, platforms=platforms),
             ]
         )
     )
 
 
-def _select_wheel(
-    package: Mapping[str, Any], supported: Sequence[Tag]
-) -> Mapping[str, Any]:
+def _select_wheel(package: Mapping[str, Any], supported: Sequence[Tag]) -> Mapping[str, Any]:
     wheel_tags: list[tuple[Mapping[str, Any], frozenset[Tag]]] = []
     for wheel in lock_list(package.get("wheels", []), "package wheels"):
         if not isinstance(wheel, Mapping) or not isinstance(wheel.get("url"), str):
@@ -256,30 +229,18 @@ def _select_wheel(
         for wheel, tags in wheel_tags:
             if tag in tags:
                 return wheel
-    raise InvalidInputError(
-        f"{package.get('name')}=={package.get('version')} has no wheel for the selected target"
-    )
+    raise InvalidInputError(f"{package.get('name')}=={package.get('version')} has no wheel for the selected target")
 
 
-def _artifact(
-    package: Mapping[str, Any], wheel: Mapping[str, Any]
-) -> dict[str, object]:
+def _artifact(package: Mapping[str, Any], wheel: Mapping[str, Any]) -> dict[str, object]:
     url = str(wheel["url"])
     digest = str(wheel.get("hash", ""))
     if not digest.startswith(_SHA256_PREFIX):
-        raise InvalidInputError(
-            f"{package.get('name')} has a non-SHA256 wheel identity"
-        )
+        raise InvalidInputError(f"{package.get('name')} has a non-SHA256 wheel identity")
     version = package.get("version")
     size = wheel.get("size")
-    if (
-        not isinstance(version, str)
-        or not isinstance(size, int)
-        or isinstance(size, bool)
-    ):
-        raise InvalidInputError(
-            f"{package.get('name')} has no locked version or wheel byte size"
-        )
+    if not isinstance(version, str) or not isinstance(size, int) or isinstance(size, bool):
+        raise InvalidInputError(f"{package.get('name')} has no locked version or wheel byte size")
     return {
         "name": package["name"],
         "version": version,
@@ -323,9 +284,7 @@ def render_target(request: _TargetRequest) -> tuple[str, str]:
     environment = target_environment(
         request.python_version,
         request.platform,
-        full_version=reviewed_python_full_version(
-            request.python_version, repo_root=request.repo_root
-        ),
+        full_version=reviewed_python_full_version(request.python_version, repo_root=request.repo_root),
     )
     supported = _supported_tags(request.python_version, request.abi, request.platform)
     artifacts = [
@@ -390,11 +349,7 @@ def _write_if_changed(path: Path, content: str, *, check: bool) -> bool:
 def _projection_stem(definition: _LockDefinition, profile_id: str) -> str:
     """Name the projection files one target writes."""
 
-    stem = (
-        profile_id.removeprefix("public-")
-        .removesuffix("-all-extras")
-        .removesuffix("-tools")
-    )
+    stem = profile_id.removeprefix("public-").removesuffix("-all-extras").removesuffix("-tools")
     return f"tools-{stem}" if definition.root_name == _TOOL_ROOT_NAME else stem
 
 
@@ -439,12 +394,8 @@ def generate(*, check: bool, repo_root: Path = REPO_ROOT) -> bool:
     tool_root = repo_root / "implementations" / "tooling" / "python"
     tool_lock_path = tool_root / "uv.lock"
     output_root = tool_root / "smoke"
-    constraints = render_build_constraints(
-        _load_toml_lock(tool_lock_path), repo_root=repo_root
-    )
-    changed = _write_if_changed(
-        tool_root / "build-constraints.txt", constraints, check=check
-    )
+    constraints = render_build_constraints(_load_toml_lock(tool_lock_path), repo_root=repo_root)
+    changed = _write_if_changed(tool_root / "build-constraints.txt", constraints, check=check)
     definitions = (
         _LockDefinition(
             lock_path=repo_root / "implementations" / "python" / "uv.lock",
@@ -455,12 +406,7 @@ def generate(*, check: bool, repo_root: Path = REPO_ROOT) -> bool:
         ),
     )
     for definition in definitions:
-        changed = (
-            _definition_changes(
-                definition, output_root=output_root, repo_root=repo_root, check=check
-            )
-            or changed
-        )
+        changed = _definition_changes(definition, output_root=output_root, repo_root=repo_root, check=check) or changed
     return not changed
 
 

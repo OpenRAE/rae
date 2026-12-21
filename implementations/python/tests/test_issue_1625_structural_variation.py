@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from issue_1625_structural_variation_fixture import _family as _family
+from issue_1625_structural_variation_fixture import _payload as _payload
 from pydantic import ValidationError
 from raes import SDLValidationError, select_scenario_family
 from raes.canonical import canonical_instantiated_sdl_digest, canonical_sdl_bytes, canonical_sdl_digest
@@ -15,48 +17,6 @@ from raes.scenario import ExpandedScenario, InstantiatedScenario
 from raes.selected_scenario import SDLSelectionError
 from raes.validator import SemanticValidator
 from raes_contracts.contracts import ExperimentSelectionMemberOutcomeModel
-
-
-def _payload() -> dict:
-    return {
-        "name": "inventory-family",
-        "nodes": {
-            "host": {
-                "type": "compute",
-                "os": "linux",
-                "resources": {"ram": "1 gib", "cpu": 1},
-                "runtime": {
-                    "scheduled_jobs": [
-                        {"scheduled_job_id": "baseline", "name": "Baseline job"},
-                        {"scheduled_job_id": "extra", "name": "Extra job"},
-                    ]
-                },
-            }
-        },
-        "infrastructure": {"host": {"count": 1}},
-        "variation_points": {
-            "host-state": {
-                "kind": "alternative",
-                "target": {"kind": "structural", "owner": "host", "slot": "nodes.presence"},
-                "alternatives": {
-                    "absent": {"kind": "node-presence", "present": False},
-                    "baseline": {
-                        "kind": "node-presence",
-                        "present": True,
-                        "inventory": {"nodes.runtime.scheduled_jobs": ["nodes.host.runtime.scheduled_jobs.baseline"]},
-                    },
-                    "complete": {"kind": "node-presence", "present": True},
-                },
-            }
-        },
-    }
-
-
-def _family(payload: dict | None = None) -> ExpandedScenario:
-    family = ExpandedScenario.model_validate(_payload() if payload is None else payload)
-    SemanticValidator(family).validate()
-    family._set_semantic_validated(True)
-    return family
 
 
 def _outcome(member: str) -> ExperimentSelectionMemberOutcomeModel:

@@ -12,6 +12,7 @@ import importlib
 import subprocess
 import sys
 from collections.abc import Callable
+from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
@@ -300,7 +301,9 @@ def test_fast_feedback_does_not_hide_a_defect_as_unavailable_classification(
     assert calls == []
 
 
-def test_verify_shard_session_delegates(monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType) -> None:
+def test_verify_shard_session_delegates(
+    monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType, tmp_path: Path
+) -> None:
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         noxfile_module,
@@ -311,33 +314,35 @@ def test_verify_shard_session_delegates(monkeypatch: pytest.MonkeyPatch, noxfile
     )
     monkeypatch.setenv("RAES_SHARD_COUNT", "4")
     monkeypatch.setenv("RAES_SHARD_INDEX", "1")
-    monkeypatch.setenv("RAES_VERIFY_COVERAGE_FILE", "/tmp/out/.coverage.shard-1")
-    monkeypatch.setenv("RAES_SHARD_MANIFEST", "/tmp/out/shard-1.json")
+    monkeypatch.setenv("RAES_VERIFY_COVERAGE_FILE", str(tmp_path / "out/.coverage.shard-1"))
+    monkeypatch.setenv("RAES_SHARD_MANIFEST", str(tmp_path / "out/shard-1.json"))
     monkeypatch.setenv("RAES_SHARD_SOURCE_SHA", "abc123")
 
     noxfile_module.verify_shard(_Session())
 
     assert captured["shard_count"] == 4
     assert captured["shard_index"] == 1
-    assert str(captured["coverage_file"]) == "/tmp/out/.coverage.shard-1"
-    assert str(captured["manifest_path"]) == "/tmp/out/shard-1.json"
+    assert str(captured["coverage_file"]) == str(tmp_path / "out/.coverage.shard-1")
+    assert str(captured["manifest_path"]) == str(tmp_path / "out/shard-1.json")
     assert captured["source_sha"] == "abc123"
 
 
-def test_verify_coverage_reduce_session_delegates(monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType) -> None:
+def test_verify_coverage_reduce_session_delegates(
+    monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType, tmp_path: Path
+) -> None:
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         noxfile_module,
         "run_coverage_reduce",
         lambda _session, _reporter, reduce_dir, **kwargs: captured.update({"reduce_dir": reduce_dir, **kwargs}),
     )
-    monkeypatch.setenv("RAES_COVERAGE_REDUCE_DIR", "/tmp/reduce")
+    monkeypatch.setenv("RAES_COVERAGE_REDUCE_DIR", str(tmp_path / "reduce"))
     monkeypatch.setenv("RAES_SHARD_COUNT", "4")
     monkeypatch.setenv("RAES_SHARD_SOURCE_SHA", "def456")
 
     noxfile_module.verify_coverage_reduce(_Session())
 
-    assert str(captured["reduce_dir"]) == "/tmp/reduce"
+    assert str(captured["reduce_dir"]) == str(tmp_path / "reduce")
     assert captured["shard_count"] == 4
     assert captured["source_sha"] == "def456"
 

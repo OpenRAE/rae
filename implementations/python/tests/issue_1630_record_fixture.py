@@ -4,13 +4,13 @@ import io
 from dataclasses import replace
 from datetime import UTC, datetime
 
+from issue_1112_capture_admission_fixture import _evidence_bundle
 from issue_1629_archive_fixture import TrialArchive
 from issue_1629_trial_fixture import TrialServices
 from raes_contracts.canonical import canonical_json_digest
 from raes_contracts.contracts import ExperimentCaptureSpecModel, ExperimentRunEvidenceInputs, ExperimentTaskModel
 from raes_runtime import ExperimentRunMetadata
 from raes_runtime.runtime_trial_services import TrialCaptureObservation
-from test_issue_1112_capture_admission import _evidence_bundle
 
 
 def record_request(request):

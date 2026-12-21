@@ -6,9 +6,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from implementations.tooling.action_policy_yaml import parse_yaml_mapping
 from raes_contracts.errors import InvalidInputError
 
-from implementations.tooling.action_policy_yaml import parse_yaml_mapping
 from tools.tooling_artifact_policy_common import as_list, as_mapping
 
 
@@ -28,11 +28,7 @@ def _workflow_uses(workflow: Mapping[str, Any]) -> list[str]:
 
 def _pinned_action(reference: str) -> tuple[str, str]:
     action, separator, commit = reference.partition("@")
-    if (
-        not separator
-        or len(commit) != 40
-        or any(c not in "0123456789abcdef" for c in commit)
-    ):
+    if not separator or len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit):
         raise WorkflowInputError("release action must use a commit pin")
     return action, commit
 

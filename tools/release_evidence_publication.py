@@ -56,16 +56,12 @@ def _subjects_by_role(index: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
 
     declared = index.get("subjects")
     if not isinstance(declared, Sequence) or isinstance(declared, (str, bytes)):
-        raise AdmissionError(
-            "admission-index-unsupported", "evidence index has no subject set"
-        )
+        raise AdmissionError("admission-index-unsupported", "evidence index has no subject set")
 
     by_role: dict[str, Mapping[str, Any]] = {}
     for item in declared:
         if not isinstance(item, Mapping):
-            raise AdmissionError(
-                "admission-index-unsupported", "evidence index has a malformed subject"
-            )
+            raise AdmissionError("admission-index-unsupported", "evidence index has a malformed subject")
         role = item.get("role")
         if not isinstance(role, str):
             continue
@@ -89,9 +85,7 @@ def _subject_identity(role: str, subject: Mapping[str, Any]) -> tuple[str, str]:
     filename = subject.get("filename")
     digest = subject.get("sha256")
     if not isinstance(filename, str) or not isinstance(digest, str):
-        raise AdmissionError(
-            "admission-index-unsupported", f"admitted {role} has no name and digest"
-        )
+        raise AdmissionError("admission-index-unsupported", f"admitted {role} has no name and digest")
     return filename, digest
 
 
@@ -106,9 +100,7 @@ def _require_release_name(role: str, filename: str, version: str) -> None:
     if role == "sdist":
         correct = filename == f"{_PROJECT_NAME}-{version}{SDIST_SUFFIX}"
     else:
-        correct = filename.startswith(
-            f"{_PROJECT_NAME}-{version}-"
-        ) and filename.endswith(WHEEL_SUFFIX)
+        correct = filename.startswith(f"{_PROJECT_NAME}-{version}-") and filename.endswith(WHEEL_SUFFIX)
     if not correct:
         raise AdmissionError(
             "admission-subject-version-mismatch",
@@ -116,9 +108,7 @@ def _require_release_name(role: str, filename: str, version: str) -> None:
         )
 
 
-def admitted_publication_subjects(
-    index: Mapping[str, Any] | Any, *, expected_tag: str
-) -> dict[str, str]:
+def admitted_publication_subjects(index: Mapping[str, Any] | Any, *, expected_tag: str) -> dict[str, str]:
     """Return the validated publisher handoff for one admitted release.
 
     Size and digest equality against the files themselves belongs to
@@ -127,9 +117,7 @@ def admitted_publication_subjects(
     """
 
     if not isinstance(index, Mapping):
-        raise AdmissionError(
-            "admission-index-unsupported", "evidence index is not a JSON object"
-        )
+        raise AdmissionError("admission-index-unsupported", "evidence index is not a JSON object")
 
     version = release_version(expected_tag)
     by_role = _subjects_by_role(index)

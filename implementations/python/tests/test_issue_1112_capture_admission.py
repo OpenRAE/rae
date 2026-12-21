@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
 import textwrap
 from dataclasses import replace
 
 import pytest
-from paths import REPO_ROOT
+from issue_1112_capture_admission_fixture import EVENT_STREAM_FIXTURE as EVENT_STREAM_FIXTURE
+from issue_1112_capture_admission_fixture import FIXTURES as FIXTURES
+from issue_1112_capture_admission_fixture import _evidence_bundle as _evidence_bundle
+from issue_1112_capture_admission_fixture import _fixture as _fixture
 from pydantic import ValidationError
 from raes import parse_sdl
 from raes_backend_protocols.capabilities import ObservationCaptureOffer
@@ -32,17 +34,6 @@ from raes_contracts.planning import PlanScope
 from raes_processor.compiler import compile_runtime_model
 from raes_processor.planner import plan
 from raes_runtime.control_plane import RuntimeControlPlane
-
-FIXTURES = REPO_ROOT / "contracts" / "fixtures" / "experiment-core"
-EVENT_STREAM_FIXTURE = (
-    REPO_ROOT
-    / "contracts"
-    / "fixtures"
-    / "control-plane"
-    / "participant-behavior-history-event-stream-v1"
-    / "valid"
-    / "terminal-observation.json"
-)
 
 
 def _capture_scenario(
@@ -296,59 +287,6 @@ def test_capture_offer_binds_the_exact_redaction_policy() -> None:
 
     assert any(diagnostic.code == "capture.redaction-policy-mismatch" for diagnostic in mismatch.diagnostics)
     assert not any(diagnostic.code == "capture.redaction-policy-mismatch" for diagnostic in admitted.diagnostics)
-
-
-def _fixture(contract: str) -> dict[str, object]:
-    path = FIXTURES / contract / "valid" / "reference.json"
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _evidence_bundle(
-    payload: bytes | None = None,
-    *,
-    output_contract: str = "participant-behavior-history-event-stream-v1",
-    field_selectors: list[str] | None = None,
-    media_type: str = "application/json",
-):
-    if payload is None:
-        payload = EVENT_STREAM_FIXTURE.read_bytes()
-    checksum = hashlib.sha256(payload).hexdigest()
-    task_payload = _fixture("experiment-task-v1")
-    run_payload = _fixture("experiment-run-v1")
-    capture_payload = _fixture("experiment-capture-spec-v1")
-    record_payload = _fixture("experiment-evidence-record-v1")
-
-    capture_payload["capture_requirements"] = {
-        "auth-log-evidence": {
-            **next(iter(capture_payload["capture_requirements"].values())),
-            "requirement_id": "auth-log-evidence",
-            "output_contract": output_contract,
-            "field_selectors": field_selectors or ["/0/action_contract_address"],
-            "expected_media_types": [media_type],
-        }
-    }
-    record_payload["capture_requirement_ref"] = "auth-log-evidence"
-    record_payload["output_contract"] = output_contract
-    record_payload["raw_content"] = {
-        "content_uri": "runs/run-techvault-001/evaluation-history.json",
-        "content_checksum": {"algorithm": "sha256", "value": checksum},
-    }
-    run_payload["evidence_artifacts"][0].update(
-        artifact_id="auth-log-evidence",
-        uri="runs/run-techvault-001/evaluation-history.json",
-        media_type=media_type,
-        size_bytes=len(payload),
-        checksum={"algorithm": "sha256", "value": checksum},
-        satisfies_refs=[],
-    )
-    run_payload["result_summaries"]["foothold-achieved-result"]["evidence_refs"][0]["ref_id"] = "auth-log-evidence"
-    return (
-        ExperimentTaskModel.model_validate(task_payload),
-        ExperimentRunModel.model_validate(run_payload),
-        ExperimentCaptureSpecModel.model_validate(capture_payload),
-        ExperimentEvidenceRecordModel.model_validate(record_payload),
-        payload,
-    )
 
 
 def _validate_evidence_bundle(

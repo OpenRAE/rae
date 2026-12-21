@@ -59,9 +59,7 @@ def default_kit_root() -> Path:
             home = Path.home()
         except RuntimeError as exc:
             # Path.home() raises RuntimeError when neither HOME nor the user database names a home directory.
-            raise DevcontainerSetupError(
-                "the user cache directory could not be determined"
-            ) from exc
+            raise DevcontainerSetupError("the user cache directory could not be determined") from exc
         cache_home = str(home / ".cache")
     return Path(cache_home) / "raes-bootstrap"
 
@@ -81,13 +79,10 @@ def container_host_profile_id(repo_root: Path, platform_id: str) -> str:
         for host in profiles.get("host_profiles", [])
         if isinstance(host, Mapping)
         and isinstance(host.get("base_image_artifact_ref"), str)
-        and normalize_platform_id(str(host.get("platform_id", "")))
-        == normalize_platform_id(platform_id)
+        and normalize_platform_id(str(host.get("platform_id", ""))) == normalize_platform_id(platform_id)
     ]
     if len(matches) != 1:
-        raise DevcontainerSetupError(
-            f"no reviewed development container profile is qualified for {platform_id}"
-        )
+        raise DevcontainerSetupError(f"no reviewed development container profile is qualified for {platform_id}")
     return matches[0]
 
 
@@ -101,24 +96,16 @@ def _payload_ids(artifacts: Sequence[Mapping[str, Any]]) -> tuple[str, str]:
             "CPython",
             "uv",
         }:
-            by_implementation[str(identity["implementation"])] = str(
-                artifact["artifact_id"]
-            )
+            by_implementation[str(identity["implementation"])] = str(artifact["artifact_id"])
     if set(by_implementation) != {"CPython", "uv"}:
-        raise DevcontainerSetupError(
-            "the container host profile must select exactly one CPython and one uv payload"
-        )
+        raise DevcontainerSetupError("the container host profile must select exactly one CPython and one uv payload")
     return by_implementation["CPython"], by_implementation["uv"]
 
 
 def _verified_archive(path: Path, raw: Mapping[str, Any]) -> bool:
     digest = sha256_hasher()
     try:
-        if (
-            not path.is_file()
-            or path.is_symlink()
-            or path.stat().st_size != raw["size"]
-        ):
+        if not path.is_file() or path.is_symlink() or path.stat().st_size != raw["size"]:
             return False
         with path.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -137,25 +124,17 @@ def prepare_kit(host_profile_id: str, kit_root: Path) -> dict[str, str]:
         load_tooling_host_profile_selection_with_current_interpreter,
     )
 
-    selection = load_tooling_host_profile_selection_with_current_interpreter(
-        host_profile_id
-    )
+    selection = load_tooling_host_profile_selection_with_current_interpreter(host_profile_id)
     artifacts = {str(item["artifact_id"]): item for item in selection["artifacts"]}
     python_id, uv_id = _payload_ids(list(artifacts.values()))
     try:
         kit_root.parent.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
-        raise DevcontainerSetupError(
-            "the bootstrap kit directory could not be created"
-        ) from exc
+        raise DevcontainerSetupError("the bootstrap kit directory could not be created") from exc
     try:
-        staging = Path(
-            tempfile.mkdtemp(prefix=".raes-bootstrap-staging-", dir=kit_root.parent)
-        )
+        staging = Path(tempfile.mkdtemp(prefix=".raes-bootstrap-staging-", dir=kit_root.parent))
     except OSError as exc:
-        raise DevcontainerSetupError(
-            "the bootstrap kit staging directory could not be created"
-        ) from exc
+        raise DevcontainerSetupError("the bootstrap kit staging directory could not be created") from exc
     try:
         missing: list[str] = []
         for artifact_id in (python_id, uv_id):
@@ -166,27 +145,17 @@ def prepare_kit(host_profile_id: str, kit_root: Path) -> dict[str, str]:
                     (staging / relative).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(kit_root / relative, staging / relative)
                 except OSError as exc:
-                    raise DevcontainerSetupError(
-                        "a cached bootstrap archive could not be copied into staging"
-                    ) from exc
+                    raise DevcontainerSetupError("a cached bootstrap archive could not be copied into staging") from exc
             else:
                 missing.append(artifact_id)
         if missing:
-            bootstrap_profile.fetch_bootstrap_payloads(
-                host_profile_id, staging, missing
-            )
+            bootstrap_profile.fetch_bootstrap_payloads(host_profile_id, staging, missing)
         bootstrap_profile.install_uv_payload(host_profile_id, staging, uv_id)
-        python = bootstrap_profile.install_python_payload(
-            host_profile_id, staging, python_id
-        )
+        python = bootstrap_profile.install_python_payload(host_profile_id, staging, python_id)
         try:
-            (staging / "python" / PYTHON_LINK_NAME).symlink_to(
-                Path(python["path"]).name, target_is_directory=True
-            )
+            (staging / "python" / PYTHON_LINK_NAME).symlink_to(Path(python["path"]).name, target_is_directory=True)
         except OSError as exc:
-            raise DevcontainerSetupError(
-                "the bootstrap kit interpreter link could not be created"
-            ) from exc
+            raise DevcontainerSetupError("the bootstrap kit interpreter link could not be created") from exc
         previous = kit_root.with_name(f".{kit_root.name}-previous")
         shutil.rmtree(previous, ignore_errors=True)
         try:
@@ -194,9 +163,7 @@ def prepare_kit(host_profile_id: str, kit_root: Path) -> dict[str, str]:
                 kit_root.rename(previous)
             staging.rename(kit_root)
         except OSError as exc:
-            raise DevcontainerSetupError(
-                "the bootstrap kit could not be replaced"
-            ) from exc
+            raise DevcontainerSetupError("the bootstrap kit could not be replaced") from exc
         shutil.rmtree(previous, ignore_errors=True)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
@@ -222,9 +189,7 @@ def _run(argv: Sequence[str], repo_root: Path, environment: Mapping[str, str]) -
     except (OSError, subprocess.SubprocessError) as exc:
         raise DevcontainerSetupError(f"`{' '.join(argv[:3])}` could not run") from exc
     if completed.returncode != 0:
-        raise DevcontainerSetupError(
-            f"`{' '.join(argv)}` failed with exit code {completed.returncode}"
-        )
+        raise DevcontainerSetupError(f"`{' '.join(argv)}` failed with exit code {completed.returncode}")
 
 
 def environment_is_relocated(venv: Path) -> bool:
@@ -246,11 +211,7 @@ def environment_is_relocated(venv: Path) -> bool:
             continue
         try:
             with script.open("rb") as handle:
-                shebang = (
-                    handle.readline(_SHEBANG_READ_LIMIT)
-                    .decode("utf-8", "replace")
-                    .strip()
-                )
+                shebang = handle.readline(_SHEBANG_READ_LIMIT).decode("utf-8", "replace").strip()
         except OSError:
             continue
         if shebang.endswith(_VENV_INTERPRETER_SUFFIX) and shebang != expected:
@@ -271,9 +232,7 @@ def sync_projects(repo_root: Path, kit_root: Path) -> None:
             try:
                 shutil.rmtree(venv)
             except OSError as exc:
-                raise DevcontainerSetupError(
-                    "a relocated project environment could not be removed"
-                ) from exc
+                raise DevcontainerSetupError("a relocated project environment could not be removed") from exc
         _run([str(uv), "sync", "--project", project, *options], repo_root, environment)
 
 
@@ -314,9 +273,7 @@ def install_git_hooks(repo_root: Path, kit_root: Path) -> str:
     # Git that cannot start or exceeds its deadline, or a reported path that is not UTF-8 text
     # (text mode decodes strictly), leaves the git directory unknown.
     except (OSError, subprocess.SubprocessError, UnicodeDecodeError) as exc:
-        raise DevcontainerSetupError(
-            "the checkout's git directory could not be resolved"
-        ) from exc
+        raise DevcontainerSetupError("the checkout's git directory could not be resolved") from exc
     common_dir = Path(git_dir.stdout.strip()) if git_dir.returncode == 0 else None
     if common_dir is None or not common_dir.is_dir():
         return "skipped: the checkout's git directory is not inside the container"
@@ -360,9 +317,7 @@ def setup(repo_root: Path = REPO_ROOT, *, kit_root: Path | None = None) -> None:
         "Verifying locked Conftest, Gitleaks, OSV-Scanner, and Vale",
         lambda: install_generic_tools(repo_root, kit_root),
     )
-    hooks = _step(
-        "Installing git hooks", lambda: install_git_hooks(repo_root, kit_root)
-    )
+    hooks = _step("Installing git hooks", lambda: install_git_hooks(repo_root, kit_root))
     print(
         f"Ready. Git hooks: {hooks}. Run `nox -l` for optional checks; full verification runs in CI/CD.",
         flush=True,

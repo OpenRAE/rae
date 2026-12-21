@@ -280,7 +280,7 @@ def inspect_artifacts(paths: Iterable[Path], *, limits: TreeLimits | None = None
                     notices.append((key, digest))
                 if name.endswith((".so", ".dylib", ".dll", ".a", ".pyd")) or ".so." in name:
                     provenance.append((key, digest))
-    except (OSError, EOFError, tarfile.TarError, zipfile.BadZipFile, UnicodeError):
+    except OSError, EOFError, tarfile.TarError, zipfile.BadZipFile, UnicodeError:
         _LOG.debug("license archive inspection rejected malformed input")
         raise InvalidInputError("malformed license archive") from None
     return Observed(

@@ -184,6 +184,7 @@ def test_two_connection_limit_and_deadline(monkeypatch):
 
 def test_deadline_interrupts_waiting_for_headers(monkeypatch):
     import threading
+    import time
 
     from raes_contracts.errors import OperationalError
 
@@ -195,6 +196,8 @@ def test_deadline_interrupts_waiting_for_headers(monkeypatch):
 
         def settimeout(self, value):
             pass
+
+    closed = threading.Event()
 
     class Connection:
         sock = Socket()
@@ -213,12 +216,18 @@ def test_deadline_interrupts_waiting_for_headers(monkeypatch):
             raise TimeoutError("credential-marker")
 
         def close(self):
-            pass
+            closed.set()
 
     monkeypatch.setattr("http.client.HTTPSConnection", Connection)
     transport = HttpAuthorityTransport()
-    with pytest.raises(OperationalError, match="could not be established") as raised:
+    started = time.monotonic()
+    with pytest.raises(
+        OperationalError, match="worker authority (?:response could not be established|request deadline exceeded)"
+    ) as raised:
         transport.request("POST", "https://example.test/", headers={}, body=b"", timeout=0.02, max_response_bytes=10)
+    assert time.monotonic() - started < 0.5
+    assert interrupted.wait(timeout=0.5)
+    assert closed.wait(timeout=0.5)
     assert "credential-marker" not in str(raised.value)
     transport.close()
 

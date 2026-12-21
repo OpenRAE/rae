@@ -2,18 +2,12 @@
 
 import pytest
 from issue_1629_archive_fixture import TrialArchive
+from issue_1629_experiment_replacement_fixture import replacement_request as replacement_request
 from issue_1629_trial_fixture import TrialServices, factorial_inputs
 from raes_contracts.errors import OperationalError
 from raes_runtime import RuntimeControlPlane
 from raes_runtime.runtime_experiment_replacement import ExperimentReplacementBinding
 from raes_runtime.runtime_trial_decisions import TrialReplacementDecision, TrialTerminalDecision
-from test_issue_1666_factorial_compilation import _with_design
-
-
-def replacement_request(request):
-    payload = request.experiment.model_dump(mode="json")
-    payload["run_plan"]["replacement_policy"] = {"max_replacements": 1, "replace_on": ["failed"]}
-    return _with_design(request, payload)
 
 
 def test_replacement_preserves_failure_after_lost_archive_acknowledgement():

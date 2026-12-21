@@ -49,9 +49,7 @@ FORBIDDEN_EXECUTABLE_KEYS = frozenset(
         "shell",
     }
 )
-MUTABLE_SELECTORS = frozenset(
-    {"dev", "head", "latest", "main", "master", "nightly", "stable"}
-)
+MUTABLE_SELECTORS = frozenset({"dev", "head", "latest", "main", "master", "nightly", "stable"})
 SECRET_QUERY_KEYS = frozenset(
     {
         "access_token",
@@ -128,13 +126,9 @@ def load_documents(
             )
             continue
         try:
-            document = load_bounded_json_object(
-                repo_root, policy_path, max_bytes=MAX_JSON_BYTES
-            )
-            schema = load_bounded_json_object(
-                repo_root, schema_path, max_bytes=MAX_JSON_BYTES
-            )
-        except (OSError, InvalidInputError):
+            document = load_bounded_json_object(repo_root, policy_path, max_bytes=MAX_JSON_BYTES)
+            schema = load_bounded_json_object(repo_root, schema_path, max_bytes=MAX_JSON_BYTES)
+        except OSError, InvalidInputError:
             failures.append(
                 failure(
                     "tooling-json-parse",
@@ -155,7 +149,7 @@ def read_tooling_document(repo_root: Path, path: str) -> dict[str, Any]:
         raise InvalidInputError(_INVALID_AUTHORITY)
     try:
         return load_bounded_json_object(repo_root, path, max_bytes=MAX_JSON_BYTES)
-    except (OSError, InvalidInputError, RecursionError):
+    except OSError, InvalidInputError, RecursionError:
         raise InvalidInputError(_INVALID_AUTHORITY) from None
 
 
@@ -223,16 +217,14 @@ def _schema_errors(
     )
     try:
         Draft202012Validator.check_schema(schema)
-    except (SchemaError, RecursionError):
+    except SchemaError, RecursionError:
         # The metaschema check refuses a malformed keyword or pattern, and stops at the
         # recursion limit for a schema that nests too deeply.
         return malformed
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     try:
-        errors = sorted(
-            validator.iter_errors(document), key=lambda item: list(item.absolute_path)
-        )
-    except (Unresolvable, re.error):
+        errors = sorted(validator.iter_errors(document), key=lambda item: list(item.absolute_path))
+    except Unresolvable, re.error:
         # The metaschema check does not resolve references, so a dangling local $ref fails here. A
         # jsonschema release whose metaschema check does not test regular expressions (4.10 on the
         # base image) compiles a malformed schema pattern here.
@@ -279,9 +271,7 @@ def contains_nonlocal_schema_reference(value: object) -> bool:
         current = pending.pop()
         if isinstance(current, Mapping):
             for key, child in current.items():
-                if key == "$ref" and (
-                    not isinstance(child, str) or not child.startswith("#")
-                ):
+                if key == "$ref" and (not isinstance(child, str) or not child.startswith("#")):
                     return True
                 pending.append(child)
         elif isinstance(current, list):
@@ -360,11 +350,7 @@ def policy_join_failures(
             if require_all_evidence_per_policy
             else bool(provided_evidence & accepted_evidence)
         )
-        failures.extend(
-            _policy_compatibility_failures(
-                subject, evidence_compatible, expected_subjects, path, context
-            )
-        )
+        failures.extend(_policy_compatibility_failures(subject, evidence_compatible, expected_subjects, path, context))
     if expected_subjects - joined_subjects:
         failures.append(
             failure(
@@ -408,10 +394,7 @@ def walk_forbidden_keys(value: object, *, path: str = "<root>") -> list[PolicyFa
                     steps.append((True, key, current_path))
                 steps.append((False, child, f"{current_path}.{key}"))
         elif isinstance(current, list):
-            steps = [
-                (False, child, f"{current_path}[{index}]")
-                for index, child in enumerate(current)
-            ]
+            steps = [(False, child, f"{current_path}[{index}]") for index, child in enumerate(current)]
         pending.extend(reversed(steps))
     return failures
 
@@ -427,10 +410,7 @@ def has_secret_bearing_locator(locator: str) -> bool:
         parsed is None
         or parsed.username is not None
         or parsed.password is not None
-        or any(
-            key.lower() in SECRET_QUERY_KEYS
-            for key, _value in parse_qsl(parsed.query, keep_blank_values=True)
-        )
+        or any(key.lower() in SECRET_QUERY_KEYS for key, _value in parse_qsl(parsed.query, keep_blank_values=True))
     )
 
 

@@ -66,11 +66,7 @@ class SessionReporter:
         finally:
             # Record the stage outcome; a failure keeps propagating unchanged to nox.
             duration_s = perf_counter() - started
-            self.results.append(
-                StageResult(
-                    name=name, status=status, detail=detail, duration_s=duration_s
-                )
-            )
+            self.results.append(StageResult(name=name, status=status, detail=detail, duration_s=duration_s))
             self._log(status, name, detail, duration_s)
 
     def skip(self, name: str, reason: str) -> None:
@@ -83,17 +79,11 @@ class SessionReporter:
             self.session.log(f"[{self.session_name}]   SKIP no stages executed")
             return
         for result in self.results:
-            duration = (
-                f" ({result.duration_s:.2f}s)" if result.duration_s is not None else ""
-            )
+            duration = f" ({result.duration_s:.2f}s)" if result.duration_s is not None else ""
             detail = f" :: {result.detail}" if result.detail else ""
-            self.session.log(
-                f"[{self.session_name}]   {result.status:<4} {result.name}{duration}{detail}"
-            )
+            self.session.log(f"[{self.session_name}]   {result.status:<4} {result.name}{duration}{detail}")
 
-    def _log(
-        self, status: str, name: str, detail: str, duration_s: float | None = None
-    ) -> None:
+    def _log(self, status: str, name: str, detail: str, duration_s: float | None = None) -> None:
         duration = f" ({duration_s:.2f}s)" if duration_s is not None else ""
         suffix = f" :: {detail}" if detail else ""
         self.session.log(f"[{self.session_name}] {status}: {name}{duration}{suffix}")
@@ -106,9 +96,7 @@ def run_external(
     env: dict[str, str] | None = None,
     success_codes: Sequence[int] | None = None,
 ) -> None:
-    session.run(
-        *args, external=True, silent=silent, env=env, success_codes=success_codes
-    )
+    session.run(*args, external=True, silent=silent, env=env, success_codes=success_codes)
 
 
 def _git_paths(command: str, *options: str) -> list[str]:
@@ -120,16 +108,10 @@ _EXCLUDE_DELETED_FILTER = "--diff-filter=d"
 
 def _changed_paths(*, staged: bool = False, base_rev: str | None = None) -> list[str]:
     if staged:
-        return _normalize_paths(
-            _git_paths("diff", "--name-only", _EXCLUDE_DELETED_FILTER, "--cached")
-        )
+        return _normalize_paths(_git_paths("diff", "--name-only", _EXCLUDE_DELETED_FILTER, "--cached"))
     if base_rev:
-        return _normalize_paths(
-            _git_paths("diff", "--name-only", _EXCLUDE_DELETED_FILTER, base_rev, "HEAD")
-        )
-    return _normalize_paths(
-        _git_paths("diff", "--name-only", _EXCLUDE_DELETED_FILTER, "HEAD")
-    )
+        return _normalize_paths(_git_paths("diff", "--name-only", _EXCLUDE_DELETED_FILTER, base_rev, "HEAD"))
+    return _normalize_paths(_git_paths("diff", "--name-only", _EXCLUDE_DELETED_FILTER, "HEAD"))
 
 
 def sync_project(session: nox.Session) -> None:
@@ -179,9 +161,7 @@ def _run_external_subprocess(*args: str) -> None:
         print(proc.stdout, end="")
     if proc.stderr:
         print(proc.stderr, end="", file=sys.stderr)
-    raise OperationalError(
-        f"{Path(args[0]).name} failed with exit code {proc.returncode}"
-    )
+    raise OperationalError(f"{Path(args[0]).name} failed with exit code {proc.returncode}")
 
 
 def run_ruff(session: nox.Session, *args: str, project_relative: bool = False) -> None:
@@ -200,9 +180,7 @@ def _project_test_args(args: Sequence[str]) -> list[str]:
     """Make repository-relative test paths relative to the Python project."""
 
     return [
-        str((REPO_ROOT / arg).relative_to(PROJECT_ROOT))
-        if arg.startswith("implementations/python/")
-        else arg
+        str((REPO_ROOT / arg).relative_to(PROJECT_ROOT)) if arg.startswith("implementations/python/") else arg
         for arg in args
     ]
 
@@ -252,11 +230,7 @@ def run_pytest(
 
 def _required_option_value(values: Sequence[str], index: int, option: str) -> str:
     value_index = index + 1
-    if (
-        value_index >= len(values)
-        or not values[value_index]
-        or values[value_index].startswith("--")
-    ):
+    if value_index >= len(values) or not values[value_index] or values[value_index].startswith("--"):
         raise InvalidInputError(f"{option} requires a value")
     return values[value_index]
 
@@ -291,26 +265,18 @@ def split_policy_session_args(posargs: list[str]) -> tuple[list[str], list[str],
 def requirement_aware_policy_args(*args: str) -> list[str]:
     branch = current_requirement_branch(REPO_ROOT)
     explicit = next(
-        (
-            _required_option_value(args, index, arg)
-            for index, arg in enumerate(args)
-            if arg == "--requirement-uid"
-        ),
+        (_required_option_value(args, index, arg) for index, arg in enumerate(args) if arg == "--requirement-uid"),
         None,
     )
     uid, scope = resolve_requirement_context(REPO_ROOT, branch, explicit)
     if scope is not None and "--skip-requirement" in args:
-        raise RequirementScopeError(
-            "An issue-bound requirement scope cannot skip governance."
-        )
+        raise RequirementScopeError("An issue-bound requirement scope cannot skip governance.")
     if uid or "--skip-requirement" in args:
         return list(args)
     return [*args, "--skip-requirement"]
 
 
-def hygiene_flags(
-    posargs: Sequence[str], *, default_all_files: bool
-) -> tuple[bool, str | None, bool, list[str]]:
+def hygiene_flags(posargs: Sequence[str], *, default_all_files: bool) -> tuple[bool, str | None, bool, list[str]]:
     staged = False
     base_rev: str | None = None
     all_files = default_all_files
@@ -348,39 +314,23 @@ def hygiene_flags(
     return staged, base_rev, all_files, explicit_paths
 
 
-def parse_hygiene_posargs(
-    posargs: Sequence[str], *, default_all_files: bool
-) -> HygieneSelection:
-    staged, base_rev, all_files, explicit_paths = hygiene_flags(
-        posargs, default_all_files=default_all_files
-    )
+def parse_hygiene_posargs(posargs: Sequence[str], *, default_all_files: bool) -> HygieneSelection:
+    staged, base_rev, all_files, explicit_paths = hygiene_flags(posargs, default_all_files=default_all_files)
     if explicit_paths:
-        selection = HygieneSelection(
-            paths=_normalize_paths(explicit_paths), source="explicit path selection"
-        )
+        selection = HygieneSelection(paths=_normalize_paths(explicit_paths), source="explicit path selection")
     elif staged:
-        selection = HygieneSelection(
-            paths=_changed_paths(staged=True), source="staged tracked files"
-        )
+        selection = HygieneSelection(paths=_changed_paths(staged=True), source="staged tracked files")
     elif base_rev:
-        selection = HygieneSelection(
-            paths=_changed_paths(base_rev=base_rev), source=f"changes since {base_rev}"
-        )
+        selection = HygieneSelection(paths=_changed_paths(base_rev=base_rev), source=f"changes since {base_rev}")
     elif all_files:
-        selection = HygieneSelection(
-            paths=_tracked_repo_paths(), source="tracked repository files"
-        )
+        selection = HygieneSelection(paths=_tracked_repo_paths(), source="tracked repository files")
     else:
-        selection = HygieneSelection(
-            paths=_changed_paths(), source="working tree changes"
-        )
+        selection = HygieneSelection(paths=_changed_paths(), source="working tree changes")
     return selection
 
 
 def _tracked_repo_paths() -> list[str]:
-    return _normalize_paths(
-        _git_paths("ls-files", "--cached", "--others", "--exclude-standard")
-    )
+    return _normalize_paths(_git_paths("ls-files", "--cached", "--others", "--exclude-standard"))
 
 
 def _normalize_paths(paths: Iterable[str]) -> list[str]:
@@ -428,9 +378,7 @@ def paths_trigger(paths: Iterable[str], prefixes: tuple[str, ...]) -> bool:
     return any(path.startswith(prefixes) or path in prefixes for path in paths)
 
 
-def run_pre_commit_hook(
-    _session: nox.Session, command: str, *args: str, paths: list[str]
-) -> None:
+def run_pre_commit_hook(_session: nox.Session, command: str, *args: str, paths: list[str]) -> None:
     for batch in chunked(paths):
         _run_external_subprocess(
             *frozen_tool_command(REPO_ROOT, command),
@@ -474,23 +422,12 @@ def _line_coverage_totals(report_path: Path) -> tuple[int, int]:
     # The try holds only the read and the decoder. ValueError covers text that is not UTF-8, malformed
     # JSON and an integer beyond the interpreter digit limit; RecursionError covers excessive nesting.
     except (OSError, ValueError, RecursionError) as exc:
-        raise OperationalError(
-            f"could not read line coverage totals from {report_path}"
-        ) from exc
+        raise OperationalError(f"could not read line coverage totals from {report_path}") from exc
     totals = report.get("totals") if isinstance(report, dict) else None
-    if (
-        not isinstance(totals, dict)
-        or "covered_lines" not in totals
-        or "num_statements" not in totals
-    ):
-        raise OperationalError(
-            f"could not read line coverage totals from {report_path}"
-        )
+    if not isinstance(totals, dict) or "covered_lines" not in totals or "num_statements" not in totals:
+        raise OperationalError(f"could not read line coverage totals from {report_path}")
     covered_lines, statements = totals["covered_lines"], totals["num_statements"]
-    if (
-        not (_is_count(covered_lines) and _is_count(statements))
-        or covered_lines > statements
-    ):
+    if not (_is_count(covered_lines) and _is_count(statements)) or covered_lines > statements:
         raise OperationalError(f"invalid line coverage totals in {report_path}")
     return covered_lines, statements
 
@@ -499,15 +436,11 @@ def _enforce_line_coverage(report_path: Path) -> float:
     covered_lines, statements = _line_coverage_totals(report_path)
     percent = 100.0 if statements == 0 else 100.0 * covered_lines / statements
     if percent + 1e-12 < MINIMUM_LINE_COVERAGE_PERCENT:
-        raise InvalidInputError(
-            f"line coverage {percent:.3f}% is below required {MINIMUM_LINE_COVERAGE_PERCENT:.3f}%"
-        )
+        raise InvalidInputError(f"line coverage {percent:.3f}% is below required {MINIMUM_LINE_COVERAGE_PERCENT:.3f}%")
     return percent
 
 
-def write_and_check_coverage(
-    session: nox.Session, coverage_env: dict[str, str]
-) -> None:
+def write_and_check_coverage(session: nox.Session, coverage_env: dict[str, str]) -> None:
     run_external(
         session,
         "uv",
