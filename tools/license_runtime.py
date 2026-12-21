@@ -1,0 +1,478 @@
+"""Bind resolved Python consumer graphs to the reviewed license inventory."""
+
+from __future__ import annotations
+
+import tomllib
+from collections.abc import Mapping
+from pathlib import Path
+
+from packaging.markers import Marker
+from packaging.metadata import Metadata
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+from raes_contracts.errors import InvalidInputError
+
+from tools.generate_python_closures import reviewed_python_full_version
+from tools.generate_python_closures_locks import (
+    _matches,
+    _root_dependencies,
+    locked_closure,
+    target_environment,
+)
+from tools.python_closure_profiles import load_python_closure_profile
+from tools.release_evidence_sbom import (
+    ReconciledClosure,
+    _declared_roots,
+    _edges,
+    _resolve,
+    reconcile_runtime_closure,
+)
+
+
+def bind_runtime_roots(
+    closure: ReconciledClosure,
+    metadata: Metadata,
+    environment: Mapping[str, str],
+    configuration: str,
+) -> ReconciledClosure:
+    """Retain artifact-declared direct edges alongside the resolved transitive edges."""
+    roots = _declared_roots(
+        metadata, environment, () if configuration == "base" else ("distributed",)
+    )
+    closure.edges["openrae-sdl"] = sorted(
+        {canonicalize_name(r.name) for group in roots.values() for r in group}
+    )
+    return closure
+
+
+def reviewed_runtime_closure(
+    repo_root: Path, profile_id: str, configuration: str
+) -> ReconciledClosure:
+    """Resolve pyproject declarations through the incumbent locked_closure walker."""
+    project = tomllib.loads(
+        (repo_root / "implementations/python/pyproject.toml").read_text()
+    )["project"]
+    text = "Metadata-Version: 2.4\nName: openrae-sdl\nVersion: 0\nProvides-Extra: distributed\n"
+    text += "".join(f"Requires-Dist: {r}\n" for r in project["dependencies"])
+    for value in project["optional-dependencies"]["distributed"]:
+        requirement = Requirement(value)
+        requirement.marker = Marker(
+            f'({requirement.marker}) and extra == "distributed"'
+            if requirement.marker
+            else 'extra == "distributed"'
+        )
+        text += f"Requires-Dist: {requirement}\n"
+    metadata = Metadata.from_email(text, validate=False)
+    profile = load_python_closure_profile(repo_root, profile_id)
+    markers = target_environment(
+        profile.python_version,
+        profile.platform,
+        full_version=reviewed_python_full_version(
+            profile.python_version, repo_root=repo_root
+        ),
+    )
+    lock = tomllib.loads(profile.project_lock.read_text())
+    extras = () if configuration == "base" else ("distributed",)
+    roots = _declared_roots(metadata, markers, extras)
+    selected = _resolve(lock, markers, [r for group in roots.values() for r in group])
+    closure = reconcile_runtime_closure(
+        metadata,
+        lock=lock,
+        installed_versions={k: p["version"] for k, p in selected.items()},
+        environment=markers,
+        extras=extras,
+    )
+    bind_runtime_roots(closure, metadata, markers, configuration)
+    root = next(p for p in lock["package"] if p["name"] == "openrae-sdl")
+    dependencies = [
+        d
+        for d in _root_dependencies(
+            root, include_root_optional=configuration == "distributed", root_groups=()
+        )
+        if _matches(d.get("marker"), markers)
+    ]
+    locked = locked_closure(
+        lock,
+        markers,
+        root_name="openrae-sdl",
+        include_root_optional=configuration == "distributed",
+    )
+    requests = [
+        Requirement(
+            d["name"] + ("[" + ",".join(d["extra"]) + "]" if d.get("extra") else "")
+        )
+        for d in dependencies
+    ]
+    graph = _edges({canonicalize_name(p["name"]): p for p in locked}, markers, requests)
+    graph["openrae-sdl"] = sorted({canonicalize_name(d["name"]) for d in dependencies})
+    if {(p["name"], p["version"]) for p in locked} != {
+        (c.name, c.version) for c in closure.components
+    } or graph != closure.edges:
+        raise InvalidInputError("project and lock consumer dependency graphs disagree")
+    return closure
+
+
+def runtime_graph_failures(inventory, observed, profile, configuration):
+    """Compare exact versions and edges, excluding separately reviewed embedded code."""
+    from tools.license_policy import _failure
+
+    records = {c.component_id: c for c in inventory.components}
+    edges = [
+        e
+        for e in inventory.edges
+        if e.profile == profile
+        and e.configuration == configuration
+        and e.relationship == "runtime"
+    ]
+    identities = {e.child for e in edges} | {e.parent for e in edges}
+    expected = {
+        (canonicalize_name(records[i].name), records[i].version)
+        for i in identities
+        if i != "openrae-sdl"
+    }
+    actual = {(canonicalize_name(c.name), c.version) for c in observed.components}
+    failures = []
+    if actual != expected:
+        failures.append(_failure("component-reconciliation", "runtime"))
+    expected_edges = {
+        (
+            canonicalize_name(records[e.parent].name),
+            canonicalize_name(records[e.child].name),
+        )
+        for e in edges
+    }
+    actual_edges = {
+        (canonicalize_name(parent), canonicalize_name(child))
+        for parent, children in observed.edges.items()
+        for child in children
+    }
+    if actual_edges != expected_edges:
+        failures.append(_failure("edge-reconciliation", "runtime"))
+    return failures
+
+
+_LICENSE_FIELDS = ("License-Expression", "License", "Classifier", "License-File")
+
+
+def _legal_metadata(payload):
+    from email.parser import BytesParser
+
+    metadata = BytesParser().parsebytes(payload)
+    return metadata, {field: metadata.get_all(field, []) for field in _LICENSE_FIELDS}
+
+
+def locked_platform_dependencies(inventory, profile):
+    """Derive native membership from the selected wheel lock, never inventory flags."""
+    import re
+    from packaging.utils import parse_wheel_filename
+    from tools.tooling_artifact_policy_common import read_tooling_document
+
+    match = re.fullmatch(r"public-(.+-cp314)-all-extras", profile)
+    if match is None:
+        return set()
+    document = read_tooling_document(
+        inventory.repo_root,
+        f"implementations/tooling/python/smoke/{match[1]}.wheelhouse-manifest.json",
+    )
+    native = set()
+    for artifact in document["artifacts"]:
+        name, _version, _build, tags = parse_wheel_filename(artifact["filename"])
+        if not all(
+            t.interpreter.startswith("py") and t.abi == "none" and t.platform == "any"
+            for t in tags
+        ):
+            native.add(name)
+    return native
+
+
+def supplier_grant_matches(policy, inventory, record):
+    """Bind inventory expressions to standard or evidence-reviewed supplier declarations."""
+    from packaging.licenses import canonicalize_license_expression
+
+    entry = next(e for e in record.provenance if e.kind == "supplier-metadata")
+    metadata, _fields = _legal_metadata((inventory.repo_root / entry.path).read_bytes())
+    declarations = metadata.get_all("License-Expression", [])
+    if declarations:
+        if len(declarations) != 1:
+            return False
+        declared = declarations[0]
+    else:
+        legacy = metadata.get_all("License", [])
+        if len(legacy) > 1:
+            return False
+        source = (legacy[0] if legacy else "") or "\n".join(
+            c for c in metadata.get_all("Classifier", []) if c.startswith("License ::")
+        )
+        declared = dict(policy.aliases).get(source)
+        if declared is None:
+            return False
+    try:
+        return canonicalize_license_expression(
+            record.expression
+        ) == canonicalize_license_expression(declared)
+    except ValueError:
+        return False
+
+
+def reviewed_legal_evidence(inventory, record, policy=None):
+    """Require every supplier-declared legal file in the digest-pinned notice set."""
+    from raes_contracts.digests import sha256_hex
+    from tools.license_inventory import portable_path
+
+    entries = [e for e in record.provenance if e.kind == "supplier-metadata"]
+    if len(entries) != 1:
+        raise InvalidInputError("missing reviewed supplier metadata")
+    entry = entries[0]
+    payload = (inventory.repo_root / entry.path).read_bytes()
+    if sha256_hex(payload) != entry.sha256:
+        raise InvalidInputError("reviewed supplier metadata digest differs")
+    metadata, fields = _legal_metadata(payload)
+    if (
+        canonicalize_name(metadata.get("Name", "")) != canonicalize_name(record.name)
+        or metadata.get("Version") != record.version
+    ):
+        raise InvalidInputError("supplier metadata identity differs")
+    if policy is None:
+        from tools.license_policy import read_policy
+
+        policy = read_policy(inventory.repo_root)
+    if not supplier_grant_matches(policy, inventory, record):
+        raise InvalidInputError(
+            "license-supplier-mismatch: dependency supplier grant differs"
+        )
+    base = Path(entry.path).parent
+    files = {}
+    for notice in record.notices:
+        path = Path(notice.path)
+        if notice.kind != "supplier-license":
+            continue
+        if not path.is_relative_to(base):
+            raise InvalidInputError(
+                "supplier notice outside reviewed metadata directory"
+            )
+        member = path.relative_to(base).as_posix()
+        portable_path(member)
+        if (
+            member in files
+            or sha256_hex((inventory.repo_root / path).read_bytes()) != notice.sha256
+        ):
+            raise InvalidInputError("reviewed supplier notice digest differs")
+        files[member] = notice.sha256
+    for declared in fields["License-File"]:
+        portable_path(declared)
+        if len({declared, "licenses/" + declared} & files.keys()) != 1:
+            raise InvalidInputError("declared supplier legal file missing from notices")
+    return {"metadata": fields, "metadata_sha256": entry.sha256, "files": files}
+
+
+def reconcile_dependency_wheels(inventory, paths):
+    """Read bounded wheel ZIP members without executing candidate code."""
+    import zipfile
+
+    from raes_contracts.digests import sha256_hex
+    from tools.license_inventory import portable_path
+
+    records = {
+        canonicalize_name(c.name): c
+        for c in inventory.components
+        if c.scope == "consumer"
+    }
+    evidence = {}
+    for path in paths:
+        try:
+            if path.is_symlink() or path.stat().st_size > 256 * 1024 * 1024:
+                raise InvalidInputError("unsafe dependency wheel")
+            with zipfile.ZipFile(path) as archive:
+                members = archive.infolist()
+                if len(members) > 20000 or len({m.filename for m in members}) != len(
+                    members
+                ):
+                    raise InvalidInputError(
+                        "duplicate or excessive dependency wheel members"
+                    )
+                for member in members:
+                    portable_path(member.filename.rstrip("/"))
+                metadata_members = [
+                    m for m in members if m.filename.endswith(".dist-info/METADATA")
+                ]
+                if len(metadata_members) != 1:
+                    raise InvalidInputError("dependency wheel metadata missing")
+
+                def read(member):
+                    import stat
+
+                    if (
+                        member.file_size > 4 * 1024 * 1024
+                        or member.flag_bits & 1
+                        or stat.S_ISLNK(member.external_attr >> 16)
+                    ):
+                        raise InvalidInputError("unsafe dependency legal member")
+                    with archive.open(member) as stream:
+                        payload = stream.read(4 * 1024 * 1024 + 1)
+                    if len(payload) != member.file_size:
+                        raise InvalidInputError("dependency legal member size differs")
+                    return payload
+
+                metadata_member = metadata_members[0]
+                metadata_bytes = read(metadata_member)
+                metadata, fields = _legal_metadata(metadata_bytes)
+                from packaging.utils import parse_wheel_filename
+
+                wheel_name, wheel_version, _build, _tags = parse_wheel_filename(
+                    path.name
+                )
+                name = canonicalize_name(metadata.get("Name", ""))
+                if name != wheel_name or metadata.get("Version") != str(wheel_version):
+                    raise InvalidInputError(
+                        "dependency wheel filename identity differs"
+                    )
+                record = records.get(name)
+                if (
+                    name in evidence
+                    or record is None
+                    or metadata.get("Version") != record.version
+                ):
+                    raise InvalidInputError("unreviewed dependency wheel identity")
+                from tools.license_policy import read_policy
+
+                policy = read_policy(inventory.repo_root)
+                if not supplier_grant_matches(policy, inventory, record):
+                    raise InvalidInputError(
+                        "license-supplier-mismatch: dependency supplier grant differs"
+                    )
+                reconcile_native_wheel(inventory, record, path, archive, policy)
+                reviewed = reviewed_legal_evidence(inventory, record, policy)
+                if fields != reviewed["metadata"]:
+                    raise InvalidInputError("dependency wheel license metadata differs")
+                prefix = metadata_member.filename.removesuffix("METADATA")
+                files = {}
+                total = 0
+                for relative in reviewed["files"]:
+                    payload = read(archive.getinfo(prefix + relative))
+                    total += len(payload)
+                    if total > 16 * 1024 * 1024:
+                        raise InvalidInputError("dependency legal evidence size limit")
+                    files[relative] = sha256_hex(payload)
+                actual = {
+                    "metadata": fields,
+                    "metadata_sha256": sha256_hex(metadata_bytes),
+                    "files": files,
+                }
+                if actual != reviewed:
+                    raise InvalidInputError("dependency wheel legal files differ")
+                evidence[name] = actual
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
+            raise InvalidInputError("dependency wheel legal evidence invalid") from exc
+    return evidence
+
+
+def validate_dependency_legal_evidence(inventory, installed_versions, evidence):
+    """Replay wheel legal digests from authenticated consumer verification evidence."""
+    records = {
+        canonicalize_name(c.name): c
+        for c in inventory.components
+        if c.scope == "consumer"
+    }
+    expected = {}
+    for name, version in installed_versions.items():
+        if name == "openrae-sdl":
+            continue
+        record = records.get(name)
+        if record is None or record.version != version:
+            raise InvalidInputError("unreviewed dependency legal identity")
+        expected[name] = reviewed_legal_evidence(inventory, record)
+    if evidence != expected:
+        raise InvalidInputError(
+            "dependency wheel legal evidence differs from reviewed inventory"
+        )
+
+
+def reconcile_native_wheel(inventory, record, path, archive, policy):
+    """Compare observed binary ownership and bytes with the exact target manifest."""
+    import json
+    from packaging.utils import parse_wheel_filename
+    from raes_contracts.digests import sha256_hex
+    from tools.license_policy import _native_manifest_matches
+
+    def binary(name):
+        return name.endswith((".so", ".dylib", ".pyd", ".dll", ".a")) or ".so." in name
+
+    observed = {}
+    for member in archive.infolist():
+        if member.is_dir():
+            continue
+        with archive.open(member) as stream:
+            magic = stream.read(4)
+        if (
+            binary(member.filename)
+            or magic
+            in {
+                b"\x7fELF",
+                b"\xcf\xfa\xed\xfe",
+                b"\xfe\xed\xfa\xcf",
+                b"\xca\xfe\xba\xbe",
+            }
+            or magic.startswith(b"MZ")
+        ):
+            observed[member.filename] = member
+    _name, _version, _build, tags = parse_wheel_filename(path.name)
+    platform_specific = not all(
+        t.interpreter.startswith("py") and t.abi == "none" and t.platform == "any"
+        for t in tags
+    )
+    if not (observed or platform_specific or record.native):
+        return
+    if not record.native or not record.native_inputs:
+        raise InvalidInputError(
+            "license-native-provenance: compiled dependency is not reviewed native code"
+        )
+    candidates = []
+    for entry in record.provenance:
+        if entry.kind == "native-build-manifest":
+            manifest = json.loads((inventory.repo_root / entry.path).read_text())
+            if manifest.get("wheel_artifact", {}).get("filename") == path.name:
+                candidates.append(manifest)
+    if len(candidates) != 1:
+        raise InvalidInputError(
+            "license-native-provenance: missing exact native wheel manifest"
+        )
+    manifest = candidates[0]
+    profile = f"public-{manifest['target']}-all-extras"
+    if sha256_hex(path.read_bytes()) != manifest["wheel_artifact"][
+        "sha256"
+    ] or not _native_manifest_matches(
+        policy, record, inventory, profile, "distributed", None
+    ):
+        raise InvalidInputError(
+            "license-native-provenance: native wheel manifest differs"
+        )
+    # Installed RECORDs relocate wheel .data scripts outside site-packages.
+    data_prefix = path.name.split("-")[0] + "-" + record.version + ".data/data/bin/"
+    expected = {
+        (
+            data_prefix + b["record_member"].removeprefix("../../../bin/")
+            if b["record_member"].startswith("../../../bin/")
+            else b["record_member"]
+        ): b
+        for b in manifest["binaries"]
+    }
+    if observed.keys() != expected.keys():
+        raise InvalidInputError(
+            "license-native-provenance: native binary member set differs"
+        )
+    for name, member in observed.items():
+        if (
+            member.file_size != expected[name]["size"]
+            or member.file_size > 256 * 1024 * 1024
+        ):
+            raise InvalidInputError(
+                "license-native-provenance: native binary size differs"
+            )
+        import hashlib
+
+        with archive.open(member) as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if digest != expected[name]["sha256"]:
+            raise InvalidInputError(
+                "license-native-provenance: native binary digest differs"
+            )

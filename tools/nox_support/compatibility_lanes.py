@@ -93,7 +93,9 @@ def _compatibility_runtime_stages(
     restored_wheelhouse = os.environ.get(PYTHON_CLOSURE_WHEELHOUSE_ENV, "")
     if restored_wheelhouse:
         if not smoke_only:
-            raise InvalidInputError("a restored offline closure is valid only for compatibility smoke execution")
+            raise InvalidInputError(
+                "a restored offline closure is valid only for compatibility smoke execution"
+            )
         reporter.skip(
             "python compatibility / frozen sync",
             "the verified restored wheelhouse is exercised by both installed-distribution smokes",
@@ -123,7 +125,12 @@ def _compatibility_runtime_stages(
             "run",
             "--project",
             str(PROJECT_ROOT),
-            "--all-extras",
+            "--group",
+            "dev",
+            "--group",
+            "docs",
+            "--extra",
+            "distributed",
             "--frozen",
             "python",
             "-c",
@@ -178,14 +185,28 @@ def _build_compatibility_distributions(
     reporter.run(
         "python compatibility / build distributions",
         lambda: (
-            _uv_build(session, selector=selector, kind="--wheel", out_dir=dist_dir, target=PROJECT_ROOT),
-            _uv_build(session, selector=selector, kind="--sdist", out_dir=dist_dir, target=PROJECT_ROOT),
+            _uv_build(
+                session,
+                selector=selector,
+                kind="--wheel",
+                out_dir=dist_dir,
+                target=PROJECT_ROOT,
+            ),
+            _uv_build(
+                session,
+                selector=selector,
+                kind="--sdist",
+                out_dir=dist_dir,
+                target=PROJECT_ROOT,
+            ),
         ),
     )
     wheels = sorted(dist_dir.glob("openrae_sdl-*.whl"))
     source_distributions = sorted(dist_dir.glob("openrae_sdl-*.tar.gz"))
     if len(wheels) != 1 or len(source_distributions) != 1:
-        raise OperationalError("compatibility build must produce exactly one wheel and one source distribution")
+        raise OperationalError(
+            "compatibility build must produce exactly one wheel and one source distribution"
+        )
     reporter.run(
         "python compatibility / build wheel from sdist",
         lambda: _uv_build(
@@ -198,7 +219,9 @@ def _build_compatibility_distributions(
     )
     sdist_wheels = sorted((dist_dir / "from-sdist").glob("openrae_sdl-*.whl"))
     if len(sdist_wheels) != 1:
-        raise OperationalError("compatibility sdist build must produce exactly one wheel")
+        raise OperationalError(
+            "compatibility sdist build must produce exactly one wheel"
+        )
     return wheels[0], sdist_wheels[0]
 
 
@@ -250,7 +273,9 @@ def _verify_compatibility_install(
     raes = scripts_dir / ("raes.exe" if os.name == "nt" else "raes")
     reporter.run(
         f"python compatibility / {label} metadata and imports",
-        lambda: run_external(session, str(python), "-c", _INSTALLED_ASSERTION, expected),
+        lambda: run_external(
+            session, str(python), "-c", _INSTALLED_ASSERTION, expected
+        ),
     )
     reporter.run(
         f"python compatibility / {label} CLI version",
@@ -265,7 +290,10 @@ def _verify_compatibility_install(
     reporter.run(
         f"python compatibility / {label} assigned trial inputs",
         lambda: run_external(
-            session, str(python), str(PROJECT_ROOT / "tests" / "assigned_trial_inputs.py"), str(inputs_dir)
+            session,
+            str(python),
+            str(PROJECT_ROOT / "tests" / "assigned_trial_inputs.py"),
+            str(inputs_dir),
         ),
     )
     reporter.run(
@@ -289,19 +317,29 @@ def _compatibility_distribution_stages(
 ) -> None:
     profile_id = os.environ.get(PYTHON_CLOSURE_PROFILE_ENV, "")
     if not profile_id:
-        raise InvalidInputError(f"{PYTHON_CLOSURE_PROFILE_ENV} must select a reviewed closure profile")
-    with tempfile.TemporaryDirectory(prefix="raes-python-compatibility-") as temporary_dir:
+        raise InvalidInputError(
+            f"{PYTHON_CLOSURE_PROFILE_ENV} must select a reviewed closure profile"
+        )
+    with tempfile.TemporaryDirectory(
+        prefix="raes-python-compatibility-"
+    ) as temporary_dir:
         root = Path(temporary_dir)
         dist_dir = root / "dist"
         configured_wheelhouse = os.environ.get(PYTHON_CLOSURE_WHEELHOUSE_ENV, "")
-        wheelhouse = Path(configured_wheelhouse) if configured_wheelhouse else root / "wheelhouse"
+        wheelhouse = (
+            Path(configured_wheelhouse)
+            if configured_wheelhouse
+            else root / "wheelhouse"
+        )
         wheel, sdist_wheel = _build_compatibility_distributions(
             session,
             reporter,
             selector=selector,
             dist_dir=dist_dir,
         )
-        wheelhouse_operation = "wheelhouse-verify" if configured_wheelhouse else "materialize"
+        wheelhouse_operation = (
+            "wheelhouse-verify" if configured_wheelhouse else "materialize"
+        )
         reporter.run(
             f"python compatibility / {wheelhouse_operation} dependency wheelhouse",
             lambda: run_external(
@@ -323,7 +361,9 @@ def _compatibility_distribution_stages(
             _verify_compatibility_install(
                 session,
                 reporter,
-                _InstalledCandidate(label=label, candidate=candidate, environment_dir=environment_dir),
+                _InstalledCandidate(
+                    label=label, candidate=candidate, environment_dir=environment_dir
+                ),
                 wheelhouse=wheelhouse,
                 profile_id=profile_id,
                 expected=expected,
@@ -334,13 +374,17 @@ def run_python_compatibility(session: nox.Session, reporter: SessionReporter) ->
     expected = os.environ.get(EXPECTED_PYTHON_ENV, "")
     selector = os.environ.get("UV_PYTHON", "")
     if expected not in _SUPPORTED_FEATURE_RELEASES:
-        raise InvalidInputError(f"{EXPECTED_PYTHON_ENV} must select a supported feature release")
+        raise InvalidInputError(
+            f"{EXPECTED_PYTHON_ENV} must select a supported feature release"
+        )
     if not selector:
         raise InvalidInputError("UV_PYTHON must select the interpreter under test")
     expect_free_threaded = os.environ.get(EXPECT_FREE_THREADED_ENV) == "1"
     profile_id = os.environ.get(PYTHON_CLOSURE_PROFILE_ENV, "")
     if not expect_free_threaded and f"cp{expected.replace('.', '')}" not in profile_id:
-        raise InvalidInputError(f"{PYTHON_CLOSURE_PROFILE_ENV} must match the selected interpreter")
+        raise InvalidInputError(
+            f"{PYTHON_CLOSURE_PROFILE_ENV} must match the selected interpreter"
+        )
     smoke_only_value = os.environ.get(PYTHON_COMPATIBILITY_SMOKE_ONLY_ENV, "0")
     if smoke_only_value not in {"0", "1"}:
         raise InvalidInputError(f"{PYTHON_COMPATIBILITY_SMOKE_ONLY_ENV} must be 0 or 1")
@@ -362,7 +406,9 @@ def run_python_compatibility(session: nox.Session, reporter: SessionReporter) ->
             "the free-threaded interpreter is an advisory preview, not a release closure target",
         )
         return
-    _compatibility_distribution_stages(session, reporter, selector=selector, expected=expected)
+    _compatibility_distribution_stages(
+        session, reporter, selector=selector, expected=expected
+    )
 
 
 __all__ = ("run_python_compatibility",)

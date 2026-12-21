@@ -1,0 +1,124 @@
+{
+  "schema_version": "raes-native-build-review/v1",
+  "component_id": "z3-solver",
+  "version": "4.16.0.0",
+  "target": "linux-x86_64-cp314",
+  "status": "reviewed",
+  "inspection": "Inspect all RECORD-owned ELF files without loading them. Verify RECORD hashes and sizes; record readelf -d for each file. Preserve exact supplier metadata, license files and supplied SBOMs.",
+  "readelf_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+  "supplier_metadata": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/z3_solver-4.16.0.0.dist-info/METADATA",
+    "sha256": "144febcfb3e0bb9de3108e1bb68107fa9ebe7999cbee382eab0b08ad92e2fdd7",
+    "size": 602,
+    "record_sha256_verified": true,
+    "text": "Metadata-Version: 2.1\nName: z3-solver\nVersion: 4.16.0.0\nSummary: an efficient SMT solver library\nHome-page: https://github.com/Z3Prover/z3\nAuthor: The Z3 Theorem Prover Project\nMaintainer: Audrey Dutcher and Nikolaj Bjorner\nMaintainer-email: audrey@rhelmot.io\nLicense: MIT License\nKeywords: z3,smt,sat,prover,theorem\nRequires-Dist: importlib-resources ; python_version < \"3.9\"\n\nZ3 is a theorem prover from Microsoft Research with support for bitvectors, booleans, arrays, floating point numbers, strings, and other data types.\n\nFor documentation, please read http://z3prover.github.io/api/html/z3.html\n"
+  },
+  "supplier_record": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/z3_solver-4.16.0.0.dist-info/RECORD",
+    "sha256": "e4856d440bfce218ca44abea98127586596277131ce6ccdab9632d68ae98b7ea",
+    "text": "../../../bin/z3,sha256=oGwqhR1YxfWnweXeGI_Q4bETXneBEq7oP_0aQzaFUWs,23955920\nz3/__init__.py,sha256=U8RSmgHzjnwNWTt1SMeeDXOYqgn318vRdzRwhZ7i_r0,210\nz3/include/api_ast_map.h,sha256=vprWYwUQpjToeJxS6LcP0X8J9Ih-dOViN06-O7blbOw,783\nz3/include/api_ast_vector.h,sha256=pAKMwvN8MvcNX1r2sO4rAgCkxiDki2ua0zEGmlCRsyg,787\nz3/include/api_context.h,sha256=MiSPiGHiwTzNtK42blJFa2ATIson1FGEGjBN2FFu_z8,11205\nz3/include/api_datalog.h,sha256=82cKTyQ9I0RKRffJKKBUM9ptQ-EaeI7bjUOa4xN58kk,1232\nz3/include/api_goal.h,sha256=eGfD82GGZ5pPCcSeyHNOvahmDII3kR69nAzc7dV24k0,651\nz3/include/api_model.h,sha256=WjJHuiOUIaHq_9vZUjQ5bZnVcnaWiotE62raVRlej_s,1926\nz3/include/api_polynomial.h,sha256=fdE7Hb2wR1yNwVJB67W-WHru0U3P9MUpUbZnUZqY3Es,596\nz3/include/api_solver.h,sha256=9aHPJiBqFqq7dksQ-456V--i0NuPGArXf_dxCThQzTc,1912\nz3/include/api_stats.h,sha256=j2x7ya8rnvzH6FrOJOTdaTtyzn9-0SYqULMDxbQfovM,647\nz3/include/api_tactic.h,sha256=iSV_-PcTaoDUzQAg-0XFt4uzfTsgvIpfi_Ctbfr-MBE,2141\nz3/include/api_util.h,sha256=uKLdrEfYaSG2jTpXOnvn6ww-UzAFxau3EphKtaEpKcw,9259\nz3/include/z3++.h,sha256=Wncpt1PA0wQAAmrhTGiANe7L7ITXZD4zvvgEQtvfWts,212208\nz3/include/z3.h,sha256=YMwrs-HfLA_GEFtqc8AyudT0dIdHFhaZS6Y9-NgYmKg,495\nz3/include/z3_algebraic.h,sha256=dlnW3sJeSeLdZUamymwFrbJ0N6mJ2FevDLzHGRrbRaY,7193\nz3/include/z3_api.h,sha256=gcVsXLjlaBdcyfc_45A1zf4T3r_TkawBn2i75mztS0U,273238\nz3/include/z3_ast_containers.h,sha256=Zofz7JSD83dLiVG-D5lEq0f2G-29Qhk9B13YjGEvskg,5735\nz3/include/z3_fixedpoint.h,sha256=zIpCQWPdapKhv-B96mjtuPyNq7WPYSsehaAzohF43tw,14123\nz3/include/z3_fpa.h,sha256=Xr4aYdEoxXn1O-Lx8rTUXna34ECB3omhFUJxnFl2OWw,43932\nz3/include/z3_logger.h,sha256=lvgMu-MgltTozTOFUWlW1msgoVJ93R3xw6ToZrAWUnI,476\nz3/include/z3_macros.h,sha256=nZL4E2q-8Q3YQpoo_ZBo6bPk_rVpYHJ2PNjQ7cHwCyQ,389\nz3/include/z3_optimization.h,sha256=P32sG9Fpa__1Jm9CIXHhD65BPbewZVSeF5NNkhKsvMc,13798\nz3/include/z3_polynomial.h,sha256=4YlMQO2zcRXPIhqO8vflVXxzYMPAWD8FWC-Enr3XjDY,1056\nz3/include/z3_private.h,sha256=HL3ajNpq3Fhf--y3Gq-sQlb9GVHfyqO4DwBC6XV2-rs,450\nz3/include/z3_rcf.h,sha256=DPHXfmfknfEt0gqsi_O_P0aXPr-CjKj30UIo1tLLhso,9960\nz3/include/z3_replayer.h,sha256=GyaolceRrQlwOYqlIOMlsSrWfEodO5GNGbPdqNUNhCg,1621\nz3/include/z3_spacer.h,sha256=3SO-huT8dM0K32ypRINNFluT9qbzr4GSMRbbl6fuHd0,4459\nz3/include/z3_v1.h,sha256=MNF3ba_d1CbQakpzfVHTdzG0V5D8Jlc7NhVi43WOuwQ,2220\nz3/lib/libz3.so,sha256=fYUHWJw_XNGUwVbXC_zck1pxN4T33zZVPI8LjSI0f8g,24103848\nz3/lib/libz3.so.4.16,sha256=fYUHWJw_XNGUwVbXC_zck1pxN4T33zZVPI8LjSI0f8g,24103848\nz3/z3.py,sha256=S2Ew6k-fmNHBGePoVIArERgqb4PABXopuwvVNVApnKE,353755\nz3/z3consts.py,sha256=RGmhrKleQoL1-o-oEEGvVENHuqfyuJjgzd99EyihgaM,8016\nz3/z3core.py,sha256=LfQ5vbrmj-zu_pZ6x2URNAaaCQVrDGc5zUh1Z_UBnxo,203872\nz3/z3num.py,sha256=sJne4jUr5YHvlvvtwYOsMk8DAC7nz3H76_aqE1XNQ0E,16384\nz3/z3poly.py,sha256=_QYClBjliZswD-OzowDREMjhdOYzy6i3UTFPIqWDOU4,1113\nz3/z3printer.py,sha256=5PLobkWofUDxHOB4zn1usns_dHvL30m5FzTmIjCLNKQ,46305\nz3/z3rcf.py,sha256=UE4DObG7BgdcGcpS5RRXcWZxIYovIZHQyXVOC3W-3oc,5039\nz3/z3types.py,sha256=unKDVLSp7kC8-9iZ9AXZBLxLsCPkGAcETAbDGFSMMIA,4883\nz3/z3util.py,sha256=vRtDZ0mw13ABAKakn9CfCZdcAl8VaSX8iAWsmebbUPg,11466\nz3_solver-4.16.0.0.dist-info/INSTALLER,sha256=5hhM4Q4mYTT9z6QB6PGpUAW81PGNFrYrdXMj4oM_6ak,2\nz3_solver-4.16.0.0.dist-info/METADATA,sha256=FE_rz7Pgu53jEI4btoEH-p6-eZnL7jguqwsIrZLi_dc,602\nz3_solver-4.16.0.0.dist-info/RECORD,,\nz3_solver-4.16.0.0.dist-info/REQUESTED,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0\nz3_solver-4.16.0.0.dist-info/WHEEL,sha256=Ii9wOHHOENDoLr-sV8aHIjby9CqVFdGC6PpUiXP91gI,109\nz3_solver-4.16.0.0.dist-info/top_level.txt,sha256=Xhs7IDuNnB_hQkQgtdVqgkSIDhp1Oet-iLA17AJX-v4,3\n"
+  },
+  "supplier_wheel": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/z3_solver-4.16.0.0.dist-info/WHEEL",
+    "sha256": "222f703871ce10d0e82ebfac57c6872236f2f42a9515d182e8fa548973fdd602",
+    "size": 109,
+    "record_sha256_verified": true,
+    "text": "Wheel-Version: 1.0\nGenerator: setuptools (75.3.4)\nRoot-Is-Purelib: true\nTag: py3-none-manylinux_2_27_x86_64\n\n"
+  },
+  "licenses": [],
+  "sboms": [],
+  "binaries": [
+    {
+      "installed_path": "implementations/python/.venv/bin/z3",
+      "record_member": "../../../bin/z3",
+      "sha256": "a06c2a851d58c5f5a7c1e5de188fd0e1b1135e778112aee83ffd1a433685516b",
+      "size": 23955920,
+      "record_sha256_verified": true,
+      "dt_needed": [
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libpthread.so.0",
+        "libstdc++.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x13c1cf8 contains 28 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]\n 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000c (INIT)               0x413000\n 0x000000000000000d (FINI)               0x14d1140\n 0x0000000000000019 (INIT_ARRAY)         0x1791a00\n 0x000000000000001b (INIT_ARRAYSZ)       24 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x1791a18\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x400340\n 0x0000000000000005 (STRTAB)             0x401ae0\n 0x0000000000000006 (SYMTAB)             0x400400\n 0x000000000000000a (STRSZ)              7140 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000015 (DEBUG)              0x0\n 0x0000000000000003 (PLTGOT)             0x17c2fe8\n 0x0000000000000002 (PLTRELSZ)           4536 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x411120\n 0x0000000000000007 (RELA)               0x403aa0\n 0x0000000000000008 (RELASZ)             54912 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0x4038b0\n 0x000000006fffffff (VERNEEDNUM)         5\n 0x000000006ffffff0 (VERSYM)             0x4036c4\n 0x0000000000000000 (NULL)               0x0\n"
+    },
+    {
+      "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/z3/lib/libz3.so",
+      "record_member": "z3/lib/libz3.so",
+      "sha256": "7d8507589c3f5cd194c156d70bfcdc935a713784f7df36553c8f0b8d22347fc8",
+      "size": 24103848,
+      "record_sha256_verified": true,
+      "dt_needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libpthread.so.0",
+        "libstdc++.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x13fbc40 contains 30 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]\n 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]\n 0x000000000000000e (SONAME)             Library soname: [libz3.so.4.16]\n 0x000000000000000c (INIT)               0x97000\n 0x000000000000000d (FINI)               0x111b700\n 0x0000000000000019 (INIT_ARRAY)         0x13cd140\n 0x000000000000001b (INIT_ARRAYSZ)       24 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x13cd158\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x298\n 0x0000000000000005 (STRTAB)             0x8b48\n 0x0000000000000006 (SYMTAB)             0x1d80\n 0x000000000000000a (STRSZ)              32814 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x13fbfe8\n 0x0000000000000002 (PLTRELSZ)           6024 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x95848\n 0x0000000000000007 (RELA)               0x116b0\n 0x0000000000000008 (RELASZ)             541080 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0x114a0\n 0x000000006fffffff (VERNEEDNUM)         6\n 0x000000006ffffff0 (VERSYM)             0x10b76\n 0x000000006ffffff9 (RELACOUNT)          20274\n 0x0000000000000000 (NULL)               0x0\n"
+    },
+    {
+      "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/z3/lib/libz3.so.4.16",
+      "record_member": "z3/lib/libz3.so.4.16",
+      "sha256": "7d8507589c3f5cd194c156d70bfcdc935a713784f7df36553c8f0b8d22347fc8",
+      "size": 24103848,
+      "record_sha256_verified": true,
+      "dt_needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libpthread.so.0",
+        "libstdc++.so.6"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x13fbc40 contains 30 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]\n 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]\n 0x000000000000000e (SONAME)             Library soname: [libz3.so.4.16]\n 0x000000000000000c (INIT)               0x97000\n 0x000000000000000d (FINI)               0x111b700\n 0x0000000000000019 (INIT_ARRAY)         0x13cd140\n 0x000000000000001b (INIT_ARRAYSZ)       24 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x13cd158\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x298\n 0x0000000000000005 (STRTAB)             0x8b48\n 0x0000000000000006 (SYMTAB)             0x1d80\n 0x000000000000000a (STRSZ)              32814 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x13fbfe8\n 0x0000000000000002 (PLTRELSZ)           6024 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x95848\n 0x0000000000000007 (RELA)               0x116b0\n 0x0000000000000008 (RELASZ)             541080 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0x114a0\n 0x000000006fffffff (VERNEEDNUM)         6\n 0x000000006ffffff0 (VERSYM)             0x10b76\n 0x000000006ffffff9 (RELACOUNT)          20274\n 0x0000000000000000 (NULL)               0x0\n"
+    }
+  ],
+  "dynamic_link_review": {
+    "standard_os_runtime_libraries": [
+      "ld-linux-x86-64.so.2",
+      "libc.so.6",
+      "libgcc_s.so.1",
+      "libm.so.6",
+      "libpthread.so.0",
+      "libstdc++.so.6"
+    ],
+    "non_os_dt_needed": [],
+    "scope": "DT_NEEDED establishes dynamic requirements only. OS runtime libraries are external environment inputs, not bundled wheel components. libz3.so and its versioned copy are recorded above as bundled MIT Z3 binaries."
+  },
+  "upstream_review_basis": "Primary embedded component grants supplied by the caller for implementation Batch 2b; exact versions, expressions and source digests taken from installed supplier SBOMs when present. An embedded-in version identifies the containing distribution when a separate upstream version is not supplied; it does not assert an upstream release version.",
+  "scope_limitations": [
+    "Local installed Linux x86_64 wheel review; this inspection does not attest macOS or arm64 binary contents.",
+    "A package MIT/Apache license or standard OS dynamic links alone does not establish a grant for every statically linked dependency. Full supplier SBOM contents are preserved as supplemental evidence."
+  ],
+  "native_inputs": [
+    {
+      "component_id": "native:z3-solver:z3",
+      "name": "z3",
+      "upstream_version": null,
+      "expression": "MIT",
+      "selected": "MIT",
+      "upstream_sha256": null,
+      "containing_binaries_sha256": "cdcf036bb0b59a99f544e3d84a48e0abd70871e1cc434c4da469dd9f57c8ac40",
+      "basis": "Caller component review; distribution metadata, notices and RECORD-verified containing binaries"
+    }
+  ],
+  "findings": [
+    "Installed Z3 wheel includes no license file; exact-version MIT metadata and the existing full Microsoft MIT notice in THIRD_PARTY_NOTICES.md are retained."
+  ],
+  "license_fallback": {
+    "path": "THIRD_PARTY_NOTICES.md",
+    "sha256": "a5637881ccd1c1d77071f3da846225ddb79871239c9bda7c2c40e762b5196644",
+    "kind": "repository-notices"
+  },
+  "wheel_artifact": {
+    "filename": "z3_solver-4.16.0.0-py3-none-manylinux_2_27_x86_64.whl",
+    "name": "z3-solver",
+    "sha256": "afae2551f795670f0522cfce82132d129c408a2694adff71eb01ba0f2ece44f9",
+    "size": 31741807,
+    "url": "https://files.pythonhosted.org/packages/f6/e6/98741b086b6e01630a55db1fbda596949f738204aac14ef35e64a9526ccb/z3_solver-4.16.0.0-py3-none-manylinux_2_27_x86_64.whl",
+    "version": "4.16.0.0"
+  }
+}

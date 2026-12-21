@@ -167,4 +167,7 @@ contributing
 support
 citation
 api/index
+licensing
 ```
+
+See [Consumer licensing](licensing.md) for package terms and release evidence.

@@ -155,6 +155,8 @@ jobs:
             implementations/tooling/.cache/runtime-integration-inputs/archives/temporal-cli-runtime-test/temporal_cli_1.9.1_linux_amd64.tar.gz \
             implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
       # The ledger witnesses run from the built wheel and its locked closure, not from the source tree.
+      - name: Check reviewed consumer license policy
+        run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.check_tooling_artifact_policy --json
       - name: Build the wheel and install it with the locked distributed closure
         env:
           CLOSURE_PROFILE: public-linux-x86_64-cp314-all-extras
@@ -164,6 +166,22 @@ jobs:
           wheels=("$RUNNER_TEMP"/raes-dist/openrae_sdl-*.whl)
           uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
             smoke --profile "$CLOSURE_PROFILE" --candidate "${wheels[0]}" --environment "$RUNNER_TEMP/raes-installed"
+      - name: Test four isolated consumer configurations offline
+        env:
+          RAES_CONSUMER_ARTIFACT_DIR: ${{ runner.temp }}/raes-dist
+          RAES_CONSUMER_WHEELHOUSE: ${{ runner.temp }}/raes-consumer-wheelhouse
+        run: |
+          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
+            materialize --profile public-linux-x86_64-cp314-all-extras --wheelhouse "$RAES_CONSUMER_WHEELHOUSE"
+          uv run --project implementations/python --frozen --group dev --extra distributed pytest \
+            implementations/python/tests/test_issue_2180_consumer_artifacts.py -m integration --no-cov
+      # These tools are added only after the clean consumer configuration checks.
+      # They execute repository witnesses and never enter the built distributions.
+      - name: Add locked repository test tools to the witness environment
+        run: >-
+          uv pip install --python "$RUNNER_TEMP/raes-installed/bin/python"
+          --requirements implementations/tooling/python/smoke/linux-x86_64-cp314.txt
+          --require-hashes --only-binary :all:
       - name: Exercise actual delivery and ledger transactions from the installed wheel
         working-directory: implementations/python
         env:

@@ -21,6 +21,8 @@ ADMISSION_POLICY_PATH = f"{TOOLING_ROOT}/admission-policy.json"
 SELECTOR_BINDINGS_PATH = f"{TOOLING_ROOT}/selector-bindings.json"
 
 POLICY_SCHEMAS = {
+    f"{TOOLING_ROOT}/license-policy.json": f"{TOOLING_ROOT}/schemas/license-policy.schema.json",
+    f"{TOOLING_ROOT}/license-inventory.json": f"{TOOLING_ROOT}/schemas/license-inventory.schema.json",
     ARTIFACT_LOCK_PATH: f"{TOOLING_ROOT}/schemas/artifact-lock.schema.json",
     PROFILES_PATH: f"{TOOLING_ROOT}/schemas/profiles.schema.json",
     ADMISSION_POLICY_PATH: f"{TOOLING_ROOT}/schemas/admission-policy.schema.json",
@@ -47,7 +49,9 @@ FORBIDDEN_EXECUTABLE_KEYS = frozenset(
         "shell",
     }
 )
-MUTABLE_SELECTORS = frozenset({"dev", "head", "latest", "main", "master", "nightly", "stable"})
+MUTABLE_SELECTORS = frozenset(
+    {"dev", "head", "latest", "main", "master", "nightly", "stable"}
+)
 SECRET_QUERY_KEYS = frozenset(
     {
         "access_token",
@@ -124,8 +128,12 @@ def load_documents(
             )
             continue
         try:
-            document = load_bounded_json_object(repo_root, policy_path, max_bytes=MAX_JSON_BYTES)
-            schema = load_bounded_json_object(repo_root, schema_path, max_bytes=MAX_JSON_BYTES)
+            document = load_bounded_json_object(
+                repo_root, policy_path, max_bytes=MAX_JSON_BYTES
+            )
+            schema = load_bounded_json_object(
+                repo_root, schema_path, max_bytes=MAX_JSON_BYTES
+            )
         except (OSError, InvalidInputError):
             failures.append(
                 failure(
@@ -208,7 +216,11 @@ def _schema_errors(
         # base image uses, resolves references itself and raises RefResolutionError.
         from jsonschema.exceptions import RefResolutionError as Unresolvable
 
-    malformed = failure("tooling-schema", "internal tooling schema is malformed or nested too deeply", schema_path)
+    malformed = failure(
+        "tooling-schema",
+        "internal tooling schema is malformed or nested too deeply",
+        schema_path,
+    )
     try:
         Draft202012Validator.check_schema(schema)
     except (SchemaError, RecursionError):
@@ -217,7 +229,9 @@ def _schema_errors(
         return malformed
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     try:
-        errors = sorted(validator.iter_errors(document), key=lambda item: list(item.absolute_path))
+        errors = sorted(
+            validator.iter_errors(document), key=lambda item: list(item.absolute_path)
+        )
     except (Unresolvable, re.error):
         # The metaschema check does not resolve references, so a dangling local $ref fails here. A
         # jsonschema release whose metaschema check does not test regular expressions (4.10 on the
@@ -225,7 +239,11 @@ def _schema_errors(
         errors = malformed
     except RecursionError:
         # The validator descends once for each level where the schema and the document nest together.
-        errors = failure("tooling-schema", "policy document nests too deeply to validate", policy_path)
+        errors = failure(
+            "tooling-schema",
+            "policy document nests too deeply to validate",
+            policy_path,
+        )
     return errors
 
 
@@ -261,7 +279,9 @@ def contains_nonlocal_schema_reference(value: object) -> bool:
         current = pending.pop()
         if isinstance(current, Mapping):
             for key, child in current.items():
-                if key == "$ref" and (not isinstance(child, str) or not child.startswith("#")):
+                if key == "$ref" and (
+                    not isinstance(child, str) or not child.startswith("#")
+                ):
                     return True
                 pending.append(child)
         elif isinstance(current, list):
@@ -282,13 +302,21 @@ def string_set(value: object) -> set[str]:
 
 
 def _policy_compatibility_failures(
-    subject: object, evidence_compatible: bool, expected_subjects: set[str], path: str, context: str
+    subject: object,
+    evidence_compatible: bool,
+    expected_subjects: set[str],
+    path: str,
+    context: str,
 ) -> list[PolicyFailure]:
     failures: list[PolicyFailure] = []
     # The expected subjects are text, so a subject of another type, also one that cannot be hashed, is incompatible.
     if not isinstance(subject, str) or subject not in expected_subjects:
         failures.append(
-            failure("tooling-policy-subject", f"{context} admission policy has an incompatible subject", path)
+            failure(
+                "tooling-policy-subject",
+                f"{context} admission policy has an incompatible subject",
+                path,
+            )
         )
     if not evidence_compatible:
         message = f"{context} does not supply evidence accepted by its admission policy"
@@ -332,7 +360,11 @@ def policy_join_failures(
             if require_all_evidence_per_policy
             else bool(provided_evidence & accepted_evidence)
         )
-        failures.extend(_policy_compatibility_failures(subject, evidence_compatible, expected_subjects, path, context))
+        failures.extend(
+            _policy_compatibility_failures(
+                subject, evidence_compatible, expected_subjects, path, context
+            )
+        )
     if expected_subjects - joined_subjects:
         failures.append(
             failure(
@@ -376,7 +408,10 @@ def walk_forbidden_keys(value: object, *, path: str = "<root>") -> list[PolicyFa
                     steps.append((True, key, current_path))
                 steps.append((False, child, f"{current_path}.{key}"))
         elif isinstance(current, list):
-            steps = [(False, child, f"{current_path}[{index}]") for index, child in enumerate(current)]
+            steps = [
+                (False, child, f"{current_path}[{index}]")
+                for index, child in enumerate(current)
+            ]
         pending.extend(reversed(steps))
     return failures
 
@@ -392,7 +427,10 @@ def has_secret_bearing_locator(locator: str) -> bool:
         parsed is None
         or parsed.username is not None
         or parsed.password is not None
-        or any(key.lower() in SECRET_QUERY_KEYS for key, _value in parse_qsl(parsed.query, keep_blank_values=True))
+        or any(
+            key.lower() in SECRET_QUERY_KEYS
+            for key, _value in parse_qsl(parsed.query, keep_blank_values=True)
+        )
     )
 
 

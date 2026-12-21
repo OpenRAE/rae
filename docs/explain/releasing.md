@@ -316,3 +316,11 @@ Pin the wheel of an exact GitHub Release:
 ```
 openrae-sdl @ https://github.com/OpenRAE/sdl/releases/download/v<X.Y.Z>/openrae_sdl-<X.Y.Z>-py3-none-any.whl
 ```
+
+## Consumer license evidence
+
+Use the resolved release commit SHA for evidence generation and admission.
+Check four clean offline installations: direct wheel and sdist-derived wheel, each with base and distributed configurations.
+Transfer the derived wheel separately from the two published subjects.
+Retain the license reports, build inventory, SBOMs, index, and attestations from the same run.
+See [Consumer licensing](../public/licensing.md) for policy and notice requirements.

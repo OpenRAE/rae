@@ -5,8 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING, Any
 
-from mcp.server.fastmcp import FastMCP
-
+from raes_mcp.stdio import StdioServer
 from raes_mcp.tools.operation_support import json_response
 
 if TYPE_CHECKING:
@@ -118,7 +117,7 @@ def intended_use_profiles(profile_id: str = "") -> dict[str, Any]:
     return base
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register intended-use profile discovery on the MCP server."""
 
     @mcp.tool(

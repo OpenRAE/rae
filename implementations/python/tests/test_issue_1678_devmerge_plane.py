@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 
-import httpx
 import pytest
 from pydantic import SecretStr
 from raes import parse_sdl
@@ -79,14 +78,18 @@ def test_cyclic_collection_of_a_closed_engine_writes_no_finalizer_failure(caplog
     assert not [record for record in caplog.records if record.name == "raes_runtime.control_plane_lifecycle"]
 
 
-def _authority(rpc_budget_ms: int = 2000) -> tuple[object, list[httpx.Request]]:
+def _authority(rpc_budget_ms: int = 2000) -> tuple[object, list[dict]]:
     from raes_runtime.operation_remote_authority import RemoteAuthorityConfiguration, RemoteOperationAuthority
 
-    sent: list[httpx.Request] = []
+    sent: list[dict] = []
 
-    def record(request: httpx.Request) -> httpx.Response:
-        sent.append(request)
-        return httpx.Response(200, json="progress")
+    class RecordingTransport:
+        def request(self, method, url, **kwargs):
+            sent.append({"method": method, "url": url, **kwargs})
+            return 200, b'"progress"'
+
+        def close(self):
+            pass
 
     authority = RemoteOperationAuthority(
         RemoteAuthorityConfiguration(
@@ -96,7 +99,7 @@ def _authority(rpc_budget_ms: int = 2000) -> tuple[object, list[httpx.Request]]:
             rpc_budget_ms=rpc_budget_ms,
             allow_insecure_loopback=True,
         ),
-        transport=httpx.MockTransport(record),
+        transport=RecordingTransport(),
     )
     return authority, sent
 

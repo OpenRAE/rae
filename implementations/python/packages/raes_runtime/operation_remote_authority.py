@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
+import http.client
+import json
+import socket
+import ssl
+import threading
+import time
 from dataclasses import dataclass, field
 from ipaddress import ip_address
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
-import httpx
 from pydantic import JsonValue, SecretStr
 from raes_contracts.contracts import BackendOperationControlModel, BackendOperationRequestModel, OperationStatusModel
 from raes_contracts.errors import AuthorizationError, InvalidInputError, OperationalError, RaesError
@@ -69,6 +75,134 @@ def _require_insecure_loopback(scheme: str, hostname: str, allowed: bool) -> Non
         raise ValueError("worker authority requires HTTPS")
 
 
+class AuthorityTransport(Protocol):
+    """One bounded request; implementations must release resources on failure."""
+
+    def request(
+        self, method: str, url: str, *, headers: dict[str, str], body: bytes, timeout: float, max_response_bytes: int
+    ) -> tuple[int, bytes]: ...
+
+    def close(self) -> None: ...
+
+
+class HttpAuthorityTransport:
+    """Verified TLS with two concurrent connections and a total request deadline."""
+
+    def __init__(self, *, allow_insecure_loopback: bool = False) -> None:
+        self._allow_insecure_loopback = allow_insecure_loopback
+        self._slots = threading.BoundedSemaphore(2)
+        self._lock = threading.Lock()
+        self._connections: set[http.client.HTTPConnection] = set()
+        self._closed = False
+        self._context = ssl.create_default_context()
+
+    def request(
+        self, method: str, url: str, *, headers: dict[str, str], body: bytes, timeout: float, max_response_bytes: int
+    ) -> tuple[int, bytes]:
+        deadline = time.monotonic() + timeout
+        if not self._slots.acquire(timeout=timeout):
+            raise OperationalError("worker authority connection deadline exceeded")
+        connection = None
+        response = None
+        active_socket = None
+
+        def interrupt():
+            sock = active_socket or (connection.sock if connection is not None else None)
+            if sock is not None:
+                with contextlib.suppress(OSError):
+                    sock.shutdown(socket.SHUT_RDWR)
+            if connection is not None:
+                connection.close()
+
+        timer = threading.Timer(max(0, deadline - time.monotonic()), interrupt)
+        timer.daemon = True
+        timer.start()
+        try:
+            target = urlsplit(url)
+            if target.scheme == "https":
+                connection = http.client.HTTPSConnection(
+                    target.hostname, target.port, timeout=timeout, context=self._context
+                )
+            elif (
+                target.scheme == "http"
+                and self._allow_insecure_loopback
+                and target.hostname
+                and ip_address(target.hostname).is_loopback
+            ):
+                connection = http.client.HTTPConnection(target.hostname, target.port, timeout=timeout)
+            else:
+                raise InvalidInputError("worker authority requires HTTPS")
+            with self._lock:
+                if self._closed:
+                    raise OperationalError("worker authority transport is closed")
+                self._connections.add(connection)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise OperationalError("worker authority connection deadline exceeded")
+            connection.timeout = remaining
+            connection.connect()
+            active_socket = connection.sock
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                connection.close()
+                raise OperationalError("worker authority request deadline exceeded")
+            connection.timeout = remaining
+            if active_socket is not None:
+                active_socket.settimeout(remaining)
+            # Never reconnect implicitly after the timer closes an expired socket.
+            connection.auto_open = 0
+            connection.request(
+                method,
+                target.path or "/",
+                body,
+                {**headers, **({"Content-Type": "application/json"} if body else {}), "Accept-Encoding": "identity"},
+            )
+            active_socket = connection.sock
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise OperationalError("worker authority request deadline exceeded")
+            if active_socket is not None:
+                active_socket.settimeout(remaining)
+            response = connection.getresponse()
+            if response.status != 200:
+                raise OperationalError("worker authority request was refused or unavailable")
+            if response.getheader("content-encoding", "identity").lower() != "identity":
+                raise InvalidInputError("worker authority content encoding is unsupported")
+            content = bytearray()
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise OperationalError("worker authority request deadline exceeded")
+                if connection.sock is not None:
+                    connection.sock.settimeout(remaining)
+                chunk = response.read1(min(65536, max_response_bytes + 1 - len(content)))
+                if not chunk:
+                    break
+                content.extend(chunk)
+                if len(content) > max_response_bytes:
+                    raise InvalidInputError("worker authority response exceeds its bound")
+            return response.status, bytes(content)
+        except OSError, http.client.HTTPException, ValueError:
+            raise OperationalError("worker authority response could not be established") from None
+        finally:
+            timer.cancel()
+            try:
+                if response is not None:
+                    response.close()
+                if connection is not None:
+                    connection.close()
+            finally:
+                with self._lock:
+                    self._connections.discard(connection)
+                self._slots.release()
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            for connection in self._connections:
+                connection.close()
+
+
 class RemoteOperationAuthority:
     """Instantiate separately for effect and control workers; no shared pool."""
 
@@ -76,43 +210,33 @@ class RemoteOperationAuthority:
         self,
         configuration: RemoteAuthorityConfiguration,
         *,
-        transport: httpx.BaseTransport | None = None,
+        transport: AuthorityTransport | None = None,
         wall_clock: WallClock = utc_now,
     ) -> None:
         self.configuration = configuration
         self._wall_clock = wall_clock
-        self._client = httpx.Client(
-            base_url=configuration.base_url.rstrip("/") + "/",
-            transport=transport,
-            follow_redirects=False,
-            trust_env=False,
-            timeout=configuration.rpc_budget_ms / 1000,
-            limits=httpx.Limits(max_connections=2, max_keepalive_connections=2),
+        self._transport = (
+            transport
+            if transport is not None
+            else HttpAuthorityTransport(allow_insecure_loopback=configuration.allow_insecure_loopback)
         )
         self._executor = LocalExecutionAdapter(control_capacity=2)
 
     def _rpc(self, method: str, path: str, payload: JsonValue = None) -> JsonValue:
         def invoke() -> JsonValue:
-            with self._client.stream(
+            status, content = self._transport.request(
                 method,
-                path,
-                json=payload,
-                headers={
-                    "Authorization": "Bearer " + self.configuration.bearer_token.get_secret_value(),
-                },
-            ) as response:
-                if response.status_code != 200:
-                    raise OperationalError("worker authority request was refused or unavailable")
-                if response.headers.get("content-encoding", "identity") != "identity":
-                    raise InvalidInputError("worker authority content encoding is unsupported")
-                content = bytearray()
-                for chunk in response.iter_raw():
-                    if len(content) + len(chunk) > self.configuration.max_response_bytes:
-                        raise InvalidInputError("worker authority response exceeds its bound")
-                    content.extend(chunk)
-                import json
-
-                return json.loads(content)
+                self.configuration.base_url.rstrip("/") + "/" + path,
+                body=b"" if payload is None else json.dumps(payload, separators=(",", ":")).encode(),
+                headers={"Authorization": "Bearer " + self.configuration.bearer_token.get_secret_value()},
+                timeout=self.configuration.rpc_budget_ms / 1000,
+                max_response_bytes=self.configuration.max_response_bytes,
+            )
+            if status != 200:
+                raise OperationalError("worker authority request was refused or unavailable")
+            if len(content) > self.configuration.max_response_bytes:
+                raise InvalidInputError("worker authority response exceeds its bound")
+            return json.loads(content)
 
         try:
             return self._executor.call("control", invoke, timeout_ms=self.configuration.rpc_budget_ms)
@@ -205,5 +329,5 @@ class RemoteOperationAuthority:
     def close(self, *, timeout_ms: int = 2000) -> bool:
         if not self._executor.drain(timeout_ms=timeout_ms):
             return False
-        self._client.close()
+        self._transport.close()
         return self._executor.close(timeout_ms=timeout_ms)

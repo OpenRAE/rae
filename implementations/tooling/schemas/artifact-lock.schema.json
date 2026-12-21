@@ -290,6 +290,13 @@
             "review_ref": {
               "type": "string",
               "minLength": 1
+            },
+            "disposition_scope": {
+              "const": "upstream-specification-pdf"
+            },
+            "packaged_data_notice": {
+              "type": "string",
+              "minLength": 1
             }
           }
         },

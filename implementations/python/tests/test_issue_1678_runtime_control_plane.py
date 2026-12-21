@@ -15,7 +15,6 @@ from threading import Event
 from time import monotonic
 from types import SimpleNamespace
 
-import httpx
 import pytest
 from pydantic import SecretStr
 from raes_backend_stubs.stubs import create_stub_target
@@ -438,8 +437,12 @@ def test_activity_reference_validation_detail_stays_out_of_engine_history() -> N
 def test_worker_authority_transport_failure_is_recorded_without_values(caplog: pytest.LogCaptureFixture) -> None:
     from raes_runtime.operation_remote_authority import RemoteAuthorityConfiguration, RemoteOperationAuthority
 
-    def refuse(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError(SENTINEL, request=request)
+    class RefusingTransport:
+        def request(self, *args, **kwargs):
+            raise OSError(SENTINEL)
+
+        def close(self):
+            pass
 
     identity = ControlPlaneIdentity(
         identity="worker-1", roles=frozenset({ControlPlaneRole.BACKEND}), target_name="stub"
@@ -451,7 +454,7 @@ def test_worker_authority_transport_failure_is_recorded_without_values(caplog: p
             bearer_token=SecretStr("worker-token-1678"),
             allow_insecure_loopback=True,
         ),
-        transport=httpx.MockTransport(refuse),
+        transport=RefusingTransport(),
     )
     try:
         reference = _engine_reference()
@@ -462,7 +465,7 @@ def test_worker_authority_transport_failure_is_recorded_without_values(caplog: p
 
     assert raised.value.__suppress_context__
     [record] = _records(caplog, "raes_runtime.operation_remote_authority")
-    _assert_value_free(record, "ConnectError")
+    _assert_value_free(record, "OSError")
 
 
 def test_runtime_fact_dispatch_failures_are_recorded_without_values(caplog: pytest.LogCaptureFixture) -> None:

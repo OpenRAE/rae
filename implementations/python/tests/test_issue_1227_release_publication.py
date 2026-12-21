@@ -204,6 +204,10 @@ def test_cli_verify_accepts_an_emit_subjects_sink() -> None:
             "OpenRAE/sdl/.github/workflows/release-please.yml",
             "--release-tag",
             "v1.2.3",
+            "--release-sha",
+            "a" * 40,
+            "--test-subject-dir",
+            "test-subjects",
             "--emit-subjects",
             "subjects.env",
         ]

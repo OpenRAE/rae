@@ -21,7 +21,9 @@ from tools.tooling_artifact_policy_common import (
 PYTHON_PROJECT_LOCK_PATH = "implementations/python/uv.lock"
 PYTHON_TOOL_LOCK_PATH = "implementations/tooling/python/uv.lock"
 _EXPECTED_CONTEXT_IDS = frozenset({"python-public"})
-_PROJECT_SCOPED_PURPOSES = frozenset({"wheel-smoke", "sdist-smoke", "compatibility", "docs"})
+_PROJECT_SCOPED_PURPOSES = frozenset(
+    {"wheel-smoke", "sdist-smoke", "compatibility", "docs"}
+)
 _PROJECTION_SIZE_LIMIT = 2 * 1024 * 1024
 
 
@@ -38,7 +40,9 @@ def _value_set(value: object) -> set[object] | None:
 def _context_set_failures(context_ids: Sequence[str]) -> list[PolicyFailure]:
     """Require the acquisition-context set to be exactly the reviewed one."""
 
-    if set(context_ids) == _EXPECTED_CONTEXT_IDS and len(context_ids) == len(set(context_ids)):
+    if set(context_ids) == _EXPECTED_CONTEXT_IDS and len(context_ids) == len(
+        set(context_ids)
+    ):
         return []
     return [
         failure(
@@ -95,9 +99,9 @@ def closure_binding_failures(
             )
         )
     python = value.get("python", {})
-    if isinstance(python, Mapping) and str(python.get("abi", "")) != "cp" + str(python.get("version", "")).replace(
-        ".", ""
-    ):
+    if isinstance(python, Mapping) and str(python.get("abi", "")) != "cp" + str(
+        python.get("version", "")
+    ).replace(".", ""):
         failures.append(
             failure(
                 "tooling-python-abi",
@@ -105,7 +109,10 @@ def closure_binding_failures(
                 PROFILES_PATH,
             )
         )
-    if not project_scoped and _value_set(value.get("purposes", [])) != {"tool", "build"}:
+    if not project_scoped and _value_set(value.get("purposes", [])) != {
+        "tool",
+        "build",
+    }:
         failures.append(
             failure(
                 "tooling-python-purposes",
@@ -113,8 +120,14 @@ def closure_binding_failures(
                 PROFILES_PATH,
             )
         )
-    expected_extras = {"dev", "docs", "distributed"} if project_scoped else set()
+    expected_extras = {"distributed"} if project_scoped else set()
     for field, expected, rule_id, message in (
+        (
+            "project_groups",
+            {"dev", "docs"} if project_scoped else set(),
+            "tooling-python-project-groups",
+            "project smoke closures must bind dev and docs groups",
+        ),
         (
             "project_extras",
             expected_extras,
@@ -146,7 +159,9 @@ def _projection_read_failure(
 ) -> PolicyFailure | None:
     """Report why a closure projection cannot be read, or None when it can."""
 
-    if not is_regular_repo_file(repo_root, manifest_path) or not is_regular_repo_file(repo_root, requirements_path):
+    if not is_regular_repo_file(repo_root, manifest_path) or not is_regular_repo_file(
+        repo_root, requirements_path
+    ):
         return failure(
             "tooling-python-projection",
             "Python closure projection is missing or non-regular",
@@ -185,7 +200,9 @@ def _projection_drift_failures(
                 manifest_path,
             )
         ]
-    selected_lock_path = PYTHON_PROJECT_LOCK_PATH if project_scoped else PYTHON_TOOL_LOCK_PATH
+    selected_lock_path = (
+        PYTHON_PROJECT_LOCK_PATH if project_scoped else PYTHON_TOOL_LOCK_PATH
+    )
     selected_lock_digest = sha256_hex((repo_root / selected_lock_path).read_bytes())
     bound = (
         manifest.get("python_closure_profile_id") == profile_id
@@ -256,7 +273,9 @@ def _closure_profile_failures(
                 )
             )
         seen.add(profile_id)
-        project_scoped = bool((_value_set(value.get("purposes", [])) or set()) & _PROJECT_SCOPED_PURPOSES)
+        project_scoped = bool(
+            (_value_set(value.get("purposes", [])) or set()) & _PROJECT_SCOPED_PURPOSES
+        )
         failures.extend(
             closure_binding_failures(
                 value,
@@ -284,10 +303,16 @@ def _closure_profile_failures(
     return failures
 
 
-def profile_semantic_failures(repo_root: Path, profiles: Mapping[str, Any]) -> list[PolicyFailure]:
+def profile_semantic_failures(
+    repo_root: Path, profiles: Mapping[str, Any]
+) -> list[PolicyFailure]:
     """Validate acquisition contexts and closure profiles against reviewed policy."""
 
-    contexts = [value for value in as_list(profiles.get("python_package_contexts")) if isinstance(value, Mapping)]
+    contexts = [
+        value
+        for value in as_list(profiles.get("python_package_contexts"))
+        if isinstance(value, Mapping)
+    ]
     context_ids = [str(value.get("context_id", "")) for value in contexts]
     return [
         *_context_set_failures(context_ids),

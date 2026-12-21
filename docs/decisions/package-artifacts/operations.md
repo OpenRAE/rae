@@ -2,39 +2,60 @@
 
 ## Current maintenance and acceptance — #1313
 
-The accountable owner is the single maintainer in
-[MAINTAINERS.md](../../../MAINTAINERS.md). No deputy or independent human review
-is required. Repository review and protected publication permissions remain
-distinct from job execution privileges.
+The single maintainer is the accountable owner.
+See
+[MAINTAINERS.md](../../../MAINTAINERS.md). No deputy or independent human review is required.
+Repository review and protected publication permissions differ from job execution privileges.
 
-Connected tools fail visibly on unavailable or corrupt input; a cache hit never
-changes expected hashes. Native curl/uv/container clients own networking.
-Private installers retain extraction limits, ownership/no-follow checks,
-per-identity locks, atomic publication and crash recovery. Shared immutable
-seed import and filesystem-name allowlisting are retired. Filesystems must
-actually support the required locking, rename and synchronization primitives;
-an I/O failure is not converted to successful qualification.
+Connected tools report a failure for unavailable or corrupt input.
+A cache hit never changes expected hashes.
+Native curl, uv and container clients own networking.
+Private installers keep extraction limits, ownership checks and no-follow checks.
+They keep per-identity locks, atomic publication and crash recovery.
+
+Shared immutable seed import and filesystem-name allowlisting are retired.
+Filesystems must support the required locking, rename and synchronization primitives.
+An I/O failure cannot qualify a filesystem.
 
 The proof installation still hashes the complete admitted tree on each use.
-The same user can change read-only modes or replace cached bytes, so a marker,
-mtime or mode check is not an integrity proof. The existing sandbox and
-resource limits remain. No speed improvement or stronger tamper boundary is
-claimed.
+The same user can change read-only modes or replace cached bytes.
+A marker, mtime or mode check cannot prove integrity.
+The existing sandbox and resource limits remain.
+This makes no claim of faster checks or stronger protection against tampering.
 
-Run focused installer concurrency/crash/corruption tests, selected-input
-regressions, maintained-client integration tests, frozen builds and installed
-smokes, and the affected proof/container lanes. Component CI is path-filtered
-and manually dispatchable; the canonical CI graph and coverage remain intact.
-Reports describe actual passed, failed and unavailable cases rather than
-renewing a global policy hash. Platform support needs actual tests, not a
-native-package snapshot service.
+Run focused installer tests for concurrency, crashes and corruption.
+Run selected-input regressions and maintained-client integration tests.
+Run frozen builds, installed smoke tests, and the affected proof and container lanes.
 
-Release byte identity, standard SBOM/provenance and trusted producer checks
-remain useful. The same tested bytes must reach each publisher; #1227 owns
-partial-publication recovery and retained original release outputs. #684 owns
-real publication acceptance. No new distribution service, multi-copy backup
-guarantee, status freshness service, 100-client load target, quarterly drill,
-retention/GC service, or blanket release gate is introduced.
+Paths select component CI jobs.
+You can also dispatch these jobs manually.
+The canonical CI graph and coverage remain intact.
+
+Reports describe actual passed, failed and unavailable cases.
+They do not renew a global policy hash.
+Platform support needs actual tests.
+A native-package snapshot service cannot replace those tests.
+
+Keep checks for release byte identity, standard SBOMs, provenance and trusted producers.
+The same tested bytes must reach each publisher.
+Issue #1227 owns recovery from partial publication and retention of original release outputs.
+Issue #684 owns real publication acceptance.
+
+This adds no distribution service or guarantee of multiple backup copies.
+It adds no status freshness service, 100-client load target or quarterly drill.
+It adds no retention or garbage collection service, or blanket release gate.
+
+## License evidence
+
+Generate and admit evidence with the resolved release commit SHA.
+Test both base and distributed use.
+Install each wheel offline in a new environment.
+Check the direct wheel and the wheel built from the source archive.
+
+Keep the derived test wheel outside the published distribution directory.
+Retain its parent source archive filename and SHA-256 digest in the inventory and index.
+Admission replays license policy from the reviewed checkout.
+See [Consumer licensing](../../public/licensing.md) for the notice and exception boundaries.
 
 The following original operations program is history, not an active checklist.
 

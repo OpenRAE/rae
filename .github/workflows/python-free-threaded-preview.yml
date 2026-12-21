@@ -30,5 +30,7 @@ jobs:
         with:
           enable-cache: false
           version: "0.13.4"
+      - name: Check reviewed consumer license policy
+        run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.check_tooling_artifact_policy --json
       - name: Test preview interpreter and clean distribution
         run: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s python-compatibility

@@ -5,8 +5,8 @@ import logging
 
 import pytest
 import raes_mcp.tools.authoring.tools as authoring_tools
-from mcp.server.fastmcp.exceptions import ToolError
 from raes_mcp.server import create_server
+from raes_mcp.stdio import ToolError
 
 SENTINEL = "sentinel-9d2b-value"
 

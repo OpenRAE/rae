@@ -27,10 +27,14 @@ from tools.release_evidence_admission import ProducerIdentity
 # The verifier emits a small JSON array. Anything larger is malformed output or
 # a hostile response rather than a verdict.
 # The verifier emits a JSON document tree; naming it beats `Any`.
-type JsonValue = "str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]"
+type JsonValue = (
+    "str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]"
+)
 
 MAX_VERIFIER_OUTPUT_BYTES = 1 * 1024 * 1024
 _VERIFIER_TIMEOUT_SECONDS = 120
+
+RELEASE_PREDICATE_TYPE = "https://github.com/OpenRAE/sdl/attestations/release/v1"
 
 _GITHUB_PREFIX = "https://github.com/"
 
@@ -63,6 +67,7 @@ def build_verify_command(
     artifact_path: str,
     repository: str,
     signer_workflow: str,
+    release_association: bool = False,
 ) -> list[str]:
     """Build the fixed argument vector for one artifact verification.
 
@@ -71,7 +76,7 @@ def build_verify_command(
     invocation even when its signature is cryptographically valid.
     """
 
-    return [
+    command = [
         "gh",
         "attestation",
         "verify",
@@ -83,6 +88,9 @@ def build_verify_command(
         "--format",
         "json",
     ]
+    if release_association:
+        command.extend(["--predicate-type", RELEASE_PREDICATE_TYPE])
+    return command
 
 
 def _repository_from_uri(value: object) -> str:
@@ -136,7 +144,9 @@ def _certificate(entry: JsonValue) -> Mapping[str, JsonValue]:
 
     result = entry.get("verificationResult") if isinstance(entry, Mapping) else None
     signature = result.get("signature") if isinstance(result, Mapping) else None
-    certificate = signature.get("certificate") if isinstance(signature, Mapping) else None
+    certificate = (
+        signature.get("certificate") if isinstance(signature, Mapping) else None
+    )
     if not isinstance(certificate, Mapping):
         raise VerifierError(
             "verifier-identity-absent",
@@ -145,10 +155,33 @@ def _certificate(entry: JsonValue) -> Mapping[str, JsonValue]:
     return certificate
 
 
-def parse_verifier_output(payload: str) -> ProducerIdentity:
+def parse_verifier_output(
+    payload: str,
+    *,
+    expected_source_sha: str | None = None,
+    expected_release: Mapping[str, str] | None = None,
+) -> ProducerIdentity:
     """Read exactly one clean verdict out of the maintained verifier's output."""
 
-    certificate = _certificate(_sole_attestation(payload))
+    entry = _sole_attestation(payload)
+    certificate = _certificate(entry)
+    if expected_source_sha is not None:
+        result = entry.get("verificationResult", {})
+        statement = result.get("statement", {}) if isinstance(result, Mapping) else {}
+        predicate = (
+            statement.get("predicate", {}) if isinstance(statement, Mapping) else {}
+        )
+        if (
+            not isinstance(predicate, Mapping)
+            or statement.get("predicateType") != RELEASE_PREDICATE_TYPE
+            or predicate.get("source_sha") != expected_source_sha
+            or expected_release is not None
+            and dict(predicate) != dict(expected_release)
+        ):
+            raise VerifierError(
+                "verifier-source-revision-mismatch",
+                "attestation resolved release revision or producer association differs",
+            )
     issuer = certificate.get("issuer")
     if not isinstance(issuer, str) or not issuer:
         raise VerifierError(
@@ -176,12 +209,19 @@ def run_verifier(command: Sequence[str]) -> str:
             stdin=subprocess.DEVNULL,
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        raise VerifierError("verifier-unavailable", "attestation verifier could not be executed") from exc
+        raise VerifierError(
+            "verifier-unavailable", "attestation verifier could not be executed"
+        ) from exc
     except UnicodeDecodeError as exc:
         # Text mode decodes the verifier output; output that does not decode cannot be parsed.
-        raise VerifierError("verifier-output-unparsable", "attestation verifier output could not be parsed") from exc
+        raise VerifierError(
+            "verifier-output-unparsable",
+            "attestation verifier output could not be parsed",
+        ) from exc
     if completed.returncode != 0:
-        raise VerifierError("verifier-rejected", "attestation verifier did not return a clean verdict")
+        raise VerifierError(
+            "verifier-rejected", "attestation verifier did not return a clean verdict"
+        )
     return completed.stdout
 
 

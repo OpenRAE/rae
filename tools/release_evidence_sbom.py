@@ -41,7 +41,13 @@ from tools.generate_python_closures_locks import locked_closure
 # without limit.
 MAX_METADATA_BYTES = 1 * 1024 * 1024
 # The metadata fields that runtime reconciliation and the SBOM subject read.
-_EVIDENCE_METADATA_FIELDS = ("name", "version", "requires_dist", "provides_extra")
+_EVIDENCE_METADATA_FIELDS = (
+    "name",
+    "version",
+    "requires_dist",
+    "provides_extra",
+    "license_expression",
+)
 # General purpose flag bit 0 of a zip member: the member is encrypted.
 _ZIP_ENCRYPTED_FLAG = 0x1
 
@@ -79,7 +85,8 @@ def _metadata_member(archive: zipfile.ZipFile) -> zipfile.ZipInfo:
     candidates = [
         info
         for info in archive.infolist()
-        if info.filename.endswith(".dist-info/METADATA") and info.filename.count("/") == 1
+        if info.filename.endswith(".dist-info/METADATA")
+        and info.filename.count("/") == 1
     ]
     if len(candidates) != 1:
         raise RuntimeClosureError(
@@ -102,13 +109,24 @@ def wheel_metadata(wheel_path: Path) -> Metadata:
                 )
             if member.flag_bits & _ZIP_ENCRYPTED_FLAG:
                 # zipfile refuses an encrypted member with a bare RuntimeError; refuse it here first.
-                raise RuntimeClosureError("wheel-metadata-unreadable", "wheel archive could not be read")
+                raise RuntimeClosureError(
+                    "wheel-metadata-unreadable", "wheel archive could not be read"
+                )
             with archive.open(member) as handle:
                 payload = handle.read(MAX_METADATA_BYTES + 1)
     # zipfile reports a damaged archive or member with BadZipFile and OSError, a damaged compressed
     # stream with zlib.error, LZMAError or EOFError, and an unsupported method with NotImplementedError.
-    except (OSError, zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, NotImplementedError) as exc:
-        raise RuntimeClosureError("wheel-metadata-unreadable", "wheel archive could not be read") from exc
+    except (
+        OSError,
+        zipfile.BadZipFile,
+        zlib.error,
+        lzma.LZMAError,
+        EOFError,
+        NotImplementedError,
+    ) as exc:
+        raise RuntimeClosureError(
+            "wheel-metadata-unreadable", "wheel archive could not be read"
+        ) from exc
     if len(payload) > MAX_METADATA_BYTES:
         raise RuntimeClosureError(
             "wheel-metadata-oversized",
@@ -121,16 +139,22 @@ def wheel_metadata(wheel_path: Path) -> Metadata:
         for field in _EVIDENCE_METADATA_FIELDS:
             getattr(metadata, field)
     except ValueError as exc:
-        raise RuntimeClosureError("wheel-metadata-invalid", "wheel metadata could not be parsed") from exc
+        raise RuntimeClosureError(
+            "wheel-metadata-invalid", "wheel metadata could not be parsed"
+        ) from exc
     return metadata
 
 
-def _applies(requirement: Requirement, environment: Mapping[str, str], extra: str | None) -> bool:
+def _applies(
+    requirement: Requirement, environment: Mapping[str, str], extra: str | None
+) -> bool:
     """Evaluate one requirement's marker for a target and optional-group context."""
 
     if requirement.marker is None:
         return extra is None
-    return bool(requirement.marker.evaluate(environment={**environment, "extra": extra or ""}))
+    return bool(
+        requirement.marker.evaluate(environment={**environment, "extra": extra or ""})
+    )
 
 
 def _selected_extra(
@@ -224,17 +248,48 @@ def _resolve(
 def _edges(
     selected: Mapping[str, Mapping[str, Any]],
     environment: Mapping[str, str],
+    requirements: Sequence[Requirement] = (),
 ) -> dict[str, list[str]]:
     """Recover the dependency edges between selected packages."""
 
+    requested = {key: set() for key in selected}
+    for requirement in requirements:
+        key = canonicalize_name(requirement.name)
+        if key in requested:
+            requested[key].update(requirement.extras)
+    changed = True
+    while changed:
+        changed = False
+        for key, package in selected.items():
+            dependencies = list(package.get("dependencies", []))
+            for extra in requested[key]:
+                dependencies.extend(
+                    package.get("optional-dependencies", {}).get(extra, [])
+                )
+            for dependency in dependencies:
+                marker = dependency.get("marker")
+                if marker and not Marker(marker).evaluate(
+                    environment={**environment, "extra": ""}
+                ):
+                    continue
+                child = canonicalize_name(str(dependency.get("name", "")))
+                if child in requested:
+                    before = len(requested[child])
+                    requested[child].update(dependency.get("extra", []))
+                    changed |= before != len(requested[child])
     graph: dict[str, list[str]] = {}
     for key, package in selected.items():
         names = []
-        for dependency in package.get("dependencies", []) or ():
+        dependencies = list(package.get("dependencies", []))
+        for extra in requested[key]:
+            dependencies.extend(package.get("optional-dependencies", {}).get(extra, []))
+        for dependency in dependencies:
             if not isinstance(dependency, Mapping):
                 continue
             marker = dependency.get("marker")
-            if isinstance(marker, str) and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
+            if isinstance(marker, str) and not Marker(marker).evaluate(
+                environment={**environment, "extra": ""}
+            ):
                 continue
             child = canonicalize_name(str(dependency.get("name", "")))
             if child in selected and child != key:
@@ -271,7 +326,9 @@ def reconcile_runtime_closure(
     base = _resolve(lock, environment, roots[""])
     _check_roots(roots[""], base)
 
-    selected: dict[str, tuple[Mapping[str, Any], str | None]] = {key: (package, None) for key, package in base.items()}
+    selected: dict[str, tuple[Mapping[str, Any], str | None]] = {
+        key: (package, None) for key, package in base.items()
+    }
     for extra in extras:
         combined = _resolve(lock, environment, [*roots[""], *roots[extra]])
         _check_roots(roots[extra], combined)
@@ -279,7 +336,26 @@ def reconcile_runtime_closure(
             if key not in selected:
                 selected[key] = (package, extra)
 
-    installed = {canonicalize_name(name): value for name, value in installed_versions.items()}
+    installed = {
+        canonicalize_name(name): value for name, value in installed_versions.items()
+    }
+    unexpected = (
+        set(installed) - set(selected) - {canonicalize_name(str(metadata.name))}
+    )
+    if unexpected:
+        raise RuntimeClosureError(
+            "runtime-closure-unexpected-installation",
+            "unexpected installed distributions",
+        )
+    root_version = installed.get(canonicalize_name(str(metadata.name)))
+    if (
+        root_version is not None
+        and _version(root_version, name=str(metadata.name), source="installed")
+        != metadata.version
+    ):
+        raise RuntimeClosureError(
+            "runtime-closure-version-disagreement", "installed root version differs"
+        )
     components = []
     for key in sorted(selected):
         package, extra = selected[key]
@@ -292,7 +368,11 @@ def reconcile_runtime_closure(
             )
         )
     _check_specifiers(roots, {c.name: c.version for c in components})
-    graph = _edges({key: package for key, (package, _extra) in selected.items()}, environment)
+    graph = _edges(
+        {key: package for key, (package, _extra) in selected.items()},
+        environment,
+        [r for group in roots.values() for r in group],
+    )
     return ReconciledClosure(components=components, edges=graph)
 
 
@@ -319,7 +399,9 @@ def _check_specifiers(
             if selected is None:
                 continue
             version = _version(selected, name=requirement.name, source="locked")
-            if requirement.specifier and not requirement.specifier.contains(version, prereleases=True):
+            if requirement.specifier and not requirement.specifier.contains(
+                version, prereleases=True
+            ):
                 raise RuntimeClosureError(
                     "runtime-closure-specifier-violation",
                     f"selected version of {requirement.name} violates the declared specifier",
@@ -387,7 +469,13 @@ def observed_installation(environment_dir: Path) -> dict[str, str]:
             name, separator, version = stem.rpartition("-")
             if not separator or not name:
                 continue
-            installed[canonicalize_name(name)] = version
+            key = canonicalize_name(name)
+            if key in installed or dist_info.is_symlink():
+                raise RuntimeClosureError(
+                    "observed-installation-duplicate",
+                    "duplicate or linked installed distribution",
+                )
+            installed[key] = version
     if not installed:
         raise RuntimeClosureError(
             "observed-installation-empty",

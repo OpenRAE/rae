@@ -13,6 +13,7 @@ import pytest
 from paths import EXAMPLES_DIR
 from raes_contracts.errors import InvalidInputError
 from raes_mcp.server import create_server
+from raes_mcp.stdio import StdioServer
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -974,7 +975,8 @@ class TestExampleScenarios:
 class TestServerConstruction:
     def test_server_has_all_tools(self):
         server = create_server()
-        # Ground truth: the tools actually registered on the FastMCP server.
+        assert isinstance(server, StdioServer)
+        # Ground truth: the tools actually registered on the StdioServer registry.
         # Using the real registration surface (rather than a hand-copied
         # literal) means a drift between what the server exposes and what
         # raes_tool_surface advertises cannot pass silently.

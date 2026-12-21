@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
 from raes_contracts.errors import OperationalError
+
+from raes_mcp.stdio import StdioServer
 
 # Docs / examples on disk — allowlisted filenames only
 
@@ -113,7 +114,7 @@ def _extract_section(doc_text: str, heading: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register SDL reference/learning tools on the MCP server."""
 
     @mcp.tool(

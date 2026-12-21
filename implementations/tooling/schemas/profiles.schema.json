@@ -205,6 +205,7 @@
         "purposes",
         "host_profile_id",
         "python",
+        "project_groups",
         "project_extras",
         "tool_groups",
         "acquisition_context_ids",
@@ -281,8 +282,6 @@
           "uniqueItems": true,
           "items": {
             "enum": [
-              "dev",
-              "docs",
               "distributed"
             ]
           }
@@ -338,6 +337,16 @@
               "T11",
               "T13",
               "T23"
+            ]
+          }
+        },
+        "project_groups": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "dev",
+              "docs"
             ]
           }
         }

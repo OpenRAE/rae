@@ -1480,3 +1480,19 @@ def test_github_attachment_refuses_preexisting_conflicting_evidence(tmp_path: Pa
     assert "with different bytes" in result.stderr
     assert "upload" not in (tmp_path / "gh-calls.log").read_text(encoding="utf-8").splitlines()
     assert "patch" not in (tmp_path / "gh-calls.log").read_text(encoding="utf-8").splitlines()
+
+
+def test_release_license_evidence_uses_resolved_revision_and_four_configurations():
+    jobs = _load(RELEASE_PATH)["jobs"]
+    build = jobs["build-release"]
+    runs = "\n".join(step.get("run", "") for step in build["steps"])
+    assert "--distributed-environment" in runs
+    assert "--sdist-distributed-environment" in runs
+    assert "--configuration base" in runs
+    assert "--configuration distributed" in runs
+    for name in ("build-release", "admit-release"):
+        steps = [s for s in jobs[name]["steps"] if "tools.release_evidence " in s.get("run", "")]
+        assert len(steps) == 1
+        assert "--release-sha" in steps[0]["run"]
+        assert steps[0]["env"]["RELEASE_SHA"] == "${{ needs.resolve-release.outputs.release_sha }}"
+    assert "--test-subject-dir" in _named_step(jobs["admit-release"], "Admit the release evidence")["run"]

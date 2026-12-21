@@ -332,7 +332,8 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.python_closure smoke --profile public-linux-x86_64-cp314-all-extras \
             --candidate "${wheels[0]}" --environment "${SMOKE_VENV}" \
-            --wheelhouse "${WHEELHOUSE}" --offline
+            --wheelhouse "${WHEELHOUSE}" --offline --configuration base \
+            --result "${SMOKE_VENV}/consumer-verification.json"
           smoke_home="$(mktemp -d "${RUNNER_TEMP}/raes-release-smoke-cwd.XXXXXX")"
           report_path="${smoke_home}/conformance.json"
           (
@@ -379,7 +380,9 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.python_closure smoke --profile public-linux-x86_64-cp314-all-extras \
             --candidate "${sdist_wheels[0]}" --environment "${SMOKE_VENV}" \
-            --wheelhouse "${WHEELHOUSE}" --offline
+            --wheelhouse "${WHEELHOUSE}" --offline --configuration base \
+            --subject "${DIST_DIR}"/openrae_sdl-*.tar.gz \
+            --result "${SMOKE_VENV}/consumer-verification.json"
           smoke_home="$(mktemp -d "${RUNNER_TEMP}/raes-release-sdist-smoke-cwd.XXXXXX")"
           report_path="${smoke_home}/conformance.json"
           (
@@ -409,6 +412,26 @@ jobs:
           print(f"installed release sdist passed {len(report['cases'])} conformance cases")
           PY
 
+      - name: Test the optional distributed installations offline
+        env:
+          DIST_DIR: ${{ runner.temp }}/raes-release-dist
+          WHEELHOUSE: ${{ runner.temp }}/raes-release-wheelhouse
+        run: |
+          set -euo pipefail
+          wheels=("${DIST_DIR}"/openrae_sdl-*.whl)
+          derived=("${DIST_DIR}"/from-sdist/openrae_sdl-*.whl)
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.python_closure smoke --profile public-linux-x86_64-cp314-all-extras \
+            --candidate "${wheels[0]}" --environment "${RUNNER_TEMP}/raes-release-distributed-smoke" \
+            --wheelhouse "${WHEELHOUSE}" --offline --configuration distributed \
+            --result "${RUNNER_TEMP}/raes-release-distributed-smoke/consumer-verification.json"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.python_closure smoke --profile public-linux-x86_64-cp314-all-extras \
+            --candidate "${derived[0]}" --environment "${RUNNER_TEMP}/raes-release-sdist-distributed-smoke" \
+            --wheelhouse "${WHEELHOUSE}" --offline --configuration distributed \
+            --subject "${DIST_DIR}"/openrae_sdl-*.tar.gz \
+            --result "${RUNNER_TEMP}/raes-release-sdist-distributed-smoke/consumer-verification.json"
+
       - name: Generate output-bound release evidence (#1226)
         env:
           DIST_DIR: ${{ runner.temp }}/raes-release-dist
@@ -416,6 +439,7 @@ jobs:
           SMOKE_VENV: ${{ runner.temp }}/raes-release-smoke
           SDIST_SMOKE_VENV: ${{ runner.temp }}/raes-release-sdist-smoke
           RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
+          RELEASE_SHA: ${{ needs.resolve-release.outputs.release_sha }}
           GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
           set -euo pipefail
@@ -425,7 +449,10 @@ jobs:
             --evidence-dir "${EVIDENCE_DIR}" \
             --environment "${SMOKE_VENV}" \
             --sdist-environment "${SDIST_SMOKE_VENV}" \
+            --distributed-environment "${RUNNER_TEMP}/raes-release-distributed-smoke" \
+            --sdist-distributed-environment "${RUNNER_TEMP}/raes-release-sdist-distributed-smoke" \
             --profile public-linux-x86_64-cp314-all-extras \
+            --release-sha "${RELEASE_SHA}" \
             --release-tag "${RELEASE_TAG}"
 
       - name: Upload the tested release distributions
@@ -435,6 +462,14 @@ jobs:
           path: |
             ${{ runner.temp }}/raes-release-dist/openrae_sdl-*.whl
             ${{ runner.temp }}/raes-release-dist/openrae_sdl-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload the derived test wheel separately
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-test-subjects-${{ needs.resolve-release.outputs.release_sha }}
+          path: ${{ runner.temp }}/raes-release-dist/from-sdist/*.whl
           if-no-files-found: error
           retention-days: 7
 
@@ -506,6 +541,20 @@ jobs:
             evidence/*.json
           push-to-registry: false
 
+      - name: Attest the resolved release association
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/openrae_sdl-*.whl
+            dist/openrae_sdl-*.tar.gz
+            evidence/*.json
+          predicate-type: https://github.com/OpenRAE/sdl/attestations/release/v1
+          predicate: >-
+            {"repository":"${{ github.repository }}","source_sha":"${{ needs.resolve-release.outputs.release_sha }}",
+            "workflow_ref":"${{ github.workflow_ref }}","workflow_sha":"${{ github.workflow_sha }}",
+            "run_id":"${{ github.run_id }}","run_attempt":"${{ github.run_attempt }}","tag":"${{ needs.resolve-release.outputs.tag }}"}
+          push-to-registry: false
+
   # Admission is its own gate rather than a step inside a publisher: a job that
   # holds a publication credential must not check out candidate source. Both
   # publishers depend on this job, so absent or rejected evidence blocks the
@@ -542,6 +591,12 @@ jobs:
           name: release-distributions-${{ needs.resolve-release.outputs.release_sha }}
           path: dist/
 
+      - name: Download the derived test wheel
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-test-subjects-${{ needs.resolve-release.outputs.release_sha }}
+          path: test-subjects/
+
       - name: Download the release evidence
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -564,6 +619,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_WORKFLOW_SHA: ${{ github.workflow_sha }}
           RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
+          RELEASE_SHA: ${{ needs.resolve-release.outputs.release_sha }}
         run: |
           set -euo pipefail
           subjects="${RUNNER_TEMP}/admitted-subjects.env"
@@ -571,7 +627,9 @@ jobs:
             -m tools.release_evidence verify \
             --distribution-dir dist \
             --evidence-dir evidence \
+            --release-sha "${RELEASE_SHA}" \
             --release-tag "${RELEASE_TAG}" \
+            --test-subject-dir test-subjects \
             --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release-please.yml" \
             --emit-subjects "${subjects}"
 

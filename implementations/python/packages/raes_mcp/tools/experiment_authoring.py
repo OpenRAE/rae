@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
 from raes_contracts.errors import OperationalError
 from raes_contracts.experiment_spec import MAX_EXPERIMENT_SPEC_BYTES
+
+from raes_mcp.stdio import StdioServer
 
 # Compatibility alias retained for callers/tests; the canonical loader owns
 # the bound so non-MCP ingress cannot bypass it.
@@ -100,7 +101,7 @@ def _run_experiment_get_example(name: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register experiment authoring tools on the MCP server."""
 
     @mcp.tool(

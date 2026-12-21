@@ -53,6 +53,7 @@ class PythonClosureProfile:
     abi: str
     platform: str
     purposes: tuple[str, ...]
+    project_groups: tuple[str, ...]
     project_extras: tuple[str, ...]
     tool_groups: tuple[str, ...]
     acquisition_context_ids: tuple[str, ...]
@@ -69,7 +70,9 @@ def _repo_file(repo_root: Path, relative_path: object) -> Path:
     if not isinstance(relative_path, str):
         raise InvalidInputError("Python closure authority path must be a string")
     if not is_regular_repo_file(repo_root, relative_path):
-        raise InvalidInputError("Python closure authority must be a regular repository file")
+        raise InvalidInputError(
+            "Python closure authority must be a regular repository file"
+        )
     root = repo_root.resolve()
     path = root / relative_path
     try:
@@ -77,7 +80,9 @@ def _repo_file(repo_root: Path, relative_path: object) -> Path:
     except OSError as exc:
         raise InvalidInputError("Python closure authority is missing") from exc
     if not resolved.is_relative_to(root):
-        raise InvalidInputError("Python closure authority must stay inside the repository")
+        raise InvalidInputError(
+            "Python closure authority must stay inside the repository"
+        )
     try:
         mode = path.lstat().st_mode
     except OSError as exc:
@@ -92,16 +97,23 @@ def _load_bounded_json_object(repo_root: Path, relative_path: object) -> dict[st
     return read_tooling_document(repo_root, str(path.relative_to(repo_root.resolve())))
 
 
-def _selected_closure_profile(repo_root: Path, document: dict[str, Any], profile_id: str) -> Mapping[str, Any]:
+def _selected_closure_profile(
+    repo_root: Path, document: dict[str, Any], profile_id: str
+) -> Mapping[str, Any]:
     matches = [
         value
         for value in document.get("python_closure_profiles", [])
-        if isinstance(value, Mapping) and value.get("python_closure_profile_id") == profile_id
+        if isinstance(value, Mapping)
+        and value.get("python_closure_profile_id") == profile_id
     ]
     if len(matches) != 1:
-        raise InvalidInputError("Python closure profile must resolve to exactly one reviewed entry")
+        raise InvalidInputError(
+            "Python closure profile must resolve to exactly one reviewed entry"
+        )
     value = matches[0]
-    validate_tooling_record(repo_root, value, PROFILES_PATH, definition="pythonClosureProfile")
+    validate_tooling_record(
+        repo_root, value, PROFILES_PATH, definition="pythonClosureProfile"
+    )
     return value
 
 
@@ -116,23 +128,35 @@ def _selected_closure_contexts(
             if isinstance(context, Mapping) and context.get("context_id") == context_id
         ]
         if len(matches) != 1:
-            raise InvalidInputError("Python acquisition context must resolve to exactly one entry")
-        validate_tooling_record(repo_root, matches[0], PROFILES_PATH, definition="pythonPackageContext")
+            raise InvalidInputError(
+                "Python acquisition context must resolve to exactly one entry"
+            )
+        validate_tooling_record(
+            repo_root, matches[0], PROFILES_PATH, definition="pythonPackageContext"
+        )
         contexts[context_id] = matches[0]
     return contexts
 
 
-def load_python_closure_profile(repo_root: Path, profile_id: str) -> PythonClosureProfile:
+def load_python_closure_profile(
+    repo_root: Path, profile_id: str
+) -> PythonClosureProfile:
     """Validate one Python environment without inspecting unrelated repository policy."""
     document = _load_bounded_json_object(repo_root, PROFILES_PATH)
     value = _selected_closure_profile(repo_root, document, profile_id)
     python = value["python"]
-    contexts = _selected_closure_contexts(repo_root, document, value["acquisition_context_ids"])
-    project_scoped = bool(set(value["purposes"]) & {"wheel-smoke", "sdist-smoke", "compatibility", "docs"})
+    contexts = _selected_closure_contexts(
+        repo_root, document, value["acquisition_context_ids"]
+    )
+    project_scoped = bool(
+        set(value["purposes"]) & {"wheel-smoke", "sdist-smoke", "compatibility", "docs"}
+    )
     failures = closure_binding_failures(
         value,
         host_ids={
-            str(host.get("host_profile_id")) for host in document.get("host_profiles", []) if isinstance(host, Mapping)
+            str(host.get("host_profile_id"))
+            for host in document.get("host_profiles", [])
+            if isinstance(host, Mapping)
         },
         context_ids=list(contexts),
         project_scoped=project_scoped,
@@ -147,7 +171,11 @@ def load_python_closure_profile(repo_root: Path, profile_id: str) -> PythonClosu
         "wheelhouse_manifest",
     ):
         _repo_file(repo_root, value[key])
-    failures.extend(closure_projection_failures(repo_root, value, profile_id=profile_id, project_scoped=project_scoped))
+    failures.extend(
+        closure_projection_failures(
+            repo_root, value, profile_id=profile_id, project_scoped=project_scoped
+        )
+    )
     if failures:
         raise InvalidInputError("Python closure binding or projection is invalid")
     return PythonClosureProfile(
@@ -157,6 +185,7 @@ def load_python_closure_profile(repo_root: Path, profile_id: str) -> PythonClosu
         abi=str(python["abi"]),
         platform=str(python["platform"]),
         purposes=tuple(value["purposes"]),
+        project_groups=tuple(value["project_groups"]),
         project_extras=tuple(value["project_extras"]),
         tool_groups=tuple(value["tool_groups"]),
         acquisition_context_ids=tuple(value["acquisition_context_ids"]),
@@ -187,8 +216,13 @@ def closure_environment(
 ) -> dict[str, str]:
     """Construct the profile-owned minimal environment for a uv invocation."""
 
-    if context_id not in profile.acquisition_context_ids or context_id not in profile.contexts:
-        raise InvalidInputError("acquisition context is not admitted by the Python closure profile")
+    if (
+        context_id not in profile.acquisition_context_ids
+        or context_id not in profile.contexts
+    ):
+        raise InvalidInputError(
+            "acquisition context is not admitted by the Python closure profile"
+        )
     context = profile.contexts[context_id]
     source = os.environ if source is None else source
     environment = {
@@ -200,7 +234,9 @@ def closure_environment(
     }
     if context.get("mode") != "public":
         raise InvalidInputError("unsupported Python acquisition context")
-    environment.update(UV_DEFAULT_INDEX="https://pypi.org/simple", UV_INDEX_STRATEGY="first-index")
+    environment.update(
+        UV_DEFAULT_INDEX="https://pypi.org/simple", UV_INDEX_STRATEGY="first-index"
+    )
     return environment
 
 
@@ -224,7 +260,9 @@ def assert_runtime_matches_profile(profile: PythonClosureProfile) -> None:
 
     selected = f"{sys.version_info.major}.{sys.version_info.minor}"
     if sys.implementation.name != "cpython" or selected != profile.python_version:
-        raise OperationalError("executing Python runtime does not match the reviewed closure profile")
+        raise OperationalError(
+            "executing Python runtime does not match the reviewed closure profile"
+        )
 
 
 __all__ = (

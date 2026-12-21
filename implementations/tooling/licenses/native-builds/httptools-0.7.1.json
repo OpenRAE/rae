@@ -1,0 +1,99 @@
+{
+  "schema_version": "raes-native-build-review/v1",
+  "component_id": "httptools",
+  "version": "0.7.1",
+  "target": "linux-x86_64-cp314",
+  "status": "reviewed",
+  "inspection": "Inspect all RECORD-owned ELF files without loading them. Verify RECORD hashes and sizes; record readelf -d for each file. Preserve exact supplier metadata, license files and supplied SBOMs.",
+  "readelf_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+  "supplier_metadata": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/httptools-0.7.1.dist-info/METADATA",
+    "sha256": "28203e137533b97c1ac002b264ebe2834c055a18af76e91fba0a5907a8ff3c21",
+    "size": 3472,
+    "record_sha256_verified": true,
+    "text": "Metadata-Version: 2.4\nName: httptools\nVersion: 0.7.1\nSummary: A collection of framework independent HTTP protocol utils.\nAuthor-email: Yury Selivanov <yury@magic.io>\nLicense-Expression: MIT\nProject-URL: Homepage, https://github.com/MagicStack/httptools\nPlatform: macOS\nPlatform: POSIX\nPlatform: Windows\nClassifier: Intended Audience :: Developers\nClassifier: Programming Language :: Python :: 3\nClassifier: Operating System :: POSIX\nClassifier: Operating System :: MacOS :: MacOS X\nClassifier: Environment :: Web Environment\nClassifier: Development Status :: 5 - Production/Stable\nRequires-Python: >=3.9\nDescription-Content-Type: text/markdown\nLicense-File: LICENSE\nProvides-Extra: test\nDynamic: license-file\nDynamic: platform\n\n![Tests](https://github.com/MagicStack/httptools/workflows/Tests/badge.svg)\n\nhttptools is a Python binding for the nodejs HTTP parser.\n\nThe package is available on PyPI: `pip install httptools`.\n\n\n# APIs\n\nhttptools contains two classes `httptools.HttpRequestParser`,\n`httptools.HttpResponseParser` (fulfilled through\n[llhttp](https://github.com/nodejs/llhttp)) and a function for\nparsing URLs `httptools.parse_url` (through\n[http-parse](https://github.com/nodejs/http-parser) for now).\nSee unittests for examples.\n\n\n```python\n\nclass HttpRequestParser:\n\n    def __init__(self, protocol):\n        \"\"\"HttpRequestParser\n\n        protocol -- a Python object with the following methods\n        (all optional):\n\n          - on_message_begin()\n          - on_url(url: bytes)\n          - on_header(name: bytes, value: bytes)\n          - on_headers_complete()\n          - on_body(body: bytes)\n          - on_message_complete()\n          - on_chunk_header()\n          - on_chunk_complete()\n          - on_status(status: bytes)\n        \"\"\"\n\n    def get_http_version(self) -> str:\n        \"\"\"Return an HTTP protocol version.\"\"\"\n\n    def should_keep_alive(self) -> bool:\n        \"\"\"Return ``True`` if keep-alive mode is preferred.\"\"\"\n\n    def should_upgrade(self) -> bool:\n        \"\"\"Return ``True`` if the parsed request is a valid Upgrade request.\n\tThe method exposes a flag set just before on_headers_complete.\n\tCalling this method earlier will only yield `False`.\n\t\"\"\"\n\n    def feed_data(self, data: bytes):\n        \"\"\"Feed data to the parser.\n\n        Will eventually trigger callbacks on the ``protocol``\n        object.\n\n        On HTTP upgrade, this method will raise an\n        ``HttpParserUpgrade`` exception, with its sole argument\n        set to the offset of the non-HTTP data in ``data``.\n        \"\"\"\n\n    def get_method(self) -> bytes:\n        \"\"\"Return HTTP request method (GET, HEAD, etc)\"\"\"\n\n\nclass HttpResponseParser:\n\n    \"\"\"Has all methods except ``get_method()`` that\n    HttpRequestParser has.\"\"\"\n\n    def get_status_code(self) -> int:\n        \"\"\"Return the status code of the HTTP response\"\"\"\n\n\ndef parse_url(url: bytes):\n    \"\"\"Parse URL strings into a structured Python object.\n\n    Returns an instance of ``httptools.URL`` class with the\n    following attributes:\n\n      - schema: bytes\n      - host: bytes\n      - port: int\n      - path: bytes\n      - query: bytes\n      - fragment: bytes\n      - userinfo: bytes\n    \"\"\"\n```\n\n\n# Development\n\n1. Clone this repository with\n   `git clone --recursive git@github.com:MagicStack/httptools.git`\n\n2. Create a virtual environment with Python 3:\n   `python3 -m venv envname`\n\n3. Activate the environment with `source envname/bin/activate`\n\n4. Run `make` and `make test`.\n\n\n# License\n\nMIT.\n"
+  },
+  "supplier_record": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/httptools-0.7.1.dist-info/RECORD",
+    "sha256": "37b50881c92854af65471d10147cfe3bc8f9aa6e435428b2d1003b69e5008bba",
+    "text": "httptools-0.7.1.dist-info/INSTALLER,sha256=5hhM4Q4mYTT9z6QB6PGpUAW81PGNFrYrdXMj4oM_6ak,2\nhttptools-0.7.1.dist-info/METADATA,sha256=KCA-E3UzuXwawAKyZOvig0wFWhivdukfugpZB6j_PCE,3472\nhttptools-0.7.1.dist-info/RECORD,,\nhttptools-0.7.1.dist-info/REQUESTED,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0\nhttptools-0.7.1.dist-info/WHEEL,sha256=UtdoUDxc2iNAgyoBBp-d2vg2qqzNe6ydS3XeIOP1_Hw,186\nhttptools-0.7.1.dist-info/licenses/LICENSE,sha256=9Fc-fLdnZ0X7W402-lSKqT45HPtoct2s1lEwxF6mqS0,1093\nhttptools-0.7.1.dist-info/top_level.txt,sha256=APjJKTbZcj0OQ4fdgf2eTCk82nK1n2BFXOD7ky41MPY,10\nhttptools/__init__.py,sha256=plt3MIbueJdco9Dy7zoH3ksLNeyirqWagat5rwRmAjo,147\nhttptools/_version.py,sha256=Yk1-X6eDU4hz1WslzAhZspK9gGNybULdq2TPINdaWwA,575\nhttptools/parser/__init__.py,sha256=j6BrDPUt_nQDIeHnlAQzlR7mIihef0FKEoUsZFjXU-U,201\nhttptools/parser/cparser.pxd,sha256=4qBxnma83Vz86Z9sOZRxjqYj20A-aLSWVGXZgTVLJqE,4977\nhttptools/parser/errors.py,sha256=ZVrtN1smPIb_opQ2Ud3uCbGlNLMlECYM2-6S7r5LnHs,566\nhttptools/parser/parser.cpython-314-x86_64-linux-gnu.so,sha256=jS4Y3Vq3467ev8kFHbVyE5Wtrawv1ZoNbS-XwPBwHk0,1087296\nhttptools/parser/parser.pyi,sha256=KuVXCsQrOEVhATJ760pCv6MnC_jFoSjtqws6Chqve9I,1861\nhttptools/parser/parser.pyx,sha256=x0BUY9EzHNKCDaw-U8bkZ1MaKGtrOQ8iVCm1IuOtEQI,15140\nhttptools/parser/protocol.py,sha256=lMU6OZfKi59cFYDM_yId7YFOu-zflHGeGl2dI3iFm1Y,542\nhttptools/parser/python.pxd,sha256=zWCdGZh34fyQNt3BUHIUjPqY8a5sodRUkfdABxqYHgQ,138\nhttptools/parser/url_cparser.pxd,sha256=X5dDI8A7T0l5HL_Czt0mTs0l_d2lXnUDHx1TN8LeiCM,779\nhttptools/parser/url_parser.cpython-314-x86_64-linux-gnu.so,sha256=U8xk93vKXYxKOMQcAhRGRxeB2qOoPToyUUduyAqLs54,461888\nhttptools/parser/url_parser.pyi,sha256=JxsXm4dlIH-OK1dz6_h3Kle63eJzh_AyAPOixbqlRmc,565\nhttptools/parser/url_parser.pyx,sha256=ZJVUZqrIDdhzVodA7tTtoFb570av-SczIyh2oAZXKzM,3758\n"
+  },
+  "supplier_wheel": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/httptools-0.7.1.dist-info/WHEEL",
+    "sha256": "52d768503c5cda2340832a01069f9ddaf836aaaccd7bac9d4b75de20e3f5fc7c",
+    "size": 186,
+    "record_sha256_verified": true,
+    "text": "Wheel-Version: 1.0\nGenerator: setuptools (80.9.0)\nRoot-Is-Purelib: false\nTag: cp314-cp314-manylinux_2_5_x86_64\nTag: cp314-cp314-manylinux1_x86_64\nTag: cp314-cp314-manylinux_2_28_x86_64\n\n"
+  },
+  "licenses": [
+    {
+      "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/httptools-0.7.1.dist-info/licenses/LICENSE",
+      "sha256": "f4573e7cb7676745fb5b8d36fa548aa93e391cfb6872ddacd65130c45ea6a92d",
+      "size": 1093,
+      "record_sha256_verified": true,
+      "member": "licenses/LICENSE",
+      "text": "The MIT License\n\nCopyright (c) 2015 MagicStack Inc.  http://magic.io\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+    }
+  ],
+  "sboms": [],
+  "binaries": [
+    {
+      "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/httptools/parser/parser.cpython-314-x86_64-linux-gnu.so",
+      "record_member": "httptools/parser/parser.cpython-314-x86_64-linux-gnu.so",
+      "sha256": "8d2e18dd5ab7e3aedebfc9051db5721395adadac2fd59a0d6d2f97c0f0701e4d",
+      "size": 1087296,
+      "record_sha256_verified": true,
+      "dt_needed": [
+        "libc.so.6",
+        "libpthread.so.0"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x26ce8 contains 25 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000c (INIT)               0x7000\n 0x000000000000000d (FINI)               0x1d420\n 0x0000000000000019 (INIT_ARRAY)         0x27650\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x27658\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0x1e30\n 0x0000000000000006 (SYMTAB)             0x660\n 0x000000000000000a (STRSZ)              6193 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x27fe8\n 0x0000000000000002 (PLTRELSZ)           5112 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x53c8\n 0x0000000000000007 (RELA)               0x3880\n 0x0000000000000008 (RELASZ)             6984 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0x3860\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x3662\n 0x000000006ffffff9 (RELACOUNT)          255\n 0x0000000000000000 (NULL)               0x0\n"
+    },
+    {
+      "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/httptools/parser/url_parser.cpython-314-x86_64-linux-gnu.so",
+      "record_member": "httptools/parser/url_parser.cpython-314-x86_64-linux-gnu.so",
+      "sha256": "53cc64f77bca5d8c4a38c41c021446471781daa3a83d3a3251476ec80a8bb39e",
+      "size": 461888,
+      "record_sha256_verified": true,
+      "dt_needed": [
+        "libc.so.6",
+        "libpthread.so.0"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x13d50 contains 25 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000c (INIT)               0x4000\n 0x000000000000000d (FINI)               0xe7c8\n 0x0000000000000019 (INIT_ARRAY)         0x13630\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x13638\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x260\n 0x0000000000000005 (STRTAB)             0xf80\n 0x0000000000000006 (SYMTAB)             0x308\n 0x000000000000000a (STRSZ)              2517 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x13fe8\n 0x0000000000000002 (PLTRELSZ)           2328 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x3628\n 0x0000000000000007 (RELA)               0x1a80\n 0x0000000000000008 (RELASZ)             7080 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0x1a60\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x1956\n 0x000000006ffffff9 (RELACOUNT)          271\n 0x0000000000000000 (NULL)               0x0\n"
+    }
+  ],
+  "dynamic_link_review": {
+    "standard_os_runtime_libraries": [
+      "libc.so.6",
+      "libpthread.so.0"
+    ],
+    "non_os_dt_needed": [],
+    "scope": "DT_NEEDED establishes dynamic requirements only. OS runtime libraries are external environment inputs, not bundled wheel components. libz3.so and its versioned copy are recorded above as bundled MIT Z3 binaries."
+  },
+  "upstream_review_basis": "Primary embedded component grants supplied by the caller for implementation Batch 2b; exact versions, expressions and source digests taken from installed supplier SBOMs when present. An embedded-in version identifies the containing distribution when a separate upstream version is not supplied; it does not assert an upstream release version.",
+  "scope_limitations": [
+    "Local installed Linux x86_64 wheel review; this inspection does not attest macOS or arm64 binary contents.",
+    "A package MIT/Apache license or standard OS dynamic links alone does not establish a grant for every statically linked dependency. Full supplier SBOM contents are preserved as supplemental evidence."
+  ],
+  "native_inputs": [
+    {
+      "component_id": "native:httptools:llhttp",
+      "name": "llhttp",
+      "upstream_version": null,
+      "expression": "MIT",
+      "selected": "MIT",
+      "upstream_sha256": null,
+      "containing_binaries_sha256": "9ec51d6ad957f8c857e966475c86f207504201f517aea5792fe72dccb439e68c",
+      "basis": "Caller component review; distribution metadata, notices and RECORD-verified containing binaries"
+    }
+  ],
+  "findings": [],
+  "wheel_artifact": {
+    "filename": "httptools-0.7.1-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+    "name": "httptools",
+    "sha256": "0e68b8582f4ea9166be62926077a3334064d422cf08ab87d8b74664f8e9058e1",
+    "size": 472909,
+    "url": "https://files.pythonhosted.org/packages/b3/cb/eea88506f191fb552c11787c23f9a405f4c7b0c5799bf73f2249cd4f5228/httptools-0.7.1-cp314-cp314-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+    "version": "0.7.1"
+  }
+}

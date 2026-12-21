@@ -11,7 +11,10 @@ from typing import Any, cast
 from packaging.requirements import InvalidRequirement, Requirement
 from raes_contracts.errors import InvalidInputError
 
+from tools import REPO_ROOT
 from tools.generate_python_closures import generate as generate_python_closures
+from tools.generate_python_closures import reviewed_python_full_version
+from tools.generate_python_closures_locks import locked_closure, target_environment
 from tools.policy.common import PolicyFailure
 from tools.tooling_artifact_policy_common import (
     PROFILES_PATH,
@@ -38,7 +41,9 @@ _HASH_RE = re.compile(r"--hash=sha256:([0-9a-f]{64})")
 _TOML_SIZE_LIMIT = 4 * 1024 * 1024
 
 
-def _bounded_repo_bytes(repo_root: Path, relative_path: str, *, limit: int) -> bytes | None:
+def _bounded_repo_bytes(
+    repo_root: Path, relative_path: str, *, limit: int
+) -> bytes | None:
     """Read a tracked regular file, refusing anything missing or oversized."""
 
     if not is_regular_repo_file(repo_root, relative_path):
@@ -99,19 +104,30 @@ def _lock_versions(lock: Mapping[str, Any]) -> dict[str, set[str]]:
     for package in as_list(lock.get("package")):
         if not isinstance(package, Mapping) or not isinstance(package.get("name"), str):
             continue
-        versions.setdefault(package["name"].lower(), set()).add(str(package.get("version", "")))
+        versions.setdefault(package["name"].lower(), set()).add(
+            str(package.get("version", ""))
+        )
     return versions
 
 
-def _constraint_record(line: str, seen: Mapping[str, tuple[str, set[str]]]) -> tuple[str, tuple[str, set[str]]]:
+def _constraint_record(
+    line: str, seen: Mapping[str, tuple[str, set[str]]]
+) -> tuple[str, tuple[str, set[str]]]:
     """Return one exact hash-complete constraint, rejecting anything else."""
 
     requirement = Requirement(line.split("--hash", 1)[0].strip())
     specifiers = list(requirement.specifier)
     hashes = set(_HASH_RE.findall(line))
     name = requirement.name.lower()
-    if len(specifiers) != 1 or specifiers[0].operator != "==" or not hashes or name in seen:
-        raise InvalidRequirement("build constraint must carry one unique exact hash-pinned version")
+    if (
+        len(specifiers) != 1
+        or specifiers[0].operator != "=="
+        or not hashes
+        or name in seen
+    ):
+        raise InvalidRequirement(
+            "build constraint must carry one unique exact hash-pinned version"
+        )
     return name, (specifiers[0].version, hashes)
 
 
@@ -131,7 +147,9 @@ def _constraint_records(text: str) -> dict[str, tuple[str, set[str]]] | None:
     return records
 
 
-def _legacy_surface_failures(repo_root: Path, tracked_paths: Sequence[str]) -> list[PolicyFailure]:
+def _legacy_surface_failures(
+    repo_root: Path, tracked_paths: Sequence[str]
+) -> list[PolicyFailure]:
     failures: list[PolicyFailure] = []
     excluded_prefixes = ("docs/decisions/adrs/", "docs/decisions/issue-")
     excluded_paths = {
@@ -140,7 +158,9 @@ def _legacy_surface_failures(repo_root: Path, tracked_paths: Sequence[str]) -> l
         "tools/tooling_artifact_policy_python.py",
     }
     for relative_path in tracked_paths:
-        if relative_path in excluded_paths or relative_path.startswith(excluded_prefixes):
+        if relative_path in excluded_paths or relative_path.startswith(
+            excluded_prefixes
+        ):
             continue
         if Path(relative_path).suffix not in {
             ".md",
@@ -154,7 +174,11 @@ def _legacy_surface_failures(repo_root: Path, tracked_paths: Sequence[str]) -> l
             continue
         path = repo_root / relative_path
         try:
-            if path.is_symlink() or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
+            if (
+                path.is_symlink()
+                or not path.is_file()
+                or path.stat().st_size > 2 * 1024 * 1024
+            ):
                 continue
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
@@ -175,7 +199,11 @@ def _python_authorities(
 ) -> tuple[tuple[Mapping[str, Any], ...] | None, list[PolicyFailure]]:
     """Parse the reviewed Python authorities, or report why they cannot be read."""
 
-    missing = [path for path in PYTHON_AUTHORITY_PATHS if not is_regular_repo_file(repo_root, path)]
+    missing = [
+        path
+        for path in PYTHON_AUTHORITY_PATHS
+        if not is_regular_repo_file(repo_root, path)
+    ]
     if missing:
         return None, [
             failure(
@@ -213,9 +241,15 @@ def _dependency_pin_failures(
 
     failures: list[PolicyFailure] = []
     # A table that is not a table, such as `project = "x"`, declares no pins.
-    tool_pins = _direct_pins(as_mapping(tool_project.get("project")).get("dependencies"))
-    build_pins = _direct_pins(as_mapping(tool_project.get("dependency-groups")).get("build"))
-    acquisition_pins = _direct_pins(as_mapping(tool_project.get("dependency-groups")).get("acquisition-tests"))
+    tool_pins = _direct_pins(
+        as_mapping(tool_project.get("project")).get("dependencies")
+    )
+    build_pins = _direct_pins(
+        as_mapping(tool_project.get("dependency-groups")).get("build")
+    )
+    acquisition_pins = _direct_pins(
+        as_mapping(tool_project.get("dependency-groups")).get("acquisition-tests")
+    )
     if not tool_pins or not build_pins or not acquisition_pins:
         failures.append(
             failure(
@@ -238,7 +272,10 @@ def _dependency_pin_failures(
         }.items()
         if versions.get(name) != {version}
     )
-    if _direct_pins(as_mapping(project.get("build-system")).get("requires")) != build_pins:
+    if (
+        _direct_pins(as_mapping(project.get("build-system")).get("requires"))
+        != build_pins
+    ):
         failures.append(
             failure(
                 "tooling-python-build-system",
@@ -249,7 +286,9 @@ def _dependency_pin_failures(
     return failures
 
 
-def _governed_pin_failures(repo_root: Path, project: Mapping[str, Any]) -> list[PolicyFailure]:
+def _governed_pin_failures(
+    repo_root: Path, project: Mapping[str, Any]
+) -> list[PolicyFailure]:
     """Require the governed solver pin and hash-complete build constraints."""
 
     failures: list[PolicyFailure] = []
@@ -260,7 +299,9 @@ def _governed_pin_failures(repo_root: Path, project: Mapping[str, Any]) -> list[
     try:
         z3_requirements = [
             requirement
-            for requirement in (Requirement(value) for value in dependencies if isinstance(value, str))
+            for requirement in (
+                Requirement(value) for value in dependencies if isinstance(value, str)
+            )
             if requirement.name.lower() == "z3-solver"
         ]
     except InvalidRequirement:
@@ -275,14 +316,20 @@ def _governed_pin_failures(repo_root: Path, project: Mapping[str, Any]) -> list[
             )
         )
     try:
-        constraints_text = (repo_root / PYTHON_BUILD_CONSTRAINTS_PATH).read_text(encoding="utf-8")
+        constraints_text = (repo_root / PYTHON_BUILD_CONSTRAINTS_PATH).read_text(
+            encoding="utf-8"
+        )
     except UnicodeDecodeError:
         constraints = None
     else:
         constraints = _constraint_records(constraints_text)
     recorded = {name: record[0] for name, record in (constraints or {}).items()}
     build_pins = _direct_pins(as_mapping(project.get("build-system")).get("requires"))
-    hash_complete = constraints is not None and bool(build_pins) and build_pins.items() <= recorded.items()
+    hash_complete = (
+        constraints is not None
+        and bool(build_pins)
+        and build_pins.items() <= recorded.items()
+    )
     if not hash_complete:
         failures.append(
             failure(
@@ -312,6 +359,66 @@ def _projection_generation_failures(repo_root: Path) -> list[PolicyFailure]:
     ]
 
 
+def consumer_dependency_failures(
+    project: Mapping[str, Any], lock: Mapping[str, Any], *, repo_root: Path = REPO_ROOT
+) -> list[PolicyFailure]:
+    """Keep repository groups outside published extras and both runtime graphs."""
+    failures: list[PolicyFailure] = []
+    if set(
+        as_mapping(as_mapping(project.get("project")).get("optional-dependencies"))
+    ) != {"distributed"} or not {
+        "dev",
+        "docs",
+    } <= set(as_mapping(project.get("dependency-groups"))):
+        failures.append(
+            failure(
+                "tooling-python-project-groups",
+                "only distributed may be published; dev and docs must be repository groups",
+                PYTHON_PROJECT_PATH,
+            )
+        )
+    forbidden = {"mcp", "httpx", "httpcore", "certifi"}
+    try:
+        full_version = reviewed_python_full_version("3.14", repo_root=repo_root)
+        names = {
+            str(package["name"])
+            for platform in (
+                "x86_64-unknown-linux-gnu",
+                "aarch64-unknown-linux-gnu",
+                "aarch64-apple-darwin",
+            )
+            for optional in (False, True)
+            for package in locked_closure(
+                lock,
+                target_environment(
+                    "3.14",
+                    platform,
+                    full_version=full_version,
+                ),
+                root_name="openrae-sdl",
+                include_root_optional=optional,
+            )
+        }
+    except (OSError, InvalidInputError):
+        failures.append(
+            failure(
+                "tooling-python-consumer-dependencies",
+                "consumer dependency graph could not be established",
+                PYTHON_PROJECT_LOCK_PATH,
+            )
+        )
+    else:
+        if names & forbidden:
+            failures.append(
+                failure(
+                    "tooling-python-consumer-dependencies",
+                    "consumer graph contains a forbidden transport dependency",
+                    PYTHON_PROJECT_LOCK_PATH,
+                )
+            )
+    return failures
+
+
 def python_closure_failures(
     repo_root: Path,
     documents: Mapping[str, Mapping[str, Any]],
@@ -324,12 +431,17 @@ def python_closure_failures(
     authorities, blocking = _python_authorities(repo_root)
     if authorities is None:
         return blocking
-    project, _project_lock, tool_project, tool_lock = authorities
+    project, project_lock, tool_project, tool_lock = authorities
     profiles = documents.get(PROFILES_PATH)
     return [
         *_dependency_pin_failures(project, tool_project, tool_lock),
+        *consumer_dependency_failures(project, project_lock, repo_root=repo_root),
         *_governed_pin_failures(repo_root, project),
-        *(profile_semantic_failures(repo_root, profiles) if isinstance(profiles, Mapping) else []),
+        *(
+            profile_semantic_failures(repo_root, profiles)
+            if isinstance(profiles, Mapping)
+            else []
+        ),
         *_projection_generation_failures(repo_root),
         *_legacy_surface_failures(repo_root, tracked_paths),
     ]

@@ -177,6 +177,10 @@ def _verify_args(tmp_path: Path) -> list[str]:
         "OpenRAE/sdl/.github/workflows/release-please.yml",
         "--release-tag",
         "v1.0.0",
+        "--release-sha",
+        "a" * 40,
+        "--test-subject-dir",
+        str(tmp_path / "test-subjects"),
         "--repo-root",
         str(REPO_ROOT),
     ]
@@ -191,7 +195,7 @@ def test_unparsable_evidence_index_is_refused_with_a_code(tmp_path: Path, capsys
 
     captured = capsys.readouterr()
     assert captured.err == (
-        "release evidence refused [evidence-index-unparsable]: release evidence index could not be parsed\n"
+        "release evidence refused [admission-evidence-unparsable]: release-evidence-index.json could not be parsed\n"
     )
     assert "secret-sentinel" not in captured.err
 
@@ -216,7 +220,7 @@ def test_a_defect_is_not_reported_as_a_release_refusal(
 
     (tmp_path / "dist").mkdir()
     (tmp_path / "evidence").mkdir()
-    monkeypatch.setattr(release_evidence, "_load_index", defect)
+    monkeypatch.setattr(release_evidence, "read_evidence_index", defect)
 
     verify_args = _verify_args(tmp_path)
     with pytest.raises(ValueError, match="synthetic-private-value"):
@@ -375,6 +379,8 @@ def test_generate_loads_the_closure_profile_from_the_admitted_repository(tmp_pat
         evidence_dir=tmp_path / "evidence",
         environment_dir=tmp_path,
         sdist_environment_dir=tmp_path,
+        distributed_environment_dir=tmp_path,
+        sdist_distributed_environment_dir=tmp_path,
     )
     profile_id = "public-linux-x86_64-cp314-all-extras"
 

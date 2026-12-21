@@ -58,3 +58,11 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^dbos-r2-cancel$''']
 paths = ['''(^|/)docs/research/execution-architecture/experiments/probe_dbos\.py$''']
+
+[[allowlists]]
+description = "Issue #2180: upstream scramp documentation names the public XMPP SCRAM mechanism; this is a protocol name, not a credential."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "match"
+regexes = ['''^auth mechanism="SCRAM-SHA-256-PLUS"$''']
+paths = ['''(^|/)implementations/tooling/licenses/notices/scramp/METADATA$''']

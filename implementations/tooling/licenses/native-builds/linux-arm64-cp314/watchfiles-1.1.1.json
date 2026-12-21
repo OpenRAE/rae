@@ -1,0 +1,77 @@
+{
+  "schema_version": "raes-native-build-review/v1",
+  "component_id": "watchfiles",
+  "version": "1.1.1",
+  "target": "linux-arm64-cp314",
+  "inspection": "Read wheel ZIP members without extraction or execution; verify every RECORD-owned file SHA-256 and size against RECORD and the wheel archive against the locked target wheelhouse.",
+  "scope_limitations": "Archive evidence only. No target binary was loaded or executed. Platform binary names and digests are recorded exactly; dynamic linkage was not inspected.",
+  "wheel_artifact": {
+    "filename": "watchfiles-1.1.1-cp314-cp314-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+    "name": "watchfiles",
+    "sha256": "7365b92c2e69ee952902e8f70f3ba6360d0d596d9299d55d7d386df84b6941fb",
+    "size": 449919,
+    "url": "https://files.pythonhosted.org/packages/b2/7e/5643bfff5acb6539b18483128fdc0ef2cccc94a5b8fbda130c823e8ed636/watchfiles-1.1.1-cp314-cp314-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+    "version": "1.1.1"
+  },
+  "supplier_metadata": {
+    "record_member": "watchfiles-1.1.1.dist-info/METADATA",
+    "sha256": "877e3062d4327b3698127f4641683ccf877d24256214b4f8be629dfe2a7a585f",
+    "size": 4874,
+    "record_sha256_verified": true,
+    "text": "Metadata-Version: 2.4\nName: watchfiles\nVersion: 1.1.1\nClassifier: Development Status :: 5 - Production/Stable\nClassifier: Environment :: Console\nClassifier: Programming Language :: Python\nClassifier: Programming Language :: Python :: 3\nClassifier: Programming Language :: Python :: 3 :: Only\nClassifier: Programming Language :: Python :: 3.9\nClassifier: Programming Language :: Python :: 3.10\nClassifier: Programming Language :: Python :: 3.11\nClassifier: Programming Language :: Python :: 3.12\nClassifier: Programming Language :: Python :: 3.13\nClassifier: Programming Language :: Python :: 3.14\nClassifier: Intended Audience :: Developers\nClassifier: Intended Audience :: Information Technology\nClassifier: Intended Audience :: System Administrators\nClassifier: License :: OSI Approved :: MIT License\nClassifier: Operating System :: POSIX :: Linux\nClassifier: Operating System :: Microsoft :: Windows\nClassifier: Operating System :: MacOS\nClassifier: Environment :: MacOS X\nClassifier: Topic :: Software Development :: Libraries :: Python Modules\nClassifier: Topic :: System :: Filesystems\nClassifier: Framework :: AnyIO\nRequires-Dist: anyio>=3.0.0\nLicense-File: LICENSE\nSummary: Simple, modern and high performance file watching and code reload in python.\nHome-Page: https://github.com/samuelcolvin/watchfiles\nAuthor-email: Samuel Colvin <s@muelcolvin.com>\nLicense: MIT\nRequires-Python: >=3.9\nDescription-Content-Type: text/markdown; charset=UTF-8; variant=GFM\nProject-URL: Homepage, https://github.com/samuelcolvin/watchfiles\nProject-URL: Documentation, https://watchfiles.helpmanual.io\nProject-URL: Funding, https://github.com/sponsors/samuelcolvin\nProject-URL: Source, https://github.com/samuelcolvin/watchfiles\nProject-URL: Changelog, https://github.com/samuelcolvin/watchfiles/releases\n\n# watchfiles\n\n[![CI](https://github.com/samuelcolvin/watchfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/samuelcolvin/watchfiles/actions/workflows/ci.yml?query=branch%3Amain)\n[![Coverage](https://codecov.io/gh/samuelcolvin/watchfiles/branch/main/graph/badge.svg)](https://codecov.io/gh/samuelcolvin/watchfiles)\n[![pypi](https://img.shields.io/pypi/v/watchfiles.svg)](https://pypi.python.org/pypi/watchfiles)\n[![CondaForge](https://img.shields.io/conda/v/conda-forge/watchfiles.svg)](https://anaconda.org/conda-forge/watchfiles)\n[![license](https://img.shields.io/github/license/samuelcolvin/watchfiles.svg)](https://github.com/samuelcolvin/watchfiles/blob/main/LICENSE)\n\nSimple, modern and high performance file watching and code reload in python.\n\n---\n\n**Documentation**: [watchfiles.helpmanual.io](https://watchfiles.helpmanual.io)\n\n**Source Code**: [github.com/samuelcolvin/watchfiles](https://github.com/samuelcolvin/watchfiles)\n\n---\n\nUnderlying file system notifications are handled by the [Notify](https://github.com/notify-rs/notify) rust library.\n\nThis package was previously named \"watchgod\",\nsee [the migration guide](https://watchfiles.helpmanual.io/migrating/) for more information.\n\n## Installation\n\n**watchfiles** requires Python 3.9 - 3.14.\n\n```bash\npip install watchfiles\n```\n\nBinaries are available for most architectures on Linux, MacOS and Windows ([learn more](https://watchfiles.helpmanual.io/#installation)).\n\nOtherwise, you can install from source which requires Rust stable to be installed.\n\n## Usage\n\nHere are some examples of what **watchfiles** can do:\n\n### `watch` Usage\n\n```py\nfrom watchfiles import watch\n\nfor changes in watch('./path/to/dir'):\n    print(changes)\n```\nSee [`watch` docs](https://watchfiles.helpmanual.io/api/watch/#watchfiles.watch) for more details.\n\n### `awatch` Usage\n\n```py\nimport asyncio\nfrom watchfiles import awatch\n\nasync def main():\n    async for changes in awatch('/path/to/dir'):\n        print(changes)\n\nasyncio.run(main())\n```\nSee [`awatch` docs](https://watchfiles.helpmanual.io/api/watch/#watchfiles.awatch) for more details.\n\n### `run_process` Usage\n\n```py\nfrom watchfiles import run_process\n\ndef foobar(a, b, c):\n    ...\n\nif __name__ == '__main__':\n    run_process('./path/to/dir', target=foobar, args=(1, 2, 3))\n```\nSee [`run_process` docs](https://watchfiles.helpmanual.io/api/run_process/#watchfiles.run_process) for more details.\n\n### `arun_process` Usage\n\n```py\nimport asyncio\nfrom watchfiles import arun_process\n\ndef foobar(a, b, c):\n    ...\n\nasync def main():\n    await arun_process('./path/to/dir', target=foobar, args=(1, 2, 3))\n\nif __name__ == '__main__':\n    asyncio.run(main())\n```\nSee [`arun_process` docs](https://watchfiles.helpmanual.io/api/run_process/#watchfiles.arun_process) for more details.\n\n## CLI\n\n**watchfiles** also comes with a CLI for running and reloading code. To run `some command` when files in `src` change:\n\n```\nwatchfiles \"some command\" src\n```\n\nFor more information, see [the CLI docs](https://watchfiles.helpmanual.io/cli/).\n\nOr run\n\n```bash\nwatchfiles --help\n```\n\n"
+  },
+  "supplier_record": {
+    "record_member": "watchfiles-1.1.1.dist-info/RECORD",
+    "sha256": "a7ad2eb264ce947ea4c0f080f2a4c76b4e0d9d9f09cec7ad0ee8c205f75a952e",
+    "size": 1222,
+    "record_sha256_verified": false,
+    "text": "watchfiles-1.1.1.dist-info/METADATA,sha256=h34wYtQyezaYEn9GQWg8z4d9JCViFLT4vmKd_ip6WF8,4874\nwatchfiles-1.1.1.dist-info/WHEEL,sha256=NqunvErV009ecbnG3FGYNbkE6NjMA-Bc2FamSYawaO8,131\nwatchfiles-1.1.1.dist-info/entry_points.txt,sha256=s1Dpa2d_KKBy-jKREWW60Z3GoRZ3JpCEo_9iYDt6hOQ,48\nwatchfiles-1.1.1.dist-info/licenses/LICENSE,sha256=T9eDVbZ84md-3p-29jolDzd7t-IgiBNqX0aZrbS8Bp8,1091\nwatchfiles/__init__.py,sha256=IRlM9KOSedMzF1fvLr7yEHPVS-UFERNThlB-tmWI8yU,364\nwatchfiles/__main__.py,sha256=JgErYkiskih8Y6oRwowALtR-rwQhAAdqOYWjQraRIPI,59\nwatchfiles/_rust_notify.cpython-314-aarch64-linux-gnu.so,sha256=kdVo3Ti7ckTMEjc0I005HwH3zsJ-SZyWo3LsC7xS5jg,1138072\nwatchfiles/_rust_notify.pyi,sha256=q5FQkXgBJEFPt9RCf7my4wP5RM1FwSVpqf221csyebg,4753\nwatchfiles/cli.py,sha256=DHMI0LfT7hOrWai_Y4RP_vvTvVdtcDaioixXLiv2pG4,7707\nwatchfiles/filters.py,sha256=U0zXGOeg9dMHkT51-56BKpRrWIu95lPq0HDR_ZB4oDE,5139\nwatchfiles/main.py,sha256=-pbJBFBA34VEXMt8VGcaPTQHAjsGhPf7Psu1gP_HnKk,15235\nwatchfiles/py.typed,sha256=MS4Na3to9VTGPy_8wBQM_6mNKaX4qIpi5-w7_LZB-8I,69\nwatchfiles/run.py,sha256=TLXb2y_xYx-t3xyszVQWHoGyG7RCb107Q0NoIcSWmjQ,15348\nwatchfiles/version.py,sha256=NRWUnkZ32DamsNKV20EetagIGTLDMMUnqDWVGFFA2WQ,85\nwatchfiles-1.1.1.dist-info/RECORD,,\n"
+  },
+  "supplier_wheel": {
+    "record_member": "watchfiles-1.1.1.dist-info/WHEEL",
+    "sha256": "36aba7bc4ad5d34f5e71b9c6dc519835b904e8d8cc03e05cd856a64986b068ef",
+    "size": 131,
+    "record_sha256_verified": true,
+    "text": "Wheel-Version: 1.0\nGenerator: maturin (1.9.6)\nRoot-Is-Purelib: false\nTag: cp314-cp314-manylinux_2_17_aarch64.manylinux2014_aarch64\n"
+  },
+  "licenses": [
+    {
+      "record_member": "watchfiles-1.1.1.dist-info/licenses/LICENSE",
+      "sha256": "4fd78355b67ce2677ede9fb6f63a250f377bb7e22088136a5f4699adb4bc069f",
+      "size": 1091,
+      "record_sha256_verified": true,
+      "text": "The MIT License (MIT)\n\nCopyright (c) 2017 to present Samuel Colvin\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    }
+  ],
+  "sboms": [],
+  "binaries": [
+    {
+      "record_member": "watchfiles/_rust_notify.cpython-314-aarch64-linux-gnu.so",
+      "sha256": "91d568dd38bb7244cc123734234d391f01f7cec27e499c96a372ec0bbc52e638",
+      "size": 1138072,
+      "record_sha256_verified": true
+    }
+  ],
+  "native_inputs": [
+    {
+      "component_id": "native:watchfiles:notify",
+      "name": "notify",
+      "upstream_version": null,
+      "expression": "CC0-1.0",
+      "selected": "CC0-1.0",
+      "upstream_sha256": null,
+      "containing_binaries_sha256": "11f0032eafc269a36bd2d29b6b7768df4c71d181711439964de03f0441b72f5e",
+      "basis": "Target wheel evidence; supplier SBOM where present, otherwise shared upstream review in x86_64 manifest."
+    },
+    {
+      "component_id": "native:watchfiles:watchfiles",
+      "name": "watchfiles",
+      "upstream_version": null,
+      "expression": "MIT",
+      "selected": "MIT",
+      "upstream_sha256": null,
+      "containing_binaries_sha256": "11f0032eafc269a36bd2d29b6b7768df4c71d181711439964de03f0441b72f5e",
+      "basis": "Target wheel evidence; supplier SBOM where present, otherwise shared upstream review in x86_64 manifest."
+    }
+  ]
+}

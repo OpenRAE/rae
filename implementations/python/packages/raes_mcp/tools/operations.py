@@ -6,8 +6,7 @@ surfaces through MCP without requiring agents to import repository-local code.
 
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
-
+from raes_mcp.stdio import StdioServer
 from raes_mcp.tools.operation_support import (
     claim_assessment,
     compile_pipeline,
@@ -129,7 +128,7 @@ def _reference_manifest_payload() -> dict[str, object]:
     }
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register operation, assessment, and claim tools on the MCP server."""
 
     @mcp.tool(
