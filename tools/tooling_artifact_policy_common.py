@@ -128,7 +128,7 @@ def load_documents(
         try:
             document = load_bounded_json_object(repo_root, policy_path, max_bytes=MAX_JSON_BYTES)
             schema = load_bounded_json_object(repo_root, schema_path, max_bytes=MAX_JSON_BYTES)
-        except OSError, InvalidInputError:
+        except (OSError, InvalidInputError):
             failures.append(
                 failure(
                     "tooling-json-parse",
@@ -149,7 +149,7 @@ def read_tooling_document(repo_root: Path, path: str) -> dict[str, Any]:
         raise InvalidInputError(_INVALID_AUTHORITY)
     try:
         return load_bounded_json_object(repo_root, path, max_bytes=MAX_JSON_BYTES)
-    except OSError, InvalidInputError, RecursionError:
+    except (OSError, InvalidInputError, RecursionError):
         raise InvalidInputError(_INVALID_AUTHORITY) from None
 
 
@@ -217,14 +217,14 @@ def _schema_errors(
     )
     try:
         Draft202012Validator.check_schema(schema)
-    except SchemaError, RecursionError:
+    except (SchemaError, RecursionError):
         # The metaschema check refuses a malformed keyword or pattern, and stops at the
         # recursion limit for a schema that nests too deeply.
         return malformed
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     try:
         errors = sorted(validator.iter_errors(document), key=lambda item: list(item.absolute_path))
-    except Unresolvable, re.error:
+    except (Unresolvable, re.error):
         # The metaschema check does not resolve references, so a dangling local $ref fails here. A
         # jsonschema release whose metaschema check does not test regular expressions (4.10 on the
         # base image) compiles a malformed schema pattern here.

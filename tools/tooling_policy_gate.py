@@ -501,7 +501,7 @@ def _load_tooling_host_profile_selection(  # NOSONAR -- closed response validati
                 or not all(isinstance(value, str) and value for value in scalar_values)
             ):
                 raise ArtifactPolicyError(_INVALID_HOST_RESPONSE)
-    except KeyError, ArtifactPolicyError:
+    except (KeyError, ArtifactPolicyError):
         raise ArtifactPolicyError(_INVALID_HOST_RESPONSE) from None
     return selection
 

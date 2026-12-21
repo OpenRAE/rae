@@ -89,7 +89,7 @@ def _resolved_paths(
         return sorted(set(tracked_paths)), []
     try:
         return _tracked_paths(repo_root), []
-    except OSError, UnicodeError, subprocess.SubprocessError:
+    except (OSError, UnicodeError, subprocess.SubprocessError):
         return [], [
             failure(
                 "tooling-git-scan",
@@ -130,7 +130,7 @@ def evaluate_tooling_artifact_policy(
                         configuration=configuration,
                     ).failures
                 )
-    except OSError, InvalidInputError:
+    except (OSError, InvalidInputError):
         failures.append(PolicyFailure("license-authority", "license authorities are invalid", waivable=False))
     return sorted(set(failures), key=lambda item: (item.path or "", item.rule_id, item.message))
 

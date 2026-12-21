@@ -6,9 +6,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from implementations.tooling.action_policy_yaml import parse_yaml_mapping
 from raes_contracts.errors import InvalidInputError
 
+from implementations.tooling.action_policy_yaml import parse_yaml_mapping
 from tools.tooling_artifact_policy_common import as_list, as_mapping
 
 
