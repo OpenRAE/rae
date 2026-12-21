@@ -27,13 +27,14 @@ import yaml
 from contract_fixtures import load_contract_fixture
 from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError, OperationalError
 from test_pr_body_guard import GROUND_CONTROL_REQUIREMENT_FREE
+
 from tools.policy.common import PolicyFailure
 from tools.verified_tool_installation import ToolInstallationError
 
 ROOT = Path(__file__).resolve().parents[3]
 # Python refuses to convert an integer literal with more digits than its default limit (4300).
 _BEYOND_DIGIT_LIMIT = "1" * 5000
-_SECRET = "SECRET-DEFECT-DETAIL"
+_SECRET = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 # The C JSON decoder and the Python compiler stop deep input at a depth that depends on the stack
 # size of the host, so a fixed fixture depth does not fail on every host. These markers identify
 # the deep fixtures below, which the stack-limited decoders refuse on every host.
@@ -118,8 +119,9 @@ def test_crossing_cli_reports_a_damaged_catalog_revision_as_failed_validation(tm
 
 
 def test_crossing_cli_keeps_a_build_defect_out_of_the_refusal(tmp_path, monkeypatch, capsys, caplog):
-    from implementations.formal.participant_crossing import __main__, export
     from raes_contracts.operational_logging import run_application
+
+    from implementations.formal.participant_crossing import __main__, export
 
     root = _crossing_workspace(tmp_path, export)
     check = export.check
@@ -247,6 +249,7 @@ def test_deprecation_lifecycle_reads_an_undecodable_publication_catalog_as_no_to
 
 def test_sdl_lineage_reports_an_undecodable_publication_catalog(tmp_path):
     from raes_contracts.provenance import SDLLineageLedgerModel
+
     from tools import check_sdl_lineage
 
     _write(tmp_path, _SCHEMA_PUBLICATION_MANIFEST, _digit_limit_document())
@@ -570,7 +573,7 @@ def test_specification_coverage_pointer_keeps_ascii_list_indexes():
 
 # Installer and toolchain tools.
 
-_INSTALLERS_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"
+_INSTALLERS_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _INSTALLERS_BEYOND_DIGIT_LIMIT = "1" * 5000
 _INSTALLERS_TREE_INTEGRITY_FAILURE = "tool-installation: tree-integrity-failure"
 
@@ -800,7 +803,7 @@ def test_curl_preflight_refuses_a_version_banner_that_is_not_text(tmp_path: Path
 # Nox, policy, pull request and release evidence tools.
 
 _NOX_SENTINEL = "SECRET-SENTINEL-VALUE"
-_NOX_DEFECT = "SECRET-DEFECT-DETAIL"
+_NOX_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _NOX_LONG_INTEGER = "1" * 5000
 # PyYAML's safe constructor raises ValueError, KeyError or AttributeError, not a
 # YAMLError, for these scalars: an impossible date, an integer beyond the digit
@@ -1003,7 +1006,7 @@ def test_requirement_scope_reports_a_scope_integer_beyond_the_digit_limit(tmp_pa
 REPO_ROOT = Path(__file__).resolve().parents[3]
 # int() refuses a decimal string beyond the interpreter digit limit (4300 digits by default).
 _RESEARCH_HUGE_REVISION = "1" * 5000 + ".0.0"
-_RESEARCH_DEFECT_SENTINEL = "SECRET-DEFECT-DETAIL"
+_RESEARCH_DEFECT_SENTINEL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _RESEARCH_RETAINED_EVIDENCE = "docs/research/formal-semantic-validation/evidence/finite-domain-satisfiable-v2.json"
 
 
@@ -1280,7 +1283,7 @@ def test_research_coverage_artifact_with_an_invalid_sdl_source_is_an_execution_f
 _TOOLING_ROOT = Path(__file__).resolve().parents[3]
 # Python refuses to convert an integer literal with more digits than its default limit (4300).
 _TOOLING_BEYOND_DIGIT_LIMIT = "1" * 5000
-_TOOLING_SECRET = "SECRET-DEFECT-DETAIL"
+_TOOLING_SECRET = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _TOOLING_INVALID_AUTHORITY = "tooling authority is missing, unsafe, or malformed"
 
 
@@ -1388,6 +1391,7 @@ def test_tooling_authority_beyond_the_integer_digit_limit_is_malformed(tmp_path)
 )
 def test_selection_cli_refuses_an_authority_beyond_the_integer_digit_limit(tmp_path, capsys, arguments, damaged):
     from test_tooling_artifact_policy import _seed_policy
+
     from tools import check_tooling_artifact_policy
 
     _seed_policy(tmp_path)
@@ -1401,6 +1405,7 @@ def test_selection_cli_refuses_an_authority_beyond_the_integer_digit_limit(tmp_p
 
 def test_policy_documents_beyond_the_integer_digit_limit_are_parse_failures(tmp_path):
     from test_tooling_artifact_policy import _seed_policy
+
     from tools.tooling_artifact_policy_common import ARTIFACT_LOCK_PATH, load_documents
 
     _seed_policy(tmp_path)
@@ -1700,6 +1705,7 @@ def test_scientific_completeness_reports_an_unreadable_witness(tmp_path, content
 @_JSON_CASES
 def test_sdl_lineage_reports_an_unreadable_authority(tmp_path, content):
     from raes_contracts.provenance import LineageDisposition, SDLLineageLedgerModel
+
     from tools import check_sdl_lineage
 
     ledger = SDLLineageLedgerModel.model_validate(
@@ -2055,7 +2061,18 @@ def test_release_evidence_refuses_an_operator_path_the_host_cannot_resolve(monke
 
     monkeypatch.setattr(release_evidence, "operator_path", unresolvable)
 
-    arguments = ["--distribution-dir", "dist", "--evidence-dir", "evidence", "--signer-workflow", "release.yml"]
+    arguments = [
+        "--distribution-dir",
+        "dist",
+        "--evidence-dir",
+        "evidence",
+        "--signer-workflow",
+        "release.yml",
+        "--release-sha",
+        "a" * 40,
+        "--test-subject-dir",
+        "subjects",
+    ]
     assert release_evidence.main(["verify", *arguments, "--release-tag", "v1.0.0", "--repo-root", "relative"]) == 1
     assert capsys.readouterr().err == (
         "release evidence refused: repository root cannot be resolved without a working directory\n"
@@ -2064,7 +2081,7 @@ def test_release_evidence_refuses_an_operator_path_the_host_cannot_resolve(monke
 
 # Installer and toolchain tools: input crashes that existed before the branch.
 
-_INSTALLERS2_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"
+_INSTALLERS2_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _INSTALLERS2_DEEP_TOML = "revision = " + "[" * 5000 + "]" * 5000 + "\n"
 _INSTALLERS2_DEEP_JSON = "[" * 100_000 + "]" * 100_000
 _INSTALLERS2_UNSAFE_MEMBER = "tool-installation: unsafe-archive-member"
@@ -3127,7 +3144,7 @@ def test_private_directories_report_a_cleanup_failure_and_keep_body_defects(
 
 _NOX2_LONG_INTEGER = "1" * 5000
 _NOX2_SENTINEL = "SECRET-SENTINEL-VALUE"
-_NOX2_DEFECT = "SECRET-DEFECT-DETAIL"
+_NOX2_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _NOX2_DIGIT_LIMIT_JSON = '{"note": "' + _NOX2_SENTINEL + '", "value": ' + _NOX2_LONG_INTEGER + "}"
 _NOX2_DEEP_JSON = '{"note": "' + _NOX2_SENTINEL + '", "value": ' + "[" * 100_000 + "]" * 100_000 + "}"
 _NOX2_UNDECODABLE_JSON = pytest.mark.parametrize(
@@ -3278,15 +3295,15 @@ def test_latency_report_keeps_aware_and_naive_runs_that_are_each_consistent() ->
 
 @_NOX2_UNDECODABLE_JSON
 def test_release_evidence_index_the_decoder_cannot_read_is_unparsable(tmp_path: Path, payload: bytes) -> None:
-    from tools.release_evidence import INDEX_FILENAME, ReleaseEvidenceError, _load_index
+    from tools.release_evidence_admission import INDEX_FILENAME, AdmissionError, read_evidence_index
 
     _nox2_write(tmp_path / INDEX_FILENAME, payload)
 
-    with pytest.raises(ReleaseEvidenceError) as refused:
-        _load_index(tmp_path)
+    with pytest.raises(AdmissionError) as refused:
+        read_evidence_index(tmp_path)
 
-    assert refused.value.code == "evidence-index-unparsable"
-    assert str(refused.value) == "release evidence index could not be parsed"
+    assert refused.value.code == "admission-evidence-unparsable"
+    assert str(refused.value) == f"{INDEX_FILENAME} could not be parsed"
 
 
 @pytest.mark.skipif(
@@ -3707,6 +3724,7 @@ _NOX2_UNPARSEABLE_PYTHON = pytest.mark.parametrize(
 @_NOX2_UNPARSEABLE_PYTHON
 def test_repo_policy_layering_check_refuses_a_changed_file_it_cannot_parse(tmp_path: Path, source: bytes) -> None:
     from raes_contracts.errors import InvalidInputError
+
     from tools.policy.repo_policy import _check_layering
 
     _nox2_write(tmp_path / "pkg/module.py", source)
@@ -3722,8 +3740,9 @@ def test_repo_policy_layering_check_refuses_a_changed_file_it_cannot_parse(tmp_p
 def test_repo_policy_module_boundary_check_refuses_a_changed_file_it_cannot_parse(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: bytes
 ) -> None:
-    import tools.policy.repo_policy as repo_policy
     from raes_contracts.errors import InvalidInputError
+
+    import tools.policy.repo_policy as repo_policy
 
     _nox2_write(tmp_path / "pkg/module.py", source)
     rule = {"id": "pkg", "root": "pkg", "allowed_top_level_imports": []}
@@ -3872,6 +3891,7 @@ def _nox2_order(**changes: object) -> dict[str, object]:
 )
 def test_requirement_order_policy_of_the_wrong_shape_is_invalid_input(tmp_path: Path, order: object) -> None:
     from raes_contracts.errors import InvalidInputError
+
     from tools.policy.requirement_governance import load_policy
 
     _nox2_write(tmp_path / "tools/policy/requirement_order.yaml", json.dumps(order))
@@ -4032,8 +4052,9 @@ def test_adr_pin_gate_refuses_a_base_revision_that_git_reads_as_an_option(revisi
 
 
 def test_adr_pin_gate_git_reader_refuses_a_reference_that_starts_with_a_dash(tmp_path: Path) -> None:
-    import tools.check_adr_immutability as adr_gate
     from raes_contracts.errors import InvalidInputError
+
+    import tools.check_adr_immutability as adr_gate
 
     with pytest.raises(InvalidInputError, match="must not start with '-'"):
         adr_gate._git_show(tmp_path, "--output=/tmp/adr-gate-probe:docs/a.md")
@@ -4523,7 +4544,7 @@ def test_research2_fixture_checked_against_a_malformed_published_schema_is_refus
 
 _TOOLING2_ROOT = Path(__file__).resolve().parents[3]
 _TOOLING2_LONG_INTEGER = "1" * 5000
-_TOOLING2_DEFECT = "SECRET-DEFECT-DETAIL"
+_TOOLING2_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _TOOLING2_WORKFLOW = ".github/workflows/sweep.yml"
 _TOOLING2_UNCONSTRUCTABLE_YAML = {
     "integer-beyond-digit-limit": f"value: {_TOOLING2_LONG_INTEGER}\n",
@@ -4918,6 +4939,7 @@ _TOOLING2_WRONG_TYPED_AUTHORITIES = {
 )
 def test_tooling2_repository_policy_reports_a_wrong_typed_authority_value(tmp_path, relative, edit, rule_id):
     from test_tooling_artifact_policy import _seed_policy
+
     from tools.check_tooling_artifact_policy import evaluate_tooling_artifact_policy
 
     _seed_policy(tmp_path)
@@ -5011,6 +5033,7 @@ def _tooling2_deepen(path: Path, key: str) -> None:
 
 def test_tooling2_repository_policy_reports_an_authority_nested_beyond_the_recursion_limit(tmp_path):
     from test_tooling_artifact_policy import _seed_policy
+
     from tools.check_tooling_artifact_policy import evaluate_tooling_artifact_policy
 
     _seed_policy(tmp_path)
@@ -5039,6 +5062,7 @@ def test_tooling2_repository_policy_reports_an_authority_nested_beyond_the_recur
 )
 def test_tooling2_policy_schema_nested_beyond_the_recursion_limit_is_scanned_for_references(tmp_path, key, expected):
     from test_tooling_artifact_policy import _seed_policy
+
     from tools.tooling_artifact_policy_common import ARTIFACT_LOCK_PATH, POLICY_SCHEMAS, load_documents
 
     _seed_policy(tmp_path)
@@ -5262,6 +5286,7 @@ def _sweep_t_recursive_schema(schema: dict) -> None:
 
 def _sweep_t_tooling_failures(tmp_path: Path, edit_schema, edit_lock=None) -> set[tuple[str, str, str | None]]:
     from test_tooling_artifact_policy import _seed_policy
+
     from tools.check_tooling_artifact_policy import evaluate_tooling_artifact_policy
     from tools.tooling_artifact_policy_common import ARTIFACT_LOCK_PATH, POLICY_SCHEMAS
 
@@ -5312,7 +5337,11 @@ def test_tooling_policy_reports_a_document_too_deep_for_a_recursive_schema_as_a_
     assert ("tooling-schema", "policy document nests too deeply to validate", ARTIFACT_LOCK_PATH) in failures
 
 
-def test_tooling_policy_keeps_valid_documents_under_the_schema_checks(tmp_path: Path) -> None:
+def test_tooling_policy_keeps_valid_documents_under_the_schema_checks(tmp_path: Path, monkeypatch) -> None:
+    from tools import license_runtime
+    from tools.release_evidence_sbom import ReconciledClosure
+
+    monkeypatch.setattr(license_runtime, "reviewed_runtime_closure", lambda *_: ReconciledClosure())
     shallow = _sweep_t_tooling_failures(
         tmp_path, _sweep_t_recursive_schema, lambda lock: lock.update({"deep": _sweep_t_deep_value(3)})
     )

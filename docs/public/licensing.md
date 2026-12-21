@@ -20,8 +20,8 @@ Apply the terms of each component to that component.
 
 The software policy pins the Blue Oak Council License List at version 16.
 The repository stores the snapshot, its digest, and the reviewed SPDX identifiers.
-See [the license policy](../../implementations/tooling/license-policy.json) and
-[the snapshot](../../implementations/tooling/licenses/blueoak-v16.json).
+See [the license policy](https://github.com/OpenRAE/sdl/blob/dev/implementations/tooling/license-policy.json) and
+[the snapshot](https://github.com/OpenRAE/sdl/blob/dev/implementations/tooling/licenses/blueoak-v16.json).
 A later dependency resolution needs a new check.
 Evidence applies only to its recorded platform, configuration, and bytes.
 
@@ -37,15 +37,15 @@ It is inside `temporalio==1.38.0` in the optional `distributed` configuration on
 It is absent from base `openrae-sdl`.
 This exception does not approve other MPL components or modified copies.
 
-The [policy record](../../implementations/tooling/license-policy.json) pins the upstream SHA-256 digest and source URL.
+The [policy record](https://github.com/OpenRAE/sdl/blob/dev/implementations/tooling/license-policy.json) pins the upstream SHA-256 digest and source URL.
 The [upstream source](https://github.com/soc/option-ext) identifies the component.
 The pinned SHA-256 digest is `04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d`.
-The [retained notice](../../implementations/tooling/licenses/notices/option-ext/NOTICE) gives the source location and applicable terms.
+The [retained notice](https://github.com/OpenRAE/sdl/blob/dev/implementations/tooling/licenses/notices/option-ext/NOTICE) gives the source location and applicable terms.
 
 The user also authorized unmodified `webpki-root-certs@1.0.12` certificate data under `CDLA-Permissive-2.0`.
 It is inside `temporalio==1.38.0` in `distributed` only; it is absent from `base`.
 The pinned SHA-256 is `293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585`.
-The [certificate-data notice](../../implementations/tooling/licenses/notices/webpki-root-certs/NOTICE) retains attribution and the full license text.
+The [certificate-data notice](https://github.com/OpenRAE/sdl/blob/dev/implementations/tooling/licenses/notices/webpki-root-certs/NOTICE) retains attribution and the full license text.
 Both distributions ship that text in `THIRD_PARTY_NOTICES.md`.
 This authorization covers only the pinned certificate data, without changes.
 
@@ -68,7 +68,7 @@ The FIPA record retains this notice verbatim:
 > Copyright © 1996-2002 Foundation for Intelligent Physical Agents. The specification notice grants no permission to use third-party intellectual property.
 
 SVG and documentation assets can also have separate terms.
-See [third-party notices](../../THIRD_PARTY_NOTICES.md) before you reuse those assets.
+See [third-party notices](https://github.com/OpenRAE/sdl/blob/dev/THIRD_PARTY_NOTICES.md) before you reuse those assets.
 
 ## Repository tools
 
@@ -104,4 +104,4 @@ For an isolated offline installation, first obtain the exact reviewed wheelhouse
 Run `tools.python_closure smoke` with `--offline`, `--wheelhouse`, and `--configuration base` or `--configuration distributed`.
 Use a new environment outside the checkout for each wheel and configuration.
 The command checks the installed closure without importing candidate code during evidence inspection.
-See [release operations](../decisions/package-artifacts/operations.md) for the release procedure.
+See [release operations](https://github.com/OpenRAE/sdl/blob/dev/docs/decisions/package-artifacts/operations.md) for the release procedure.

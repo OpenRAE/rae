@@ -287,3 +287,4 @@ adr-116-shared-exceptions-and-operational-logging
 | [121](adr-121-strict-package-layers.md) | Strict Package Layers and a Schema Composition Root | accepted | 2026-10-31 |
 | [122](adr-122-dev-merge-queue.md) | Merge Queue for the Dev Branch | accepted | 2026-11-11 |
 | [123](adr-123-shared-repository-tool-infrastructure.md) | Shared Infrastructure for the Repository Tools | accepted | 2026-11-29 |
+| [124](adr-124-consumer-software-licenses.md) | Consumer software licenses | accepted | 2026-12-21 |

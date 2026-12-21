@@ -10,6 +10,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
+
 from tools.license_inventory import Component, Edge, Inventory, read_inventory
 from tools.license_policy import evaluate_licenses, parse_expression, read_policy, selected_grants
 from tools.tooling_artifact_policy_common import validate_tooling_record
@@ -978,3 +979,46 @@ def test_runtime_replay_rejects_inventory_supplier_grant_substitution():
     graph = replace(graph, components=tuple(changed if c == record else c for c in graph.components))
     with pytest.raises(InvalidInputError, match="license-supplier-mismatch"):
         validate_dependency_legal_evidence(graph, {record.name: record.version}, evidence)
+
+
+def test_cryptography_manifest_uses_pinned_wheel_binary():
+    """The manylinux2014 pin must not carry a different wheel build's binary."""
+    manifest = json.loads(
+        (ROOT / "implementations/tooling/licenses/native-builds/cryptography-50.0.0.json").read_text()
+    )
+    binary = manifest["binaries"][0]
+    assert binary["size"] == 14266112
+    assert binary["sha256"] == "895932bb26864b1af6088da5c85a890651b0700978e2141f58050950adf692e4"
+
+
+@pytest.mark.parametrize("target", TARGETS)
+def test_cached_native_wheels_match_exact_manifests(target):
+    """Inspect bytes without loading foreign-platform native libraries."""
+    import os
+    import zipfile
+
+    from tools.license_runtime import reconcile_native_wheel
+
+    directory = os.environ.get("RAES_NATIVE_WHEELHOUSE")
+    if not directory:
+        pytest.skip("set RAES_NATIVE_WHEELHOUSE to inspect pinned supplier wheels")
+    graph = read_inventory(ROOT)
+    policy = read_policy(ROOT)
+    inspected = 0
+    for record in graph.components:
+        if not record.native:
+            continue
+        for entry in record.provenance:
+            if entry.kind != "native-build-manifest":
+                continue
+            manifest = json.loads((ROOT / entry.path).read_text())
+            if manifest["target"] != target:
+                continue
+            wheel = Path(directory) / manifest["wheel_artifact"]["filename"]
+            if not wheel.is_file():
+                continue
+            with zipfile.ZipFile(wheel) as archive:
+                reconcile_native_wheel(graph, record, wheel, archive, policy)
+            inspected += 1
+    if not inspected:
+        pytest.skip(f"no cached wheels for {target}")

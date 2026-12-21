@@ -171,6 +171,7 @@ line-length = 120
 # These modules keep 3.12 syntax. test_issue_1238_development_container.py
 # checks that this list matches their import closure.
 [tool.ruff.per-file-target-version]
+"**/tools/release_managed_source.py" = "py312"
 "**/implementations/tooling/__init__.py" = "py312"
 "**/implementations/tooling/action_policy_yaml.py" = "py312"
 # The setup modules import the shared exception, logging, SHA-256 and sorted JSON modules from the source tree (ADR-116, ADR-118).

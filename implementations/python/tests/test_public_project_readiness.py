@@ -124,7 +124,7 @@ def test_publishers_build_only_the_curated_public_source() -> None:
         "configuration": "docs/public/conf.py",
         "fail_on_warning": True,
     }
-    assert rtd["python"]["install"][0]["command"] == "sync --frozen"
+    assert rtd["python"]["install"][0]["command"] == "sync --frozen --group docs"
 
     docs_workflow = (REPO_ROOT / ".github" / "workflows" / "docs.yml").read_text(encoding="utf-8")
     assert "uv run --project implementations/tooling/python --frozen --no-default-groups nox" in docs_workflow

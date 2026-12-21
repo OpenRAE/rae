@@ -28,9 +28,7 @@ from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError
 from tools.policy.common import bounded_integer_parser
 
 # Parsed JSON is an untyped document tree; naming it is clearer than `Any`.
-type JsonValue = (
-    "str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]"
-)
+type JsonValue = "str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]"
 
 SCHEMA_VERSION = "raes-release-evidence/v1"
 BUILD_INVENTORY_SCHEMA_VERSION = "raes-build-inventory/v1"
@@ -113,9 +111,7 @@ def digest_file(path: Path) -> tuple[int, str]:
     """Return the exact size and SHA-256 of one regular file."""
 
     if not path.is_file() or path.is_symlink():
-        raise AdmissionError(
-            "admission-subject-missing", f"{path.name} is not a regular file"
-        )
+        raise AdmissionError("admission-subject-missing", f"{path.name} is not a regular file")
     digest = sha256_hasher()
     size = 0
     with path.open("rb") as handle:
@@ -137,9 +133,7 @@ def _single(paths: Sequence[Path], role: str) -> Path:
 def _distribution_files(distribution_dir: Path) -> tuple[Path, Path, Path]:
     wheels = sorted(p for p in distribution_dir.glob("*.whl") if p.is_file())
     sdists = sorted(p for p in distribution_dir.glob(f"*{SDIST_SUFFIX}") if p.is_file())
-    derived = sorted(
-        p for p in (distribution_dir / _DERIVED_DIRECTORY).glob("*.whl") if p.is_file()
-    )
+    derived = sorted(p for p in (distribution_dir / _DERIVED_DIRECTORY).glob("*.whl") if p.is_file())
     return (
         _single(wheels, "release wheel"),
         _single(sdists, "source distribution"),
@@ -159,9 +153,7 @@ def build_evidence_index(
 
     wheel, sdist, derived = _distribution_files(distribution_dir)
 
-    def _record(
-        role: str, path: Path, derived_from: str | None = None
-    ) -> dict[str, Any]:
+    def _record(role: str, path: Path, derived_from: str | None = None) -> dict[str, Any]:
         size, sha256 = digest_file(path)
         record: dict[str, Any] = {
             "role": role,
@@ -208,7 +200,7 @@ def build_evidence_index(
     }
 
 
-def _load_bounded_json(path: Path, declared_sha256: str) -> JsonValue:
+def load_bounded_json(path: Path, declared_sha256: str) -> JsonValue:
     size, sha256 = digest_file(path)
     if sha256 != declared_sha256:
         raise AdmissionError(
@@ -227,7 +219,6 @@ def _load_bounded_json(path: Path, declared_sha256: str) -> JsonValue:
             parse_int=_bounded_integer,
         )
         _check_tree(document)
-        return document
     except (
         OSError,
         UnicodeDecodeError,
@@ -236,9 +227,9 @@ def _load_bounded_json(path: Path, declared_sha256: str) -> JsonValue:
         _IntegerDigitLimitError,
         RecursionError,
     ) as exc:
-        raise AdmissionError(
-            "admission-evidence-unparsable", f"{path.name} could not be parsed"
-        ) from exc
+        raise AdmissionError("admission-evidence-unparsable", f"{path.name} could not be parsed") from exc
+    else:
+        return document
 
 
 def _check_tree(document: JsonValue) -> None:
@@ -248,9 +239,7 @@ def _check_tree(document: JsonValue) -> None:
         value, depth = pending.pop()
         count += 1
         if depth > 32 or count > 50000:
-            raise AdmissionError(
-                "admission-evidence-complexity", "evidence exceeds structural bounds"
-            )
+            raise AdmissionError("admission-evidence-complexity", "evidence exceeds structural bounds")
         if isinstance(value, dict):
             pending.extend((v, depth + 1) for v in value.values())
         elif isinstance(value, list):
@@ -282,15 +271,11 @@ def _validate_index(index: Mapping[str, Any]) -> None:
         "test_subjects",
         "evidence",
     }:
-        raise AdmissionError(
-            "admission-index-unsupported", "invalid evidence index shape"
-        )
+        raise AdmissionError("admission-index-unsupported", "invalid evidence index shape")
     if index["schema_version"] != SCHEMA_VERSION or not all(
         isinstance(index[k], dict) for k in ("release", "profile", "policy")
     ):
-        raise AdmissionError(
-            "admission-index-unsupported", "invalid evidence index identity"
-        )
+        raise AdmissionError("admission-index-unsupported", "invalid evidence index identity")
     if (
         set(index["profile"]) != {"python_closure_profile_id"}
         or not isinstance(index["profile"]["python_closure_profile_id"], str)
@@ -303,29 +288,19 @@ def _validate_index(index: Mapping[str, Any]) -> None:
         raise AdmissionError("admission-index-unsupported", "invalid release identity")
     for key in ("subjects", "test_subjects", "evidence"):
         records = index[key]
-        if (
-            not isinstance(records, list)
-            or (not records and key != "evidence")
-            or len(records) > 32
-        ):
-            raise AdmissionError(
-                "admission-index-unsupported", "invalid evidence records"
-            )
+        if not isinstance(records, list) or (not records and key != "evidence") or len(records) > 32:
+            raise AdmissionError("admission-index-unsupported", "invalid evidence records")
         seen = set()
         for record in records:
             if not isinstance(record, dict):
-                raise AdmissionError(
-                    "admission-index-unsupported", "invalid evidence record"
-                )
+                raise AdmissionError("admission-index-unsupported", "invalid evidence record")
             fields = {"filename", "size", "sha256"}
             if key != "evidence":
                 fields |= {"role", "path"}
             if key == "test_subjects":
                 fields |= {"derived_from", "parent_sha256"}
             if set(record) != fields:
-                raise AdmissionError(
-                    "admission-index-unsupported", "invalid evidence record fields"
-                )
+                raise AdmissionError("admission-index-unsupported", "invalid evidence record fields")
             filename = record.get("filename")
             relative = record.get("path", filename)
             if (
@@ -374,17 +349,13 @@ def read_evidence_index(evidence_dir: Path) -> dict[str, Any]:
     if not path.is_file() or path.is_symlink():
         raise AdmissionError("admission-index-absent", "evidence index is absent")
     if path.stat().st_size > MAX_EVIDENCE_BYTES:
-        raise AdmissionError(
-            "admission-evidence-oversized", "evidence index exceeds size bound"
-        )
-    document = _load_bounded_json(path, digest_file(path)[1])
+        raise AdmissionError("admission-evidence-oversized", "evidence index exceeds size bound")
+    document = load_bounded_json(path, digest_file(path)[1])
     _validate_index(document)
     for record in document["evidence"]:
         candidate = evidence_dir / record["filename"]
         if not candidate.resolve().is_relative_to(evidence_dir.resolve()):
-            raise AdmissionError(
-                "admission-index-path", "evidence path escapes its directory"
-            )
+            raise AdmissionError("admission-index-path", "evidence path escapes its directory")
     return document
 
 
@@ -414,17 +385,13 @@ def _sbom_subject_digest(document: JsonValue) -> str | None:
         (
             entry["content"]
             for entry in (hashes or ())
-            if isinstance(entry, Mapping)
-            and entry.get("alg") == "SHA-256"
-            and isinstance(entry.get("content"), str)
+            if isinstance(entry, Mapping) and entry.get("alg") == "SHA-256" and isinstance(entry.get("content"), str)
         ),
         None,
     )
 
 
-def _verify_subjects(
-    distribution_dir: Path, index: Mapping[str, Any]
-) -> dict[str, str]:
+def _verify_subjects(distribution_dir: Path, index: Mapping[str, Any]) -> dict[str, str]:
     """Match the distribution directory exactly against the admitted subject set.
 
     Subjects are keyed by relative path: the sdist-built wheel shares a basename
@@ -454,9 +421,7 @@ def _verify_subjects(
     for relative, record in declared.items():
         path = present.get(relative)
         if path is None:
-            raise AdmissionError(
-                "admission-subject-missing", f"declared subject {relative} is absent"
-            )
+            raise AdmissionError("admission-subject-missing", f"declared subject {relative} is absent")
         size, sha256 = digest_file(path)
         if size != record["size"] or sha256 != record["sha256"]:
             raise AdmissionError(
@@ -483,11 +448,7 @@ def _require_declared_set(evidence_dir: Path, declared: Mapping[str, Any]) -> No
             "admission-required-evidence-missing",
             f"evidence index does not declare required documents: {missing_required}",
         )
-    present = {
-        path.name
-        for path in sorted(evidence_dir.iterdir())
-        if path.is_file() and not path.is_symlink()
-    }
+    present = {path.name for path in sorted(evidence_dir.iterdir()) if path.is_file() and not path.is_symlink()}
     unexpected = sorted(present - set(declared) - {INDEX_FILENAME})
     if unexpected:
         raise AdmissionError(
@@ -507,13 +468,11 @@ def _load_declared(evidence_dir: Path, declared: Mapping[str, Any]) -> dict[str,
                 "admission-evidence-missing",
                 f"declared evidence {filename} is absent",
             )
-        documents[filename] = _load_bounded_json(path, record["sha256"])
+        documents[filename] = load_bounded_json(path, record["sha256"])
     return documents
 
 
-def _check_document_subjects(
-    filename: str, document: JsonValue, admitted: set[str]
-) -> None:
+def _check_document_subjects(filename: str, document: JsonValue, admitted: set[str]) -> None:
     """Every document must describe bytes that were actually admitted."""
 
     if filename.endswith(".cdx.json"):
@@ -524,15 +483,8 @@ def _check_document_subjects(
                 f"{filename} does not bind an admitted output subject",
             )
         return
-    if (
-        isinstance(document, Mapping)
-        and document.get("schema_version") == BUILD_INVENTORY_SCHEMA_VERSION
-    ):
-        recorded = {
-            item.get("sha256")
-            for item in document.get("subjects", []) or ()
-            if isinstance(item, Mapping)
-        }
+    if isinstance(document, Mapping) and document.get("schema_version") == BUILD_INVENTORY_SCHEMA_VERSION:
+        recorded = {item.get("sha256") for item in document.get("subjects", []) or () if isinstance(item, Mapping)}
         if not recorded or not recorded <= admitted:
             raise AdmissionError(
                 "admission-inventory-subject-mismatch",
@@ -617,9 +569,7 @@ def verify_admission(
 
     release = index.get("release")
     if not isinstance(release, Mapping):
-        raise AdmissionError(
-            "admission-index-unsupported", "evidence index has no release identity"
-        )
+        raise AdmissionError("admission-index-unsupported", "evidence index has no release identity")
     if (
         release.get("repository") != expected.repository
         or release.get("run_id") != expected.run_id
@@ -635,9 +585,7 @@ def verify_admission(
         )
 
     recorded_policy = index.get("policy")
-    if not isinstance(recorded_policy, Mapping) or dict(recorded_policy) != dict(
-        policy_hashes
-    ):
+    if not isinstance(recorded_policy, Mapping) or dict(recorded_policy) != dict(policy_hashes):
         raise AdmissionError(
             "admission-policy-hash-mismatch",
             "evidence records policy hashes that differ from the verifying tree",
@@ -647,9 +595,7 @@ def verify_admission(
     evidence_digests = _verify_evidence(evidence_dir, index, subject_digests)
     from tools import REPO_ROOT
 
-    _verify_license_reports(
-        repo_root or REPO_ROOT, distribution_dir, evidence_dir, index, test_subject_dir
-    )
+    _verify_license_reports(repo_root or REPO_ROOT, distribution_dir, evidence_dir, index, test_subject_dir)
     _verify_attestations(
         [*subject_digests.values(), *evidence_digests.values()],
         attestations,
@@ -657,37 +603,24 @@ def verify_admission(
     )
 
 
-def _verify_license_reports(
-    repo_root, distribution_dir, evidence_dir, index, test_subject_dir
-):
+def _verify_license_reports(repo_root, distribution_dir, evidence_dir, index, test_subject_dir):
     from tools.release_evidence_documents import (
         render_license_report,
         verify_consumer_archive,
     )
 
     records = {r["filename"]: r for r in index["evidence"]}
-    inventory = _load_bounded_json(
-        evidence_dir / "build-inventory.json", records["build-inventory.json"]["sha256"]
-    )
+    inventory = load_bounded_json(evidence_dir / "build-inventory.json", records["build-inventory.json"]["sha256"])
     if not isinstance(inventory, Mapping):
-        raise AdmissionError(
-            "admission-inventory-shape", "build inventory must be an object"
-        )
-    subjects = [
-        {k: r[k] for k in ("role", "filename", "sha256")} for r in index["subjects"]
-    ]
-    if (
-        inventory.get("subjects") != subjects
-        or inventory.get("release") != index["release"]
-    ):
+        raise AdmissionError("admission-inventory-shape", "build inventory must be an object")
+    subjects = [{k: r[k] for k in ("role", "filename", "sha256")} for r in index["subjects"]]
+    if inventory.get("subjects") != subjects or inventory.get("release") != index["release"]:
         raise AdmissionError(
             "admission-inventory-subject-mismatch",
             "inventory must bind the exact publication set and producer",
         )
     test = index["test_subjects"][0]
-    if inventory.get("test_subjects") != [
-        {k: v for k, v in test.items() if k not in {"size", "path"}}
-    ]:
+    if inventory.get("test_subjects") != [{k: v for k, v in test.items() if k not in {"size", "path"}}]:
         raise AdmissionError(
             "admission-test-parent-mismatch",
             "inventory must bind the exact test subject",
@@ -698,9 +631,7 @@ def _verify_license_reports(
             "derived wheel bytes are required at admission",
         )
     if not test_subject_dir.is_dir() or test_subject_dir.is_symlink():
-        raise AdmissionError(
-            "admission-test-subject-missing", "derived wheel directory is absent"
-        )
+        raise AdmissionError("admission-test-subject-missing", "derived wheel directory is absent")
     if {p.name for p in test_subject_dir.iterdir()} != {test["filename"]}:
         raise AdmissionError(
             "admission-test-subject-set",
@@ -708,12 +639,8 @@ def _verify_license_reports(
         )
     test_path = test_subject_dir / test["filename"]
     if digest_file(test_path) != (test["size"], test["sha256"]):
-        raise AdmissionError(
-            "admission-test-subject-mismatch", "derived wheel bytes differ"
-        )
-    verify_consumer_archive(
-        repo_root, test_path, "wheel", release_version=index["release"]["tag"]
-    )
+        raise AdmissionError("admission-test-subject-mismatch", "derived wheel bytes differ")
+    verify_consumer_archive(repo_root, test_path, "wheel", release_version=index["release"]["tag"])
     for subject in subjects:
         verify_consumer_archive(
             repo_root,
@@ -725,21 +652,16 @@ def _verify_license_reports(
             subject = {**subject, "test_subject": inventory["test_subjects"][0]}
         for configuration in ("base", "distributed"):
             filename = f"{subject['role']}.{configuration}.licenses.json"
-            document = _load_bounded_json(
-                evidence_dir / filename, records[filename]["sha256"]
-            )
+            document = load_bounded_json(evidence_dir / filename, records[filename]["sha256"])
             result = document.get("consumer_verification")
-            if not isinstance(result, Mapping) or not isinstance(
-                result.get("installed_versions"), dict
-            ):
+            if not isinstance(result, Mapping) or not isinstance(result.get("installed_versions"), dict):
                 raise AdmissionError(
                     "admission-consumer-verification",
                     "observed installation result is required",
                 )
             installed = result["installed_versions"]
             if "openrae-sdl" not in installed or any(
-                not isinstance(k, str) or not isinstance(v, str)
-                for k, v in installed.items()
+                not isinstance(k, str) or not isinstance(v, str) for k, v in installed.items()
             ):
                 raise AdmissionError(
                     "admission-consumer-verification",
@@ -780,13 +702,11 @@ def _verify_license_reports(
                     "admission-license-replay",
                     "license verdict differs from independent reviewed policy replay",
                 )
-    from tools.release_evidence import _native_inputs, _tool_inputs
+    from tools.release_evidence import native_inputs, tool_inputs
 
-    if inventory.get("native_inputs") != json.loads(
-        json.dumps(_native_inputs(repo_root))
-    ) or inventory.get("tool_inputs") != _tool_inputs(
-        repo_root, index["profile"]["python_closure_profile_id"]
-    ):
+    if inventory.get("native_inputs") != json.loads(json.dumps(native_inputs(repo_root))) or inventory.get(
+        "tool_inputs"
+    ) != tool_inputs(repo_root, index["profile"]["python_closure_profile_id"]):
         raise AdmissionError(
             "admission-build-inputs",
             "native and resolved tool inputs must match reviewed records",
@@ -805,31 +725,24 @@ def _replay_runtime_sbom(
     installed_versions,
 ):
     import tomllib
+
     from tools.generate_python_closures import reviewed_python_full_version
     from tools.generate_python_closures_locks import target_environment
     from tools.python_closure_profiles import load_python_closure_profile
+    from tools.release_evidence_documents import render_runtime_sbom
     from tools.release_evidence_sbom import (
         reconcile_runtime_closure,
         wheel_metadata,
     )
-    from tools.release_evidence_documents import render_runtime_sbom
 
-    profile = load_python_closure_profile(
-        repo_root, index["profile"]["python_closure_profile_id"]
-    )
+    profile = load_python_closure_profile(repo_root, index["profile"]["python_closure_profile_id"])
     markers = target_environment(
         profile.python_version,
         profile.platform,
-        full_version=reviewed_python_full_version(
-            profile.python_version, repo_root=repo_root
-        ),
+        full_version=reviewed_python_full_version(profile.python_version, repo_root=repo_root),
     )
     lock = tomllib.loads(profile.project_lock.read_text())
-    metadata_path = (
-        test_path
-        if subject["role"] == "sdist"
-        else distribution_dir / subject["filename"]
-    )
+    metadata_path = test_path if subject["role"] == "sdist" else distribution_dir / subject["filename"]
     metadata = wheel_metadata(metadata_path)
     extras = () if configuration == "base" else ("distributed",)
     closure = reconcile_runtime_closure(
@@ -855,12 +768,8 @@ def _replay_runtime_sbom(
         expected["metadata"]["component"]["properties"].append(
             {"name": "raes:metadata-source-digest", "value": digest_file(test_path)[1]}
         )
-    filename = (
-        f"{subject['role']}.cdx.json"
-        if configuration == "base"
-        else f"{subject['role']}.distributed.cdx.json"
-    )
-    actual = _load_bounded_json(evidence_dir / filename, records[filename]["sha256"])
+    filename = f"{subject['role']}.cdx.json" if configuration == "base" else f"{subject['role']}.distributed.cdx.json"
+    actual = load_bounded_json(evidence_dir / filename, records[filename]["sha256"])
     if actual != expected:
         raise AdmissionError(
             "admission-runtime-replay",
@@ -886,3 +795,5 @@ __all__ = [
     "read_evidence_index",
     "verify_admission",
 ]
+
+_load_bounded_json = load_bounded_json

@@ -170,4 +170,4 @@ api/index
 licensing
 ```
 
-See [Consumer licensing](licensing.md) for package terms and release evidence.
+Consumer license terms and release evidence are in [Consumer licensing](licensing.md).

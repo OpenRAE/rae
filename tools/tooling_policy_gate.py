@@ -31,6 +31,8 @@ VALIDATION_SOURCE_PATHS = tuple(
             *(
                 path.relative_to(REPO_ROOT).as_posix()
                 for path in (REPO_ROOT / "implementations/tooling/schemas").glob("*.json")
+                # Selection validates artifact locks and profiles, not license evaluation.
+                if path.name not in {"license-inventory.schema.json", "license-policy.schema.json"}
             ),
             "tools/__init__.py",
             "tools/check_tooling_artifact_policy.py",

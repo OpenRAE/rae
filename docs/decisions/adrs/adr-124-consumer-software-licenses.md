@@ -1,4 +1,4 @@
-# ADR-124 consumer software licenses
+# ADR-124: Consumer software licenses
 
 ## Status
 

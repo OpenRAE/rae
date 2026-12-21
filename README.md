@@ -148,4 +148,4 @@ OpenRAE is released under the
 notices are in
 [THIRD_PARTY_NOTICES.md](https://github.com/OpenRAE/sdl/blob/main/THIRD_PARTY_NOTICES.md).
 
-Consumer license terms and release evidence are in [Consumer licensing](docs/public/licensing.md).
+Consumer license terms and release evidence are in [Consumer licensing](https://openrae.github.io/sdl/licensing.html).

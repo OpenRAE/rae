@@ -85,8 +85,7 @@ def _metadata_member(archive: zipfile.ZipFile) -> zipfile.ZipInfo:
     candidates = [
         info
         for info in archive.infolist()
-        if info.filename.endswith(".dist-info/METADATA")
-        and info.filename.count("/") == 1
+        if info.filename.endswith(".dist-info/METADATA") and info.filename.count("/") == 1
     ]
     if len(candidates) != 1:
         raise RuntimeClosureError(
@@ -109,9 +108,7 @@ def wheel_metadata(wheel_path: Path) -> Metadata:
                 )
             if member.flag_bits & _ZIP_ENCRYPTED_FLAG:
                 # zipfile refuses an encrypted member with a bare RuntimeError; refuse it here first.
-                raise RuntimeClosureError(
-                    "wheel-metadata-unreadable", "wheel archive could not be read"
-                )
+                raise RuntimeClosureError("wheel-metadata-unreadable", "wheel archive could not be read")
             with archive.open(member) as handle:
                 payload = handle.read(MAX_METADATA_BYTES + 1)
     # zipfile reports a damaged archive or member with BadZipFile and OSError, a damaged compressed
@@ -124,9 +121,7 @@ def wheel_metadata(wheel_path: Path) -> Metadata:
         EOFError,
         NotImplementedError,
     ) as exc:
-        raise RuntimeClosureError(
-            "wheel-metadata-unreadable", "wheel archive could not be read"
-        ) from exc
+        raise RuntimeClosureError("wheel-metadata-unreadable", "wheel archive could not be read") from exc
     if len(payload) > MAX_METADATA_BYTES:
         raise RuntimeClosureError(
             "wheel-metadata-oversized",
@@ -139,22 +134,16 @@ def wheel_metadata(wheel_path: Path) -> Metadata:
         for field in _EVIDENCE_METADATA_FIELDS:
             getattr(metadata, field)
     except ValueError as exc:
-        raise RuntimeClosureError(
-            "wheel-metadata-invalid", "wheel metadata could not be parsed"
-        ) from exc
+        raise RuntimeClosureError("wheel-metadata-invalid", "wheel metadata could not be parsed") from exc
     return metadata
 
 
-def _applies(
-    requirement: Requirement, environment: Mapping[str, str], extra: str | None
-) -> bool:
+def _applies(requirement: Requirement, environment: Mapping[str, str], extra: str | None) -> bool:
     """Evaluate one requirement's marker for a target and optional-group context."""
 
     if requirement.marker is None:
         return extra is None
-    return bool(
-        requirement.marker.evaluate(environment={**environment, "extra": extra or ""})
-    )
+    return bool(requirement.marker.evaluate(environment={**environment, "extra": extra or ""}))
 
 
 def _selected_extra(
@@ -189,7 +178,7 @@ def _version(value: str, *, name: str, source: str) -> Version:
         ) from exc
 
 
-def _declared_roots(
+def declared_roots(
     metadata: Metadata,
     environment: Mapping[str, str],
     extras: Sequence[str],
@@ -206,7 +195,7 @@ def _declared_roots(
     return roots
 
 
-def _resolve(
+def resolve_closure(
     lock: Mapping[str, Any],
     environment: Mapping[str, str],
     requirements: Sequence[Requirement],
@@ -245,7 +234,7 @@ def _resolve(
     return {canonicalize_name(str(package["name"])): package for package in packages}
 
 
-def _edges(
+def edges(
     selected: Mapping[str, Mapping[str, Any]],
     environment: Mapping[str, str],
     requirements: Sequence[Requirement] = (),
@@ -263,14 +252,10 @@ def _edges(
         for key, package in selected.items():
             dependencies = list(package.get("dependencies", []))
             for extra in requested[key]:
-                dependencies.extend(
-                    package.get("optional-dependencies", {}).get(extra, [])
-                )
+                dependencies.extend(package.get("optional-dependencies", {}).get(extra, []))
             for dependency in dependencies:
                 marker = dependency.get("marker")
-                if marker and not Marker(marker).evaluate(
-                    environment={**environment, "extra": ""}
-                ):
+                if marker and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
                     continue
                 child = canonicalize_name(str(dependency.get("name", "")))
                 if child in requested:
@@ -287,9 +272,7 @@ def _edges(
             if not isinstance(dependency, Mapping):
                 continue
             marker = dependency.get("marker")
-            if isinstance(marker, str) and not Marker(marker).evaluate(
-                environment={**environment, "extra": ""}
-            ):
+            if isinstance(marker, str) and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
                 continue
             child = canonicalize_name(str(dependency.get("name", "")))
             if child in selected and child != key:
@@ -322,26 +305,20 @@ def reconcile_runtime_closure(
             f"distribution does not publish the requested extras: {unknown}",
         )
 
-    roots = _declared_roots(metadata, environment, extras)
-    base = _resolve(lock, environment, roots[""])
+    roots = declared_roots(metadata, environment, extras)
+    base = resolve_closure(lock, environment, roots[""])
     _check_roots(roots[""], base)
 
-    selected: dict[str, tuple[Mapping[str, Any], str | None]] = {
-        key: (package, None) for key, package in base.items()
-    }
+    selected: dict[str, tuple[Mapping[str, Any], str | None]] = {key: (package, None) for key, package in base.items()}
     for extra in extras:
-        combined = _resolve(lock, environment, [*roots[""], *roots[extra]])
+        combined = resolve_closure(lock, environment, [*roots[""], *roots[extra]])
         _check_roots(roots[extra], combined)
         for key, package in combined.items():
             if key not in selected:
                 selected[key] = (package, extra)
 
-    installed = {
-        canonicalize_name(name): value for name, value in installed_versions.items()
-    }
-    unexpected = (
-        set(installed) - set(selected) - {canonicalize_name(str(metadata.name))}
-    )
+    installed = {canonicalize_name(name): value for name, value in installed_versions.items()}
+    unexpected = set(installed) - set(selected) - {canonicalize_name(str(metadata.name))}
     if unexpected:
         raise RuntimeClosureError(
             "runtime-closure-unexpected-installation",
@@ -350,12 +327,9 @@ def reconcile_runtime_closure(
     root_version = installed.get(canonicalize_name(str(metadata.name)))
     if (
         root_version is not None
-        and _version(root_version, name=str(metadata.name), source="installed")
-        != metadata.version
+        and _version(root_version, name=str(metadata.name), source="installed") != metadata.version
     ):
-        raise RuntimeClosureError(
-            "runtime-closure-version-disagreement", "installed root version differs"
-        )
+        raise RuntimeClosureError("runtime-closure-version-disagreement", "installed root version differs")
     components = []
     for key in sorted(selected):
         package, extra = selected[key]
@@ -368,7 +342,7 @@ def reconcile_runtime_closure(
             )
         )
     _check_specifiers(roots, {c.name: c.version for c in components})
-    graph = _edges(
+    graph = edges(
         {key: package for key, (package, _extra) in selected.items()},
         environment,
         [r for group in roots.values() for r in group],
@@ -399,9 +373,7 @@ def _check_specifiers(
             if selected is None:
                 continue
             version = _version(selected, name=requirement.name, source="locked")
-            if requirement.specifier and not requirement.specifier.contains(
-                version, prereleases=True
-            ):
+            if requirement.specifier and not requirement.specifier.contains(version, prereleases=True):
                 raise RuntimeClosureError(
                     "runtime-closure-specifier-violation",
                     f"selected version of {requirement.name} violates the declared specifier",
@@ -482,3 +454,10 @@ def observed_installation(environment_dir: Path) -> dict[str, str]:
             "environment records no installed distributions",
         )
     return installed
+
+
+_declared_roots = declared_roots
+
+_edges = edges
+
+_resolve = resolve_closure

@@ -56,8 +56,8 @@ from tools.release_evidence_documents import (
     EvidenceDocumentError,
     render_build_inventory,
     render_license_report,
-    verify_consumer_archive,
     render_runtime_sbom,
+    verify_consumer_archive,
 )
 from tools.release_evidence_publication import (
     admitted_publication_subjects,
@@ -97,9 +97,7 @@ class ReleaseEvidenceError(InvalidInputError):
         self.code = code
 
 
-def release_identity(
-    environment: Mapping[str, str], *, release_sha: str | None = None
-) -> dict[str, str]:
+def release_identity(environment: Mapping[str, str], *, release_sha: str | None = None) -> dict[str, str]:
     """Read the run's identity from explicitly named environment fields."""
 
     missing = [name for name in _REQUIRED_ENVIRONMENT if not environment.get(name)]
@@ -109,9 +107,7 @@ def release_identity(
             f"release identity environment is incomplete: {missing}",
         )
     if release_sha is not None and not re.fullmatch(r"[0-9a-f]{40}", release_sha):
-        raise ReleaseEvidenceError(
-            "release-sha-invalid", "resolved release SHA must be a full commit SHA"
-        )
+        raise ReleaseEvidenceError("release-sha-invalid", "resolved release SHA must be a full commit SHA")
     return {
         "repository": environment["GITHUB_REPOSITORY"],
         "source_sha": release_sha or environment["GITHUB_SHA"],
@@ -125,9 +121,7 @@ def release_identity(
 def _distribution_paths(distribution_dir: Path) -> tuple[Path, Path, Path]:
     wheels = sorted(p for p in distribution_dir.glob("*.whl") if p.is_file())
     sdists = sorted(p for p in distribution_dir.glob("*.tar.gz") if p.is_file())
-    derived = sorted(
-        p for p in (distribution_dir / "from-sdist").glob("*.whl") if p.is_file()
-    )
+    derived = sorted(p for p in (distribution_dir / "from-sdist").glob("*.whl") if p.is_file())
     if len(wheels) != 1 or len(sdists) != 1 or len(derived) != 1:
         raise ReleaseEvidenceError(
             "distribution-set-unexpected",
@@ -174,10 +168,7 @@ def generate(
     environment_dir = paths.environment_dir
     sdist_environment_dir = paths.sdist_environment_dir
 
-    if (
-        paths.distributed_environment_dir is None
-        or paths.sdist_distributed_environment_dir is None
-    ):
+    if paths.distributed_environment_dir is None or paths.sdist_distributed_environment_dir is None:
         raise ReleaseEvidenceError(
             "configuration-results-incomplete",
             "four clean configuration installations are required",
@@ -188,17 +179,11 @@ def generate(
     markers = target_environment(
         profile.python_version,
         profile.platform,
-        full_version=reviewed_python_full_version(
-            profile.python_version, repo_root=repo_root
-        ),
+        full_version=reviewed_python_full_version(profile.python_version, repo_root=repo_root),
     )
     for artifact, role in ((wheel, "wheel"), (sdist, "sdist"), (derived, "wheel")):
         verify_consumer_archive(repo_root, artifact, role, release_version=release_tag)
-    lock = tomllib.loads(
-        (repo_root / "implementations" / "python" / "uv.lock").read_text(
-            encoding="utf-8"
-        )
-    )
+    lock = tomllib.loads((repo_root / "implementations" / "python" / "uv.lock").read_text(encoding="utf-8"))
 
     evidence_dir.mkdir(parents=True, exist_ok=True)
     subject_digests: dict[str, str] = {}
@@ -233,13 +218,13 @@ def generate(
                 environment=markers,
                 extras=() if configuration == "base" else ("distributed",),
             )
-            from tools.license_runtime import bind_runtime_roots
             from tools.consumer_verification import (
                 RESULT_FILENAME,
-                validate_result,
                 artifact_identity,
+                validate_result,
             )
-            from tools.release_evidence_admission import _load_bounded_json
+            from tools.license_runtime import bind_runtime_roots
+            from tools.release_evidence_admission import load_bounded_json
 
             bind_runtime_roots(closure, metadata, markers, configuration)
             closures[role, configuration] = closure
@@ -250,7 +235,7 @@ def generate(
                     "offline consumer verification record is required",
                 )
             consumer_results[role, configuration] = validate_result(
-                _load_bounded_json(result_path, digest_file(result_path)[1]),
+                load_bounded_json(result_path, digest_file(result_path)[1]),
                 subject=artifact_identity(subject_path),
                 installed_artifact=artifact_identity(metadata_path),
                 profile=profile_id,
@@ -273,11 +258,7 @@ def generate(
                         "value": digest_file(derived)[1],
                     }
                 )
-            filename = (
-                f"{role}.cdx.json"
-                if configuration == "base"
-                else f"{role}.distributed.cdx.json"
-            )
+            filename = f"{role}.cdx.json" if configuration == "base" else f"{role}.distributed.cdx.json"
             _write_json(evidence_dir / filename, document)
 
     policy_hashes = {"tooling_policy_sha256": tooling_policy_sha256(repo_root)}
@@ -309,8 +290,8 @@ def generate(
                 "platform": profile.platform,
             },
             build_backend=_build_backend(repo_root),
-            tool_inputs=_tool_inputs(repo_root, profile_id),
-            native_inputs=_native_inputs(repo_root),
+            tool_inputs=tool_inputs(repo_root, profile_id),
+            native_inputs=native_inputs(repo_root),
             actions=_workflow_actions(repo_root),
             runner={
                 "image": environment.get("ImageOS", "unknown"),
@@ -357,38 +338,26 @@ def generate(
 
 
 def _write_json(path: Path, document: Mapping[str, Any]) -> None:
-    path.write_text(
-        json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def _build_backend(repo_root: Path) -> dict[str, str]:
-    project = tomllib.loads(
-        (repo_root / "implementations" / "python" / "pyproject.toml").read_text(
-            encoding="utf-8"
-        )
-    )
+    project = tomllib.loads((repo_root / "implementations" / "python" / "pyproject.toml").read_text(encoding="utf-8"))
     requires = project.get("build-system", {}).get("requires", [])
     name, _, version = str(requires[0]).partition("==") if requires else ("", "", "")
     return {"name": name, "version": version}
 
 
-def _tool_inputs(
-    repo_root: Path, profile_id: str = "public-linux-x86_64-cp314-all-extras"
-) -> list[dict[str, Any]]:
+def tool_inputs(repo_root: Path, profile_id: str = "public-linux-x86_64-cp314-all-extras") -> list[dict[str, Any]]:
     from tools.generate_python_closures_locks import locked_closure
 
     profile = load_python_closure_profile(repo_root, profile_id)
     markers = target_environment(
         profile.python_version,
         profile.platform,
-        full_version=reviewed_python_full_version(
-            profile.python_version, repo_root=repo_root
-        ),
+        full_version=reviewed_python_full_version(profile.python_version, repo_root=repo_root),
     )
-    lock = tomllib.loads(
-        (repo_root / "implementations/tooling/python/uv.lock").read_text()
-    )
+    lock = tomllib.loads((repo_root / "implementations/tooling/python/uv.lock").read_text())
     packages = locked_closure(
         lock,
         markers,
@@ -396,22 +365,17 @@ def _tool_inputs(
         include_root_optional=False,
         root_groups=("build",),
     )
-    return [
-        {"name": p["name"], "version": p["version"], "source": p.get("source", {})}
-        for p in packages
-    ]
+    return [{"name": p["name"], "version": p["version"], "source": p.get("source", {})} for p in packages]
 
 
-def _native_inputs(repo_root: Path) -> list[dict[str, Any]]:
+def native_inputs(repo_root: Path) -> list[dict[str, Any]]:
     from dataclasses import asdict
-    from tools.license_inventory import read_inventory
 
+    from tools.license_inventory import read_inventory
     from tools.license_runtime import locked_platform_dependencies
 
     inventory = read_inventory(repo_root)
-    locked_native = set().union(
-        *(locked_platform_dependencies(inventory, p) for p in inventory.profiles)
-    )
+    locked_native = set().union(*(locked_platform_dependencies(inventory, p) for p in inventory.profiles))
     for component in inventory.components:
         if (
             component.scope == "consumer"
@@ -419,19 +383,11 @@ def _native_inputs(repo_root: Path) -> list[dict[str, Any]]:
             and (
                 not component.native
                 or not component.native_inputs
-                or not any(
-                    e.kind == "native-build-manifest" for e in component.provenance
-                )
+                or not any(e.kind == "native-build-manifest" for e in component.provenance)
             )
         ):
-            raise ReleaseEvidenceError(
-                "license-native-provenance", "locked native dependency lacks review"
-            )
-    return [
-        asdict(c)
-        for c in inventory.components
-        if c.native or c.component_id.startswith("native:")
-    ]
+            raise ReleaseEvidenceError("license-native-provenance", "locked native dependency lacks review")
+    return [asdict(c) for c in inventory.components if c.native or c.component_id.startswith("native:")]
 
 
 def _workflow_actions(repo_root: Path) -> list[dict[str, str]]:
@@ -502,9 +458,7 @@ def approved_producers(repo_root: Path) -> tuple[ProducerIdentity, ...]:
     """
 
     policy = json.loads(
-        (repo_root / "implementations" / "tooling" / "admission-policy.json").read_text(
-            encoding="utf-8"
-        )
+        (repo_root / "implementations" / "tooling" / "admission-policy.json").read_text(encoding="utf-8")
     )
     producers = tuple(
         ProducerIdentity(
@@ -533,9 +487,7 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     generate_parser.add_argument("--environment", required=True, type=Path)
     generate_parser.add_argument("--sdist-environment", required=True, type=Path)
     generate_parser.add_argument("--distributed-environment", required=True, type=Path)
-    generate_parser.add_argument(
-        "--sdist-distributed-environment", required=True, type=Path
-    )
+    generate_parser.add_argument("--sdist-distributed-environment", required=True, type=Path)
     generate_parser.add_argument("--release-sha", required=True)
     generate_parser.add_argument("--profile", required=True)
     generate_parser.add_argument("--release-tag", required=True)
@@ -609,9 +561,7 @@ def _verify(args: argparse.Namespace) -> str:
     if args.emit_subjects is not None:
         # Written only here, after admission accepted the release, so a
         # refused release leaves no scalars a publisher could act on.
-        args.emit_subjects.write_text(
-            render_publication_outputs(subjects) + "\n", encoding="utf-8"
-        )
+        args.emit_subjects.write_text(render_publication_outputs(subjects) + "\n", encoding="utf-8")
     return "release evidence admitted"
 
 
@@ -655,3 +605,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(run_application(main))
+
+_native_inputs = native_inputs
+
+_tool_inputs = tool_inputs

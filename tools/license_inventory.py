@@ -16,7 +16,7 @@ from raes_contracts.digests import sha256_hex
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import get_logger
 
-from tools.research_evidence import release_managed_source_bytes
+from tools.release_managed_source import release_managed_source_bytes
 from tools.tooling_artifact_policy_common import (
     is_regular_repo_file,
     read_tooling_document,
@@ -116,9 +116,7 @@ def portable_path(value: str) -> str:
 
 def source_digest(repo_root: Path, path: str) -> str:
     """Bind reviewed source using the repository's release-managed convention."""
-    return sha256_hex(
-        release_managed_source_bytes(path, (repo_root / path).read_bytes())
-    )
+    return sha256_hex(release_managed_source_bytes(path, (repo_root / path).read_bytes()))
 
 
 def read_inventory(repo_root: Path, path: str = INVENTORY_PATH) -> Inventory:
@@ -143,9 +141,7 @@ def read_inventory(repo_root: Path, path: str = INVENTORY_PATH) -> Inventory:
             portable_path(member)
         records.append(Component(**value))
     identities = {record.component_id for record in records}
-    if len(identities) != len(records) or len(
-        {(r.name, r.version, r.scope) for r in records}
-    ) != len(records):
+    if len(identities) != len(records) or len({(r.name, r.version, r.scope) for r in records}) != len(records):
         raise InvalidInputError("duplicate license component identity")
     edges = tuple(Edge(**edge) for edge in data["edges"])
     profiles, configurations = tuple(data["profiles"]), tuple(data["configurations"])
@@ -159,24 +155,17 @@ def read_inventory(repo_root: Path, path: str = INVENTORY_PATH) -> Inventory:
             or edge.configuration not in configurations
         ):
             raise InvalidInputError("dangling license graph edge")
-    roots = tuple(
-        (r["profile"], r["configuration"], tuple(r["components"]))
-        for r in data["roots"]
-    )
-    if {(p, c) for p, c, _ in roots} != {
-        (p, c) for p in profiles for c in configurations
-    } or len(roots) != len(profiles) * len(configurations):
+    roots = tuple((r["profile"], r["configuration"], tuple(r["components"])) for r in data["roots"])
+    if {(p, c) for p, c, _ in roots} != {(p, c) for p in profiles for c in configurations} or len(roots) != len(
+        profiles
+    ) * len(configurations):
         raise InvalidInputError("incomplete license graph roots")
     if any(not ids or set(ids) - identities for _, _, ids in roots):
         raise InvalidInputError("dangling license graph root")
     if any(set(record.native_inputs) - identities for record in records):
         raise InvalidInputError("dangling native provenance")
-    files = tuple(
-        (portable_path(f["path"]), f["sha256"], f["owner"]) for f in data["files"]
-    )
-    if len({f[0] for f in files}) != len(files) or any(
-        owner not in identities for _, _, owner in files
-    ):
+    files = tuple((portable_path(f["path"]), f["sha256"], f["owner"]) for f in data["files"])
+    if len({f[0] for f in files}) != len(files) or any(owner not in identities for _, _, owner in files):
         raise InvalidInputError("invalid license file ownership")
     delivery = tuple((d["format"], d["active"], d["reason"]) for d in data["delivery"])
     return Inventory(
@@ -192,9 +181,7 @@ def read_inventory(repo_root: Path, path: str = INVENTORY_PATH) -> Inventory:
     )
 
 
-def _archive_members(
-    path: Path, maximum: int, limits: TreeLimits
-) -> Iterable[tuple[str, bytes]]:
+def archive_members(path: Path, maximum: int, limits: TreeLimits) -> Iterable[tuple[str, bytes]]:
     seen: set[str] = set()
     directories = 0
 
@@ -215,11 +202,7 @@ def _archive_members(
                 name = admit(member.filename, member.is_dir())
                 if member.is_dir():
                     continue
-                if (
-                    member.file_size > maximum
-                    or stat.S_ISLNK(member.external_attr >> 16)
-                    or member.flag_bits & 1
-                ):
+                if member.file_size > maximum or stat.S_ISLNK(member.external_attr >> 16) or member.flag_bits & 1:
                     raise InvalidInputError("unsafe license archive member")
                 with archive.open(member) as stream:
                     payload = stream.read(maximum + 1)
@@ -244,9 +227,7 @@ def _archive_members(
                 yield name, payload
 
 
-def inspect_artifacts(
-    paths: Iterable[Path], *, limits: TreeLimits | None = None
-) -> Observed:
+def inspect_artifacts(paths: Iterable[Path], *, limits: TreeLimits | None = None) -> Observed:
     """Hash bounded wheel/sdist members without extraction or importing candidate code.
 
     Paths in a multi-artifact observation are archive-name/member-name. A single
@@ -262,16 +243,10 @@ def inspect_artifacts(
     total = 0
     try:
         for path in paths:
-            if (
-                path.is_symlink()
-                or not path.is_file()
-                or path.stat().st_size > bounds.expanded_bytes
-            ):
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > bounds.expanded_bytes:
                 raise InvalidInputError("unsafe license artifact")
             artifacts.append((path.name, sha256_hex(path.read_bytes())))
-            for name, payload in _archive_members(
-                path, min(bounds.expanded_bytes, 16 * 1024 * 1024), bounds
-            ):
+            for name, payload in archive_members(path, min(bounds.expanded_bytes, 16 * 1024 * 1024), bounds):
                 total += len(payload)
                 if total > bounds.expanded_bytes or len(files) >= bounds.file_count:
                     raise InvalidInputError("license archive expansion limit")
@@ -281,17 +256,15 @@ def inspect_artifacts(
                 if key in seen:
                     raise InvalidInputError("duplicate license archive member")
                 seen.add(key)
-                if name.lower().endswith(
-                    (".whl", ".zip", ".tar.gz", ".tgz")
-                ) or payload.startswith((b"PK\x03\x04", b"\x1f\x8b")):
+                if name.lower().endswith((".whl", ".zip", ".tar.gz", ".tgz")) or payload.startswith(
+                    (b"PK\x03\x04", b"\x1f\x8b")
+                ):
                     raise InvalidInputError("unresolved nested license archive")
                 if name.endswith(("/METADATA", "/PKG-INFO")):
                     metadata = BytesParser().parse(io.BytesIO(payload))
                     requires = tuple(
                         sorted(
-                            re.split(r"[ ;(<>=!~\[]", item, maxsplit=1)[0]
-                            .lower()
-                            .replace("_", "-")
+                            re.split(r"[ ;(<>=!~\[]", item, maxsplit=1)[0].lower().replace("_", "-")
                             for item in metadata.get_all("Requires-Dist", [])
                         )
                     )
@@ -303,15 +276,9 @@ def inspect_artifacts(
                             requires,
                         )
                     )
-                if any(
-                    term in Path(name).name.upper()
-                    for term in ("LICENSE", "COPYING", "NOTICE")
-                ):
+                if any(term in Path(name).name.upper() for term in ("LICENSE", "COPYING", "NOTICE")):
                     notices.append((key, digest))
-                if (
-                    name.endswith((".so", ".dylib", ".dll", ".a", ".pyd"))
-                    or ".so." in name
-                ):
+                if name.endswith((".so", ".dylib", ".dll", ".a", ".pyd")) or ".so." in name:
                     provenance.append((key, digest))
     except (OSError, EOFError, tarfile.TarError, zipfile.BadZipFile, UnicodeError):
         _LOG.debug("license archive inspection rejected malformed input")
@@ -323,3 +290,6 @@ def inspect_artifacts(
         tuple(sorted(provenance)),
         tuple(sorted(artifacts)),
     )
+
+
+_archive_members = archive_members
