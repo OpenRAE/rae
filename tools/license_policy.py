@@ -77,6 +77,30 @@ from tools.tooling_artifact_policy_common import (
     is_regular_repo_file,
 )
 
+__all__ = [
+    "OPTION_EXT_NOTICE_PATH",
+    "OPTION_EXT_NOTICE_SHA256",
+    "SNAPSHOT_PATH",
+    "TEMPORAL_MANIFEST_PATH",
+    "WEBPKI_NOTICE_PATH",
+    "WEBPKI_NOTICE_SHA256",
+    "AuthorizedException",
+    "Decision",
+    "Evaluation",
+    "Expression",
+    "Policy",
+    "component_grants",
+    "data_grant_failures",
+    "evaluate_licenses",
+    "exception_failures",
+    "license_failure",
+    "native_manifest_matches",
+    "parse_expression",
+    "read_policy",
+    "selected_grants",
+    "validate_build_grant",
+]
+
 _GRANT = "grant"
 _COMPONENT_ID = "component_id"
 _THIRD_PARTY_NOTICES_MD = "THIRD_PARTY_NOTICES.md"

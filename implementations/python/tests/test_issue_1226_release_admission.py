@@ -16,7 +16,6 @@ from pathlib import Path
 
 import pytest
 from test_issue_2180_release_licenses import RELEASE_VERSION, generated_release, release_template  # noqa: F401
-
 from tools.release_evidence_admission import (
     INDEX_FILENAME,
     REQUIRED_EVIDENCE,

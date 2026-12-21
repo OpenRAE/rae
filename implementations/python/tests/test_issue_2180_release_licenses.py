@@ -9,7 +9,6 @@ import pytest
 from packaging.metadata import Metadata
 from packaging.specifiers import SpecifierSet
 from raes_contracts.errors import InvalidInputError
-
 from tools import release_evidence_admission as admission
 from tools.release_evidence import release_identity
 from tools.release_evidence_sbom import RuntimeClosureError, reconcile_runtime_closure
