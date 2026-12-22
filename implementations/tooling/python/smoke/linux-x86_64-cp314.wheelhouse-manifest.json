@@ -145,12 +145,12 @@
       "version": "0.7.1"
     },
     {
-      "filename": "docutils-0.22.4-py3-none-any.whl",
+      "filename": "docutils-0.23.2-py3-none-any.whl",
       "name": "docutils",
-      "sha256": "d0013f540772d1420576855455d050a2180186c91c15779301ac2ccb3eeb68de",
-      "size": 633196,
-      "url": "https://files.pythonhosted.org/packages/02/10/5da547df7a391dcde17f59520a231527b8571e6f46fc8efb02ccb370ab12/docutils-0.22.4-py3-none-any.whl",
-      "version": "0.22.4"
+      "sha256": "6a1fd7a2f948c0f79c004e7667a1e33a7bd201c3eacdcdede797bf5d5ac23d57",
+      "size": 635073,
+      "url": "https://files.pythonhosted.org/packages/47/c2/147f3302953496a8cd6e4ae53f51b8d1633e684f3bf2f298507a7e9cf5eb/docutils-0.23.2-py3-none-any.whl",
+      "version": "0.23.2"
     },
     {
       "filename": "execnet-2.1.2-py3-none-any.whl",
@@ -265,12 +265,12 @@
       "version": "2025.9.1"
     },
     {
-      "filename": "markdown_it_py-4.0.0-py3-none-any.whl",
+      "filename": "markdown_it_py-4.4.0-py3-none-any.whl",
       "name": "markdown-it-py",
-      "sha256": "87327c59b172c5011896038353a81343b6754500a08cd7a4973bb48c6d578147",
-      "size": 87321,
-      "url": "https://files.pythonhosted.org/packages/94/54/e7d793b573f298e1c9013b8c4dade17d481164aa517d1d7148619c2cedbf/markdown_it_py-4.0.0-py3-none-any.whl",
-      "version": "4.0.0"
+      "sha256": "54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad",
+      "size": 100181,
+      "url": "https://files.pythonhosted.org/packages/18/9e/fe8e0e95757f448e97099819bdfcd0efeea28b85abb4944c13fa9165fe16/markdown_it_py-4.4.0-py3-none-any.whl",
+      "version": "4.4.0"
     },
     {
       "filename": "markupsafe-3.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
@@ -281,12 +281,12 @@
       "version": "3.0.3"
     },
     {
-      "filename": "mdit_py_plugins-0.6.0-py3-none-any.whl",
+      "filename": "mdit_py_plugins-0.8.0-py3-none-any.whl",
       "name": "mdit-py-plugins",
-      "sha256": "f7e7a25d8b616fee99cb1e330da73451d11a8061baf39bb9663ab9ce0e005b90",
-      "size": 66655,
-      "url": "https://files.pythonhosted.org/packages/71/d6/48f5b9e44e2e760855d7b489b1317cd7620e82dcb73197961e5cc1391348/mdit_py_plugins-0.6.0-py3-none-any.whl",
-      "version": "0.6.0"
+      "sha256": "f8a0ef23a46fd7f647512f9df77b66aefeabd9909ac0fa384ccfa5619c06f31d",
+      "size": 78930,
+      "url": "https://files.pythonhosted.org/packages/14/48/4e237c2bdf843b527a6f5ef23681974335ff92653b5729290d9d44539916/mdit_py_plugins-0.8.0-py3-none-any.whl",
+      "version": "0.8.0"
     },
     {
       "filename": "mdurl-0.1.2-py3-none-any.whl",
@@ -297,12 +297,12 @@
       "version": "0.1.2"
     },
     {
-      "filename": "myst_parser-5.0.0-py3-none-any.whl",
+      "filename": "myst_parser-5.2.1-py3-none-any.whl",
       "name": "myst-parser",
-      "sha256": "ab31e516024918296e169139072b81592336f2fef55b8986aa31c9f04b5f7211",
-      "size": 84533,
-      "url": "https://files.pythonhosted.org/packages/d3/ac/686789b9145413f1a61878c407210e41bfdb097976864e0913078b24098c/myst_parser-5.0.0-py3-none-any.whl",
-      "version": "5.0.0"
+      "sha256": "7fa3531303efc8f8818d0f9fddc3dc0b674979ecade48d7de4ff11e8390ea077",
+      "size": 107059,
+      "url": "https://files.pythonhosted.org/packages/fa/5c/cea001df25d444919aa4eadc5c4a81fe2f921af73ae91639e5e254f3f2a3/myst_parser-5.2.1-py3-none-any.whl",
+      "version": "5.2.1"
     },
     {
       "filename": "nexus_rpc-1.6.0-py3-none-any.whl",
@@ -545,12 +545,12 @@
       "version": "4.1"
     },
     {
-      "filename": "sphinx-9.1.0-py3-none-any.whl",
+      "filename": "sphinx-9.2.0-py3-none-any.whl",
       "name": "sphinx",
-      "sha256": "c84fdd4e782504495fe4f2c0b3413d6c2bf388589bb352d439b2a3bb99991978",
-      "size": 3921742,
-      "url": "https://files.pythonhosted.org/packages/73/f7/b1884cb3188ab181fc81fa00c266699dab600f927a964df02ec3d5d1916a/sphinx-9.1.0-py3-none-any.whl",
-      "version": "9.1.0"
+      "sha256": "4c3ec13b612712c0d3ce4cbdd9e3eb91e68577e07a8e31f32f21cf178453578c",
+      "size": 3925388,
+      "url": "https://files.pythonhosted.org/packages/c4/28/a0c50761cd215b7042f4bc617a6bc5c0cd7be62f75bc908e169e28a4d21e/sphinx-9.2.0-py3-none-any.whl",
+      "version": "9.2.0"
     },
     {
       "filename": "sphinx_autobuild-2025.8.25-py3-none-any.whl",
@@ -754,8 +754,8 @@
     }
   ],
   "lock_path": "implementations/python/uv.lock",
-  "lock_sha256": "e43a126c873a519210cb3b5a08db8bbf3edf0efbe3a1fae5fad99adb497e4f16",
+  "lock_sha256": "6d8697271f986f82a4b013c8cde8f4a2c6c1c38fb6d1049571fd40007143d366",
   "python_closure_profile_id": "public-linux-x86_64-cp314-all-extras",
-  "requirements_sha256": "cd9af5cfb092dd19279d20be0f3a005bb9171cc817863a72643bc30cd27b7de6",
+  "requirements_sha256": "2b68c71b56ff5856acdc5ba6cc537e36cd5f04f6200725cbb5f1d328e037f621",
   "schema_version": "raes-python-wheelhouse-manifest/v1"
 }
