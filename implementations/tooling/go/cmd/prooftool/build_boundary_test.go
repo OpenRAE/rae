@@ -22,7 +22,7 @@ func TestProofBuildInventoryRefusesUnboundFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	record := buildInputRecord{Revision: strings.Repeat("a", 40)}
-	mainModule := listedModule{Dir: module, Main: true}
+	mainModule := listedModule{Path: "github.com/OpenRAE/rae/implementations/tooling/go", Dir: module, Main: true}
 	for _, test := range []struct {
 		name, want string
 		pkg        buildPackage
@@ -32,7 +32,7 @@ func TestProofBuildInventoryRefusesUnboundFiles(t *testing.T) {
 		{"unsafe filename", "unsafe or excessive", buildPackage{Module: &mainModule, Dir: module, GoFiles: []string{"../outside.go"}}},
 		{"outside module", "escapes its source module", buildPackage{Module: &mainModule, Dir: root, GoFiles: []string{source}}},
 		{"absent file", "no such file", buildPackage{Module: &mainModule, Dir: module, GoFiles: []string{"missing.go"}}},
-		{"directory", "proof source file is unavailable", buildPackage{Module: &listedModule{Dir: root, Main: true}, Dir: root, GoFiles: []string{"module"}}},
+		{"directory", "proof source file is unavailable", buildPackage{Module: &listedModule{Path: mainModule.Path, Dir: root, Main: true}, Dir: root, GoFiles: []string{"module"}}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			raw, err := json.Marshal(test.pkg)

@@ -168,6 +168,16 @@ func (r runner) scanModule(ctx context.Context, c *ciRun, moduleDir string) stag
 	return result
 }
 
+type integrationTarget struct{ pkg, tests, timeout string }
+
+func integrationTargets() []integrationTarget {
+	return []integrationTarget{
+		{"./runtime/temporal", "^TestTemporalReplay$", "90s"},
+		{"./runtime/control", "^TestTemporal((Ledger|Sequence)Delivery|OperationProcessLoss)$", "180s"},
+		{"./runtime/store", "^(TestRuntimeDecisionBatch|TestPostgreSQLCatalogRequiresTheConfiguredSchema|TestPostgreSQLIsolatesAndReopensLedgerSurfaces|TestPostgreSQLRefusesMiskeyedRuntimeDecision)$", "90s"},
+	}
+}
+
 func (r runner) integration(ctx context.Context) stageResult {
 	if os.Getenv("RAES_GO_TEMPORAL_INTEGRATION") != "1" || os.Getenv("RAES_TEST_PG_HOST") == "" || os.Getenv("RAES_TEST_TEMPORAL_ADDRESS") == "" {
 		return refusal(statusError, "native integration requires the Temporal and PostgreSQL fixtures", 1)
@@ -176,11 +186,7 @@ func (r runner) integration(ctx context.Context) stageResult {
 	if !ok {
 		return refusal(statusError, "integration module is unavailable", 1)
 	}
-	for _, target := range []struct{ pkg, tests, timeout string }{
-		{"./runtime/temporal", "^TestTemporalReplay$", "90s"},
-		{"./runtime/control", "^TestTemporal((Ledger|Sequence)Delivery|OperationProcessLoss)$", "180s"},
-		{"./runtime/store", "^(TestRuntimeDecisionBatch|TestPostgreSQLCatalogRequiresTheConfiguredSchema|TestPostgreSQLIsolatesAndReopensLedgerSurfaces|TestPostgreSQLRefusesMiskeyedRuntimeDecision)$", "90s"},
-	} {
+	for _, target := range integrationTargets() {
 		if result := runCommand(command(ctx, dir, "go", "test", target.pkg, "-run", target.tests, "-count=1", "-timeout="+target.timeout)); result.ExitCode != 0 {
 			return result
 		}

@@ -8,7 +8,6 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -102,11 +101,7 @@ func TestSessionInitializationKeepsTheServerIdentity(t *testing.T) {
 // TestToolListMatchesTheRecordedRegistry compares discovery with the frozen
 // mcp-schema registry: names, input schemas and output schemas.
 func TestToolListMatchesTheRecordedRegistry(t *testing.T) {
-	matches, err := filepath.Glob("../../parity/testdata/cases/mcp-schema/registry/*.json")
-	if err != nil || len(matches) != 1 {
-		t.Fatal("missing recorded registry")
-	}
-	raw, err := os.ReadFile(matches[0])
+	raw, err := os.ReadFile("testdata/registry.json")
 	if err != nil {
 		t.Fatal(err)
 	}

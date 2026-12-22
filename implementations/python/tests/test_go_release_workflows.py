@@ -45,7 +45,7 @@ def test_native_release_preserves_protected_code_and_complete_dependencies(path:
     for name in ("build", "admit"):
         job = jobs[name]
         assert job["permissions"] == {"contents": "read"}
-        if name == "build":
+        if path == ACTIVE or name == "build":
             sandbox = next(
                 step for step in job["steps"] if step.get("name") == "Require the candidate execution sandbox"
             )
@@ -55,6 +55,16 @@ def test_native_release_preserves_protected_code_and_complete_dependencies(path:
         checkout = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@"))
         assert checkout["with"]["ref"] == "${{ github.workflow_sha }}"
         assert checkout["with"]["persist-credentials"] is False
+        if path == ACTIVE:
+            assert checkout["with"]["fetch-depth"] == 0
+            candidate = [step for step in job["steps"] if step.get("with", {}).get("path") == "candidate"]
+            assert len(candidate) == 1
+            assert candidate[0]["with"] == {
+                "ref": "${{ needs.resolve.outputs.source_sha }}",
+                "fetch-depth": 0,
+                "path": "candidate",
+                "persist-credentials": False,
+            }
     candidate = [step for step in jobs["build"]["steps"] if step.get("with", {}).get("path") == "candidate"]
     assert len(candidate) == 1
     assert candidate[0]["with"]["ref"] == "${{ needs.resolve.outputs.source_sha }}"
@@ -66,6 +76,23 @@ def test_native_release_preserves_protected_code_and_complete_dependencies(path:
     assert '--repo-root "${GITHUB_WORKSPACE}"' in admission["run"]
     assert "--candidate-root" not in admission["run"]
     assert "--emit-subjects" in admission["run"]
+
+
+def test_active_release_prepares_sdl_inputs_without_activation() -> None:
+    jobs = load(ACTIVE)["jobs"]
+    sandboxes = []
+    for name, command in (("build", "build"), ("admit", "verify")):
+        steps = jobs[name]["steps"]
+        sandboxes.append(next(step for step in steps if step.get("name") == "Require the candidate execution sandbox"))
+        script = next(
+            step["run"] for step in steps if '"${RUNNER_TEMP}/releaseevidence" ' + command in step.get("run", "")
+        )
+        assert f'"${{RUNNER_TEMP}}/releaseevidence" {command} --repo-root' in script
+        assert "build-sdl" not in script
+        assert "verify-sdl" not in script
+    assert sandboxes[0] == sandboxes[1]
+    activation = (ROOT / "docs/migration/go-cutover.md").read_text(encoding="utf-8")
+    assert 'Add `--candidate-root "${GITHUB_WORKSPACE}/candidate"` to `verify-sdl`.' in activation
 
 
 def test_native_dry_run_and_prepared_publisher_have_separate_authority() -> None:

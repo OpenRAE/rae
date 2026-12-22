@@ -331,6 +331,7 @@
         "test_go_model_check_prepares_the_frozen_python_reference",
         "test_go_research_capture_action_uploads_a_replayed_candidate",
         "test_ci_uses_the_same_canonical_verifier_for_github_sha",
+        "test_verify_join_requires_every_producer",
         "test_sonar_join_requires_a_verdict_when_analysis_is_required",
         "test_python_release_notes_do_not_make_docs_or_maintenance_releasable",
         "test_release_pr_uses_tested_ancestry_adapter_and_matching_engine",

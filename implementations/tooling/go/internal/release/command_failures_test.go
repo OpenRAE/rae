@@ -18,6 +18,12 @@ func commandContextFixture(t *testing.T, f *releaseFixture) options {
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.identity.Repository = "OpenRAE/sdl"
+	f.identity.WorkflowRef = "OpenRAE/sdl/.github/workflows/go-release.yml@refs/heads/go-cutover"
+	f.profile.Repository = "OpenRAE/sdl"
+	f.profile.Producers = []producer{{Issuer: "https://token.actions.githubusercontent.com", Repository: "OpenRAE/sdl", WorkflowRef: f.identity.WorkflowRef}}
+	t.Setenv("GITHUB_REPOSITORY", f.identity.Repository)
+	t.Setenv("GITHUB_WORKFLOW_REF", f.identity.WorkflowRef)
 	return options{command: "verify", repo: checkout, sourceSHA: f.identity.SourceSHA, tag: f.identity.Tag, dist: f.dist, evidence: f.evidence}
 }
 

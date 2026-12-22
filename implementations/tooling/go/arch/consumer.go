@@ -2,11 +2,14 @@ package arch
 
 import (
 	"encoding/json"
+	"fmt"
+	"go/parser"
 	"go/token"
+	"io/fs"
+	"path"
 	"slices"
+	"strconv"
 	"strings"
-
-	"golang.org/x/mod/module"
 )
 
 const (
@@ -232,18 +235,6 @@ func (m *Model) checkConsumerModules(a *ConsumerAPI, report func(string, string)
 	return modules
 }
 
-func consumerModulePrefix(moduleName, repository string) bool {
-	if invalidConsumerModulePath(moduleName) {
-		return false
-	}
-	prefix := "github.com/" + repository
-	return moduleName == prefix || strings.HasPrefix(moduleName, prefix+"/")
-}
-
-func invalidConsumerModulePath(name string) bool {
-	return module.CheckPath(name) != nil || strings.Contains("/"+name+"/", "/internal/")
-}
-
 func consumerAPIDigest(pkg Package) string {
 	content, err := json.Marshal(pkg.API)
 	if err != nil {
@@ -309,17 +300,12 @@ func checkConsumerSymbols(id string, symbols []string, report func(string, strin
 
 func (m *Model) consumerModuleProblem(module ConsumerModule) string {
 	if module.Owner == consumerRAE {
-		if module.Repository != "OpenRAE/rae" || !slices.ContainsFunc(m.Modules, func(v Module) bool { return v.Dir == consumerProductDir && v.Path == module.Module }) {
-			return "the canonical consumer module must retain the existing RAE product module."
+		if module.Repository != "OpenRAE/sdl" || module.Module != "github.com/OpenRAE/rae/implementations/go" || !slices.ContainsFunc(m.Modules, func(v Module) bool { return v.Dir == consumerProductDir && v.Path == module.Module }) {
+			return "the canonical consumer module must retain the existing RAE product module in OpenRAE/sdl."
 		}
 	}
-	if module.Owner == consumerRuntime {
-		if module.Module == "" && module.Repository == "" {
-			return ""
-		}
-		if module.Module == "" || module.Repository == "" || module.Repository == "OpenRAE/rae" || !consumerModulePrefix(module.Module, module.Repository) {
-			return "the runtime consumer module needs its own repository or both fields pending approval."
-		}
+	if module.Owner == consumerRuntime && (module.Repository != "OpenRAE/runtime" || module.Module != "github.com/OpenRAE/runtime/implementations/go") {
+		return "the runtime consumer module must use the approved OpenRAE/runtime module."
 	}
 	return ""
 }
@@ -331,4 +317,95 @@ func checkConsumerCommandImports(command ConsumerCommand, packages map[string]Co
 			report(command.Name, "consumer command dependency "+dep+" is unresolved or reverses repository ownership.")
 		}
 	}
+}
+
+// checkSDLInventory reads all product source, including ignored directories and
+// files with build constraints. The combined runtime and migration code stays
+// active until cutover, but retained source cannot depend on it.
+func (m *Model) checkSDLInventory(repo fs.FS) error {
+	b := m.boundary(m.ConsumerAPI)
+	return fs.WalkDir(repo, consumerProductDir, func(name string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || (entry.Name() != goModName && !strings.HasSuffix(name, ".go")) {
+			return nil
+		}
+		return b.checkSDLInventoryFile(repo, name, entry)
+	})
+}
+
+func sdlInventoryRefusal(name, reason string) error {
+	return fmt.Errorf("ARCH-015 %s: SDL inventory: %s", name, reason)
+}
+
+func checkSDLInventoryModule(repo fs.FS, name string) error {
+	dir := path.Dir(name)
+	if dir != consumerProductDir && dir != consumerProductDir+"/testdata/consumer" {
+		return sdlInventoryRefusal(name, "undeclared module")
+	}
+	module, err := readModFile(repo, name)
+	if err != nil {
+		return err
+	}
+	want := "github.com/OpenRAE/rae/implementations/go"
+	if dir != consumerProductDir {
+		want = "example.com/raeconsumer"
+	}
+	if module.Module.Mod.Path != want || len(module.Replace) != 0 {
+		return sdlInventoryRefusal(name, "module identity or replacement differs")
+	}
+	return nil
+}
+
+func (b boundary) checkSDLInventoryFile(repo fs.FS, name string, entry fs.DirEntry) error {
+	if !entry.Type().IsRegular() {
+		return sdlInventoryRefusal(name, "source must be a regular file")
+	}
+	if entry.Name() == goModName {
+		return checkSDLInventoryModule(repo, name)
+	}
+	dir := path.Dir(name)
+	pkg, declared := b.model.pkg(dir)
+	// The consumer module and the transferred console worker are existing test inputs.
+	consumer := dir == consumerProductDir+"/testdata/consumer"
+	if !declared && b.packages[dir] == "" && !consumer && name != consumerProductDir+"/internal/testdata/consoleworker/main.go" {
+		return sdlInventoryRefusal(name, "undeclared source package")
+	}
+	if b.runtimeOwned(dir) || pkg.Layer == "parity" || name == consumerProductDir+"/internal/testdata/consoleworker/main.go" {
+		return nil
+	}
+	content, err := fs.ReadFile(repo, name)
+	if err != nil {
+		return err
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), name, content, parser.ImportsOnly)
+	if err != nil {
+		return err
+	}
+	for _, spec := range file.Imports {
+		imported, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			return err
+		}
+		if err := b.checkSDLInventoryImport(name, imported); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (b boundary) checkSDLInventoryImport(name, imported string) error {
+	for _, module := range b.model.ConsumerAPI.Modules {
+		if module.Owner == consumerRuntime && within(imported, module.Module) {
+			return sdlInventoryRefusal(name, "runtime module import "+imported)
+		}
+	}
+	if target, local := b.model.dirOf(imported); local {
+		dependency, known := b.model.pkg(target)
+		if b.runtimeOwned(target) || dependency.Layer == "parity" || (!known && b.packages[target] == "") {
+			return sdlInventoryRefusal(name, "runtime or undeclared import "+imported)
+		}
+	}
+	return nil
 }

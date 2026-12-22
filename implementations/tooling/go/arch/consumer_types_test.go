@@ -92,21 +92,28 @@ func TestConsumerTypesRejectInvalidContracts(t *testing.T) {
 
 func TestConsumerTypesBindSourceAndPaths(t *testing.T) {
 	for _, tc := range []string{"stale source", "unsafe path", "missing file", "large changed source"} {
-		t.Run(tc, func(t *testing.T) {
-			m, repo := typedConsumerFixture("package example; type Value struct {}")
-			p := &m.ConsumerAPI.Packages[0]
-			switch tc {
-			case "stale source":
-				repo[p.Declarations].Data = []byte("package example; type Value struct { Changed string }")
-			case "unsafe path":
-				p.Declarations = "../example.go.txt"
-			case "missing file":
-				delete(repo, p.Declarations)
-			case "large changed source":
-				repo[p.Declarations].Data = []byte(strings.Repeat(" ", 65537))
+		t.Run(tc, func(t *testing.T) { checkConsumerSourceCase(t, tc) })
+	}
+
+	for _, prefix := range []string{"RUNTIME/", "github.com/OpenRAE/runtime/implementations/go/", "RUNTIME2/", "RUNTIME", "github.com/OpenRAE/example/"} {
+		t.Run(prefix, func(t *testing.T) {
+			source := "package example; import dep \"" + prefix + "runtime/dep\"; type Value struct { Field dep.Value }"
+			m, repo := typedConsumerFixture(source)
+			m.ConsumerAPI.Modules = append(m.ConsumerAPI.Modules, ConsumerModule{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go"})
+			m.ConsumerAPI.Packages[0].Owner = "runtime"
+			m.ConsumerAPI.Packages[0].Uses = []string{"runtime:runtime/dep"}
+			name := "implementations/architecture-api/planned/runtime/dep.go.txt"
+			declaration := []byte("package dep; type Value struct{}")
+			repo[name] = &fstest.MapFile{Data: declaration}
+			m.ConsumerAPI.Packages = append(m.ConsumerAPI.Packages, ConsumerPackage{Owner: "runtime", Path: "runtime/dep", Symbols: []string{"Value"}, Declarations: name, DeclarationsSHA256: contentDigest(declaration)})
+			c := newConsumerTypes(m, repo)
+			err := c.checkPackages()
+			valid := prefix == "RUNTIME/" || prefix == "github.com/OpenRAE/runtime/implementations/go/"
+			if (err == nil) != valid {
+				t.Fatalf("runtime declaration check = %v, want valid=%t", err, valid)
 			}
-			if err := newConsumerTypes(m, repo).checkPackages(); err == nil {
-				t.Error("unsafe or stale public declaration was accepted")
+			if valid && c.checked[m.consumerImport(m.ConsumerAPI.Packages[0])].Path() != "github.com/OpenRAE/runtime/implementations/go/example" {
+				t.Fatal("runtime type has a different module identity")
 			}
 		})
 	}
@@ -199,5 +206,24 @@ func TestConsumerTypesCompareImplementedExtensions(t *testing.T) {
 				t.Errorf("checkPackages() = %v, want valid=%t", err, tc.valid)
 			}
 		})
+	}
+}
+
+func checkConsumerSourceCase(t *testing.T, tc string) {
+	t.Helper()
+	m, repo := typedConsumerFixture("package example; type Value struct {}")
+	p := &m.ConsumerAPI.Packages[0]
+	switch tc {
+	case "stale source":
+		repo[p.Declarations].Data = []byte("package example; type Value struct { Changed string }")
+	case "unsafe path":
+		p.Declarations = "../example.go.txt"
+	case "missing file":
+		delete(repo, p.Declarations)
+	case "large changed source":
+		repo[p.Declarations].Data = []byte(strings.Repeat(" ", 65537))
+	}
+	if err := newConsumerTypes(m, repo).checkPackages(); err == nil {
+		t.Error("unsafe or stale public declaration was accepted")
 	}
 }

@@ -27,7 +27,7 @@ func TestSatisfiabilityGoldenControlAndReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile("../../internal/parity/testdata/cases/cli/processor-satisfiability/841ddf9e2252dfa2f7b2742960b36fc11ba2b8e17ee4dea1bcfdf4027c5b9421.json")
+	raw, err := os.ReadFile("testdata/satisfiability/841ddf9e2252dfa2f7b2742960b36fc11ba2b8e17ee4dea1bcfdf4027c5b9421.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestSatisfiabilityGoldenControlAndReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	name := fixture.Args[2]
-	source, err := os.ReadFile("../../internal/parity/testdata/inputs/" + strings.TrimPrefix(fixture.Files[name], "sha256:"))
+	source, err := os.ReadFile("testdata/inputs/" + strings.TrimPrefix(fixture.Files[name], "sha256:"))
 	if err != nil {
 		t.Fatal(err)
 	}

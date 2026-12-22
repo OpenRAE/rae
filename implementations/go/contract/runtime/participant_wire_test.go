@@ -11,7 +11,7 @@ import (
 // The wire form matches the Python TypeAdapter(ParticipantActionAdmissionRequest)
 // dump of the same request, and the reader applies __post_init__ checks.
 func TestParticipantActionWireMatchesThePublishedForm(t *testing.T) {
-	raw, err := os.ReadFile("../../runtime/provider/testdata/delivery-records.json")
+	raw, err := os.ReadFile("testdata/delivery-records.json")
 	if err != nil {
 		t.Fatal(err)
 	}

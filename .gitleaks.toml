@@ -88,3 +88,11 @@ regexes = [
   '''issue-1797-runtime-transport-api-proposal\.md":\s*"[0-9a-f]{64}"''',
 ]
 paths = ['''(^|/)implementations/architecture\.json$''']
+
+[[allowlists]]
+description = "Issue #1896: public Go module checksums for the staged SDL build and the pinned runtime check. The default rules exempt the same lines in go.sum. These values are published in the Go checksum database and are not credentials. Only a complete checksum line in these two files is exempt from generic-api-key. Other text, paths and scanner rules remain checked."
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+regexes = ['''^\s*[a-z0-9][A-Za-z0-9./_~-]* v[0-9][0-9A-Za-z.+-]*(/go\.mod)? h1:[A-Za-z0-9+/]{43}=\s*$''']
+paths = ['''(^|/)implementations/tooling/release/sdl/(sdl|runtime)\.sum$''']

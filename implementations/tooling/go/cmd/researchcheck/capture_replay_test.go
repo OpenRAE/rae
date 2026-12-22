@@ -17,6 +17,9 @@ func TestCaptureReplayRefusesMalformedRequests(t *testing.T) {
 		{"unknown-mode", strings.Replace(valid, `"recorded"`, `"execute"`, 1)},
 		{"escaping-manifest", strings.Replace(valid, "bundles/example.json", "../../outside.json", 1)},
 		{"wrong-source-root", strings.Replace(valid, `"OpenRAE/rae":"/bundle"`, `"OpenRAE/rae":"/outside"`, 1)},
+		{"foreign-repository", strings.Replace(valid, "OpenRAE/rae", "foreign/sdl", 1)},
+		{"runtime-repository", strings.Replace(valid, "OpenRAE/rae", "OpenRAE/runtime", 1)},
+		{"duplicate-owner", strings.Replace(valid, `"OpenRAE/rae":"/bundle"`, `"OpenRAE/rae":"/bundle","OpenRAE/sdl":"/bundle"`, 1)},
 		{"trailing", valid + `{}`},
 		{"unknown-member", strings.TrimSuffix(valid, "}") + `,"command":"anything"}`},
 	} {
@@ -26,6 +29,11 @@ func TestCaptureReplayRefusesMalformedRequests(t *testing.T) {
 				t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
 			}
 		})
+	}
+	for _, repository := range []string{"OpenRAE/rae", "OpenRAE/sdl"} {
+		if _, err := readCaptureReplay(strings.NewReader(strings.Replace(valid, "OpenRAE/rae", repository, 1))); err != nil {
+			t.Fatal("approved replay repository refused", repository, err)
+		}
 	}
 }
 

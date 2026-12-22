@@ -20,6 +20,9 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
+// symbolicRuntimePrefix marks runtime imports in the original API declarations.
+const symbolicRuntimePrefix = "RUNTIME/"
+
 type consumerTypes struct {
 	model        *Model
 	repo         fs.FS
@@ -63,6 +66,9 @@ func (m *Model) CheckConsumerTypes(ctx context.Context, root string) error {
 		return err
 	}
 	defer func() { _ = rooted.Close() }()
+	if err = m.checkSDLInventory(rooted.FS()); err != nil {
+		return err
+	}
 	c := newConsumerTypes(m, rooted.FS())
 	standard, err := c.standardImports()
 	if err != nil {
@@ -122,7 +128,7 @@ func consumerStandardPackages(loaded []*packages.Package) (map[string]*types.Pac
 }
 
 func (m *Model) consumerImport(p ConsumerPackage) string {
-	prefix := "RUNTIME"
+	prefix := ""
 	for _, module := range m.ConsumerAPI.Modules {
 		if module.Owner == p.Owner && module.Module != "" {
 			prefix = module.Module
@@ -183,7 +189,7 @@ func (c *consumerTypes) standardImports() ([]string, error) {
 		}
 		for _, spec := range file.Imports {
 			name, _ := strconv.Unquote(spec.Path.Value)
-			if isStandard(name) && !strings.HasPrefix(name, "RUNTIME/") {
+			if isStandard(name) && !strings.HasPrefix(name, symbolicRuntimePrefix) {
 				names = append(names, name)
 			}
 		}
@@ -205,6 +211,7 @@ func consumerTypeSymbol(p *types.Package, name string) bool {
 }
 
 func (c *consumerTypes) Import(name string) (*types.Package, error) {
+	name = c.declarationImport(name)
 	if p := c.checked[name]; p != nil {
 		return p, nil
 	}
@@ -220,7 +227,7 @@ func (c *consumerTypes) Import(name string) (*types.Package, error) {
 		}
 	}
 	if entry == nil {
-		if !isStandard(name) || strings.HasPrefix(name, "RUNTIME/") {
+		if !isStandard(name) || strings.HasPrefix(name, symbolicRuntimePrefix) {
 			return nil, fmt.Errorf("ARCH-015 %s: undeclared consumer import", name)
 		}
 		if p := c.existing[name]; p != nil {
@@ -371,12 +378,25 @@ func readConsumerDeclaration(repo fs.FS, p ConsumerPackage) (*ast.File, *token.F
 	return file, fset, nil
 }
 
+// declarationImport maps only the frozen runtime prefix to its approved module.
+func (c *consumerTypes) declarationImport(name string) string {
+	if suffix, ok := strings.CutPrefix(name, symbolicRuntimePrefix); ok {
+		for _, module := range c.model.ConsumerAPI.Modules {
+			if module.Owner == consumerRuntime {
+				return module.Module + "/" + suffix
+			}
+		}
+	}
+	return name
+}
+
 func (c *consumerTypes) checkImports(p ConsumerPackage, file *ast.File) error {
 	for _, spec := range file.Imports {
 		name, err := strconv.Unquote(spec.Path.Value)
 		if err != nil {
 			return err
 		}
+		name = c.declarationImport(name)
 		for _, target := range c.model.ConsumerAPI.Packages {
 			if c.model.consumerImport(target) == name && !slices.Contains(p.Uses, target.Owner+":"+target.Path) {
 				return fmt.Errorf("ARCH-015 %s: consumer declaration import %s is absent from uses", p.Path, name)

@@ -21,7 +21,7 @@ func TestPreparedMakeCommandsInvokeNativeGraph(t *testing.T) {
 	if err := os.WriteFile(tool, []byte("#!/bin/sh\n[ \"$GOTOOLCHAIN\" = local ] && [ \"$GOWORK\" = off ] && [ \"$GOENV\" = off ] && [ \"$GOFLAGS\" = -mod=readonly ] || exit 98\nprintf '%s\\n' \"$@\"\n"), 0o700); err != nil { // #nosec G306 -- The private fixture command must be owner-executable.
 		t.Fatal(err)
 	}
-	for target, lane := range map[string]string{"go-hygiene": "hygiene", "go-policy": "policy", "go-lint": "lint", "go-contracts": "contracts", "go-verify-changed": laneChanged} {
+	for target, lane := range map[string]string{"go-hygiene": "hygiene", "go-policy": "policy", "go-lint": "lint", "go-contracts": "contracts", "go-verify-changed": laneChanged, "go-sdl-staging": laneSDLStaging, "go-sdl-runtime-integration": laneSDLRuntime} {
 		cmd := exec.CommandContext(t.Context(), "make", "--no-print-directory", target, "GO="+tool) // #nosec G204 G702 -- Fixed native targets use a private argument-recording command.
 		cmd.Dir = root
 		data, err := cmd.CombinedOutput()

@@ -71,13 +71,12 @@ func readCaptureReplay(input io.Reader) (governance.ResearchRequest, error) {
 	if !ok {
 		return governance.ResearchRequest{}, invalid
 	}
-	count := len(object)
-	if request.Version == 1 && (count != 6 || len(request.Tools) != 0) || request.Version == 2 && (count != 7 || len(request.Tools) < 1 || len(request.Tools) > 2) || request.Version != 1 && request.Version != 2 {
+	if !captureReplayVersionValid(request, len(object)) {
 		return governance.ResearchRequest{}, invalid
 	}
 	if request.Family != specificationCoverageTool && request.Family != "formal-semantic-validation" ||
 		request.Mode != "recorded" && request.Mode != "source-bound" || !filepath.IsAbs(request.Root) ||
-		len(request.SourceRoots) != 1 || request.SourceRoots["OpenRAE/rae"] != request.Root ||
+		len(request.SourceRoots) != 1 || request.SourceRoots["OpenRAE/rae"] != request.Root && request.SourceRoots["OpenRAE/sdl"] != request.Root ||
 		!filepath.IsLocal(request.Manifest) || path.Clean(request.Manifest) != request.Manifest ||
 		!strings.HasPrefix(request.Manifest, "docs/research/"+request.Family+"/") {
 		return governance.ResearchRequest{}, invalid
@@ -106,4 +105,15 @@ func captureReplayTools(request captureReplayRequest, result governance.Research
 		return governance.ResearchRequest{}, invalid
 	}
 	return result, nil
+}
+
+func captureReplayVersionValid(request captureReplayRequest, count int) bool {
+	switch request.Version {
+	case 1:
+		return count == 6 && len(request.Tools) == 0
+	case 2:
+		return count == 7 && len(request.Tools) >= 1 && len(request.Tools) <= 2
+	default:
+		return false
+	}
 }

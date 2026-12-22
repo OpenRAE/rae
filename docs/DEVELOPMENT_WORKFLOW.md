@@ -112,7 +112,7 @@ A missing or invalid snapshot does not start collection automatically.
 When new protocol cases need golden evidence, explicitly request capture on the published branch:
 
 ```shell
-gh workflow run ci.yml --repo OpenRAE/rae --ref <branch> -f refresh-parity-inputs=true
+gh workflow run ci.yml --repo OpenRAE/sdl --ref <branch> -f refresh-parity-inputs=true
 ```
 
 Replace `<branch>` with the reviewed branch.

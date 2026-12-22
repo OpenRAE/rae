@@ -15,7 +15,8 @@ import (
 const (
 	pythonProfile  = "python-reference-source/v2"
 	goProfile      = "go-reference-source/v1"
-	referenceRepo  = "OpenRAE/rae"
+	referenceRepo  = "OpenRAE/sdl"
+	historicalRepo = "OpenRAE/rae"
 	pythonPackages = "implementations/python/packages"
 	pythonRelease  = pythonPackages + "/raes/_version.py"
 	goRelease      = "implementations/go/internal/base/release/release.go"
@@ -170,6 +171,9 @@ func (s evidenceStore) matchesSource(ctx context.Context, state document, profil
 		if !current {
 			return true
 		}
+		if state["source_repository"] != referenceRepo {
+			return false
+		}
 		_, err := s.goSourcePins(ctx, state, true)
 		return err == nil
 	}
@@ -216,7 +220,7 @@ func sameObservation(left, right captureRecord) bool {
 
 func validGoSourceState(state document) bool {
 	return hasKeys(state, profileField, "source_repository", "base_revision", "checkout_state", "implementation_digest", "sources") &&
-		state[profileField] == goProfile && state["source_repository"] == referenceRepo &&
+		state[profileField] == goProfile && (state["source_repository"] == referenceRepo || state["source_repository"] == historicalRepo) &&
 		commitPattern.MatchString(text(state["base_revision"])) &&
 		(state["checkout_state"] == checkoutClean || state["checkout_state"] == checkoutModified)
 }
@@ -227,6 +231,10 @@ type goSourcePin struct {
 }
 
 func (s evidenceStore) goSourcePins(ctx context.Context, state document, current bool) ([]goSourcePin, error) {
+	repository := text(state["source_repository"])
+	if repository != referenceRepo && (current || repository != historicalRepo) {
+		return nil, refusal("Go source repository is not approved for this observation")
+	}
 	rows := values(state["sources"])
 	if len(rows) == 0 || len(rows) > sourceCount {
 		return nil, refusal("Go source inventory is empty or oversized")
@@ -236,7 +244,7 @@ func (s evidenceStore) goSourcePins(ctx context.Context, state document, current
 	for _, raw := range rows {
 		row := object(raw)
 		name := text(row[pathField])
-		if !hasKeys(row, repositoryField, "commit", pathField, sha256Field) || row[repositoryField] != referenceRepo ||
+		if !hasKeys(row, repositoryField, "commit", pathField, sha256Field) || row[repositoryField] != repository ||
 			row["commit"] != state["base_revision"] || !approvedSource(name) || name <= previous {
 			return nil, refusal("Go source inventory contains invalid or duplicate inputs")
 		}

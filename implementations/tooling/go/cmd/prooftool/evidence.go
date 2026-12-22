@@ -22,7 +22,7 @@ const readOnlyModuleFlag = "-mod=readonly"
 const trimPathFlag = "-trimpath"
 
 const (
-	proofRepository  = "OpenRAE/rae"
+	proofRepository  = "OpenRAE/sdl"
 	toolingModule    = "implementations/tooling/go"
 	productModule    = "implementations/go"
 	productVersion   = "v0.0.0-20261216210907-98e50ccc89f9"
@@ -396,17 +396,20 @@ func appendPackagePins(result map[string]materialPin, pkg buildPackage, record b
 
 func moduleSourceIdentity(module listedModule, record buildInputRecord) (string, string, string) {
 	if module.Main {
+		if module.Path != "github.com/OpenRAE/rae/"+toolingModule {
+			return "", "", ""
+		}
 		return proofRepository, record.Revision, toolingModule
 	}
 	for _, locked := range record.Modules {
 		if locked.Path != module.Path || locked.Version != module.Version {
 			continue
 		}
-		if locked.Path == "github.com/"+proofRepository+"/"+productModule {
+		if locked.Path == "github.com/OpenRAE/rae/"+productModule {
 			if locked.Version != productVersion {
 				break
 			}
-			return proofRepository, productRevision, productModule
+			return "OpenRAE/rae", productRevision, productModule
 		}
 		return locked.Path, locked.Version, ""
 	}

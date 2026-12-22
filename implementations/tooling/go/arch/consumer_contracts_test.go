@@ -26,7 +26,7 @@ func TestConsumerNativeOperationsCompose(t *testing.T) {
 		{"inject delivery and readback", `package consumer
 import (
  "context"
- c "RUNTIME/runtime/control"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 func use(ctx context.Context,cp c.ControlPlane,actor c.Identity,trigger b.InjectTriggerRequestV1,application b.ParticipantInjectApplicationV1) {
@@ -53,7 +53,7 @@ func use(ctx context.Context,cp c.ControlPlane,actor c.Identity,trigger b.Inject
 		{"governed effect inputs", `package consumer
 import (
  "context"
- c "RUNTIME/runtime/control"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
  a "github.com/OpenRAE/rae/implementations/go/contract/admission"
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
@@ -89,10 +89,10 @@ func use(ctx context.Context,cp c.ControlPlane,actor c.Identity,trigger b.Inject
 import (
  "context"
  "time"
- c "RUNTIME/runtime/control"
- e "RUNTIME/runtime/execution"
- p "RUNTIME/runtime/provider"
- temporal "RUNTIME/runtime/temporal"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
+ e "github.com/OpenRAE/runtime/implementations/go/runtime/execution"
+ p "github.com/OpenRAE/runtime/implementations/go/runtime/provider"
+ temporal "github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
  planning "github.com/OpenRAE/rae/implementations/go/processor/planning"
  trial "github.com/OpenRAE/rae/implementations/go/processor/trial"
 )
@@ -133,8 +133,8 @@ import (
  "time"
  "encoding/json"
  "crypto/tls"
- c "RUNTIME/runtime/control"
- temporal "RUNTIME/runtime/temporal"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
+ temporal "github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 func use() {
@@ -143,7 +143,7 @@ func use() {
  _ = temporal.ClientOptions{TLS:&tls.Config{Time:time.Now}}
 }`},
 		{"invalid standard callback", `package consumer
-import c "RUNTIME/runtime/control"
+import c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
 func use() { _ = c.Options{Clock:func()string { return "invalid" }} }
 `},
 		{"snapshot and owner planning", `package consumer
@@ -153,7 +153,7 @@ import (
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
  p "github.com/OpenRAE/rae/implementations/go/processor"
  plan "github.com/OpenRAE/rae/implementations/go/processor/planning"
- c "RUNTIME/runtime/control"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 type defaults struct{}
 func (defaults) Resolve(a.Fragment,b.BackendManifestV2) (plan.Closure,error) { return plan.OpenWorld,nil }
@@ -167,7 +167,7 @@ func use(ctx context.Context,cp c.ControlPlane,compiled p.Compilation,current b.
 		{"live policy owners", `package consumer
 import (
  "context"
- c "RUNTIME/runtime/control"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 type owner struct{}
@@ -192,7 +192,7 @@ func use(ctx context.Context,snapshot b.RuntimeSnapshotV1) {
 		{"core inject and supervision", `package consumer
 import (
  "context"
- c "RUNTIME/runtime/control"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 func use(ctx context.Context,cp c.ControlPlane,identity c.Identity,trigger b.InjectTriggerRequestV1) {
@@ -264,7 +264,7 @@ func use(ctx context.Context) {
 		{"planner authorization", `package consumer
 import (
  "context"
- c "RUNTIME/runtime/control"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
  p "github.com/OpenRAE/rae/implementations/go/processor/planning"
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
@@ -279,9 +279,9 @@ func use(ctx context.Context, plane c.ControlPlane, identity c.Identity, planned
 }`},
 		{"scoped Temporal workers", `package consumer
 import (
- c "RUNTIME/runtime/control"
- e "RUNTIME/runtime/execution"
- t "RUNTIME/runtime/temporal"
+ c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
+ e "github.com/OpenRAE/runtime/implementations/go/runtime/execution"
+ t "github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
  b "github.com/OpenRAE/rae/implementations/go/backend"
 )
 func use(client t.Client, authority e.WorkerAuthority, backend b.OperationProvider) {
@@ -294,7 +294,7 @@ func use(client t.Client, authority e.WorkerAuthority, backend b.OperationProvid
 		{"opaque record claims", `package consumer
 import (
  "context"
- p "RUNTIME/runtime/provider"
+ p "github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 func use(ctx context.Context,s p.AtomicStore,existing,candidate p.OperationRecord) {
  identity := candidate.ClaimIdentity()
@@ -311,7 +311,7 @@ func use(ctx context.Context,s p.AtomicStore,existing,candidate p.OperationRecor
 import (
  "context"
  "errors"
- p "RUNTIME/runtime/provider"
+ p "github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 func use(ctx context.Context,s p.AtomicStore,old,next p.OperationRecord,audit p.AuditEvent) {
  _ = p.ValidateInvocationTransition(old,next,audit)

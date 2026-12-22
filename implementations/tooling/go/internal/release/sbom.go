@@ -1,8 +1,11 @@
 package release
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/url"
 	"runtime/debug"
 	"slices"
@@ -121,4 +124,103 @@ func moduleEdges(graph []string, refs map[string]string) map[string][]string {
 		slices.Sort(edges[name])
 	}
 	return edges
+}
+
+func checkSDLDependencies(info *debug.BuildInfo, mod, sum []byte, graph []string) error {
+	if _, err := lockedModules(info, mod, sum); err != nil {
+		return err
+	}
+	for _, dependency := range info.Deps {
+		if runtimeModule(dependency.Path) {
+			return refuse(sdlInventoryMismatch)
+		}
+	}
+	for _, edge := range graph {
+		for node := range strings.FieldsSeq(edge) {
+			name, _, _ := strings.Cut(node, "@")
+			if runtimeModule(name) {
+				return refuse(sdlInventoryMismatch)
+			}
+		}
+	}
+	return nil
+}
+
+func checkSDLResolution(data []byte, root string, modData, sumData []byte) error {
+	mod, err := modfile.Parse(goModFilename, modData, nil)
+	if err != nil || mod.Module == nil {
+		return refuse(sdlInventoryMismatch)
+	}
+	sums := map[string]string{}
+	for line := range strings.SplitSeq(string(sumData), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 3 {
+			sums[fields[0]+" "+fields[1]] = fields[2]
+		}
+	}
+	required := map[string]bool{}
+	for _, req := range mod.Require {
+		required[req.Mod.Path] = true
+	}
+	seen, err := readSDLResolution(data, root, mod.Module.Mod.Path, sums, required)
+	if err != nil {
+		return err
+	}
+	for _, req := range mod.Require {
+		if seen[req.Mod.Path] != req.Mod.Version {
+			return refuse(sdlInventoryMismatch)
+		}
+	}
+	return nil
+}
+
+type sdlResolvedModule struct {
+	Path    string          `json:"Path"`
+	Version string          `json:"Version"`
+	Dir     string          `json:"Dir"`
+	Sum     string          `json:"Sum"`
+	Main    bool            `json:"Main"`
+	Replace json.RawMessage `json:"Replace"`
+	Error   json.RawMessage `json:"Error"`
+}
+
+func (selected sdlResolvedModule) check(root, modulePath string, sums map[string]string, required map[string]bool) error {
+	if selected.Path == "" || len(selected.Replace) != 0 || len(selected.Error) != 0 || runtimeModule(selected.Path) {
+		return refuse(sdlInventoryMismatch)
+	}
+	if selected.Main {
+		if selected.Path != modulePath || selected.Dir != root || selected.Version != "" {
+			return refuse(sdlInventoryMismatch)
+		}
+	} else if want := sums[selected.Path+" "+selected.Version]; want != selected.Sum || want == "" && required[selected.Path] {
+		// A pruned module has no sum because it supplies no packages.
+		return refuse(sdlInventoryMismatch)
+	}
+	return nil
+}
+
+func readSDLResolution(data []byte, root, modulePath string, sums map[string]string, required map[string]bool) (map[string]string, error) {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	main := 0
+	seen := map[string]string{}
+	for decoder.More() {
+		var selected sdlResolvedModule
+		if decoder.Decode(&selected) != nil || seen[selected.Path] != "" {
+			return nil, refuse(sdlInventoryMismatch)
+		}
+		if err := selected.check(root, modulePath, sums, required); err != nil {
+			return nil, err
+		}
+		seen[selected.Path] = selected.Version
+		if selected.Main {
+			seen[selected.Path] = "main"
+		}
+		if selected.Main {
+			main++
+		}
+	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) || main != 1 {
+		return nil, refuse(sdlInventoryMismatch)
+	}
+	return seen, nil
 }

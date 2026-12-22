@@ -8,7 +8,7 @@ import (
 
 func publishedAdmission(t *testing.T) map[string]any {
 	t.Helper()
-	raw, err := os.ReadFile("../../runtime/provider/testdata/delivery-records.json")
+	raw, err := os.ReadFile("testdata/delivery-records.json")
 	if err != nil {
 		t.Fatal(err)
 	}

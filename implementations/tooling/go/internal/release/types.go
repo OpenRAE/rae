@@ -17,6 +17,8 @@ const (
 	indexFilename     = "release-evidence-index.json"
 	inventoryFilename = "build-inventory.json"
 	goModFilename     = "go.mod"
+	goSumFilename     = "go.sum"
+	sbomSuffix        = ".cdx.json"
 	linuxAMD64Role    = "linux-amd64"
 	githubURLPrefix   = "https://github.com/"
 
@@ -29,6 +31,7 @@ const (
 	pathUnsafeCode             = "release-path-unsafe"
 	publicationOutputCode      = "admission-publication-output-unsafe"
 	licenseUnavailableCode     = "release-license-unavailable"
+	sbomForeignSubjectCode     = "admission-sbom-foreign-subject"
 	smokeFailedCode            = "release-smoke-failed"
 	runIdentityMismatchCode    = "admission-run-identity-mismatch"
 	evidenceLimit              = 4 * 1024 * 1024

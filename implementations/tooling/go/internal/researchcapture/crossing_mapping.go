@@ -63,5 +63,6 @@ func crossingObservationOrigin(opts crossingOptions) document {
 	if opts.observations != "" {
 		return document{modeField: "validation-replay", "current_runtime_execution": false, "original_producer_identity": crossingNotEstablished}
 	}
-	return document{modeField: "native-recording", "current_runtime_execution": true, producerSHAField: opts.observerSHA}
+	return document{modeField: "native-recording", "current_runtime_execution": len(opts.observerIdentity) != 0,
+		producerSHAField: opts.observerSHA, "build_identity": opts.observerIdentity}
 }
