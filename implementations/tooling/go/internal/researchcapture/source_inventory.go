@@ -17,6 +17,8 @@ import (
 	"golang.org/x/mod/sumdb/dirhash"
 )
 
+const goSourceSumFile = "implementations/go/go.sum"
+
 const sourceInventoryFile = "source-inventory.json"
 
 func (s evidenceStore) readSourceInventory(name, approvedSHA string) (document, []byte, error) {
@@ -52,7 +54,7 @@ func (s evidenceStore) checkSourceInventory(ctx context.Context, inventory, stat
 		if !hasKeys(row, pathField, sha256Field) || row[pathField] != pin.name || row[sha256Field] != pin.rawSHA {
 			return refusal("Go source inventory differs from the approved project bytes")
 		}
-		projectTuples = append(projectTuples, [3]string{referenceRepo, pin.name, pin.sha})
+		projectTuples = append(projectTuples, [3]string{text(state["source_repository"]), pin.name, pin.sha})
 		total += pin.size
 	}
 	moduleTuples, err := s.checkModuleSources(ctx, state, pins, modules, cache, sourceLimit-total)
@@ -160,7 +162,7 @@ func (s evidenceStore) verifyCachedModule(directory, moduleVersion, expected str
 func (s evidenceStore) sourceModuleLocks(ctx context.Context, state document, pins []goSourcePin) (map[[3]string]bool, error) {
 	locks := make(map[[3]string]bool)
 	for _, pin := range pins {
-		if pin.name != "implementations/go/go.sum" && pin.name != "implementations/tooling/go/go.sum" {
+		if pin.name != goSourceSumFile && pin.name != "implementations/tooling/go/go.sum" {
 			continue
 		}
 		data, err := s.goSourceBytes(ctx, state, pin.name, false)

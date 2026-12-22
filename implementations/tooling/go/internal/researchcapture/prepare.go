@@ -241,7 +241,7 @@ func (b *nativeBuildInputs) collect(ctx context.Context) error {
 			return refusal("Go build closures omit a native research command")
 		}
 	}
-	for _, name := range []string{"implementations/go/go.mod", "implementations/go/go.sum", "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum"} {
+	for _, name := range []string{"implementations/go/go.mod", goSourceSumFile, "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum"} {
 		if err := b.projectInput(name); err != nil {
 			return err
 		}

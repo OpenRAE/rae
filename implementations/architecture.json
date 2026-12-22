@@ -14,7 +14,7 @@
     {
       "name": "base",
       "dir": "implementations/go/internal/base",
-      "doc": "Shared primitives: canonical JSON, digests, random streams, input limits, errors, logging, and the clock. Post-#1804 owner: OpenRAE/rae. Keep primitive authority; expose only required consumer types through #1825/#1892.",
+      "doc": "Shared primitives: canonical JSON, digests, random streams, input limits, errors, logging, and the clock. Post-#1804 owner: OpenRAE/sdl. Keep primitive authority; expose only required consumer types through #1825/#1892.",
       "uses": [],
       "external": [
         {
@@ -46,7 +46,7 @@
     {
       "name": "contract",
       "dir": "implementations/go/internal/contract",
-      "doc": "Bindings and validation of the published contracts, concept authority, vocabularies, and profiles. Post-#1804 owner: OpenRAE/rae, including all normative bindings, schemas, IDs, profiles and validation; runtime consumes released public APIs.",
+      "doc": "Bindings and validation of the published contracts, concept authority, vocabularies, and profiles. Post-#1804 owner: OpenRAE/sdl, including all normative bindings, schemas, IDs, profiles and validation; runtime consumes released public APIs.",
       "uses": [
         "base"
       ],
@@ -80,7 +80,7 @@
     {
       "name": "sdl",
       "dir": "implementations/go/internal/sdl",
-      "doc": "The RAES SDL: source loading, the document model, semantic validation, instantiation, and composition. Post-#1804 owner: OpenRAE/rae, including runtime vocabulary, inventory descriptions, instantiation and authoring.",
+      "doc": "The RAES SDL: source loading, the document model, semantic validation, instantiation, and composition. Post-#1804 owner: OpenRAE/sdl, including runtime vocabulary, inventory descriptions, instantiation and authoring.",
       "uses": [
         "contract",
         "base"
@@ -115,7 +115,7 @@
     {
       "name": "processor",
       "dir": "implementations/go/internal/processor",
-      "doc": "Compilation, planning, trial compilation, and the analysis services. Post-#1804 owner: OpenRAE/rae, including trial compilation; runtime imports released public processor APIs without semantic copies.",
+      "doc": "Compilation, planning, trial compilation, and the analysis services. Post-#1804 owner: OpenRAE/sdl, including trial compilation; runtime imports released public processor APIs without semantic copies.",
       "uses": [
         "sdl",
         "contract",
@@ -131,7 +131,7 @@
     {
       "name": "backend",
       "dir": "implementations/go/internal/backend",
-      "doc": "The interfaces that the runtime needs from a backend, backend manifests, and the backend test doubles. Post-#1804 owner: OpenRAE/rae for portable interfaces, manifests and stubs; existing external backends retain native realization.",
+      "doc": "The interfaces that the runtime needs from a backend, backend manifests, and the backend test doubles. Post-#1804 owner: OpenRAE/sdl for portable interfaces, manifests and stubs; existing external backends retain native realization.",
       "uses": [
         "contract",
         "base"
@@ -146,7 +146,7 @@
     {
       "name": "runtime",
       "dir": "implementations/go/internal/runtime",
-      "doc": "The runtime control plane, its stores, distributed execution, and participant control. Post-#1804 owner: new runtime repository (planning name OpenRAE/rae-runtime; destination approval required). Runtime imports released public rae SDL/processor/contract/backend APIs; rae product modules never import runtime.",
+      "doc": "The runtime control plane, its stores, distributed execution, and participant control. Post-#1804 owner: OpenRAE/runtime (github.com/OpenRAE/runtime/implementations/go). Runtime imports released public rae SDL/processor/contract/backend APIs; rae product modules never import runtime.",
       "uses": [
         "backend",
         "processor",
@@ -185,7 +185,7 @@
     {
       "name": "conformance",
       "dir": "implementations/go/internal/conformance",
-      "doc": "Processor and backend conformance checks. Post-#1804 split: pure fixture/processor/contract checks stay OpenRAE/rae; execution-dependent runners belong to runtime. Split the facade without a reverse import.",
+      "doc": "Processor and backend conformance checks. Post-#1804 split: pure fixture/processor/contract checks stay OpenRAE/sdl; execution-dependent runners belong to runtime. Split the facade without a reverse import.",
       "uses": [
         "backend",
         "processor",
@@ -203,7 +203,7 @@
     {
       "name": "app",
       "dir": "implementations/go/internal/app",
-      "doc": "Application services that the command line, the MCP server, and the HTTP API share. Post-#1804 split: authoring services stay OpenRAE/rae and never import runtime; live execution services belong to runtime.",
+      "doc": "Application services that the command line, the MCP server, and the HTTP API share. Post-#1804 split: authoring services stay OpenRAE/sdl and never import runtime; live execution services belong to runtime.",
       "uses": [
         "conformance",
         "runtime",
@@ -218,7 +218,7 @@
     {
       "name": "adapter",
       "dir": "implementations/go/internal/adapter",
-      "doc": "Thin adapters for the raes command, the raes-mcp server, and the control-plane HTTP API. Post-#1804 split: authoring commands and MCP stay OpenRAE/rae; runtime commands and HTTP belong to runtime. #1825 owns public command composition.",
+      "doc": "Thin adapters for the raes command, the raes-mcp server, and the control-plane HTTP API. Post-#1804 split: authoring commands and MCP stay OpenRAE/sdl; runtime commands and HTTP belong to runtime. #1825 owns public command composition.",
       "uses": [
         "app",
         "runtime",
@@ -243,7 +243,7 @@
     {
       "name": "command",
       "dir": "implementations/go/cmd",
-      "doc": "The main packages of the raes and raes-mcp binaries. Post-#1804 publishers: runtime alone publishes combined raes, importing public rae authoring command implementations; OpenRAE/rae alone publishes raes-mcp with no runtime dependency.",
+      "doc": "The main packages of the raes and raes-mcp binaries. Post-#1804 publishers: runtime alone publishes combined raes, importing public rae authoring command implementations; OpenRAE/sdl alone publishes raes-mcp with no runtime dependency.",
       "uses": [
         "adapter",
         "base",
@@ -270,7 +270,7 @@
     {
       "name": "parity",
       "dir": "implementations/go/internal/parity",
-      "doc": "The checker of the Go implementation against the golden corpus that the Python implementation recorded (issue #1778). Migration-only through #1804. Retain historical golden evidence in OpenRAE/rae; consumers use immutable versioned vectors with provenance.",
+      "doc": "The checker of the Go implementation against the golden corpus that the Python implementation recorded (issue #1778). Migration only until #1872 after joint acceptance. Retain historical golden evidence in OpenRAE/sdl; consumers use immutable versioned vectors with provenance.",
       "uses": [
         "adapter",
         "conformance",
@@ -296,7 +296,7 @@
     {
       "name": "tooling",
       "dir": "implementations/tooling/go",
-      "doc": "Development tools: the repository analyzers, the architecture check, and CI checks. Existing tooling remains OpenRAE/rae-owned; runtime adapts applicable existing CI/release controls for its own source.",
+      "doc": "Development tools: the repository analyzers, the architecture check, and CI checks. Existing tooling remains OpenRAE/sdl-owned; runtime adapts applicable existing CI/release controls for its own source.",
       "uses": [
         "base",
         "contract"
@@ -3360,7 +3360,8 @@
         "implementations/go/base/fault",
         "implementations/tooling/go/arch",
         "implementations/tooling/go/devtool",
-        "implementations/tooling/go/governance"
+        "implementations/tooling/go/governance",
+        "implementations/tooling/go/internal/release"
       ],
       "design": "docs/decisions/issue-2081-go-verification-graph-design.md",
       "api_files": {
@@ -3997,6 +3998,7 @@
     "docs/decisions/issue-1775-go-architecture-model-design.md": "ecec300b7fa695ba7c549e91379a4fccfaee90bf899e37fbcf6636c328064be5",
     "docs/decisions/issue-1779-shared-primitives-completion.md": "3a1f75caee0cbdafd1810d93b8a3f31dcc800ebfde9152f5efb505e045a29335",
     "docs/decisions/issue-1780-contract-validation-design.md": "c755152efb3f648c1bc47f819276f773154f02200145164fa4b0f4161b78b9a0",
+    "docs/decisions/issue-1896-sdl-only-builds.md": "c827ffeab576ea5f5d2ffd8a64793f929bbea5ad1b0ba89e86f8952c4adc00f8",
     "docs/decisions/issue-1891-runtime-repository-boundary.md": "e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406",
     "docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md": "c5201fa70c4ec42ba652acd92b92bb98493c107f273ec3e319477ad58d9febb9",
     "docs/decisions/issue-1825-public-go-api.md": "b929812e519a7f82bae3eb0a11234d4995300e1d4b874ce92f8479d3ba1fd36b",
@@ -4034,13 +4036,13 @@
     "modules": [
       {
         "owner": "rae",
-        "repository": "OpenRAE/rae",
+        "repository": "OpenRAE/sdl",
         "module": "github.com/OpenRAE/rae/implementations/go"
       },
       {
         "owner": "runtime",
-        "repository": "",
-        "module": ""
+        "repository": "OpenRAE/runtime",
+        "module": "github.com/OpenRAE/runtime/implementations/go"
       }
     ],
     "packages": [

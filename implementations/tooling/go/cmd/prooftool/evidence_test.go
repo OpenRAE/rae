@@ -38,7 +38,8 @@ func TestProofBuildSourceIdentities(t *testing.T) {
 		module listedModule
 		want   [3]string
 	}{
-		{listedModule{Main: true}, [3]string{"OpenRAE/rae", record.Revision, "implementations/tooling/go"}},
+		{listedModule{Main: true, Path: "github.com/OpenRAE/rae/implementations/tooling/go"}, [3]string{"OpenRAE/sdl", record.Revision, "implementations/tooling/go"}},
+		{listedModule{Main: true, Path: "foreign/module"}, [3]string{}},
 		{listedModule{Path: modulePath, Version: lockedVersion}, [3]string{"OpenRAE/rae", revision, "implementations/go"}},
 		{listedModule{Path: "example.com/fixture", Version: "v1.0.0"}, [3]string{"example.com/fixture", "v1.0.0", ""}},
 		{listedModule{Path: modulePath, Version: otherVersion}, [3]string{}},
@@ -73,7 +74,7 @@ func TestProofMaterialIncludesBoundToolSources(t *testing.T) {
 	}
 	for _, name := range legacyProofSources() {
 		if !slices.ContainsFunc(pins, func(pin materialPin) bool {
-			return pin.Path == name && pin.Repository == "OpenRAE/rae" &&
+			return pin.Path == name && pin.Repository == "OpenRAE/sdl" &&
 				pin.Revision == revision && digestPattern.MatchString(pin.SHA256)
 		}) {
 			t.Errorf("missing bound tool source %q", name)

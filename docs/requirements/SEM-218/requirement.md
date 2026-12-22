@@ -401,12 +401,10 @@ Current state: identified gap. Honest portability requires normative semantics f
 
 - IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/instantiation_provenance.go` (Check derived fields.)
 
-- TESTS → TEST `implementations/go/sdl/numeric_derivations_test.go` (Check saved numbers and their revision.)
+- TESTS → TEST `implementations/go/sdl/numeric_derivations_test.go` (Check saved numbers. Refuse an old revision.)
 
 - TESTS → TEST `implementations/python/tests/test_issue_2116_numeric_derivations.py` (Check saved numbers, finite choices and typed values.)
 
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-2116-numeric-parameter-derivations-design.md` (Define number identity and revisions.)
 
 - IMPLEMENTS → GITHUB_ISSUE `2116` (Keep derived number fields.)
-
-- TESTS → TEST `implementations/go/internal/parity/corpus_test.go` (Check old revision refusals.)

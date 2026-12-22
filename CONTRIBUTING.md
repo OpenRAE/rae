@@ -63,8 +63,8 @@ Do not pipe a remote installer into a shell or weaken artifact admission.
 Prepare a checkout and verify locked module resolution:
 
 ```shell
-git clone --branch go-cutover https://github.com/OpenRAE/rae.git
-cd rae
+git clone --branch go-cutover https://github.com/OpenRAE/sdl.git
+cd sdl
 export GOENV=off GOWORK=off GOTOOLCHAIN=local
 go version
 go -C implementations/go mod download
@@ -83,7 +83,7 @@ The current Linux checkout is the documented preparation path.
 
 Issue #1894 imports the completed runtime into its repository at a recorded commit.
 The staged source copy stays here until #1804 removes it after pair qualification.
-`OpenRAE/rae` then owns SDL, processor, contracts, public libraries, and `raes-mcp`.
+`OpenRAE/sdl` then owns SDL, processor, contracts, public libraries, and `raes-mcp`.
 `OpenRAE/runtime` owns execution, HTTP, stores, workers, and the composed `raes` command.
 Follow the [consumer import map](docs/decisions/issue-1825-public-go-api.md).
 

@@ -20,7 +20,6 @@ type fullReferenceCase struct {
 	InputPath       string `json:"input_path"`
 	GoldenSource    string `json:"structural_source"`
 	GoldenSurface   string `json:"structural_surface"`
-	InputName       string `json:"input_name"`
 	Contract        string `json:"contract_id"`
 	InputDigest     string `json:"input_sha256"`
 	Structural      bool   `json:"structural_admitted"`
@@ -132,12 +131,7 @@ func fullReferenceFixtureKind(path string) string {
 
 func readFullReferenceJSON(t *testing.T, path string, value any) {
 	t.Helper()
-	source := os.DirFS(".")
-	if trimmed, ok := strings.CutPrefix(path, "../../internal/parity/"); ok {
-		source = os.DirFS("../../internal/parity")
-		path = trimmed
-	}
-	raw, err := fs.ReadFile(source, path)
+	raw, err := fs.ReadFile(os.DirFS("."), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,51 +159,20 @@ func checkFullReferenceOwners(t *testing.T, sources map[string]string) {
 	}
 }
 
+// tools/parity_full_admission.py --check compares each structural result with its
+// original recording. The migration harness owns that check until #1872.
 func checkRetainedStructuralResult(t *testing.T, c fullReferenceCase) {
 	t.Helper()
-	if c.GoldenSurface == "published-schema reference" {
+	switch c.GoldenSurface {
+	case "published-schema reference":
 		if c.GoldenSource != "" {
 			t.Fatal("new schema reference misidentified as original golden")
 		}
-		return
-	}
-	if !strings.HasPrefix(c.GoldenSource, "cases/") || !fs.ValidPath(c.GoldenSource) {
-		t.Fatal("unsafe original result path")
-	}
-	var record struct {
-		Name   string            `json:"name"`
-		Files  map[string]string `json:"files"`
-		Result struct {
-			Valid  *bool `json:"valid"`
-			Exit   int   `json:"exit_code"`
-			Stdout struct {
-				Payload struct {
-					Admitted *bool `json:"admitted"`
-				} `json:"payload"`
-			} `json:"stdout"`
-		} `json:"result"`
-	}
-	readFullReferenceJSON(t, "../../internal/parity/testdata/"+c.GoldenSource, &record)
-	original := false
-	switch c.GoldenSurface {
-	case "schema validate":
-		if record.Result.Valid == nil {
-			t.Fatal("missing original schema result")
-		}
-		original = *record.Result.Valid
-	case "contract-admission CLI":
-		if record.Name != c.Name {
-			t.Fatal("original admission identity differs")
-		}
-		if record.Result.Stdout.Payload.Admitted != nil {
-			original = *record.Result.Stdout.Payload.Admitted
-		} else if record.Result.Exit == 0 {
-			t.Fatal("original successful result lacks admission")
+	case "schema validate", "contract-admission CLI":
+		if !strings.HasPrefix(c.GoldenSource, "cases/") || !fs.ValidPath(c.GoldenSource) {
+			t.Fatal("unsafe original result path")
 		}
 	default:
 		t.Fatal("unknown original result surface")
-	}
-	if c.Structural != original || c.InputDigest != record.Files[c.InputName] {
-		t.Fatal("original golden was changed:", c.Name)
 	}
 }

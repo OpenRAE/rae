@@ -16,6 +16,8 @@ type crossingOptions struct {
 	observer, observerSHA, observations, observationsSHA                       string
 	model, modelSHA, validator, validatorSHA, proof, proofSHA, export, archive string
 	source                                                                     captureOptions
+	runtimeSource                                                              captureOptions
+	observerIdentity                                                           document
 }
 
 type crossingCapture struct {
@@ -78,17 +80,16 @@ func crossingCommand(ctx context.Context, repoPath string, args []string) (strin
 	store := evidenceStore{root: rootPath, repo: root, now: time.Now, moduleFileLimit: 16 << 20} //nolint:forbidigo // The command binds the system clock; candidates cannot choose it.
 	limited, cancel := context.WithTimeout(ctx, 2160*time.Second)
 	defer cancel()
-	coverage, err := crossingCoverage(opts)
-	if err != nil {
-		return "", err
-	}
-	opts.coverage = coverage
 	return store.crossingRun(limited, opts)
 }
 
 func (s evidenceStore) crossingRun(ctx context.Context, opts crossingOptions) (string, error) {
+	opts, err := crossingSplitBuilds(ctx, opts)
+	if err != nil {
+		return "", err
+	}
 	required := []string{"github.com/OpenRAE/rae/implementations/tooling/go/cmd/crossingcheck", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/researchcapture", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/prooftool"}
-	if opts.observer != "" {
+	if opts.observer != "" && len(opts.runtimeSource.buildClosures) == 0 {
 		required = append(required, "github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingobserve")
 	}
 	state, inventory, err := s.prepareSourceStateFor(ctx, opts.source, required)
@@ -108,48 +109,69 @@ func (s evidenceStore) crossingRun(ctx context.Context, opts crossingOptions) (s
 	if err != nil {
 		return "", err
 	}
+	tools[crossingCoordinatorRole] = "/proc/self/exe"
 	builds, err := crossingBuildIdentities(ctx, tools, state, opts)
 	if err != nil {
 		return "", err
 	}
-	source := filepath.Join(stage, "source")
-	if err = stageCrossingSource(ctx, s, source, pins); err != nil {
+	opts.observerIdentity = object(builds[observerRole])
+	if err = ctx.Err(); err != nil {
 		return "", err
 	}
-	generated := filepath.Join(stage, "generated")
-	generation, err := crossingStage(ctx, source, tools[crossingModelRole], "", generated, "generate", crossingCoverageFor(opts, "tooling"))
+	opts.coverage, err = crossingCoverage(opts)
 	if err != nil {
 		return "", err
 	}
-	inputs, err := readCrossingStage(generated, generation, 2<<20, 8<<20)
+	capture, err := s.crossingStageCapture(ctx, stage, tools, opts, state, inventory, pins)
 	if err != nil {
-		return "", err
-	}
-	comparisons, err := compareCrossingStage(ctx, s, stage, pins, tools[crossingProofRole], generated, opts.archive)
-	if err != nil {
-		return "", err
-	}
-	validated := filepath.Join(stage, "validated")
-	admission, err := crossingStage(ctx, source, tools[crossingValidationRole], generated, validated, "admit", crossingCoverageFor(opts, "tooling"))
-	if err != nil {
-		return "", err
-	}
-	admitted, err := readCrossingStage(validated, admission, 2<<20, 16<<20)
-	if err != nil {
-		return "", err
-	}
-	capture := crossingCapture{inputs: inputs, admitted: admitted, comparisons: comparisons, state: state, inventory: inventory, generation: generation, admission: admission, pins: pins}
-	if err = s.appendCrossingMapping(ctx, stage, source, tools[observerRole], tools[crossingValidationRole], opts, capture); err != nil {
-		return "", err
-	}
-	if err = appendCrossingMulti(ctx, stage, source, tools[crossingModelRole], tools[crossingValidationRole], opts, capture); err != nil {
 		return "", err
 	}
 	if err = s.checkCrossingSources(ctx, state, inventory, opts, pins); err != nil {
 		return "", err
 	}
+	checkedBuilds, err := crossingBuildIdentities(ctx, tools, state, opts)
+	if err != nil || !equalCaptureJSON(builds, checkedBuilds) {
+		return "", refusal("crossing build identity changed during execution")
+	}
 	capture.admission["build_identities"] = builds
 	return exportCrossing(ctx, opts, capture)
+}
+
+func (s evidenceStore) crossingStageCapture(ctx context.Context, stage string, tools map[string]string, opts crossingOptions, state, inventory document, pins map[string]string) (crossingCapture, error) {
+	source := filepath.Join(stage, "source")
+	if err := stageCrossingSource(ctx, s, source, pins); err != nil {
+		return crossingCapture{}, err
+	}
+	generated := filepath.Join(stage, "generated")
+	generation, err := crossingStage(ctx, source, tools[crossingModelRole], "", generated, "generate", crossingCoverageFor(opts, "tooling"))
+	if err != nil {
+		return crossingCapture{}, err
+	}
+	inputs, err := readCrossingStage(generated, generation, 2<<20, 8<<20)
+	if err != nil {
+		return crossingCapture{}, err
+	}
+	comparisons, err := compareCrossingStage(ctx, s, stage, pins, tools[crossingProofRole], generated, opts.archive)
+	if err != nil {
+		return crossingCapture{}, err
+	}
+	validated := filepath.Join(stage, "validated")
+	admission, err := crossingStage(ctx, source, tools[crossingValidationRole], generated, validated, "admit", crossingCoverageFor(opts, "tooling"))
+	if err != nil {
+		return crossingCapture{}, err
+	}
+	admitted, err := readCrossingStage(validated, admission, 2<<20, 16<<20)
+	if err != nil {
+		return crossingCapture{}, err
+	}
+	capture := crossingCapture{inputs: inputs, admitted: admitted, comparisons: comparisons, state: state, inventory: inventory, generation: generation, admission: admission, pins: pins}
+	if err = s.appendCrossingMapping(ctx, stage, source, tools[observerRole], tools[crossingValidationRole], opts, capture); err != nil {
+		return crossingCapture{}, err
+	}
+	if err = appendCrossingMulti(ctx, stage, source, tools[crossingModelRole], tools[crossingValidationRole], opts, capture); err != nil {
+		return crossingCapture{}, err
+	}
+	return capture, nil
 }
 
 func (s evidenceStore) checkCrossingSources(ctx context.Context, state, inventory document, opts crossingOptions, pins map[string]string) error {
@@ -186,7 +208,10 @@ func exportCrossing(ctx context.Context, opts crossingOptions, capture crossingC
 	if err != nil {
 		return "", err
 	}
-	run := document{"schema": "go-participant-crossing-run/v1", repositoryField: referenceRepo, revisionKey: capture.state["base_revision"], "source_state": capture.state, sourceInventorySHAField: digest(inv), "executables": document{"coordinator": coordinatorSHA, crossingModelRole: opts.modelSHA, crossingValidationRole: opts.validatorSHA, crossingProofRole: opts.proofSHA}, "stages": document{"generation": capture.generation, "comparison_outputs": crossingFilePins(capture.comparisons), "admission": capture.admission}, "admitted_input_sha256": capture.pins, "artifact_sha256": crossingFilePins(files), "authenticity": "unsigned", "runtime_realization": crossingNotEstablished}
+	run := document{"schema": "go-participant-crossing-run/v1", repositoryField: referenceRepo, revisionKey: capture.state["base_revision"], "source_state": capture.state, sourceInventorySHAField: digest(inv), "executables": document{crossingCoordinatorRole: coordinatorSHA, crossingModelRole: opts.modelSHA, crossingValidationRole: opts.validatorSHA, crossingProofRole: opts.proofSHA}, "stages": document{"generation": capture.generation, "comparison_outputs": crossingFilePins(capture.comparisons), "admission": capture.admission}, "admitted_input_sha256": capture.pins, "artifact_sha256": crossingFilePins(files), "authenticity": "unsigned", "runtime_realization": crossingNotEstablished}
+	if opts.observer != "" {
+		object(run["executables"])[observerRole] = opts.observerSHA
+	}
 	raw, err := canonical(run, true)
 	if err != nil {
 		return "", err

@@ -214,7 +214,21 @@ func (b *artifactBuild) prepare(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	source, err := git("archive", "--format=tar.gz", "--mtime=1970-01-01T00:00:00Z", b.identity.SourceSHA+"^{tree}", "--", b.profile.ModuleDir, "contracts", "specs", "LICENSE", "THIRD_PARTY_NOTICES.md")
+	var source []byte
+	if b.opts.command == buildSDLOperation {
+		opts := b.opts
+		opts.sourceSHA, opts.tag = b.identity.SourceSHA, b.identity.Tag
+		files, sourceErr := sdlSourceInventory(ctx, opts, true)
+		if sourceErr != nil {
+			return sourceErr
+		}
+		source, err = archiveSDLSource(files)
+		if err == nil {
+			err = verifySDLSource(ctx, opts, source, true)
+		}
+	} else {
+		source, err = git("archive", "--format=tar.gz", "--mtime=1970-01-01T00:00:00Z", b.identity.SourceSHA+"^{tree}", "--", b.profile.ModuleDir, "contracts", "specs", licenseFilename, noticesFilename)
+	}
 	if err != nil {
 		return err
 	}
@@ -254,6 +268,15 @@ func (b *artifactBuild) compile(ctx context.Context) error {
 		return err
 	}
 	b.result.graph = strings.Split(strings.TrimSpace(string(graph)), "\n")
+	if b.opts.command == buildSDLOperation {
+		modules, err := goCommand(ctx, moduleRoot, "list", "-m", "-json", "all")
+		if err != nil {
+			return err
+		}
+		if err = checkSDLResolution(modules, moduleRoot, b.result.mod, b.result.sum); err != nil {
+			return err
+		}
+	}
 	binary := filepath.Join(b.workspace, b.profile.Binary)
 	linker := "-X " + b.profile.ModulePath + "/internal/base/release.buildVersion=" + b.version
 	args := []string{buildOperation, "-mod=readonly", "-trimpath", "-buildvcs=false", "-ldflags", linker, "-o", binary, "./cmd/" + b.profile.Binary}
@@ -262,7 +285,13 @@ func (b *artifactBuild) compile(ctx context.Context) error {
 	}
 	b.binary = binary
 	b.args = args
-	return b.inspect()
+	if err := b.inspect(); err != nil {
+		return err
+	}
+	if b.opts.command == buildSDLOperation {
+		return checkSDLDependencies(b.result.info, b.result.mod, b.result.sum, b.result.graph)
+	}
+	return nil
 }
 
 func (b *artifactBuild) inspect() error {

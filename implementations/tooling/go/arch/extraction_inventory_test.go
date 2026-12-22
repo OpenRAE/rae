@@ -81,7 +81,7 @@ func loadExtractionInventory(t *testing.T) extractionInventory {
 func extractionGit(t *testing.T, args ...string) []byte {
 	t.Helper()
 	// Tests pass only read-only Git commands and pinned object/path operands, without a shell.
-	if len(args) == 0 || !slices.Contains([]string{"ls-tree", "rev-parse"}, args[0]) {
+	if len(args) == 0 || !slices.Contains([]string{"ls-tree", "rev-parse", "show", "ls-files", "hash-object"}, args[0]) {
 		t.Fatal("extraction tests permit only object inventory reads")
 	}
 	command := exec.CommandContext(t.Context(), "git", args...) //nolint:gosec // G204: fixed Git program and read-only commands; no shell.

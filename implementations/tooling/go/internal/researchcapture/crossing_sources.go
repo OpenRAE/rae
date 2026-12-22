@@ -49,11 +49,14 @@ func crossingCheckProjectPins(inventory document, pins map[string]string) error 
 	if len(rows) == 0 || len(rows) != len(pins) {
 		return refusal("approved crossing build source inventory is incomplete")
 	}
+	seen := map[string]bool{}
 	for _, value := range rows {
 		row := object(value)
-		if pins[text(row[pathField])] != text(row[sha256Field]) {
+		name := text(row[pathField])
+		if seen[name] || pins[name] == "" || pins[name] != text(row[sha256Field]) {
 			return refusal("crossing build source differs from the approved executing bytes")
 		}
+		seen[name] = true
 	}
 	return nil
 }

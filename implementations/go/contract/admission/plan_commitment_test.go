@@ -10,7 +10,7 @@ import (
 )
 
 func TestNativePlanCommitmentPreservesOpaqueNulls(t *testing.T) {
-	raw, err := os.ReadFile("../../runtime/conformance/testdata/materialization-live-vectors.json")
+	raw, err := os.ReadFile("testdata/materialization-live-vectors.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestNativePlanCommitmentPreservesOpaqueNulls(t *testing.T) {
 }
 
 func TestAugmentationBindingUsesTheSameIndependentNativeCommitments(t *testing.T) {
-	raw, err := os.ReadFile("../../runtime/conformance/testdata/materialization-live-vectors.json")
+	raw, err := os.ReadFile("testdata/materialization-live-vectors.json")
 	if err != nil {
 		t.Fatal(err)
 	}

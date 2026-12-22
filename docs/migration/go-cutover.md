@@ -13,12 +13,20 @@ repository. The `python-distribution-go-cutover` record in
 
 ## Preparation and launch order
 
-1. Complete the Go port in `OpenRAE/rae`, including guide migration #1803 and release tools #1802.
+1. Complete the Go port in `OpenRAE/sdl`, including guide migration #1803 and release tools #1802.
 2. Extract the completed runtime under #1894.
 3. Prepare runtime CI and releases under #1895 and the SDL-only repository under #1896.
 4. Qualify an exact independently versioned SDL/runtime pair under #1897.
 5. Activate the joint launch under #1804, remove Python and staged runtime source, and publish the prepared docs.
 6. Remove the temporary parity harness later under #1872.
+
+At step 5, activate the prepared SDL inputs together:
+
+- Replace `implementations/go/go.mod` and `go.sum` with `sdl.mod` and `sdl.sum` from `implementations/tooling/release/sdl/`.
+- Replace the release commands `build` and `verify` with `build-sdl` and `verify-sdl`. Add `--candidate-root "${GITHUB_WORKSPACE}/candidate"` to `verify-sdl`.
+- Give each check in `implementations/tooling/release/sdl-checks.json` to its recorded owner.
+
+The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) gives the reasons.
 
 The documentation work precedes extraction and pair qualification.
 Use the tested `go-cutover` checkout until #1897 supplies the qualified release identities.
@@ -40,7 +48,7 @@ Use the [CLI guide](../public/guides/cli.md), [MCP guide](../public/guides/mcp.m
 | Repository | Publishes |
 | --- | --- |
 | `OpenRAE/runtime` | The `raes` executable and the control-plane HTTP API |
-| `OpenRAE/rae` | The `raes-mcp` server, the public Go modules, the RAES SDL, and the published contracts |
+| `OpenRAE/sdl` | The `raes-mcp` server, the public Go modules, the RAES SDL, and the published contracts |
 
 Each artifact has one publisher.
 

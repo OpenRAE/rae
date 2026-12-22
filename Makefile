@@ -8,7 +8,7 @@ GO ?= go
 GO_VERIFY_ARGS ?=
 GO_LOCAL_TRUST ?=
 
-.PHONY: go-hygiene go-policy go-lint go-contracts go-verify-changed go-verify go-tests go-fuzz go-integration go-docs go-osv go-verify-sdl go-verify-runtime
+.PHONY: go-hygiene go-policy go-lint go-contracts go-verify-changed go-verify go-tests go-fuzz go-integration go-docs go-osv go-verify-sdl go-verify-runtime go-sdl-staging go-sdl-runtime-integration
 
 go-hygiene go-policy go-lint go-contracts:
 	GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly $(GO) -C implementations/tooling/go run ./cmd/goverify $(patsubst go-%,%,$@) -repo-root "$(CURDIR)" $(GO_VERIFY_ARGS)
@@ -21,6 +21,10 @@ go-verify go-tests go-fuzz go-integration go-docs:
 
 go-osv:
 	GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly $(GO) -C implementations/tooling/go run ./cmd/goverify osv_scan -repo-root "$(CURDIR)" $(GO_VERIFY_ARGS)
+
+# SDL-only staging and the pinned runtime check. The second target requires CI.
+go-sdl-staging go-sdl-runtime-integration:
+	GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly $(GO) -C implementations/tooling/go run ./cmd/goverify $(patsubst go-%,%,$@) -repo-root "$(CURDIR)" $(GO_VERIFY_ARGS)
 
 # Each owner uses its own complete model; extraction adapts authority inputs.
 # Canonical CI also retains the separate proof and regression producers.

@@ -113,7 +113,7 @@ func TestCaptureGoSourceLimits(t *testing.T) {
 		}
 		rows = append(rows, document{"repository": referenceRepo, "commit": revision, "path": name, "sha256": pin})
 	}
-	state := document{"sources": rows, "base_revision": revision, "checkout_state": "modified"}
+	state := document{"sources": rows, "source_repository": referenceRepo, "base_revision": revision, "checkout_state": "modified"}
 	if _, err := store.goSourcePins(t.Context(), state, true); err != nil {
 		t.Fatalf("Go source at the file-count and byte limits was refused: %v", err)
 	}

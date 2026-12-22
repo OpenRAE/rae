@@ -1,0 +1,217 @@
+{
+  "schema_version": "raes-sdl-source/v1",
+  "roots": [
+    "implementations/go",
+    "contracts",
+    "specs",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "module_files": {
+    "go.mod": "implementations/tooling/release/sdl/sdl.mod",
+    "go.sum": "implementations/tooling/release/sdl/sdl.sum"
+  },
+  "mixed_inputs": [
+    {
+      "path": "implementations/go/internal/testdata/consoleworker",
+      "owner": "runtime"
+    },
+    {
+      "path": "implementations/go/testdata/consumer",
+      "owner": "consumer"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "implementations/go/contract/admission/testdata/materialization-live-vectors.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/runtime/conformance/testdata/materialization-live-vectors.json",
+      "sha256": "944c01aa86959f94cd52bf19e2a02626d7503077120f7b69540948914884bd54"
+    },
+    {
+      "path": "implementations/go/contract/runtime/testdata/delivery-records.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/runtime/provider/testdata/delivery-records.json",
+      "sha256": "fff16b749cdb42c94113f91b0974990c93337708ae0b314bbf3c77e8522b1a5d"
+    },
+    {
+      "path": "implementations/go/internal/adapter/mcp/testdata/registry.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/mcp-schema/registry/52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208.json",
+      "sha256": "450f0dbc55ac61919d75918640f227e488f91b1f539a0c680c878b469f5be699"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/0480e3541ff9f48e8d13cce52415ec9c69dfa02515efad4651080627a78772bf.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/0480e3541ff9f48e8d13cce52415ec9c69dfa02515efad4651080627a78772bf.json",
+      "sha256": "d87e9cbe23ad7099af95760999fa7d6e01c5a92dc836ae3fef428e81b9df6c85"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/0a3371e29022f5c33ceb4080c6d02b98b9d46140c23cb6eac321733877ef4122.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/0a3371e29022f5c33ceb4080c6d02b98b9d46140c23cb6eac321733877ef4122.json",
+      "sha256": "f01d49c67627e1d8010fe250d45b58badba9f4efe9e500839f925cabc87e5a27"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/0b36a9565f638ebd328ea0ef3521fd505ece76636db854500e636edf45dde52f.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/0b36a9565f638ebd328ea0ef3521fd505ece76636db854500e636edf45dde52f.json",
+      "sha256": "08b54b77d7b06f011e622bd22263bdf57b3722429b10cbd4a529617358b4f2bb"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/1a9087cd23d034f165ba83ff329fdb1b0f5a817dc908c13a8db7152dc83a9a6b.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/1a9087cd23d034f165ba83ff329fdb1b0f5a817dc908c13a8db7152dc83a9a6b.json",
+      "sha256": "43d0f7af5b8ee8d98f3b3fc91fb0c6a9fd7c8629bf634bc043cad3006f5a1cf3"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/2411881e22aa2150051ee1933426858c0fd2a1cca81a1672f691f132b64b4cc8.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/2411881e22aa2150051ee1933426858c0fd2a1cca81a1672f691f132b64b4cc8.json",
+      "sha256": "057df4ee02962bf97ec331528af75e84fffe28ecdbfab006719ccee9d4924cd9"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/3175e90b8e2f3f9d2f3fdc7b011ac63856a3e97c0be2bd63f3a6f8b36376b30f.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/3175e90b8e2f3f9d2f3fdc7b011ac63856a3e97c0be2bd63f3a6f8b36376b30f.json",
+      "sha256": "fbee8bee77a2bebe2003bdd9599e807eb6db28192b24db08538f07e52e0604d0"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/42addca04cf3b31f03f15ae2cb31ed3f5aec361b31f26a63cd5308b3b379c13d.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/42addca04cf3b31f03f15ae2cb31ed3f5aec361b31f26a63cd5308b3b379c13d.json",
+      "sha256": "026078c549d8e61a67974fb6c4399412e8928670e9ad6f9ff45cf83dd0066252"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/507fec457c6778abff23bd2cafc6ef6623bee33459aaf646a4da80f9493d38e8.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/507fec457c6778abff23bd2cafc6ef6623bee33459aaf646a4da80f9493d38e8.json",
+      "sha256": "beebb6af2884143c3115b13c1935e619188465ff499d0452c31eb451eec6bed3"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/9b8e71fa59f6ec4e5103b1a7956e560502cb7369ffffa66a48feea62d76d6b96.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/9b8e71fa59f6ec4e5103b1a7956e560502cb7369ffffa66a48feea62d76d6b96.json",
+      "sha256": "56f92b37f6b8d932c0e935b21962572e070282bd5bc78ed894e2215c797e0b3f"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/aa5408f94f795b3ca6845da9a111fdd9eb6b3d3250d6c85ca8948ccf945c60da.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/aa5408f94f795b3ca6845da9a111fdd9eb6b3d3250d6c85ca8948ccf945c60da.json",
+      "sha256": "54f5fe6251c3968bdb8dec70c9d2902c5b4ac96b8e851ce3ba84aaee37760982"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/c062c1d493b7f13e6f1f7992172a1396d4a36a345f6eaec84bbc0fef96f79cc6.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/c062c1d493b7f13e6f1f7992172a1396d4a36a345f6eaec84bbc0fef96f79cc6.json",
+      "sha256": "bffed55b7d168fab761c9f4e96df01e2063de1d6ceaede892129d70f78651b87"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/c5e71a111ad2c38f4a355b7a2e56786bb0ba98b9bd7b307f9d7727610ab455a0.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/c5e71a111ad2c38f4a355b7a2e56786bb0ba98b9bd7b307f9d7727610ab455a0.json",
+      "sha256": "7ccea40acb5c3e96a3e0237d53e4d1ed05ab93126918ef1d875ea725f5bd99ca"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/eb1d4d9e3a356a97ba0284b20e832bd295bed3f4e1b47ba8e27523a6c05fb448.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/eb1d4d9e3a356a97ba0284b20e832bd295bed3f4e1b47ba8e27523a6c05fb448.json",
+      "sha256": "a56c021a320ef66cbc39c801924e893c46f504b2fc448b157122de7d86a84ae4"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/f6be01535d52c6718df070f329a4b884986612fd5bffff760cbacfa1e82f2a46.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-exploit-path/f6be01535d52c6718df070f329a4b884986612fd5bffff760cbacfa1e82f2a46.json",
+      "sha256": "b9b4c4e3d4c1cde4f765e8e87f068df20b7e98d7c9b3dc5705824771a452f3e0"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/074e3ec5bf8de2c3ad4295597180d35ba5644f585fe6fa9e46fcba570f2ebf8e",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/074e3ec5bf8de2c3ad4295597180d35ba5644f585fe6fa9e46fcba570f2ebf8e",
+      "sha256": "0632a8f265c5211f8563e290375abc153f7bd0fc8cb2a7216f2280f5af1af027"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/0afe635a63db5b6e6380ac70982fd61d09790745d51a10d670321304121e7c39",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/0afe635a63db5b6e6380ac70982fd61d09790745d51a10d670321304121e7c39",
+      "sha256": "00203262db5f63722fe122babeecf48f73cdd669dde8175c47a9b928c79298c3"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/0b2293d4a8983515ff05c516be6e6b418a4f3f09e055250a00bf15fda861aab3",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/0b2293d4a8983515ff05c516be6e6b418a4f3f09e055250a00bf15fda861aab3",
+      "sha256": "73f587f7de47cfd39a3d18f4afdfc0619f7dc9b30514d34e29a3cf10e5c32430"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/18fa726c9a8e431c4248a2985fd5d9372f80f8261f2b4845adfe303f67653239",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/18fa726c9a8e431c4248a2985fd5d9372f80f8261f2b4845adfe303f67653239",
+      "sha256": "58e9e5ae8e45764c4fb78371170f5e7bbe2aca62422a75e8f055a812118dd70a"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/28e94e6916c6fbe0c42f3fc709e9317c64a5c828f4ea2fd435d7bade8d919394",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/28e94e6916c6fbe0c42f3fc709e9317c64a5c828f4ea2fd435d7bade8d919394",
+      "sha256": "7490c62f5337ef94240a1cff81abedeb3e84ef9f36d90e3a538b1e0b7d9b147b"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/345fe738c8dd98604d85ef887736dfca3511c1e9de18db4ac38bdfb45791af87",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/345fe738c8dd98604d85ef887736dfca3511c1e9de18db4ac38bdfb45791af87",
+      "sha256": "12444106774ae3e5af3220c3d267088770dd042cd9e498fc1ecca2a1be715b56"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/44b6caaec46284be8ecad00b5994bd38ff4be16b7550aa3941ed935ae9160c97",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/44b6caaec46284be8ecad00b5994bd38ff4be16b7550aa3941ed935ae9160c97",
+      "sha256": "7b537c5b150b144da9e04d68194dd8cfbdeb1d3956ac7b0be1424b036997d813"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/6b617f0e1be7321ecd84c65fd126823053c98f168e0a06c93911c90530f5c1b2",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/6b617f0e1be7321ecd84c65fd126823053c98f168e0a06c93911c90530f5c1b2",
+      "sha256": "57e6aa473b7fa23911583331fe24615123a54bc67439c6d2484733693a9eedf4"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/79868a0c5053e74d400d7dc1e8d631a9b7cb12fef2766111bc9bf6f41bba27e0",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/79868a0c5053e74d400d7dc1e8d631a9b7cb12fef2766111bc9bf6f41bba27e0",
+      "sha256": "13aa4f42d5591ca6403db1852e67b212dc9b42faa12c0a1a15590b3ebd729a8b"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/874db8820ee57b006afb484169880f84e90d1543c1de27769a645258655885d9",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/874db8820ee57b006afb484169880f84e90d1543c1de27769a645258655885d9",
+      "sha256": "11e337930d820a2b5cee361298fb5fcd95f156a97795248960fc5e4caf11ef5c"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/8949246c7d41d4af7538658961f4684e531750f309e3ec9f565dbc1fdd2b8bf9",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/8949246c7d41d4af7538658961f4684e531750f309e3ec9f565dbc1fdd2b8bf9",
+      "sha256": "cab16b74ca1bf17731504416653ff06a6c215205fdc8bb84c6991db709ba0d30"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/bd8d17446e4130f6996a10c242d72d849d72fb45df0bd0efe912de655c20a5bf",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/bd8d17446e4130f6996a10c242d72d849d72fb45df0bd0efe912de655c20a5bf",
+      "sha256": "ac459d6061721557a768979c3883840b0533c0350bd39fe31a8dad9180ce817c"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/inputs/c31c255ed0c866ad9faad339d1dd2f4d071c87f67826ec27024797ac6d986058",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/inputs/c31c255ed0c866ad9faad339d1dd2f4d071c87f67826ec27024797ac6d986058",
+      "sha256": "c250fd92c303ba76ea10fe62c25634ccb3525af4c78ff15e264db84785f6b413"
+    },
+    {
+      "path": "implementations/go/processor/analysis/testdata/satisfiability/841ddf9e2252dfa2f7b2742960b36fc11ba2b8e17ee4dea1bcfdf4027c5b9421.json",
+      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_path": "implementations/go/internal/parity/testdata/cases/cli/processor-satisfiability/841ddf9e2252dfa2f7b2742960b36fc11ba2b8e17ee4dea1bcfdf4027c5b9421.json",
+      "sha256": "ed89dbc4344180c0de8f21df92738cb44e21519481b2fe0fe8a0a397f7ea98af"
+    }
+  ],
+  "extraction": {
+    "source_revision": "67d84de8d17366c0b25d124ef85662d6ccd7f2bf",
+    "runtime_revision": "1aee4a442f94bc8db707bec835aed1789d673452",
+    "record_sha256": "b8ad668e330a015972d3e071209ed150faaaf1b7c23dca04b6242a4237156ff0"
+  }
+}

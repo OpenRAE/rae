@@ -97,8 +97,8 @@ def test_live_repository_identity_uses_openrae_owner() -> None:
     mcp = json.loads((REPO_ROOT / ".mcp.json").read_text(encoding="utf-8"))
     previous_owner = "RAE" + "System"
 
-    assert ground_control["github_repo"] == "OpenRAE/rae"
-    assert mcp["mcpServers"]["ground-control"]["env"]["GH_REPO"] == "OpenRAE/rae"
+    assert ground_control["github_repo"] == "OpenRAE/sdl"
+    assert mcp["mcpServers"]["ground-control"]["env"]["GH_REPO"] == "OpenRAE/sdl"
 
     for relative_path in (
         ".bestpractices.json",

@@ -148,7 +148,7 @@ stub a native implementation. RAES ships no concrete backend. Start with the
 [backend guide](backends.md). Then read the
 [feature-admission implementation](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/backend),
 and
-[finite participant-policy probes](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/runtime/conformance).
+[finite participant-policy probes](https://github.com/OpenRAE/runtime/tree/1aee4a442f94bc8db707bec835aed1789d673452/implementations/go/runtime/conformance).
 
 ### Researcher
 
@@ -232,7 +232,7 @@ For uncertain effects, preserve reservations and use the original runtime's reco
 Use the backend owner's verified cleanup procedure before resource reuse.
 
 Native enforcement remains unverified without the exact backend release, installed resolver, authorized crossing, readback, and cleanup evidence.
-Read the [Go runtime source](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/runtime) and the [participant-control explanation](participant-control-explanation.md).
+Read the [Go runtime source](https://github.com/OpenRAE/runtime/tree/1aee4a442f94bc8db707bec835aed1789d673452/implementations/go/runtime) and the [participant-control explanation](participant-control-explanation.md).
 
 ## Keep four planes separate
 

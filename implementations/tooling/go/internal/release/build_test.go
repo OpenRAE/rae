@@ -26,6 +26,12 @@ type builtFixture struct {
 	Inventory buildInventory
 }
 
+// releaseServer is a small MCP server for the release smoke test.
+const releaseServer = `package main
+import("bufio";"encoding/json";"fmt";"os";"github.com/OpenRAE/rae/implementations/go/internal/base/release")
+func main(){s:=bufio.NewScanner(os.Stdin);for s.Scan(){var q struct{ID int;Method string};if json.Unmarshal(s.Bytes(),&q)!=nil{os.Exit(1)};var result any;switch q.Method{case "initialize":result=map[string]any{"serverInfo":map[string]string{"version":release.Version()}};case "tools/list":result=map[string]any{"tools":[]any{map[string]string{"name":"sdl_overview"}}};case "tools/call":result=map[string]any{"content":[]any{map[string]string{"type":"text","text":"embedded corpus"}}};default:continue};b,e:=json.Marshal(map[string]any{"jsonrpc":"2.0","id":q.ID,"result":result});if e!=nil{os.Exit(1)};fmt.Println(string(b))}}
+`
+
 func sourceBuildFixture(t *testing.T, tamper bool) (builtFixture, error) {
 	t.Helper()
 	goRoot, rootErr := exec.CommandContext(t.Context(), "go", "env", "GOROOT").Output()
@@ -40,6 +46,10 @@ func sourceBuildFixture(t *testing.T, tamper bool) (builtFixture, error) {
 	root := t.TempDir()
 	workspace := t.TempDir()
 	f := nativeFixture(t)
+	f.identity.Repository = "OpenRAE/sdl"
+	f.identity.WorkflowRef = "OpenRAE/sdl/.github/workflows/go-release.yml@refs/heads/go-cutover"
+	f.profile.Repository = "OpenRAE/sdl"
+	f.profile.Producers = []producer{{Issuer: "https://token.actions.githubusercontent.com", Repository: "OpenRAE/sdl", WorkflowRef: f.identity.WorkflowRef}}
 	writeFixture(t, filepath.Join(root, "implementations/go/go.mod"), []byte("module github.com/OpenRAE/rae/implementations/go\ngo 1.27.5\n"))
 	writeFixture(t, filepath.Join(root, "implementations/go/go.sum"), nil)
 	releaseSource, err := os.ReadFile(filepath.Join(checkout, "implementations/go/internal/base/release/release.go")) // #nosec G304 -- Fixed version-owner file in the test checkout.
@@ -47,10 +57,7 @@ func sourceBuildFixture(t *testing.T, tamper bool) (builtFixture, error) {
 		t.Fatal(err)
 	}
 	writeFixture(t, filepath.Join(root, "implementations/go/internal/base/release/release.go"), releaseSource)
-	main := `package main
-import("bufio";"encoding/json";"fmt";"os";"github.com/OpenRAE/rae/implementations/go/internal/base/release")
-func main(){s:=bufio.NewScanner(os.Stdin);for s.Scan(){var q struct{ID int;Method string};if json.Unmarshal(s.Bytes(),&q)!=nil{os.Exit(1)};var result any;switch q.Method{case "initialize":result=map[string]any{"serverInfo":map[string]string{"version":release.Version()}};case "tools/list":result=map[string]any{"tools":[]any{map[string]string{"name":"sdl_overview"}}};case "tools/call":result=map[string]any{"content":[]any{map[string]string{"type":"text","text":"embedded corpus"}}};default:continue};b,e:=json.Marshal(map[string]any{"jsonrpc":"2.0","id":q.ID,"result":result});if e!=nil{os.Exit(1)};fmt.Println(string(b))}}
-`
+	main := releaseServer
 	if tamper {
 		target, marshalErr := json.Marshal(filepath.Join(workspace, "dist", "rae-0.1.0-source.tar.gz"))
 		if marshalErr != nil {

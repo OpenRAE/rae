@@ -35,6 +35,8 @@ const (
 	laneOpacityProof   = "participant-opacity-proof"
 	laneCrossing       = "participant-crossing-machine-check"
 	laneCoverageReduce = "verify-coverage-reduce"
+	laneSDLStaging     = "sdl-staging"
+	laneSDLRuntime     = "sdl-runtime-integration"
 	gitHead            = "HEAD"
 
 	laneChanged        = "verify-changed"
@@ -71,6 +73,7 @@ type stageResult struct {
 	Tests        []string             `json:"tests,omitempty"`
 	SkippedTests []string             `json:"skipped_tests,omitempty"`
 	Artifacts    []string             `json:"artifacts,omitempty"`
+	Pair         *sdlRuntimePair      `json:"pair,omitempty"`
 }
 
 type report struct {
@@ -135,11 +138,11 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return runLatency(stdin, stdout, stderr, opts.checks)
 	case laneShardPlan, laneVerifyShards:
 		return runShards(lane, stdin, stdout, stderr)
-	case laneVerify, laneVerifyTests, laneFuzz, laneMutation, laneIntegration, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing:
+	case laneVerify, laneVerifyTests, laneFuzz, laneMutation, laneIntegration, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing, laneSDLRuntime:
 		if !inCI() {
 			return usageError(stderr, "full lanes require the CI runner")
 		}
-	case laneChanged, laneFastFeedback, lanePolicy, laneContracts, laneLint, laneDocs, laneDocsLocal, laneDocsLinks, laneDocsProse, laneOSV, laneCoverageReduce:
+	case laneChanged, laneFastFeedback, lanePolicy, laneContracts, laneLint, laneDocs, laneDocsLocal, laneDocsLinks, laneDocsProse, laneOSV, laneCoverageReduce, laneSDLStaging:
 	default:
 		return usageError(stderr, "unknown verification lane")
 	}
@@ -275,6 +278,10 @@ func (r runner) steps(lane string) []step {
 		return append(steps, r.contractResearchSteps()...)
 	case laneCoverageReduce:
 		return []step{{"coverage-reduction", r.reduceCoverage}}
+	case laneSDLStaging:
+		return r.sdlStagingSteps()
+	case laneSDLRuntime:
+		return r.sdlRuntimeSteps()
 	case laneContracts, laneLint, laneDocs, laneDocsLocal, laneDocsLinks, laneDocsProse, laneOSV, laneIntegration, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing:
 		return r.remainingSteps(lane)
 	default:

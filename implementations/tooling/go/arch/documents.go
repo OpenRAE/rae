@@ -143,16 +143,8 @@ func (m *Model) consumerView(out *strings.Builder) {
 	modules := map[string]string{}
 	out.WriteString("\n| Consumer repository owner | Module |\n| --- | --- |\n")
 	for _, module := range a.Modules {
-		prefix := module.Module
-		if prefix == "" {
-			prefix = "RUNTIME"
-		}
-		modules[module.Owner] = prefix
-		status := "`" + prefix + "`"
-		if module.Module == "" {
-			status += " (approval pending #1893)"
-		}
-		fmt.Fprintf(out, "| %s | %s |\n", module.Owner, status)
+		modules[module.Owner] = module.Module
+		fmt.Fprintf(out, "| %s | `%s` |\n", module.Owner, module.Module)
 	}
 	out.WriteString("\n| Planned public package | Owner | Operations / types | Public dependencies | Consumers | Delivery issues |\n| --- | --- | --- | --- | --- | --- |\n")
 	for _, p := range a.Packages {

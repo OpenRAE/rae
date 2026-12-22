@@ -2023,6 +2023,13 @@ jobs:
             -observer-path "${RUNNER_TEMP}/researchobserve" -observer-sha256 "${observer_sha}" \
             -solver-path "${RAES_NATIVE_SOLVER}" -solver-sha256 "${RAES_NATIVE_SOLVER_SHA256}" \
             > "${RUNNER_TEMP}/native-graph.json"
+      # The release workflow also needs this result, so this step stays in the
+      # canonical graph. It reads no runtime repository, service, or Python source.
+      - name: Build the SDL-only source in isolation
+        working-directory: native-candidate
+        run: |
+          "${RUNNER_TEMP}/goverify" sdl-staging -repo-root "${GITHUB_WORKSPACE}/native-candidate" \
+            > "${RUNNER_TEMP}/sdl-staging.json"
       - name: Run the locked scanner regression
         working-directory: native-candidate
         run: |
@@ -2038,7 +2045,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-graph-${{ inputs.ref }}
-          path: ${{ runner.temp }}/native-graph.json
+          path: |
+            ${{ runner.temp }}/native-graph.json
+            ${{ runner.temp }}/sdl-staging.json
           if-no-files-found: error
           retention-days: 1
 

@@ -112,7 +112,7 @@ func findModules(repo fs.FS) (modules map[string]string, replaced []string, err 
 			}
 			return nil
 		}
-		if entry.Name() != "go.mod" {
+		if entry.Name() != goModName {
 			return nil
 		}
 		file, err := readModFile(repo, name)
@@ -188,6 +188,8 @@ func (m *Model) dirOf(importPath string) (string, bool) {
 }
 
 // goModSuffix names the module file below a module directory.
+const goModName = "go.mod"
+
 const goModSuffix = "/go.mod"
 
 // CheckCode checks the code against the model.

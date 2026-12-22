@@ -196,3 +196,15 @@ Canonical CI also retains its separate proof, qualification, regression, and adm
 No normal invocation needs a sibling checkout, `go.work`, or local `replace` directive.
 Issues #1895 and #1896 adapt the runtime and SDL configurations at the split.
 Migration comparison remains under one temporary owner in this repository until #1872.
+
+`implementations/tooling/release/sdl-checks.json` gives one owner to each check, Go test group, and evidence producer.
+`TestSDLGateOwnership` and `TestSDLTestGroupOwnership` compare this record with the workflows and the architecture model.
+
+`make go-sdl-staging` builds the committed SDL source without runtime source, runtime modules, services, or Python.
+`implementations/tooling/release/sdl-source.json` selects that source for the staging build and for the release archive.
+Commit the changes before you run this target, because it reads the `HEAD` commit.
+
+`make go-sdl-runtime-integration` runs the tests of one pinned runtime version against the SDL candidate.
+It operates only in CI.
+The release workflow does not run it, so an SDL release does not need a matching runtime release.
+To change the pair, update `implementations/tooling/release/sdl/runtime.mod`, `runtime.sum`, and the pin in the lane together.

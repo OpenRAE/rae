@@ -19,7 +19,7 @@ func TestNativeReviewedReleaseProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if profile.Binary != "raes-mcp" || len(profile.Targets) != 1 {
+	if profile.Repository != "OpenRAE/sdl" || profile.Binary != "raes-mcp" || len(profile.Targets) != 1 {
 		t.Errorf("profile=%v", profile)
 	}
 }

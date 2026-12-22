@@ -192,7 +192,7 @@ func TestConsumerAPIJSONRoundTrip(t *testing.T) {
 func TestConsumerAPIView(t *testing.T) {
 	m := consumerModel(t)
 	view := m.View()
-	for _, want := range []string{"Planned public package", "github.com/OpenRAE/rae/implementations/go/contract/admission", "RUNTIME/runtime/control", "approval pending #1893", "| `raes` | runtime |", "<!-- go-consumer "} {
+	for _, want := range []string{"Planned public package", "github.com/OpenRAE/rae/implementations/go/contract/admission", "github.com/OpenRAE/runtime/implementations/go/runtime/control", "| `raes` | runtime |", "<!-- go-consumer "} {
 		if !strings.Contains(view, want) {
 			t.Errorf("consumer view lacks %q", want)
 		}
@@ -204,13 +204,11 @@ func TestConsumerAPIView(t *testing.T) {
 }
 
 func TestConsumerAPIApprovedRuntimeIdentity(t *testing.T) {
-	for _, suffix := range []string{"", "/implementations/go"} {
-		m := consumerModel(t)
-		m.ConsumerAPI.Modules[1].Repository = "OpenRAE/example"
-		m.ConsumerAPI.Modules[1].Module = "github.com/OpenRAE/example" + suffix
-		if got := m.CheckDesign(); len(got) != 0 {
-			t.Fatalf("approved runtime identity CheckDesign() = %v", got)
-		}
+	m := consumerModel(t)
+	m.ConsumerAPI.Modules[0].Repository = "OpenRAE/sdl"
+	m.ConsumerAPI.Modules[1] = ConsumerModule{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go"}
+	if got := m.CheckDesign(); len(got) != 0 {
+		t.Fatalf("approved identity CheckDesign() = %v", got)
 	}
 }
 
@@ -223,12 +221,23 @@ func TestConsumerAPIRequiredForProductModule(t *testing.T) {
 }
 
 func TestConsumerAPIRuntimeModulePaths(t *testing.T) {
-	for _, suffix := range []string{"/internal/go", "/../other", "/bad path", "/.hidden"} {
+	for _, tc := range []ConsumerModule{
+		{Owner: "runtime"},
+		{Owner: "runtime", Repository: "OpenRAE/example", Module: "github.com/OpenRAE/example/implementations/go"},
+		{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime"},
+		{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go/internal"},
+		{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go/../other"},
+	} {
 		m := consumerModel(t)
-		m.ConsumerAPI.Modules[1] = ConsumerModule{Owner: "runtime", Repository: "OpenRAE/example", Module: "github.com/OpenRAE/example" + suffix}
+		m.ConsumerAPI.Modules[1] = tc
 		if !hasFinding(m.CheckDesign(), "ARCH-015", "runtime consumer module") {
-			t.Errorf("private or invalid runtime module suffix %q was accepted", suffix)
+			t.Errorf("unapproved runtime identity %+v was accepted", tc)
 		}
+	}
+	m := consumerModel(t)
+	m.ConsumerAPI.Modules[0].Repository = "OpenRAE/rae"
+	if !hasFinding(m.CheckDesign(), "ARCH-015", "canonical consumer module") {
+		t.Error("old SDL repository was accepted")
 	}
 }
 

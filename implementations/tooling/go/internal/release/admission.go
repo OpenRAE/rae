@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -196,6 +197,11 @@ func verifyAdmission(ctx context.Context, opts options, index releaseIndex, expe
 		return nil, err
 	}
 
+	if opts.command == "verify-sdl" {
+		if checkErr := verifySDLRelease(ctx, opts, index, p, dist, evidence); checkErr != nil {
+			return nil, checkErr
+		}
+	}
 	slices.SortFunc(assets, func(a, b asset) int { return strings.Compare(a.Filename, b.Filename) })
 	return assets, nil
 }
@@ -258,7 +264,7 @@ func verifyArchive(ctx context.Context, root *os.Root, record subject, binary st
 func verifyArchiveEntries(entries []archive.Entry, record subject, binary string) error {
 	seen := map[string]bool{}
 	for _, entry := range entries {
-		if entry.Kind != archive.Regular || entry.Path != binary && entry.Path != "LICENSE" && entry.Path != "THIRD_PARTY_NOTICES.md" {
+		if entry.Kind != archive.Regular || entry.Path != binary && entry.Path != licenseFilename && entry.Path != noticesFilename {
 			return refuse(archiveInvalidCode)
 		}
 		seen[entry.Path] = true
@@ -266,7 +272,7 @@ func verifyArchiveEntries(entries []archive.Entry, record subject, binary string
 			return refuse("admission-executable-digest-mismatch")
 		}
 	}
-	if !seen[binary] || !seen["LICENSE"] || !seen["THIRD_PARTY_NOTICES.md"] {
+	if !seen[binary] || !seen[licenseFilename] || !seen[noticesFilename] {
 		return refuse(archiveInvalidCode)
 	}
 	return nil
@@ -383,4 +389,64 @@ func verifySBOM(data []byte, filename string, subjects []subject) error {
 		}
 	}
 	return refuse("admission-sbom-foreign-subject")
+}
+
+// Verify the source independently before an isolated build can run.
+func verifySDLRelease(ctx context.Context, opts options, index releaseIndex, p releaseProfile, dist, evidence *os.Root) error {
+	names, err := expectedNames(p, index.Release.Tag)
+	if err != nil {
+		return err
+	}
+	source, err := readRegularBytes(dist, names[sourceRole], artifactLimit)
+	if err != nil {
+		return err
+	}
+	opts.sourceSHA, opts.tag = index.Release.SourceSHA, index.Release.Tag
+	if err = verifySDLSource(ctx, opts, source, true); err != nil {
+		return err
+	}
+	workspace, err := os.MkdirTemp("", "rae-sdl-admission-*")
+	if err != nil {
+		return refuse(outputUnavailableCode)
+	}
+	defer func() { _ = os.RemoveAll(workspace) }()
+	rebuilt, err := createOutput(filepath.Join(workspace, "dist"))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rebuilt.Close() }()
+	opts.command = buildSDLOperation
+	result, err := constructArtifacts(ctx, opts, index.Release, p, rebuilt, workspace)
+	if err != nil {
+		return err
+	}
+	if (result.subjects == nil) != (index.Subjects == nil) || !subjectsEqual(result.subjects, index.Subjects) {
+		return refuse(sdlInventoryMismatch)
+	}
+	return verifySDLRebuiltSBOM(result, index.Release.Tag, p, evidence)
+}
+
+func verifySDLRebuiltSBOM(result buildResult, tag string, p releaseProfile, evidence *os.Root) error {
+	version, err := releaseVersion(tag, p)
+	if err != nil {
+		return err
+	}
+	for _, record := range result.subjects {
+		info := result.info
+		if record.Role == sourceRole {
+			info, err = sourceModuleInfo(info, result.mod, result.sum)
+			if err != nil {
+				return err
+			}
+		}
+		expected, err := renderSBOM(record, version, info, result.mod, result.sum, result.graph)
+		if err != nil {
+			return err
+		}
+		actual, err := readRegularBytes(evidence, record.File.Filename+".cdx.json", evidenceLimit)
+		if err != nil || !bytes.Equal(actual, append(expected, '\n')) {
+			return refuse("admission-sbom-foreign-subject")
+		}
+	}
+	return nil
 }

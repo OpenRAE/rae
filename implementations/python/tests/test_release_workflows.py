@@ -565,7 +565,7 @@ def test_ci_uses_the_same_canonical_verifier_for_github_sha() -> None:
     # dev/main branch protection requires the `verify` and `sonar` contexts. Both
     # are now decoupled joins over the reusable graph's outcomes (#935).
     verify = workflow["jobs"]["verify"]
-    assert verify["needs"] == ["canonical", "runtime-supervision"]
+    assert verify["needs"] == ["canonical", "runtime-supervision", "sdl-runtime-integration"]
     assert verify["if"] == "always()"
     verify_join = _named_step(verify, "Preserve the required canonical verification status")
     assert verify_join["env"]["GATE_OUTCOME"] == "${{ needs.canonical.outputs.gate-outcome }}"
@@ -629,6 +629,20 @@ def test_sonar_join_requires_a_verdict_when_analysis_is_required(
         env={**os.environ, "SONAR_REQUIRED": required, "SONAR_OUTCOME": outcome},
     )
     assert completed.returncode == exit_code, completed.stderr
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("producer", [None, "GATE_OUTCOME", "EXECUTION_OUTCOME", "PAIR_OUTCOME"])
+@pytest.mark.parametrize("outcome", ["failure", "cancelled", "skipped", ""])
+def test_verify_join_requires_every_producer(producer: str | None, outcome: str) -> None:
+    if shutil.which("bash") is None:
+        pytest.skip("the verify join requires bash")
+    step = _named_step(_load(CI_PATH)["jobs"]["verify"], "Preserve the required canonical verification status")
+    outcomes = dict.fromkeys(step["env"], "success")
+    if producer is not None:
+        outcomes[producer] = outcome
+    completed = subprocess.run(["bash", "-c", step["run"]], check=False, env={**os.environ, **outcomes})
+    assert completed.returncode == (0 if producer is None else 1)
 
 
 def test_release_resolves_and_verifies_one_immutable_release_commit() -> None:

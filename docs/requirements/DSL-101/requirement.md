@@ -42,7 +42,7 @@ Current state: implemented. Stable identifiers and parameterized values are requ
 
 - IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/parameter_derivations.py` (Render numbers and list finite choices.)
 
-- TESTS → TEST `implementations/go/sdl/numeric_derivations_test.go` (Check saved numbers and their revision.)
+- TESTS → TEST `implementations/go/sdl/numeric_derivations_test.go` (Check saved numbers. Refuse an old revision.)
 
 - TESTS → TEST `implementations/python/tests/test_issue_2116_numeric_derivations.py` (Check saved numbers, finite choices and typed values.)
 
@@ -62,7 +62,6 @@ Current state: implemented. Stable identifiers and parameterized values are requ
 
 - TESTS → TEST `implementations/python/tests/test_requirement_governance.py` (Check the revision and owner.)
 
-- TESTS → TEST `implementations/go/internal/parity/corpus_test.go` (Check old revision refusals.)
 - IMPLEMENTS → GITHUB_ISSUE `2121` (Variable tokens from the SDL reader)
 - IMPLEMENTS → CODE `implementations/go/processor/analysis/satisfiability_translation.go` (Keep variable names in clauses and diagnostic records)
 - TESTS → TEST `implementations/go/processor/analysis/satisfiability_tokens_regression_test.go` (Check names, count clauses, imports, and target errors)

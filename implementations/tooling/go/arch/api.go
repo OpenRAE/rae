@@ -276,7 +276,7 @@ func containedSource(rooted *os.Root, moduleDir string) fs.WalkDirFunc {
 			}
 			return nil
 		}
-		if strings.HasSuffix(name, ".go") || entry.Name() == "go.mod" {
+		if strings.HasSuffix(name, ".go") || entry.Name() == goModName {
 			file, err := rooted.Open(name)
 			if err != nil {
 				return err

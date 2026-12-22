@@ -15,7 +15,7 @@ import (
 
 func TestRemainingFullLanesRefuseLocalExecution(t *testing.T) {
 	t.Setenv("CI", "")
-	for _, lane := range []string{"tests", "integration", "verify-tests-lane", "verify-integration-lane", "verify-static-lane", "verify-shard", "local-installation-qualification", "proof-input-qualification", "participant-opacity-proof", "participant-crossing-machine-check"} {
+	for _, lane := range []string{"tests", "integration", "verify-tests-lane", "verify-integration-lane", "verify-static-lane", "verify-shard", "local-installation-qualification", "proof-input-qualification", "participant-opacity-proof", "participant-crossing-machine-check", "sdl-runtime-integration"} {
 		t.Run(lane, func(t *testing.T) {
 			var stderr bytes.Buffer
 			status := Run(t.Context(), []string{lane}, strings.NewReader(""), io.Discard, &stderr)
