@@ -30,7 +30,10 @@ from tools.nox_support.config import (
 from tools.policy.common import git_paths
 from tools.policy.requirement_scope import RequirementScopeError
 from tools.python_closure_profiles import frozen_tool_command
-from tools.requirement_context import current_requirement_branch, resolve_requirement_context
+from tools.requirement_context import (
+    current_requirement_branch,
+    resolve_requirement_context,
+)
 
 
 @dataclass(frozen=True)
@@ -120,7 +123,12 @@ def sync_project(session: nox.Session) -> None:
         "sync",
         "--project",
         str(PROJECT_ROOT),
-        "--all-extras",
+        "--group",
+        "dev",
+        "--group",
+        "docs",
+        "--extra",
+        "distributed",
         "--frozen",
     )
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 
-from mcp.server.fastmcp import FastMCP
 from raes.language_service import (
     apply_structured_edit,
     language_completions,
@@ -13,6 +12,7 @@ from raes.language_service import (
     language_references,
 )
 
+from raes_mcp.stdio import StdioServer
 from raes_mcp.tools.operation_support import json_response
 
 
@@ -26,7 +26,7 @@ def _invalid_edit_value(message: str) -> str:
     )
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register SDL language-service tools on the MCP server."""
 
     @mcp.tool(

@@ -14,6 +14,7 @@ import tempfile
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TypedDict, Unpack
 
 from raes_contracts.errors import InvalidInputError, OperationalError
 from raes_contracts.operational_logging import run_application
@@ -32,6 +33,12 @@ from tools.python_closure_wheelhouse import (
     require_empty_destination,
     verify_wheelhouse,
 )
+
+_PUBLIC_CONTEXT = "python-public"
+_REQUIRE_HASHES_OPTION = "--require-hashes"
+_PYTHON_OPTION = "--python"
+_OUT_DIR_OPTION = "--out-dir"
+
 
 _CLIENT_FAILURE_CATEGORIES = (
     ("artifact integrity", ("hash", "digest")),
@@ -110,19 +117,19 @@ def _build(profile: PythonClosureProfile, source: Path, out_dir: Path, *, contex
         base = [
             "uv",
             "build",
-            "--python",
+            _PYTHON_OPTION,
             sys.executable,
             "--build-constraints",
             str(profile.build_constraints),
-            "--require-hashes",
+            _REQUIRE_HASHES_OPTION,
         ]
         _run(
-            [*base, "--wheel", "--out-dir", str(out_dir), str(source)],
+            [*base, "--wheel", _OUT_DIR_OPTION, str(out_dir), str(source)],
             cwd=root,
             environment=environment,
         )
         _run(
-            [*base, "--sdist", "--out-dir", str(out_dir), str(source)],
+            [*base, "--sdist", _OUT_DIR_OPTION, str(out_dir), str(source)],
             cwd=root,
             environment=environment,
         )
@@ -133,7 +140,7 @@ def _build(profile: PythonClosureProfile, source: Path, out_dir: Path, *, contex
             [
                 *base,
                 "--wheel",
-                "--out-dir",
+                _OUT_DIR_OPTION,
                 str(out_dir / "from-sdist"),
                 str(sdists[0]),
             ],
@@ -162,6 +169,50 @@ def _admitted_smoke_paths(
     return candidate, environment_dir, wheelhouse
 
 
+def consumer_requirements(profile: PythonClosureProfile, candidate: Path, configuration: str) -> str:
+    """Select hash-pinned runtime lines for one consumer configuration."""
+    import tomllib
+
+    from packaging.utils import canonicalize_name
+
+    from tools.generate_python_closures import reviewed_python_full_version
+    from tools.generate_python_closures_locks import target_environment
+    from tools.release_evidence_sbom import (
+        declared_roots,
+        resolve_closure,
+        wheel_metadata,
+    )
+
+    if configuration not in {"base", "distributed"}:
+        raise InvalidInputError("unknown consumer configuration")
+    root = profile.project_lock.parents[2]
+    markers = target_environment(
+        profile.python_version,
+        profile.platform,
+        full_version=reviewed_python_full_version(profile.python_version, repo_root=root),
+    )
+    lock = tomllib.loads(profile.project_lock.read_text())
+    roots = declared_roots(
+        wheel_metadata(candidate),
+        markers,
+        () if configuration == "base" else ("distributed",),
+    )
+    selected = resolve_closure(lock, markers, [r for requirements in roots.values() for r in requirements])
+    lines = [
+        line
+        for line in profile.smoke_requirements.read_text().splitlines()
+        if canonicalize_name(line.split("==", 1)[0]) in selected
+    ]
+    if len(lines) != len(selected):
+        raise InvalidInputError("consumer requirements are absent from reviewed hashes")
+    return "\n".join(lines) + "\n"
+
+
+class SmokeResultPaths(TypedDict, total=False):
+    result_path: Path | None
+    subject: Path | None
+
+
 def _smoke(
     profile: PythonClosureProfile,
     candidate: Path,
@@ -169,7 +220,11 @@ def _smoke(
     *,
     wheelhouse: Path | None,
     offline: bool,
+    configuration: str = "distributed",
+    **result_paths: Unpack[SmokeResultPaths],
 ) -> None:
+    result_path = result_paths.get("result_path")
+    subject = result_paths.get("subject")
     assert_runtime_matches_profile(profile)
     repo_root = profile.project_lock.parents[2].resolve()
     candidate, environment_dir, wheelhouse = _admitted_smoke_paths(
@@ -178,11 +233,10 @@ def _smoke(
         environment_dir,
         wheelhouse,
     )
-    context_id = "python-public"
-    if offline:
-        if wheelhouse is None:
-            raise InvalidInputError("offline smoke requires a verified wheelhouse")
-        verify_wheelhouse(wheelhouse, load_wheelhouse_manifest(profile))
+    context_id = _PUBLIC_CONTEXT
+    dependency_legal_evidence = _smoke_dependency_evidence(
+        profile, candidate, wheelhouse, offline, configuration, repo_root
+    )
     with _private_workspace("raes-python-smoke-") as root:
         environment = closure_environment(
             profile,
@@ -197,7 +251,7 @@ def _smoke(
                 "uv",
                 "venv",
                 "--no-project",
-                "--python",
+                _PYTHON_OPTION,
                 sys.executable,
                 str(environment_dir),
             ],
@@ -206,34 +260,61 @@ def _smoke(
         )
         scripts = environment_dir / ("Scripts" if os.name == "nt" else "bin")
         python = scripts / ("python.exe" if os.name == "nt" else "python")
-        install = [
-            "uv",
-            "pip",
-            "install",
-            "--python",
-            str(python),
-            "--requirements",
-            str(profile.smoke_requirements),
-            "--require-hashes",
-            "--only-binary",
-            ":all:",
-        ]
-        if offline and wheelhouse is not None:
-            install.extend(["--offline", "--no-index", "--find-links", str(wheelhouse)])
-        _run(install, cwd=root, environment=environment)
-        _run(
-            [
-                "uv",
-                "pip",
-                "install",
-                "--python",
-                str(python),
-                "--no-deps",
-                str(candidate),
-            ],
-            cwd=root,
-            environment=environment,
+        requirements = root / "consumer-requirements.txt"
+        requirements.write_text(consumer_requirements(profile, candidate, configuration))
+        _install_smoke_candidate(python, requirements, candidate, wheelhouse, offline, root, environment)
+
+        import tomllib
+
+        from tools.generate_python_closures import reviewed_python_full_version
+        from tools.generate_python_closures_locks import target_environment
+        from tools.release_evidence_sbom import (
+            observed_installation,
+            reconcile_runtime_closure,
+            wheel_metadata,
         )
+
+        reconcile_runtime_closure(
+            wheel_metadata(candidate),
+            lock=tomllib.loads(profile.project_lock.read_text()),
+            installed_versions=observed_installation(environment_dir),
+            environment=target_environment(
+                profile.python_version,
+                profile.platform,
+                full_version=reviewed_python_full_version(profile.python_version, repo_root=repo_root),
+            ),
+            extras=() if configuration == "base" else ("distributed",),
+        )
+
+        if offline:
+            import json
+
+            from tools.consumer_verification import (
+                RESULT_FILENAME,
+                passing_result,
+                run_consumer_probes,
+            )
+
+            run_consumer_probes(python, scripts, cwd=root, environment=environment)
+            from tools.license_inventory import read_inventory
+            from tools.license_runtime import validate_dependency_legal_evidence
+
+            validate_dependency_legal_evidence(
+                read_inventory(repo_root),
+                observed_installation(environment_dir),
+                dependency_legal_evidence,
+                profile=profile.profile_id,
+            )
+            result = passing_result(
+                subject or candidate,
+                candidate,
+                profile.profile_id,
+                configuration,
+                observed_installation(environment_dir),
+                dependency_legal_evidence=dependency_legal_evidence,
+            )
+            destination = result_path or environment_dir / RESULT_FILENAME
+            destination.write_text(json.dumps(result, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def _materialize(profile: PythonClosureProfile, wheelhouse: Path) -> None:
@@ -256,7 +337,7 @@ def _materialize(profile: PythonClosureProfile, wheelhouse: Path) -> None:
         "--no-deps",
         "--only-binary",
         ":all:",
-        "--require-hashes",
+        _REQUIRE_HASHES_OPTION,
         "--requirement",
         str(profile.smoke_requirements),
         "--dest",
@@ -273,7 +354,7 @@ def _materialize(profile: PythonClosureProfile, wheelhouse: Path) -> None:
     with _private_workspace("raes-python-materialize-") as root:
         environment = closure_environment(
             profile,
-            context_id="python-public",
+            context_id=_PUBLIC_CONTEXT,
             home=root / "home",
             cache_dir=root / "cache",
         )
@@ -304,13 +385,20 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
         child.add_argument("--profile", required=True)
         if operation == "build":
             child.add_argument("--source", type=Path, default=REPO_ROOT / "implementations" / "python")
-            child.add_argument("--out-dir", type=Path, required=True)
-            child.add_argument("--context", default="python-public")
+            child.add_argument(_OUT_DIR_OPTION, type=Path, required=True)
+            child.add_argument("--context", default=_PUBLIC_CONTEXT)
         elif operation == "smoke":
             child.add_argument("--candidate", type=Path, required=True)
             child.add_argument("--environment", type=Path, required=True)
             child.add_argument("--wheelhouse", type=Path)
             child.add_argument("--offline", action="store_true")
+            child.add_argument("--result", type=Path)
+            child.add_argument("--subject", type=Path)
+            child.add_argument(
+                "--configuration",
+                choices=("base", "distributed"),
+                default="distributed",
+            )
         elif operation in {"materialize", "wheelhouse-verify"}:
             child.add_argument("--wheelhouse", type=Path, required=True)
     return parser.parse_args(list(argv) if argv is not None else None)
@@ -327,6 +415,9 @@ def _dispatch(args: argparse.Namespace) -> None:
             args.environment,
             wheelhouse=args.wheelhouse,
             offline=args.offline,
+            configuration=args.configuration,
+            result_path=args.result,
+            subject=args.subject,
         )
     elif args.operation == "materialize":
         _materialize(profile, args.wheelhouse)
@@ -349,6 +440,71 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"python-closure: {exc}", file=sys.stderr)
         return 1
     return 0
+
+
+def _smoke_dependency_evidence(
+    profile: PythonClosureProfile,
+    candidate: Path,
+    wheelhouse: Path | None,
+    offline: bool,
+    configuration: str,
+    repo_root: Path,
+) -> dict[str, object]:
+    dependency_legal_evidence = {}
+    if offline:
+        if wheelhouse is None:
+            raise InvalidInputError("offline smoke requires a verified wheelhouse")
+        verify_wheelhouse(wheelhouse, load_wheelhouse_manifest(profile))
+        from tools.license_inventory import read_inventory
+        from tools.license_runtime import reconcile_dependency_wheels
+
+        names = {
+            line.split("==", 1)[0] for line in consumer_requirements(profile, candidate, configuration).splitlines()
+        }
+        from packaging.utils import parse_wheel_filename
+
+        selected_wheels = [p for p in wheelhouse.glob("*.whl") if str(parse_wheel_filename(p.name)[0]) in names]
+        dependency_legal_evidence = reconcile_dependency_wheels(read_inventory(repo_root), selected_wheels)
+    return dependency_legal_evidence
+
+
+def _install_smoke_candidate(
+    python: Path,
+    requirements: Path,
+    candidate: Path,
+    wheelhouse: Path | None,
+    offline: bool,
+    root: Path,
+    environment: Mapping[str, str],
+) -> None:
+    install = [
+        "uv",
+        "pip",
+        "install",
+        _PYTHON_OPTION,
+        str(python),
+        "--requirements",
+        str(requirements),
+        _REQUIRE_HASHES_OPTION,
+        "--only-binary",
+        ":all:",
+    ]
+    if offline and wheelhouse is not None:
+        install.extend(["--offline", "--no-index", "--find-links", str(wheelhouse)])
+    _run(install, cwd=root, environment=environment)
+    _run(
+        [
+            "uv",
+            "pip",
+            "install",
+            _PYTHON_OPTION,
+            str(python),
+            "--no-deps",
+            str(candidate),
+        ],
+        cwd=root,
+        environment=environment,
+    )
 
 
 if __name__ == "__main__":

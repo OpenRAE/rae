@@ -8,14 +8,14 @@ session, so the lowlevel handler that turns a tool failure into an
 from __future__ import annotations
 
 import asyncio
+import io
+import json
 from typing import Any
 
-import anyio
 import pytest
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import create_connected_server_and_client_session
 from pydantic import BaseModel
 from raes_mcp.server import create_server
+from raes_mcp.stdio import StdioServer
 
 _SENTINEL = "do-not-disclose-42"
 _SECRET_OBJECT = {"secret": _SENTINEL}
@@ -25,13 +25,22 @@ _TOOL_SCHEMAS = {tool.name: tool.inputSchema for tool in asyncio.run(create_serv
 _TOOLS_WITH_ARGUMENTS = sorted(name for name, schema in _TOOL_SCHEMAS.items() if schema.get("properties"))
 
 
-def _call(tool: str, arguments: dict[str, Any], server: FastMCP | None = None) -> tuple[bool, str]:
-    async def _run() -> tuple[bool, str]:
-        async with create_connected_server_and_client_session(server or create_server()) as client:
-            result = await client.call_tool(tool, arguments)
-        return bool(result.isError), "\n".join(getattr(block, "text", "") for block in result.content)
-
-    return anyio.run(_run)
+def _call(tool: str, arguments: dict[str, Any], server: StdioServer | None = None) -> tuple[bool, str]:
+    server = server or create_server()
+    messages = [
+        {
+            "jsonrpc": "2.0",
+            "id": 0,
+            "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {}},
+        },
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}},
+    ]
+    output = io.StringIO()
+    server.run(stdin=io.BytesIO("".join(json.dumps(m) + "\n" for m in messages).encode()), stdout=output)
+    result = json.loads(output.getvalue().splitlines()[-1])["result"]
+    return result["isError"], "\n".join(block["text"] for block in result["content"])
 
 
 def _assert_no_leak(text: str) -> None:

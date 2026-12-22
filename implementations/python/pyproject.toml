@@ -4,6 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "openrae-sdl"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 description = "Contracts and reference tooling for reproducible agentic environments."
 dynamic = ["readme", "version"]
 requires-python = ">=3.14,<3.15"
@@ -25,8 +27,6 @@ dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.34.0",
     "sse-starlette>=2.0.0",
-    # GHSA-84m7-p3x7-pcfv: patched session lifecycle in 1.30.0 / 2.2.0.
-    "mcp>=1.30.0,<3,!=2.0.*,!=2.1.*",
     # Typed domain-profile validation is deliberately pinned to one inert,
     # in-process Draft 2020-12 implementation (issue #1202).
     "jsonschema==4.26.0",
@@ -48,6 +48,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+distributed = [
+    "pg8000==1.31.8",
+    "temporalio==1.38.0",
+]
+
+[dependency-groups]
 dev = [
     "pytest>=9.0.3",
     "pytest-cov>=7.1.0",
@@ -66,11 +72,6 @@ docs = [
     "sphinx-autobuild>=2024.4.16",
     "sphinx-reredirects==1.1.0",
 ]
-distributed = [
-    "pg8000==1.31.8",
-    "temporalio==1.38.0",
-]
-
 [project.scripts]
 raes = "raes_cli.entrypoint:main"
 raes-mcp = "raes_mcp.server:main"
@@ -117,9 +118,13 @@ packages = [
 [tool.hatch.build.targets.wheel.hooks.custom]
 path = "hatch_build.py"
 
+[tool.hatch.build.targets.sdist]
+include = ["packages", "hatch_build.py", "pyproject.toml"]
+
 [tool.hatch.build.targets.sdist.force-include]
 "../../contracts" = "_corpus"
 "../../README.md" = "README.md"
+"../../LICENSE" = "LICENSE"
 "../../THIRD_PARTY_NOTICES.md" = "THIRD_PARTY_NOTICES.md"
 
 [tool.pytest.ini_options]
@@ -166,6 +171,7 @@ line-length = 120
 # These modules keep 3.12 syntax. test_issue_1238_development_container.py
 # checks that this list matches their import closure.
 [tool.ruff.per-file-target-version]
+"**/tools/release_managed_source.py" = "py312"
 "**/implementations/tooling/__init__.py" = "py312"
 "**/implementations/tooling/action_policy_yaml.py" = "py312"
 # The setup modules import the shared exception, logging, SHA-256 and sorted JSON modules from the source tree (ADR-116, ADR-118).
@@ -183,8 +189,14 @@ line-length = 120
 "**/tools/generate_python_closures.py" = "py312"
 "**/tools/generate_python_closures_locks.py" = "py312"
 "**/tools/gitleaks_tool.py" = "py312"
+"**/tools/license_inventory.py" = "py312"
+"**/tools/license_policy.py" = "py312"
+"**/tools/license_grants.py" = "py312"
+"**/tools/license_runtime.py" = "py312"
+"**/tools/release_evidence_sbom.py" = "py312"
 "**/tools/maintained_client_acquisition.py" = "py312"
 "**/tools/osv_scanner_tool.py" = "py312"
+"**/tools/python_closure_profiles.py" = "py312"
 "**/tools/policy/__init__.py" = "py312"
 "**/tools/policy/checker_cli.py" = "py312"
 "**/tools/policy/common.py" = "py312"

@@ -12,6 +12,7 @@ import importlib
 import subprocess
 import sys
 from collections.abc import Callable
+from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
@@ -146,6 +147,49 @@ def test_hygiene_retains_fast_checks_and_both_secret_scanners(monkeypatch, graph
     ]
 
 
+@pytest.mark.parametrize(
+    "supplier", ["cffi/licenses/LICENSE", "pg8000/METADATA", "pygments/licenses/AUTHORS", "univers/licenses/NOTICE"]
+)
+def test_supplier_evidence_skips_only_mutating_hygiene(monkeypatch, graph, supplier):
+    lanes = importlib.import_module("tools.nox_support.policy_lanes")
+    prefix = "implementations/tooling/licenses/notices/"
+    authored = ["THIRD_PARTY_NOTICES.md", prefix + "option-ext/NOTICE", prefix + "webpki-root-certs/NOTICE"]
+    paths = [*authored, prefix + supplier]
+    calls = {}
+    monkeypatch.setattr(lanes, "parse_hygiene_posargs", lambda *a, **k: SimpleNamespace(paths=paths, source="test"))
+    monkeypatch.setattr(lanes, "select_text_paths", lambda paths: paths)
+    monkeypatch.setattr(lanes, "run_pre_commit_hook", lambda session, name, *a, **k: calls.update({name: k["paths"]}))
+    monkeypatch.setattr(lanes, "run_gitleaks_dir_scan", lambda session, paths: calls.update(gitleaks=paths))
+    graph.run_hygiene(_Session(), _Reporter(), posargs=paths, default_all_files=False)
+    for hook in ("trailing-whitespace-fixer", "end-of-file-fixer"):
+        assert calls[hook] == authored
+    for hook in ("detect-private-key", "gitleaks", "check-merge-conflict", "check-added-large-files"):
+        assert calls[hook] == paths
+
+
+def test_license_evidence_size_limit_is_scoped(monkeypatch, graph):
+    lanes = importlib.import_module("tools.nox_support.policy_lanes")
+    evidence = [
+        "implementations/tooling/license-inventory.json",
+        "implementations/tooling/licenses/tooling-python-supplier-evidence.json",
+        "implementations/tooling/licenses/native-builds/temporalio-1.38.0.json",
+    ]
+    ordinary = ["other.json", "implementations/tooling/licenses/notices/sample/METADATA"]
+    paths = [*ordinary, *evidence]
+    calls = []
+    monkeypatch.setattr(lanes, "parse_hygiene_posargs", lambda *a, **k: SimpleNamespace(paths=paths, source="test"))
+    monkeypatch.setattr(lanes, "select_text_paths", lambda paths: paths)
+
+    def hook(session, name, *args, **kwargs):
+        if name == "check-added-large-files":
+            calls.append((args, kwargs["paths"]))
+
+    monkeypatch.setattr(lanes, "run_pre_commit_hook", hook)
+    monkeypatch.setattr(lanes, "run_gitleaks_dir_scan", lambda *a: None)
+    graph.run_hygiene(_Session(), _Reporter(), posargs=paths, default_all_files=False)
+    assert calls == [(("--maxkb", "500"), ordinary), (("--maxkb", "2048"), evidence)]
+
+
 def test_fast_feedback_runs_changed_test_modules(monkeypatch: pytest.MonkeyPatch, graph: ModuleType) -> None:
     changed = [ChangeRecord(status="A", path="implementations/python/tests/test_x.py")]
     monkeypatch.setattr(graph, "collect_git_changes", lambda _root, _base: changed)
@@ -257,7 +301,9 @@ def test_fast_feedback_does_not_hide_a_defect_as_unavailable_classification(
     assert calls == []
 
 
-def test_verify_shard_session_delegates(monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType) -> None:
+def test_verify_shard_session_delegates(
+    monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType, tmp_path: Path
+) -> None:
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         noxfile_module,
@@ -268,33 +314,35 @@ def test_verify_shard_session_delegates(monkeypatch: pytest.MonkeyPatch, noxfile
     )
     monkeypatch.setenv("RAES_SHARD_COUNT", "4")
     monkeypatch.setenv("RAES_SHARD_INDEX", "1")
-    monkeypatch.setenv("RAES_VERIFY_COVERAGE_FILE", "/tmp/out/.coverage.shard-1")
-    monkeypatch.setenv("RAES_SHARD_MANIFEST", "/tmp/out/shard-1.json")
+    monkeypatch.setenv("RAES_VERIFY_COVERAGE_FILE", str(tmp_path / "out/.coverage.shard-1"))
+    monkeypatch.setenv("RAES_SHARD_MANIFEST", str(tmp_path / "out/shard-1.json"))
     monkeypatch.setenv("RAES_SHARD_SOURCE_SHA", "abc123")
 
     noxfile_module.verify_shard(_Session())
 
     assert captured["shard_count"] == 4
     assert captured["shard_index"] == 1
-    assert str(captured["coverage_file"]) == "/tmp/out/.coverage.shard-1"
-    assert str(captured["manifest_path"]) == "/tmp/out/shard-1.json"
+    assert str(captured["coverage_file"]) == str(tmp_path / "out/.coverage.shard-1")
+    assert str(captured["manifest_path"]) == str(tmp_path / "out/shard-1.json")
     assert captured["source_sha"] == "abc123"
 
 
-def test_verify_coverage_reduce_session_delegates(monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType) -> None:
+def test_verify_coverage_reduce_session_delegates(
+    monkeypatch: pytest.MonkeyPatch, noxfile_module: ModuleType, tmp_path: Path
+) -> None:
     captured: dict[str, object] = {}
     monkeypatch.setattr(
         noxfile_module,
         "run_coverage_reduce",
         lambda _session, _reporter, reduce_dir, **kwargs: captured.update({"reduce_dir": reduce_dir, **kwargs}),
     )
-    monkeypatch.setenv("RAES_COVERAGE_REDUCE_DIR", "/tmp/reduce")
+    monkeypatch.setenv("RAES_COVERAGE_REDUCE_DIR", str(tmp_path / "reduce"))
     monkeypatch.setenv("RAES_SHARD_COUNT", "4")
     monkeypatch.setenv("RAES_SHARD_SOURCE_SHA", "def456")
 
     noxfile_module.verify_coverage_reduce(_Session())
 
-    assert str(captured["reduce_dir"]) == "/tmp/reduce"
+    assert str(captured["reduce_dir"]) == str(tmp_path / "reduce")
     assert captured["shard_count"] == 4
     assert captured["source_sha"] == "def456"
 

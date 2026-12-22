@@ -41,7 +41,13 @@ from tools.generate_python_closures_locks import locked_closure
 # without limit.
 MAX_METADATA_BYTES = 1 * 1024 * 1024
 # The metadata fields that runtime reconciliation and the SBOM subject read.
-_EVIDENCE_METADATA_FIELDS = ("name", "version", "requires_dist", "provides_extra")
+_EVIDENCE_METADATA_FIELDS = (
+    "name",
+    "version",
+    "requires_dist",
+    "provides_extra",
+    "license_expression",
+)
 # General purpose flag bit 0 of a zip member: the member is encrypted.
 _ZIP_ENCRYPTED_FLAG = 0x1
 
@@ -107,7 +113,14 @@ def wheel_metadata(wheel_path: Path) -> Metadata:
                 payload = handle.read(MAX_METADATA_BYTES + 1)
     # zipfile reports a damaged archive or member with BadZipFile and OSError, a damaged compressed
     # stream with zlib.error, LZMAError or EOFError, and an unsupported method with NotImplementedError.
-    except (OSError, zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, NotImplementedError) as exc:
+    except (
+        OSError,
+        zipfile.BadZipFile,
+        zlib.error,
+        lzma.LZMAError,
+        EOFError,
+        NotImplementedError,
+    ) as exc:
         raise RuntimeClosureError("wheel-metadata-unreadable", "wheel archive could not be read") from exc
     if len(payload) > MAX_METADATA_BYTES:
         raise RuntimeClosureError(
@@ -165,7 +178,7 @@ def _version(value: str, *, name: str, source: str) -> Version:
         ) from exc
 
 
-def _declared_roots(
+def declared_roots(
     metadata: Metadata,
     environment: Mapping[str, str],
     extras: Sequence[str],
@@ -182,7 +195,7 @@ def _declared_roots(
     return roots
 
 
-def _resolve(
+def resolve_closure(
     lock: Mapping[str, Any],
     environment: Mapping[str, str],
     requirements: Sequence[Requirement],
@@ -221,24 +234,24 @@ def _resolve(
     return {canonicalize_name(str(package["name"])): package for package in packages}
 
 
-def _edges(
+def edges(
     selected: Mapping[str, Mapping[str, Any]],
     environment: Mapping[str, str],
+    requirements: Sequence[Requirement] = (),
 ) -> dict[str, list[str]]:
     """Recover the dependency edges between selected packages."""
 
+    requested = {key: set() for key in selected}
+    for requirement in requirements:
+        key = canonicalize_name(requirement.name)
+        if key in requested:
+            requested[key].update(requirement.extras)
+    _propagate_extras(selected, requested, environment)
     graph: dict[str, list[str]] = {}
     for key, package in selected.items():
         names = []
-        for dependency in package.get("dependencies", []) or ():
-            if not isinstance(dependency, Mapping):
-                continue
-            marker = dependency.get("marker")
-            if isinstance(marker, str) and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
-                continue
-            child = canonicalize_name(str(dependency.get("name", "")))
-            if child in selected and child != key:
-                names.append(child)
+        dependencies = _package_dependencies(package, requested[key])
+        names = _dependency_names(dependencies, selected, environment, key)
         graph[key] = sorted(dict.fromkeys(names))
     return graph
 
@@ -267,19 +280,31 @@ def reconcile_runtime_closure(
             f"distribution does not publish the requested extras: {unknown}",
         )
 
-    roots = _declared_roots(metadata, environment, extras)
-    base = _resolve(lock, environment, roots[""])
+    roots = declared_roots(metadata, environment, extras)
+    base = resolve_closure(lock, environment, roots[""])
     _check_roots(roots[""], base)
 
     selected: dict[str, tuple[Mapping[str, Any], str | None]] = {key: (package, None) for key, package in base.items()}
     for extra in extras:
-        combined = _resolve(lock, environment, [*roots[""], *roots[extra]])
+        combined = resolve_closure(lock, environment, [*roots[""], *roots[extra]])
         _check_roots(roots[extra], combined)
         for key, package in combined.items():
             if key not in selected:
                 selected[key] = (package, extra)
 
     installed = {canonicalize_name(name): value for name, value in installed_versions.items()}
+    unexpected = set(installed) - set(selected) - {canonicalize_name(str(metadata.name))}
+    if unexpected:
+        raise RuntimeClosureError(
+            "runtime-closure-unexpected-installation",
+            "unexpected installed distributions",
+        )
+    root_version = installed.get(canonicalize_name(str(metadata.name)))
+    if (
+        root_version is not None
+        and _version(root_version, name=str(metadata.name), source="installed") != metadata.version
+    ):
+        raise RuntimeClosureError("runtime-closure-version-disagreement", "installed root version differs")
     components = []
     for key in sorted(selected):
         package, extra = selected[key]
@@ -292,7 +317,11 @@ def reconcile_runtime_closure(
             )
         )
     _check_specifiers(roots, {c.name: c.version for c in components})
-    graph = _edges({key: package for key, (package, _extra) in selected.items()}, environment)
+    graph = edges(
+        {key: package for key, (package, _extra) in selected.items()},
+        environment,
+        [r for group in roots.values() for r in group],
+    )
     return ReconciledClosure(components=components, edges=graph)
 
 
@@ -387,10 +416,65 @@ def observed_installation(environment_dir: Path) -> dict[str, str]:
             name, separator, version = stem.rpartition("-")
             if not separator or not name:
                 continue
-            installed[canonicalize_name(name)] = version
+            key = canonicalize_name(name)
+            if key in installed or dist_info.is_symlink():
+                raise RuntimeClosureError(
+                    "observed-installation-duplicate",
+                    "duplicate or linked installed distribution",
+                )
+            installed[key] = version
     if not installed:
         raise RuntimeClosureError(
             "observed-installation-empty",
             "environment records no installed distributions",
         )
     return installed
+
+
+_declared_roots = declared_roots
+
+_edges = edges
+
+_resolve = resolve_closure
+
+
+def _propagate_extras(
+    selected: Mapping[str, Mapping[str, Any]], requested: dict[str, set[str]], environment: Mapping[str, str]
+) -> None:
+    changed = True
+    while changed:
+        changed = False
+        for key, package in selected.items():
+            dependencies = _package_dependencies(package, requested[key])
+            for dependency in dependencies:
+                marker = dependency.get("marker")
+                if marker and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
+                    continue
+                child = canonicalize_name(str(dependency.get("name", "")))
+                if child in requested:
+                    before = len(requested[child])
+                    requested[child].update(dependency.get("extra", []))
+                    changed |= before != len(requested[child])
+
+
+def _package_dependencies(package: Mapping[str, Any], extras: set[str]) -> list[Any]:
+    dependencies = list(package.get("dependencies", []))
+    for extra in extras:
+        dependencies.extend(package.get("optional-dependencies", {}).get(extra, []))
+    return dependencies
+
+
+def _dependency_names(
+    dependencies: Sequence[Any], selected: Mapping[str, Mapping[str, Any]], environment: Mapping[str, str], key: str
+) -> list[str]:
+    names = []
+    for dependency in dependencies:
+        if not isinstance(dependency, Mapping):
+            continue
+        marker = dependency.get("marker")
+        if isinstance(marker, str) and not Marker(marker).evaluate(environment={**environment, "extra": ""}):
+            continue
+        child = canonicalize_name(str(dependency.get("name", "")))
+        if child in selected and child != key:
+            names.append(child)
+    return names

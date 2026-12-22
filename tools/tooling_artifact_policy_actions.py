@@ -23,9 +23,6 @@ _SONAR_GUARD = """inputs.sonar-enabled
 || (github.event_name == 'pull_request'
 && github.event.pull_request.head.repo.full_name == github.repository
 && github.actor != 'dependabot[bot]'))"""
-_GGSHIELD_WORKFLOW = ".github/workflows/secret-scan.yml"
-_GGSHIELD_CREDENTIAL = "${{ secrets.GITGUARDIAN_API_KEY }}"
-_GGSHIELD_IMAGE = "docker://gitguardian/ggshield@"
 _PHASE_E_WORKFLOW = ".github/workflows/ground-control-phase-e.yml"
 _PHASE_E_CREDENTIAL = "${{ secrets.GROUND_CONTROL_READ_TOKEN }}"
 _QUEUE_LABEL_WORKFLOW = ".github/workflows/merge-queue-removed.yml"
@@ -67,27 +64,6 @@ def _sonar_boundary(path: str, name: str, job: Mapping[str, Any], workflows: Map
         and job.get("uses") == "./" + _CANONICAL
         and job.get("secrets") == {"sonar_token": "${{ secrets.SONAR_TOKEN }}"}
         and _secret_expressions(job) == {"${{ secrets.SONAR_TOKEN }}"}
-    )
-
-
-def _secret_scan_boundary(path: str, name: str, job: Mapping[str, Any]) -> bool:
-    """Admit the GitGuardian key only in the pinned ggshield step of the reviewed scan job.
-
-    The job runs no repository code: it has no ``run`` step, and only the
-    digest-pinned ggshield container step receives the key.
-    """
-
-    if (path, name) != (_GGSHIELD_WORKFLOW, "ggshield"):
-        return False
-    steps = [as_mapping(step) for step in as_list(job.get("steps"))]
-    holders = [step for step in steps if _secret_expressions(step)]
-    return bool(
-        job.get("permissions") == {"contents": "read"}
-        and _secret_expressions(job) == {_GGSHIELD_CREDENTIAL}
-        and len(holders) == 1
-        and str(holders[0].get("uses", "")).startswith(_GGSHIELD_IMAGE)
-        and _secret_expressions(holders[0].get("env")) == {_GGSHIELD_CREDENTIAL}
-        and not any("run" in step for step in steps)
     )
 
 
@@ -300,7 +276,6 @@ def _credential_failures(
     exposed = workflow_secrets or (
         _secret_expressions(job)
         and not _sonar_boundary(path, name, job, workflows)
-        and not _secret_scan_boundary(path, name, job)
         and not _release_download_boundary(path, name, job, workflow.get("on", workflow.get(True, {})))
     )
     if untrusted and exposed:

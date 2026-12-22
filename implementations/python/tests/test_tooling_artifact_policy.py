@@ -66,14 +66,66 @@ _INVENTORY_IDS = (
 )
 
 
+@pytest.fixture(autouse=True)
+def synthetic_policy_runtime_graph(monkeypatch):
+    """Keep synthetic tooling-only fixtures independent of Python release inputs."""
+    from tools import license_runtime
+    from tools.release_evidence_sbom import ReconciledClosure
+
+    original = license_runtime.reviewed_runtime_closure
+
+    def resolve(root, profile, configuration):
+        if root != REPO_ROOT and not (root / "implementations/python/pyproject.toml").exists():
+            return ReconciledClosure()
+        return original(root, profile, configuration)
+
+    monkeypatch.setattr(license_runtime, "reviewed_runtime_closure", resolve)
+
+
 def _write_json(root: Path, relative: str, payload: object) -> None:
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
+def test_json_validation_success_returns_empty_array(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(check_tooling_artifact_policy, "evaluate_tooling_artifact_policy", lambda root: [])
+    assert check_tooling_artifact_policy.main(["--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+
+
 def _seed_policy(root: Path) -> Path:
     shutil.copytree(TOOLING_ROOT / "schemas", root / "implementations" / "tooling" / "schemas")
+    for relative in ("license-policy.json", "licenses/blueoak-v16.json", "licenses/notices/defusedxml/LICENSE"):
+        target = root / "implementations/tooling" / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(TOOLING_ROOT / relative, target)
+    policy = _load(REPO_ROOT, "implementations/tooling/license-policy.json")
+    authorities = [REPO_ROOT / alias["evidence"] for alias in policy["aliases"]]
+    authorities.extend((TOOLING_ROOT / "python/smoke").glob("*-cp314.wheelhouse-manifest.json"))
+    for source in authorities:
+        target = root / source.relative_to(REPO_ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+    shutil.copyfile(REPO_ROOT / "LICENSE", root / "LICENSE")
+    license_inventory = _load(REPO_ROOT, "implementations/tooling/license-inventory.json")
+    consumer = next(c for c in license_inventory["components"] if c["component_id"] == "openrae-sdl")
+    consumer.update(
+        provenance=[],
+        native=False,
+        native_inputs=[],
+        notices=[
+            {
+                "path": "LICENSE",
+                "sha256": hashlib.sha256((root / "LICENSE").read_bytes()).hexdigest(),
+                "kind": "fixture-license",
+            }
+        ],
+    )
+    license_inventory.update(components=[consumer], edges=[], files=[])
+    _write_json(root, "implementations/tooling/license-inventory.json", license_inventory)
     artifact = {
         "artifact_id": "tool-a",
         "artifact_class": "generic-cli",
@@ -419,7 +471,10 @@ def test_checked_in_python_closure_profiles_are_closed_and_complete() -> None:
     document = _load(REPO_ROOT, PROFILES_PATH)
     profiles = {profile["python_closure_profile_id"]: profile for profile in document["python_closure_profiles"]}
     assert set(profiles) == expected_project
-    assert all(profile["project_extras"] == ["dev", "docs", "distributed"] for profile in profiles.values())
+    assert all(
+        profile["project_extras"] == ["distributed"] and profile["project_groups"] == ["dev", "docs"]
+        for profile in profiles.values()
+    )
     assert all(profile["acquisition_context_ids"] == ["python-public"] for profile in profiles.values())
     # Runtime cryptography still needs patched binary wheels; moving the TLS
     # fixture does not qualify a previously unsupported Intel Mac target.
@@ -531,6 +586,15 @@ def test_python_closure_anchors_relative_paths_before_temporary_cwd(
     python_closure._build(profile, relative_source, Path("build-output"), context_id="python-public")
     candidate = tmp_path / "candidate.whl"
     candidate.write_bytes(b"wheel")
+    from tools import consumer_verification, release_evidence_sbom
+
+    profile.profile_id = "fixture"
+    monkeypatch.setattr(python_closure, "consumer_requirements", lambda *_args: "")
+    monkeypatch.setattr(release_evidence_sbom, "wheel_metadata", lambda *_args: None)
+    monkeypatch.setattr(release_evidence_sbom, "observed_installation", lambda *_args: {})
+    monkeypatch.setattr(release_evidence_sbom, "reconcile_runtime_closure", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(consumer_verification, "run_consumer_probes", lambda *_args, **_kwargs: None)
+    (tmp_path / "installed").mkdir()
     wheelhouse = tmp_path / "wheelhouse"
     wheelhouse.mkdir()
     python_closure._smoke(
@@ -1716,3 +1780,40 @@ def test_two_platforms_of_one_image_cannot_select_the_same_manifest(tmp_path: Pa
     _write_json(root, ARTIFACT_LOCK_PATH, lock)
 
     assert "tooling-oci-manifest-duplicate" in _failures(root)
+
+
+def test_issue_2180_project_groups_are_not_published_extras():
+    import tomllib
+
+    from tools.generate_python_closures_locks import locked_closure, target_environment
+
+    project = tomllib.loads((REPO_ROOT / "implementations/python/pyproject.toml").read_text())
+    assert set(project["project"]["optional-dependencies"]) == {"distributed"}
+    assert {"dev", "docs"} <= project["dependency-groups"].keys()
+    lock = tomllib.loads((REPO_ROOT / "implementations/python/uv.lock").read_text())
+    for optional in (False, True):
+        closure = locked_closure(
+            lock,
+            target_environment("3.14", "x86_64-unknown-linux-gnu", full_version="3.14.7"),
+            root_name="openrae-sdl",
+            include_root_optional=optional,
+        )
+        assert not {"mcp", "httpx", "httpcore", "certifi"} & {p["name"] for p in closure}
+
+
+@pytest.mark.parametrize("name", ["mcp", "httpx", "httpcore", "certifi"])
+def test_issue_2180_policy_rejects_transitive_consumer_dependencies(name):
+    from tools.tooling_artifact_policy_python import consumer_dependency_failures
+
+    project = {"project": {"optional-dependencies": {"distributed": []}}, "dependency-groups": {"dev": [], "docs": []}}
+    lock = {
+        "package": [
+            {"name": "openrae-sdl", "version": "1", "dependencies": [{"name": "middle"}]},
+            {"name": "middle", "version": "1", "dependencies": [{"name": name}]},
+            {"name": name, "version": "1"},
+        ]
+    }
+    assert any(
+        failure.rule_id == "tooling-python-consumer-dependencies"
+        for failure in consumer_dependency_failures(project, lock)
+    )

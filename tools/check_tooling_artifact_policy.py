@@ -21,7 +21,14 @@ from raes_contracts.json_serialization import sorted_json_text
 from raes_contracts.operational_logging import run_application
 
 from tools import REPO_ROOT
-from tools.policy.checker_cli import add_json_option, add_repo_root_option, parse, report_failures
+from tools.license_inventory import read_inventory
+from tools.license_policy import SNAPSHOT_PATH, evaluate_licenses, read_policy
+from tools.policy.checker_cli import (
+    add_json_option,
+    add_repo_root_option,
+    parse,
+    report_failures,
+)
 from tools.policy.common import (
     PolicyFailure,
     load_bounded_json_object,
@@ -106,6 +113,25 @@ def evaluate_tooling_artifact_policy(
     failures.extend(selector_failures(repo_root, documents, paths))
     failures.extend(python_closure_failures(repo_root, documents, paths))
     failures.extend(container_failures(repo_root, documents, paths))
+    try:
+        license_policy = read_policy(repo_root)
+        inventory = read_inventory(repo_root)
+        from tools.license_runtime import reviewed_runtime_closure
+
+        for profile in inventory.profiles:
+            for configuration in inventory.configurations:
+                observed = reviewed_runtime_closure(repo_root, profile, configuration)
+                failures.extend(
+                    evaluate_licenses(
+                        license_policy,
+                        inventory,
+                        observed=observed,
+                        profile=profile,
+                        configuration=configuration,
+                    ).failures
+                )
+    except (OSError, InvalidInputError):
+        failures.append(PolicyFailure("license-authority", "license authorities are invalid", waivable=False))
     return sorted(set(failures), key=lambda item: (item.path or "", item.rule_id, item.message))
 
 
@@ -113,7 +139,7 @@ def tooling_policy_sha256(repo_root: Path) -> str:
     """Hash every canonical policy authority without hashing result records."""
 
     digest = sha256_hasher()
-    authority_paths = sorted({*POLICY_SCHEMAS, *POLICY_SCHEMAS.values()})
+    authority_paths = sorted({*POLICY_SCHEMAS, *POLICY_SCHEMAS.values(), SNAPSHOT_PATH})
     for relative_path in authority_paths:
         value = load_bounded_json_object(repo_root, relative_path, max_bytes=MAX_JSON_BYTES)
         encoded = sorted_json_text(value).encode()
@@ -298,7 +324,11 @@ def _run_selection(args: argparse.Namespace) -> int:
 
 
 def _run_validation(args: argparse.Namespace) -> int:
-    return report_failures(evaluate_tooling_artifact_policy(args.repo_root), as_json=args.json)
+    return report_failures(
+        evaluate_tooling_artifact_policy(args.repo_root),
+        as_json=args.json,
+        empty_json=True,
+    )
 
 
 def _run_host_selection(args: argparse.Namespace) -> int:

@@ -86,7 +86,7 @@ _INSTALLED = {
 def _reconcile(tmp_path: Path, **overrides: Any):
     kwargs: dict[str, Any] = {
         "lock": _LOCK,
-        "installed_versions": _INSTALLED,
+        "installed_versions": {key: value for key, value in _INSTALLED.items() if key in {"typer", "click"}},
         "environment": _ENVIRONMENT,
         "extras": (),
     }
@@ -175,7 +175,10 @@ def test_reconciled_closure_agrees_with_the_incumbent_walker() -> None:
 
     lock = tomllib.loads(PROJECT_LOCK.read_text(encoding="utf-8"))
     raes = next(item for item in lock["package"] if item["name"] == "openrae-sdl")
-    installed = {str(item["name"]): str(item["version"]) for item in lock["package"] if item.get("version")}
+    installed = {
+        str(item["name"]): str(item["version"])
+        for item in locked_closure(lock, _ENVIRONMENT, root_name="openrae-sdl", include_root_optional=False)
+    }
     lines = ["Metadata-Version: 2.3", "Name: openrae-sdl", "Version: 9.9.9"]
     for dependency in raes.get("dependencies", []):
         extras = dependency.get("extra") or []
@@ -198,7 +201,11 @@ def test_reconciled_closure_agrees_with_the_incumbent_walker() -> None:
 def test_extras_are_labelled_rather_than_unconditional_runtime(
     tmp_path: Path,
 ) -> None:
-    closure = _reconcile(tmp_path, extras=("docs",))
+    closure = _reconcile(
+        tmp_path,
+        extras=("docs",),
+        installed_versions={k: v for k, v in _INSTALLED.items() if k in {"typer", "click", "sphinx"}},
+    )
     by_name = {component.name: component for component in closure.components}
     assert set(by_name) == {"typer", "click", "sphinx"}
     assert by_name["sphinx"].scope == "optional"
@@ -265,7 +272,7 @@ def test_locked_version_disagreeing_with_the_installation_fails(
     tmp_path: Path,
 ) -> None:
     with pytest.raises(RuntimeClosureError) as excinfo:
-        _reconcile(tmp_path, installed_versions={**_INSTALLED, "click": "9.9.9"})
+        _reconcile(tmp_path, installed_versions={"typer": "0.24.1", "click": "9.9.9"})
     assert excinfo.value.code == "runtime-closure-version-disagreement"
 
 
@@ -318,9 +325,14 @@ def test_real_project_lock_separates_runtime_from_the_developer_closure() -> Non
 
     lock = tomllib.loads(PROJECT_LOCK.read_text(encoding="utf-8"))
     raes = next(item for item in lock["package"] if item["name"] == "openrae-sdl")
-    installed = {str(item["name"]): str(item["version"]) for item in lock["package"] if item.get("version")}
+    installed = {
+        str(item["name"]): str(item["version"])
+        for item in locked_closure(lock, _ENVIRONMENT, root_name="openrae-sdl", include_root_optional=False)
+    }
     metadata_lines = ["Metadata-Version: 2.3", "Name: openrae-sdl", "Version: 9.9.9"]
-    metadata_lines += [f"Requires-Dist: {item['name']}" for item in raes.get("dependencies", [])]
+    for item in raes.get("dependencies", []):
+        suffix = "[" + ",".join(item["extra"]) + "]" if item.get("extra") else ""
+        metadata_lines.append(f"Requires-Dist: {item['name']}{suffix}")
     metadata = Metadata.from_email("\n".join(metadata_lines) + "\n", validate=False)
     closure = reconcile_runtime_closure(
         metadata,

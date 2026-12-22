@@ -17,6 +17,7 @@ force-includes ``../../contracts`` as ``_corpus/`` and ``../../README.md`` as
 
 from __future__ import annotations
 
+import atexit
 from pathlib import Path
 
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
@@ -70,6 +71,21 @@ class ReadmeMetadataHook(MetadataHookInterface):
 
     def update(self, metadata: dict) -> None:
         root = Path(self.root)
+        # Hatch resolves PEP 639 paths relative to the project. Stage the reviewed
+        # root bytes for this build process; an unpacked sdist already has them.
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            source = root.parent.parent / name
+            destination = root / name
+            if source.is_file():
+                content = source.read_bytes()
+                if destination.exists():
+                    if destination.read_bytes() != content:
+                        raise ValueError("packaged license differs from the checkout original")
+                else:
+                    destination.write_bytes(content)
+                    atexit.register(destination.unlink, missing_ok=True)
+            elif not destination.is_file():
+                raise FileNotFoundError("LICENSE and THIRD_PARTY_NOTICES.md are required for packaging")
         source_checkout_readme = (root.parent.parent / "README.md").resolve()
         vendored_sdist_readme = (root / "README.md").resolve()
 

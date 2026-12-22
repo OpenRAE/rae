@@ -145,7 +145,10 @@ def _build_constraint_packages(
 def _sha256_artifact_hashes(package: Mapping[str, Any]) -> list[str]:
     """Collect the SHA-256 artifact identities of one locked package."""
 
-    artifact_values = [package.get("sdist"), *lock_list(package.get("wheels", []), "package wheels")]
+    artifact_values = [
+        package.get("sdist"),
+        *lock_list(package.get("wheels", []), "package wheels"),
+    ]
     return sorted(
         {
             str(artifact["hash"])
@@ -399,6 +402,7 @@ def generate(*, check: bool, repo_root: Path = REPO_ROOT) -> bool:
             root_name="openrae-sdl",
             include_root_optional=True,
             targets=TARGETS,
+            root_groups=("dev", "docs"),
         ),
     )
     for definition in definitions:

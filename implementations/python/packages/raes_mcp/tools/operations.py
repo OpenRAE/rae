@@ -6,8 +6,7 @@ surfaces through MCP without requiring agents to import repository-local code.
 
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
-
+from raes_mcp.stdio import StdioServer
 from raes_mcp.tools.operation_support import (
     claim_assessment,
     compile_pipeline,
@@ -129,9 +128,19 @@ def _reference_manifest_payload() -> dict[str, object]:
     }
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register operation, assessment, and claim tools on the MCP server."""
+    _register_1(mcp)
+    _register_2(mcp)
+    _register_3(mcp)
+    _register_4(mcp)
+    _register_5(mcp)
+    _register_6(mcp)
+    _register_7(mcp)
+    _register_8(mcp)
 
+
+def _register_1(mcp: StdioServer) -> None:
     @mcp.tool(
         name="raes_tool_surface",
         description=(
@@ -142,6 +151,8 @@ def register(mcp: FastMCP) -> None:
     def raes_tool_surface() -> str:
         return json_response(_tool_surface_payload())
 
+
+def _register_2(mcp: StdioServer) -> None:
     @mcp.tool(
         name="raes_agent_guidance",
         description=(
@@ -156,6 +167,8 @@ def register(mcp: FastMCP) -> None:
 
         return json_response(agent_guidance(audience=audience))
 
+
+def _register_3(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_parse",
         description=(
@@ -184,9 +197,9 @@ def register(mcp: FastMCP) -> None:
                 migration_policy=(SDLMigrationPolicy.ACCEPT if accept_migration_syntax else SDLMigrationPolicy.REJECT),
             )
         except SDLParseError as exc:
-            return json_response(stage_error("parse", exc))
+            result = json_response(stage_error("parse", exc))
         except SDLValidationError as exc:
-            return json_response(
+            result = json_response(
                 {
                     "status": "invalid",
                     "stage": "semantic_validation",
@@ -198,21 +211,26 @@ def register(mcp: FastMCP) -> None:
                 }
             )
 
-        return json_response(
-            {
-                "status": "parsed",
-                "semantic_validation": "performed" if semantic_validation else "skipped",
-                "scenario": {
-                    "name": scenario.name,
-                    "description_present": bool(scenario.description),
-                    "version": scenario.version,
-                    "populated_sections": section_counts(scenario),
-                    "advisories": list(scenario.advisories),
-                    "source_diagnostics": [item.as_dict() for item in scenario.source_diagnostics],
-                },
-            }
-        )
+        else:
+            result = json_response(
+                {
+                    "status": "parsed",
+                    "semantic_validation": "performed" if semantic_validation else "skipped",
+                    "scenario": {
+                        "name": scenario.name,
+                        "description_present": bool(scenario.description),
+                        "version": scenario.version,
+                        "populated_sections": section_counts(scenario),
+                        "advisories": list(scenario.advisories),
+                        "source_diagnostics": [item.as_dict() for item in scenario.source_diagnostics],
+                    },
+                }
+            )
 
+        return result
+
+
+def _register_4(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_compile",
         description=(
@@ -250,6 +268,8 @@ def register(mcp: FastMCP) -> None:
             }
         )
 
+
+def _register_5(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_plan",
         description=(
@@ -293,6 +313,8 @@ def register(mcp: FastMCP) -> None:
             }
         )
 
+
+def _register_6(mcp: StdioServer) -> None:
     @mcp.tool(
         name="raes_reference_manifests",
         description=(
@@ -304,6 +326,8 @@ def register(mcp: FastMCP) -> None:
     def raes_reference_manifests() -> str:
         return json_response(_reference_manifest_payload())
 
+
+def _register_7(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_design_assessment",
         description=(
@@ -343,6 +367,8 @@ def register(mcp: FastMCP) -> None:
             }
         )
 
+
+def _register_8(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_claims_assessment",
         description=(

@@ -15,7 +15,5 @@ sphinx:
 python:
   install:
     - method: uv
-      command: sync --frozen
+      command: sync --frozen --group docs
       path: implementations/python
-      extras:
-        - docs

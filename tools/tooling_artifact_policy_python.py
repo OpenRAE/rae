@@ -11,7 +11,10 @@ from typing import Any, cast
 from packaging.requirements import InvalidRequirement, Requirement
 from raes_contracts.errors import InvalidInputError
 
+from tools import REPO_ROOT
 from tools.generate_python_closures import generate as generate_python_closures
+from tools.generate_python_closures import reviewed_python_full_version
+from tools.generate_python_closures_locks import locked_closure, target_environment
 from tools.policy.common import PolicyFailure
 from tools.tooling_artifact_policy_common import (
     PROFILES_PATH,
@@ -312,6 +315,64 @@ def _projection_generation_failures(repo_root: Path) -> list[PolicyFailure]:
     ]
 
 
+def consumer_dependency_failures(
+    project: Mapping[str, Any], lock: Mapping[str, Any], *, repo_root: Path = REPO_ROOT
+) -> list[PolicyFailure]:
+    """Keep repository groups outside published extras and both runtime graphs."""
+    failures: list[PolicyFailure] = []
+    if set(as_mapping(as_mapping(project.get("project")).get("optional-dependencies"))) != {"distributed"} or not {
+        "dev",
+        "docs",
+    } <= set(as_mapping(project.get("dependency-groups"))):
+        failures.append(
+            failure(
+                "tooling-python-project-groups",
+                "only distributed may be published; dev and docs must be repository groups",
+                PYTHON_PROJECT_PATH,
+            )
+        )
+    forbidden = {"mcp", "httpx", "httpcore", "certifi"}
+    try:
+        full_version = reviewed_python_full_version("3.14", repo_root=repo_root)
+        names = {
+            str(package["name"])
+            for platform in (
+                "x86_64-unknown-linux-gnu",
+                "aarch64-unknown-linux-gnu",
+                "aarch64-apple-darwin",
+            )
+            for optional in (False, True)
+            for package in locked_closure(
+                lock,
+                target_environment(
+                    "3.14",
+                    platform,
+                    full_version=full_version,
+                ),
+                root_name="openrae-sdl",
+                include_root_optional=optional,
+            )
+        }
+    except (OSError, InvalidInputError):
+        failures.append(
+            failure(
+                "tooling-python-consumer-dependencies",
+                "consumer dependency graph could not be established",
+                PYTHON_PROJECT_LOCK_PATH,
+            )
+        )
+    else:
+        if names & forbidden:
+            failures.append(
+                failure(
+                    "tooling-python-consumer-dependencies",
+                    "consumer graph contains a forbidden transport dependency",
+                    PYTHON_PROJECT_LOCK_PATH,
+                )
+            )
+    return failures
+
+
 def python_closure_failures(
     repo_root: Path,
     documents: Mapping[str, Mapping[str, Any]],
@@ -324,10 +385,11 @@ def python_closure_failures(
     authorities, blocking = _python_authorities(repo_root)
     if authorities is None:
         return blocking
-    project, _project_lock, tool_project, tool_lock = authorities
+    project, project_lock, tool_project, tool_lock = authorities
     profiles = documents.get(PROFILES_PATH)
     return [
         *_dependency_pin_failures(project, tool_project, tool_lock),
+        *consumer_dependency_failures(project, project_lock, repo_root=repo_root),
         *_governed_pin_failures(repo_root, project),
         *(profile_semantic_failures(repo_root, profiles) if isinstance(profiles, Mapping) else []),
         *_projection_generation_failures(repo_root),

@@ -13,20 +13,25 @@ from raes_contracts.errors import InvalidInputError
 from raes_contracts.json_serialization import sorted_json_text
 from raes_contracts.timestamps import utc_now
 
+from tools import release_managed_source
 from tools.evidence_bundle_index import revision_key
 from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
+from tools.release_managed_source import (
+    release_managed_source_bytes,
+)
 
 # v2 binds the Release Please version literal as a placeholder, so a release
 # commit does not change the identity of the source it releases. v1 captures
 # hashed the literal and stay valid only as historical records.
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
+RELEASE_MANAGED_VERSION_SOURCE = release_managed_source.RELEASE_MANAGED_VERSION_SOURCE
 SOURCE_PROFILE = "python-reference-source/v2"
 HISTORICAL_SOURCE_PROFILES = frozenset({"python-reference-source/v1", SOURCE_PROFILE})
-RELEASE_MANAGED_VERSION_SOURCE = "implementations/python/packages/raes/_version.py"
-_RELEASE_VERSION_MARKER = "x-release-please-version"
-_RELEASE_VERSION_LINE = re.compile(
-    r'^(__version__ = ")\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?(" {2}# x-release-please-version)$',
-    re.MULTILINE | re.ASCII,
-)
 _SOURCE_KEYS = {"profile", "base_revision", "checkout_state", "implementation_digest"}
 
 
@@ -40,20 +45,6 @@ def _source_size(path: Path, total: int) -> int:
 
 def _source_bytes(path: Path, relative: str) -> bytes:
     return release_managed_source_bytes(relative, path.read_bytes())
-
-
-def release_managed_source_bytes(relative: str, content: bytes) -> bytes:
-    """Return the bytes a source pin binds; only the release version literal is abstracted."""
-    if relative != RELEASE_MANAGED_VERSION_SOURCE:
-        return content
-    try:
-        text = content.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise InvalidInputError("release-managed version source must be UTF-8 text") from exc
-    normalized, replaced = _RELEASE_VERSION_LINE.subn(r"\g<1>release-managed\g<2>", text)
-    if replaced != 1 or text.count(_RELEASE_VERSION_MARKER) != 1:
-        raise InvalidInputError("release-managed version source must carry exactly one marked version literal")
-    return normalized.encode("utf-8")
 
 
 def surface_digest(repo_root: Path, relative: str) -> str:

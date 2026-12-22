@@ -447,3 +447,44 @@ def test_installed_cli_offers_no_backend_lifecycle_commands(installed_python: Pa
     )
     inspected = _run([str(installed_python), "-c", probe], cwd=tmp_path, env=environment)
     assert inspected.returncode == 0, f"installed import closure check failed:\n{inspected.stdout}\n{inspected.stderr}"
+
+
+@requires_uv
+def test_issue_2180_wheel_license_metadata_and_bytes(built_wheel: Path):
+    from email.parser import BytesParser
+
+    with zipfile.ZipFile(built_wheel) as archive:
+        metadata_path = next(name for name in archive.namelist() if name.endswith(".dist-info/METADATA"))
+        metadata = BytesParser().parsebytes(archive.read(metadata_path))
+        assert metadata["License-Expression"] == "MIT"
+        assert set(metadata.get_all("License-File", [])) == {"LICENSE", "THIRD_PARTY_NOTICES.md"}
+        prefix = metadata_path.removesuffix("METADATA")
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            assert archive.read(prefix + "licenses/" + name) == (REPO_ROOT / name).read_bytes()
+        assert archive.read(_NOTICE_PATH) == (REPO_ROOT / "THIRD_PARTY_NOTICES.md").read_bytes()
+
+
+@requires_uv
+def test_issue_2180_sdist_and_derived_wheel_preserve_licenses(tmp_path):
+    import tarfile
+    from email.parser import BytesParser
+
+    result = _run([_UV, "build", "--out-dir", str(tmp_path)], cwd=PROJECT_ROOT)
+    assert result.returncode == 0, result.stderr
+    source = next(tmp_path.glob("*.tar.gz"))
+    with tarfile.open(source) as archive:
+        prefix = archive.getnames()[0].split("/")[0] + "/"
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            assert archive.extractfile(prefix + name).read() == (REPO_ROOT / name).read_bytes()
+    wheel = next(tmp_path.glob("*.whl"))
+    with zipfile.ZipFile(wheel) as archive:
+        metadata_path = next(name for name in archive.namelist() if name.endswith(".dist-info/METADATA"))
+        metadata = BytesParser().parsebytes(archive.read(metadata_path))
+        assert set(metadata.get_all("License-File", [])) == {"LICENSE", "THIRD_PARTY_NOTICES.md"}
+        assert set(metadata.get_all("Provides-Extra", [])) == {"distributed"}
+        for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            assert (
+                archive.read(metadata_path.removesuffix("METADATA") + "licenses/" + name)
+                == (REPO_ROOT / name).read_bytes()
+            )
+        assert archive.read(_NOTICE_PATH) == (REPO_ROOT / "THIRD_PARTY_NOTICES.md").read_bytes()

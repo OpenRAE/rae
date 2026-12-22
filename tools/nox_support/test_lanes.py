@@ -335,6 +335,7 @@ def _protected_prose_paths(selected: list[str]) -> set[str]:
     if failures:
         raise InvalidInputError("protected historical prose catalog is invalid")
     protected = {"CHANGELOG.md", "THIRD_PARTY_NOTICES.md", *records, *generated}
+    protected.update(path for path in selected if Path(path).is_relative_to("implementations/tooling/licenses/notices"))
     protected.update(entry["path"] for entry in adrs)
     protected.update(_frozen_adr_paths([path for path in selected if path not in protected]))
     return protected

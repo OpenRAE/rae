@@ -3,6 +3,8 @@
 from dataclasses import replace
 
 from assigned_trial_consumer_support import TrialServices as TrialServices
+from issue_1625_structural_variation_fixture import _family
+from issue_1666_factorial_compilation_fixture import _treatment_request, _with_design
 from raes.canonical import canonical_sdl_digest
 from raes_backend_stubs.manifest import load_stub_realization_envelope
 from raes_backend_stubs.stubs import create_stub_components
@@ -10,9 +12,7 @@ from raes_contracts.canonical import canonical_json_digest
 from raes_processor.trial_compiler import compile_admitted_trial_plan
 from raes_processor.trial_realization import realize_admitted_trial_entry
 from raes_runtime.registry import RuntimeTarget
-from test_issue_1625_structural_variation import _family
-from test_issue_1666_factorial_compilation import _treatment_request, _with_design
-from test_sce_002_trial_realization import _realization_inputs, _request_with_processor
+from sce_002_trial_realization_fixture import _realization_inputs, _request_with_processor
 
 
 def factorial_inputs(transform=None):

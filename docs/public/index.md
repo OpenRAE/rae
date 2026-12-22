@@ -167,4 +167,7 @@ contributing
 support
 citation
 api/index
+licensing
 ```
+
+Consumer license terms and release evidence are in [Consumer licensing](licensing.md).

@@ -123,7 +123,12 @@ def _compatibility_runtime_stages(
             "run",
             "--project",
             str(PROJECT_ROOT),
-            "--all-extras",
+            "--group",
+            "dev",
+            "--group",
+            "docs",
+            "--extra",
+            "distributed",
             "--frozen",
             "python",
             "-c",
@@ -178,8 +183,20 @@ def _build_compatibility_distributions(
     reporter.run(
         "python compatibility / build distributions",
         lambda: (
-            _uv_build(session, selector=selector, kind="--wheel", out_dir=dist_dir, target=PROJECT_ROOT),
-            _uv_build(session, selector=selector, kind="--sdist", out_dir=dist_dir, target=PROJECT_ROOT),
+            _uv_build(
+                session,
+                selector=selector,
+                kind="--wheel",
+                out_dir=dist_dir,
+                target=PROJECT_ROOT,
+            ),
+            _uv_build(
+                session,
+                selector=selector,
+                kind="--sdist",
+                out_dir=dist_dir,
+                target=PROJECT_ROOT,
+            ),
         ),
     )
     wheels = sorted(dist_dir.glob("openrae_sdl-*.whl"))
@@ -265,7 +282,10 @@ def _verify_compatibility_install(
     reporter.run(
         f"python compatibility / {label} assigned trial inputs",
         lambda: run_external(
-            session, str(python), str(PROJECT_ROOT / "tests" / "assigned_trial_inputs.py"), str(inputs_dir)
+            session,
+            str(python),
+            str(PROJECT_ROOT / "tests" / "assigned_trial_inputs.py"),
+            str(inputs_dir),
         ),
     )
     reporter.run(

@@ -53,6 +53,7 @@ class PythonClosureProfile:
     abi: str
     platform: str
     purposes: tuple[str, ...]
+    project_groups: tuple[str, ...]
     project_extras: tuple[str, ...]
     tool_groups: tuple[str, ...]
     acquisition_context_ids: tuple[str, ...]
@@ -157,6 +158,7 @@ def load_python_closure_profile(repo_root: Path, profile_id: str) -> PythonClosu
         abi=str(python["abi"]),
         platform=str(python["platform"]),
         purposes=tuple(value["purposes"]),
+        project_groups=tuple(value["project_groups"]),
         project_extras=tuple(value["project_extras"]),
         tool_groups=tuple(value["tool_groups"]),
         acquisition_context_ids=tuple(value["acquisition_context_ids"]),

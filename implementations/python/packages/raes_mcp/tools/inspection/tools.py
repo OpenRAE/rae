@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
+from raes_mcp.stdio import StdioServer
 
 from ._common import _parse_or_error
 from ._elements import _get_element_detail, _list_elements
@@ -10,7 +10,7 @@ from ._references import _build_diagram, _element_references, _full_reference_gr
 from ._summary import _build_summary
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register SDL inspection/query tools on the MCP server."""
 
     @mcp.tool(

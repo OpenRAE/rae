@@ -1,0 +1,182 @@
+Metadata-Version: 2.5
+Name: openrae-sdl
+Version: 0.15.0
+Summary: Contracts and reference tooling for reproducible agentic environments.
+License-Expression: MIT
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.14
+Requires-Python: <3.15,>=3.14
+Requires-Dist: anyio<5,>=4.14.2
+Requires-Dist: blake3<2,>=1.0.8
+Requires-Dist: click>=8.3.3
+Requires-Dist: cryptography>=50.0.0
+Requires-Dist: defusedxml>=0.7.1
+Requires-Dist: fastapi>=0.115.0
+Requires-Dist: jsonschema-specifications==2025.9.1
+Requires-Dist: jsonschema==4.26.0
+Requires-Dist: packaging>=23.0
+Requires-Dist: pydantic>=2.0.0
+Requires-Dist: pyyaml>=6.0
+Requires-Dist: referencing==0.37.0
+Requires-Dist: rfc8785<0.2,>=0.1.4
+Requires-Dist: rich>=13.0.0
+Requires-Dist: rpds-py==2026.9.1
+Requires-Dist: sse-starlette>=2.0.0
+Requires-Dist: typer>=0.12.0
+Requires-Dist: univers==32.0.1
+Requires-Dist: uvicorn[standard]>=0.34.0
+Requires-Dist: z3-solver==4.16.0.0
+Provides-Extra: distributed
+Requires-Dist: pg8000==1.31.8; extra == 'distributed'
+Requires-Dist: temporalio==1.38.0; extra == 'distributed'
+Description-Content-Type: text/markdown
+
+To get started and run a scenario, see [LilRÆ](https://github.com/openrae/lilrae).
+
+# Open Reproducible Agentic Environments
+
+[![CI](https://github.com/OpenRAE/sdl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OpenRAE/sdl/actions/workflows/ci.yml)
+[![Docs](https://github.com/OpenRAE/sdl/actions/workflows/docs.yml/badge.svg?branch=main)](https://openrae.github.io/sdl/)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/OpenRAE/sdl/badge)](https://securityscorecards.dev/viewer/?uri=github.com/OpenRAE/sdl)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/OpenRAE/sdl/blob/main/LICENSE)
+
+OpenRAE, the Open Reproducible Agentic Environments, helps you describe an
+agentic environment, check it before anything runs, and keep evidence about
+what a run realized. OpenRAE SDL is its YAML language for authored scenarios.
+
+An OpenRAE scenario records the nodes, links, participants, objectives, workflows,
+variation, and evidence needs of an environment. OpenRAE checks the scenario
+against published rules. A backend that supports the features it needs can
+then run it. The backend's reports show what was realized and observed.
+
+![OpenRAE validates an authored scenario and compiles a plan. An external backend, such as BigRAE, LilRAE, or your own backend, realizes and runs it. Simulator and gym adapters are unreleased. Reports and evidence describe the result.](https://openrae.github.io/sdl/_static/raes-ecosystem.svg)
+
+How a scenario reaches a run:
+
+1. Author a scenario in OpenRAE SDL. OpenRAE validates it and compiles a plan.
+2. Choose an external backend that supports what the scenario needs. BigRAE
+   and LilRAE (formerly APTL) are examples. You can also write your own
+   backend. Simulator and gym adapters are unreleased.
+3. The backend builds the environment, and participants act in it.
+4. Reports and evidence describe what was realized and observed.
+
+## Validate your first scenario
+
+Complete the [quickstart](https://openrae.github.io/sdl/quickstart.html) first. You install OpenRAE, validate a
+small SDL file, and print its name. You need standard CPython 3.14. You do not
+need a backend or a repository checkout. The exercise creates no infrastructure.
+
+To explore research questions, read the [research context](https://openrae.github.io/sdl/research.html). To
+cite OpenRAE in your work, use the [citation guide](https://openrae.github.io/sdl/citation.html).
+
+## Choose what you need
+
+- **Tutorials (learn):** Complete the [quickstart](https://openrae.github.io/sdl/quickstart.html). Then
+  [inspect and format a scenario](https://openrae.github.io/sdl/tutorials/first-scenario.html). This second
+  tutorial needs a repository checkout.
+- **How-to guides (do a task):** Use the
+  [Python guide](https://openrae.github.io/sdl/guides/python.html) or the
+  [command-line guide](https://openrae.github.io/sdl/guides/cli.html). To write and check a larger scenario,
+  [validate, compile, and inspect a scenario plan](https://openrae.github.io/sdl/sdl/validate-compile-plan.html).
+- **Reference (look up facts):** Use the [API reference](https://openrae.github.io/sdl/api/), the
+  [SDL specifications](https://github.com/OpenRAE/sdl/tree/main/specs/sdl), and
+  the [published contracts](https://github.com/OpenRAE/sdl/tree/main/contracts).
+- **Explanation (understand):** Read the [core concepts](https://openrae.github.io/sdl/concepts.html), the
+  [research context](https://openrae.github.io/sdl/research.html), and the [current limits](https://openrae.github.io/sdl/limitations.html).
+
+## Choose your route
+
+- **Scenario authors:** Start with the [SDL guide](https://openrae.github.io/sdl/sdl/). Browse the
+  [worked examples](https://github.com/OpenRAE/sdl/tree/main/examples/scenarios).
+- **Pack authors:** Follow the env-packs
+  [quickstart](https://github.com/OpenRAE/env-packs/blob/main/docs/public/quickstart.md).
+- **Python and CLI users:** Use the [Python guide](https://openrae.github.io/sdl/guides/python.html), the
+  [command-line guide](https://openrae.github.io/sdl/guides/cli.html), and the
+  [API reference](https://openrae.github.io/sdl/api/). To serve the runtime over HTTP, read
+  [serve the runtime control plane](https://openrae.github.io/sdl/guides/control-plane.html).
+- **Participant control:** Use the
+  [participant-control guide](https://openrae.github.io/sdl/participant-control.html)
+  to govern participant input and output.
+- **Backend and adapter implementers:** Read the
+  [backend and conformance guide](https://openrae.github.io/sdl/backends.html)
+  and see [OpenRAE/adapters](https://github.com/OpenRAE/adapters).
+  To admit tool calls inside a participant invocation, read
+  [admit participant tool actions](https://openrae.github.io/sdl/guides/invocation-tool-actions.html).
+- **BigRAE and LilRAE users:** Install and run each backend from its own
+  documentation: [BigRAE](https://github.com/OpenRAE/bigrae) and
+  [LilRAE](https://openrae.github.io/lilrae/).
+- **Researchers:** Review the [research context](https://openrae.github.io/sdl/research.html),
+  [current limits](https://openrae.github.io/sdl/limitations.html), and [citation guide](https://openrae.github.io/sdl/citation.html).
+- **Contributors:** Follow
+  [CONTRIBUTING.md](https://github.com/OpenRAE/sdl/blob/main/CONTRIBUTING.md),
+  the [governance model](https://github.com/OpenRAE/sdl/blob/main/GOVERNANCE.md),
+  and the
+  [developer documentation index](https://github.com/OpenRAE/sdl/blob/main/docs/README.md).
+- **Help:** See [get help](https://openrae.github.io/sdl/support.html) for issues and private security
+  reports.
+
+## What OpenRAE provides
+
+OpenRAE owns the meaning of an authored scenario and the formats around it:
+
+- the OpenRAE SDL language, its specifications, and published schemas;
+- published contracts for the data that tools and backends exchange;
+- validation and processing that check a scenario and compile plans;
+- conformance tests that check whether a backend honors a stated boundary;
+- reference tools: the Python package, the `raes` command, examples, and
+  test doubles for backend authors; and
+- evidence structures that record what was requested, realized, and observed.
+
+These parts make scenario intent portable, checkable, and shareable. They also
+tie that intent to evidence about what a backend realized.
+
+Cyber, AI security, AI safety, testing, research, and evaluation are
+non-exhaustive application areas. Additional domains can add their own
+profiles, assets, examples, vocabularies, backends, and evidence rules.
+
+## Run a scenario on a backend
+
+This repository includes contracts, stubs, and conformance tests. It does not
+include a concrete deployment backend or a managed environment service.
+
+External backends realize scenarios outside this repository:
+[BigRAE](https://github.com/OpenRAE/bigrae),
+[LilRAE](https://github.com/OpenRAE/lilrae), or your own backend. To write a
+backend, start with the [backend and conformance guide](https://openrae.github.io/sdl/backends.html).
+[OpenRAE/adapters](https://github.com/OpenRAE/adapters) holds adapter projects
+for simulators and cyber gyms. None is released. Each adapter's own conformance
+reports and evidence records state what it can run.
+
+BigRAE, LilRAE, and the adapters are separate projects with their own
+documentation. This repository does not ship or certify them. A backend's own
+reports and conformance evidence state what it supports.
+
+## Package and share scenarios
+
+[OpenRAE/env-packs](https://github.com/OpenRAE/env-packs) owns environment
+pack structure, schemas, templates, and the tools to author, validate, and
+release packs. A pack carries OpenRAE SDL scenarios and other reusable assets.
+OpenRAE remains authoritative for the SDL, concept, and reusable-asset
+trust-policy meanings a pack relies on. Catalogs make packs easier to find.
+They do not add SDL semantics.
+
+## Know the limits
+
+An authored scenario records intent. A backend may realize only the parts it
+supports. Reports and evidence show what was accepted, changed, observed, or
+left unsupported.
+
+OpenRAE can support a bounded reproduction attempt. It does not promise
+deterministic runtime behavior, equal outcomes, exact replay, scientific
+validity, or reproducibility. Read the [current limits](https://openrae.github.io/sdl/limitations.html) before
+choosing OpenRAE for a study or integration.
+
+## Cite OpenRAE
+
+Use the [citation guide](https://openrae.github.io/sdl/citation.html). It gives the software citation. Also
+record the release or commit, scenario, backend, and run evidence that you used.
+
+OpenRAE is released under the
+[MIT License](https://github.com/OpenRAE/sdl/blob/main/LICENSE). Third-party
+notices are in
+[THIRD_PARTY_NOTICES.md](https://github.com/OpenRAE/sdl/blob/main/THIRD_PARTY_NOTICES.md).

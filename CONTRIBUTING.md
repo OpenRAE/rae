@@ -82,7 +82,7 @@ Install the separate locked project and verification-tool environments:
 git clone https://github.com/OpenRAE/sdl.git
 cd rae
 git switch dev
-uv sync --project implementations/python --all-extras --frozen
+uv sync --project implementations/python --group dev --group docs --extra distributed --frozen
 uv sync --project implementations/tooling/python --frozen --no-default-groups
 ```
 
@@ -177,3 +177,7 @@ Read the [release procedure](docs/explain/releasing.md) before proposing a relea
 [LICENSE](LICENSE) gives the repository license.
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) gives component notices and license boundaries.
 These records do not replace the private security-reporting route.
+
+Consumer artifacts use the [reviewed license policy](docs/public/licensing.md).
+Keep repository tools in the `dev` and `docs` dependency groups.
+Run the artifact policy check after changes to software inputs or packaged files.

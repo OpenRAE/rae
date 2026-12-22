@@ -16,7 +16,6 @@ from tools.tooling_artifact_policy_actions import action_failures
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
-SECRET_SCAN = ".github/workflows/secret-scan.yml"
 QUEUE_REF = "refs/heads/gh-readonly-queue/dev/pr-2026-" + "a" * 40
 
 
@@ -36,9 +35,7 @@ def _step(job: dict[str, Any], name: str) -> dict[str, Any]:
 # Producers of the required `dev` contexts run on every merge group.
 
 
-@pytest.mark.parametrize(
-    "workflow", ["ci.yml", "codeql.yml", "pr-title-lint.yml", "pr-body-policy.yml", "secret-scan.yml"]
-)
+@pytest.mark.parametrize("workflow", ["ci.yml", "codeql.yml", "pr-title-lint.yml", "pr-body-policy.yml"])
 def test_required_producers_run_on_every_merge_group(workflow: str) -> None:
     assert _triggers(_load(workflow))["merge_group"] == {"types": ["checks_requested"]}
 
@@ -47,26 +44,33 @@ def test_repository_merge_policy_passes() -> None:
     assert evaluate_merge_queue_policy(REPO_ROOT) == []
 
 
-def test_dev_uses_the_merge_queue_without_strict_checks_and_main_does_not() -> None:
+def test_dev_and_main_use_strict_checks_with_gitguardian_app() -> None:
     policy = json.loads((REPO_ROOT / MERGE_POLICY_PATH).read_text(encoding="utf-8"))
     dev, main = policy["branches"]["dev"], policy["branches"]["main"]
-    assert (dev["merge_queue"], dev["strict_status_checks"]) == (True, False)
+    assert (dev["merge_queue"], dev["strict_status_checks"]) == (False, True)
     assert (main["merge_queue"], main["strict_status_checks"]) == (False, True)
     contexts = {check["context"] for check in dev["required_checks"]}
     # Code scanning posts `CodeQL` on pull request commits only; `dev` gates CodeQL with a ruleset rule (#2031).
     assert contexts == {check["context"] for check in main["required_checks"]} - {"CodeQL"}
-    assert all("workflow" in check for check in dev["required_checks"])
+    assert {"context": "GitGuardian Security Checks", "app": "GitGuardian"} in dev["required_checks"]
+    assert not (WORKFLOWS / "secret-scan.yml").exists()
 
 
 # The merge queue gate fails closed.
 
 
-def _policy_repo(tmp_path: Path, edit: Any = None) -> Path:
-    for name in ("ci.yml", "codeql.yml", "pr-title-lint.yml", "pr-body-policy.yml", "secret-scan.yml"):
+def _policy_repo(tmp_path: Path, edit: Any = None, *, enable_dev_queue: bool = False) -> Path:
+    for name in ("ci.yml", "codeql.yml", "pr-title-lint.yml", "pr-body-policy.yml"):
         target = tmp_path / ".github" / "workflows" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text((WORKFLOWS / name).read_text(encoding="utf-8"), encoding="utf-8")
     policy = json.loads((REPO_ROOT / MERGE_POLICY_PATH).read_text(encoding="utf-8"))
+    if enable_dev_queue:
+        policy["branches"]["dev"]["merge_queue"] = True
+        policy["branches"]["dev"]["strict_status_checks"] = False
+        policy["branches"]["dev"]["required_checks"] = [
+            check for check in policy["branches"]["dev"]["required_checks"] if "workflow" in check
+        ]
     if edit is not None:
         edit(tmp_path, policy)
     target = tmp_path / MERGE_POLICY_PATH
@@ -87,7 +91,7 @@ def _drop_merge_group(root: Path, _policy: dict[str, Any]) -> None:
 
 
 def _filter_merge_group(root: Path, _policy: dict[str, Any]) -> None:
-    path = root / ".github" / "workflows" / "secret-scan.yml"
+    path = root / ".github" / "workflows" / "pr-body-policy.yml"
     workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
     workflow[True]["merge_group"]["branches"] = ["dev"]
     path.write_text(yaml.safe_dump(workflow), encoding="utf-8")
@@ -130,23 +134,23 @@ def _non_boolean_queue(_root: Path, policy: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize(
-    ("edit", "rule"),
+    ("edit", "rule", "enable_dev_queue"),
     [
-        (_drop_merge_group, "merge-policy-merge-group"),
-        (_filter_merge_group, "merge-policy-merge-group"),
-        (_skip_job_on_merge_group, "merge-policy-merge-group"),
-        (_app_producer, "merge-policy-merge-group"),
-        (_strict_off_without_queue, "merge-policy-strict"),
-        (_missing_job, "merge-policy-producer"),
-        (_foreign_producer, "merge-policy-producer"),
-        (_duplicate_context, "merge-policy-shape"),
-        (_extra_key, "merge-policy-shape"),
-        (_non_boolean_queue, "merge-policy-shape"),
+        (_drop_merge_group, "merge-policy-merge-group", True),
+        (_filter_merge_group, "merge-policy-merge-group", True),
+        (_skip_job_on_merge_group, "merge-policy-merge-group", True),
+        (_app_producer, "merge-policy-merge-group", True),
+        (_strict_off_without_queue, "merge-policy-strict", False),
+        (_missing_job, "merge-policy-producer", False),
+        (_foreign_producer, "merge-policy-producer", False),
+        (_duplicate_context, "merge-policy-shape", False),
+        (_extra_key, "merge-policy-shape", False),
+        (_non_boolean_queue, "merge-policy-shape", False),
     ],
 )
-def test_merge_queue_gate_fails_closed(tmp_path: Path, edit: Any, rule: str) -> None:
-    assert _rules(_policy_repo(tmp_path)) == set()
-    assert rule in _rules(_policy_repo(tmp_path, edit))
+def test_merge_queue_gate_fails_closed(tmp_path: Path, edit: Any, rule: str, enable_dev_queue: bool) -> None:
+    assert _rules(_policy_repo(tmp_path, enable_dev_queue=enable_dev_queue)) == set()
+    assert rule in _rules(_policy_repo(tmp_path, edit, enable_dev_queue=enable_dev_queue))
 
 
 def test_merge_queue_gate_requires_its_declaration(tmp_path: Path) -> None:
@@ -186,60 +190,6 @@ def test_merge_group_job_cannot_hold_credentials(tmp_path: Path) -> None:
         "steps": [{"run": "true", "env": {"TOKEN": "${{ secrets.TOKEN }}"}}],
     }
     assert "tooling-action-credentials" in _check(tmp_path, _merge_group_workflow(job), ".github/workflows/x.yml")
-
-
-def test_secret_scan_job_is_admitted(tmp_path: Path) -> None:
-    assert _check(tmp_path, _load("secret-scan.yml"), SECRET_SCAN) == set()
-
-
-def _add_run_step(job: dict[str, Any]) -> None:
-    job["steps"].append({"run": "python tools/anything.py"})
-
-
-def _key_in_checkout(job: dict[str, Any]) -> None:
-    job["steps"][0]["env"] = {"GITGUARDIAN_API_KEY": "${{ secrets.GITGUARDIAN_API_KEY }}"}
-
-
-def _foreign_image(job: dict[str, Any]) -> None:
-    job["steps"][1]["uses"] = "docker://example/scanner@sha256:" + "a" * 64
-
-
-def _other_secret(job: dict[str, Any]) -> None:
-    job["steps"][1]["env"]["OTHER"] = "${{ secrets.OTHER }}"
-
-
-def _write_permission(job: dict[str, Any]) -> None:
-    job["permissions"] = {"contents": "read", "pull-requests": "write"}
-
-
-@pytest.mark.parametrize("change", [_add_run_step, _key_in_checkout, _foreign_image, _other_secret, _write_permission])
-def test_secret_scan_credential_boundary_is_narrow(tmp_path: Path, change: Any) -> None:
-    workflow = _load("secret-scan.yml")
-    change(workflow["jobs"]["ggshield"])
-    failures = _check(tmp_path, workflow, SECRET_SCAN)
-    assert failures & {"tooling-action-credentials", "tooling-action-permissions"}
-
-
-def test_secret_scan_boundary_does_not_apply_to_another_workflow(tmp_path: Path) -> None:
-    assert "tooling-action-credentials" in _check(tmp_path, _load("secret-scan.yml"), ".github/workflows/x.yml")
-
-
-def test_secret_scan_uses_a_fixed_config_and_the_change_range() -> None:
-    workflow = _load("secret-scan.yml")
-    job = workflow["jobs"]["ggshield"]
-    assert job["name"] == "GitGuardian Security Checks"
-    assert job["steps"][0]["with"] == {"fetch-depth": 0, "persist-credentials": False}
-    scan = job["steps"][1]
-    assert "entrypoint" not in scan["with"]
-    # The runner evaluates the expressions before it splits `args` on spaces.
-    assert scan["with"]["args"] == (
-        "ggshield --config-path /dev/null secret scan commit-range"
-        " ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}"
-        "..${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha }}"
-    )
-    assert scan["env"]["GIT_CONFIG_VALUE_0"] == "/github/workspace"
-    assert "continue-on-error" not in scan
-    assert "continue-on-error" not in job
 
 
 # Merge group steps resolve the queued pull request and fail closed.

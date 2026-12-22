@@ -33,7 +33,7 @@ from tools.verified_tool_installation import ToolInstallationError
 ROOT = Path(__file__).resolve().parents[3]
 # Python refuses to convert an integer literal with more digits than its default limit (4300).
 _BEYOND_DIGIT_LIMIT = "1" * 5000
-_SECRET = "SECRET-DEFECT-DETAIL"
+_SECRET = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 # The C JSON decoder and the Python compiler stop deep input at a depth that depends on the stack
 # size of the host, so a fixed fixture depth does not fail on every host. These markers identify
 # the deep fixtures below, which the stack-limited decoders refuse on every host.
@@ -570,7 +570,7 @@ def test_specification_coverage_pointer_keeps_ascii_list_indexes():
 
 # Installer and toolchain tools.
 
-_INSTALLERS_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"
+_INSTALLERS_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _INSTALLERS_BEYOND_DIGIT_LIMIT = "1" * 5000
 _INSTALLERS_TREE_INTEGRITY_FAILURE = "tool-installation: tree-integrity-failure"
 
@@ -800,7 +800,7 @@ def test_curl_preflight_refuses_a_version_banner_that_is_not_text(tmp_path: Path
 # Nox, policy, pull request and release evidence tools.
 
 _NOX_SENTINEL = "SECRET-SENTINEL-VALUE"
-_NOX_DEFECT = "SECRET-DEFECT-DETAIL"
+_NOX_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _NOX_LONG_INTEGER = "1" * 5000
 # PyYAML's safe constructor raises ValueError, KeyError or AttributeError, not a
 # YAMLError, for these scalars: an impossible date, an integer beyond the digit
@@ -1003,7 +1003,7 @@ def test_requirement_scope_reports_a_scope_integer_beyond_the_digit_limit(tmp_pa
 REPO_ROOT = Path(__file__).resolve().parents[3]
 # int() refuses a decimal string beyond the interpreter digit limit (4300 digits by default).
 _RESEARCH_HUGE_REVISION = "1" * 5000 + ".0.0"
-_RESEARCH_DEFECT_SENTINEL = "SECRET-DEFECT-DETAIL"
+_RESEARCH_DEFECT_SENTINEL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _RESEARCH_RETAINED_EVIDENCE = "docs/research/formal-semantic-validation/evidence/finite-domain-satisfiable-v2.json"
 
 
@@ -1280,7 +1280,7 @@ def test_research_coverage_artifact_with_an_invalid_sdl_source_is_an_execution_f
 _TOOLING_ROOT = Path(__file__).resolve().parents[3]
 # Python refuses to convert an integer literal with more digits than its default limit (4300).
 _TOOLING_BEYOND_DIGIT_LIMIT = "1" * 5000
-_TOOLING_SECRET = "SECRET-DEFECT-DETAIL"
+_TOOLING_SECRET = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _TOOLING_INVALID_AUTHORITY = "tooling authority is missing, unsafe, or malformed"
 
 
@@ -2055,7 +2055,18 @@ def test_release_evidence_refuses_an_operator_path_the_host_cannot_resolve(monke
 
     monkeypatch.setattr(release_evidence, "operator_path", unresolvable)
 
-    arguments = ["--distribution-dir", "dist", "--evidence-dir", "evidence", "--signer-workflow", "release.yml"]
+    arguments = [
+        "--distribution-dir",
+        "dist",
+        "--evidence-dir",
+        "evidence",
+        "--signer-workflow",
+        "release.yml",
+        "--release-sha",
+        "a" * 40,
+        "--test-subject-dir",
+        "subjects",
+    ]
     assert release_evidence.main(["verify", *arguments, "--release-tag", "v1.0.0", "--repo-root", "relative"]) == 1
     assert capsys.readouterr().err == (
         "release evidence refused: repository root cannot be resolved without a working directory\n"
@@ -2064,7 +2075,7 @@ def test_release_evidence_refuses_an_operator_path_the_host_cannot_resolve(monke
 
 # Installer and toolchain tools: input crashes that existed before the branch.
 
-_INSTALLERS2_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"
+_INSTALLERS2_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _INSTALLERS2_DEEP_TOML = "revision = " + "[" * 5000 + "]" * 5000 + "\n"
 _INSTALLERS2_DEEP_JSON = "[" * 100_000 + "]" * 100_000
 _INSTALLERS2_UNSAFE_MEMBER = "tool-installation: unsafe-archive-member"
@@ -3127,7 +3138,7 @@ def test_private_directories_report_a_cleanup_failure_and_keep_body_defects(
 
 _NOX2_LONG_INTEGER = "1" * 5000
 _NOX2_SENTINEL = "SECRET-SENTINEL-VALUE"
-_NOX2_DEFECT = "SECRET-DEFECT-DETAIL"
+_NOX2_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _NOX2_DIGIT_LIMIT_JSON = '{"note": "' + _NOX2_SENTINEL + '", "value": ' + _NOX2_LONG_INTEGER + "}"
 _NOX2_DEEP_JSON = '{"note": "' + _NOX2_SENTINEL + '", "value": ' + "[" * 100_000 + "]" * 100_000 + "}"
 _NOX2_UNDECODABLE_JSON = pytest.mark.parametrize(
@@ -3278,15 +3289,15 @@ def test_latency_report_keeps_aware_and_naive_runs_that_are_each_consistent() ->
 
 @_NOX2_UNDECODABLE_JSON
 def test_release_evidence_index_the_decoder_cannot_read_is_unparsable(tmp_path: Path, payload: bytes) -> None:
-    from tools.release_evidence import INDEX_FILENAME, ReleaseEvidenceError, _load_index
+    from tools.release_evidence_admission import INDEX_FILENAME, AdmissionError, read_evidence_index
 
     _nox2_write(tmp_path / INDEX_FILENAME, payload)
 
-    with pytest.raises(ReleaseEvidenceError) as refused:
-        _load_index(tmp_path)
+    with pytest.raises(AdmissionError) as refused:
+        read_evidence_index(tmp_path)
 
-    assert refused.value.code == "evidence-index-unparsable"
-    assert str(refused.value) == "release evidence index could not be parsed"
+    assert refused.value.code == "admission-evidence-unparsable"
+    assert str(refused.value) == f"{INDEX_FILENAME} could not be parsed"
 
 
 @pytest.mark.skipif(
@@ -4523,7 +4534,7 @@ def test_research2_fixture_checked_against_a_malformed_published_schema_is_refus
 
 _TOOLING2_ROOT = Path(__file__).resolve().parents[3]
 _TOOLING2_LONG_INTEGER = "1" * 5000
-_TOOLING2_DEFECT = "SECRET-DEFECT-DETAIL"
+_TOOLING2_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _TOOLING2_WORKFLOW = ".github/workflows/sweep.yml"
 _TOOLING2_UNCONSTRUCTABLE_YAML = {
     "integer-beyond-digit-limit": f"value: {_TOOLING2_LONG_INTEGER}\n",
@@ -5312,7 +5323,11 @@ def test_tooling_policy_reports_a_document_too_deep_for_a_recursive_schema_as_a_
     assert ("tooling-schema", "policy document nests too deeply to validate", ARTIFACT_LOCK_PATH) in failures
 
 
-def test_tooling_policy_keeps_valid_documents_under_the_schema_checks(tmp_path: Path) -> None:
+def test_tooling_policy_keeps_valid_documents_under_the_schema_checks(tmp_path: Path, monkeypatch) -> None:
+    from tools import license_runtime
+    from tools.release_evidence_sbom import ReconciledClosure
+
+    monkeypatch.setattr(license_runtime, "reviewed_runtime_closure", lambda *_: ReconciledClosure())
     shallow = _sweep_t_tooling_failures(
         tmp_path, _sweep_t_recursive_schema, lambda lock: lock.update({"deep": _sweep_t_deep_value(3)})
     )

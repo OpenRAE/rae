@@ -5,10 +5,10 @@ from issue_1629_trial_fixture import factorial_inputs
 
 def with_parallelism(request, intent):
     """Author ``trial_parallelism`` on the family and re-pin factorial selections to it."""
+    from issue_1666_factorial_compilation_fixture import _with_design
     from pydantic import TypeAdapter
     from raes.canonical import canonical_sdl_digest
     from raes_contracts.trial_parallelism import TrialParallelismModel
-    from test_issue_1666_factorial_compilation import _with_design
 
     family = request.family.model_copy(
         update={"trial_parallelism": TypeAdapter(TrialParallelismModel).validate_python(intent)}
@@ -34,9 +34,9 @@ def parallel_inputs(*, intent=None, transform=None):
 
 def replacement_inputs():
     """Author and compile one original condition, with one permitted replacement."""
+    from issue_1629_experiment_replacement_fixture import replacement_request
     from issue_1630_record_fixture import record_request
-    from test_issue_1629_experiment_replacement import replacement_request
-    from test_issue_1666_factorial_compilation import _with_design
+    from issue_1666_factorial_compilation_fixture import _with_design
 
     def authored(request):
         request = record_request(replacement_request(request))

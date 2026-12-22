@@ -214,7 +214,7 @@ jobs:
           python -m tools.mcrl2_tool acquire
           --local-input .canonical-tool-inputs/archives/mcrl2/mcrl2-202607.0_x86_64.deb
       - name: Prepare the locked Python verification environment
-        run: uv sync --project implementations/python --frozen --all-extras
+        run: uv sync --project implementations/python --frozen --group dev --group docs --extra distributed
       - name: Check the current finite model and negative controls
         env:
           PYTHONPATH: implementations/python/packages:.

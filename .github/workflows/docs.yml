@@ -41,6 +41,8 @@ jobs:
         with:
           enable-cache: false
           version: "0.13.4"
+      - name: Check reviewed consumer license policy
+        run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.check_tooling_artifact_policy --json
       - name: Validate and build public docs
         run: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s docs-local
       - name: Check external documentation links

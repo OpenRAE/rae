@@ -23,6 +23,10 @@ from tools.nox_support.runner import (
 )
 from tools.python_closure_profiles import frozen_tool_command
 
+_BASE_REV_OPTION = "--base-rev"
+_CHECK_OPTION = "--check"
+
+
 _NO_TEXT_FILES_REASON = "no text files selected"
 _STAGED_SKIP_REASON = "skipped on staged check; runs on push and verify"
 _NOXFILE_PATH = "noxfile.py"
@@ -31,12 +35,21 @@ _WORKING_TREE_POLICY_STAGES: tuple[tuple[str, str], ...] = (
     ("policy / assurance policy ADR", "tools/check_assurance_policy.py"),
     ("policy / authority boundary ADR", "tools/check_authority_boundary.py"),
     ("policy / deprecation lifecycle records", "tools/check_deprecation_lifecycle.py"),
-    ("policy / concept authority governance", "tools/check_concept_authority_governance.py"),
-    ("policy / behavioral relation claims", "tools/check_behavioral_relation_claims.py"),
+    (
+        "policy / concept authority governance",
+        "tools/check_concept_authority_governance.py",
+    ),
+    (
+        "policy / behavioral relation claims",
+        "tools/check_behavioral_relation_claims.py",
+    ),
     ("policy / agent guidance profile", "tools/check_agent_guidance.py"),
     ("policy / example library catalog", "tools/check_example_library.py"),
     ("policy / published schema coverage", "tools/check_schema_coverage.py"),
-    ("policy / published contract requirement tracing", "tools/check_contract_requirement_tracing.py"),
+    (
+        "policy / published contract requirement tracing",
+        "tools/check_contract_requirement_tracing.py",
+    ),
     ("policy / project positioning", "tools/check_project_positioning.py"),
     ("policy / identity cutover", "tools/check_identity_cutover.py"),
 )
@@ -60,21 +73,22 @@ def run_hygiene(
         return
 
     text_paths = select_text_paths(paths)
+    editable_text_paths = _editable_text_paths(text_paths)
     yaml_paths = suffix_paths(paths, (".yaml", ".yml"))
     json_paths = suffix_paths(paths, (".json",))
     private_key_paths = [path for path in paths if not path.startswith(PRIVATE_KEY_EXCLUDE_PREFIXES)]
 
     reporter.run(
         "hygiene / trailing whitespace",
-        lambda: run_pre_commit_hook(session, "trailing-whitespace-fixer", paths=text_paths),
-        detail=f"{len(text_paths)} text files from {selection.source}",
-    ) if text_paths else reporter.skip("hygiene / trailing whitespace", _NO_TEXT_FILES_REASON)
+        lambda: run_pre_commit_hook(session, "trailing-whitespace-fixer", paths=editable_text_paths),
+        detail=f"{len(editable_text_paths)} text files from {selection.source}",
+    ) if editable_text_paths else reporter.skip("hygiene / trailing whitespace", _NO_TEXT_FILES_REASON)
 
     reporter.run(
         "hygiene / eof newline",
-        lambda: run_pre_commit_hook(session, "end-of-file-fixer", paths=text_paths),
-        detail=f"{len(text_paths)} text files from {selection.source}",
-    ) if text_paths else reporter.skip("hygiene / eof newline", _NO_TEXT_FILES_REASON)
+        lambda: run_pre_commit_hook(session, "end-of-file-fixer", paths=editable_text_paths),
+        detail=f"{len(editable_text_paths)} text files from {selection.source}",
+    ) if editable_text_paths else reporter.skip("hygiene / eof newline", _NO_TEXT_FILES_REASON)
 
     reporter.run(
         "hygiene / yaml syntax",
@@ -88,17 +102,7 @@ def run_hygiene(
         detail=f"{len(json_paths)} JSON files from {selection.source}",
     ) if json_paths else reporter.skip("hygiene / json syntax", "no JSON files selected")
 
-    reporter.run(
-        "hygiene / added large files",
-        lambda: run_pre_commit_hook(
-            session,
-            "check-added-large-files",
-            "--maxkb",
-            MAX_LARGE_FILE_KB,
-            paths=paths,
-        ),
-        detail=detail,
-    )
+    _check_file_sizes(session, reporter, paths)
 
     reporter.run(
         "hygiene / merge conflict markers",
@@ -125,7 +129,7 @@ def run_policy(session: nox.Session, reporter: SessionReporter, *args: str) -> N
     args = tuple(requirement_aware_policy_args(*args))
     sync_project(session)
     reporter.run(
-        "policy / development artifact lock",
+        "policy / development artifact lock and consumer licenses",
         lambda: run_project_python(session, "tools/check_tooling_artifact_policy.py"),
     )
     reporter.run(
@@ -144,10 +148,10 @@ def run_policy(session: nox.Session, reporter: SessionReporter, *args: str) -> N
     repo_args, requirement_args, skip_requirement = split_policy_session_args(list(args))
     arg_list = list(args)
     adr_pin_args: list[str] = []
-    if "--base-rev" in arg_list:
-        base_index = arg_list.index("--base-rev")
+    if _BASE_REV_OPTION in arg_list:
+        base_index = arg_list.index(_BASE_REV_OPTION)
         if base_index + 1 < len(arg_list):
-            adr_pin_args = ["--base-rev", arg_list[base_index + 1]]
+            adr_pin_args = [_BASE_REV_OPTION, arg_list[base_index + 1]]
     reporter.run(
         "policy / repo policy",
         lambda: run_project_python(session, "tools/check_repo_policy.py", *repo_args),
@@ -197,11 +201,11 @@ def run_contracts(session: nox.Session, reporter: SessionReporter, *args: str) -
             json_artifact_args.append(arg)
             index += 1
             continue
-        if arg == "--base-rev":
+        if arg == _BASE_REV_OPTION:
             if index + 1 < len(arg_list):
                 base_rev = arg_list[index + 1]
-                schema_publication_args = ["--base-rev", base_rev]
-                json_artifact_args.extend(["--base-rev", base_rev])
+                schema_publication_args = [_BASE_REV_OPTION, base_rev]
+                json_artifact_args.extend([_BASE_REV_OPTION, base_rev])
             index += 2
             continue
         if arg == "--requirement-uid":
@@ -281,7 +285,7 @@ def run_participant_opacity_proof(session: nox.Session, reporter: SessionReporte
 def run_lint(session: nox.Session, reporter: SessionReporter) -> None:
     reporter.run(
         "lint / ruff format (project)",
-        lambda: run_ruff(session, "format", "--check", ".", project_relative=True),
+        lambda: run_ruff(session, "format", _CHECK_OPTION, ".", project_relative=True),
     )
     reporter.run(
         "lint / ruff check (project)",
@@ -289,7 +293,7 @@ def run_lint(session: nox.Session, reporter: SessionReporter) -> None:
     )
     reporter.run(
         "lint / ruff format (tooling)",
-        lambda: run_ruff(session, "format", "--check", "tools", _NOXFILE_PATH),
+        lambda: run_ruff(session, "format", _CHECK_OPTION, "tools", _NOXFILE_PATH),
     )
     reporter.run(
         "lint / ruff check (tooling)",
@@ -306,7 +310,7 @@ def run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: lis
     if project_paths:
         reporter.run(
             "lint / ruff format (changed project files)",
-            lambda: run_ruff(session, "format", "--check", *project_paths, project_relative=True),
+            lambda: run_ruff(session, "format", _CHECK_OPTION, *project_paths, project_relative=True),
             detail=f"{len(project_paths)} files",
         )
         reporter.run(
@@ -330,7 +334,7 @@ def run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: lis
     if tooling_paths:
         reporter.run(
             "lint / ruff format (changed tooling files)",
-            lambda: run_ruff(session, "format", "--check", *tooling_paths),
+            lambda: run_ruff(session, "format", _CHECK_OPTION, *tooling_paths),
             detail=f"{len(tooling_paths)} files",
         )
         reporter.run(
@@ -347,3 +351,44 @@ def run_changed_lint(session: nox.Session, reporter: SessionReporter, paths: lis
             "lint / ruff check (changed tooling files)",
             "no changed tooling Python files",
         )
+
+
+def _check_file_sizes(session: nox.Session, reporter: SessionReporter, paths: Sequence[str]) -> None:
+    # License evidence JSON has a separate, policy-enforced 2 MiB bound.
+    license_evidence_paths = [
+        path
+        for path in paths
+        if path == "implementations/tooling/license-inventory.json"
+        or (path.startswith("implementations/tooling/licenses/") and path.endswith(".json"))
+    ]
+    ordinary_paths = [path for path in paths if path not in license_evidence_paths]
+    for candidates, maxkb in (
+        (ordinary_paths, MAX_LARGE_FILE_KB),
+        (license_evidence_paths, "2048"),
+    ):
+        if candidates:
+            reporter.run(
+                "hygiene / added large files",
+                lambda candidates=candidates, maxkb=maxkb: run_pre_commit_hook(
+                    session,
+                    "check-added-large-files",
+                    "--maxkb",
+                    maxkb,
+                    paths=candidates,
+                ),
+                detail=f"{len(candidates)} files; limit {maxkb} KB",
+            )
+
+
+def _editable_text_paths(text_paths: Sequence[str]) -> list[str]:
+    # Supplier evidence must retain the exact bytes hashed from upstream wheels.
+    # Keep authored notices editable and retain all paths in security scans.
+    authored_notices = {
+        "implementations/tooling/licenses/notices/option-ext/NOTICE",
+        "implementations/tooling/licenses/notices/webpki-root-certs/NOTICE",
+    }
+    return [
+        path
+        for path in text_paths
+        if not path.startswith("implementations/tooling/licenses/notices/") or path in authored_notices
+    ]

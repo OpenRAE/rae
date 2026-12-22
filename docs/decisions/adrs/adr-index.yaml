@@ -671,5 +671,10 @@ adrs:
       - date: 2026-11-11
         ref: "#2031"
         summary: "Decision 3: dev uses the CodeQL code scanning rule instead of the CodeQL status check, because code scanning does not post that check on merge groups."
+      - date: 2026-12-22
+        ref: "#2183"
+        summary: "Reverted dev to strict status checks without a merge queue, bound GitGuardian Security Checks back to the GitGuardian GitHub App, and removed secret-scan.yml."
   - id: ADR-123
     path: docs/decisions/adrs/adr-123-shared-repository-tool-infrastructure.md
+  - id: ADR-124
+    path: docs/decisions/adrs/adr-124-consumer-software-licenses.md
