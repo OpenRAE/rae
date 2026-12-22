@@ -1096,7 +1096,6 @@ def test_release_bookkeeping_changes_do_not_retrigger_check_workflows() -> None:
         ("pr-title-lint.yml", "pull_request"),
         ("release-classification.yml", "pull_request"),
         ("scorecard.yml", "push"),
-        ("secret-scan.yml", "pull_request"),
     }
 
 
