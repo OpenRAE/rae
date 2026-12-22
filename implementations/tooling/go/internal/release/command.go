@@ -23,6 +23,7 @@ const noticesFilename = "THIRD_PARTY_NOTICES.md"
 const buildSDLOperation = "build-sdl"
 const stageSDLOperation = "stage-sdl"
 const productModuleDir = "implementations/go"
+const productPathPrefix = productModuleDir + "/"
 const productGoModPath = "implementations/go/go.mod"
 const productGoSumPath = "implementations/go/go.sum"
 
@@ -105,7 +106,7 @@ func loadProfile(root *os.Root) (releaseProfile, error) {
 		return releaseProfile{}, err
 	}
 	var profile releaseProfile
-	if json.Unmarshal(data, &profile) != nil || profile.Schema != "raes-go-release-profile/v1" || profile.Repository != "OpenRAE/sdl" || profile.ModulePath != "github.com/OpenRAE/rae/implementations/go" || profile.ModuleDir != productModuleDir || profile.TagPrefix != "implementations/go/" || profile.Binary != "raes-mcp" || len(profile.Targets) != 1 || profile.Targets[0] != (target{OS: "linux", Arch: "amd64"}) || len(profile.Producers) == 0 {
+	if json.Unmarshal(data, &profile) != nil || profile.Schema != "raes-go-release-profile/v1" || profile.Repository != "OpenRAE/sdl" || profile.ModulePath != "github.com/OpenRAE/rae/implementations/go" || profile.ModuleDir != productModuleDir || profile.TagPrefix != productPathPrefix || profile.Binary != "raes-mcp" || len(profile.Targets) != 1 || profile.Targets[0] != (target{OS: "linux", Arch: "amd64"}) || len(profile.Producers) == 0 {
 		return releaseProfile{}, refuse(profileInvalidCode)
 	}
 	for _, producer := range profile.Producers {

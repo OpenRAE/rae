@@ -105,7 +105,7 @@ func loadSDLSourcePolicy(root *os.Root) (sdlSourcePolicy, error) {
 		return p, refuse(sdlSourceInvalid)
 	}
 	s := p.selection
-	if s.Schema != "raes-sdl-source/v1" || !slices.Equal(s.Roots, []string{productModuleDir, "contracts", "specs", licenseFilename, noticesFilename}) || len(s.ModuleFiles) != 2 || s.ModuleFiles["go.mod"] != "implementations/tooling/release/sdl/sdl.mod" || s.ModuleFiles["go.sum"] != "implementations/tooling/release/sdl/sdl.sum" || s.Extraction.SourceRevision != "67d84de8d17366c0b25d124ef85662d6ccd7f2bf" || s.Extraction.RuntimeRevision != "1aee4a442f94bc8db707bec835aed1789d673452" || s.Extraction.RecordSHA256 != "b8ad668e330a015972d3e071209ed150faaaf1b7c23dca04b6242a4237156ff0" {
+	if s.Schema != "raes-sdl-source/v1" || !slices.Equal(s.Roots, []string{productModuleDir, "contracts", "specs", licenseFilename, noticesFilename}) || len(s.ModuleFiles) != 2 || s.ModuleFiles[goModFilename] != "implementations/tooling/release/sdl/sdl.mod" || s.ModuleFiles[goSumFilename] != "implementations/tooling/release/sdl/sdl.sum" || s.Extraction.SourceRevision != "67d84de8d17366c0b25d124ef85662d6ccd7f2bf" || s.Extraction.RuntimeRevision != "1aee4a442f94bc8db707bec835aed1789d673452" || s.Extraction.RecordSHA256 != "b8ad668e330a015972d3e071209ed150faaaf1b7c23dca04b6242a4237156ff0" {
 		return p, refuse(sdlSourceInvalid)
 	}
 	modelData, err := readDocument(root, "implementations/architecture.json", sdlSourceInvalid, sdlSourceInvalid)
@@ -125,11 +125,11 @@ func loadSDLSourcePolicy(root *os.Root) (sdlSourcePolicy, error) {
 	if err = p.loadSelectionOwners(); err != nil {
 		return p, err
 	}
-	p.mod, err = readRegularBytes(root, s.ModuleFiles["go.mod"], evidenceLimit)
+	p.mod, err = readRegularBytes(root, s.ModuleFiles[goModFilename], evidenceLimit)
 	if err != nil {
 		return p, err
 	}
-	p.sum, err = readRegularBytes(root, s.ModuleFiles["go.sum"], evidenceLimit)
+	p.sum, err = readRegularBytes(root, s.ModuleFiles[goSumFilename], evidenceLimit)
 	if err != nil {
 		return p, err
 	}
@@ -165,12 +165,12 @@ func (model sdlOwnership) packageOwner(dir, layer string) string {
 		owner = runtimeOwner
 	}
 	for _, public := range model.ConsumerAPI.Packages {
-		if dir == "implementations/go/"+public.Path {
+		if dir == productPathPrefix+public.Path {
 			owner = public.Owner
 		}
 	}
 	for _, cmd := range model.ConsumerAPI.Commands {
-		if dir == "implementations/go/"+cmd.EntryPoint {
+		if dir == productPathPrefix+cmd.EntryPoint {
 			owner = cmd.Owner
 		}
 	}
@@ -239,7 +239,7 @@ func (p sdlSourcePolicy) loadSelectionOwners() error {
 	}
 	seen := map[string]bool{}
 	for _, fixture := range p.selection.Fixtures {
-		if !sourcePath(fixture.Path) || !sourcePath(fixture.SourcePath) || !strings.HasPrefix(fixture.Path, "implementations/go/") || !sourcePattern.MatchString(fixture.SourceRevision) || !digestPattern.MatchString(fixture.SHA256) || seen[fixture.Path] {
+		if !sourcePath(fixture.Path) || !sourcePath(fixture.SourcePath) || !strings.HasPrefix(fixture.Path, productPathPrefix) || !sourcePattern.MatchString(fixture.SourceRevision) || !digestPattern.MatchString(fixture.SHA256) || seen[fixture.Path] {
 			return refuse(sdlSourceInvalid)
 		}
 		seen[fixture.Path] = true
@@ -273,7 +273,7 @@ func (p sdlSourcePolicy) keep(name string) (bool, error) {
 	if !sourcePath(name) {
 		return false, refuse(sdlSourceInvalid)
 	}
-	if !strings.HasPrefix(name, "implementations/go/") {
+	if !strings.HasPrefix(name, productPathPrefix) {
 		return true, nil
 	}
 	if name == productGoModPath || name == productGoSumPath || name == "implementations/go/README.md" {
@@ -286,7 +286,7 @@ func (p sdlSourcePolicy) keep(name string) (bool, error) {
 	if owner != sdlOwner {
 		return false, nil
 	}
-	if path.Base(name) == "go.mod" || path.Base(name) == "go.sum" {
+	if path.Base(name) == goModFilename || path.Base(name) == goSumFilename {
 		return false, refuse(sdlSourceInvalid)
 	}
 	if strings.HasSuffix(name, ".go") && p.owners[path.Dir(name)] != sdlOwner {
@@ -315,7 +315,7 @@ func checkTagModules(ctx context.Context, opts options) error {
 		switch base := path.Base(name); {
 		case base == "go.work", base == goModFilename && !slices.Contains(modules, path.Dir(name)):
 			return refuse(sdlInventoryMismatch)
-		case strings.HasSuffix(base, ".go") && !strings.HasPrefix(name, "implementations/go/") && !strings.HasPrefix(name, "implementations/tooling/go/"):
+		case strings.HasSuffix(base, ".go") && !strings.HasPrefix(name, productPathPrefix) && !strings.HasPrefix(name, "implementations/tooling/go/"):
 			return refuse(sdlInventoryMismatch)
 		}
 	}
@@ -512,7 +512,7 @@ func (p sdlSourcePolicy) admitImports(file *sdlSourceFile) error {
 		if runtimeModule(name) {
 			return refuse(sdlSourceInvalid)
 		}
-		if relative, ok := strings.CutPrefix(name, "github.com/OpenRAE/rae/implementations/go/"); ok && p.owner("implementations/go/"+relative) != sdlOwner {
+		if relative, ok := strings.CutPrefix(name, "github.com/OpenRAE/rae/implementations/go/"); ok && p.owner(productPathPrefix+relative) != sdlOwner {
 			return refuse(sdlSourceInvalid)
 		}
 	}

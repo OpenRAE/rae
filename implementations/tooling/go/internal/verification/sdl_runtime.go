@@ -21,6 +21,7 @@ const (
 	sdlRuntimeSum      = "h1:NrEzsISEkep2UApKo7flVnvaAXVWRfTP90KOGa5N+Ec="
 	sdlRuntimeModSum   = "h1:5QEiIK3YVgXUyL8pcBQK9qHde4ntBj4+2ba9YwktmYc="
 	sdlRuntimeCommit   = "1aee4a442f94bc8db707bec835aed1789d673452"
+	sdlReadonly        = "-mod=readonly"
 	sdlRuntimeFixtures = "67d84de8d17366c0b25d124ef85662d6ccd7f2bf"
 )
 
@@ -118,6 +119,8 @@ func inOrder(stages []step) []step {
 	return stages
 }
 
+func (s *sdlRuntimeRun) modfileFlag() string { return "-modfile=" + s.modfile }
+
 func (s *sdlRuntimeRun) stage(ctx context.Context) stageResult {
 	if result := s.stageSDL(ctx); result.ExitCode != 0 {
 		return result
@@ -147,7 +150,7 @@ func (s *sdlRuntimeRun) stage(ctx context.Context) stageResult {
 }
 
 func (s *sdlRuntimeRun) pin(ctx context.Context) stageResult {
-	data, result := s.goSDL(ctx, "mod", "download", "-json", "-modfile="+s.modfile, sdlRuntimePath+"@"+sdlRuntimeVersion)
+	data, result := s.goSDL(ctx, "mod", "download", "-json", s.modfileFlag(), sdlRuntimePath+"@"+sdlRuntimeVersion)
 	if result.ExitCode != 0 {
 		return result
 	}
@@ -170,11 +173,11 @@ func checkSDLRuntimePin(pin sdlRuntimeDownload) error {
 }
 
 func (s *sdlRuntimeRun) resolution(ctx context.Context) stageResult {
-	modules, result := s.goSDL(ctx, "list", "-m", "-json", "-mod=readonly", "-modfile="+s.modfile, "all")
+	modules, result := s.goSDL(ctx, "list", "-m", "-json", sdlReadonly, s.modfileFlag(), "all")
 	if result.ExitCode != 0 {
 		return result
 	}
-	args := []string{"list", "-deps", "-test", "-json=ImportPath,Dir,Module", "-mod=readonly", "-modfile=" + s.modfile, "./..."}
+	args := []string{"list", "-deps", "-test", "-json=ImportPath,Dir,Module", sdlReadonly, s.modfileFlag(), "./..."}
 	for _, target := range sdlRuntimeTargets() {
 		args = append(args, sdlRuntimePath+"/"+target.pkg)
 	}
@@ -220,7 +223,7 @@ func newSDLRuntimePair(stage, modules []byte) (*sdlRuntimePair, error) {
 
 // verifyCache checks the extracted modules before Go compiles them.
 func (s *sdlRuntimeRun) verifyCache(ctx context.Context) stageResult {
-	_, result := s.goSDL(ctx, "mod", "verify", "-modfile="+s.modfile)
+	_, result := s.goSDL(ctx, "mod", "verify", s.modfileFlag())
 	return result
 }
 
@@ -360,7 +363,7 @@ func (s *sdlRuntimeRun) fixtures(ctx context.Context) stageResult {
 
 func (s *sdlRuntimeRun) compile(ctx context.Context) stageResult {
 	for _, target := range sdlRuntimeTargets() {
-		_, result := s.goSDL(ctx, "test", "-c", "-mod=readonly", "-modfile="+s.modfile, "-o", s.binary(target.pkg), sdlRuntimePath+"/"+target.pkg)
+		_, result := s.goSDL(ctx, "test", "-c", sdlReadonly, s.modfileFlag(), "-o", s.binary(target.pkg), sdlRuntimePath+"/"+target.pkg)
 		if result.ExitCode != 0 {
 			return result
 		}

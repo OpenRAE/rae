@@ -160,7 +160,7 @@ func writeSubjectSBOMs(evidence *os.Root, result buildResult, version string) er
 		if err != nil {
 			return err
 		}
-		if checkErr := writeNew(evidence, record.File.Filename+".cdx.json", append(data, '\n')); checkErr != nil {
+		if checkErr := writeNew(evidence, record.File.Filename+sbomSuffix, append(data, '\n')); checkErr != nil {
 			return checkErr
 		}
 	}
@@ -411,7 +411,7 @@ func sourceMetadata(root *os.Root, profile releaseProfile) ([]byte, []byte, erro
 	if err != nil {
 		return nil, nil, err
 	}
-	sumData, err := readRegularBytes(root, "go.sum", evidenceLimit)
+	sumData, err := readRegularBytes(root, goSumFilename, evidenceLimit)
 	if err != nil {
 		return nil, nil, err
 	}

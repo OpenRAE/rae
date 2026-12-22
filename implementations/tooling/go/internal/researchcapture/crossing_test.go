@@ -380,16 +380,23 @@ func checkCrossingSeparateBuildClosures(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeCaptureFile(t, root, "sdl.json", sdlRaw)
+	fixture := crossingClosureFixture{root: root, sdlRevision: sdlRevision, runtimeRevision: runtimeRevision, proofSHA: proofSHA, runtimeSHA: runtimeSHA, row: row, sdlRaw: sdlRaw}
 	for _, fault := range []string{"", "repository", "revision", "binary_sha256", "go_archive_sha256", "module", "source", "path", "missing-source", "duplicate-source", "command", "replace"} {
 		t.Run(fault, func(t *testing.T) {
-			checkCrossingBuildClosureFault(t, root, sdlRevision, runtimeRevision, proofSHA, runtimeSHA, fault, row, sdlRaw)
+			fixture.check(t, fault)
 		})
 	}
 }
 
-func checkCrossingBuildClosureFault(t *testing.T, root, sdlRevision, runtimeRevision, proofSHA, runtimeSHA, fault string, row document, sdlRaw []byte) {
+type crossingClosureFixture struct {
+	root, sdlRevision, runtimeRevision, proofSHA, runtimeSHA string
+	row                                                      document
+	sdlRaw                                                   []byte
+}
+
+func (f crossingClosureFixture) check(t *testing.T, fault string) {
 	t.Helper()
-	raw, err := canonical(row, false)
+	raw, err := canonical(f.row, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -402,17 +409,17 @@ func checkCrossingBuildClosureFault(t *testing.T, root, sdlRevision, runtimeRevi
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeCaptureFile(t, root, "runtime.json", raw)
-	opts := crossingOptions{proofSHA: proofSHA, observer: "/observer", observerSHA: runtimeSHA,
-		source: captureOptions{buildClosures: map[string]string{filepath.Join(root, "sdl.json"): digest(sdlRaw), filepath.Join(root, "runtime.json"): digest(raw)}}}
-	got, err := crossingBuildIdentities(t.Context(), nil, document{"base_revision": sdlRevision}, opts)
+	writeCaptureFile(t, f.root, "runtime.json", raw)
+	opts := crossingOptions{proofSHA: f.proofSHA, observer: "/observer", observerSHA: f.runtimeSHA,
+		source: captureOptions{buildClosures: map[string]string{filepath.Join(f.root, "sdl.json"): digest(f.sdlRaw), filepath.Join(f.root, "runtime.json"): digest(raw)}}}
+	got, err := crossingBuildIdentities(t.Context(), nil, document{"base_revision": f.sdlRevision}, opts)
 	if fault != "" {
 		if err == nil {
 			t.Fatal("foreign runtime closure admitted", fault)
 		}
 		return
 	}
-	if err != nil || object(got["runtime_compiler_inputs"])[revisionKey] != runtimeRevision || object(got["approved_compiler_inputs"])[revisionKey] != sdlRevision {
+	if err != nil || object(got["runtime_compiler_inputs"])[revisionKey] != f.runtimeRevision || object(got["approved_compiler_inputs"])[revisionKey] != f.sdlRevision {
 		t.Fatal("separate build closures refused or source identities lost", err)
 	}
 }

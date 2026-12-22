@@ -46,7 +46,7 @@ func expectedNames(p releaseProfile, tag string) (map[string]string, error) {
 func requiredEvidence(names map[string]string) map[string]bool {
 	want := map[string]bool{inventoryFilename: true}
 	for _, name := range names {
-		want[name+".cdx.json"] = true
+		want[name+sbomSuffix] = true
 	}
 	return want
 }
@@ -377,10 +377,10 @@ func verifySBOM(data []byte, filename string, subjects []subject) error {
 		} `json:"metadata"`
 	}
 	if json.Unmarshal(data, &doc) != nil {
-		return refuse("admission-sbom-foreign-subject")
+		return refuse(sbomForeignSubjectCode)
 	}
 	for _, record := range subjects {
-		if filename == record.File.Filename+".cdx.json" {
+		if filename == record.File.Filename+sbomSuffix {
 			for _, hash := range doc.Metadata.Component.Hashes {
 				if hash.Algorithm == "SHA-256" && hash.Content == record.File.SHA256 && doc.Format == "CycloneDX" && doc.Spec == "1.6" && doc.Metadata.Component.Name == record.File.Filename {
 					return nil
@@ -388,7 +388,7 @@ func verifySBOM(data []byte, filename string, subjects []subject) error {
 			}
 		}
 	}
-	return refuse("admission-sbom-foreign-subject")
+	return refuse(sbomForeignSubjectCode)
 }
 
 // Verify the source independently before an isolated build can run.
@@ -443,9 +443,9 @@ func verifySDLRebuiltSBOM(result buildResult, tag string, p releaseProfile, evid
 		if err != nil {
 			return err
 		}
-		actual, err := readRegularBytes(evidence, record.File.Filename+".cdx.json", evidenceLimit)
+		actual, err := readRegularBytes(evidence, record.File.Filename+sbomSuffix, evidenceLimit)
 		if err != nil || !bytes.Equal(actual, append(expected, '\n')) {
-			return refuse("admission-sbom-foreign-subject")
+			return refuse(sbomForeignSubjectCode)
 		}
 	}
 	return nil
