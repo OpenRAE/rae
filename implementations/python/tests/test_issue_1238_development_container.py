@@ -913,17 +913,24 @@ def test_uv_and_uvx_install_together(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert not (kit / "bin" / "uv").exists()
 
     kit = _uv_kit(tmp_path / "failing", monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
-    original_rename = Path.rename
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "uv").write_bytes(b"unrelated")
+    original_rename = os.rename
 
-    def failing_uvx_rename(self: Path, target: Path) -> Path:
-        if Path(target).name == "uvx":
+    def failing_uvx_rename(source: Path, target: str, *, dst_dir_fd: int) -> None:
+        if target == "uvx":
+            # The path now names another directory; the removal must stay in the held one.
+            original_rename(kit / "bin", kit / "held")
+            (kit / "bin").symlink_to(outside, target_is_directory=True)
             raise OSError(errno.EIO, "simulated host failure")
-        return original_rename(self, target)
+        original_rename(source, target, dst_dir_fd=dst_dir_fd)
 
-    monkeypatch.setattr(Path, "rename", failing_uvx_rename)
+    monkeypatch.setattr(bootstrap_profile.os, "rename", failing_uvx_rename)
     with pytest.raises(OperationalError, match="could not install its uvx client in the kit root"):
         bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
-    assert list((kit / "bin").iterdir()) == []
+    assert list((kit / "held").iterdir()) == []
+    assert (outside / "uv").read_bytes() == b"unrelated"
 
 
 def test_a_uv_payload_outside_the_host_selection_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

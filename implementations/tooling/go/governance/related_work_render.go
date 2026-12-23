@@ -100,7 +100,7 @@ func relatedWorkMaturityStatement(derivation *mapping, names map[string]string) 
 		comparisons[scientificString(row, "left_system_id")] = row
 	}
 	left := map[string]string{}
-	for _, id := range []string{"cacao-v2", "cyber-fom", relatedWorkCybORG, "ocr-sdl"} {
+	for _, id := range []string{relatedWorkCACAOV2, "cyber-fom", relatedWorkCybORG, "ocr-sdl"} {
 		row, present := comparisons[id]
 		if !present {
 			return "", errors.New("publication requires each recorded maturity comparison")
@@ -111,7 +111,7 @@ func relatedWorkMaturityStatement(derivation *mapping, names map[string]string) 
 		row := comparisons[id]
 		return relatedWorkSystemName(scientificString(row, "right_system_id"), names) + " records level " + pythonStr(row.get("right_score"))
 	}
-	return right("cacao-v2") + " for governance and community. " + left["cacao-v2"] + " and " + left["cyber-fom"] + " on that axis. " +
+	return right(relatedWorkCACAOV2) + " for governance and community. " + left[relatedWorkCACAOV2] + " and " + left["cyber-fom"] + " on that axis. " +
 		right(relatedWorkCybORG) + " for implementation maturity. " + left[relatedWorkCybORG] + " and " + left["ocr-sdl"] + " on that axis. " +
 		"These are axis-specific evidence comparisons, not cross-scope overall rankings or adoption claims.", nil
 }

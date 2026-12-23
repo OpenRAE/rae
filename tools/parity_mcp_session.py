@@ -21,6 +21,8 @@ TARGET = ROOT / "implementations/go/internal/adapter/mcp/testdata/session.json"
 READY = {"jsonrpc": "2.0", "method": "notifications/initialized"}
 PING = {"jsonrpc": "2.0", "id": 4, "method": "ping"}
 SDL = "name: a"
+TOOLS_CALL = "tools/call"
+TOOLS_LIST = "tools/list"
 
 
 def start(version: str = "2025-06-18") -> dict[str, Any]:
@@ -33,7 +35,7 @@ def request(method: str, **params: object) -> dict[str, Any]:
 
 
 def call(name: str, arguments: object) -> dict[str, Any]:
-    return request("tools/call", name=name, arguments=arguments)
+    return request(TOOLS_CALL, name=name, arguments=arguments)
 
 
 def _number(text: str) -> str:
@@ -62,19 +64,19 @@ def cases() -> dict[str, list[object]]:
         "id-boolean": {**PING, "id": True},
         "id-string": {**PING, "id": "a"},
         "null-params": {**PING, "id": 3, "params": None},
-        "list-params": {**PING, "id": 3, "method": "tools/call", "params": []},
+        "list-params": {**PING, "id": 3, "method": TOOLS_CALL, "params": []},
         "unknown-notification": {"jsonrpc": "2.0", "method": "unknown"},
         "duplicate-initialize": {**start(), "id": 3},
         "unknown-method": request("unknown"),
         "resource-list": request("resources/list"),
-        "call-without-name": request("tools/call", arguments={}),
+        "call-without-name": request(TOOLS_CALL, arguments={}),
         "call-list-arguments": call("sdl_format", []),
         "call-null-arguments": call("sdl_format", None),
         "call-unknown-tool": call("unknown", {}),
         "call-extra-argument": call("sdl_format", {"sdl_content": SDL, "extra": 1}),
         "call-missing-argument": call("sdl_format", {"extra": 1}),
         "call": call("sdl_format", {"sdl_content": SDL}),
-        "tool-list": request("tools/list"),
+        "tool-list": request(TOOLS_LIST),
     }
     result: dict[str, list[object]] = {name: [*ready, message, PING] for name, message in middle.items()}
     for version in ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "1999-01-01"):
@@ -82,9 +84,9 @@ def cases() -> dict[str, list[object]]:
     result.update(
         {
             "ping-before-initialize": [PING],
-            "list-before-initialize": [request("tools/list")],
+            "list-before-initialize": [request(TOOLS_LIST)],
             "unknown-before-initialize": [request("unknown")],
-            "list-before-ready": [start(), request("tools/list")],
+            "list-before-ready": [start(), request(TOOLS_LIST)],
             "initialize-without-params": [{"jsonrpc": "2.0", "id": 1, "method": "initialize"}, start()],
         }
     )

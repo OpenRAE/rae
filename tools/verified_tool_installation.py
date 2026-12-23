@@ -110,16 +110,19 @@ def installed_manifest_identity(entries: Iterable[ManifestEntry]) -> str:
     return sha256_hex(encoded)
 
 
+_TOOLING_CACHE = Path(".cache", "raes-sdl", "tooling")
+
+
 def legacy_binary_path(repo_root: Path, artifact_id: str, version: str) -> Path:
     """Return the legacy per-version cache path of a single-binary tool; installation moves a binary found there."""
 
-    return repo_root / ".cache" / "raes-sdl" / "tooling" / artifact_id / version / artifact_id
+    return repo_root / _TOOLING_CACHE / artifact_id / version / artifact_id
 
 
 def default_installation_root(repo_root: Path) -> Path:
     """Return the explicit per-checkout private installation namespace."""
 
-    return repo_root / ".cache" / "raes-sdl" / "tooling" / "installations"
+    return repo_root / _TOOLING_CACHE / "installations"
 
 
 def _safe_component(value: str) -> str:
@@ -827,7 +830,7 @@ def _validated_existing_or_quarantine(
 def _legacy_contained(repo_root: Path, legacy_path: Path, install_root: Path) -> bool:
     """Return whether a legacy carrier stays in the tooling cache and outside the installation root (#2080)."""
 
-    base = Path(os.path.normpath(repo_root.absolute() / ".cache" / "raes-sdl" / "tooling"))
+    base = Path(os.path.normpath(repo_root.absolute() / _TOOLING_CACHE))
     legacy = Path(os.path.normpath(legacy_path.absolute()))
     installations = Path(os.path.normpath(install_root.absolute()))
     return legacy != base and legacy.is_relative_to(base) and not legacy.is_relative_to(installations)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from itertools import chain
 
 from raes import parse_sdl
 from raes_backend_protocols.manifest import backend_manifest_v2_model
@@ -17,6 +18,8 @@ from tools.parity_support import ARGUMENTS_FILE, Case, encode
 SOURCE_FILE = "input.yaml"
 MANIFEST_FILE = "backend.json"
 PLAN_FILE = "input.json"
+IMPORTER_FILE = "main.yaml"
+CASE_PREFIX = "guest-clock/"
 BINDING = "    guest_wall_clock: {clock_ref: guest, mapping_ref: real-to-guest}\n"
 SOURCE = """name: guest-clock
 variables:
@@ -133,7 +136,7 @@ def plans() -> dict[str, bytes]:
 
 def semantic(command: str, contract: str, name: str, input_name: str, content: bytes) -> Case:
     arguments = ("semantic", command, "--output", "json", "--contract", contract, input_name)
-    return Case("cli", "semantic " + command, "guest-clock/" + name, arguments, {input_name: content})
+    return Case("cli", "semantic " + command, CASE_PREFIX + name, arguments, {input_name: content})
 
 
 def source_cases() -> Iterator[Case]:
@@ -142,7 +145,7 @@ def source_cases() -> Iterator[Case]:
         for command in ("validate", "normalize", "compile"):
             yield semantic(command, "sdl-yaml/v1", name, SOURCE_FILE, content)
         for tool in ("sdl_diagnostics", "sdl_format", "sdl_compile", "sdl_plan"):
-            yield Case("mcp", tool, "guest-clock/" + name, (), {ARGUMENTS_FILE: encode({"sdl_content": source})})
+            yield Case("mcp", tool, CASE_PREFIX + name, (), {ARGUMENTS_FILE: encode({"sdl_content": source})})
 
 
 def plan_cases() -> Iterator[Case]:
@@ -151,19 +154,19 @@ def plan_cases() -> Iterator[Case]:
             files = {SOURCE_FILE: sources()[name].encode(), MANIFEST_FILE: manifest(supported=support)}
             arguments = ("processor", "plan", SOURCE_FILE, "--manifest", MANIFEST_FILE, "--format", "json")
             suffix = "supported" if support else "unsupported"
-            yield Case("cli", "processor plan", f"guest-clock/{name}-{suffix}", arguments, files)
+            yield Case("cli", "processor plan", f"{CASE_PREFIX}{name}-{suffix}", arguments, files)
     for name, content in plans().items():
         for command in ("validate", "inspect"):
             yield semantic(command, "provisioning-plan-v1", name, PLAN_FILE, content)
 
 
 def import_cases() -> Iterator[Case]:
-    importer = {"main.yaml": IMPORTER.encode(), "module.yaml": (SOURCE + MODULE).encode()}
+    importer = {IMPORTER_FILE: IMPORTER.encode(), "module.yaml": (SOURCE + MODULE).encode()}
     offset = IMPORTER + "    parameters: {guest_offset: 2}\n"
-    for name, files in (("import", importer), ("import-offset", {**importer, "main.yaml": offset.encode()})):
-        arguments = ("processor", "plan", "main.yaml", "--format", "json")
-        yield Case("cli", "processor plan", "guest-clock/" + name, arguments, files)
-        yield Case("cli", "sdl resolve", "guest-clock/" + name, ("sdl", "resolve", "main.yaml"), files)
+    for name, files in (("import", importer), ("import-offset", {**importer, IMPORTER_FILE: offset.encode()})):
+        arguments = ("processor", "plan", IMPORTER_FILE, "--format", "json")
+        yield Case("cli", "processor plan", CASE_PREFIX + name, arguments, files)
+        yield Case("cli", "sdl resolve", CASE_PREFIX + name, ("sdl", "resolve", IMPORTER_FILE), files)
 
 
 def symbol_cases() -> Iterator[Case]:
@@ -172,13 +175,10 @@ def symbol_cases() -> Iterator[Case]:
         ("sdl_references", {"symbol": "clocks.guest"}),
     ):
         content = encode({"sdl_content": SOURCE, **arguments})
-        yield Case("mcp", tool, "guest-clock/bound", (), {ARGUMENTS_FILE: content})
+        yield Case("mcp", tool, CASE_PREFIX + "bound", (), {ARGUMENTS_FILE: content})
 
 
 def cases() -> Iterator[Case]:
-    """Yield the source, plan, import and editor cases of the binding."""
+    """Return the source, plan, import and editor cases of the binding."""
 
-    yield from source_cases()
-    yield from plan_cases()
-    yield from import_cases()
-    yield from symbol_cases()
+    return chain(source_cases(), plan_cases(), import_cases(), symbol_cases())

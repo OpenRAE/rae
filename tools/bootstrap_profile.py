@@ -776,12 +776,36 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
         return _install_uv_clients(archive, kit_root, uv_artifact_id)
 
 
-def _remove_moved_clients(placed: Sequence[Path]) -> None:
-    """Remove the uv clients that this call moved into the kit (#2080)."""
+_UV_CLIENTS = ("uv", "uvx")
 
-    for moved in placed:
-        with suppress(OSError):
-            moved.unlink()
+
+def _place_uv_clients(extracted: Path, destination: Path) -> None:
+    """Move both clients into the held destination directory, or leave neither there (#2080).
+
+    The descriptor binds each move and removal to one directory, so a replaced path cannot redirect them.
+    """
+
+    try:
+        directory = os.open(destination, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError as exc:
+        raise OperationalError("bootstrap uv destination could not be opened") from exc
+    placed: list[str] = []
+    try:
+        for name in _UV_CLIENTS:
+            source = extracted / name
+            try:
+                source.chmod(source.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+                os.rename(source, name, dst_dir_fd=directory)
+            except OSError as exc:
+                for moved in placed:
+                    with suppress(OSError):
+                        os.unlink(moved, dir_fd=directory)
+                raise OperationalError(
+                    f"bootstrap uv payload could not install its {name} client in the kit root"
+                ) from exc
+            placed.append(name)
+    finally:
+        os.close(directory)
 
 
 def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) -> dict[str, str]:  # NOSONAR
@@ -793,7 +817,6 @@ def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) 
         destination.mkdir(parents=True, exist_ok=True)  # NOSONAR -- operator-chosen kit root, no privilege boundary.
     except OSError as exc:
         raise OperationalError("bootstrap uv destination could not be created") from exc
-    installed: list[str] = []
     with _private_stage(".uv-extract-", kit_root, "kit extraction") as temporary_root:
         try:
             with tarfile.open(fileobj=archive, mode="r:gz") as bundle:
@@ -812,26 +835,15 @@ def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) 
             raise InvalidInputError("bootstrap uv archive could not be extracted safely") from exc
         extracted = temporary_root / next(iter(roots))[0]
         # Both clients are checked before either moves, so a failure never leaves one client behind (#2080).
-        for name in ("uv", "uvx"):
+        for name in _UV_CLIENTS:
             source = extracted / name
             target = destination / name
             if not source.is_file() or source.is_symlink():
                 raise InvalidInputError(f"bootstrap uv archive omits its {name} client")
             if target.exists() or target.is_symlink():
                 raise InvalidInputError(f"bootstrap uv destination {name} must be new")
-        placed: list[Path] = []
-        for name in ("uv", "uvx"):
-            target = destination / name
-            try:
-                (extracted / name).rename(target)
-                placed.append(target)
-                target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-            except OSError as exc:
-                _remove_moved_clients(placed)
-                raise OperationalError(
-                    f"bootstrap uv payload could not install its {name} client in the kit root"
-                ) from exc
-            installed.append(target.relative_to(kit_root).as_posix())
+        _place_uv_clients(extracted, destination)
+    installed = [(destination / name).relative_to(kit_root).as_posix() for name in _UV_CLIENTS]
     return {
         "artifact_id": uv_artifact_id,
         "path": installed[0],
