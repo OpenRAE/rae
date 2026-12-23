@@ -1,5 +1,5 @@
 {
-  "reference": "598586e871e19e2a661849758fd6f9b522b407b0",
+  "reference": "d4b83ba85831e16b27f96501b24957c993b648fe",
   "sources": [
     "raes/_runtime_service_family_registry.py",
     "raes/runtime_inventory.py"
