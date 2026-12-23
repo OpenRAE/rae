@@ -912,25 +912,42 @@ def test_uv_and_uvx_install_together(tmp_path: Path, monkeypatch: pytest.MonkeyP
         bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
     assert not (kit / "bin" / "uv").exists()
 
-    kit = _uv_kit(tmp_path / "failing", monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
-    outside = tmp_path / "outside"
-    outside.mkdir()
-    (outside / "uv").write_bytes(b"unrelated")
-    original_rename = os.rename
 
-    def failing_uvx_rename(source: Path, target: str, *, dst_dir_fd: int) -> None:
-        if target == "uvx":
-            # The path now names another directory; the removal must stay in the held one.
-            original_rename(kit / "bin", kit / "held")
-            (kit / "bin").symlink_to(outside, target_is_directory=True)
+@pytest.mark.parametrize(
+    ("refused", "reason"),
+    [
+        ("uvx", "could not install its uvx client in the kit root"),
+        ("bin", "could not be moved into the kit root"),
+    ],
+)
+def test_a_failed_uv_move_leaves_no_client(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, refused: str, reason: str
+) -> None:
+    from tools import bootstrap_profile
+
+    kit = _uv_kit(tmp_path, monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
+    original_rename = Path.rename
+
+    def failing_rename(self: Path, target: Path) -> Path:
+        if Path(target).name == refused:
             raise OSError(errno.EIO, "simulated host failure")
-        original_rename(source, target, dst_dir_fd=dst_dir_fd)
+        return original_rename(self, target)
 
-    monkeypatch.setattr(bootstrap_profile.os, "rename", failing_uvx_rename)
-    with pytest.raises(OperationalError, match="could not install its uvx client in the kit root"):
+    monkeypatch.setattr(Path, "rename", failing_rename)
+    with pytest.raises(OperationalError, match=reason):
         bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
-    assert list((kit / "held").iterdir()) == []
-    assert (outside / "uv").read_bytes() == b"unrelated"
+    assert list((kit / "bin").iterdir()) == []
+
+
+def test_uv_install_keeps_an_unrelated_file_in_the_kit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools import bootstrap_profile
+
+    kit = _uv_kit(tmp_path, monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
+    (kit / "bin").mkdir()
+    (kit / "bin" / "other").write_bytes(b"unrelated")
+    with pytest.raises(OperationalError, match="could not be moved into the kit root"):
+        bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
+    assert [(entry.name, entry.read_bytes()) for entry in (kit / "bin").iterdir()] == [("other", b"unrelated")]
 
 
 def test_a_uv_payload_outside_the_host_selection_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

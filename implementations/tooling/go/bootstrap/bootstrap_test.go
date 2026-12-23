@@ -309,11 +309,11 @@ func TestUVClientsInstallTogether(t *testing.T) {
 	}
 	previous := renameClient
 	t.Cleanup(func() { renameClient = previous })
-	renameClient = func(source, target string) error {
+	renameClient = func(kit *os.Root, source, target string) error {
 		if filepath.Base(target) == "uvx" {
 			return os.ErrPermission
 		}
-		return os.Rename(source, target)
+		return kit.Rename(source, target)
 	}
 	kit := t.TempDir()
 	kitArchive(t, kit, "uv", rawName(t, "uv"), uv)
@@ -321,6 +321,40 @@ func TestUVClientsInstallTogether(t *testing.T) {
 	wantError(t, err, "bootstrap uv payload could not install its uvx client in the kit root")
 	if entries, readErr := os.ReadDir(filepath.Join(kit, "bin")); readErr != nil || len(entries) != 0 {
 		t.Errorf("kit bin after a failed uvx move = %v, %v; want empty", entries, readErr)
+	}
+}
+
+func TestUVInstallStaysInsideTheKit(t *testing.T) {
+	uv := tarGz(t, tarEntry{name: "a/uv", body: "uv"}, tarEntry{name: "a/uvx", body: "uvx"})
+	root := fixtureRepository(t, rebind{artifact: "uv", platform: "linux-x86_64", raw: uv})
+	outside := t.TempDir()
+	unrelated := filepath.Join(outside, "uv")
+	kit := t.TempDir()
+	kitArchive(t, kit, "uv", rawName(t, "uv"), uv)
+	previous := renameClient
+	t.Cleanup(func() { renameClient = previous })
+	// The bin directory becomes a link to another directory after uv moved.
+	renameClient = func(held *os.Root, source, target string) error {
+		if filepath.Base(target) != "uvx" {
+			return held.Rename(source, target)
+		}
+		bin := filepath.Join(kit, "bin")
+		return errors.Join(os.Rename(bin, filepath.Join(kit, "moved")), os.WriteFile(unrelated, []byte("unrelated"), 0o600), os.Symlink(outside, bin), os.ErrPermission)
+	}
+	_, err := InstallUV(t.Context(), root, ubuntu, kit, "uv")
+	wantError(t, err, "bootstrap uv payload could not install its uvx client in the kit root")
+	if data, readErr := os.ReadFile(unrelated); readErr != nil || string(data) != "unrelated" { // #nosec G304 -- The test owns this temporary path.
+		t.Errorf("cleanup changed a file outside the kit: %q, %v", data, readErr)
+	}
+	// A link that exists before the installation receives no client.
+	renameClient = previous
+	if err = os.Remove(unrelated); err != nil {
+		t.Fatal(err)
+	}
+	_, err = InstallUV(t.Context(), root, ubuntu, kit, "uv")
+	wantError(t, err, "bootstrap uv payload could not install its uv client in the kit root")
+	if entries, readErr := os.ReadDir(outside); readErr != nil || len(entries) != 0 {
+		t.Errorf("installation wrote outside the kit: %v, %v", entries, readErr)
 	}
 }
 
