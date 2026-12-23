@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterator
 from itertools import chain
 
 from raes_contracts import addressing, json_ingress, json_pointer, uri_safety
+from raes_contracts.json_serialization import sorted_json_text
 
 
 def _ingress_requests() -> Iterator[tuple[str, str, dict[str, object]]]:
@@ -345,7 +345,7 @@ def _run_ingress(request: dict[str, object]) -> dict[str, object]:
         return {"code": exc.code}
     if request.get("verdict_only"):
         return {"code": ""}
-    return {"sorted": json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)}
+    return {"sorted": sorted_json_text(value)}
 
 
 def _run_uri(request: dict[str, object]) -> dict[str, object]:

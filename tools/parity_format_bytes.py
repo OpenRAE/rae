@@ -5,23 +5,23 @@ Use --case to select one named corpus input locally. Without --case, CI
 records every CLI formatter case. Inputs and corpus verdicts are unchanged.
 """
 
-# ruff: noqa: E402
 from __future__ import annotations
+
+if __spec__ is None:
+    import direct_launch  # noqa: F401
 
 import argparse
 import json
-import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "implementations/python/packages")]
 
 from raes._errors import SDLError, SDLParseError
 from raes.formatting import format_sdl_source
 
 from tools.parity_storage import read_blob, read_document
+
+ROOT = Path(__file__).resolve().parents[1]
 
 CORPUS = ROOT / "implementations/go/internal/parity/testdata"
 

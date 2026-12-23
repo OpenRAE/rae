@@ -3,20 +3,22 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
-import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
+from packaging.specifiers import InvalidSpecifier
+from raes._errors import SDLError
+from raes.module_registry._digests import _normalize_exact_or_range, _satisfies_version
+from raes.module_registry.models import load_trust_policy
+from raes_contracts.digests import sha256_hex
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-from packaging.specifiers import InvalidSpecifier  # noqa: E402
-from raes._errors import SDLError  # noqa: E402
-from raes.module_registry._digests import _normalize_exact_or_range, _satisfies_version  # noqa: E402
-from raes.module_registry.models import load_trust_policy  # noqa: E402
 
 
 def policy_inputs() -> list[str]:
@@ -105,7 +107,7 @@ def verify_reference_sources() -> None:
     }
     reference_dir = ROOT / "implementations/python/packages/raes/module_registry"
     for source, expected in reference_sources.items():
-        if hashlib.sha256((reference_dir / source).read_bytes()).hexdigest() != expected:
+        if sha256_hex((reference_dir / source).read_bytes()) != expected:
             raise ValueError("Module policy reference source differs from its pinned contents")
 
 

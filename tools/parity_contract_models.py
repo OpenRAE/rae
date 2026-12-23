@@ -2,25 +2,25 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import ast
 import importlib
 import inspect
 import pkgutil
-import sys
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from types import ModuleType
 
+import raes
+import raes_contracts
+import raes_processor
 from pydantic import BaseModel, TypeAdapter
+from raes_contracts.published_schemas import published_contract_ids, published_schema
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-import raes  # noqa: E402
-import raes_contracts  # noqa: E402
-import raes_processor  # noqa: E402
-from raes_contracts.published_schemas import published_contract_ids, published_schema  # noqa: E402
 
 
 def _modules() -> list[ModuleType]:

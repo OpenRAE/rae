@@ -324,6 +324,12 @@ func (h *hygieneRun) secrets(ctx context.Context) stageResult {
 	return runCommand(command(ctx, h.dir, binary, "dir", "--config", configPath, "--no-banner", "--redact", "--log-level", "warn", h.scan))
 }
 
+const (
+	supplierNoticeRoot = "implementations/tooling/licenses/notices/"
+	conflictRule       = "merge-conflict"
+	conflictMessage    = "selected file contains a merge conflict marker"
+)
+
 func hygieneFindings(name string, data []byte, added bool) []governance.Finding {
 	var findings []governance.Finding
 	add := func(rule, message string) {
@@ -340,12 +346,7 @@ func hygieneFindings(name string, data []byte, added bool) []governance.Finding 
 			add("yaml-syntax", "selected file has invalid YAML syntax")
 		}
 	}
-	limit := 500 * 1024
-	if name == "contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json" ||
-		name == "contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json" {
-		limit = 750 * 1024
-	}
-	if added && !metadataSizeExempt(name) && len(data) > limit {
+	if added && !metadataSizeExempt(name) && len(data) > addedSizeLimit(name) {
 		add("added-large-file", "added file exceeds its exact size limit")
 	}
 	if !strings.HasPrefix(name, "implementations/python/tests/") && privateKeyMarker(data) {
@@ -354,9 +355,31 @@ func hygieneFindings(name string, data []byte, added bool) []governance.Finding 
 	return findings
 }
 
+func addedSizeLimit(name string) int {
+	const kibibyte = 1024
+	switch {
+	case name == "contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json",
+		name == "contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json":
+		return 750 * kibibyte
+	case name == "implementations/tooling/license-inventory.json",
+		strings.HasPrefix(name, "implementations/tooling/licenses/") && path.Ext(name) == ".json":
+		return 2048 * kibibyte
+	default:
+		return 500 * kibibyte
+	}
+}
+
 func metadataSizeExempt(name string) bool {
 	return strings.HasPrefix(name, "implementations/architecture-api/") || name == modelPath ||
 		name == "implementations/go/runtime/httpapi/openapi.json"
+}
+
+// supplierNotice reports a license text that must keep the exact bytes of its
+// supplier, because the license inventory binds the digest. The two listed
+// notices are authored in this repository.
+func supplierNotice(name string) bool {
+	return strings.HasPrefix(name, supplierNoticeRoot) &&
+		name != supplierNoticeRoot+"option-ext/NOTICE" && name != supplierNoticeRoot+"webpki-root-certs/NOTICE"
 }
 
 func hygieneTextFindings(name string, data []byte) []governance.Finding {
@@ -364,15 +387,20 @@ func hygieneTextFindings(name string, data []byte) []governance.Finding {
 	if bytes.ContainsRune(sample, 0) || !utf8.Valid(sample) {
 		return nil
 	}
-	var findings []governance.Finding
-	for _, check := range []struct {
+	type textCheck struct {
 		rule, message string
 		invalid       func([]byte) bool
-	}{
+	}
+	checks := []textCheck{
 		{"trailing-whitespace", "selected file has trailing whitespace", trailingSpace},
 		{"end-of-file", "selected file needs one final newline", badFinalNewline},
-		{"merge-conflict", "selected file contains a merge conflict marker", conflictMarker},
-	} {
+		{conflictRule, conflictMessage, conflictMarker},
+	}
+	if supplierNotice(name) {
+		checks = []textCheck{{conflictRule, conflictMessage, conflictBoundary}}
+	}
+	var findings []governance.Finding
+	for _, check := range checks {
 		if check.invalid(data) {
 			findings = append(findings, governance.Finding{RuleID: check.rule, Message: check.message, Path: &name})
 		}
@@ -444,8 +472,18 @@ func badFinalNewline(data []byte) bool {
 
 func conflictMarker(data []byte) bool {
 	for line := range bytes.SplitSeq(data, []byte{'\n'}) {
-		if bytes.HasPrefix(line, []byte("<<<<<<< ")) || bytes.HasPrefix(line, []byte(">>>>>>> ")) ||
-			bytes.HasPrefix(line, []byte("======= ")) || bytes.Equal(bytes.TrimSuffix(line, []byte{'\r'}), []byte("=======")) {
+		if bytes.HasPrefix(line, []byte("======= ")) || bytes.Equal(bytes.TrimSuffix(line, []byte{'\r'}), []byte("=======")) {
+			return true
+		}
+	}
+	return conflictBoundary(data)
+}
+
+// conflictBoundary finds the two markers that enclose each conflict. A line of
+// seven equal signs alone also underlines a heading in supplier metadata.
+func conflictBoundary(data []byte) bool {
+	for line := range bytes.SplitSeq(data, []byte{'\n'}) {
+		if bytes.HasPrefix(line, []byte("<<<<<<< ")) || bytes.HasPrefix(line, []byte(">>>>>>> ")) {
 			return true
 		}
 	}

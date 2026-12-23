@@ -3,19 +3,22 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import itertools
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
+import raes_backend_stubs.manifest as stub_manifest
+from raes_backend_protocols.manifest import backend_manifest_payload
+from raes_contracts.digests import sha256_hex
+from raes_contracts.json_serialization import sorted_json_text
 
-import raes_backend_stubs.manifest as stub_manifest  # noqa: E402
-from raes_backend_protocols.manifest import backend_manifest_payload  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 OUTPUT = ROOT / "implementations/go/backend/stub/testdata/manifest-reference.json"
 OPTIONS = (
@@ -30,8 +33,8 @@ VERSION = "0.0.0+unknown"
 
 
 def manifest_digest(document: dict[str, Any]) -> str:
-    canonical = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(canonical.encode()).hexdigest()
+    canonical = sorted_json_text(document)
+    return sha256_hex(canonical.encode())
 
 
 def record(options: tuple[bool, ...]) -> dict[str, Any]:

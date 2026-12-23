@@ -6,11 +6,12 @@ interpreter. --check compares results without changing files. This command
 records targeted vectors; it does not run the complete parity corpus.
 """
 
-# ruff: noqa: E402
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import importlib.metadata
 import json
 import subprocess
@@ -19,9 +20,6 @@ import tempfile
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "implementations/python/packages")]
 
 from packaging.specifiers import InvalidSpecifier
 from pydantic import ValidationError
@@ -50,11 +48,14 @@ from raes.validator._variation_satisfiability import (
     _SelectionGroup,
     _SelectionSatisfiability,
 )
+from raes_contracts.digests import sha256_hasher
 from raes_contracts.realization_structure import validate_realization_value
 from raes_contracts.runtime_value_limits import MATERIALIZATION_VALUE_LIMITS
 
 from tools.parity_sdl_constructors import verify_reference_tree
 from tools.parity_storage import read_blob, read_document
+
+ROOT = Path(__file__).resolve().parents[1]
 
 MAIN_SOURCE = "main.yaml"
 ROOT_MARKER = "$ROOT"
@@ -170,7 +171,7 @@ def versions(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def provenance() -> dict[str, Any]:
     package = ROOT / "implementations/python/packages/raes"
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     for path in sorted(package.rglob("*.py")):
         digest.update(str(path.relative_to(package)).encode() + b"\0")
         digest.update(path.read_bytes() + b"\0")

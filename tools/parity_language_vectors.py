@@ -10,8 +10,10 @@ edit matrix, each section element and filter, and each section check.
 --check compares without writing.
 """
 
-# ruff: noqa: E402
 from __future__ import annotations
+
+if __spec__ is None:
+    import direct_launch  # noqa: F401
 
 import argparse
 import asyncio
@@ -22,9 +24,6 @@ from collections.abc import Iterator
 from itertools import chain, islice
 from pathlib import Path
 from typing import Any
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "implementations/python/packages")]
 
 import yaml
 from raes.language_service import (
@@ -37,6 +36,8 @@ from raes_mcp.tools.operation_support import json_response
 from tools.parity_storage import read_blob
 from tools.parity_support import json_output
 from tools.parity_surfaces import machine_text, mcp_server
+
+ROOT = Path(__file__).resolve().parents[1]
 
 PARITY = ROOT / "implementations/go/internal/parity"
 CASES = PARITY / "testdata/cases/mcp"

@@ -672,7 +672,7 @@ def _locked_go_archive(monkeypatch: pytest.MonkeyPatch, kit_root: Path, root: st
     archive.parent.mkdir(parents=True)
     with tarfile.open(archive, "w:gz") as bundle:
         bundle.add(payload_root, arcname=root)
-    raw = {"path": archive.name, "sha256": bootstrap_profile._sha256(archive), "size": archive.stat().st_size}
+    raw = {"path": archive.name, "sha256": bootstrap_profile.sha256_file(archive), "size": archive.stat().st_size}
     artifact = {"artifact_id": "go", "version": "1.27.3", "platform": {"raw_manifest": [raw]}}
     monkeypatch.setattr(bootstrap_profile, "_load_host_selection", lambda _host_id: ({}, {"go": artifact}, "a" * 64))
     return archive

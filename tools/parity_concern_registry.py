@@ -3,16 +3,18 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
+from raes_processor.semantics.realization_concerns import realization_concern_descriptors
 
-from raes_processor.semantics.realization_concerns import realization_concern_descriptors  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 OUTPUT = ROOT / "implementations/go/processor/realization/testdata/concern-registry-reference.json"
 

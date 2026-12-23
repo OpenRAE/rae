@@ -1,4 +1,4 @@
-# RAES SDL plan rules
+# OpenRAE SDL plan rules
 
 Mandatory constraints the `/implement` skill applies during plan phase.
 These encode the hard rules previously in `AGENTS.md` prose.

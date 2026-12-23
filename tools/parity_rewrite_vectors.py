@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import copy
 import gzip
@@ -10,18 +13,17 @@ import json
 import sys
 from pathlib import Path
 
+from pydantic import ValidationError
+from raes._errors import SDLError
+from raes._module_symbols import HASHMAP_SECTIONS, symbol_index
+from raes._transformation_rename import _preserve_explicit_shape
+from raes.composition import _rewrite_payload_with_symbols
+from raes.parser import parse_sdl
+from raes.scenario import ModuleDescriptor
+
+from tools.parity_authoring_vectors import read_semantic_vectors
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "implementations/python/packages")]
-
-from pydantic import ValidationError  # noqa: E402
-from raes._errors import SDLError  # noqa: E402
-from raes._module_symbols import HASHMAP_SECTIONS, symbol_index  # noqa: E402
-from raes._transformation_rename import _preserve_explicit_shape  # noqa: E402
-from raes.composition import _rewrite_payload_with_symbols  # noqa: E402
-from raes.parser import parse_sdl  # noqa: E402
-from raes.scenario import ModuleDescriptor  # noqa: E402
-
-from tools.parity_authoring_vectors import read_semantic_vectors  # noqa: E402
 
 DIRECTORY = ROOT / "implementations/go/internal/sdl/authoring/testdata"
 

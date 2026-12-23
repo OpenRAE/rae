@@ -192,7 +192,7 @@ def test_hygiene_refuses_external_links_in_every_selection(
         "all-files": ["--all-files"],
     }
     with pytest.raises(InvalidInputError):
-        runner._parse_hygiene_posargs(options[mode], default_all_files=False)
+        runner.parse_hygiene_posargs(options[mode], default_all_files=False)
     assert target.read_bytes() == b"synthetic host data  \n"
 
 
@@ -211,9 +211,9 @@ def test_hygiene_consumers_recheck_links_after_selection(
         runner, "_run_external_subprocess", lambda *a, **k: pytest.fail("consumer ran on an external link")
     )
     for consumer in (
-        lambda: runner._text_paths(["selected.txt"]),
-        lambda: runner._run_pre_commit_hook(None, "trailing-whitespace-fixer", paths=["selected.txt"]),
-        lambda: runner._run_gitleaks_dir_scan(None, ["selected.txt"]),
+        lambda: runner.select_text_paths(["selected.txt"]),
+        lambda: runner.run_pre_commit_hook(None, "trailing-whitespace-fixer", paths=["selected.txt"]),
+        lambda: runner.run_gitleaks_dir_scan(None, ["selected.txt"]),
     ):
         with pytest.raises(InvalidInputError):
             consumer()
@@ -237,7 +237,7 @@ def test_hygiene_fixers_use_private_copies_and_preserve_index(repo: Path, runner
 
     monkeypatch.setattr(runner, "_run_external_subprocess", fixer)
     with pytest.raises(OperationalError):
-        runner._run_pre_commit_hook(None, "trailing-whitespace-fixer", paths=["selected.txt"])
+        runner.run_pre_commit_hook(None, "trailing-whitespace-fixer", paths=["selected.txt"])
     assert (repo / "selected.txt").read_bytes() == b"unstaged\n"
     assert _git(repo, "write-tree") == before
 
@@ -255,7 +255,7 @@ def test_hygiene_scanner_refuses_a_linked_configuration(
         runner, "ensure_gitleaks", lambda *_: pytest.fail("scanner acquisition preceded safe input selection")
     )
     with pytest.raises(InvalidInputError):
-        runner._run_gitleaks_dir_scan(None, ["selected.txt"])
+        runner.run_gitleaks_dir_scan(None, ["selected.txt"])
     assert target.read_bytes() == b"synthetic host configuration\n"
 
 
@@ -307,7 +307,7 @@ def test_hygiene_private_tools_preserve_a_relative_alternate_index(repo: Path, r
         observed.append(result.stdout)
 
     monkeypatch.setattr(runner, "_run_external_subprocess", inspect)
-    runner._run_pre_commit_hook(None, "check-json", paths=["selected.json"])
+    runner.run_pre_commit_hook(None, "check-json", paths=["selected.json"])
     assert observed == [b"selected.json\n"]
 
 
@@ -326,5 +326,5 @@ def test_hygiene_private_tools_keep_unstaged_git_attributes(repo: Path, runner: 
         observed.append(result.stdout)
 
     monkeypatch.setattr(runner, "_run_external_subprocess", inspect)
-    runner._run_pre_commit_hook(None, "check-added-large-files", "--maxkb", "500", paths=["selected.txt"])
+    runner.run_pre_commit_hook(None, "check-added-large-files", "--maxkb", "500", paths=["selected.txt"])
     assert observed == [b"selected.txt: filter: unset\n"]

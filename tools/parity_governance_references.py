@@ -10,6 +10,9 @@ findings of the Python checks.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import contextlib
 import copy
@@ -24,17 +27,16 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+from raes_contracts.errors import RaesError
+
+from tools.check_adr_immutability import evaluate_adr_immutability
+from tools.check_deprecation_lifecycle import evaluate_deprecation_records
+from tools.check_identity_cutover import evaluate_identity_cutover
+from tools.check_project_positioning import validate_project_positioning
+from tools.check_schema_coverage import build_coverage_report, evaluate_schema_coverage
+from tools.check_schema_publication import validate_schema_publication_manifest
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "implementations/python/packages")]
-
-from raes_contracts.errors import RaesError  # noqa: E402
-
-from tools.check_adr_immutability import evaluate_adr_immutability  # noqa: E402
-from tools.check_deprecation_lifecycle import evaluate_deprecation_records  # noqa: E402
-from tools.check_identity_cutover import evaluate_identity_cutover  # noqa: E402
-from tools.check_project_positioning import validate_project_positioning  # noqa: E402
-from tools.check_schema_coverage import build_coverage_report, evaluate_schema_coverage  # noqa: E402
-from tools.check_schema_publication import validate_schema_publication_manifest  # noqa: E402
 
 TESTDATA = ROOT / "implementations/tooling/go/governance/testdata"
 PART_SIZE = 400_000

@@ -8,25 +8,23 @@ each declared module must receive every module gate in a required job.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import re
-import sys
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from implementations.tooling.action_policy_yaml import parse_yaml_mapping
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.operational_logging import run_application
+
+from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from implementations.tooling.action_policy_yaml import parse_yaml_mapping  # noqa: E402
-from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path  # noqa: E402
 
 WORKFLOW = ".github/workflows/canonical-verification.yml"
 CI_WORKFLOW = ".github/workflows/ci.yml"

@@ -41,6 +41,127 @@ PACKAGE_INTERNALS = {
     ): "#1725",
 }
 
+# The parity recorders read the retained Python reference to record its results. #1804 removes the
+# recorders and the internals together (ADR-125), so these internals do not become public.
+PARITY_RECORDER_INTERNALS = {
+    "tools.parity_authoring_vectors": {
+        "raes._composition_budget.CompositionTraversal",
+        "raes._declaration_sources.attach_declaration_sources",
+        "raes._declaration_sources.semantic_source_diagnostics",
+        "raes._errors.SDLError",
+        "raes._errors.SDLValidationError",
+        "raes._source_profile.SDLParserLimits",
+        "raes._source_profile.SDLSourceParseOptions",
+        "raes._supplied_sources.SuppliedSources",
+        "raes.module_registry._digests._normalize_exact_or_range",
+        "raes.module_registry._digests._satisfies_version",
+        "raes.parser._load_normalized_data",
+        "raes.validator._variation_satisfiability._SelectionBudgetExceeded",
+        "raes.validator._variation_satisfiability._SelectionGroup",
+        "raes.validator._variation_satisfiability._SelectionSatisfiability",
+    },
+    "tools.parity_capability_authority": {
+        "raes_contracts.contracts.time_manifest_capabilities._TIME_CAPABILITY_TERMS",
+    },
+    "tools.parity_format_bytes": {
+        "raes._errors.SDLError",
+        "raes._errors.SDLParseError",
+    },
+    "tools.parity_full_admission": {
+        "raes_conformance.conformance.validators._SEMANTIC_CONTEXT_REQUIRED_CONTRACTS",
+    },
+    "tools.parity_instantiation_vectors": {
+        "raes._errors.SDLError",
+    },
+    "tools.parity_language_vectors": {
+        "raes.language_service._completion_target_section",
+    },
+    "tools.parity_migration_vectors": {
+        "test_classification_migration._migration_inputs",
+        "test_issue_1338_identity_migration._legacy",
+        "test_issue_1363_mixed_control_migration._legacy",
+        "test_issue_1363_mixed_control_migration._state",
+        "test_issue_847_runtime_package_repositories._package",
+    },
+    "tools.parity_module_policy_vectors": {
+        "raes._errors.SDLError",
+        "raes.module_registry._digests._normalize_exact_or_range",
+        "raes.module_registry._digests._satisfies_version",
+    },
+    "tools.parity_module_vectors": {
+        "raes.module_registry.publishing._build_module_bundle",
+    },
+    "tools.parity_realization_references": {
+        "raes_runtime.control_plane_api_models._provisioning_plan",
+    },
+    "tools.parity_rewrite_vectors": {
+        "raes._errors.SDLError",
+        "raes._module_symbols.HASHMAP_SECTIONS",
+        "raes._module_symbols.symbol_index",
+        "raes._transformation_rename._preserve_explicit_shape",
+        "raes.composition._rewrite_payload_with_symbols",
+    },
+    "tools.parity_runtime_experiment": {
+        "raes_runtime.runtime_experiment_records._run_metadata",
+        "raes_runtime.runtime_study_records._authored_definition",
+        "raes_runtime.runtime_study_records._study_snapshot",
+    },
+    "tools.parity_safe_state": {
+        "raes._transformation_rename.rename_sdl_declaration",
+        "raes._transformation_types.RenameSDLDeclarationRequest",
+    },
+    "tools.parity_sdl_comparison": {
+        "raes.parser._load_normalized_data",
+        "raes_processor.semantic_comparison_adapters._scenario_child_payloads",
+        "raes_processor.semantic_comparison_projections._owner_semantic_payload",
+        "raes_processor.semantic_comparison_projections._owner_structural_payload",
+    },
+    "tools.parity_sdl_constructors": {
+        "raes._runtime_service_families.RUNTIME_SERVICE_FAMILIES",
+        "raes._runtime_service_families.RuntimeReferenceChild",
+        "raes._runtime_service_families.RuntimeServiceFamily",
+    },
+    "tools.parity_sdl_field_rules": {
+        "raes._runtime_datastore_support._require_object_name",
+        "raes.runtime_database._db_listen_address_or_var",
+        "raes.runtime_database._require_object_name",
+        "raes.runtime_mail_service._elements._domain_name_or_var",
+        "raes.runtime_mail_service._elements._mail_address_or_var",
+        "raes.stateful_resources._validate_relative_path",
+        "raes_contracts._validation.require_distinct",
+        "raes_contracts._validation.require_non_blank",
+    },
+    "tools.parity_shared": {
+        "raes_contracts._base.ContractModel",
+        "raes_contracts._base.PrefixedDigestString",
+    },
+    "tools.parity_shared_rule_vectors": {
+        "raes._source_profile.DEFAULT_PARSER_LIMITS",
+    },
+    "tools.parity_source_vectors": {
+        "raes._errors.SDLParseDiagnostic",
+        "raes._mapping_scopes.MappingScope",
+        "raes._runtime_service_families.RUNTIME_SERVICE_FAMILIES",
+        "raes._source_profile.SDLSourceParseOptions",
+        "raes._yaml_loader.SDLSourceLocations",
+        "raes._yaml_loader.load_sdl_yaml",
+        "raes.parser._normalize_keys",
+    },
+    "tools.parity_transformation_vectors": {
+        "test_artifact_transformations._concept_binding_inputs",
+    },
+    "tools.parity_trial_compiler": {
+        "raes._errors.SDLError",
+        "raes_processor.trial_compiler.compiler._compile",
+    },
+    "tools.parity_trial_references": {
+        "raes_contracts._sealing.sealing",
+    },
+}
+PACKAGE_INTERNALS |= {
+    (importer, target): "#1804" for importer, targets in PARITY_RECORDER_INTERNALS.items() for target in targets
+}
+
 
 def _module_name(path: Path) -> str:
     parts = list(path.relative_to(REPO_ROOT).with_suffix("").parts)

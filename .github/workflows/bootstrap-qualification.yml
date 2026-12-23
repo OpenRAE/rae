@@ -11,6 +11,7 @@ on:
       - '.release-please-manifest.json'
       - 'CHANGELOG.md'
       - 'implementations/python/packages/raes/_version.py'
+      - 'implementations/go/internal/base/release/release.go'
   workflow_dispatch:
 
 permissions:

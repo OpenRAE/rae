@@ -57,7 +57,7 @@ gives exact portable result and capability rules for that release.
 Read its implementation evidence before treating a schema as proof of native support.
 
 The runtime-owned live conformance runner exercises the surface of an explicitly supplied runtime target.
-It can invoke target effects. Obtain resource permissions and a verified cleanup procedure before calling it.
+It can invoke target effects. Get resource permissions and a verified cleanup procedure before you call it.
 Use the backend owner's approved disposable environment.
 Retain original readback, evidence, failures, and cleanup results in that owner's release gate.
 A documentation fixture check supplies none of those facts.
@@ -72,8 +72,8 @@ records removed imports and commands. OpenRAE supplies no replacement libvirt de
 
 OpenRAE/env-packs owns pack authoring and distribution.
 BigRAE and other adapters retain their own repositories, setup, and evidence boundaries.
-No external backend is qualified by the fixture report above.
-Native integration remains unverified here.
+The fixture report above does not qualify an external backend.
+This page does not verify native integration.
 It needs the exact release pairing and installation.
 It also needs authorized commands, native readback, and cleanup evidence.
 

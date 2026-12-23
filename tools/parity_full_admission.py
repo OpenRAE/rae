@@ -10,29 +10,32 @@ independent inputs.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import copy
-import hashlib
 import json
 import sys
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from jsonschema import Draft202012Validator  # noqa: E402
-from parity_contract_models import contract_validators  # noqa: E402
-from pydantic import ValidationError  # noqa: E402
-from raes_conformance.conformance.validators import _SEMANTIC_CONTEXT_REQUIRED_CONTRACTS  # noqa: E402
-from raes_contracts.contract_seals import (  # noqa: E402
+from jsonschema import Draft202012Validator
+from pydantic import ValidationError
+from raes_conformance.conformance.validators import _SEMANTIC_CONTEXT_REQUIRED_CONTRACTS
+from raes_contracts.contract_seals import (
     SEALED_FIXTURE_KINDS,
     seal_contract_fixture,
     sealed_contract_ids,
 )
-from raes_contracts.errors import RaesError  # noqa: E402
-from raes_contracts.published_schemas import published_schema  # noqa: E402
+from raes_contracts.digests import sha256_digest
+from raes_contracts.errors import RaesError
+from raes_contracts.published_schemas import published_schema
+
+from tools.parity_contract_models import contract_validators
+
+ROOT = Path(__file__).resolve().parents[1]
 
 JSON_FILES = "*.json"
 CONTRACTS = ROOT / "contracts"
@@ -55,7 +58,7 @@ SKIPPED_FAMILY = "fixtures/sdl/semantic-vectors-v1"
 
 
 def _digest(raw: bytes) -> str:
-    return "sha256:" + hashlib.sha256(raw).hexdigest()
+    return sha256_digest(raw)
 
 
 def _published_ids() -> set[str]:

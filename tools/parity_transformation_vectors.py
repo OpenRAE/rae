@@ -3,28 +3,28 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-sys.path.insert(0, str(ROOT / "implementations/python/tests"))
-
-from raes.materialization import MaterializedScenario  # noqa: E402
-from raes.parser import parse_sdl, parse_sdl_file  # noqa: E402
-from raes.scenario import ExpandedScenario, Scenario  # noqa: E402
-from raes.transformations import (  # noqa: E402
+from raes.materialization import MaterializedScenario
+from raes.parser import parse_sdl, parse_sdl_file
+from raes.scenario import ExpandedScenario, Scenario
+from raes.transformations import (
     ArtifactTransformationPolicy,
     RemoveSDLDeclarationRequest,
     RenameSDLDeclarationRequest,
     remove_sdl_declaration,
     rename_sdl_declaration,
 )
-from raes_contracts.contracts import ArtifactTransformationLossKind, ExternalConceptBindingDocumentModel  # noqa: E402
-from test_artifact_transformations import _concept_binding_inputs  # noqa: E402
+from raes_contracts.contracts import ArtifactTransformationLossKind, ExternalConceptBindingDocumentModel
+from test_artifact_transformations import _concept_binding_inputs
+
+ROOT = Path(__file__).resolve().parents[1]
 
 TransformCase = tuple[
     str,

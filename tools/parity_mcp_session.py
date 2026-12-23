@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import io
 import json
@@ -10,10 +13,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
+from raes_mcp.server import create_server
 
-from raes_mcp.server import create_server  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 TARGET = ROOT / "implementations/go/internal/adapter/mcp/testdata/session.json"
 READY = {"jsonrpc": "2.0", "method": "notifications/initialized"}

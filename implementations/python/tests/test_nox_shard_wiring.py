@@ -411,13 +411,13 @@ def test_hygiene_metadata_has_no_size_budget_but_keeps_other_checks(monkeypatch,
     paths = metadata + ordinary
     calls = []
     scanned = []
-    monkeypatch.setattr(lanes, "_parse_hygiene_posargs", lambda *a, **k: SimpleNamespace(paths=paths, source="test"))
-    monkeypatch.setattr(lanes, "_text_paths", lambda paths: paths)
+    monkeypatch.setattr(lanes, "parse_hygiene_posargs", lambda *a, **k: SimpleNamespace(paths=paths, source="test"))
+    monkeypatch.setattr(lanes, "select_text_paths", lambda paths: paths)
     monkeypatch.setattr(
-        lanes, "_run_pre_commit_hook", lambda _session, name, *args, **kwargs: calls.append((name, kwargs["paths"]))
+        lanes, "run_pre_commit_hook", lambda _session, name, *args, **kwargs: calls.append((name, kwargs["paths"]))
     )
-    monkeypatch.setattr(lanes, "_run_gitleaks_dir_scan", lambda _session, paths: scanned.append(paths))
-    graph._run_hygiene(_Session(), _Reporter(), posargs=paths, default_all_files=False)
+    monkeypatch.setattr(lanes, "run_gitleaks_dir_scan", lambda _session, paths: scanned.append(paths))
+    graph.run_hygiene(_Session(), _Reporter(), posargs=paths, default_all_files=False)
     assert [selected for name, selected in calls if name == "check-added-large-files"] == [ordinary]
     for name in ("trailing-whitespace-fixer", "end-of-file-fixer", "check-merge-conflict", "detect-private-key"):
         assert [selected for check, selected in calls if check == name] == [paths]

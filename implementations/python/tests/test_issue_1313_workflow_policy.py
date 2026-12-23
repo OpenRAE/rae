@@ -271,12 +271,13 @@ def test_component_qualification_runs_for_every_pull_request_into_dev() -> None:
     workflow = yaml.safe_load((root / ".github/workflows/bootstrap-qualification.yml").read_text())
     triggers = workflow.get("on", workflow.get(True))
     assert triggers["pull_request"] == {
-        "branches": ["dev"],
+        "branches": ["dev", "go-cutover"],
         "types": ["opened", "synchronize", "reopened", "edited"],
         "paths-ignore": [
             ".release-please-manifest.json",
             "CHANGELOG.md",
             "implementations/python/packages/raes/_version.py",
+            "implementations/go/internal/base/release/release.go",
         ],
     }
     assert "workflow_dispatch" in triggers

@@ -3,16 +3,16 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from raes_contracts.contracts.time_manifest_capabilities import _TIME_CAPABILITY_TERMS  # noqa: E402
-from raes_contracts.manifest_authority import (  # noqa: E402
+from raes_contracts.contracts.time_manifest_capabilities import _TIME_CAPABILITY_TERMS
+from raes_contracts.manifest_authority import (
     BACKEND_SUPPORTED_CONTRACT_IDS,
     PARTICIPANT_IMPLEMENTATION_SUPPORTED_CONTRACT_IDS,
     PARTICIPANT_RUNTIME_BEHAVIOR_FEATURE_SCOPE,
@@ -20,7 +20,9 @@ from raes_contracts.manifest_authority import (  # noqa: E402
     PROCESSOR_SUPPORTED_CONTRACT_IDS,
     PROCESSOR_SUPPORTED_SDL_VERSION_IDS,
 )
-from raes_contracts.operating_systems import CORE_DISTRIBUTION_FAMILIES  # noqa: E402
+from raes_contracts.operating_systems import CORE_DISTRIBUTION_FAMILIES
+
+ROOT = Path(__file__).resolve().parents[1]
 
 OUTPUT = ROOT / "implementations/go/contract/admission/testdata/capability-authority-reference.json"
 UNKNOWN = "unknown"

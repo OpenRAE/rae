@@ -116,8 +116,8 @@ func TestSDLCatalogObserverRuntimeReferenceFacts(t *testing.T) {
 
 func catalogTestCheckEdges(t *testing.T, edges []catalogTestEdge) {
 	t.Helper()
-	if len(edges) != 247 {
-		t.Errorf("got %d reference edges, want 247", len(edges))
+	if len(edges) != 249 {
+		t.Errorf("got %d reference edges, want 249", len(edges))
 	}
 	bySource := make(map[string]catalogTestEdge, len(edges))
 	for _, edge := range edges {
@@ -127,6 +127,8 @@ func catalogTestCheckEdges(t *testing.T, edges []catalogTestEdge) {
 		bySource[edge.Source] = edge
 	}
 	for _, expected := range []catalogTestEdge{
+		{"nodes.*.guest_wall_clock.clock_ref", "clocks", "semantic validation", "../formal/time-model/README.md#guest-wall-clock-binding", "fatal dangling or unavailable at boot"},
+		{"nodes.*.guest_wall_clock.mapping_ref", "time_domain_mappings", "semantic validation", "../formal/time-model/README.md#guest-wall-clock-binding", "fatal dangling, incompatible endpoints, or conflicting mappings for one clock"},
 		{"nodes.*.features[]", "features", "semantic validation", "#5-cross-section-reference-edge-catalog", "fatal dangling or ambiguous"},
 		{"action_contracts.*.interactions.*.related_actions[]", "action_contracts", "semantic validation", "participant-semantics/README.md", "fatal dangling or ambiguous"},
 		{"behavior_specifications.*.participant_inject_deliveries.*.occurrence.event_ref", "events", "semantic validation", "participant-semantics/README.md", "fatal dangling or not containing the bound inject"},

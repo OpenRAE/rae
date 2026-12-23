@@ -10,10 +10,12 @@ documents that cite it, and records the reference result again.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import copy
 import gzip
-import hashlib
 import json
 import sys
 import types
@@ -23,19 +25,18 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
+from raes_contracts._sealing import sealing
+from raes_contracts.canonical import canonical_json_digest
+from raes_contracts.contract_seals import seal_contract_fixture
+from raes_contracts.contracts.admitted_trial_plan import AdmittedTrialPlanModel
+from raes_contracts.contracts.experiment_run import ExperimentRunModel
+from raes_contracts.contracts.trial_analysis import validate_admitted_trial_run
+from raes_contracts.contracts.trial_cleanup import TrialCleanupReceiptModel
+from raes_contracts.contracts.trial_replacement_analysis import reconcile_replacement_trials
+from raes_contracts.contracts.trial_replacement_archive import build_superseded_trial_run
+from raes_contracts.digests import sha256_hex
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from raes_contracts._sealing import sealing  # noqa: E402
-from raes_contracts.canonical import canonical_json_digest  # noqa: E402
-from raes_contracts.contract_seals import seal_contract_fixture  # noqa: E402
-from raes_contracts.contracts.admitted_trial_plan import AdmittedTrialPlanModel  # noqa: E402
-from raes_contracts.contracts.experiment_run import ExperimentRunModel  # noqa: E402
-from raes_contracts.contracts.trial_analysis import validate_admitted_trial_run  # noqa: E402
-from raes_contracts.contracts.trial_cleanup import TrialCleanupReceiptModel  # noqa: E402
-from raes_contracts.contracts.trial_replacement_analysis import reconcile_replacement_trials  # noqa: E402
-from raes_contracts.contracts.trial_replacement_archive import build_superseded_trial_run  # noqa: E402
 
 TESTDATA = ROOT / "implementations/go/contract/admission/testdata"
 PLAN_FIXTURES = ROOT / "contracts/fixtures/plans/admitted-trial-plan-v1/valid"
@@ -264,7 +265,7 @@ def plan_projections(reference: dict[str, object]) -> dict[str, object]:
             {
                 "path": path.relative_to(ROOT).as_posix(),
                 "result": _plan(sealed).model_dump(mode="json"),
-                "sha256": hashlib.sha256(raw).hexdigest(),
+                "sha256": sha256_hex(raw),
             }
         )
     return {"cases": cases}

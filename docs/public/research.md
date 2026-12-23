@@ -66,7 +66,7 @@ Compare one declared concern against native readback from two named backend setu
 Native readback checks state through the backend's owning interface.
 Keep the same scenario, envelope, and observation rule.
 The hypothesis is that these controls help explain the selected difference.
-Whether they suffice for your outcome remains an open question.
+It is an open question whether they are enough for your outcome.
 Use the [limits reference](limitations.md#realization-and-composition) before
 selecting a live task.
 
@@ -125,7 +125,7 @@ Compare those exclusions before reusing a proof claim.
 [correction through issue 1374][opacity-history] describes an earlier test defect.
 The backend transcripts were fixed test values.
 Later work withdrew backend assurance statuses.
-Those historical results do not qualify a current backend.
+Those old results do not qualify a current backend.
 
 **Limits and next investigation.** Add one observable denial or timing difference
 to a finite example and inspect the resulting information cells.
@@ -166,7 +166,7 @@ not a published experiment or an available capture.
 (Recommendation, 30 April 2013), sections 2 and 5, defines entities, activities,
 agents, and their provenance relationships.
 This supports separating artifact identity from the activities that produced it.
-It does not prove a OpenRAE capture occurred or a study is valid.
+It does not prove that an OpenRAE capture occurred or that a study is valid.
 The [experiment research explanation][experiment-research] connects this distinction
 to experiment design and interpretation.
 
@@ -175,9 +175,9 @@ its evidence references to supplied content.
 Check its capture window, source, redaction, and loss disclosure.
 Record anything unavailable without publishing restricted material.
 
-Whether the measurement supports your intended construct remains an open question.
+It is an open question whether the measurement supports your intended construct.
 Use the [citation guide](citation.md) to identify the exact artifacts you examined.
-Successful parsing, validation, or replay alone does not establish scientific reproducibility.
+A parse, a validation, or a replay alone does not prove scientific reproducibility.
 
 ## Release references
 

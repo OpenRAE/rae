@@ -162,7 +162,7 @@ def test_merge_queue_gate_requires_its_declaration(tmp_path: Path) -> None:
     [False, "vars.DISABLE_CHECK", "github.event_name != 'merge_group'", "github.event_name == 'merge_group' && false"],
 )
 def test_required_merge_group_producer_rejects_all_job_conditions(tmp_path: Path, condition: object) -> None:
-    root = _policy_repo(tmp_path)
+    root = _policy_repo(tmp_path, enable_dev_queue=True)
     path = root / ".github/workflows/ci.yml"
     workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
     workflow["jobs"]["fuzz"]["if"] = condition

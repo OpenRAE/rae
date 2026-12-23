@@ -127,6 +127,54 @@ func TestNativeHygieneExactSizeExceptions(t *testing.T) {
 	}
 }
 
+func TestNativeHygieneBoundsLicenseEvidence(t *testing.T) {
+	large := func(name string, size int) bool {
+		return slices.ContainsFunc(hygieneFindings(name, make([]byte, size), true), func(f governance.Finding) bool { return f.RuleID == "added-large-file" })
+	}
+	for _, name := range []string{"implementations/tooling/license-inventory.json", "implementations/tooling/licenses/native-builds/example.json"} {
+		if large(name, 2048*1024) || !large(name, 2048*1024+1) {
+			t.Errorf("%s does not have the 2 MiB limit", name)
+		}
+	}
+	for _, name := range []string{"implementations/tooling/licenses/example.txt", "implementations/tooling/license-policy.json"} {
+		if !large(name, 500*1024+1) {
+			t.Errorf("%s has the license evidence limit", name)
+		}
+	}
+}
+
+func TestNativeHygieneKeepsSupplierNoticeBytes(t *testing.T) {
+	has := func(name, data, rule string) bool {
+		return slices.ContainsFunc(hygieneFindings(name, []byte(data), true), func(f governance.Finding) bool { return f.RuleID == rule })
+	}
+	const supplier = "implementations/tooling/licenses/notices/docutils/METADATA"
+	if got := hygieneFindings(supplier, []byte("Purpose \n=======\ntext"), true); len(got) != 0 {
+		t.Errorf("supplier bytes were refused: %+v", got)
+	}
+	for _, tc := range []struct{ data, rule string }{
+		{"<<<<<<< branch\n", "merge-conflict"},
+		{">>>>>>> branch\n", "merge-conflict"},
+		{"BEGIN " + "PRIVATE KEY\n", "private-key"},
+		{strings.Repeat("x", 500*1024+1), "added-large-file"},
+	} {
+		if !has(supplier, tc.data, tc.rule) {
+			t.Errorf("supplier notice lost the %s check", tc.rule)
+		}
+	}
+	for _, name := range []string{
+		"implementations/tooling/licenses/notices/option-ext/NOTICE",
+		"implementations/tooling/licenses/notices/webpki-root-certs/NOTICE",
+		"implementations/tooling/licenses/notices-copy/METADATA",
+		"implementations/tooling/licenses/blueoak-v16.json",
+	} {
+		for data, rule := range map[string]string{"text \n": "trailing-whitespace", "text": "end-of-file", "=======\n": "merge-conflict"} {
+			if !has(name, data, rule) {
+				t.Errorf("%s lost the %s check", name, rule)
+			}
+		}
+	}
+}
+
 func TestNativeHygieneMetadataSizeExemptionsFollowRetainedPolicy(t *testing.T) {
 	for _, name := range []string{
 		"implementations/architecture.json",

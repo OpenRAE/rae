@@ -3,22 +3,24 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from raes.parser import _load_normalized_data, parse_sdl, parse_sdl_sources  # noqa: E402
-from raes.scenario import Scenario  # noqa: E402
-from raes_processor.semantic_comparison_adapters import _scenario_child_payloads, coordinate_for_artifact  # noqa: E402
-from raes_processor.semantic_comparison_projections import (  # noqa: E402
+from raes.parser import _load_normalized_data, parse_sdl, parse_sdl_sources
+from raes.scenario import Scenario
+from raes_processor.semantic_comparison_adapters import _scenario_child_payloads, coordinate_for_artifact
+from raes_processor.semantic_comparison_projections import (
     _owner_semantic_payload,
     _owner_structural_payload,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 OUTPUT = ROOT / "implementations/go/sdl/testdata/comparison-projections.json"
 

@@ -73,7 +73,7 @@ implementation manifests, evidence-capture contracts, provenance contracts,
 and the full time/clock authoring model remain partially materialized or
 architecture-level surfaces.
 
-## Stable ids, variable values
+## Stable identifiers and variable values
 
 The SDL keeps its **symbol table** concrete at parse time. User-defined identifiers are part of the language structure and must be literal. Examples are node keys, feature keys, account keys, relationship keys, entity keys, and other named mapping keys.
 
