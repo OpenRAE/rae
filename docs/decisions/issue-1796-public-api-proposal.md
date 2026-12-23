@@ -80,7 +80,7 @@ Typed declarations will fix all fields before the ADR-124 design check.
 
 The [portable declarations](../../implementations/architecture-api/planned/rae/conformance.go.txt) fix the report and checker interfaces.
 The [realization declarations](../../implementations/architecture-api/planned/rae/conformance/realization.go.txt) retain the existing evidence types.
-The [runtime declarations](../../implementations/architecture-api/planned/runtime/runtime/conformance.go.txt) fix each family input and harness.
+The [runtime declarations](https://github.com/OpenRAE/sdl/blob/91c414c9f177ffdba01d92405f9248c0e2567ff7/implementations/architecture-api/planned/runtime/runtime/conformance.go.txt) fix each family input and harness.
 
 `Target` supplies the manifest and typed component construction inputs:
 

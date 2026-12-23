@@ -48,52 +48,76 @@ func (m *Model) checkConsumerAPI() []Finding {
 	return append(findings, m.checkConsumerImports(a)...)
 }
 
-// consumerLocation reports whether pkg implements a planned consumer package of
-// its layer at that package's public path in the product module.
+// consumerLocation reports whether pkg is at a permitted public path of its layer
+// in the product module: a planned consumer package or a public runtime package.
 func (m *Model) consumerLocation(pkg Package) bool {
-	return m.ConsumerAPI != nil && slices.ContainsFunc(m.ConsumerAPI.Packages, func(p ConsumerPackage) bool {
-		return p.Layer == pkg.Layer && consumerProductDir+"/"+p.Path == pkg.Dir
+	if m.ConsumerAPI == nil {
+		return false
+	}
+	name := strings.TrimPrefix(pkg.Dir, consumerProductDir+"/")
+	if publicRuntime(pkg.Dir) {
+		return pkg.Layer == publicRuntimeLayer(name)
+	}
+	return slices.ContainsFunc(m.ConsumerAPI.Packages, func(p ConsumerPackage) bool {
+		return p.Layer == pkg.Layer && p.Path == name
 	})
 }
 
-// boundary records the repository owner of each implemented package that
-// crosses the split: consumer packages, command entrypoints and runtime code.
+// publicRuntime reports whether dir is a public runtime package path of the product module.
+func publicRuntime(dir string) bool {
+	return within(dir, consumerProductDir+"/runtime")
+}
+
+// publicRuntimeLayer returns the layer of a public runtime package path.
+func publicRuntimeLayer(name string) string {
+	switch name {
+	case "runtime/httpapi", "runtime/command":
+		return "adapter"
+	case "runtime/release":
+		return "base"
+	}
+	return consumerRuntime
+}
+
+// runtimeOwned reports whether dir is runtime code or the runtime entrypoint.
+// The combined checkout holds this code until the cutover removes it.
+func (m *Model) runtimeOwned(dir string) bool {
+	pkg, _ := m.pkg(dir)
+	return pkg.Layer == consumerRuntime || publicRuntime(dir) || dir == consumerProductDir+"/cmd/raes"
+}
+
+// boundary records the implemented SDL packages and entrypoints that may not
+// reach runtime code.
 type boundary struct {
 	model    *Model
-	packages map[string]string // Implemented consumer package directory -> owner.
-	roots    map[string]string // Consumer package or command entrypoint directory -> owner.
+	packages map[string]bool // Directories of the consumer packages.
+	roots    map[string]bool // Directories of the consumer packages and command entrypoints.
 }
 
 func (m *Model) boundary(a *ConsumerAPI) boundary {
-	b := boundary{model: m, packages: map[string]string{}, roots: map[string]string{}}
+	b := boundary{model: m, packages: map[string]bool{}, roots: map[string]bool{}}
 	for _, p := range a.Packages {
-		b.packages[consumerProductDir+"/"+p.Path] = p.Owner
-		b.roots[consumerProductDir+"/"+p.Path] = p.Owner
+		b.packages[consumerProductDir+"/"+p.Path] = true
+		b.roots[consumerProductDir+"/"+p.Path] = true
 	}
 	for _, command := range a.Commands {
-		b.roots[consumerProductDir+"/"+command.EntryPoint] = command.Owner
+		b.roots[consumerProductDir+"/"+command.EntryPoint] = true
 	}
 	return b
-}
-
-// runtimeOwned reports whether dir is runtime code or a runtime entrypoint.
-func (b boundary) runtimeOwned(dir string) bool {
-	pkg, _ := b.model.pkg(dir)
-	return pkg.Layer == consumerRuntime || b.roots[dir] == consumerRuntime
 }
 
 // problem describes why the package in from may not import dir across the
 // repository boundary, with its fix, or returns "".
 func (b boundary) problem(from, dir string) (problem, fix string) {
-	if b.roots[from] == consumerRAE {
-		if b.runtimeOwned(dir) {
+	if b.roots[from] {
+		if b.model.runtimeOwned(dir) {
 			return "the RAE package imports runtime package " + dir + ".", "remove the reverse dependency; runtime imports RAE, never the opposite."
 		}
 		if reached := b.reachedRuntime(dir); reached != "" {
 			return "the RAE package reaches runtime package " + reached + " through " + dir + ".", "remove the reverse dependency; runtime imports RAE, never the opposite."
 		}
 	}
-	if b.runtimeOwned(from) && !b.runtimeOwned(dir) && b.packages[dir] != consumerRAE {
+	if b.model.runtimeOwned(from) && !b.model.runtimeOwned(dir) && !b.packages[dir] {
 		return "runtime code imports " + dir + ", which is not an implemented public RAE consumer package.", "import the public RAE consumer package, or plan it in consumer_api first."
 	}
 	return "", ""
@@ -108,7 +132,7 @@ func (b boundary) reachedRuntime(dir string) string {
 		pkg, _ := b.model.pkg(queue[0])
 		queue = queue[1:]
 		for _, dep := range pkg.Imports {
-			if b.runtimeOwned(dep) {
+			if b.model.runtimeOwned(dep) {
 				return dep
 			}
 			if !seen[dep] {
@@ -128,7 +152,7 @@ func (m *Model) checkConsumerImports(a *ConsumerAPI) []Finding {
 	b := m.boundary(a)
 	var findings []Finding
 	for _, pkg := range m.Packages {
-		if b.packages[pkg.Dir] != "" && !pkg.Public {
+		if (b.packages[pkg.Dir] || publicRuntime(pkg.Dir)) && !pkg.Public {
 			findings = append(findings, Finding{Rule: ruleConsumer, Location: pkg.Dir, Problem: "consumer API: an implemented consumer package must be public to other layers.", Fix: "set public for the package through the design step."})
 		}
 		for _, dep := range pkg.Imports {
@@ -198,21 +222,21 @@ func (m *Model) checkConsumerCommitment(p ConsumerPackage, report func(string, s
 }
 
 func checkConsumerCommands(commands []ConsumerCommand, packages map[string]ConsumerPackage, report func(string, string)) {
-	publishers := map[string]string{"raes": consumerRuntime, "raes-mcp": consumerRAE}
-	seen := map[string]bool{}
+	const executable = "raes-mcp"
+	if len(commands) != 1 {
+		report(executable, "declare the consumer executable "+executable+" exactly once.")
+	}
 	for _, command := range commands {
-		if seen[command.Name] || publishers[command.Name] != command.Owner || command.Owner == "" || command.EntryPoint != "cmd/"+command.Name {
-			report(command.Name, "each consumer executable needs its decided publisher and cmd entrypoint exactly once.")
+		if command.Name != executable || command.Owner != consumerRAE || command.EntryPoint != "cmd/"+executable {
+			report(command.Name, "the only consumer executable is "+executable+", which RAE publishes from its cmd entrypoint.")
 		}
-		seen[command.Name] = true
 		if len(command.Uses) == 0 {
 			report(command.Name, "the consumer command must name its public composition dependencies.")
 		}
-		checkConsumerCommandImports(command, packages, report)
-	}
-	for _, name := range []string{"raes", "raes-mcp"} {
-		if !seen[name] {
-			report(name, "consumer executable "+name+" needs one publisher.")
+		for _, dep := range command.Uses {
+			if _, ok := packages[dep]; !ok {
+				report(command.Name, "consumer command dependency "+dep+" is unresolved.")
+			}
 		}
 	}
 }
@@ -220,17 +244,13 @@ func checkConsumerCommands(commands []ConsumerCommand, packages map[string]Consu
 func (m *Model) checkConsumerModules(a *ConsumerAPI, report func(string, string)) map[string]ConsumerModule {
 	modules := map[string]ConsumerModule{}
 	for _, module := range a.Modules {
-		_, duplicate := modules[module.Owner]
-		if duplicate || !slices.Contains([]string{consumerRAE, consumerRuntime}, module.Owner) {
-			report(module.Owner, "each consumer module needs one decided repository owner.")
-		}
 		modules[module.Owner] = module
 		if problem := m.consumerModuleProblem(module); problem != "" {
 			report(module.Owner, problem)
 		}
 	}
-	if len(modules) != 2 || modules[consumerRAE].Owner == "" || modules[consumerRuntime].Owner == "" {
-		report("modules", "declare the RAE and runtime consumer owners exactly once.")
+	if len(a.Modules) != 1 {
+		report("modules", "declare the RAE consumer module exactly once.")
 	}
 	return modules
 }
@@ -254,9 +274,8 @@ func (m *Model) checkConsumerPackages(a *ConsumerAPI, modules map[string]Consume
 		if _, ok := modules[p.Owner]; !ok || !consumerPublicPath(p.Path) || m.layer(p.Layer).Name == "" {
 			report(id, "a consumer package needs a declared owner, layer and public Go path without internal or cmd.")
 		}
-		runtimePackage := p.Layer == consumerRuntime || strings.HasPrefix(p.Path, "runtime/")
-		if (p.Owner == consumerRuntime) != runtimePackage {
-			report(id, "consumer execution packages and runtime paths belong to runtime; retained packages belong to RAE.")
+		if p.Layer == consumerRuntime || publicRuntime(consumerProductDir+"/"+p.Path) {
+			report(id, "execution packages and runtime paths belong to a runtime, not to the SDL consumer API.")
 		}
 		m.checkConsumerCommitment(p, report)
 	}
@@ -268,8 +287,8 @@ func (m *Model) checkConsumerEdges(planned []ConsumerPackage, packages map[strin
 		id := p.Owner + ":" + p.Path
 		for _, dep := range p.Uses {
 			target, ok := packages[dep]
-			if !ok || dep == id || (p.Owner == consumerRAE && target.Owner != consumerRAE) {
-				report(id, "consumer dependency "+dep+" is unresolved, self-referential or reverses runtime-to-RAE ownership.")
+			if !ok || dep == id {
+				report(id, "consumer dependency "+dep+" is unresolved or self-referential.")
 				continue
 			}
 			if p.Layer != target.Layer && !slices.Contains(m.layer(p.Layer).Uses, target.Layer) {
@@ -299,24 +318,10 @@ func checkConsumerSymbols(id string, symbols []string, report func(string, strin
 }
 
 func (m *Model) consumerModuleProblem(module ConsumerModule) string {
-	if module.Owner == consumerRAE {
-		if module.Repository != "OpenRAE/sdl" || module.Module != "github.com/OpenRAE/rae/implementations/go" || !slices.ContainsFunc(m.Modules, func(v Module) bool { return v.Dir == consumerProductDir && v.Path == module.Module }) {
-			return "the canonical consumer module must retain the existing RAE product module in OpenRAE/sdl."
-		}
-	}
-	if module.Owner == consumerRuntime && (module.Repository != "OpenRAE/runtime" || module.Module != "github.com/OpenRAE/runtime/implementations/go") {
-		return "the runtime consumer module must use the approved OpenRAE/runtime module."
+	if module.Owner != consumerRAE || module.Repository != "OpenRAE/sdl" || module.Module != "github.com/OpenRAE/rae/implementations/go" || !slices.ContainsFunc(m.Modules, func(v Module) bool { return v.Dir == consumerProductDir && v.Path == module.Module }) {
+		return "the canonical consumer module must retain the existing RAE product module in OpenRAE/sdl."
 	}
 	return ""
-}
-
-func checkConsumerCommandImports(command ConsumerCommand, packages map[string]ConsumerPackage, report func(string, string)) {
-	for _, dep := range command.Uses {
-		target, ok := packages[dep]
-		if !ok || (command.Owner == consumerRAE && target.Owner != consumerRAE) {
-			report(command.Name, "consumer command dependency "+dep+" is unresolved or reverses repository ownership.")
-		}
-	}
 }
 
 // checkSDLInventory reads all product source, including ignored directories and
@@ -369,10 +374,10 @@ func (b boundary) checkSDLInventoryFile(repo fs.FS, name string, entry fs.DirEnt
 	pkg, declared := b.model.pkg(dir)
 	// The consumer module and the transferred console worker are existing test inputs.
 	consumer := dir == consumerProductDir+"/testdata/consumer"
-	if !declared && b.packages[dir] == "" && !consumer && name != consumerProductDir+"/internal/testdata/consoleworker/main.go" {
+	if !declared && !b.packages[dir] && !consumer && name != consumerProductDir+"/internal/testdata/consoleworker/main.go" {
 		return sdlInventoryRefusal(name, "undeclared source package")
 	}
-	if b.runtimeOwned(dir) || pkg.Layer == "parity" || name == consumerProductDir+"/internal/testdata/consoleworker/main.go" {
+	if b.model.runtimeOwned(dir) || pkg.Layer == "parity" || name == consumerProductDir+"/internal/testdata/consoleworker/main.go" {
 		return nil
 	}
 	content, err := fs.ReadFile(repo, name)
@@ -388,24 +393,27 @@ func (b boundary) checkSDLInventoryFile(repo fs.FS, name string, entry fs.DirEnt
 		if err != nil {
 			return err
 		}
-		if err := b.checkSDLInventoryImport(name, imported); err != nil {
+		if err := b.checkSDLInventoryImport(name, pkg.Layer, imported); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (b boundary) checkSDLInventoryImport(name, imported string) error {
-	for _, module := range b.model.ConsumerAPI.Modules {
-		if module.Owner == consumerRuntime && within(imported, module.Module) {
-			return sdlInventoryRefusal(name, "runtime module import "+imported)
+// checkSDLInventoryImport admits the standard library, the external paths that
+// the layer declares and the retained first-party packages.
+func (b boundary) checkSDLInventoryImport(name, layer, imported string) error {
+	target, local := b.model.dirOf(imported)
+	if !local {
+		declared := func(external External) bool { return within(imported, external.Path) }
+		if !isStandard(imported) && !slices.ContainsFunc(b.model.layer(layer).External, declared) {
+			return sdlInventoryRefusal(name, "undeclared external import "+imported)
 		}
+		return nil
 	}
-	if target, local := b.model.dirOf(imported); local {
-		dependency, known := b.model.pkg(target)
-		if b.runtimeOwned(target) || dependency.Layer == "parity" || (!known && b.packages[target] == "") {
-			return sdlInventoryRefusal(name, "runtime or undeclared import "+imported)
-		}
+	dependency, known := b.model.pkg(target)
+	if b.model.runtimeOwned(target) || dependency.Layer == "parity" || (!known && !b.packages[target]) {
+		return sdlInventoryRefusal(name, "runtime or undeclared import "+imported)
 	}
 	return nil
 }

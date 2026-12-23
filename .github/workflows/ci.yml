@@ -113,7 +113,7 @@ jobs:
   # and cannot turn a failed or skipped reusable job into success. A red quality
   # gate no longer blocks the `verify` context and vice versa (#935).
   verify:
-    needs: [canonical, runtime-supervision, sdl-runtime-integration]
+    needs: [canonical, runtime-supervision]
     if: always()
     runs-on: ubuntu-24.04
     permissions:
@@ -123,7 +123,6 @@ jobs:
         env:
           GATE_OUTCOME: ${{ needs.canonical.outputs.gate-outcome }}
           EXECUTION_OUTCOME: ${{ needs.runtime-supervision.result }}
-          PAIR_OUTCOME: ${{ needs.sdl-runtime-integration.result }}
         run: |
           if [ "${GATE_OUTCOME}" != "success" ]; then
             echo "Canonical verification gate concluded with '${GATE_OUTCOME}'" >&2
@@ -131,10 +130,6 @@ jobs:
           fi
           if [ "${EXECUTION_OUTCOME}" != "success" ]; then
             echo "Runtime execution integration did not pass" >&2
-            exit 1
-          fi
-          if [ "${PAIR_OUTCOME}" != "success" ]; then
-            echo "The pinned runtime did not accept this SDL candidate" >&2
             exit 1
           fi
 
@@ -224,47 +219,6 @@ jobs:
           go -C implementations/go test ./runtime/temporal -run '^TestTemporalReplay$' -count=1 -timeout=90s
           go -C implementations/go test ./runtime/control -run '^TestTemporal((Ledger|Sequence)Delivery|OperationProcessLoss)$' -count=1 -timeout=180s
           go -C implementations/go test ./runtime/store -run '^(TestRuntimeDecisionBatch|TestPostgreSQLCatalogRequiresTheConfiguredSchema|TestPostgreSQLIsolatesAndReopensLedgerSurfaces|TestPostgreSQLRefusesMiskeyedRuntimeDecision)$' -count=1 -timeout=90s
-
-  # The pinned runtime consumes the SDL candidate. The release workflow does not
-  # run this job, so an SDL release does not need a matching runtime release.
-  sdl-runtime-integration:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      GOTOOLCHAIN: local
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version: "0.13.4"
-          enable-cache: false
-      - name: Install the locked Go toolchain
-        run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
-      - name: Run the pinned runtime tests against the SDL candidate
-        run: |
-          set -o pipefail
-          make --silent --no-print-directory go-sdl-runtime-integration | tee "${RUNNER_TEMP}/sdl-runtime-integration.json"
-      - name: Retain the exact pair result
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sdl-runtime-integration-${{ github.sha }}
-          path: ${{ runner.temp }}/sdl-runtime-integration.json
-          if-no-files-found: error
-          retention-days: 1
 
   fuzz:
     runs-on: ubuntu-24.04

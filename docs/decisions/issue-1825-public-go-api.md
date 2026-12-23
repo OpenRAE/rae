@@ -19,11 +19,9 @@ Realization designation queries use retained expansion metadata before instantia
 `RAE` means `github.com/OpenRAE/rae/implementations/go`.
 It remains the single product module in this repository.
 For example, `RAE/contract/admission` expands to `github.com/OpenRAE/rae/implementations/go/contract/admission`.
-`RUNTIME` means the future approved runtime module prefix.
-
-Its repository and module fields remain empty until #1893 records the destination and access approval.
-It is not a literal Go import or permission to publish source.
-The working repository name is not a fixed module path.
+`RUNTIME` identifies the execution side of the original extraction plan.
+The [SDL consumer boundary](adrs/adr-124-go-architecture-model.md#sdl-consumer-boundary-for-1897) excludes these entries from the SDL API.
+They do not select a runtime.
 
 All package suffixes below are fixed.
 Runtime packages first develop under `implementations/go/` on `go-cutover`, with the same suffixes.
@@ -578,7 +576,7 @@ These are existing behavior checks for the declared interfaces, not new executio
 `runtime/provider.Store` and `AtomicStore` retain existing transactional operation, receipt, snapshot and audit semantics.
 `LeaseProvider` and `OwnerLease` retain process-owner admission, lock identity and conflict rules.
 They do not introduce distributed fencing or lease renewal.
-The [store declarations](../../implementations/architecture-api/planned/runtime/runtime/provider.go.txt) fix each read, CAS, claim, transition and terminal-commit operation.
+The [store declarations](https://github.com/OpenRAE/sdl/blob/91c414c9f177ffdba01d92405f9248c0e2567ff7/implementations/architecture-api/planned/runtime/runtime/provider.go.txt) fix each read, CAS, claim, transition and terminal-commit operation.
 
 `OperationRecord` is an opaque native handle with canonical `JSON`, receipt/status and typed claim projections.
 `DecodeOperationRecord` restores it through the runtime owner's existing record checks.
@@ -691,7 +689,7 @@ RAE publishes `RAE/cmd/raes-mcp` and installs only `raes-mcp`.
 MCP uses retained authoring services directly and keeps its current tools, inputs, outputs and diagnostics.
 Neither its library nor its executable imports runtime.
 Installation assets contain no second `raes` publisher.
-#1897 rehearses the exact paired binary artifacts before #1804 announces cutover.
+#1897 checks the prepared SDL artifacts before #1804.
 
 ## Consumer and dependency mapping
 
@@ -735,12 +733,11 @@ Keep one shared Go type identity for every contract, including snapshots, receip
 Both modules use the same selected RAE module version in one build.
 Do not copy structs, fork schemas or use a contracts-only repository.
 
-The first joint release is the existing breaking #1804 launch.
+Issue #1804 activates the SDL release.
 Before it, #1892 may use a pinned repository commit or Go pseudo-version for the real consumer fixture.
 Released candidates pin exact published module versions, with `GOWORK=off` and read-only resolution.
 No committed local-path `replace`, sibling checkout or Python process is required.
 RAE module tags have the `implementations/go/` prefix.
-The approved runtime module uses the tag prefix required by its final module directory.
 
 Follow [Go module versioning](https://go.dev/doc/modules/version-numbers).
 Use a new major module path for incompatible changes after v1.
@@ -748,9 +745,7 @@ A v0 release has no upstream promise of compatibility.
 This project still requires review of breaking consumer changes.
 
 Contract schema versions and IDs retain their separate RAE authority.
-After launch, runtime can release on its own.
-Each release states the RAE version it supports.
-The launch tests pin the pair; later releases keep ordinary external contract and conformance tests.
+An SDL release needs no runtime release.
 
 ARCH-015 checks planned owners, public paths and symbols.
 It also checks delivery issues, consumers and public dependencies.

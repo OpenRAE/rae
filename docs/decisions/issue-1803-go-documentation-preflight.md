@@ -20,17 +20,17 @@ The existing architecture model remains authoritative. The assigned-trial repair
 | `raes-mcp` | `OpenRAE/rae`; `implementations/go/cmd/raes-mcp` serves authoring tools over standard input and output. It imports no runtime. |
 | Combined `raes`, HTTP, stores and workers | `OpenRAE/runtime`; the staged source remains in this checkout until #1804. `command/authoring.Commands()` supplies the retained authoring commands. |
 | Public Go reference and site build | #2082 already supplies `docs/Makefile`, `docs/site/build.sh`, `reference.sh`, Hugo layouts and native guards. #1803 changes usage guidance. |
-| Publication and paired release qualification | #1897 records the exact rehearsal and pair. #1804 activates the combined launch and documentation. |
+| SDL publication | #1897 records the SDL rehearsal. #1804 activates the release and documentation. |
 
 Describe library import paths separately from executable installation origins.
 Do not install a second `raes` from the SDL repository or rename either binary.
 Retain command names, flags, exit statuses, HTTP contracts, and MCP tools.
 Do not copy the command registry, OpenAPI document, or MCP input schemas into a second maintained authority.
 
-The install guidance needs explicit SDL and runtime versions, artifact origins, and source revisions.
-Those versions are independent; equal version numbers do not establish compatibility.
-Use the qualified pair from the release rehearsal, with its module and contract bundle identities.
-Until that pair exists, label checkout instructions as preparation and identify the unresolved release inputs.
+The install guidance needs explicit SDL versions, artifact origins, and source revisions.
+The SDL version and a runtime version are independent; equal version numbers do not establish compatibility.
+Use the SDL module and contract bundle identities from the rehearsal.
+Until the SDL release exists, label checkout instructions as preparation and identify the unresolved release inputs.
 Do not invent download names, runtime module paths, release tags, or successful installation evidence.
 Do not use a floating `latest`, sibling checkout, or committed local `replace` as release evidence.
 
@@ -117,8 +117,8 @@ Keep historical Python behavior and frozen parity evidence intact.
 Changing Python test inputs can invalidate corpus source identity; reconcile the test-lane transition explicitly before delivery.
 Run only selected local cases. Full, integration, fuzz, mutation and completion suites belong in CI.
 
-The next version pair must not require another documentation framework or duplicated operations guide.
-Keep the version pair, artifact origins and source identities together in migration/install guidance; link other pages to that guidance.
+The SDL release must not require another documentation framework or duplicated operations guide.
+Keep the SDL version, artifact origins and source identities together in the migration guide.
 Stable reference topic routes and owner-relative symbol anchors already decouple addresses from module paths.
 If extraction requires another source root, use a checked local module root and pinned identity at the existing reference input boundary.
 Do not accept arbitrary page-supplied paths or fetch an unpinned sibling repository during rendering.
@@ -129,7 +129,7 @@ The host base URL belongs in the existing site configuration, not hardcoded into
 This issue does not change Python implementation, normative specs, schemas, API behavior, persistence, authentication, or backend capabilities.
 It does not add a Go server command, wrapper service, Python compatibility layer, store converter, or Temporal migration.
 It does not qualify a live deployment, publish artifacts, edit another repository, or execute the cutover/rollback runbook.
-Release pair qualification and actual artifact installation remain #1897/#1804 evidence requirements.
+Issues #1897 and #1804 require SDL installation evidence.
 
 At preflight, file-local policy passed through the existing Python tooling environment.
 Native policy could not start: the shell provides Go 1.27.4, while both Go modules require 1.27.5.

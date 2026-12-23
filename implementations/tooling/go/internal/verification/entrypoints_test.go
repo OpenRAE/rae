@@ -1,6 +1,8 @@
 package verification
 
 import (
+	"bytes"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,13 +23,22 @@ func TestPreparedMakeCommandsInvokeNativeGraph(t *testing.T) {
 	if err := os.WriteFile(tool, []byte("#!/bin/sh\n[ \"$GOTOOLCHAIN\" = local ] && [ \"$GOWORK\" = off ] && [ \"$GOENV\" = off ] && [ \"$GOFLAGS\" = -mod=readonly ] || exit 98\nprintf '%s\\n' \"$@\"\n"), 0o700); err != nil { // #nosec G306 -- The private fixture command must be owner-executable.
 		t.Fatal(err)
 	}
-	for target, lane := range map[string]string{"go-hygiene": "hygiene", "go-policy": "policy", "go-lint": "lint", "go-contracts": "contracts", "go-verify-changed": laneChanged, "go-sdl-staging": laneSDLStaging, "go-sdl-runtime-integration": laneSDLRuntime} {
+	for target, lane := range map[string]string{"go-hygiene": "hygiene", "go-policy": "policy", "go-lint": "lint", "go-contracts": "contracts", "go-verify-changed": laneChanged, "go-sdl-staging": laneSDLStaging} {
 		cmd := exec.CommandContext(t.Context(), "make", "--no-print-directory", target, "GO="+tool) // #nosec G204 G702 -- Fixed native targets use a private argument-recording command.
 		cmd.Dir = root
 		data, err := cmd.CombinedOutput()
 		if err != nil || !strings.Contains(string(data), "\n"+lane+"\n") || strings.Contains(string(data), "nox") || strings.Contains(string(data), "uv run") {
 			t.Fatalf("native Make target %s failed: %v %s", target, err, data)
 		}
+	}
+}
+
+func TestRetiredSDLRuntimeLaneIsUnknown(t *testing.T) {
+	t.Setenv("CI", "true")
+	var stderr bytes.Buffer
+	status := Run(t.Context(), []string{"sdl-runtime-integration"}, strings.NewReader(""), io.Discard, &stderr)
+	if status != 2 || !strings.Contains(stderr.String(), "unknown verification lane") {
+		t.Fatalf("the retired runtime lane was recognized: %d %s", status, &stderr)
 	}
 }
 

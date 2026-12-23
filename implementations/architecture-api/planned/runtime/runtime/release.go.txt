@@ -1,2 +1,0 @@
-package release
-func Version() string

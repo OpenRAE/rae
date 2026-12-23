@@ -1,8 +1,0 @@
-package command
-import (
- "context"
- "github.com/OpenRAE/rae/implementations/go/command/authoring"
-)
-func Run(ctx context.Context, args []string, streams authoring.Streams, version string) int
-
-func Commands() []authoring.Command

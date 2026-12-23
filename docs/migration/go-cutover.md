@@ -16,24 +16,97 @@ repository. The `python-distribution-go-cutover` record in
 1. Complete the Go port in `OpenRAE/sdl`, including guide migration #1803 and release tools #1802.
 2. Extract the completed runtime under #1894.
 3. Prepare runtime CI and releases under #1895 and the SDL-only repository under #1896.
-4. Qualify an exact independently versioned SDL/runtime pair under #1897.
-5. Activate the joint launch under #1804, remove Python and staged runtime source, and publish the prepared docs.
+4. Prepare and check the exact SDL candidate under #1897.
+5. Activate the SDL release under #1804 with the [runbook](#sdl-activation-runbook).
 6. Remove the temporary parity harness later under #1872.
 
-At step 5, activate the prepared SDL inputs together:
+The SDL release needs no runtime release.
+The reference runtime publishes its own module and commands on its own schedule.
 
-- Replace `implementations/go/go.mod` and `go.sum` with `sdl.mod` and `sdl.sum` from `implementations/tooling/release/sdl/`.
-- Replace the release commands `build` and `verify` with `build-sdl` and `verify-sdl`. Add `--candidate-root "${GITHUB_WORKSPACE}/candidate"` to `verify-sdl`.
-- Give each check in `implementations/tooling/release/sdl-checks.json` to its recorded owner.
-
-The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) gives the reasons.
-
-The documentation work precedes extraction and pair qualification.
-Use the tested `go-cutover` checkout until #1897 supplies the qualified release identities.
-Do not invent a pair or use `@latest` in its place.
+Use the tested `go-cutover` checkout until #1804 publishes the SDL release.
+Do not use `@latest` in its place.
 
 Start with [Go setup](../../CONTRIBUTING.md#set-up-the-repository), the [quickstart](../public/quickstart.md), and [Go libraries](../public/guides/go.md).
 Use the [CLI guide](../public/guides/cli.md), [MCP guide](../public/guides/mcp.md), or [HTTP guide](../public/guides/control-plane.md) for another integration route.
+
+## SDL activation runbook
+
+Issue #1804 does these steps.
+The [rehearsal record](../decisions/issue-1897-sdl-cutover-rehearsal.md) gives the checked source, digests, results, and unavailable evidence.
+The [change inventory](../decisions/issue-1897-sdl-change-inventory.json) lists the SDL changes since the extraction.
+The [release reference](../explain/reference/go-release.md) stays the authority for admission, publication, and recovery.
+
+### Identify the inputs
+
+1. Record the candidate commit and its Git tree.
+2. Compare the candidate with the rehearsed commit. If they differ, do the staging, comparison, and installation checks again.
+3. Record the SHA-256 values of `sdl.mod`, `sdl.sum`, `sdl-source.json`, and `sdl-stage.json`.
+4. Confirm that the Python deprecation notice was in a release.
+5. Confirm that no Python Temporal history is in progress.
+6. Record the current default-branch commit and the last Python release as the previous verified references.
+
+### Activate the source
+
+1. Make sure that `parity-corpus` and `go-test` passed for the candidate. This is the last comparison before removal.
+2. Remove the Python distribution and the staged runtime source in one change.
+3. Replace `implementations/go/go.mod` and `go.sum` with `sdl.mod` and `sdl.sum` from `implementations/tooling/release/sdl/`.
+4. Move the migration harness outside `implementations/go`, because release admission refuses it in the module. Keep its checks until #1872.
+5. Give each check in `implementations/tooling/release/sdl-checks.json` to its recorded owner.
+6. Install the prepared workflows and Release Please settings from `implementations/tooling/release/`.
+7. Replace the release commands `build` and `verify` with `build-sdl` and `verify-sdl`.
+8. Add `--candidate-root "${GITHUB_WORKSPACE}/candidate"` to `verify-sdl`.
+9. Set the first Go version and the reviewed `bootstrap-sha`.
+
+The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) gives the reasons.
+
+### Verify before publication
+
+1. Make sure that every required check passed for the exact activation commit. An absent, skipped, or cancelled check is not a pass.
+2. Run the protected release dry run.
+3. Make sure that `build-sdl` and `verify-sdl` accept the complete tree. They refuse a tree that still contains runtime source.
+4. Compare the admitted subjects with this list.
+
+| Subject | Identity |
+| --- | --- |
+| Go module | `github.com/OpenRAE/rae/implementations/go` at the selected version |
+| Git tag | `implementations/go/v<version>`, at the admitted commit |
+| Source archive | `rae-<version>-source.tar.gz` |
+| Executable archive | `raes-mcp-<version>-linux-amd64.tar.gz` |
+| Bills of materials | One `.cdx.json` file for each archive |
+| Build inventory | `build-inventory.json` |
+| Evidence index | `release-evidence-index.json` |
+
+### Publish and verify
+
+1. Approve the release through the protected publisher. It creates the tag only after admission and asset readback.
+2. Compare each published digest with the admitted digest.
+3. Resolve the module at its exact version in a clean module cache.
+4. Install `raes-mcp` from the published archive. Do an SDL compilation and a plan through the protocol.
+5. Build the public documentation, and follow the published installation instructions.
+6. Publish the new references for the known consumers.
+
+### Stop
+
+Stop when a check fails or its result is absent.
+Stop when a source, module, contract, or artifact digest differs from its recorded value.
+Stop when an installation is incomplete or a comparison has a difference without an approved record.
+Do not weaken a check to continue.
+
+### Resume
+
+Resume from the last verified step.
+Confirm the source commit first, and repeat each check that the correction can affect.
+Use a new output directory for a new build.
+To repair publication, rerun the failed publisher job with the original admitted artifacts.
+Do not rebuild those artifacts.
+
+### Rollback
+
+- **Before publication:** revert the activation change in a new commit. The previous branch commit and the Python release stay in service. Delete only the incomplete private output of the failed attempt.
+- **After publication:** keep the tag and every published file. Direct consumers to their previous verified reference. Publish the correction under a new version.
+
+Never move or rewrite a published tag.
+A runtime failure does not change an SDL release.
 
 ## Versions
 

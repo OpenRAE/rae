@@ -110,7 +110,7 @@ which each build and test runs.
 | ARCH-012 | Code outside a package uses only its exported identifiers. These identifiers are the public interface of the package. | `go build` |
 | ARCH-013 | Every package has intended typed interfaces per build configuration and a matching owning-design commitment. Actual APIs match those interfaces. | `archcheck` |
 | ARCH-014 | The current system view matches model components, dependencies and content-bound design evidence. | `archcheck` |
-| ARCH-015 | Planned consumer packages have valid repository owners, public paths, identifiers and delivery commitments; their dependencies preserve layers, contain no cycles or reverse RAE-to-runtime imports, and each executable has one decided publisher. Implemented consumer packages are public and match their declarations. A RAE consumer package or entrypoint does not reach runtime code, and runtime code imports the other layers only through implemented RAE consumer packages, also in test files. | `archcheck` |
+| ARCH-015 | Planned consumer packages need valid owners, public paths, identifiers and delivery commitments. Dependencies must obey layer rules and have no cycles. Each executable has one publisher. Implemented consumer packages must be public and match their declarations. SDL consumer packages and entrypoints cannot reach runtime code. Runtime code can use other layers only through implemented public SDL consumer packages, including in tests. | `archcheck` |
 
 An external path is an import path outside the standard library and the
 declared modules. A standard library path has no dot in its first element.
@@ -119,7 +119,9 @@ declared modules. A standard library path has no dot in its first element.
 
 `archcheck` runs from the repository root. It reads the model and checks the
 rules that need only the model: ARCH-001 to ARCH-004 and the entries of
-ARCH-008. With `-design`, it also checks declared package cycles, API metadata, design commitments and current-view evidence. It needs no proposed product implementation. It type-checks planned declarations against the existing shared API owners without executing them. Without `-design`, it also
+ARCH-008. With `-design`, it also checks declared package cycles, API metadata, design commitments and current-view evidence. It needs no proposed product implementation. It type-checks planned declarations against the existing shared API owners without executing them.
+
+Without `-design`, it also
 checks the rule table of this ADR and the code. It reads the imports of each Go
 file of each declared module with `go/build`, test files included. It ignores
 build constraints, so the code of each platform and build tag meets the model.
@@ -159,6 +161,7 @@ The API contains sorted standard Go type/object strings, exact constants, reacha
 The owning design commits to SHA-256 of encoding/json.Marshal bytes for the API map.
 This encoding sorts keys and applies its default HTML escaping.
 Private implementation changes do not update the interface.
+
 `archcheck -api` prints actual interfaces for review; it never updates intent.
 Uncovered production source files fail visibly.
 API loading uses the admitted Go loader offline, with read-only module resolution and no proposed-code execution.
@@ -224,6 +227,7 @@ The [consumer API reference](../issue-1825-public-go-api.md) fixes the external 
 #1892 makes the required primitive moves.
 Go still checks `internal` visibility.
 The model's `public` flag cannot grant an internal import to the other repository.
+
 Keep current module paths unless a named split dependency requires a change.
 Update this same model, API pins and views before moving code.
 Do not add a second model or copy semantic code.
@@ -232,22 +236,26 @@ The `consumer_api` section records this plan in the same model.
 It is required whenever the RAE product module is declared.
 Small models without that product module can omit it.
 It does not add absent code to the implemented `packages` inventory.
-Its `modules` identify RAE and runtime owners.
-Runtime repository and module fields remain empty until #1893 approves them.
+The original plan identified both owners.
+The [SDL consumer boundary](#sdl-consumer-boundary-for-1897) limits the release contract to SDL.
+
 Package paths are relative to the owning module and exclude `internal` and `cmd` segments.
 `uses` names another planned public package as `owner:path`.
 These edges record public type and composition dependencies; implemented internal edges still use the ordinary package graph.
 `existing` identifies an implemented package that #1892 will relocate.
 Its layer and complete expanded API digest must match `existing_api_sha256`.
+
 `declarations` names a Go declaration file for each new interface, including extensions of an existing package.
 `declarations_sha256` binds its exact content.
 Files stay under `implementations/architecture-api/planned/`.
 They fix types, fields, methods, callbacks and function signatures without product function bodies.
 Go's type checker resolves their public imports against each other and the existing shared owners, offline.
 Each required identifier must resolve in that typed surface.
+
 `symbols`, `issues` and `consumers` state its required interface and delivery commitments.
 `commands` assigns the sole publisher and public composition imports of each executable.
 ARCH-015 checks this structure in design and normal checks.
+
 ARCH-014 binds its complete content to the generated overview.
 Future implementation issues implement these contracts and record matching actual typed API snapshots.
 Compilation and real external-consumer checks still apply.
@@ -257,13 +265,34 @@ Compilation and real external-consumer checks still apply.
 Private helpers and `contract/corpus` stay below `internal`.
 A package at the public path of a planned consumer package implements that package; ARCH-003 places it in the layer of the plan.
 An existing package can implement its declared extensions one at a time.
+
 For each build configuration, ARCH-015 compares each implemented extension with its declaration and keeps the others planned.
 ARCH-015 also checks the implemented packages, the command entrypoints and their test files against the repository boundary.
 A RAE consumer package or entrypoint must not reach runtime code through the model's import graph.
 Runtime code and the runtime entrypoint can import another layer only through an implemented RAE consumer package.
 Thus the extraction does not break on an `internal` import.
+
 ARCH-001 refuses a `replace` directive, so released module metadata carries no development override.
 An external consumer fixture in `implementations/go/testdata/consumer` resolves a pinned `rae` version with `GOWORK=off` and read-only module resolution.
+
+## SDL consumer boundary for #1897
+
+The SDL release has no control over the choice of a runtime.
+Thus, `consumer_api` describes only the public SDL packages and `cmd/raes-mcp`.
+ARCH-015 requires one `rae` owner for `github.com/OpenRAE/rae/implementations/go` in `OpenRAE/sdl`.
+It rejects additional owners, commands, runtime paths and unresolved imports.
+A symbolic `RUNTIME/` import cannot resolve to a supplier.
+The delivery commitments can still identify runtime consumers.
+
+The package inventory describes actual source until #1804.
+The runtime layer, the product tree under `runtime/` and `cmd/raes` belong to execution.
+This classification includes `runtime/httpapi`, `runtime/command` and `runtime/release`.
+Their layers stay `adapter`, `adapter` and `base`, respectively.
+
+ARCH-003 permits the existing public paths only in their declared layers.
+The [extraction inventory](../issue-1891-runtime-extraction-inventory.json) supplies independent evidence of the original paths.
+This separation keeps the reverse import checks in force without a second public module.
+Go's `runtime` package and the SDL package `contract/runtime` stay available.
 
 ## Amendments
 
@@ -278,3 +307,4 @@ An external consumer fixture in `implementations/go/testdata/consumer` resolves 
 | 2026-11-24 | #2020 | Renumbered from ADR-122 to ADR-124 when the dev sync brought the released ADR-122; the decision is unchanged. |
 | 2026-11-25 | #2020 | The shared API snapshot read budget is 32 MiB, because the generated binding declarations grew past 16 MiB. |
 | 2026-12-17 | #1797 | Share snapshot declarations and parsed fragments. Remove custom metadata resource budgets in favor of CI execution limits. Keep runtime ownership separate from dependency layers. |
+| 2026-12-23 | #1897 | `consumer_api` describes only the SDL packages and `raes-mcp`. ARCH-015 refuses a second owner and names no approved runtime. Package paths and layers identify the runtime code. |

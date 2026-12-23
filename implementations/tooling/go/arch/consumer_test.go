@@ -45,17 +45,17 @@ func TestConsumerAPIDesign(t *testing.T) {
 		func(a *ConsumerAPI) { a.Design = "../design.md" },
 		func(a *ConsumerAPI) { a.Modules = append(a.Modules, a.Modules[0]) },
 		func(a *ConsumerAPI) { a.Modules = nil },
-		func(a *ConsumerAPI) { a.Modules[1].Owner = "other" },
-		func(a *ConsumerAPI) { a.Modules[1].Module = "github.com/OpenRAE/example" },
-		func(a *ConsumerAPI) { a.Modules[1].Repository = "OpenRAE/example" },
+		func(a *ConsumerAPI) { a.Modules[0].Owner = "other" },
+		func(a *ConsumerAPI) { a.Modules[0].Module = "github.com/OpenRAE/example" },
+		func(a *ConsumerAPI) { a.Modules[0].Repository = "OpenRAE/example" },
 		func(a *ConsumerAPI) {
-			a.Modules[1].Repository = "OpenRAE/example"
-			a.Modules[1].Module = "github.com/OpenRAE/example-impersonator"
+			a.Modules = append(a.Modules, ConsumerModule{Owner: "other", Repository: "OpenRAE/example", Module: "github.com/OpenRAE/example"})
 		},
 		func(a *ConsumerAPI) {
-			a.Modules[1].Repository = "OpenRAE/rae"
-			a.Modules[1].Module = "github.com/OpenRAE/rae/implementations/go"
+			a.Modules = append(a.Modules, ConsumerModule{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go"})
 		},
+		func(a *ConsumerAPI) { a.Packages[0].Path = "runtime/control" },
+		func(a *ConsumerAPI) { a.Packages[0].Owner = "runtime" },
 		func(a *ConsumerAPI) { a.Design = "docs/absent.md" },
 		func(a *ConsumerAPI) { a.Packages[0].Symbols = nil },
 		func(a *ConsumerAPI) { a.Packages[0].Symbols = []string{"A.B.C"} },
@@ -106,7 +106,7 @@ func TestConsumerAPIBoundaries(t *testing.T) {
 			p.Uses = append(p.Uses, "rae:processor/planning")
 		}},
 		{"cycle", func(m *Model) { consumerPackage(t, m, "rae:contract/admission").Uses = []string{"rae:sdl"} }},
-		{"reverse command", func(m *Model) { m.ConsumerAPI.Commands[1].Uses = []string{"runtime:runtime/control"} }},
+		{"reverse command", func(m *Model) { m.ConsumerAPI.Commands[0].Uses = []string{"runtime:runtime/control"} }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := consumerModel(t)
@@ -145,8 +145,8 @@ func TestConsumerAPIDelivery(t *testing.T) {
 
 func TestConsumerAPICompatibility(t *testing.T) {
 	m := consumerModel(t)
-	if len(m.ConsumerAPI.Commands) != 2 || m.ConsumerAPI.Commands[0].Name != "raes" || m.ConsumerAPI.Commands[0].Owner != "runtime" || m.ConsumerAPI.Commands[1].Name != "raes-mcp" || m.ConsumerAPI.Commands[1].Owner != "rae" {
-		t.Fatal("each existing executable needs its decided publisher")
+	if len(m.ConsumerAPI.Commands) != 1 || m.ConsumerAPI.Commands[0].Name != "raes-mcp" || m.ConsumerAPI.Commands[0].Owner != "rae" {
+		t.Fatal("the SDL must publish only raes-mcp")
 	}
 	// A relocated package is implemented. Another implemented package
 	// implements its typed planned declarations, which ARCH-015 compares.
@@ -157,7 +157,10 @@ func TestConsumerAPICompatibility(t *testing.T) {
 		}
 	}
 	for _, change := range []func(*ConsumerAPI){
-		func(a *ConsumerAPI) { a.Commands[0].Owner = "rae" },
+		func(a *ConsumerAPI) { a.Commands[0].Owner = "runtime" },
+		func(a *ConsumerAPI) {
+			a.Commands = append(a.Commands, ConsumerCommand{Name: "raes", Owner: "rae", EntryPoint: "cmd/raes", Uses: []string{"rae:sdl"}})
+		},
 		func(a *ConsumerAPI) { a.Commands = nil },
 		func(a *ConsumerAPI) { a.Commands[0].Name = "different" },
 		func(a *ConsumerAPI) { a.Commands[0].EntryPoint = "internal/main" },
@@ -192,23 +195,17 @@ func TestConsumerAPIJSONRoundTrip(t *testing.T) {
 func TestConsumerAPIView(t *testing.T) {
 	m := consumerModel(t)
 	view := m.View()
-	for _, want := range []string{"Planned public package", "github.com/OpenRAE/rae/implementations/go/contract/admission", "github.com/OpenRAE/runtime/implementations/go/runtime/control", "| `raes` | runtime |", "<!-- go-consumer "} {
+	for _, want := range []string{"Planned public package", "github.com/OpenRAE/rae/implementations/go/contract/admission", "| `raes-mcp` | rae |", "<!-- go-consumer "} {
 		if !strings.Contains(view, want) {
 			t.Errorf("consumer view lacks %q", want)
 		}
 	}
+	if strings.Contains(view, "OpenRAE/runtime") {
+		t.Error("consumer view names an external runtime")
+	}
 	consumerPackage(t, m, "rae:sdl").Issues = []int{1782}
 	if m.View() == view {
 		t.Error("consumer delivery commitments are not bound to the view")
-	}
-}
-
-func TestConsumerAPIApprovedRuntimeIdentity(t *testing.T) {
-	m := consumerModel(t)
-	m.ConsumerAPI.Modules[0].Repository = "OpenRAE/sdl"
-	m.ConsumerAPI.Modules[1] = ConsumerModule{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go"}
-	if got := m.CheckDesign(); len(got) != 0 {
-		t.Fatalf("approved identity CheckDesign() = %v", got)
 	}
 }
 
@@ -220,20 +217,7 @@ func TestConsumerAPIRequiredForProductModule(t *testing.T) {
 	}
 }
 
-func TestConsumerAPIRuntimeModulePaths(t *testing.T) {
-	for _, tc := range []ConsumerModule{
-		{Owner: "runtime"},
-		{Owner: "runtime", Repository: "OpenRAE/example", Module: "github.com/OpenRAE/example/implementations/go"},
-		{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime"},
-		{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go/internal"},
-		{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go/../other"},
-	} {
-		m := consumerModel(t)
-		m.ConsumerAPI.Modules[1] = tc
-		if !hasFinding(m.CheckDesign(), "ARCH-015", "runtime consumer module") {
-			t.Errorf("unapproved runtime identity %+v was accepted", tc)
-		}
-	}
+func TestConsumerAPIRefusesTheOldRepository(t *testing.T) {
 	m := consumerModel(t)
 	m.ConsumerAPI.Modules[0].Repository = "OpenRAE/rae"
 	if !hasFinding(m.CheckDesign(), "ARCH-015", "canonical consumer module") {

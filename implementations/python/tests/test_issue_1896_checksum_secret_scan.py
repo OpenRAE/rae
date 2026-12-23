@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-SUMS = ("sdl.sum", "runtime.sum")
 SUM_DIRECTORY = "implementations/tooling/release/sdl"
+SUM_PATH = f"{SUM_DIRECTORY}/sdl.sum"
+OTHER_PATHS = ("other/sdl.sum", f"{SUM_PATH}.bak", f"{SUM_DIRECTORY}/runtime.sum")
 
 
 @pytest.mark.integration
@@ -18,12 +19,11 @@ def test_module_checksum_exception_preserves_secret_detection(tmp_path: Path) ->
     generic_canary = "Ab9x" + "Q7mR" + "4vN2" + "kL8p" + "W6zT"
     aws_canary = "AKIA" + "QW7R" + "TM3P" + "X5NH" + "Z2VS"
     canaries = f'api_key = "{generic_canary}"\naws = "{aws_canary}"\n'
-    checksums = {name: (repo / SUM_DIRECTORY / name).read_text(encoding="utf-8") for name in SUMS}
-    for name, text in checksums.items():
-        for relative in (f"{SUM_DIRECTORY}/{name}", f"other/{name}", f"{SUM_DIRECTORY}/{name}.bak"):
-            path = tmp_path / "scan" / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text + canaries, encoding="utf-8")
+    text = (repo / SUM_PATH).read_text(encoding="utf-8")
+    for relative in (SUM_PATH, *OTHER_PATHS):
+        path = tmp_path / "scan" / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + canaries, encoding="utf-8")
     installed = subprocess.run(
         [
             "uv",
@@ -68,9 +68,8 @@ def test_module_checksum_exception_preserves_secret_detection(tmp_path: Path) ->
     for item in json.loads(report.read_text(encoding="utf-8")):
         relative = Path(item["File"]).relative_to(tmp_path / "scan").as_posix()
         observed.setdefault(relative, set()).add((item["StartLine"], item["RuleID"]))
-    for name, text in checksums.items():
-        lines = len(text.splitlines())
-        expected = {(lines + 1, "generic-api-key"), (lines + 2, "aws-access-token")}
-        assert observed[f"{SUM_DIRECTORY}/{name}"] == expected
-        for relative in (f"other/{name}", f"{SUM_DIRECTORY}/{name}.bak"):
-            assert expected < observed[relative]
+    lines = len(text.splitlines())
+    expected = {(lines + 1, "generic-api-key"), (lines + 2, "aws-access-token")}
+    assert observed[SUM_PATH] == expected
+    for relative in OTHER_PATHS:
+        assert expected < observed[relative]

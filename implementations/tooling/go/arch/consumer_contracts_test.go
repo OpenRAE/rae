@@ -23,186 +23,36 @@ func TestConsumerNativeOperationsCompose(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ name, source string }{
-		{"inject delivery and readback", `package consumer
-import (
- "context"
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
- b "github.com/OpenRAE/rae/implementations/go/contract/binding"
-)
-func use(ctx context.Context,cp c.ControlPlane,actor c.Identity,trigger b.InjectTriggerRequestV1,application b.ParticipantInjectApplicationV1) {
- receipt, _ := cp.SubmitInject(ctx,actor,trigger)
- id, present := receipt.OperationId.Value()
- if !present { return }
- occurrence, _ := cp.InjectOccurrence(ctx,actor,id)
- var _ *b.InjectOccurrenceV1 = occurrence
- outcome, _ := cp.InjectOutcome(ctx,actor,id)
- var _ *b.InjectOccurrenceOutcomeV1 = outcome
- correlation, _ := cp.InjectCorrelation(ctx,actor,id)
- var _ *b.InjectOccurrenceCorrelationV1 = correlation
- manifest, _ := cp.InjectResult(ctx,actor,id)
- var _ *b.AssociatedArtifactManifestV1 = manifest
- bytes, found, _ := cp.InjectArtifact(ctx,actor,id,"artifact")
- if found { _ = len(bytes) }
- delivered, _ := cp.DeliverParticipantInject(ctx,actor,application)
- deliveryID, _ := delivered.OperationId.Value()
- content, _ := cp.InjectDelivery(ctx,actor,deliveryID)
- var _ *b.ParticipantInjectDeliveryV1 = content
- captured, _ := cp.InjectCapture(ctx,actor,id)
- if captured != nil { _ = captured.Status; _ = captured.Observation }
-}`},
-		{"governed effect inputs", `package consumer
-import (
- "context"
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
- a "github.com/OpenRAE/rae/implementations/go/contract/admission"
- b "github.com/OpenRAE/rae/implementations/go/contract/binding"
-)
-type resolver struct { kind c.EffectKind; intent a.Fragment; address string; trigger *b.InjectTriggerRequestV1; application *b.ParticipantInjectApplicationV1; view *b.ParticipantStatusViewV1; evidence *c.CrossingEvidence }
-func (resolver) Resolve(context.Context,map[string]any) (*c.ControlResolution,error) { return nil,nil }
-func (resolver) ValidationContext(context.Context,a.Fragment) (a.ControlResolutionContext,error) { return nil,nil }
-func (r resolver) EffectOperation(context.Context,a.Fragment,a.ControlResolutionContext) (*c.EffectOperation,error) {
- switch r.kind {
- case c.InjectEffect:
-  return &c.EffectOperation{Kind:r.kind,InjectRequest:r.trigger,InjectApplication:r.application,View:r.view,CrossingEvidence:r.evidence,ParticipantAddress:&r.address},nil
- case c.HandoffEffect,c.InterruptEffect:
-  return &c.EffectOperation{Kind:r.kind,Intent:r.intent,CrossingEvidence:r.evidence,ParticipantAddress:&r.address},nil
- }
- return nil,nil
-}
-var _ c.ControlResolver = resolver{}
-func use(ctx context.Context,cp c.ControlPlane,actor c.Identity,trigger b.InjectTriggerRequestV1,application b.ParticipantInjectApplicationV1,intent a.Fragment,evidence c.CrossingEvidence) {
- _ = resolver{kind:c.InjectEffect,trigger:&trigger,application:&application,evidence:&evidence}
- _ = resolver{kind:c.HandoffEffect,intent:intent,evidence:&evidence}
- _ = resolver{kind:c.InterruptEffect,intent:intent,evidence:&evidence}
- outcomes, _ := cp.DispatchParticipantControlEffects(ctx,actor,"participant")
- for _,outcome := range outcomes { _ = []string{outcome.EffectID,outcome.Disposition,outcome.ReceiptRef}; _ = outcome.Binding.Document() }
- receipt, _ := cp.RecordParticipantControl(ctx,actor,"participant",intent,&evidence,"key")
- id, _ := receipt.OperationId.Value()
- cancellation, _ := cp.DispatchParticipantCancellation(ctx,actor,id)
- _ = cancellation.ControlDisposition
- _ = cancellation.TargetOperationID
- _ = cancellation.CancellationEffect
- _, _ = cp.ParticipantCancellationStatus(ctx,actor,id)
- _, _ = cp.DeliverParticipantDirectedView(ctx,actor,"participant",b.ParticipantStatusViewV1{},&evidence,"key")
-}`},
-		{"admitted runtime sequences", `package consumer
-import (
- "context"
- "time"
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
- e "github.com/OpenRAE/runtime/implementations/go/runtime/execution"
- p "github.com/OpenRAE/runtime/implementations/go/runtime/provider"
- temporal "github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
- planning "github.com/OpenRAE/rae/implementations/go/processor/planning"
- trial "github.com/OpenRAE/rae/implementations/go/processor/trial"
-)
-func use(ctx context.Context,cp c.ControlPlane,actor,worker c.Identity,store p.AtomicStore,client temporal.Client,config temporal.Configuration,planned planning.Result,experiment c.ExperimentRequest,options c.Options) {
- dispatcher, _ := temporal.New(client,config)
- options.Distributed = dispatcher
- run, _ := cp.OpenRun(ctx,actor,options)
- reference, _ := cp.BindSequence(ctx,actor,c.SequenceOptions{Kind:"run",ScopeID:run.ScopeRef(),ExecutionID:"exec",WorkerID:"worker",StateQueue:"state",Plan:planned.Plan,ActivityBudget:time.Minute,PollInterval:time.Second})
- _, _ = dispatcher.SubmitRuntime(ctx,reference)
- authority, _ := cp.WorkerAuthority(ctx,worker)
- _, _ = temporal.NewRuntimeWorker(client,config,temporal.RuntimeWorkerOptions{StateQueue:reference.StateQueue,WorkerIdentity:reference.WorkerID,Authority:authority,Capacity:1})
- _, _ = authority.AdvanceRuntime(ctx,reference)
- var _ func(context.Context,c.Identity,e.RuntimeSequenceReference)(string,error) = cp.AdvanceSequence
- realized, _ := trial.RealizeEntry(experiment.Inputs,"entry",trial.RealizationOptions{})
- _ = realized.ExecutionPlan.Manifest()
- experimentID, _ := cp.AdmitExperiment(ctx,actor,experiment)
- experimentReference, _ := cp.BindSequence(ctx,actor,c.SequenceOptions{Kind:"experiment",ScopeID:experimentID,ExecutionID:"experiment-exec",WorkerID:"worker",StateQueue:"state",ActivityBudget:time.Minute,PollInterval:time.Second})
- _, _ = dispatcher.SubmitRuntime(ctx,experimentReference)
- decision, _ := p.NewSequenceDecision(p.SequenceDecision{Reference:reference,ActorID:actor.ActorRef(),AuthorizationScope:[]string{actor.ScopeRef()}})
- _, _ = store.ClaimRuntimeDecision(ctx,decision)
- _, _ = store.LoadRuntimeDecisions(ctx)
- _, _ = p.RuntimeStoreDigest(store.Identity())
- changed := *decision.Sequence(); changed.Reference.WorkerID = "other-worker"
- rebound, _ := p.NewSequenceDecision(changed)
- if decision.ID() == rebound.ID() { _ = p.ValidateIdenticalDecision(decision,rebound) }
-}
-// The provider invokes this body inside its existing transaction/lock.
-func claimWithinTransaction(existing map[string]p.RuntimeDecision,candidate p.RuntimeDecision) (bool,error) {
- if prior := existing[candidate.ID()]; prior != nil {
-  if err := p.ValidateIdenticalDecision(prior,candidate); err != nil { return false,err }
-  return false,nil
- }
- existing[candidate.ID()] = candidate
- return true,nil
-}`},
 		{"standard identity", `package consumer
 import (
  "time"
  "encoding/json"
- "crypto/tls"
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
- temporal "github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
+ "github.com/OpenRAE/rae/implementations/go/base/clock"
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 func use() {
- _ = c.Options{Clock:time.Now}
+ var elapsed func() time.Duration = clock.StartElapsed()
+ _ = elapsed
  _ = b.MaterializationArchiveRecordV1{Inventory:b.Field[json.RawMessage]{}}
- _ = temporal.ClientOptions{TLS:&tls.Config{Time:time.Now}}
 }`},
 		{"invalid standard callback", `package consumer
-import c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
-func use() { _ = c.Options{Clock:func()string { return "invalid" }} }
+import "github.com/OpenRAE/rae/implementations/go/base/clock"
+func use() { var elapsed func() string = clock.StartElapsed(); _ = elapsed }
 `},
 		{"snapshot and owner planning", `package consumer
 import (
- "context"
  a "github.com/OpenRAE/rae/implementations/go/contract/admission"
  b "github.com/OpenRAE/rae/implementations/go/contract/binding"
  p "github.com/OpenRAE/rae/implementations/go/processor"
  plan "github.com/OpenRAE/rae/implementations/go/processor/planning"
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
 )
 type defaults struct{}
 func (defaults) Resolve(a.Fragment,b.BackendManifestV2) (plan.Closure,error) { return plan.OpenWorld,nil }
-func use(ctx context.Context,cp c.ControlPlane,compiled p.Compilation,current b.RuntimeSnapshotV1,manifest b.BackendManifestV2,profiles b.DomainProfileResolutionContextV1,processor b.ProcessorManifestV2) {
- mixed, _ := cp.MixedControlPlanningAdmission(ctx)
+func use(mixed plan.MixedControlAdmission,compiled p.Compilation,current b.RuntimeSnapshotV1,manifest b.BackendManifestV2,profiles b.DomainProfileResolutionContextV1,processor b.ProcessorManifestV2) {
  target,run,instance := "target","run","instance"
  result, _ := plan.PlanWithManifest(compiled,manifest,plan.Options{Snapshot:&current,Scope:&plan.Scope{TargetName:&target,RunID:&run,InstantiationID:&instance},ApparatusDefault:defaults{},ArtifactAvailability:[]plan.ArtifactAvailability{{Address:"provision.node.a",AvailableArtifactDigests:[]string{"digest"}}},ProfileContext:&profiles,MixedControlAdmission:mixed,RefreshEvaluation:true,ProcessorManifest:&processor})
  _ = result.Plan.Context().Snapshot
  _ = result.Plan.Context().ApparatusDecisions
-}`},
-		{"live policy owners", `package consumer
-import (
- "context"
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
- b "github.com/OpenRAE/rae/implementations/go/contract/binding"
-)
-type owner struct{}
-func (owner) Resolve(context.Context,c.CrossingIntent,b.RuntimeSnapshotV1) (c.CrossingResolution,error) { return c.CrossingResolution{Gates:c.CrossingGates{Visibility:"permit"},AllowedDowngrades:map[string]string{}},nil }
-func (owner) ValidationContext(context.Context,b.RuntimeSnapshotV1,string) (c.CrossingValidation,error) { return c.CrossingValidation{},nil }
-func (owner) ResolveParticipantViewEvidence(context.Context,c.ViewEvidenceRequest) (c.CrossingEvidence,error) { return c.CrossingEvidence{},nil }
-func (owner) ResolveFlowSinkDecision(_ context.Context,r c.FlowSinkRequest) (c.FlowSinkResolution,error) {
- _ = r.ExpectedHistoryHeadRefs
- _ = r.Crossing.ExpectedHistoryHeads
- _ = r.Intent.Subject
- return c.FlowSinkResolution{},nil
-}
-func use(ctx context.Context,snapshot b.RuntimeSnapshotV1) {
- enforce := true
- options := c.Options{CrossingPolicy:owner{},FlowSink:owner{},EnforceFinalSinkFlowControl:&enforce}
- _, _ = options.CrossingPolicy.Resolve(ctx,c.CrossingIntent{},snapshot)
- _, _ = options.CrossingPolicy.ValidationContext(ctx,snapshot,"participant")
- _, _ = options.CrossingPolicy.ResolveParticipantViewEvidence(ctx,c.ViewEvidenceRequest{Snapshot:snapshot})
- _, _ = options.FlowSink.ResolveFlowSinkDecision(ctx,c.FlowSinkRequest{Snapshot:snapshot,ExpectedHistoryHeadRefs:[]string{"head"}})
-}
-`},
-		{"core inject and supervision", `package consumer
-import (
- "context"
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
- b "github.com/OpenRAE/rae/implementations/go/contract/binding"
-)
-func use(ctx context.Context,cp c.ControlPlane,identity c.Identity,trigger b.InjectTriggerRequestV1) {
- _, _ = cp.SubmitInject(ctx,identity,trigger)
- control, _ := cp.SuperviseOperation(ctx,identity,c.SupervisionRequest{OperationID:"op",ControlID:"control",Action:c.Cancel})
- _, _ = cp.SubmitOperationControl(ctx,identity,control)
- response, _ := cp.ControlResponse(ctx,identity,"op","control")
- var _ *b.BackendOperationResponseV1 = response
- _ = cp.StopAdmission(ctx,identity)
- _, _ = cp.ResolveIndeterminateOperation(ctx,identity,c.ResolutionRequest{OperationID:"op",IdempotencyKey:"resolve",Disposition:c.AcceptCurrentSnapshot})
 }`},
 		{"artifact load then admit", `package consumer
 import (
@@ -260,67 +110,6 @@ func (owner) ValidateAndNormalize(_ context.Context, c a.ParticipantConfiguratio
 func (owner) ValidateControlContextReference(context.Context,string,a.ControlContextSelection) error { return nil }
 func use(ctx context.Context) {
  _, _ = a.RealizeParticipantConfiguration(ctx,a.ParticipantConfigurationRequest{Validator:owner{}, ControlContext:owner{}, Overrides:[]a.ConfigurationOverride{{TargetID:"x",Value:a.BindingValue{Kind:"literal",Literal:"v"}}}})
-}`},
-		{"planner authorization", `package consumer
-import (
- "context"
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
- p "github.com/OpenRAE/rae/implementations/go/processor/planning"
- b "github.com/OpenRAE/rae/implementations/go/contract/binding"
-)
-func use(ctx context.Context, plane c.ControlPlane, identity c.Identity, planned p.Result, snapshot b.RuntimeSnapshotV1) {
- registered, _ := plane.RegisterPlannerProducedPlan(ctx,planned.Plan)
- command, _ := c.PlanCommand(registered,c.Provisioning,false)
- _, _ = plane.Submit(ctx,identity,c.Request{Command:command,BaseSnapshot:&snapshot,IdempotencyKey:"key"})
- control, _ := c.NewParticipantControlBinding(c.ControlInstallation{})
- _ = c.Options{ParticipantControl:control}
- _, _ = c.NewMixedControlBinding(planned.Plan.Model(),nil,nil)
- _, _ = c.NewInjectDeliveryBinding(planned.Plan.Model(),nil)
-}`},
-		{"scoped Temporal workers", `package consumer
-import (
- c "github.com/OpenRAE/runtime/implementations/go/runtime/control"
- e "github.com/OpenRAE/runtime/implementations/go/runtime/execution"
- t "github.com/OpenRAE/runtime/implementations/go/runtime/temporal"
- b "github.com/OpenRAE/rae/implementations/go/backend"
-)
-func use(client t.Client, authority e.WorkerAuthority, backend b.OperationProvider) {
- config := t.Configuration{Namespace:"n",WorkflowQueue:"w",EffectQueue:"e",ControlQueue:"c",WorkerIdentity:"worker"}
- adapter, _ := t.New(client,config)
- _ = c.Options{Distributed:adapter}
- _, _ = t.NewWorker(client,config,t.WorkerOptions{Provider:backend,EffectAuthority:authority,ControlAuthority:authority})
- var _ e.Dispatcher = adapter
-}`},
-		{"opaque record claims", `package consumer
-import (
- "context"
- p "github.com/OpenRAE/runtime/implementations/go/runtime/provider"
-)
-func use(ctx context.Context,s p.AtomicStore,existing,candidate p.OperationRecord) {
- identity := candidate.ClaimIdentity()
- _, _ = p.IdempotencyClaimIdentity(candidate.AdmissionContext(),identity.IdempotencyKey)
- _ = candidate.RequestFingerprint()
- _ = candidate.DecisionHistoryHeads()
- _ = candidate.ResultHistoryHeads()
- _ = p.ValidateIdempotencyReplay(existing,candidate,"")
- admission := candidate.AdmissionContext()
- _, _ = s.FindByIdempotency(ctx,identity.IdempotencyKey,&admission)
- _ = p.ValidateNewClaim(candidate,p.ClaimState{Records:[]p.OperationRecord{existing}},p.ClaimOptions{})
-}`},
-		{"atomic supervision", `package consumer
-import (
- "context"
- "errors"
- p "github.com/OpenRAE/runtime/implementations/go/runtime/provider"
-)
-func use(ctx context.Context,s p.AtomicStore,old,next p.OperationRecord,audit p.AuditEvent) {
- _ = p.ValidateInvocationTransition(old,next,audit)
- _, _ = s.CommitInvocationTransition(ctx,old,next,audit)
- _, _ = s.AdmitExecutionGeneration(ctx)
- _, _ = s.EffectAdmissionStopped(ctx)
- _ = s.StopEffectAdmission(ctx,audit)
- _ = p.RecordsEqual(old,next)
- _ = errors.Is(p.ErrConflict,p.ErrConflict)
 }`},
 		{"native backend protocols", `package consumer
 import (

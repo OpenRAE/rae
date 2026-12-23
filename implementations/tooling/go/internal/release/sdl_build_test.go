@@ -193,7 +193,7 @@ func addSDLReleasePackages(t *testing.T, root string) {
 
 func removeSDLRuntimeFiles(f *sdlFixture) {
 	for name := range f.files {
-		for _, excluded := range []string{"runtime/provider/", "internal/parity/", "internal/testdata/", "cmd/raes/"} {
+		for _, excluded := range []string{"runtime/", "internal/parity/", "internal/testdata/", "cmd/raes/"} {
 			if strings.HasPrefix(name, "implementations/go/"+excluded) {
 				delete(f.files, name)
 			}

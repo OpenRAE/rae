@@ -21,6 +21,7 @@ import (
 )
 
 // symbolicRuntimePrefix marks runtime imports in the original API declarations.
+// It has no dot, so it must not pass as a standard library path.
 const symbolicRuntimePrefix = "RUNTIME/"
 
 type consumerTypes struct {
@@ -189,7 +190,7 @@ func (c *consumerTypes) standardImports() ([]string, error) {
 		}
 		for _, spec := range file.Imports {
 			name, _ := strconv.Unquote(spec.Path.Value)
-			if isStandard(name) && !strings.HasPrefix(name, symbolicRuntimePrefix) {
+			if isStandard(name) {
 				names = append(names, name)
 			}
 		}
@@ -211,7 +212,6 @@ func consumerTypeSymbol(p *types.Package, name string) bool {
 }
 
 func (c *consumerTypes) Import(name string) (*types.Package, error) {
-	name = c.declarationImport(name)
 	if p := c.checked[name]; p != nil {
 		return p, nil
 	}
@@ -379,24 +379,15 @@ func readConsumerDeclaration(repo fs.FS, p ConsumerPackage) (*ast.File, *token.F
 }
 
 // declarationImport maps only the frozen runtime prefix to its approved module.
-func (c *consumerTypes) declarationImport(name string) string {
-	if suffix, ok := strings.CutPrefix(name, symbolicRuntimePrefix); ok {
-		for _, module := range c.model.ConsumerAPI.Modules {
-			if module.Owner == consumerRuntime {
-				return module.Module + "/" + suffix
-			}
-		}
-	}
-	return name
-}
-
 func (c *consumerTypes) checkImports(p ConsumerPackage, file *ast.File) error {
 	for _, spec := range file.Imports {
 		name, err := strconv.Unquote(spec.Path.Value)
 		if err != nil {
 			return err
 		}
-		name = c.declarationImport(name)
+		if strings.HasPrefix(name, symbolicRuntimePrefix) {
+			return fmt.Errorf("ARCH-015 %s: consumer declaration import %s names a runtime", p.Path, name)
+		}
 		for _, target := range c.model.ConsumerAPI.Packages {
 			if c.model.consumerImport(target) == name && !slices.Contains(p.Uses, target.Owner+":"+target.Path) {
 				return fmt.Errorf("ARCH-015 %s: consumer declaration import %s is absent from uses", p.Path, name)

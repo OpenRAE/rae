@@ -195,9 +195,9 @@ func TestCrossingBuildApprovalRefusesReboundAndUnpinnedSources(t *testing.T) {
 		checkCrossingDuplicateSourceRows(t, name, oldPin, newPin)
 	})
 	t.Run("foreign compiler source", checkCrossingForeignCompilerSource)
-	t.Run("separate executable sources", checkCrossingSeparateExecutableSources)
+	t.Run("foreign executable sources", checkCrossingForeignExecutableSources)
 	t.Run("SDL executable sources", checkCrossingSDLExecutableSources)
-	t.Run("separate build closures", checkCrossingSeparateBuildClosures)
+	t.Run("foreign build closures", checkCrossingForeignBuildClosures)
 }
 
 func TestCrossingProofFailureAndMalformedOutputPublishNoComparison(t *testing.T) {
@@ -238,7 +238,7 @@ func TestCrossingObservationReplayCannotRenewRuntimeExecution(t *testing.T) {
 	if fresh["current_runtime_execution"] != false {
 		t.Fatal("an observer digest without a source identity claimed current execution")
 	}
-	opts.observerIdentity = document{"source": document{repositoryField: "OpenRAE/runtime", revisionKey: strings.Repeat("b", 40),
+	opts.observerIdentity = document{"source": document{repositoryField: referenceRepo, revisionKey: strings.Repeat("b", 40),
 		"executable_sha256": opts.observerSHA, "build_closure_sha256": []string{strings.Repeat("c", 64)}}}
 	fresh = crossingObservationOrigin(opts)
 	if fresh["current_runtime_execution"] != true || !equalCaptureJSON(fresh["build_identity"], opts.observerIdentity) {
@@ -297,41 +297,36 @@ func checkCrossingForeignCompilerSource(t *testing.T) {
 	}
 }
 
-func checkCrossingSeparateExecutableSources(t *testing.T) {
+func checkCrossingForeignExecutableSources(t *testing.T) {
 	t.Helper()
-	const runtimeModule = "github.com/OpenRAE/runtime/implementations/go"
+	const module = "github.com/OpenRAE/rae/implementations/go"
 	revision := strings.Repeat("d", 40)
-	source := document{repositoryField: "OpenRAE/runtime", revisionKey: revision,
+	source := document{repositoryField: referenceRepo, revisionKey: revision,
 		"executable_sha256": strings.Repeat("e", 64), "build_closure_sha256": []string{strings.Repeat("f", 64)}}
-	info := debug.BuildInfo{GoVersion: "go1.27.5", Path: runtimeModule + "/internal/runtime/crossingobserve",
-		Main:     debug.Module{Path: runtimeModule},
+	info := debug.BuildInfo{GoVersion: "go1.27.5", Path: module + "/internal/runtime/crossingobserve",
+		Main:     debug.Module{Path: module},
 		Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: revision}, {Key: "GOOS", Value: "linux"}, {Key: "GOARCH", Value: "amd64"}}}
 	if _, err := crossingExecutableBuild(&info, observerRole, source); err != nil {
-		t.Fatal("separate runtime source refused", err)
+		t.Fatal("local observer refused", err)
 	}
-	for _, field := range []string{"repository", "revision", "executable_sha256", "build_closure_sha256"} {
+	for field, value := range map[string]string{repositoryField: "OpenRAE/runtime", revisionKey: "foreign", "executable_sha256": "foreign", "build_closure_sha256": "foreign"} {
 		changed := document{}
 		maps.Copy(changed, source)
-		changed[field] = "foreign"
+		changed[field] = value
 		if _, err := crossingExecutableBuild(&info, observerRole, changed); err == nil {
 			t.Fatal("foreign executable source admitted", field)
 		}
 	}
-	for _, command := range []string{"github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingobserve", runtimeModule + "/cmd/other"} {
+	for _, foreign := range []string{"github.com/OpenRAE/runtime/implementations/go", "example.org/runtime"} {
 		changed := info
-		changed.Path = command
+		changed.Path = foreign + "/internal/runtime/crossingobserve"
 		if _, err := crossingExecutableBuild(&changed, observerRole, source); err == nil {
 			t.Fatal("foreign observer command admitted")
 		}
-	}
-	info.Main.Path = "foreign/module"
-	if _, err := crossingExecutableBuild(&info, observerRole, source); err == nil {
-		t.Fatal("foreign main module admitted")
-	}
-	info.Main.Path = runtimeModule
-	info.Deps = []*debug.Module{{Path: "foreign/module", Version: "v1.0.0", Sum: "h1:foreign"}}
-	if _, err := crossingExecutableBuild(&info, observerRole, source); err == nil {
-		t.Fatal("foreign linked dependency admitted")
+		changed.Main.Path = foreign
+		if _, err := crossingExecutableBuild(&changed, observerRole, source); err == nil {
+			t.Fatal("foreign main module admitted")
+		}
 	}
 }
 
@@ -355,92 +350,61 @@ func checkCrossingSDLExecutableSources(t *testing.T) {
 	}
 }
 
-func checkCrossingSeparateBuildClosures(t *testing.T) {
+// Every supplied closure must name this repository. No second build source exists.
+func checkCrossingForeignBuildClosures(t *testing.T) {
 	t.Helper()
 	root := t.TempDir()
-	sdlRevision, runtimeRevision := strings.Repeat("a", 40), strings.Repeat("b", 40)
-	proofSHA, runtimeSHA, compilerSHA, sourceSHA := strings.Repeat("c", 64), strings.Repeat("d", 64), strings.Repeat("e", 64), strings.Repeat("f", 64)
-	compiler := document{repositoryField: "OpenRAE/sdl", revisionKey: sdlRevision, "binary_sha256": proofSHA,
-		"go_version": "go1.27.5", "go_archive_sha256": compilerSHA, "build_configuration": []any{"-mod=readonly", "-trimpath"}}
-	runtime := document{repositoryField: "OpenRAE/runtime", revisionKey: runtimeRevision, "binary_sha256": runtimeSHA,
-		"go_version": "go1.27.5", "go_archive_sha256": compilerSHA, "build_configuration": []any{"-mod=readonly", "-trimpath"}}
-	pins := document{}
-	var inputs []any
-	for _, name := range []string{"implementations/go/go.mod", goSourceSumFile, "implementations/go/internal/runtime/crossingobserve/main.go"} {
-		pins[name] = sourceSHA
-		inputs = append(inputs, document{repositoryField: "OpenRAE/runtime", revisionKey: runtimeRevision, pathField: name, sha256Field: sourceSHA})
+	revision, proofSHA, observerSHA := strings.Repeat("a", 40), strings.Repeat("c", 64), strings.Repeat("d", 64)
+	closure := func(name string, row document) (string, string) {
+		raw, err := canonical(row, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeCaptureFile(t, root, name, raw)
+		return filepath.Join(root, name), digest(raw)
 	}
-	runtime["build_sources"], runtime["checkout_inputs"] = inputs[2:], inputs[:2]
-	row := document{"ImportPath": "github.com/OpenRAE/runtime/implementations/go/internal/runtime/crossingobserve",
-		"Dir": "/runtime/implementations/go/internal/runtime/crossingobserve", "GoFiles": []any{"main.go"},
-		"Module":          document{"Main": true, "Path": "github.com/OpenRAE/runtime/implementations/go", "Dir": "/runtime/implementations/go"},
-		"RAESProjectPins": pins, "RAESBuildInputs": runtime}
-	sdlRaw, err := canonical(document{"RAESBuildInputs": compiler}, false)
-	if err != nil {
-		t.Fatal(err)
+	record := func(repository, binary string) document {
+		return document{repositoryField: repository, revisionKey: revision, "binary_sha256": binary, "go_version": "go1.27.5",
+			"go_archive_sha256": strings.Repeat("e", 64), "build_configuration": []any{"-mod=readonly", "-trimpath"}}
 	}
-	writeCaptureFile(t, root, "sdl.json", sdlRaw)
-	fixture := crossingClosureFixture{root: root, sdlRevision: sdlRevision, runtimeRevision: runtimeRevision, proofSHA: proofSHA, runtimeSHA: runtimeSHA, row: row, sdlRaw: sdlRaw}
-	for _, fault := range []string{"", "repository", "revision", "binary_sha256", "go_archive_sha256", "module", "source", "path", "missing-source", "duplicate-source", "command", "replace"} {
-		t.Run(fault, func(t *testing.T) {
-			fixture.check(t, fault)
+	// This observer build has complete pins and the approved compiler. Only its repository is foreign.
+	observer := func(repository, module string) document {
+		pins, inputs := document{}, []any{}
+		for _, name := range []string{"implementations/go/go.mod", goSourceSumFile, "implementations/go/internal/runtime/crossingobserve/main.go"} {
+			pins[name] = strings.Repeat("f", 64)
+			inputs = append(inputs, document{repositoryField: repository, revisionKey: revision, pathField: name, sha256Field: pins[name]})
+		}
+		inputsRecord := record(repository, observerSHA)
+		inputsRecord["checkout_inputs"], inputsRecord["build_sources"] = inputs[:2], inputs[2:]
+		return document{"ImportPath": module + "/internal/runtime/crossingobserve", "Dir": "/runtime/internal/runtime/crossingobserve", "GoFiles": []any{"main.go"},
+			"Module":          document{"Main": true, "Path": module, "Dir": "/runtime"},
+			"RAESProjectPins": pins, "RAESBuildInputs": inputsRecord}
+	}
+	local, localSHA := closure("sdl.json", document{"RAESBuildInputs": record(referenceRepo, proofSHA)})
+	for _, tc := range []struct {
+		name  string
+		other document
+		valid bool
+	}{
+		{"same source", document{"RAESBuildInputs": record(referenceRepo, proofSHA)}, true},
+		{"reference runtime", observer("OpenRAE/runtime", "github.com/OpenRAE/runtime/implementations/go"), false},
+		{"other runtime", observer("example/runtime", "example.org/runtime"), false},
+		{"absent record", document{"ImportPath": "example.org/runtime"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			other, otherSHA := closure("other.json", tc.other)
+			opts := crossingOptions{proofSHA: proofSHA, observer: "/observer", observerSHA: observerSHA,
+				source: captureOptions{buildClosures: map[string]string{local: localSHA, other: otherSHA}}}
+			got, err := crossingBuildIdentities(t.Context(), nil, document{"base_revision": revision}, opts)
+			if (err == nil) != tc.valid {
+				t.Fatalf("build closures: %v, want valid=%t", err, tc.valid)
+			}
+			if tc.valid && object(got["approved_compiler_inputs"])[revisionKey] != revision {
+				t.Fatal("the source identity was lost")
+			}
 		})
 	}
-}
-
-type crossingClosureFixture struct {
-	root, sdlRevision, runtimeRevision, proofSHA, runtimeSHA string
-	row                                                      document
-	sdlRaw                                                   []byte
-}
-
-func (f crossingClosureFixture) check(t *testing.T, fault string) {
-	t.Helper()
-	raw, err := canonical(f.row, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	changed, err := decodeDocument(raw, documentLimit)
-	if err != nil {
-		t.Fatal(err)
-	}
-	changeCrossingBuildClosure(changed, fault)
-	raw, err = canonical(changed, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeCaptureFile(t, f.root, "runtime.json", raw)
-	opts := crossingOptions{proofSHA: f.proofSHA, observer: "/observer", observerSHA: f.runtimeSHA,
-		source: captureOptions{buildClosures: map[string]string{filepath.Join(f.root, "sdl.json"): digest(f.sdlRaw), filepath.Join(f.root, "runtime.json"): digest(raw)}}}
-	got, err := crossingBuildIdentities(t.Context(), nil, document{"base_revision": f.sdlRevision}, opts)
-	if fault != "" {
-		if err == nil {
-			t.Fatal("foreign runtime closure admitted", fault)
-		}
-		return
-	}
-	if err != nil || object(got["runtime_compiler_inputs"])[revisionKey] != f.runtimeRevision || object(got["approved_compiler_inputs"])[revisionKey] != f.sdlRevision {
-		t.Fatal("separate build closures refused or source identities lost", err)
-	}
-}
-
-func changeCrossingBuildClosure(changed document, fault string) {
-	switch fault {
-	case "repository", "revision", "binary_sha256", "go_archive_sha256":
-		object(changed["RAESBuildInputs"])[fault] = "foreign"
-	case "module":
-		object(changed["Module"])["Path"] = "foreign/module"
-	case "source":
-		object(changed["RAESProjectPins"])["implementations/go/internal/runtime/crossingobserve/main.go"] = strings.Repeat("0", 64)
-	case "path":
-		changed["GoFiles"] = []any{"../outside.go"}
-	case "missing-source":
-		object(changed["RAESBuildInputs"])["build_sources"] = []any{}
-	case "duplicate-source":
-		object(changed["RAESBuildInputs"])["build_sources"] = []any{values(object(changed["RAESBuildInputs"])["checkout_inputs"])[0]}
-	case "command":
-		changed["ImportPath"] = "github.com/OpenRAE/runtime/implementations/go/cmd/other"
-	case "replace":
-		object(changed["Module"])["Replace"] = document{"Path": "foreign/module"}
+	if _, err := crossingBuildIdentities(t.Context(), nil, document{"base_revision": revision}, crossingOptions{proofSHA: proofSHA}); err == nil {
+		t.Fatal("an absent build closure was accepted")
 	}
 }

@@ -204,7 +204,5 @@ Migration comparison remains under one temporary owner in this repository until 
 `implementations/tooling/release/sdl-source.json` selects that source for the staging build and for the release archive.
 Commit the changes before you run this target, because it reads the `HEAD` commit.
 
-`make go-sdl-runtime-integration` runs the tests of one pinned runtime version against the SDL candidate.
-It operates only in CI.
-The release workflow does not run it, so an SDL release does not need a matching runtime release.
-To change the pair, update `implementations/tooling/release/sdl/runtime.mod`, `runtime.sum`, and the pin in the lane together.
+No SDL build, test, check, or release step downloads or needs a runtime.
+Each runtime owns the tests of its use of the public SDL packages.

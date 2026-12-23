@@ -5,27 +5,21 @@
 [Issue #1891](issue-1891-runtime-repository-boundary.md) defines ownership.
 Issue #1896 prepares a separate SDL build.
 The combined checks, Python reference, hooks and release path stay active until #1804.
-Issue #1897 must verify the release pair before activation.
-Issue #1804 removes the runtime source and activates the separate builds.
-Issue #1872 retires the migration harness after joint acceptance.
+Issue #1897 separates SDL release evidence from runtime evidence.
+Issue #1804 removes the runtime source and activates the SDL release path.
+Issue #1872 retires the temporary comparison.
 
-| Owner | Current repository | Go module | Executable |
-| --- | --- | --- | --- |
-| SDL | `OpenRAE/sdl` | `github.com/OpenRAE/rae/implementations/go` | `raes-mcp` |
-| Runtime | `OpenRAE/runtime` | `github.com/OpenRAE/runtime/implementations/go` | `raes` |
+`OpenRAE/sdl` publishes `raes-mcp` and the module `github.com/OpenRAE/rae/implementations/go`.
+The module path keeps one Go type identity for each contract.
+The architecture owner key stays `rae`.
+Any conformant runtime can use the public SDL packages.
+The reference implementation has no authority over SDL admission.
 
-The repository name identifies the authenticated producer.
-The module path preserves one Go type identity for each contract.
-The architecture owner key `rae` stays stable.
-
-The current checker requires the old repository field and the symbolic import prefix `RUNTIME/`.
-Those values describe the original API declarations only.
-They cannot authorize a build.
-
-The checker and the consumer module fields must change together.
-The type checker must map the exact symbolic prefix in the original declarations to the approved runtime module.
-It must reject other aliases and unresolved imports.
-The generated view must then show both approved modules.
+The [architecture decision](adrs/adr-124-go-architecture-model.md#sdl-consumer-boundary-for-1897) separates two inventories.
+The package inventory describes the combined checkout until source removal.
+The consumer inventory describes only the SDL public interface.
+A consumer label describes use of that interface.
+It cannot select a supplier.
 
 The [public API decision](issue-1825-public-go-api.md) still governs compatibility.
 Only public imports can cross this boundary.
@@ -37,20 +31,18 @@ Their existing commands own the checks.
 
 The [Go component view](../develop/go-architecture.md) and [runtime view](../explain/sdl/runtime-architecture.md) show the product boundaries.
 ADR-124 and ADR-107 still govern architecture and release admission.
-Their rules do not change.
+ADR-124 defines the scope of the consumer checks.
 
 ## Source and evidence flow
 
 ```mermaid
 flowchart LR
     Git[Candidate Git objects] -->|commit, tree, modes and blobs| Select
-    Runtime[Runtime module source] -->|module and go.mod| Fetch
     Actions[GitHub Actions] -->|workflow SHA, source SHA and run identity| Verify
     subgraph Policy[Protected policy boundary]
         Rules[(Reviewed model, inventory, profile and locks)]
         Rules -->|owners and source selection| Select[Select SDL files]
         Rules -->|exact subjects and producers| Verify[Verify source and rebuild]
-        Rules -->|version and sums| Fetch[Verify module]
         Select -->|source archive and module files| SDL[(SDL candidate)]
         Verify -->|admitted digests| Output[(Release handoff)]
     end
@@ -59,20 +51,26 @@ flowchart LR
         Compile -->|binary, SBOM and evidence| Verify
     end
     SDL -->|independent source comparison| Verify
-    subgraph Pair[Separate integration job]
-        Fetch -->|verified runtime tests and packages| Test[Compile and run tests]
-        SDL -->|main module and fixtures| Test
-        Test -->|registered plan| Stub[Execute with doubles]
-        Stub -->|snapshot and records| Validate[Validate results]
-        Validate -->|pair identities and verdict| Report[(CI results)]
+    subgraph Rehearsal[Temporary comparison boundary]
+        Corpus[(Golden corpus)] -->|SDL inputs and expected results| Compare[Compare SDL results]
+        Reference[Python reference] -->|recorded results| Compare
+        Combined[Go port before removal] -->|SDL results| Compare
+        Compile -->|staged module and MCP| Install[Clean installation]
+        Install -->|compile and plan results| Compare
+        Compare -->|case identities and differences| Record[(Rehearsal evidence)]
     end
+    Verify -->|admission result and subject digests| Record
+    Output -->|verified SDL artifacts| Consumer[External SDL consumer]
 ```
 
-The integration job has no release authority.
-The release workflow has no dependency on that job or its downloads.
-The required change checks include the separate integration result.
-The protected release workflow uses the complete SDL checks for its selected revision.
-A missing runtime module fails integration only.
+The two comparisons use the same SDL cases.
+The first comparison identifies differences in the port.
+The second comparison identifies differences in source selection or packaging.
+An absent case gives no evidence of agreement.
+
+The rehearsal has no publication authority.
+The release verifier requires the SDL checks for the selected revision.
+An execution observation cannot replace a missing SDL result.
 
 ## One source selection
 
@@ -84,7 +82,7 @@ A candidate cannot approve its own exceptions.
 
 The selection uses exact Git tree records at the requested commit.
 Each path has one owner under the most specific complete path prefix.
-The architecture layers, consumer owners and command publishers identify the Go packages.
+The package paths and layers identify the Go packages.
 The extraction records identify mixed files, fixtures and other assets.
 
 An unknown path, duplicate rule, conflict or missing destination stops admission.
@@ -145,65 +143,36 @@ Release Please retains version and changelog control.
 The existing module tag prefix and canonical v0 and v1 release rules apply.
 Only Linux amd64 qualifies for the MCP release.
 
-## Pinned integration
+## Import and build boundaries
 
-The runtime pin is `github.com/OpenRAE/runtime/implementations/go` at `v0.0.0-20261221142032-1aee4a442f94`.
-It identifies commit `1aee4a442f94bc8db707bec835aed1789d673452`.
-It is a development version.
-The runtime module and its `go.mod` need separate verified Go sums before use.
-The extraction record gives the older SDL sum only.
+The architecture inventory reads imports in all retained Go files.
+This includes tests, hidden directories and files with build constraints.
+It refuses local runtime, migration and unknown product packages.
+The package graph also detects indirect access to runtime code.
+The layer declarations restrict external imports.
+A package outside the approved dependencies cannot enter through a test or a build constraint.
 
-The native integration lane uses the extracted SDL candidate as the main module.
-A private alternate module file makes this candidate the test consumer.
-This permits direct use of the runtime tests without a wrapper package or a replacement.
-The reviewed integration inputs stay outside the product.
+The source selector checks each retained import before the build.
+It refuses a local target outside SDL ownership.
+The protected SDL module files determine the external dependencies.
+It also refuses the excluded module paths at a complete path boundary.
+The selected module files cannot contain a replacement.
 
-The alternate file retains the SDL module path and requirements.
-It adds the exact runtime requirement and the reviewed test dependencies.
-The matching alternate sum file covers that graph.
-Go uses the same `-modfile` for resolution, inspection and test compilation.
-No workspace, sibling checkout or committed replacement participates.
+The staging check inspects the module paths from `go list -deps -test`.
+An empty inventory or a failed command stops the check.
+The release verifier checks the resolved modules, sums, dependency graph and linked modules.
 
-The job uses `go mod download -json` for the pinned module.
-The job verifies both sums and the exact module origin against the pin before execution.
-The job uses the existing module acquisition route and verifies the module cache.
-It refuses changes to either input file.
+The existing exclusions for the reference implementation and database and Temporal dependencies only refuse imports.
+They give no implementation permission to run.
+A name alone cannot identify the purpose of an arbitrary dependency.
+Review of changes to the protected dependencies remains necessary.
 
-The output of `go list -m -json all` must identify exactly one main module.
-Its path and real directory must match the admitted SDL source.
-The runtime path, version and sums must match the pin.
-No selected module can have a replacement.
-
-The output of `go list -deps -test -json` must bind every SDL package to that main module and its files.
-The job compares those files with the admitted tree.
-The runtime requirement on SDL revision `67d84de8d173` cannot select an older copy.
-The result records the candidate commit, tree, archive digest, module graph and runtime pin.
-
-The job compiles the selected runtime package tests with `go test -c`.
-Each test binary runs in a private directory with the original package depth.
-The directory contains the verified package test data and the expected relative path to `.tools/fixtures`.
-The fixture tree uses the SDL inputs at revision `67d84de8d17366c0b25d124ef85662d6ccd7f2bf`.
-The job verifies the paths and tree identities from the pinned `tools/fixtures.sh` without executing the downloaded script.
-No test writes to the module cache.
-
-The job requires a passing result for each named case.
-An empty selection or a skipped case fails the job.
-
-`TestBackendTargetChecksRuntimeMutation` uses `CheckTarget`, the stub manifest, an in-memory store and a test identity.
-SDL compiles the source and plans the operation.
-Runtime registers the planner result and verifies the scope, target, episode and phase digests.
-Only the registered handle permits effects.
-The runner checks provisioning, the changed snapshot and the encoded report.
-
-`TestBackendTargetRejectsNoMutation` detects a false success.
-`TestRuntimeRecordsMatchIndependentAssembly` compares records with independent expectations.
-The private ledger stays private.
-
-Existing validators reject unsupported contract versions, semantic revisions, malformed inputs and missing context.
-Portable checks and decoded JSON cannot authorize execution.
-The pair result applies only to the exact inputs.
-A different pin needs its own sums, ownership comparison and results.
-There is no inferred v0 range, negotiation or matching release requirement.
+The crossing coordinator accepts current build inputs from the SDL checkout only.
+A foreign build record stops the comparison.
+The combined checkout can supply its local observer until source removal.
+An observation requires the original compiler, source and executable checks.
+The SDL model comparison needs no external observer.
+Without an observation, the comparison gives no evidence of execution.
 
 ## Transfer evidence and checks
 
@@ -215,7 +184,6 @@ It covers 752 transferred files and 1,322 named tests.
 The local comparison uses the frozen SDL tree and the recorded transfer groups.
 The selection binds the transfer set by digest and names only the exceptions.
 No check downloads the remote record.
-The module sums bind the exact runtime content for integration.
 
 The record gives earlier object identities for five files at the runtime commit.
 Review repairs changed these files before the extraction merged:
@@ -226,13 +194,13 @@ Review repairs changed these files before the extraction merged:
 - `runtime/control/crossing.go`
 - `runtime/provider/inject_order.go`
 
-The Git tree at the pinned commit is the authority for these files.
-The runtime repository must correct its record before #1897.
+The Git tree at the extraction commit is the authority for these files.
+The transfer record cannot authorize an SDL release.
 
 SDL revision `94bda4061fb7e426c8e5786a5eea2106626ce449` has 1,323 named tests in that set.
 These four differences under `implementations/go/runtime/` remain open.
 
-| Path | SDL change absent from the runtime pin |
+| Path | SDL change absent from the extraction commit |
 | --- | --- |
 | `control/inject_delivery_runtime_test.go` | Planner fixture |
 | `experiment/experiment_terms.go` | Manifest contract identity |
@@ -242,8 +210,8 @@ These four differences under `implementations/go/runtime/` remain open.
 The comparison permits only the recorded before and after blobs at those paths.
 It rejects any other addition, deletion, edit, missing test or stale exception.
 The combined checks still exercise the additional test.
-The runtime pin cannot prove that behavior.
-A reconciled runtime pin and passing results are necessary before #1897.
+The transfer record gives no evidence for the additional test.
+The SDL change inventory also includes generated files and fixtures outside the transfer set.
 
 | Owner | Required checks and evidence after the split |
 | --- | --- |
@@ -287,11 +255,10 @@ Go observations stay outside the Python evidence index until activation.
 | Candidate executable can access the host | Existing isolated contract image and mandatory bubblewrap smoke sandbox | No direct execution if isolation fails |
 | Dependency can select stale code | Reviewed sums, clean graph, main module and package directory checks | Wrong version, modified cache or older SDL package |
 | Caller can claim execution rights | Bounded ingress, contextual admission, actor, scope, target, planner and snapshot checks | Forged plan, wrong owner, stale claim or invalid record |
-| Evidence can hide lost execution | Separate pinned build closures and exact producer sets | Replay, mismatched revision or absent crossing result |
+| Evidence can hide lost execution | Source-bound build inputs and exact producer sets | Replay, mismatched revision or absent crossing result |
 
 The CI job uses pinned actions, read-only source access and no persistent checkout credentials.
 Only the release verifier receives its scoped token.
-The integration tests use no live credentials or external backend.
 
 The existing process adapters set `GOENV=off`, `GOWORK=off`, `GOTOOLCHAIN=local` and read-only module resolution for builds.
 The existing limits, error categories, sanitized diagnostics and exit codes apply.

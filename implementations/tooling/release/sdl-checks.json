@@ -28,7 +28,6 @@
     {"workflow": "ci", "check": "canonical", "owner": "sdl"},
     {"workflow": "ci", "check": "verify", "owner": "sdl"},
     {"workflow": "ci", "check": "runtime-supervision", "owner": "runtime"},
-    {"workflow": "ci", "check": "sdl-runtime-integration", "owner": "sdl"},
     {"workflow": "ci", "check": "fuzz", "owner": "sdl", "replaced_by": "go-architecture"},
     {"workflow": "ci", "check": "distribution", "owner": "sdl"},
     {"workflow": "ci", "check": "supply-chain", "owner": "sdl"},
@@ -59,8 +58,7 @@
     {"job": "governance-parity", "artifact": "go-tool-execution-coverage", "owner": "migration"},
     {"job": "native-research-capture", "artifact": "native-research", "owner": "sdl"},
     {"job": "native-research-capture", "artifact": "native-research-build", "owner": "sdl"},
-    {"job": "supply-chain", "artifact": "osv-scanner-report", "owner": "sdl"},
-    {"job": "sdl-runtime-integration", "artifact": "sdl-runtime-integration", "owner": "sdl"}
+    {"job": "supply-chain", "artifact": "osv-scanner-report", "owner": "sdl"}
   ],
   "test_groups": [
     {"group": "shared", "owner": "sdl", "packages": "./backend/... ./base/... ./contract/... ./internal/base/... ./internal/contract/... ./internal/sdl/source/..."},

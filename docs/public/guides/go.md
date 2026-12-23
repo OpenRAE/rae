@@ -6,27 +6,28 @@ Use the [quickstart](../quickstart.md) for the composed command instead.
 
 ## Installation and ownership
 
-The current `go-cutover` checkout stages both owners for the combined launch.
+The current `go-cutover` checkout holds the source of both owners until #1804.
 The prepared documentation uses the implementation and examples in that checkout.
 The published Python site remains active until #1804.
 
 | Owner | Module and artifacts |
 | --- | --- |
-| `OpenRAE/rae` | `github.com/OpenRAE/rae/implementations/go`; SDL, processor, contracts, portable backend APIs, and `raes-mcp`. |
+| `OpenRAE/sdl` | `github.com/OpenRAE/rae/implementations/go`; SDL, processor, contracts, portable backend APIs, and `raes-mcp`. |
 | `OpenRAE/runtime` | `github.com/OpenRAE/runtime/implementations/go`; execution, HTTP, stores, workers, and the composed `raes` executable. |
 
-Runtime imports the public RAE module.
-The operational examples use its current staged import paths.
-Extraction under #1894 moves those imports to the runtime module before joint publication.
-SDL libraries and `raes-mcp` do not require runtime.
+The runtime repository supplies the reference implementation, and it imports the public SDL module.
+Any conformant runtime can use the same public packages.
+The operational examples use the staged import paths in this checkout.
+The reference runtime has its own module path for those packages.
+The SDL libraries and `raes-mcp` do not need a runtime.
 Concrete backend distributions retain their own setup, credentials, native effects, and cleanup.
 
 Use the checked-out module for these preparation exercises.
 Do not install another `raes` from the SDL release after extraction.
 The repositories have independent versions; matching version numbers do not establish compatibility.
-The #1897 release rehearsal records the exact compatible candidates, contract identities, checksums, and installation results.
-Those release identities are pending the completed port and extraction.
-Do not select `latest` or treat this checkout as a qualified release pair.
+The [release rehearsal](https://github.com/OpenRAE/sdl/blob/go-cutover/docs/decisions/issue-1897-sdl-cutover-rehearsal.md) records the SDL candidate, contract identities, checksums, and installation results.
+No Go release exists before #1804.
+Do not select `latest` or treat this checkout as a release.
 
 For deployment migration, read the
 [cutover reference](https://github.com/OpenRAE/rae/blob/go-cutover/docs/migration/go-cutover.md).

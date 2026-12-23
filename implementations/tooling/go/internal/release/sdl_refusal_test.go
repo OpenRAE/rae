@@ -24,7 +24,6 @@ func TestSDLPolicyRefusals(t *testing.T) {
 		{"model has no packages", fixtureModel, "", "{}"},
 		{"package directory leaves the repository", fixtureModel, "implementations/go/runtime/provider", "../provider"},
 		{"package has two records", fixtureModel, "implementations/go/runtime/provider", "implementations/go/contract/runtime"},
-		{"package has an unknown owner", fixtureModel, `"owner":"rae"`, `"owner":"other"`},
 		{"mixed input is also a package", fixtureModel, "implementations/go/cmd/raes", "implementations/go/testdata/consumer"},
 		{"inventory is not JSON", fixtureInventory, "", "{"},
 		{"inventory prefix leaves the repository", fixtureInventory, "implementations/go/internal/parity", "../parity"},

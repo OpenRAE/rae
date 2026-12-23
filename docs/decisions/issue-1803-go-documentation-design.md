@@ -2,7 +2,7 @@
 
 Issue #1803 prepares Go use and contributor guides for the #1804 launch.
 Issue #1894 imports the completed runtime into its repository.
-The staged source copy remains here until #1804 removes it after pair qualification.
+The staged source copy remains here until #1804 removes it.
 The user approved work on missing assigned-trial behavior on 18 December 2026.
 
 ## Documentation ownership
@@ -17,7 +17,7 @@ Keep public page addresses, useful fragments, assets, search, and the existing h
 Replace the Python API guide with a migration landing page at its existing address.
 Keep historical evidence and normative specifications unchanged.
 The prepared instructions record their tested source revision.
-The #1897 rehearsal checks the final SDL and runtime releases before launch.
+The #1897 rehearsal checks the prepared SDL artifacts and installation instructions.
 Thus #1803 precedes #1894 and #1897.
 
 ## Existing owners and interfaces
