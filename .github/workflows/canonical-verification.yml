@@ -1954,6 +1954,72 @@ jobs:
           path: ${{ runner.temp }}/parity-corpus
           if-no-files-found: ignore
 
+  # The SDL result for the source that #1804 activates. This job uses no runtime
+  # source, service, observer or result, and no combined module cache.
+  sdl-candidate:
+    needs: [trust-ref]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GOENV: "off"
+      GOTOOLCHAIN: local
+      GOWORK: "off"
+      GOFLAGS: -mod=readonly
+    steps:
+      - name: Checkout the reviewed toolchain bootstrap
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
+          path: native-bootstrap
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          version: "0.13.4"
+      - name: Install the locked Go toolchain and analysis solver
+        working-directory: native-bootstrap
+        run: |
+          kit="${RUNNER_TEMP}/sdl-candidate-go-kit"
+          mkdir "${kit}"
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
+          uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
+          echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
+            -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
+          echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
+      - name: Checkout the exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: sdl-candidate
+          fetch-depth: 0
+          clean: true
+          persist-credentials: false
+      - name: Admit the SDL source
+        working-directory: sdl-candidate
+        env:
+          EXPECTED_SHA: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${EXPECTED_SHA}"
+          go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/releaseevidence" ./cmd/releaseevidence
+          "${RUNNER_TEMP}/releaseevidence" stage-sdl --repo-root "${PWD}" --candidate-root "${PWD}" \
+            --source-sha "${EXPECTED_SHA}" --distribution-dir "${RUNNER_TEMP}/sdl-stage"
+          cat "${RUNNER_TEMP}/sdl-stage/sdl-stage.json"
+      - name: Install and test the SDL candidate with an empty module cache
+        working-directory: sdl-candidate
+        run: |
+          set -euo pipefail
+          go clean -modcache
+          test ! -e "${HOME}/go/pkg/mod"
+          implementations/tooling/release/sdl/candidate.sh "${PWD}" "${RUNNER_TEMP}/sdl-stage/source" \
+            "${RUNNER_TEMP}/sdl-activated"
+
   # Exercise the native static graph while the retained Python gates still run.
   native-graph:
     needs: trust-ref
@@ -2485,7 +2551,7 @@ jobs:
   # is distinguished from success, so a missing shard or a skipped reducer fails
   # the gate rather than silently passing.
   gate:
-    needs: [test-shard, integration, checks, proof, model-check, go-proof, go-model-check, coverage-reduce, go-test, go, go-regression, go-architecture, parity-corpus, governance-parity, native-research-capture, native-graph]
+    needs: [test-shard, integration, checks, proof, model-check, go-proof, go-model-check, coverage-reduce, go-test, go, go-regression, go-architecture, parity-corpus, governance-parity, native-research-capture, native-graph, sdl-candidate]
     if: always()
     runs-on: ubuntu-24.04
     outputs:
@@ -2510,6 +2576,7 @@ jobs:
           GOVERNANCE_PARITY_RESULT: ${{ needs.governance-parity.result }}
           NATIVE_RESEARCH_RESULT: ${{ needs.native-research-capture.result }}
           NATIVE_GRAPH_RESULT: ${{ needs.native-graph.result }}
+          SDL_CANDIDATE_RESULT: ${{ needs.sdl-candidate.result }}
         run: |
           set -euo pipefail
           failed=""
@@ -2529,7 +2596,8 @@ jobs:
             "parity-corpus:${PARITY_CORPUS_RESULT}" \
             "governance-parity:${GOVERNANCE_PARITY_RESULT}" \
             "native-research-capture:${NATIVE_RESEARCH_RESULT}" \
-            "native-graph:${NATIVE_GRAPH_RESULT}"; do
+            "native-graph:${NATIVE_GRAPH_RESULT}" \
+            "sdl-candidate:${SDL_CANDIDATE_RESULT}"; do
             name="${pair%%:*}"
             result="${pair#*:}"
             if [ "${result}" != "success" ]; then

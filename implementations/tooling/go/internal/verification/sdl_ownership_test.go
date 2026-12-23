@@ -407,3 +407,41 @@ func checkChangedSupervision(t *testing.T, target integrationTarget, change stri
 		t.Fatal("incomplete supervision was admitted")
 	}
 }
+
+// The SDL candidate result uses no other verification job and no runtime input.
+func TestSDLCandidateResultNeedsNoRuntime(t *testing.T) {
+	workflows, _ := readOwnership(t)
+	job, ok := workflows["canonical-verification"].Jobs["sdl-candidate"]
+	if !ok {
+		t.Fatal("the SDL candidate has no result")
+	}
+	var needs []string
+	if err := job.Needs.Decode(&needs); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(needs, []string{"trust-ref"}) {
+		t.Errorf("the SDL candidate waits for %v", needs)
+	}
+	var steps strings.Builder
+	for _, step := range job.Steps {
+		if strings.Contains(step.Uses, "download-artifact") {
+			t.Error("the SDL candidate reads the result of another job")
+		}
+		steps.WriteString(step.Run)
+	}
+	script, err := os.ReadFile("../../../release/sdl/candidate.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps.Write(script)
+	for _, required := range []string{"stage-sdl", "go clean -modcache", "candidate.sh", "/runtime\"", "/internal/parity\"", "mod verify", "call sdl_compile", "call sdl_plan", "test -count=1 -timeout 20m ./..."} {
+		if !strings.Contains(steps.String(), required) {
+			t.Errorf("the SDL candidate check lost %q", required)
+		}
+	}
+	for _, runtime := range []string{"docker", "postgres", "crossingobserve", "cmd/raes ", "RAES_TEMPORAL"} {
+		if strings.Contains(steps.String(), runtime) {
+			t.Errorf("the SDL candidate check uses %q", runtime)
+		}
+	}
+}

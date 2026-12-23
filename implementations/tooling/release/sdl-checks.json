@@ -19,6 +19,7 @@
     {"workflow": "canonical-verification", "check": "parity-inputs", "owner": "migration"},
     {"workflow": "canonical-verification", "check": "parity-corpus", "owner": "migration"},
     {"workflow": "canonical-verification", "check": "native-graph", "owner": "sdl"},
+    {"workflow": "canonical-verification", "check": "sdl-candidate", "owner": "migration"},
     {"workflow": "canonical-verification", "check": "go-architecture", "owner": "sdl"},
     {"workflow": "canonical-verification", "check": "sonar", "owner": "sdl"},
     {"workflow": "canonical-verification", "check": "governance-parity", "owner": "migration"},

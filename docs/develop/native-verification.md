@@ -204,5 +204,10 @@ Migration comparison remains under one temporary owner in this repository until 
 `implementations/tooling/release/sdl-source.json` selects that source for the staging build and for the release archive.
 Commit the changes before you run this target, because it reads the `HEAD` commit.
 
+The `sdl-candidate` job in the canonical workflow admits the same source on a new runner.
+It replaces the combined module with that source and starts with an empty module cache.
+It installs `raes-mcp`, does an SDL compilation and a plan, builds an external consumer, and runs every test of the module.
+The job uses no runtime source, service, observer, or result. #1804 removes the job when it activates the source.
+
 No SDL build, test, check, or release step downloads or needs a runtime.
 Each runtime owns the tests of its use of the public SDL packages.
