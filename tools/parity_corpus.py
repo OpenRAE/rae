@@ -63,6 +63,7 @@ from tools.parity_support import (
     encode,
     is_native_semantic_fixture,
     json_output,
+    machine_text,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -439,8 +440,6 @@ def prepare_cli(runner: CliRunner, case: Case) -> None:
 
 
 def cli_stdout(case: Case, text: str) -> object:
-    from tools.parity_surfaces import machine_text
-
     stdout = normalized_output(text.replace(str(Path.cwd()), "<case>"))
     if stdout is None and case.command == "root" and {"--version", "-V"}.intersection(case.args):
         stdout = text.strip()

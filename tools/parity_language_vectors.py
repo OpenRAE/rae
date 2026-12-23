@@ -21,6 +21,7 @@ import gzip
 import json
 import sys
 from collections.abc import Iterator
+from functools import lru_cache
 from itertools import chain, islice
 from pathlib import Path
 from typing import Any
@@ -31,11 +32,12 @@ from raes.language_service import (
     language_completions,
     language_references,
 )
+from raes_mcp.server import create_server
+from raes_mcp.stdio import StdioServer
 from raes_mcp.tools.operation_support import json_response
 
 from tools.parity_storage import read_blob
-from tools.parity_support import json_output
-from tools.parity_surfaces import machine_text, mcp_server
+from tools.parity_support import json_output, machine_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -166,6 +168,11 @@ def edit_inputs() -> Iterator[tuple[str, str, dict[str, Any]]]:
             continue
         shapes.add(frozenset(map(str, data)))
         yield name, content, data
+
+
+@lru_cache(maxsize=1)
+def mcp_server() -> StdioServer:
+    return create_server()
 
 
 def tool_result(tool: str, arguments: dict[str, Any]) -> object:

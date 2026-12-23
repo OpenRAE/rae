@@ -5,7 +5,7 @@
     "python_commit": "d4b83ba85831e16b27f96501b24957c993b648fe",
     "python_tree": "f4879db89be7662d541aebb7520cf2112ed68cd1",
     "python_version": "3.14.7",
-    "recorder_sha256": "2dbb82f1eefbb30101f6d2180f76a0c88a924c285fd664afe4cff359c62bf5f0",
+    "recorder_sha256": "ee83a24859c2b80853cf3df766fe43c264b878985a358f6cf0aece673819471e",
     "unicode_version": "16.0.0"
   },
   "schema": "raes-parity-corpus/v2"

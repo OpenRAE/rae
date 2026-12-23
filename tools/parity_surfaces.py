@@ -19,7 +19,6 @@ from urllib.parse import urlsplit
 
 import click
 import httpx
-import yaml
 from raes.module_registry import LOCKFILE_NAME, TRUST_POLICY_NAME
 from raes_backend_stubs.stubs import create_stub_target
 from raes_cli.main import app
@@ -44,6 +43,7 @@ from tools.parity_support import (
     json_output,
     machine_payload,
     machine_schema,
+    machine_text,
 )
 from tools.tooling_artifact_policy_common import is_regular_repo_file
 
@@ -400,17 +400,6 @@ def run_mcp(case: Case) -> dict[str, object]:
         "structured_content": structured,
     }
     return {"decision": PROSE_REFUSAL_DECISION, "go": go, "reference": reference}
-
-
-def machine_text(text: str) -> object:
-    result = json_output(text)
-    if result is not None:
-        return result
-    try:
-        value = yaml.safe_load(text)
-    except yaml.YAMLError:
-        return None
-    return value if isinstance(value, (dict, list)) else None
 
 
 def bound_request(original: dict[str, Any], bindings: dict[str, str]) -> dict[str, Any]:
