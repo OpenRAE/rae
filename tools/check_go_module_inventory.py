@@ -18,10 +18,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from implementations.tooling.action_policy_yaml import parse_yaml_mapping
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
+from implementations.tooling.action_policy_yaml import parse_yaml_mapping
 from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
