@@ -165,6 +165,14 @@ def test_native_provenance_script_binds_candidate_and_run(tmp_path: Path, path: 
     assert predicate["buildDefinition"]["resolvedDependencies"] == [
         {"uri": "git+https://github.com/OpenRAE/rae", "digest": {"gitCommit": "a" * 40}}
     ]
+    # GitHub refuses an attestation when the branch, repository and path are not separate.
+    assert predicate["buildDefinition"]["externalParameters"] == {
+        "workflow": {
+            "ref": "refs/heads/main",
+            "repository": "https://github.com/OpenRAE/rae",
+            "path": ".github/workflows/go-release.yml",
+        }
+    }
     assert predicate["buildDefinition"]["internalParameters"] == {"workflow_sha": "b" * 40}
     assert (
         predicate["runDetails"]["metadata"]["invocationId"]

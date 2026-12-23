@@ -182,7 +182,7 @@ jobs:
           jq -n --arg repository "${GITHUB_REPOSITORY}" --arg sha "${SOURCE_SHA}" \
             --arg workflow "${GITHUB_WORKFLOW_REF}" --arg workflow_sha "${GITHUB_WORKFLOW_SHA}" \
             --arg invocation "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}" \
-            '{buildDefinition:{buildType:"https://actions.github.io/buildtypes/workflow/v1",externalParameters:{workflow:{repository:$repository,ref:$workflow}},internalParameters:{workflow_sha:$workflow_sha},resolvedDependencies:[{uri:("git+https://github.com/"+$repository),digest:{gitCommit:$sha}}]},runDetails:{builder:{id:("https://github.com/"+$workflow)},metadata:{invocationId:$invocation}}}' > "${RUNNER_TEMP}/provenance.json"
+            '{buildDefinition:{buildType:"https://actions.github.io/buildtypes/workflow/v1",externalParameters:{workflow:($workflow|ltrimstr($repository+"/")|split("@")|{ref:.[1],repository:("https://github.com/"+$repository),path:.[0]})},internalParameters:{workflow_sha:$workflow_sha},resolvedDependencies:[{uri:("git+https://github.com/"+$repository),digest:{gitCommit:$sha}}]},runDetails:{builder:{id:("https://github.com/"+$workflow)},metadata:{invocationId:$invocation}}}' > "${RUNNER_TEMP}/provenance.json"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
