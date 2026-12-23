@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "INSTANTIATION ERRORS (1)": [
-          "Variable 'greeting' is required and has no provided value or default."
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

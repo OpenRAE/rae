@@ -175,7 +175,7 @@ Keep Python `participant-crossing-machine-check`, nox dispatch, and its offline 
 Use existing native verification ownership rather than a second workflow definition for the same check.
 
 Before code changes, declare exact packages, imports, entry points, and exported identifiers in `implementations/architecture.json`.
-Run the ADR-124 design check against that declaration before implementation.
+Run the ADR-126 design check against that declaration before implementation.
 This preflight does not claim that a concrete Go API declaration has passed.
 No requirement UID is invented: issue #1798 has no Requirements section.
 Historical SEM-232 lane context is not authority to expand this issue's requirement scope.

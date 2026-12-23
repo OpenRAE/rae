@@ -1,0 +1,72 @@
+{
+  "args": [],
+  "command": "sdl_references",
+  "files": {
+    "arguments.json": "sha256:23dc9380a7cc537d71eef7e0a327f46fbab8cefe783472764f701588019229b0"
+  },
+  "name": "guest-clock/bound",
+  "result": {
+    "content": [
+      {
+        "text": {
+          "definitions": [
+            {
+              "name": "guest",
+              "path": "/clocks/guest",
+              "qualified_name": "clocks.guest",
+              "range": {
+                "end": {
+                  "column": 8,
+                  "line": 25
+                },
+                "start": {
+                  "column": 3,
+                  "line": 25
+                }
+              },
+              "section": "clocks"
+            }
+          ],
+          "occurrences": [
+            {
+              "kind": "scalar",
+              "path": "/nodes/workstation/guest_wall_clock/clock_ref",
+              "range": {
+                "end": {
+                  "column": 40,
+                  "line": 8
+                },
+                "start": {
+                  "column": 35,
+                  "line": 8
+                }
+              },
+              "value": "guest"
+            },
+            {
+              "kind": "scalar",
+              "path": "/time_progression_policies/guest-policy/clock_ref",
+              "range": {
+                "end": {
+                  "column": 21,
+                  "line": 41
+                },
+                "start": {
+                  "column": 16,
+                  "line": 41
+                }
+              },
+              "value": "guest"
+            }
+          ],
+          "status": "ok",
+          "symbol": "clocks.guest"
+        },
+        "type": "text"
+      }
+    ],
+    "is_error": false,
+    "structured_content": null
+  },
+  "surface": "mcp"
+}

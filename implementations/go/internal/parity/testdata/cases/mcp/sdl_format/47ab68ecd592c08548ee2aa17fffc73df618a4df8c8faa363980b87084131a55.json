@@ -1,0 +1,29 @@
+{
+  "args": [],
+  "command": "sdl_format",
+  "files": {
+    "arguments.json": "sha256:307cf187284149c48cbded703603d8742231e9f4617a202aef11d5563c1f3e30"
+  },
+  "name": "guest-clock/undeclared-clock",
+  "result": {
+    "content": [
+      {
+        "text": {
+          "content": "name: guest-clock\nnodes:\n  workstation:\n    type: compute\n    resources:\n      ram: 1073741824\n      cpu: 1\n    guest_wall_clock:\n      clock_ref: missing\n      mapping_ref: real-to-guest\ninfrastructure:\n  workstation:\n    count: 1\ntime_domains:\n  real:\n    kind: wall_clock\n    tick_period_seconds:\n      numerator: 1\n      denominator: 1\n    epoch: unix\n    visibility: runtime_only\n    description: Real time in Unix seconds\n  guest:\n    kind: wall_clock\n    tick_period_seconds:\n      numerator: 1\n      denominator: 1\n    epoch: unix\n    visibility: participant_visible\n    description: Guest time in Unix seconds\nclocks:\n  guest:\n    time_domain_ref: guest\n    authority_kind: backend\n    authority_ref: apparatus.guest-clock\n    monotonicity: non_decreasing\n    description: Clock that the guest follows\ntime_domain_mappings:\n  real-to-guest:\n    source_domain_ref: real\n    target_domain_ref: guest\n    mapping_kind: affine_rational\n    scale:\n      numerator: 1\n      denominator: 1\n    offset_ticks: ${guest_offset}\n    description: Boot offset in guest ticks\ntime_progression_policies:\n  guest-policy:\n    clock_ref: guest\n    advancement_mode: real_time\n    synchronization_mode: authority\n    reset_behavior: unsupported\n    replay_behavior: unsupported\n    description: Let the clock authority advance guest time\nvariables:\n  guest_offset:\n    type: integer\n    default: 1\n    allowed_values:\n    - 1\n    - 2\n",
+          "diagnostics": [
+            {
+              "code": "sdl.semantic",
+              "severity": "error",
+              "stage": "semantic_validation"
+            }
+          ],
+          "status": "formatted_with_diagnostics"
+        },
+        "type": "text"
+      }
+    ],
+    "is_error": false,
+    "structured_content": null
+  },
+  "surface": "mcp"
+}

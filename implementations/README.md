@@ -14,7 +14,7 @@ Use the [contributor setup](../CONTRIBUTING.md#set-up-the-repository) and exact 
 Python remains the released behavior reference until #1804 removes its implementation and tooling.
 Do not replace active gates before that point.
 
-`OpenRAE/rae` retains language, processor, normative contracts, public modules, portable stubs, and `raes-mcp`.
+`OpenRAE/sdl` retains language, processor, normative contracts, public modules, portable stubs, and `raes-mcp`.
 `OpenRAE/runtime` receives the completed execution, HTTP, store, and worker implementation under #1894.
 It becomes the sole publisher of the composed `raes` executable at #1804.
 The [ownership plan](../docs/decisions/issue-1891-runtime-repository-boundary.md) governs that extraction.

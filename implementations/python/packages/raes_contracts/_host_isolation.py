@@ -24,7 +24,7 @@ def isolated_host_call(refusal: str, *, keep_cause: bool = True) -> Iterator[Non
 
     With ``keep_cause=False`` the cause of a refusal is suppressed, so its values
     stay out of the output. A failure of host code is logged one time with only
-    the RAES frames. The refusal then names that record as its cause, so a later
+    the OpenRAE frames. The refusal then names that record as its cause, so a later
     record of the refusal carries no host type, frame or value.
     """
 

@@ -118,6 +118,8 @@ func experimentConstructorOmissions(model string, document map[string]any) {
 		omitExperimentNull(document, "participant_tools")
 	case "BackendCapabilitiesV2Model":
 		omitExperimentNull(document, "operation_supervision", "recovery_observation")
+	case modelProvisionerCapabilities:
+		omitUnsupportedGuestClock(document)
 	case termParticipantRuntimeCapabilitiesModel:
 		omitExperimentNull(document, "tool_profiles", "invocation_tool_actions")
 	case "ParticipantExecutionBindingModel":

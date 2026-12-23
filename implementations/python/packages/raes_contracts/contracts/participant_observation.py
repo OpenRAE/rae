@@ -6,7 +6,7 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString
+from .base import ContractModel, NonEmptyString, Rfc3339DateTimeString, resolved_json_schema
 from .participant_envelopes import ParticipantRuntimeBaseEnvelopeModel
 from .participant_runtime import (
     ParticipantRuntimeDeliveryBasis,
@@ -72,7 +72,7 @@ class ParticipantObservationEnvelopeModel(ParticipantRuntimeBaseEnvelopeModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {

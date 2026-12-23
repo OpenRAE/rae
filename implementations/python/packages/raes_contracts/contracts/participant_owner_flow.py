@@ -10,10 +10,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, ClassVar, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import Field
 
 from ..canonical import canonical_json_digest
-from .base import ContractModel, NonEmptyString
+from .base import FrozenContractModel, NonEmptyString
 from .participant_flow_control_context import (
     ParticipantFlowControlValidationContext,
     ParticipantFlowSinkCoordinate,
@@ -35,8 +35,7 @@ OWNER_FLOW_PROFILE_DIGEST = "sha256:0a7872665ca0cf435bddcd0d6a39b89d20a8f5f6a5e8
 OWNER_FLOW_OBLIGATION_IDS = frozenset({"ifc-owner-a", "ifc-owner-b"})
 
 
-class ParticipantOwnerFlowClauseModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ParticipantOwnerFlowClauseModel(FrozenContractModel):
     owner_ref: Literal["owner:a", "owner:b"]
     confidentiality_obligation_ref: NonEmptyString
     untrusted_integrity_obligation_ref: NonEmptyString

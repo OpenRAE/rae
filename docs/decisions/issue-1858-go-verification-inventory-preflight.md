@@ -1,7 +1,7 @@
 # Issue 1858: Go verification inventory preflight
 
 Issue #1858 is the delivery contract.
-ADR-106, ADR-123, and ADR-124 govern this change.
+ADR-106, ADR-125, and ADR-126 govern this change.
 No new ADR or product contract is needed.
 
 ## Authority and ownership
@@ -96,7 +96,7 @@ A module-specific step must have the same required step for each excluded module
 
 Add negative fixtures for a new modeled module missing from CI or scanning.
 Test coverage omission, duplicate identities, unsafe paths, and missing lanes.
-ADR-124 version 2 rejects declared package cycles in `archcheck`.
+ADR-126 version 2 rejects declared package cycles in `archcheck`.
 A code import cycle must fail the common compiler command of each module.
 
 A missing dependency or broken fixture does not prove cycle rejection.

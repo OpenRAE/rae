@@ -32,6 +32,7 @@ from raes_contracts.errors import RaesError  # noqa: E402
 from tools.check_adr_immutability import evaluate_adr_immutability  # noqa: E402
 from tools.check_deprecation_lifecycle import evaluate_deprecation_records  # noqa: E402
 from tools.check_identity_cutover import evaluate_identity_cutover  # noqa: E402
+from tools.check_project_positioning import validate_project_positioning  # noqa: E402
 from tools.check_schema_coverage import build_coverage_report, evaluate_schema_coverage  # noqa: E402
 from tools.check_schema_publication import validate_schema_publication_manifest  # noqa: E402
 
@@ -374,6 +375,7 @@ def listed_reference(
 RECORDS: dict[str, tuple[Callable[[object], object], tuple[str, str]]] = {
     "identity-reference": (delta_reference(evaluate_identity_cutover, IDENTITY_TARGETS), (",", ":")),
     "deprecation-reference": (delta_reference(evaluate_deprecation_records, None), (",", ":")),
+    "positioning-reference": (delta_reference(validate_project_positioning, None), (",", ":")),
     "publication-reference": (publication_reference, (",", ":")),
     "publication-history-reference": (publication_history_reference, (",", ":")),
     "adr-reference": (listed_reference(evaluate_adr_immutability, ADR_TARGETS), (", ", ": ")),

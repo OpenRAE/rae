@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.identifier.invalid",
-            "path": "/nodes/thehive/runtime/environment_files/0/name",
-            "range": {
-              "end": {
-                "column": 35,
-                "line": 8
-              },
-              "start": {
-                "column": 17,
-                "line": 8
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

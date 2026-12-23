@@ -92,7 +92,7 @@ The authorized manual path handles historical human waivers while the Actions-to
 
 These changes use the existing private `ciRun.mutateModule` owner and public `verification.Run` entry.
 They add no packages, imports, exported identifiers, schemas, or formal artifacts.
-The architecture model and ADR-124 therefore need no structural change.
+The architecture model and ADR-126 therefore need no structural change.
 
 ## Data flow and security
 
@@ -558,7 +558,7 @@ Manual dispatch cannot start mutation tests.
 
 ## References
 
-- [ADR-124](adrs/adr-124-go-architecture-model.md) defines the model and design check.
+- [ADR-126](adrs/adr-126-go-architecture-model.md) defines the model and design check.
 - [Issue #2081 preflight](issue-2081-go-verification-graph-preflight.md) lists the current checks and their owners.
 - [Go command](https://pkg.go.dev/cmd/go) defines package and test selection.
 - [Go process execution](https://pkg.go.dev/os/exec) defines argument and path handling.

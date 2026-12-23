@@ -293,7 +293,7 @@ class InputCollector:
         return max(matches, key=len, default="root")
 
     def install(self) -> None:
-        # FastMCP configures the root logger during registry discovery. Discovery
+        # Registry discovery can configure the root logger. Discovery
         # must not change the handlers or levels that the tests are verifying.
         root = logging.root
         handlers, level = root.handlers[:], root.level

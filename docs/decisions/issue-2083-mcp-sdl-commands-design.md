@@ -50,17 +50,26 @@ The adapters bind arguments, call one service and write its result.
 
 ### Libraries
 
-The MCP adapter uses the official [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) `v1.9.0`.
-The SDK owns framing, initialization, version negotiation, ping, cancellation and concurrency.
-The adapter registers each tool with `Server.AddTool`, which does no argument validation.
+The MCP adapter owns the stdio session with the standard library. Issue #1804 replaced the MCP Go SDK here.
+The released server changed its wire rules after the first port, and the SDK cannot give those rules.
+
+The session accepts protocol versions `2024-11-05`, `2025-03-26`, `2025-06-18` and `2025-11-25`.
+It answers another requested version with `2025-11-25`.
+It accepts `initialize`, `notifications/initialized`, `ping`, `tools/list` and `tools/call` only.
+It answers each request in order before it reads the next frame, so it needs no cancellation message.
+It refuses a frame with an integer of more than 4,300 digits, as the reference does.
+Its error codes are `-32700`, `-32600`, `-32601`, `-32602` and `-32002`.
+
+The [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) `v1.9.0` stays as an independent client in the tests.
+`tools/parity_mcp_session.py` records the released session, and the adapter tests compare each response.
 The adapter binds arguments itself, so the reference binding rules stay exact.
-A receiving middleware turns an unknown tool name into a tool error result, as the reference does.
+An unknown tool name gives a tool error result, as in the reference.
 
 The command adapter uses [`spf13/pflag`](https://github.com/spf13/pflag) `v1.1.0`.
 It supplies the GNU long-option grammar of the retained commands.
 That grammar has options between operands, `--name=value`, repeated options and the `--` terminator.
 The standard `flag` package stops at the first operand and accepts single-dash long options.
-The architecture model lists both external paths for the adapter layer (ADR-123 section 8).
+The architecture model lists both external paths for the adapter layer (ADR-125 section 8).
 
 ### Composition
 
@@ -89,8 +98,10 @@ CI keeps `RAES_TEST_Z3` for the parity and analysis tests.
 A function keeps the version value out of the API snapshot.
 Release Please updates it.
 `processor/analysis` uses it in place of its own constant.
+
 The leaves give it to `processor manifest`, `processor plan` and `conformance processor`.
-The MCP server gives it to the reference manifests and to `serverInfo.version`.
+The MCP server gives it to the reference manifests.
+`serverInfo.version` has the separate MCP server version `1`.
 
 ### Source workspace
 
@@ -144,12 +155,11 @@ The Go binder keeps these rules:
 | Boolean property with a number equal to 0 or 1 | the matching value |
 | Boolean property with another whole number in the signed 64-bit range | `bool_parsing` |
 | Boolean property with another number | `bool_type` |
-| Boolean property with text that is JSON for an object, an array or null | `bool_type` |
 | Boolean property with `0`, `1`, `f`, `t`, `n`, `y`, `no`, `on`, `off`, `yes`, `true` or `false` text, any case | the matching value |
 | Boolean property with other text | `bool_parsing` |
 | Boolean property with an object, array or null | `bool_type` |
 | Absent optional property | the schema default |
-| Unknown property | ignored |
+| Unknown property | refused; with no field error, the text is `arguments do not match the tool input schema` |
 
 The binder refuses a number of 2^64 or more from its exponent, before an integer conversion.
 
@@ -159,8 +169,9 @@ The text never holds a rejected value.
 
 ### Results and failures
 
-A successful tool returns one text item and `structuredContent.result` with the same text.
+A successful tool returns one text item and `isError: false`.
 A tool error returns one text item and `isError: true`.
+The server declares no output schema and returns no `structuredContent`.
 An unexpected service failure returns `the tool failed with an internal error; the server log records the failure`.
 The server then logs one value-free record on standard error.
 
@@ -175,7 +186,7 @@ flowchart LR
     Client([MCP client]) -- JSON-RPC lines on stdin --> Session
     Session -- JSON-RPC lines on stdout --> Client
     subgraph MCP[raes-mcp process]
-        Session[SDK session] --> Bind[Argument binder]
+        Session[Stdio session] --> Bind[Argument binder]
         Bind --> Tools[Authoring service]
         Tools --> Resources[(Packaged resources)]
         Bind -. value-free records .-> Log[(stderr)]
@@ -204,16 +215,16 @@ Trust boundaries:
 ```mermaid
 sequenceDiagram
     participant C as Client
-    participant S as SDK session
-    participant M as Middleware
+    participant S as Stdio session
     participant B as Binder
     participant A as Authoring service
     C->>S: tools/call name, arguments
-    S->>M: request
-    alt unknown tool
-        M-->>C: isError, Unknown tool
+    alt session not ready
+        S-->>C: error -32002
+    else unknown tool
+        S-->>C: isError, Unknown tool
     else known tool
-        M->>B: raw arguments
+        S->>B: raw arguments
         alt arguments refused
             B-->>C: isError, argument error text
         else bound
@@ -223,7 +234,7 @@ sequenceDiagram
                 B-->>C: isError, fixed internal text
             else text
                 A-->>B: text
-                B-->>C: text and structuredContent.result
+                B-->>C: text
             end
         end
     end
@@ -235,7 +246,7 @@ sequenceDiagram
 | --- | --- | --- |
 | Tool results disclose rejected argument values | The binder names the field, type and error code only | Argument-error tests with a sentinel value |
 | Tool results disclose internal error text | Fixed internal text; one value-free log record | Boundary test with a failing service |
-| Large requests exhaust memory | The MCP transport bounds one frame at 16 MiB; the services keep the 64 KiB tool input limit and the `semantic` 8 MiB limit | Limit and frame tests |
+| Large requests exhaust memory | The MCP session ends after a frame of more than 1,000,000 bytes. The services keep the 64 KiB tool input limit and the `semantic` 8 MiB limit | Limit and frame tests |
 | A local import reads outside the workspace | `os.OpenRoot` on the root source's directory; no `..` or symlink escape | Escaping-symlink test |
 | Oversized workspace files exhaust memory | Bounded reads of sources, lockfiles and trust policies | Bounded-read tests |
 | Protocol output is corrupted by logs | Logs go to standard error only | Stdio session test |
@@ -259,7 +270,7 @@ Residual risks:
 | `docs/develop/go-architecture.md` | Regenerated current view |
 | `release-please-config.json` | Moves the Go version file to `internal/base/release` |
 | Policy as code | No change. The existing archcheck, depguard, OSV and regression gates cover the new code. |
-| ADRs | No change. ADR-116, ADR-123 and ADR-124 already govern the decisions. |
+| ADRs | No change. ADR-116, ADR-125 and ADR-126 already govern the decisions. |
 
 The parity runners for the leaves and tools in scope call the adapters.
 They keep only the projection that the recorder applied.
@@ -272,7 +283,7 @@ The model holds the intended API of each new package.
 <!-- ste-disable STE-5.1 -->
 
 <!-- go-api implementations/go/cmd/raes-mcp dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
-<!-- go-api implementations/go/internal/adapter/mcp 7bbbff33b805751605e5a4bd5fd55aa9fa6574e47bce39c002aae1314ef9d08f -->
+<!-- go-api implementations/go/internal/adapter/mcp 60b9f308c3dab83f06e956d15aa66129e488f9eeaeca927b3d22bdc3077b241b -->
 <!-- go-api implementations/go/internal/app/modules fbe8fd1443c2dbce31d0dd6441bd65c7272def9bce24082befd248c4b3694e9e -->
 <!-- go-api implementations/go/internal/app/processing 87524cb2355a3b26a8c211bb57aafd5f247d2b2e3866641a03e8e8dc1f2bb5fe -->
 <!-- go-api implementations/go/internal/base/release adbe6d3a1c95ba2b694a48af41417a4abbfdb2ca3f3f96085599f1f9b79f01b6 -->
@@ -282,7 +293,7 @@ The model holds the intended API of each new package.
 ## Sources and review
 
 - [MCP specification 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25): lifecycle, tools and cancellation.
-- [MCP Go SDK v1.9.0](https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp): `Server.AddTool`, middleware and transports.
+- [MCP Go SDK v1.9.0](https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp): the client of the session tests.
 - [pflag v1.1.0](https://pkg.go.dev/github.com/spf13/pflag): GNU long-option parsing.
 - [Go `os/exec`](https://pkg.go.dev/os/exec): `LookPath` and its current-directory rule.
 - [Go `log/slog`](https://pkg.go.dev/log/slog): host-owned handlers and `slog.Default`.

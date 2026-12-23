@@ -21,17 +21,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": [
-          "company-mail",
-          "job-index-schema"
-        ],
-        "nodes": [
-          "mail"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

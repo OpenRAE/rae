@@ -9,7 +9,7 @@ Target: `mixed-control-policy-occurrence/rev1 with form: finite-script`.
 
 ## Before you start
 
-Use RAES 11.0.2. Keep unchanged legacy YAML text in `source` and retain its original artifact identity.
+Use OpenRAE 11.0.2. Keep unchanged legacy YAML text in `source` and retain its original artifact identity.
 The input must pass legacy semantic validation.
 The helper returns a separate result without writing files or changing an episode.
 It cannot authorize conversion to a reusable policy.

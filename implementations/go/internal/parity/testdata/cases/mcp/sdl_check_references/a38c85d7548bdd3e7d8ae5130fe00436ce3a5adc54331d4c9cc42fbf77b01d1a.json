@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "infrastructure.ad -> internal-net, wazuh-manager infrastructure.aptl-grafana-otel -> aptl-tempo, security-net infrastructure.aptl-otel-collector -> security-net infrastructure.aptl-tempo -> security-net infrastructure.db -> internal-net infrastructure.wazuh-indexer -> security-net infrastructure.wazuh-manager -> internal-net, security-net, wazuh-indexer infrastructure.webapp -> db, dmz-net, internal-net, wazuh-manager infrastructure.workstation -> internal-net, wazuh-manager nodes.wazuh-manager -> wazuh-manager-health"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

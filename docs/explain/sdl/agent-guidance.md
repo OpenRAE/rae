@@ -1,6 +1,6 @@
-# Agent Guidance Profile
+# Agent guidance profile
 
-RAES exposes a machine-readable guidance profile for agents and operators. The
+OpenRAE exposes a machine-readable guidance profile for agents and operators. The
 profile gives agents stable rule ids for scope boundaries, invariants, review
 priorities, and safe-operating expectations.
 
@@ -12,18 +12,15 @@ without scraping prose.
 The profile id is `raes-agent-guidance`; the MCP tool name is
 `raes_agent_guidance`.
 
-## What Users Get
+## What users get
 
 Before this profile, agent guidance was split across repository instructions,
-MCP tool descriptions, ADRs, policy files, and explanatory docs. An agent could
-read those sources, but it had no single structured payload that said what
-boundaries and review rules apply before authoring or operating against RAES
-SDL.
+MCP tool descriptions, ADRs, policy files, and explanatory docs. An agent could read those sources. But it had no single structured payload that said which boundaries and review rules apply. These rules apply before an agent authors or operates against OpenRAE SDL.
 
 With the guidance profile, users get:
 
 - stable ids for scope and safety rules agents can cite in plans or reviews
-- a shared contributor/operator vocabulary for what RAES tools can and cannot
+- a shared contributor/operator vocabulary for what OpenRAE tools can and cannot
   do
 - source references back to the docs, ADRs, policy files, and code that ground
   each rule
@@ -34,7 +31,7 @@ With the guidance profile, users get:
 The profile is not a permission system and does not execute SDL. It is a
 read-only guidance surface.
 
-## MCP Tool
+## MCP tool
 
 Call `raes_agent_guidance` after `raes_tool_surface` and before an agent starts
 authoring, dry-run planning, or making claims about a scenario.
@@ -76,14 +73,14 @@ Example response shape:
 }
 ```
 
-## Operating Loop
+## Operating loop
 
 A conservative agent workflow is:
 
 1. Call `raes_tool_surface` to discover the available tool families.
 2. Call `raes_agent_guidance` for current boundaries and review priorities.
 3. Call `raes_intended_use_profiles` to select the intended claim scope and
-   inspect current RAES delivery blockers.
+   inspect current OpenRAE delivery blockers.
 4. Use `sdl_overview` and `sdl_section_reference` for SDL structure.
 5. Use language-service tools for small edits and diagnostics.
 6. Use `sdl_validate`, `sdl_design_assessment`, `sdl_plan`, and
@@ -96,10 +93,7 @@ formatting, dry-run planning, and claim assessment.
 
 ## Validation
 
-`tools/check_agent_guidance.py` validates the profile shape. The policy gate
-runs it through the nox policy graph, so CI fails if the profile drops a
-required category, uses an unknown audience, duplicates an id, or omits source
-references.
+`tools/check_agent_guidance.py` validates the profile shape. The policy gate runs it through the nox policy graph. CI fails if the profile drops a required category or uses an unknown audience. CI also fails if the profile duplicates an id or omits source references.
 
 This checker is structural. It does not prove every rule is complete. It keeps
 the profile consumable and prevents prompt-only guidance drift.

@@ -22,24 +22,24 @@ const (
 	constructionStageInvalidCode = "sdl-construction-stage-invalid"
 )
 
-// Node's reference schema hook publishes these two semantic OS dependency
-// clauses. The reference formatter performs construction without that stage.
-const nodeSemanticClauses = "3778bdc61d14bbcb0626bf210050815770870a81d2c19a742c05f3709f33d18f"
+// Node's reference schema hook publishes the switch restriction and the two
+// semantic OS dependency clauses. Native rules enforce them. The reference formatter performs construction without that stage.
+const nodeSemanticClauses = "b98c5b25e9063de841c7803bf9d10ff0bb7edd0265f4b15b39837b59b43267bc"
 
 // The materialized Node clauses refer to one factored os_distribution clause.
 const (
-	materializedNodeClauses        = "5cf9979baf4dde966fe23bff9c3b92d3daec2e75031fbfa2d14709227d6d8708"
+	materializedNodeClauses        = "d2ea12ab4d3c8198b514c582a4798edde852fc80926e518183d6438f14c26cc0"
 	materializedDistributionDigest = "1c6a3f6fa1a26b7c577915a3a7e4bb7af706c46260ad4e40ed2a37ac16dc8c34"
 )
 
 // materializedDistributionClause returns the factored definition name that the
-// first materialized Node clause requires.
+// first materialized OS clause requires. The switch clause comes before it.
 func materializedDistributionClause(clauses any) (string, bool) {
 	rows, _ := clauses.([]any)
-	if len(rows) == 0 {
+	if len(rows) != 3 {
 		return "", false
 	}
-	first, _ := rows[0].(map[string]any)
+	first, _ := rows[1].(map[string]any)
 	then, _ := first["then"].(map[string]any)
 	ref, _ := then["$ref"].(string)
 	name, found := strings.CutPrefix(ref, "#/$defs/")

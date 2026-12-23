@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: static-family\n",
-        "diagnostics": [],
-        "status": "formatted"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

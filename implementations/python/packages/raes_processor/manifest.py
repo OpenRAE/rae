@@ -39,7 +39,7 @@ REFERENCE_CONCEPT_BINDINGS = (
 
 def _current_processor_version() -> str:
     try:
-        return distribution_version("raes")
+        return distribution_version("openrae-sdl")
     except PackageNotFoundError:
         return "0.0.0+unknown"
 

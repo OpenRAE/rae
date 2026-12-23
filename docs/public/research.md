@@ -57,7 +57,7 @@ These are compilation and planning checks, without a native deployment.
 sections 1.2.2 and 4, separates co-simulation components from their coordination.
 Co-simulation connects simulation components that keep their own solvers.
 This explains why component support alone cannot establish coordinated behavior.
-It does not establish that RAES implements that interface.
+It does not establish that OpenRAE implements that interface.
 
 **Limits and next investigation.** A valid plan does not prove that an
 environment exists. It does not prove equal timing or outcomes.
@@ -110,7 +110,7 @@ The [design criteria][opacity-research] explain the observer choices and primary
 [Understanding and Enforcing Opacity](https://schoepe.org/~daniel/csf15-opacity.pdf)
 (CSF 2015, DOI `10.1109/CSF.2015.41`) defines observer-relative secrecy and
 distinguishes progress and timing assumptions.
-That result motivates explicit observation assumptions; it does not certify RAES.
+That result motivates explicit observation assumptions; it does not certify OpenRAE.
 
 **Formal semantics.** A finite counterexample search and an abstract theorem
 answer different questions. The [Isabelle/HOL theorem][opacity-theorem] has a
@@ -166,7 +166,7 @@ not a published experiment or an available capture.
 (Recommendation, 30 April 2013), sections 2 and 5, defines entities, activities,
 agents, and their provenance relationships.
 This supports separating artifact identity from the activities that produced it.
-It does not prove a RAES capture occurred or a study is valid.
+It does not prove a OpenRAE capture occurred or a study is valid.
 The [experiment research explanation][experiment-research] connects this distinction
 to experiment design and interpretation.
 
@@ -181,55 +181,55 @@ Successful parsing, validation, or replay alone does not establish scientific re
 
 ## Release references
 
-RAES can support a bounded reproduction attempt. One successful parse,
+OpenRAE can support a bounded reproduction attempt. One successful parse,
 realization, or replay does not prove scientific reproducibility.
 
 For exact release rules, use the
-[formal specification index for RAES 11.0.2](https://github.com/OpenRAE/rae/blob/v11.0.2/specs/formal/README.md)
-and [schema reference](https://github.com/OpenRAE/rae/blob/v11.0.2/contracts/schemas/README.md).
+[formal specification index for OpenRAE 11.0.2](https://github.com/OpenRAE/sdl/blob/v11.0.2/specs/formal/README.md)
+and [schema reference](https://github.com/OpenRAE/sdl/blob/v11.0.2/contracts/schemas/README.md).
 Each formal domain gives its model, implementation evidence, and claim limits.
 For development checks, use the
-[local specification and contract check guide](https://github.com/OpenRAE/rae/blob/dev/docs/develop/check-specification-contracts.md).
+[local specification and contract check guide](https://github.com/OpenRAE/sdl/blob/dev/docs/develop/check-specification-contracts.md).
 That guide names its source revision and does not add support to the released package.
 
 ## Follow reasoning and evidence
 
-Use the [research record entry](https://github.com/OpenRAE/rae/blob/dev/docs/research/index.md) for development questions and bounded results.
+Use the [research record entry](https://github.com/OpenRAE/sdl/blob/dev/docs/research/index.md) for development questions and bounded results.
 It separates explanations, exact evidence, and current check procedures.
-The [decision index](https://github.com/OpenRAE/rae/blob/dev/docs/decisions/adrs/README.md) shows accepted and superseded decisions.
-The [requirement reference](https://github.com/OpenRAE/rae/blob/dev/docs/requirements/README.md) explains status and delivery traceability.
+The [decision index](https://github.com/OpenRAE/sdl/blob/dev/docs/decisions/adrs/README.md) shows accepted and superseded decisions.
+The [requirement reference](https://github.com/OpenRAE/sdl/blob/dev/docs/requirements/README.md) explains status and delivery traceability.
 These development links can change; use each record's source revision for an exact citation.
-They do not add support to RAES 11.0.2.
+They do not add support to OpenRAE 11.0.2.
 
 A current question concerns researcher accessibility.
-The [language-evaluation record](https://github.com/OpenRAE/rae/blob/dev/docs/research/dsl-language-evaluation/index.md) links the protocol and not-started snapshots.
+The [language-evaluation record](https://github.com/OpenRAE/sdl/blob/dev/docs/research/dsl-language-evaluation/index.md) links the protocol and not-started snapshots.
 Those snapshots contain no study observations.
 A successful parse does not demonstrate accessibility or scientific reproducibility.
 
-[explicitness]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/explicitness-and-realization.md
-[envelopes]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/envelope-semantics.md
-[adr-envelope]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/decisions/adrs/adr-070-realization-envelope-semantics.md
-[realization-tests]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_sem_218_realization.py
-[explicitness-tests]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_sem_218_explicitness.py
-[planner]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_processor/planner/__init__.py
-[compiler]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_processor/compiler/__init__.py
-[information-flow]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/information-flow-control.md
-[control-support]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/explain/reference/revised-control-semantics.md
-[control-fixture]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/contracts/fixtures/sdl/mixed-control-v1/valid/mixed-control-participant.yaml
-[opacity]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/participant-predicate-opacity.md
-[opacity-tests]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_issue_961_participant_opacity.py
-[opacity-kernel]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_processor/participant_opacity/_kernel.py
-[opacity-research]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/research/participant-opacity/prior-art-and-design-criteria.md
-[adr-opacity]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/decisions/adrs/adr-099-participant-relative-predicate-opacity.md
-[opacity-theorem]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/isabelle/Participant_Opacity.thy
-[opacity-proof]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/participant-opacity-proof-evidence.json
-[opacity-history]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/research/participant-opacity/current-state-assessment.md#correction-through-issue-1374
-[experiment]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/experiment-core/README.md
-[adr-evidence]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/decisions/adrs/adr-066-observability-evidence-plane-separation.md
-[evidence-valid]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json
-[evidence-invalid]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/contracts/fixtures/experiment-core/experiment-evidence-record-v1/invalid/content-uri-without-checksum.json
-[capture-code]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_capture.py
-[evidence-code]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_evidence.py
-[evidence-tests]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_exp_732_evidence_provenance.py
-[evidence-validator]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_run_evidence_validation.py
-[experiment-research]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/research/experiment-core/cyber-range-scientific-instrument.md
+[explicitness]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/explicitness-and-realization.md
+[envelopes]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/envelope-semantics.md
+[adr-envelope]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/decisions/adrs/adr-070-realization-envelope-semantics.md
+[realization-tests]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_sem_218_realization.py
+[explicitness-tests]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_sem_218_explicitness.py
+[planner]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_processor/planner/__init__.py
+[compiler]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_processor/compiler/__init__.py
+[information-flow]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/information-flow-control.md
+[control-support]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/explain/reference/revised-control-semantics.md
+[control-fixture]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/contracts/fixtures/sdl/mixed-control-v1/valid/mixed-control-participant.yaml
+[opacity]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/participant-predicate-opacity.md
+[opacity-tests]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_issue_961_participant_opacity.py
+[opacity-kernel]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_processor/participant_opacity/_kernel.py
+[opacity-research]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/research/participant-opacity/prior-art-and-design-criteria.md
+[adr-opacity]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/decisions/adrs/adr-099-participant-relative-predicate-opacity.md
+[opacity-theorem]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/isabelle/Participant_Opacity.thy
+[opacity-proof]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/participant-opacity-proof-evidence.json
+[opacity-history]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/research/participant-opacity/current-state-assessment.md#correction-through-issue-1374
+[experiment]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/experiment-core/README.md
+[adr-evidence]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/decisions/adrs/adr-066-observability-evidence-plane-separation.md
+[evidence-valid]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/reference.json
+[evidence-invalid]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/contracts/fixtures/experiment-core/experiment-evidence-record-v1/invalid/content-uri-without-checksum.json
+[capture-code]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_capture.py
+[evidence-code]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_evidence.py
+[evidence-tests]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_exp_732_evidence_provenance.py
+[evidence-validator]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_run_evidence_validation.py
+[experiment-research]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/research/experiment-core/cyber-range-scientific-instrument.md

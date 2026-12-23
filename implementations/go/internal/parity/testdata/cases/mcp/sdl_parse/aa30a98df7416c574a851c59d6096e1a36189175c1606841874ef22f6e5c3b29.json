@@ -31,27 +31,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "capture-admission",
-          "populated_sections": {
-            "conditions": 1,
-            "content": 1,
-            "events": 1,
-            "nodes": 1,
-            "scripts": 1,
-            "stories": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

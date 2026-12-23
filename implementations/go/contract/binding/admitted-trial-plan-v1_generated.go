@@ -82,6 +82,14 @@ type df8974a3a2712c65f3174c8 struct {
 
 type df8974a3a2713ed5511fb02 df8974a3a27f9a66b99b909
 
+type df8974a3a271419e6f495f0 struct {
+	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
+	RefId      Field[string]          "json:\"ref_id,omitzero\""
+	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
+	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
+	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
+}
+
 type df8974a3a2718bda5299122 df8974a3a27afa86401c862
 
 type df8974a3a2719284fe19919 struct {
@@ -154,14 +162,6 @@ type df8974a3a2740ec64950abe struct {
 
 type df8974a3a274640a818213a df8974a3a270326f45103af
 
-type df8974a3a2746b39e3a7b83 struct {
-	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
-	RefId      Field[string]          "json:\"ref_id,omitzero\""
-	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
-	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
-	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
-}
-
 type df8974a3a2746c2295dd3d4 struct {
 	Name    Field[string] "json:\"name,omitzero\""
 	Version Field[string] "json:\"version,omitzero\""
@@ -192,7 +192,7 @@ type df8974a3a27682f932361fc struct {
 
 type df8974a3a276eb63d15658f df8974a3a27c439dc9a096d
 
-type df8974a3a277309c63d7f9b df8974a3a2746b39e3a7b83
+type df8974a3a277309c63d7f9b df8974a3a271419e6f495f0
 
 type df8974a3a277428cfcdce6b struct {
 	BlockId     Field[json.RawMessage] "json:\"block_id,omitzero\""

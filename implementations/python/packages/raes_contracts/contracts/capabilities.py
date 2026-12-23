@@ -8,6 +8,7 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..artifact_requirements import ArtifactMechanismCapability
 from ..domain_profiles import DomainProfileCoordinateModel
 from ..operating_systems import OS_VERSION_PATTERN, validate_operating_system_pair
@@ -24,7 +25,7 @@ from ..vocabulary import (
     WorkflowStatePredicateFeature,
 )
 from ._capability_schema import provisioner_capability_conditionals
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 from .validators import validate_controlled_vocabulary_terms
 
 OSReleaseString = Annotated[str, Field(min_length=1, max_length=128, pattern=OS_VERSION_PATTERN)]
@@ -48,8 +49,7 @@ class OperatingSystemCompatibilityModel(ContractModel):
             [self.distribution],
         )
         validate_operating_system_pair(self.family, self.distribution)
-        if len(self.versions) != len(set(self.versions)):
-            raise ValueError("versions must not contain duplicates")
+        require_distinct(self.versions, "versions must not contain duplicates")
         return self
 
     @classmethod
@@ -58,15 +58,14 @@ class OperatingSystemCompatibilityModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema["properties"]["versions"]["uniqueItems"] = True
         return json_schema
 
 
 def _validate_operating_system_rows(model: ProvisionerCapabilitiesModel) -> None:
     os_keys = [(entry.family, entry.distribution) for entry in model.operating_systems]
-    if len(os_keys) != len(set(os_keys)):
-        raise ValueError("operating_systems must not contain duplicate family/distribution rows")
+    require_distinct(os_keys, "operating_systems must not contain duplicate family/distribution rows")
     undeclared_families = {
         entry.family for entry in model.operating_systems if entry.family not in model.supported_os_families
     }
@@ -85,8 +84,9 @@ def _validate_account_feature_coupling(model: ProvisionerCapabilitiesModel) -> N
 
 
 def _validate_generated_artifact_kind_coupling(model: ProvisionerCapabilitiesModel) -> None:
-    if len(model.supported_generated_artifact_kinds) != len(set(model.supported_generated_artifact_kinds)):
-        raise ValueError("supported_generated_artifact_kinds must not contain duplicates")
+    require_distinct(
+        model.supported_generated_artifact_kinds, "supported_generated_artifact_kinds must not contain duplicates"
+    )
     if model.supports_generated_artifacts and not model.supported_generated_artifact_kinds:
         raise ValueError(
             "provisioners that support generated artifacts must declare supported_generated_artifact_kinds"
@@ -96,17 +96,16 @@ def _validate_generated_artifact_kind_coupling(model: ProvisionerCapabilitiesMod
 
 
 def _validate_generated_artifact_delivery_coupling(model: ProvisionerCapabilitiesModel) -> None:
-    if len(model.supported_generated_artifact_delivery_modes) != len(
-        set(model.supported_generated_artifact_delivery_modes)
-    ):
-        raise ValueError("supported_generated_artifact_delivery_modes must not contain duplicates")
+    require_distinct(
+        model.supported_generated_artifact_delivery_modes,
+        "supported_generated_artifact_delivery_modes must not contain duplicates",
+    )
     if not model.supports_generated_artifacts and model.supported_generated_artifact_delivery_modes:
         raise ValueError("supported_generated_artifact_delivery_modes require supports_generated_artifacts=true")
 
 
 def _validate_generated_artifact_regeneration_coupling(model: ProvisionerCapabilitiesModel) -> None:
-    if len(model.supported_regeneration_scopes) != len(set(model.supported_regeneration_scopes)):
-        raise ValueError("supported_regeneration_scopes must not contain duplicates")
+    require_distinct(model.supported_regeneration_scopes, "supported_regeneration_scopes must not contain duplicates")
     supports_random_value = GeneratedArtifactKind.RANDOM_VALUE in model.supported_generated_artifact_kinds
     if supports_random_value and not model.supported_regeneration_scopes:
         raise ValueError(
@@ -154,6 +153,7 @@ class ProvisionerCapabilitiesModel(ContractModel):
         json_schema_extra={"uniqueItems": True},
     )
     supports_persistent_volumes: bool = False
+    supports_guest_wall_clock: bool = Field(default=False, strict=True, exclude_if=lambda value: not value)
     constraints: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
@@ -196,8 +196,7 @@ class ProvisionerCapabilitiesModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema["properties"]["operating_systems"]["uniqueItems"] = True
         json_schema.setdefault("allOf", []).extend(provisioner_capability_conditionals())
         return json_schema
@@ -239,8 +238,7 @@ class OrchestratorCapabilitiesModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -304,8 +302,7 @@ class EvaluatorCapabilitiesModel(ContractModel):
             "supported_time_domains",
         ):
             values = getattr(self, field_name)
-            if len(set(values)) != len(values):
-                raise ValueError(f"evaluator {field_name} must be unique")
+            require_distinct(values, "evaluator {field_name} must be unique", field_name=field_name)
         proposition_sections = {"propositions", "assertions"}
         if proposition_sections.intersection(self.supported_sections):
             if not proposition_sections.issubset(self.supported_sections):
@@ -331,8 +328,7 @@ class EvaluatorCapabilitiesModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "not": {
@@ -389,8 +385,7 @@ class ProcessResourceLimitCapabilityModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_domain(self) -> ProcessResourceLimitCapabilityModel:
-        if len(self.scopes) != len(set(self.scopes)):
-            raise ValueError("process resource limit capability scopes must not contain duplicates")
+        require_distinct(self.scopes, "process resource limit capability scopes must not contain duplicates")
         if self.maximum is not None and self.maximum < self.minimum:
             raise ValueError("process resource limit capability maximum must not be less than minimum")
         return self
@@ -417,8 +412,7 @@ class RealizationSupportDeclarationModel(ContractModel):
         if self.support_mode == RealizationSupportMode.EXACT_ONLY and self.supported_constraint_kinds:
             raise ValueError("exact-only realization support must not declare supported_constraint_kinds")
         resources = [capability.resource for capability in self.process_resource_limits]
-        if len(resources) != len(set(resources)):
-            raise ValueError("process_resource_limits must not contain duplicate resource terms")
+        require_distinct(resources, "process_resource_limits must not contain duplicate resource terms")
         identities = [
             (
                 capability.mechanism.mechanism,
@@ -428,8 +422,7 @@ class RealizationSupportDeclarationModel(ContractModel):
             )
             for capability in self.artifact_mechanisms
         ]
-        if len(identities) != len(set(identities)):
-            raise ValueError("artifact_mechanisms must not contain duplicate mechanism profiles")
+        require_distinct(identities, "artifact_mechanisms must not contain duplicate mechanism profiles")
         return self
 
     @classmethod
@@ -438,8 +431,7 @@ class RealizationSupportDeclarationModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {

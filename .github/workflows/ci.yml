@@ -135,7 +135,7 @@ jobs:
 
   runtime-supervision:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     env:
       GOTOOLCHAIN: local
     services:
@@ -157,7 +157,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.4"
           enable-cache: false
@@ -169,16 +169,49 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups python -m implementations.tooling.runtime_execution_ci \
             implementations/tooling/.cache/runtime-integration-inputs/archives/temporal-cli-runtime-test/temporal_cli_1.9.1_linux_amd64.tar.gz \
             implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
-      - name: Exercise actual delivery and ledger transactions
+      # The ledger witnesses run from the built wheel and its locked closure, not from the source tree.
+      - name: Check reviewed consumer license policy
+        run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.check_tooling_artifact_policy --json
+      - name: Build the wheel and install it with the locked distributed closure
+        env:
+          CLOSURE_PROFILE: public-linux-x86_64-cp314-all-extras
+        run: |
+          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
+            build --profile "$CLOSURE_PROFILE" --out-dir "$RUNNER_TEMP/raes-dist"
+          wheels=("$RUNNER_TEMP"/raes-dist/openrae_sdl-*.whl)
+          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
+            smoke --profile "$CLOSURE_PROFILE" --candidate "${wheels[0]}" --environment "$RUNNER_TEMP/raes-installed"
+      - name: Test four isolated consumer configurations offline
+        env:
+          RAES_CONSUMER_ARTIFACT_DIR: ${{ runner.temp }}/raes-dist
+          RAES_CONSUMER_WHEELHOUSE: ${{ runner.temp }}/raes-consumer-wheelhouse
+        run: |
+          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
+            materialize --profile public-linux-x86_64-cp314-all-extras --wheelhouse "$RAES_CONSUMER_WHEELHOUSE"
+          uv run --project implementations/python --frozen --group dev --extra distributed pytest \
+            implementations/python/tests/test_issue_2180_consumer_artifacts.py -m integration --no-cov
+      # These tools are added only after the clean consumer configuration checks.
+      # They execute repository witnesses and never enter the built distributions.
+      - name: Add locked repository test tools to the witness environment
+        run: >-
+          uv pip install --python "$RUNNER_TEMP/raes-installed/bin/python"
+          --requirements implementations/tooling/python/smoke/linux-x86_64-cp314.txt
+          --require-hashes --only-binary :all:
+      - name: Exercise actual delivery and ledger transactions from the installed wheel
+        working-directory: implementations/python
         env:
           RAES_EXECUTION_INTEGRATION: "1"
+          RAES_TEST_INSTALLED_DISTRIBUTION: "1"
           RAES_TEST_PG_HOST: "127.0.0.1"
-          RAES_TEMPORAL_CLI: implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
+          RAES_TEMPORAL_CLI: ${{ github.workspace }}/implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
         run: >-
-          uv run --project implementations/python --frozen --extra dev --extra distributed pytest -q
-          implementations/python/tests/test_issue_1362_distributed_integration.py
-          implementations/python/tests/test_issue_1629_temporal_integration.py
-          implementations/python/tests/test_issue_1373_postgresql_history.py -m integration --no-cov
+          "$RUNNER_TEMP/raes-installed/bin/python" -I -m pytest -q -p no:cacheprovider --no-cov
+          -o "pythonpath=../.. tests" -m "integration or not integration"
+          tests/test_issue_2137_installed_distribution.py
+          tests/test_issue_2137_postgresql_native.py
+          tests/test_issue_1362_distributed_integration.py
+          tests/test_issue_1629_temporal_integration.py
+          tests/test_issue_1373_postgresql_history.py
       - name: Install the locked Go toolchain
         run: |
           kit="${RUNNER_TEMP}/go-kit"
@@ -230,7 +263,7 @@ jobs:
         with:
           python-version: "3.14.7"
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
           version: "0.13.4"
@@ -257,7 +290,7 @@ jobs:
         with:
           python-version: "3.14.7"
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
           version: "0.13.4"
@@ -278,7 +311,7 @@ jobs:
         with:
           python-version: "3.14.7"
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
           version: "0.13.4"
@@ -350,7 +383,7 @@ jobs:
         with:
           python-version: "3.14.7"
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
           version: "0.13.4"

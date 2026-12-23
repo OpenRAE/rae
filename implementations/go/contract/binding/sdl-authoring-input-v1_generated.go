@@ -236,6 +236,26 @@ type d39e9b0a511318448bf2301 struct {
 	WindowRef             Field[json.RawMessage]           "json:\"window_ref,omitzero\""
 }
 
+type d39e9b0a51132409ea10b35 struct {
+	Architecture    Field[json.RawMessage]            "json:\"architecture,omitzero\""
+	AssetValue      Field[json.RawMessage]            "json:\"asset_value,omitzero\""
+	Conditions      Field[map[string]string]          "json:\"conditions,omitzero\""
+	Description     Field[string]                     "json:\"description,omitzero\""
+	EndpointPersona Field[json.RawMessage]            "json:\"endpoint_persona,omitzero\""
+	Features        Field[map[string]string]          "json:\"features,omitzero\""
+	GuestWallClock  Field[json.RawMessage]            "json:\"guest_wall_clock,omitzero\""
+	Injects         Field[map[string]string]          "json:\"injects,omitzero\""
+	Os              Field[json.RawMessage]            "json:\"os,omitzero\""
+	OsDistribution  Field[json.RawMessage]            "json:\"os_distribution,omitzero\""
+	OsVersion       Field[string]                     "json:\"os_version,omitzero\""
+	Resources       Field[json.RawMessage]            "json:\"resources,omitzero\""
+	Roles           Field[map[string]json.RawMessage] "json:\"roles,omitzero\""
+	Runtime         Field[json.RawMessage]            "json:\"runtime,omitzero\""
+	Services        Field[[]d39e9b0a51120184bd4f1b0]  "json:\"services,omitzero\""
+	Source          Field[json.RawMessage]            "json:\"source,omitzero\""
+	Type            Field[d39e9b0a51177f995d5c509]    "json:\"type,omitzero\""
+}
+
 type d39e9b0a51134b6555f4d45 struct {
 	Description Field[string]          "json:\"description,omitzero\""
 	Name        Field[string]          "json:\"name,omitzero\""
@@ -307,25 +327,6 @@ type d39e9b0a5114584e85e24d2 d39e9b0a511d94d5d80f975
 
 type d39e9b0a511476cd81762ad string
 
-type d39e9b0a511487378c9c173 struct {
-	Architecture    Field[json.RawMessage]            "json:\"architecture,omitzero\""
-	AssetValue      Field[json.RawMessage]            "json:\"asset_value,omitzero\""
-	Conditions      Field[map[string]string]          "json:\"conditions,omitzero\""
-	Description     Field[string]                     "json:\"description,omitzero\""
-	EndpointPersona Field[json.RawMessage]            "json:\"endpoint_persona,omitzero\""
-	Features        Field[map[string]string]          "json:\"features,omitzero\""
-	Injects         Field[map[string]string]          "json:\"injects,omitzero\""
-	Os              Field[json.RawMessage]            "json:\"os,omitzero\""
-	OsDistribution  Field[json.RawMessage]            "json:\"os_distribution,omitzero\""
-	OsVersion       Field[string]                     "json:\"os_version,omitzero\""
-	Resources       Field[json.RawMessage]            "json:\"resources,omitzero\""
-	Roles           Field[map[string]json.RawMessage] "json:\"roles,omitzero\""
-	Runtime         Field[json.RawMessage]            "json:\"runtime,omitzero\""
-	Services        Field[[]d39e9b0a51120184bd4f1b0]  "json:\"services,omitzero\""
-	Source          Field[json.RawMessage]            "json:\"source,omitzero\""
-	Type            Field[d39e9b0a51177f995d5c509]    "json:\"type,omitzero\""
-}
-
 type d39e9b0a51149f5a619ad3c d39e9b0a51150ed7094cfde
 
 type d39e9b0a5114c4b8b26b3c4 d39e9b0a511cdefdbcdf6b0
@@ -342,7 +343,7 @@ type d39e9b0a51150ed7094cfde struct {
 
 type d39e9b0a51153f4d6e7afac d39e9b0a5111b8b7b8b4233
 
-type d39e9b0a51156848dacebe6 d39e9b0a51164bf65be516e
+type d39e9b0a51156848dacebe6 d39e9b0a5115cceb9a06bf2
 
 type d39e9b0a511577aacad9b00 string
 
@@ -355,6 +356,17 @@ type d39e9b0a51159bfb3d28c0c string
 type d39e9b0a5115c10faea6952 d39e9b0a511d9889baf37f0
 
 type d39e9b0a5115cc2a9426c41 string
+
+type d39e9b0a5115cceb9a06bf2 struct {
+	CadenceTicks   Field[json.RawMessage]         "json:\"cadence_ticks,omitzero\""
+	ClockRef       Field[string]                  "json:\"clock_ref,omitzero\""
+	ConstraintKind Field[d39e9b0a511b2e51d1e69da] "json:\"constraint_kind,omitzero\""
+	Description    Field[string]                  "json:\"description,omitzero\""
+	DurationTicks  Field[json.RawMessage]         "json:\"duration_ticks,omitzero\""
+	End            Field[json.RawMessage]         "json:\"end,omitzero\""
+	Start          Field[json.RawMessage]         "json:\"start,omitzero\""
+	SubjectRefs    Field[[]string]                "json:\"subject_refs,omitzero\""
+}
 
 type d39e9b0a5115e2a1e3147fe struct {
 	Protocol   Field[json.RawMessage] "json:\"protocol,omitzero\""
@@ -389,17 +401,6 @@ type d39e9b0a51161ecb73c1fd2 d39e9b0a51139278c6ca231
 type d39e9b0a511645ab3a9670a struct {
 	Denominator Field[json.Number] "json:\"denominator,omitzero\""
 	Numerator   Field[json.Number] "json:\"numerator,omitzero\""
-}
-
-type d39e9b0a51164bf65be516e struct {
-	CadenceTicks   Field[json.RawMessage]         "json:\"cadence_ticks,omitzero\""
-	ClockRef       Field[string]                  "json:\"clock_ref,omitzero\""
-	ConstraintKind Field[d39e9b0a511b2e51d1e69da] "json:\"constraint_kind,omitzero\""
-	Description    Field[string]                  "json:\"description,omitzero\""
-	DurationTicks  Field[json.RawMessage]         "json:\"duration_ticks,omitzero\""
-	End            Field[json.RawMessage]         "json:\"end,omitzero\""
-	Start          Field[json.RawMessage]         "json:\"start,omitzero\""
-	SubjectRefs    Field[[]string]                "json:\"subject_refs,omitzero\""
 }
 
 type d39e9b0a51165250ec304db d39e9b0a51130316ad3d461
@@ -573,15 +574,6 @@ type d39e9b0a51193cabbbfe968 struct {
 
 type d39e9b0a5119571f5167bdf d39e9b0a511c43bbfff1202
 
-type d39e9b0a51197ad699e2eb5 struct {
-	Description     Field[string]                  "json:\"description,omitzero\""
-	MappingKind     Field[d39e9b0a511577aacad9b00] "json:\"mapping_kind,omitzero\""
-	OffsetTicks     Field[json.Number]             "json:\"offset_ticks,omitzero\""
-	Scale           Field[d39e9b0a5111934bac67f6a] "json:\"scale,omitzero\""
-	SourceDomainRef Field[string]                  "json:\"source_domain_ref,omitzero\""
-	TargetDomainRef Field[string]                  "json:\"target_domain_ref,omitzero\""
-}
-
 type d39e9b0a5119a0a31562ade string
 
 type d39e9b0a5119b3e5e20b008 d39e9b0a5113bff8b081705
@@ -616,7 +608,7 @@ type d39e9b0a511aaa1a2f3ccc4 d39e9b0a511839df66a1f15
 
 type d39e9b0a511aaa795d5a8d9 string
 
-type d39e9b0a511ac5fc1c20c61 d39e9b0a51197ad699e2eb5
+type d39e9b0a511ac5fc1c20c61 d39e9b0a511c56337851c55
 
 type d39e9b0a511acaa6d17dddd string
 
@@ -696,6 +688,15 @@ type d39e9b0a511c43bbfff1202 struct {
 	TemporalContracts        Field[[]d39e9b0a511c5e52c940fef]  "json:\"temporal_contracts,omitzero\""
 }
 
+type d39e9b0a511c56337851c55 struct {
+	Description     Field[string]                  "json:\"description,omitzero\""
+	MappingKind     Field[d39e9b0a511577aacad9b00] "json:\"mapping_kind,omitzero\""
+	OffsetTicks     Field[json.RawMessage]         "json:\"offset_ticks,omitzero\""
+	Scale           Field[d39e9b0a5111934bac67f6a] "json:\"scale,omitzero\""
+	SourceDomainRef Field[string]                  "json:\"source_domain_ref,omitzero\""
+	TargetDomainRef Field[string]                  "json:\"target_domain_ref,omitzero\""
+}
+
 type d39e9b0a511c57ecb457ea1 struct {
 	DomainRefs    Field[[]string] "json:\"domain_refs,omitzero\""
 	RootDomainRef Field[string]   "json:\"root_domain_ref,omitzero\""
@@ -734,7 +735,7 @@ type d39e9b0a511cdefdbcdf6b0 struct {
 
 type d39e9b0a511d3ea273bbacb string
 
-type d39e9b0a511d48f07368499 d39e9b0a511487378c9c173
+type d39e9b0a511d48f07368499 d39e9b0a51132409ea10b35
 
 type d39e9b0a511d55932824f37 struct {
 	Compensation Field[json.RawMessage]            "json:\"compensation,omitzero\""

@@ -9,7 +9,8 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from raes_contracts.evidence_requirements import EvidenceRequirement
 
-from ._base import ContractModel
+from ._base import FrozenContractModel
+from ._validation import require_distinct
 from .execution_policy_schema import execution_policy_schema
 from .execution_retry import ExecutionRetryPolicyModel
 from .lexical_scope import select_lexical_scope
@@ -28,12 +29,13 @@ FailureClass = Literal[
 RecoveryResponse = Literal["terminate", "hold", "reconcile", "continue", "retry", "resume", "new-trial"]
 
 
-class ExecutionPolicy(ContractModel):
+class _ExecutionPolicyContractModel(FrozenContractModel):
+    model_config = ConfigDict(revalidate_instances="always", json_schema_extra=execution_policy_schema)
+
+
+class ExecutionPolicy(_ExecutionPolicyContractModel):
     """A complete local choice; omitted fields never inherit from another policy."""
 
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=execution_policy_schema
-    )
     schema_version: Literal[EXECUTION_POLICY_VERSION] = EXECUTION_POLICY_VERSION
     policy_id: PolicyIdentifier
     revision: PolicyIdentifier = "1"
@@ -75,8 +77,7 @@ class ExecutionPolicy(ContractModel):
     @model_validator(mode="after")
     def _consistent_choices(self) -> Self:
         for values in (self.failure_classes, self.effect_classes, self.evidence_refs):
-            if len(values) != len(set(values)):
-                raise ValueError("execution policy references and classes must be unique")
+            require_distinct(values, "execution policy references and classes must be unique")
         repeats = self.retry.max_attempts > 1
         self._validate_retry_budget(repeats)
         self._validate_repetition_conditions(repeats)
@@ -109,36 +110,29 @@ class ExecutionPolicy(ContractModel):
             raise ValueError("selected recovery response requires explicit evidence requirements")
 
 
-class ExecutionPolicyScope(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, revalidate_instances="always")
+class ExecutionPolicyScope(FrozenContractModel):
+    model_config = ConfigDict(revalidate_instances="always")
     namespace: tuple[PolicyNamespace, ...] = Field(default=(), max_length=31)
     scope: SemanticScope = ""
     policy: ExecutionPolicy
 
 
-class ExecutionPolicyDocument(ContractModel):
+class ExecutionPolicyDocument(_ExecutionPolicyContractModel):
     """Convenience defaults with complete lexical overrides, independent of realization closure."""
 
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=execution_policy_schema
-    )
     default: ExecutionPolicy | None = None
     scopes: tuple[ExecutionPolicyScope, ...] = Field(default=(), max_length=256)
 
     @model_validator(mode="after")
     def _unique_scopes(self) -> Self:
         identities = [(rule.namespace, rule.scope) for rule in self.scopes]
-        if len(identities) != len(set(identities)):
-            raise ValueError("execution policies must have unique lexical scope identities")
+        require_distinct(identities, "execution policies must have unique lexical scope identities")
         if self.default is not None and ((), "") in identities:
             raise ValueError("execution policy default duplicates the root scope")
         return self
 
 
-class EffectiveExecutionPolicy(ContractModel):
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=execution_policy_schema
-    )
+class EffectiveExecutionPolicy(_ExecutionPolicyContractModel):
     scope: SemanticScope
     retry_unit: Literal["native-operation", "workflow-step"] = "native-operation"
     governing_scope: Annotated[str, Field(min_length=1, max_length=8192)]
@@ -226,12 +220,9 @@ def _selected_rule(
     return ExecutionPolicyScope(policy=document.default) if document.default is not None else None
 
 
-class ExecutionPolicyCapabilities(ContractModel):
+class ExecutionPolicyCapabilities(_ExecutionPolicyContractModel):
     """Installed support declaration; each invocation still needs contextual willingness."""
 
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, revalidate_instances="always", json_schema_extra=execution_policy_schema
-    )
     schema_version: Literal[EXECUTION_POLICY_VERSION] = EXECUTION_POLICY_VERSION
     responses: tuple[RecoveryResponse, ...] = Field(min_length=1, max_length=7)
     max_attempts: PolicyLimit = 1

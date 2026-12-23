@@ -6,7 +6,7 @@
   ],
   "command": "processor satisfiability",
   "files": {
-    "repo/examples/scenarios/techvault-operational.sdl.yaml": "sha256:5c6a5e183613186cd679a0f06fd4ba417b38c7fcc92b132d8b80fa8df2f30aa2"
+    "repo/examples/scenarios/techvault-operational.sdl.yaml": "sha256:6cd9786805fe702b981634dc2859792da4090ab798d28e2c8edfa28300853762"
   },
   "name": "examples/scenarios/techvault-operational.sdl.yaml",
   "result": {
@@ -16,7 +16,7 @@
       "authored_digest": {
         "algorithm": "sha256",
         "profile": "raes-sdl-semantic/v2",
-        "value": "sha256:889f3cf2be64f9bdecb1772a233b249ed40f833a3c517acb934e1c24337bc81a"
+        "value": "sha256:b723c69dee17d6f5bb24b28a99d3483f5b361782f91cbc8356b55908ea772d01"
       },
       "diagnostics": [],
       "imports": [],
@@ -24,16 +24,16 @@
         "authored_digest": {
           "algorithm": "sha256",
           "profile": "raes-sdl-semantic/v2",
-          "value": "sha256:889f3cf2be64f9bdecb1772a233b249ed40f833a3c517acb934e1c24337bc81a"
+          "value": "sha256:b723c69dee17d6f5bb24b28a99d3483f5b361782f91cbc8356b55908ea772d01"
         },
         "clauses": [],
         "profile": "raes-finite-domain-constraints/v1",
-        "source_digest": "sha256:5c6a5e183613186cd679a0f06fd4ba417b38c7fcc92b132d8b80fa8df2f30aa2",
+        "source_digest": "sha256:6cd9786805fe702b981634dc2859792da4090ab798d28e2c8edfa28300853762",
         "symbols": [],
         "theory_profile": "raes-finite-domain-theory/v1",
         "translation_profile": "raes-sdl-authoring-translation/v1"
       },
-      "normalized_model_digest": "sha256:5a5de4b7318ec849f3f31008d92e6d74d1a96156d7365a903625e3f30f49ed77",
+      "normalized_model_digest": "sha256:c5d480eb9d7bb4c5a57be12cf58d6560ca88ec2c8822efc5f6915648f3317dba",
       "outcome": "satisfiable",
       "profile": "scenario-satisfiability-evidence/v2",
       "solver_configuration": {
@@ -54,7 +54,7 @@
       },
       "solver_configuration_digest": "sha256:1204635e17e759e9ad3bd6be2ecb28c6de05c07ead6dfdd15936ed5d3d5b81b2",
       "source": {
-        "byte_digest": "sha256:5c6a5e183613186cd679a0f06fd4ba417b38c7fcc92b132d8b80fa8df2f30aa2",
+        "byte_digest": "sha256:6cd9786805fe702b981634dc2859792da4090ab798d28e2c8edfa28300853762",
         "source_id": "techvault-operational.sdl.yaml"
       },
       "unsat_core": null,
@@ -87,7 +87,7 @@
             "content": {},
             "deployment_cells": {},
             "deployment_tenants": {},
-            "description": "Operational RAES projection for the TechVault range. This SDL is the public startup contract: it names the steady-state services and networks that the full live TechVault smoke realizes without carrying the deep per-asset inventory encoded in examples/scenarios/techvault.sdl.yaml.\n",
+            "description": "Operational OpenRAE projection for the TechVault range. This SDL is the public startup contract: it names the steady-state services and networks that the full live TechVault smoke realizes without carrying the deep per-asset inventory encoded in examples/scenarios/techvault.sdl.yaml.\n",
             "entities": {},
             "events": {},
             "evidence_requirements": {},
@@ -534,7 +534,7 @@
               "authored_digest": {
                 "algorithm": "sha256",
                 "profile": "raes-sdl-semantic/v2",
-                "value": "sha256:889f3cf2be64f9bdecb1772a233b249ed40f833a3c517acb934e1c24337bc81a"
+                "value": "sha256:b723c69dee17d6f5bb24b28a99d3483f5b361782f91cbc8356b55908ea772d01"
               },
               "bindings": [],
               "capability_constraints": [],
@@ -5209,7 +5209,7 @@
             "workflows": {}
           }
         },
-        "snapshot_digest": "sha256:126af8cbf6d2af16dc3acfd7084cfcb356181169585f547678b4a92c5e7978df"
+        "snapshot_digest": "sha256:8e76ba7e2b715a4e5d9893206a693d8f27fa57bbe24c75508586fe18e99abe32"
       }
     }
   },

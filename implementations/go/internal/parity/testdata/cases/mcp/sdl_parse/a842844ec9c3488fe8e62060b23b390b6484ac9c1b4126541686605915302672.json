@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_parse",
   "files": {
-    "arguments.json": "sha256:7bec7f7d9a55ac98345aea337a4ade21705bcd8bc12bab0208e9516f017c784c"
+    "arguments.json": "sha256:b88797a698267b6bdbbe32b70c2b2fec2748c52185b348384dd7b55176fa851c"
   },
   "name": "examples/scenarios/techvault.sdl.yaml",
   "result": {
@@ -27,23 +27,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "techvault-runtime-parity",
-          "populated_sections": {
-            "infrastructure": 3,
-            "nodes": 3
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "skipped",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

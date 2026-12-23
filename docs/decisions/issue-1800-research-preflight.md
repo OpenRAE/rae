@@ -16,7 +16,7 @@ By final inspection, the checkout had advanced to `e83ee3d4e7c8c05487e83193d5040
 The final design check passed. This preflight changed only this note.
 This does not prove that the design gate passed before the staged code was written.
 
-[ADR-124](adrs/adr-124-go-architecture-model.md) remains the architecture authority.
+[ADR-126](adrs/adr-126-go-architecture-model.md) remains the architecture authority.
 Declare changed packages, imports, build settings, and exported names in `implementations/architecture.json` before further code changes.
 Update its bound API records and owning-design commitments through the existing tools.
 Review the resolved system view and pass `archcheck -design` on that model.
@@ -119,7 +119,7 @@ Check failure order, messages, nullable paths, JSON omissions, empty arrays, rep
 An independent Python comparison must cover the same candidate repository state.
 Clean-input verdict equality alone is insufficient.
 
-Reuse `.github/workflows/canonical-verification.yml`, the parity corpus, ADR-123, and existing module inventories.
+Reuse `.github/workflows/canonical-verification.yml`, the parity corpus, ADR-125, and existing module inventories.
 The parity job selects governance comparisons, capture comparisons, and `cmd/researchcheck` live comparison tests explicitly.
 It supplies their frozen reference interpreter and trusted observer inputs.
 A green job that skips these comparisons is not research parity evidence.

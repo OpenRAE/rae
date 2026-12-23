@@ -3,25 +3,17 @@
 
 from __future__ import annotations
 
-import sys
 from collections import defaultdict, deque
 from collections.abc import Mapping, Sequence
-from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from packaging.markers import (  # noqa: E402
+from packaging.markers import (
     InvalidMarker,
     Marker,
     UndefinedComparison,
     UndefinedEnvironmentName,
 )
-from raes_contracts.errors import InvalidInputError  # noqa: E402
+from raes_contracts.errors import InvalidInputError
 
 # Reviewed target platforms and the operating-system marker fields each implies.
 # `platform_machine` matches the wheel-tag architecture `_platform_tags` selects,
@@ -79,7 +71,7 @@ def target_environment(python_version: str, platform: str, *, full_version: str)
     }
 
 
-def _matches(marker: object, environment: Mapping[str, str]) -> bool:
+def requirement_matches(marker: object, environment: Mapping[str, str]) -> bool:
     if not marker:
         return True
     if not isinstance(marker, str):
@@ -92,7 +84,9 @@ def _matches(marker: object, environment: Mapping[str, str]) -> bool:
 
 def _package_applies(package: Mapping[str, Any], environment: Mapping[str, str]) -> bool:
     markers = package.get("resolution-markers")
-    return not markers or isinstance(markers, list) and any(_matches(marker, environment) for marker in markers)
+    return (
+        not markers or isinstance(markers, list) and any(requirement_matches(marker, environment) for marker in markers)
+    )
 
 
 def _selected_package(
@@ -143,7 +137,7 @@ def _lock_packages(lock: Mapping[str, Any]) -> dict[str, list[Mapping[str, Any]]
     return packages
 
 
-def _root_dependencies(
+def root_dependencies(
     root: Mapping[str, Any],
     *,
     include_root_optional: bool,
@@ -205,7 +199,7 @@ def _resolve_closure(
     processed_extras: dict[str, set[str]] = defaultdict(set)
     while pending:
         dependency = pending.popleft()
-        if not _matches(dependency.get("marker"), environment):
+        if not requirement_matches(dependency.get("marker"), environment):
             continue
         package = _selected_package(packages, dependency, environment)
         name = _record_selection(selected, package)
@@ -229,8 +223,8 @@ def locked_closure(
     roots = packages.get(root_name, [])
     if len(roots) != 1:
         raise InvalidInputError(f"lock must contain exactly one {root_name} package")
-    root_dependencies = (
-        _root_dependencies(
+    dependencies = (
+        root_dependencies(
             roots[0],
             include_root_optional=include_root_optional,
             root_groups=root_groups,
@@ -238,7 +232,19 @@ def locked_closure(
         if initial_dependencies is None
         else list(initial_dependencies)
     )
-    return _resolve_closure(packages, root_dependencies, environment)
+    return _resolve_closure(packages, dependencies, environment)
 
 
-__all__ = ("lock_list", "lock_mappings", "lock_table", "locked_closure", "target_environment")
+__all__ = (
+    "lock_list",
+    "lock_mappings",
+    "lock_table",
+    "locked_closure",
+    "requirement_matches",
+    "root_dependencies",
+    "target_environment",
+)
+
+_matches = requirement_matches
+
+_root_dependencies = root_dependencies

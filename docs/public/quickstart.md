@@ -9,17 +9,17 @@ These are prepared Go instructions for the combined launch.
 The published Python release remains supported until issue #1804 performs the cutover.
 Read [installation and ownership](guides/go.md#installation-and-ownership) before selecting release artifacts.
 
-## Install RAES
+## Install OpenRAE
 
 Use Go 1.27.5, Git, and Bash on Linux x86_64.
-The [product module](https://github.com/OpenRAE/rae/blob/go-cutover/implementations/go/go.mod) records the required toolchain.
+The [product module](https://github.com/OpenRAE/sdl/blob/go-cutover/implementations/go/go.mod) records the required toolchain.
 The build needs access to the repository's locked Go dependencies.
 The validation exercise then runs locally.
 
 From a new working directory, build the prepared command:
 
 ```console
-git clone --branch go-cutover https://github.com/OpenRAE/rae.git
+git clone --branch go-cutover https://github.com/OpenRAE/sdl.git
 cd rae
 export GOENV=off GOWORK=off GOTOOLCHAIN=local
 go version
@@ -36,7 +36,7 @@ If the toolchain differs, install the repository's admitted Go version before bu
 Do not change the module version or disable dependency checks to bypass a failure.
 The extraction imports the completed runtime into its repository.
 The staged executable remains here until #1804 removes that source copy.
-After cutover, `OpenRAE/runtime` supplies `raes`; `OpenRAE/rae` supplies `raes-mcp`.
+After cutover, `OpenRAE/runtime` supplies `raes`; `OpenRAE/sdl` supplies `raes-mcp`.
 
 Keep this shell and directory open for both lessons.
 An unversioned checkout build reports `raes 0.0.0+unknown` with `raes --version`.
@@ -70,7 +70,7 @@ If the command cannot find the file, check its name and your working directory.
 If validation fails, compare your copy with the complete example, including indentation.
 Add `--output json` when another program needs the result.
 
-RAES checked the structure and current semantic rules.
+OpenRAE checked the structure and current semantic rules.
 It created no infrastructure and ran no participant.
 Validation alone establishes no deployment result or scientific conclusion.
 Continue with the [first-scenario tutorial](tutorials/first-scenario.md) in this same environment.

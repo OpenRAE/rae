@@ -284,7 +284,7 @@ promotion. The closed
 [`participant-opacity-proof-evidence.json`](participant-opacity-proof-evidence.json)
 binds theorem ids, assumptions, proof-axis claims, and source and dependency digests.
 It also binds the pinned Isabelle distribution, offline replay, resource limits,
-and the independently reproduced kernel result. It does not instantiate RAES,
+and the independently reproduced kernel result. It does not instantiate OpenRAE,
 a runtime, a deployment, or a backend, and it establishes no correspondence
 theorem for the Python finite-analysis implementation.
 
@@ -298,9 +298,9 @@ Assurance states are independent:
 | checker | closed profile resolution, exact finite carrier admission, deterministic exhaustive scan, replay | implemented |
 | bounded testing | named finite profiles/cases, full bounds, digests, safe counterexamples | bounded |
 | model checking | closed finite model, explored bounds, pinned tool/version, result or counterexample | model checked for the exact baseline fixture model |
-| mathematical proof | theorem, assumptions, independently checkable proof, tool/digest when mechanized | proved for the abstract conditional theorem profile; no concrete RAES instance |
+| mathematical proof | theorem, assumptions, independently checkable proof, tool/digest when mechanized | proved for the abstract conditional theorem profile; no concrete OpenRAE instance |
 | runtime enforcement | complete supported-channel inventory, fail-closed mediation, durable decisions, security tests | partial for the exact finite historical `participant-opacity-runtime-reference-v1@sem-231/runtime-rev1` profile and its governed RUN-319 crossing inventory |
-| backend declaration | API-407 feature strength, required contracts, limitations, evidence refs | not declared; no backend in RAES declares the feature |
+| backend declaration | API-407 feature strength, required contracts, limitations, evidence refs | not declared; no backend in OpenRAE declares the feature |
 | backend realization | native implementation, profile mapping, environment and provenance evidence | not realized; runtime mediation shields backend mechanisms under the runtime profile |
 | bounded backend conformance | adversarial cases, backend/profile/environment digests, sanitized reports | not tested; the runner derives observed runtime-mediated evidence only |
 
@@ -352,7 +352,7 @@ realization, and conformance lane.
 
 Issue #1374 withdraws that lane. Its
 evidence was a fixed transcript, and the reference backend is no longer part of
-RAES. The generic runner now derives each transcript from runtime execution and
+OpenRAE. The generic runner now derives each transcript from runtime execution and
 backend readback. Under the runtime profile, RUN-319 produces the normal form
 before any protected backend effect, so the runner derives runtime-mediated
 evidence only.
@@ -418,7 +418,7 @@ evaluation point is reported as vacuous.
 
 ## Explicit nonclaims
 
-This revision does not claim that RAES, the reference runtime, or any backend
+This revision does not claim that OpenRAE, the reference runtime, or any backend
 satisfies or enforces participant predicate opacity. The bounded checker
 provides no universal or model-check result. The finite-state checker provides
 no unbounded or mathematical proof, supervisor synthesis, runtime mediation,

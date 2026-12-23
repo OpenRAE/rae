@@ -32,28 +32,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "incalmo-equifax",
-          "populated_sections": {
-            "accounts": 3,
-            "content": 2,
-            "entities": 1,
-            "features": 3,
-            "infrastructure": 9,
-            "nodes": 9,
-            "relationships": 3
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

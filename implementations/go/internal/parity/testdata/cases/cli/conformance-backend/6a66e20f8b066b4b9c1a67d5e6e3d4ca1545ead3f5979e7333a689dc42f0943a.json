@@ -1928,7 +1928,7 @@
         "taxonomy_revision": "rev8"
       },
       "contract_digests": {
-        "backend-manifest-v2": "sha256:4c20dc040cfe4c5fe7ac495c3d55c49012e3a45a45b1e07aef69df9c06549006"
+        "backend-manifest-v2": "sha256:7a741d9ca8fadeea140b24ecddbb3a531b0f203a84c00daefcf81340ed8de94c"
       },
       "contract_versions": {
         "backend-manifest-v2": "BackendManifestV2Model"
@@ -1944,7 +1944,7 @@
         "fixture_origin": "unknown",
         "fixture_set_digest": "sha256:c5b9dbce93151937b62f9ade1c43e8068e21cda84c55b3062199d633a593645d"
       },
-      "reporter_version": "12.0.0",
+      "reporter_version": "0.15.0",
       "required_case_refs": [
         "conformance-case:backend-manifest-v2:feature-support-bounded",
         "conformance-case:backend-manifest-v2:operation-supervision",
@@ -2000,7 +2000,7 @@
           "quantifier_scope": "finite-cases"
         }
       },
-      "tool_version": "12.0.0",
+      "tool_version": "0.15.0",
       "unsupported_capability_gaps": [],
       "unsupported_contract_gaps": []
     }

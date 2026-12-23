@@ -1,6 +1,6 @@
 """Typed participant temporal semantics (SEM-213)."""
 
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -11,7 +11,7 @@ from raes_contracts.participant_temporal_vocabulary import ParticipantTimeDomain
 from raes_contracts.sdl_model import SDLModel
 
 
-class ParticipantTemporalContractKind(str, Enum):
+class ParticipantTemporalContractKind(StrEnum):
     """SEM-213 temporal contract kinds."""
 
     SCHEDULE = "schedule"
@@ -24,7 +24,7 @@ class ParticipantTemporalContractKind(str, Enum):
     COOLDOWN = "cooldown"
 
 
-class ParticipantBackendTimingDisclosureKind(str, Enum):
+class ParticipantBackendTimingDisclosureKind(StrEnum):
     """Backend timing realization disclosures."""
 
     PACING = "pacing"
@@ -34,7 +34,7 @@ class ParticipantBackendTimingDisclosureKind(str, Enum):
     UNSUPPORTED_GUARANTEE = "unsupported_guarantee"
 
 
-class ParticipantTemporalSupportMode(str, Enum):
+class ParticipantTemporalSupportMode(StrEnum):
     """How a backend supports a temporal guarantee."""
 
     EXACT = "exact"
@@ -43,7 +43,7 @@ class ParticipantTemporalSupportMode(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class ParticipantTemporalState(str, Enum):
+class ParticipantTemporalState(StrEnum):
     """Abstract SEM-213 temporal state-machine states."""
 
     ELIGIBLE = "eligible"

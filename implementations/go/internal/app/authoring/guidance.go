@@ -67,14 +67,14 @@ func filterGuidance(document map[string]any, audience string) {
 func listValues(value any) []any { items, _ := value.([]any); return items }
 
 // IntendedUseProfiles returns the profile catalog or one selected profile.
-// It reports RAES delivery capability, not a scenario assessment.
+// It reports OpenRAE delivery capability, not a scenario assessment.
 func (s *Service) IntendedUseProfiles(profileID string) (string, error) {
 	catalog := s.completeness
 	base := map[string]any{
 		termStatus: "ok", "scope": "raes-delivery-capability", "profile_family": catalog.taxonomy["profile_family"],
 		"taxonomy_revision": catalog.taxonomy["revision"], "assessment_revision": catalog.assessment["assessment_revision"], "assessed_on": catalog.assessment["assessed_on"],
 		"scenario_assessment": map[string]any{"performed": false, termStatus: "not-assessed",
-			"reason": "This tool reports whether RAES delivers the concerns required by an intended-use profile. It does not inspect or certify an individual scenario, experiment, backend, or run."},
+			"reason": "This tool reports whether OpenRAE delivers the concerns required by an intended-use profile. It does not inspect or certify an individual scenario, experiment, backend, or run."},
 	}
 	selected := strings.TrimSpace(profileID)
 	profiles := listValues(catalog.taxonomy["profiles"])

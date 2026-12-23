@@ -426,7 +426,7 @@ Issue #1797 tests authenticated HTTP behavior and served golden traces.
 
 ADR-090 and ADR-091 govern shared time and readback.
 ADR-104 governs profiles, mutation authority, and recovery.
-ADR-124 governs typed APIs, imports, and the pre-code architecture check.
+ADR-126 governs typed APIs, imports, and the pre-code architecture check.
 Use the existing architecture and policy checks for changes to the model and Go packages.
 The [preflight](issue-1791-runtime-control-plane-preflight.md) lists the related controls and Python sources.
 
@@ -453,6 +453,6 @@ These names replace the planned getter names before the Go API ships.
 
 <!-- go-api implementations/go/runtime/provider 101089efa53c1eb961a9fe566b0068a62485d425411ea03f5a4b813dbf67edc3 -->
 
-<!-- go-api implementations/go/runtime/result 64e252a13d8954c0c87f826df409c106e8575c515bae6e1e9e5f5b47910ee8f8 -->
+<!-- go-api implementations/go/runtime/result ecb079b0aaa8a2f42782ffcd489a879bea6a6d6cda992476e64e31aed93e3a56 -->
 
 <!-- go-api implementations/go/runtime/control eff64df55eace5d204ed41ad965ff7eeb18c96072880770ab5c3a1cad1846222 -->

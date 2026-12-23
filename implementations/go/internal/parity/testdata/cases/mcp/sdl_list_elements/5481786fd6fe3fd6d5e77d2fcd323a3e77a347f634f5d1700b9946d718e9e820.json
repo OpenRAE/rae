@@ -32,28 +32,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "participant-agent"
-        ],
-        "content": [
-          "participant-observation"
-        ],
-        "entities": [
-          "enterprise-participant"
-        ],
-        "infrastructure": [
-          "customer-portal"
-        ],
-        "nodes": [
-          "customer-portal"
-        ],
-        "variables": [
-          "attempts"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

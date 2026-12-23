@@ -105,7 +105,7 @@ _TIME_DEDICATED_CONTRACT_VERSIONS = frozenset({"time-model-v1", "time-runtime-st
 
 def _current_backend_version() -> str:
     try:
-        return distribution_version("raes")
+        return distribution_version("openrae-sdl")
     except PackageNotFoundError:
         return "0.0.0+unknown"
 

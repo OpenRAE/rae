@@ -1,9 +1,9 @@
 """Controlled participant attribution vocabularies (SEM-212)."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class ParticipantAttributionCandidateKind(str, Enum):
+class ParticipantAttributionCandidateKind(StrEnum):
     """Portable candidate classes for participant attribution edges."""
 
     ACTION = "action"
@@ -17,7 +17,7 @@ class ParticipantAttributionCandidateKind(str, Enum):
     OBJECTIVE_RESULT = "objective_result"
 
 
-class ParticipantAttributionOrderingBasisKind(str, Enum):
+class ParticipantAttributionOrderingBasisKind(StrEnum):
     """Explicit ordering bases for attribution edges."""
 
     HAPPENED_BEFORE = "happened_before"
@@ -30,7 +30,7 @@ class ParticipantAttributionOrderingBasisKind(str, Enum):
     TIMESTAMP_ADJACENCY = "timestamp_adjacency"
 
 
-class ParticipantAttributionSupportClass(str, Enum):
+class ParticipantAttributionSupportClass(StrEnum):
     """Evidence-strength classes for participant attribution."""
 
     DECLARED_ASSOCIATION = "declared_association"

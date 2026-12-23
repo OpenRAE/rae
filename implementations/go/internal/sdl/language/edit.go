@@ -89,6 +89,10 @@ func (s *Service) ApplyEdit(ctx context.Context, request Request, edit Edit) (Re
 	if err != nil {
 		return Rewrite{}, parseRefusal(err)
 	}
+	if strings.TrimSpace(string(request.Source)) == "" {
+		// Completion accepts an empty document. An edit does not.
+		return Rewrite{}, emptyRefusal()
+	}
 	tokens, err := editorPointer(edit.Pointer)
 	if err != nil {
 		return Rewrite{}, err

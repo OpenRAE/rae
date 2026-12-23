@@ -15,9 +15,7 @@
         }
       ],
       "is_error": false,
-      "structured_content": {
-        "result": null
-      }
+      "structured_content": null
     },
     "reference": {
       "content": [
@@ -30,12 +28,7 @@
         }
       ],
       "is_error": false,
-      "structured_content": {
-        "result": {
-          "PARSE ERROR": null,
-          "SDL model validation failed at /nodes/manager/runtime/packages/0/repository/apt/signing_key/digest": "Field required"
-        }
-      }
+      "structured_content": null
     }
   },
   "surface": "mcp"

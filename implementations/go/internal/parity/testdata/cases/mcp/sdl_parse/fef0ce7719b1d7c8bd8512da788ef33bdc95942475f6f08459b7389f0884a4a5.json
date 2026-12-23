@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/behavior_specifications/analyst-triage/episode_policy/max_turns",
-            "range": {
-              "end": {
-                "column": 20,
-                "line": 150
-              },
-              "start": {
-                "column": 18,
-                "line": 150
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

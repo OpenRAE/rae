@@ -79,7 +79,7 @@ def _resolve_required_handoff(
             time_state, grant = _request_handoff_grant(
                 control_plane, installed, declaration, transition, operation_id, baseline_snapshot
             )
-        # Isolation: the native time runtime and coordinator are foreign code; log only RAES frames.
+        # Isolation: the native time runtime and coordinator are foreign code; log only OpenRAE frames.
         except Exception as exc:
             _LOGGER.exception("mixed handoff time coordination was refused", exc_info=foreign_failure_record(exc))
             resolution = _HandoffResolution(OperationState.FAILED, "order:handoff-time-refused")
@@ -92,7 +92,7 @@ def _resolve_required_handoff(
                     installed, declaration, transition, state, operation_id, baseline_snapshot, time_state, grant
                 )
                 _invoke_handoff_stage(control_plane, invocation, progress)
-            # Isolation: the native handoff service and its readback are foreign code; log only RAES frames.
+            # Isolation: the native handoff service and its readback are foreign code; log only OpenRAE frames.
             except Exception as exc:
                 _LOGGER.exception(
                     "mixed handoff stage did not complete; the handoff is indeterminate",

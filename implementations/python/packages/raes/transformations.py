@@ -1,4 +1,4 @@
-"""Pure, deterministic semantic transformations over admitted RAES artifacts."""
+"""Pure, deterministic semantic transformations over admitted OpenRAE artifacts."""
 
 from ._transformation_portable import canonicalize_portable_contract, compare_canonical_artifacts
 from ._transformation_remove import remove_sdl_declaration

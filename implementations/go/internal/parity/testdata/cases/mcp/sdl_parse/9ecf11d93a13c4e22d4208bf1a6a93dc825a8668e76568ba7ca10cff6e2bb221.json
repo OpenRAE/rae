@@ -35,31 +35,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "reference-eligibility",
-          "populated_sections": {
-            "action_contracts": 1,
-            "agents": 2,
-            "conditions": 1,
-            "content": 1,
-            "entities": 1,
-            "injects": 1,
-            "nodes": 1,
-            "objectives": 1,
-            "observation_boundaries": 1,
-            "relationships": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

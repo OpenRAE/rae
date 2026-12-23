@@ -24,20 +24,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": [
-          "payload"
-        ],
-        "nodes": [
-          "primary",
-          "secondary"
-        ],
-        "variables": [
-          "payload_path"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

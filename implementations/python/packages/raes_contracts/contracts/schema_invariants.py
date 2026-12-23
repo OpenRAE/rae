@@ -1,4 +1,4 @@
-"""RAES semantic-invariant JSON-schema attach helpers and reported-value constraints."""
+"""OpenRAE semantic-invariant JSON-schema attach helpers and reported-value constraints."""
 
 from __future__ import annotations
 

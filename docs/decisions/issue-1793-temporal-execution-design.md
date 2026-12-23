@@ -1,7 +1,7 @@
 # Temporal delivery for the Go runtime
 
 [Issue #1793](https://github.com/OpenRAE/rae/issues/1793) ports the Temporal delivery boundary.
-ADR-104 owns runtime authority. ADR-106 governs dependencies. ADR-123 and ADR-124 govern Go implementation and architecture.
+ADR-104 owns runtime authority. ADR-106 governs dependencies. ADR-125 and ADR-126 govern Go implementation and architecture.
 
 ## Ownership
 

@@ -3,7 +3,7 @@
 ## Scope
 
 This specification defines the canonical concept authority for cyber-domain
-concepts used across RAES SDL, manifests, contracts, provenance, reporting,
+concepts used across OpenRAE SDL, manifests, contracts, provenance, reporting,
 and related ecosystem artifacts.
 
 It establishes what concept families exist, where their meaning comes from,
@@ -34,10 +34,10 @@ It maps every adopted and adapted cyber-domain family to the aligned UCO object 
 It gives each adapted family's divergences explicitly.
 These records permit review of the alignment.
 
-### 2. RAES concept layer
+### 2. OpenRAE concept layer
 
-Defines concepts that RAES needs beyond the cyber-domain authority. These
-are RAES-native extensions for experiment, runtime, apparatus, provenance,
+Defines concepts that OpenRAE needs beyond the cyber-domain authority. These
+are OpenRAE-native extensions for experiment, runtime, apparatus, provenance,
 and governance concerns.
 
 ### 3. Artifact binding layer
@@ -47,7 +47,7 @@ meaning to canonical concepts. This layer prevents artifact-local strings
 from becoming de facto semantics.
 
 Native apparatus vocabulary-to-family bindings and authored external concept
-assertions are distinct surfaces. Portable assertions relating an exact RAES
+assertions are distinct surfaces. Portable assertions relating an exact OpenRAE
 subject to a concept in an arbitrary versioned scheme are governed by
 [Portable External Concept Bindings](./external-concept-bindings.md). They
 complement native manifest `ConceptBinding` entries without changing their
@@ -67,7 +67,7 @@ vocabularies.
 
 ## Surface
 
-A **surface** is a named, bounded scope of an RAES artifact or apparatus that carries a contract.
+A **surface** is a named, bounded scope of an OpenRAE artifact or apparatus that carries a contract.
 One declaring authority owns it.
 Concept bindings, governed vocabularies, and conformance rules apply across that scope.
 
@@ -119,8 +119,8 @@ Every concept family declares its provenance:
 | Category | Meaning |
 |----------|---------|
 | `adopted` | Imported from the external authority with equivalent meaning. |
-| `adapted` | Derived from the external authority with RAES-specific modifications. |
-| `native` | Defined by RAES with no external authority source. |
+| `adapted` | Derived from the external authority with OpenRAE-specific modifications. |
+| `native` | Defined by OpenRAE with no external authority source. |
 
 ## Concept families
 
@@ -142,9 +142,9 @@ relationship types draw from STIX 2.1 Relationship SROs and OCR dependency
 patterns, not from UCO alone.
 
 <!-- vale RAES.HeadingCase = NO -->
-### RAES-native families
+### OpenRAE-native families
 
-These families have no external authority. They are defined by RAES for
+These families have no external authority. They are defined by OpenRAE for
 ecosystem-specific concerns.
 
 <!-- vale RAES.HeadingCase = YES -->
@@ -162,13 +162,13 @@ ecosystem-specific concerns.
 | `time-and-apparatus` | Clocks, timing constraints, and apparatus-level concerns. |
 
 The `episodes` family is native because participant episode semantics are an
-RAES runtime boundary, not a UCO cyber object and not a task/run/study alias.
+OpenRAE runtime boundary, not a UCO cyber object and not a task/run/study alias.
 It covers participant-scoped episode identity, lifecycle state, reset/restart
 boundaries, and append-only episode history. Episode-bound behavior events,
 observables, actions, tools, artifacts, and evidence still bind to their
 narrower concept families when those records are the artifact's subject.
 
-The native `runtime-inventory` family covers observed node runtime state as an RAES extension over cyber-domain authority.
+The native `runtime-inventory` family covers observed node runtime state as an OpenRAE extension over cyber-domain authority.
 It is not a UCO object, task/run/study record, or apparatus declaration.
 It covers typed inventory under `nodes.*.runtime`:
 
@@ -182,20 +182,20 @@ Those objects include assets, identities, observables, tools, artifacts, and rel
 Runtime inventory records observed or declared state.
 It does not record the actions or events that produce, change, or react to that state.
 
-The native `behavioral-relations` family governs how RAES artifacts bind formal and empirical relations.
+The native `behavioral-relations` family governs how OpenRAE artifacts bind formal and empirical relations.
 The bindings name carriers, observation projections, quantifiers, evidence boundaries, and assurance states.
 Individual mathematical relations keep their revision-pinned publication lineage in the behavioral-relation catalog.
-This family owns RAES's claim discipline.
+This family owns OpenRAE's claim discipline.
 It does not redefine actions, observations, scenarios, apparatuses, runs, studies, or evidence.
 
 ## Extension discipline
 
-RAES-native families must be explicit extensions over the shared concept
+OpenRAE-native families must be explicit extensions over the shared concept
 authority, not implicit forks of adopted or adapted cyber-domain meaning.
 
 Each `native` family must declare:
 
-- `extension_scope`: the RAES-specific concern covered by the family
+- `extension_scope`: the OpenRAE-specific concern covered by the family
 - `relation_rules`: how the native concept may relate to adopted, adapted, or
   other native families
 - `non_ambiguity_constraints`: constraints that prevent the native concept

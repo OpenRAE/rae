@@ -1,7 +1,7 @@
 # Schemas
 
 `contracts/schemas/` publishes versioned JSON Schema documents for
-language-neutral RAES external contracts.
+language-neutral OpenRAE external contracts.
 
 This directory is now the contract bucket in the repo layout. It is intended to
 be the home of the authoritative machine-readable artifacts, independent of any
@@ -113,12 +113,12 @@ stack, contract tests, and conformance profiles use `v2`.
 
 The `concept-families-v1` schema publishes the machine-readable shared concept
 authority catalog. Catalog entries distinguish adopted, adapted, and
-RAES-native concept families.
+OpenRAE-native concept families.
 
 Adopted and adapted families must declare `authority` and
 `authority_reference`. Native families must not declare those authority fields;
 instead they must declare non-empty `extension_scope`, `relation_rules`, and
-`non_ambiguity_constraints`. This keeps RAES experiment, runtime, apparatus,
+`non_ambiguity_constraints`. This keeps OpenRAE experiment, runtime, apparatus,
 provenance, and governance concepts explicit without letting them silently fork
 shared cyber-domain concepts.
 
@@ -305,13 +305,13 @@ Before accepting a relationship, consumers apply `validate_evidence_requirement_
 
 Trial compilation and realization use `compile_scoped_evidence_requirement_demands()` before capability admission and processor planning.
 Governed semantic comparison uses relation-aware version-2 projections for current task, run, and study carriers.
-The RAES semantic-invariant profile publishes cross-artifact and graph constraints that standard JSON Schema cannot express.
+The OpenRAE semantic-invariant profile publishes cross-artifact and graph constraints that standard JSON Schema cannot express.
 Its `x-raes-invariants` entries name validators and input contract paths.
 
 Generated schemas declare draft 2020-12 identity.
 Schema generation checks the annotation shape against `raes-semantic-invariants-v1`.
 Generic JSON Schema validation remains structural.
-Consumers must apply the named semantic validators before accepting experiment-core records as RAES-conformant.
+Consumers must apply the named semantic validators before accepting experiment-core records as OpenRAE-conformant.
 
 The optional backend-manifest `capabilities.observation` block declares EXP-715
 observation/evidence collection support. Backends that declare it must also

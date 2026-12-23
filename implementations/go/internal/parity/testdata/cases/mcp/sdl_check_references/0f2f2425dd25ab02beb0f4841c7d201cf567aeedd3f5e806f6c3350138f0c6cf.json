@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "assertions.company-mail-visible -> company-mail-visible assertions.job-index-schema-visible -> job-index-schema-visible content.company-mail -> mail content.job-index-schema -> mail propositions.company-mail-visible -> company-mail-readback, content.company-mail propositions.job-index-schema-visible -> content.job-index-schema, job-index-schema-readback"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: changed\nnodes:\n  web:\n    type: switch\n  frontend:\n    type: switch\n",
-        "diagnostics": [],
-        "status": "edited"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

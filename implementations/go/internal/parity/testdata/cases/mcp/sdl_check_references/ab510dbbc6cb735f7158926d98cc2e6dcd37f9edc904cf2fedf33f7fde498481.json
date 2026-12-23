@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "assertions.health -> health assertions.pre-health -> health events.kickoff -> pre-health infrastructure.cache -> lab infrastructure.database -> lab infrastructure.web -> lab nodes.database -> health nodes.web -> health objectives.initial -> blue, health propositions.health -> nodes.web scripts.timeline -> kickoff"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -11,8 +11,9 @@ from pydantic_core import CoreSchema
 
 from raes_contracts.evidence_output_validation import validate_file_selectors, whole_file_selector_schema
 
+from .._validation import require_distinct
 from ..capture_dimensions import CAPTURE_SET_FIELDS
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 from .evidence_output_contracts import validate_evidence_output_offer
 from .validators import validate_unique_string_values
 
@@ -47,8 +48,7 @@ class ObservationCaptureOfferModel(ContractModel):
     def _validate_capture_offer(self) -> ObservationCaptureOfferModel:
         for field_name in CAPTURE_SET_FIELDS:
             validate_unique_string_values(field_name, getattr(self, field_name))
-        if len(self.field_selectors) != len(set(self.field_selectors)):
-            raise ValueError("field_selectors must not contain duplicate values")
+        require_distinct(self.field_selectors, "field_selectors must not contain duplicate values")
         if not self.channel_kinds and not self.channel_refs:
             raise ValueError("capture offers must declare channel_kinds or channel_refs")
         if any(re.fullmatch(r"(?:/(?:[^~/]|~[01])*)*", selector) is None for selector in self.field_selectors):
@@ -67,8 +67,7 @@ class ObservationCaptureOfferModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(whole_file_selector_schema())
         json_schema.setdefault("allOf", []).extend(
             [

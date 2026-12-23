@@ -62,6 +62,7 @@ from raes_contracts.contracts.participant_manifests import (  # noqa: E402
 )
 from raes_contracts.contracts.time_model import TimeModelDeclarationModel  # noqa: E402
 from raes_contracts.contracts.trial_replacement import TrialReplacementOriginModel  # noqa: E402
+from raes_contracts.errors import InvalidInputError  # noqa: E402
 from raes_contracts.realization_envelope import BackendRealizationEnvelopeModel  # noqa: E402
 from raes_processor.trial_compiler import TrialCompilationRequest, compile_admitted_trial_plan  # noqa: E402
 from raes_processor.trial_compiler.compiler import _compile  # noqa: E402
@@ -72,7 +73,10 @@ from raes_processor.trial_compiler.models import (  # noqa: E402
 from raes_processor.trial_compiler.replacement import TrialReplacementResult, compile_replacement_trial  # noqa: E402
 from raes_processor.trial_compiler.replacement_inputs import ReplacementCompilationContext  # noqa: E402
 from raes_processor.trial_realization import (  # noqa: E402
+    TrialRealization,
     TrialRealizationInputs,
+    admitted_trial_batch_instantiator,
+    admitted_trial_batch_realizer,
     instantiate_admitted_trial_entry,
     realize_admitted_trial_entry,
 )
@@ -149,22 +153,48 @@ def _instantiation(
     return result
 
 
-def _realization(plan: AdmittedTrialPlanModel, entry_id: str, request: TrialCompilationRequest) -> dict[str, object]:
-    backend = next(key for key in request.apparatus_manifests if key[0] == "backend")
-    realized = realize_admitted_trial_entry(
-        inputs=TrialRealizationInputs(
-            plan=plan,
-            family=request.family,
-            experiment=request.experiment,
-            task=request.task,
-            capture_specs=request.capture_specs,
-            apparatus_manifests=request.apparatus_manifests,
-            realization_envelope=request.realization_envelope,
-            backend_key=backend,
-            participant_manifests=request.participant_manifests,
-        ),
-        plan_entry_id=entry_id,
+def _realization_inputs(plan: AdmittedTrialPlanModel, request: TrialCompilationRequest) -> TrialRealizationInputs:
+    return TrialRealizationInputs(
+        plan=plan,
+        family=request.family,
+        experiment=request.experiment,
+        task=request.task,
+        capture_specs=request.capture_specs,
+        apparatus_manifests=request.apparatus_manifests,
+        realization_envelope=request.realization_envelope,
+        backend_key=next(key for key in request.apparatus_manifests if key[0] == "backend"),
+        participant_manifests=request.participant_manifests,
     )
+
+
+def _realization(plan: AdmittedTrialPlanModel, entry_id: str, request: TrialCompilationRequest) -> dict[str, object]:
+    return _realized(realize_admitted_trial_entry(inputs=_realization_inputs(plan, request), plan_entry_id=entry_id))
+
+
+def _batch(plan: AdmittedTrialPlanModel, request: TrialCompilationRequest) -> dict[str, object]:
+    """Record the instantiation and the realization digest of each entry of one batch.
+
+    An entry that the planner refuses has no realization digest.
+    """
+    instantiate = admitted_trial_batch_instantiator(plan=plan, family=request.family)
+    realize = admitted_trial_batch_realizer(inputs=_realization_inputs(plan, request))
+
+    def realization_digest(entry_id: str) -> str | None:
+        try:
+            return canonical_json_digest(_realized(realize(entry_id)))
+        except InvalidInputError:
+            return None
+
+    return {
+        entry_id: {
+            "snapshot_digest": canonical_instantiated_sdl_digest(instantiate(entry_id)).value,
+            "realization_digest": realization_digest(entry_id),
+        }
+        for entry_id in canonical_entry_order(plan)
+    }
+
+
+def _realized(realized: TrialRealization) -> dict[str, object]:
     return {
         "snapshot_digest": realized.snapshot_digest,
         "provisioning": realized.provisioning_plan.model_dump(mode="json"),
@@ -201,6 +231,7 @@ def compilation_case(case: dict[str, object]) -> dict[str, object]:
     recorded["instantiation"] = _instantiation(plan, entry_id, request, provenance="provenance" in retained)
     if "realization" in case:
         recorded["realization"] = _realization(plan, entry_id, request)
+        recorded["batch"] = _batch(plan, request)
     return recorded
 
 

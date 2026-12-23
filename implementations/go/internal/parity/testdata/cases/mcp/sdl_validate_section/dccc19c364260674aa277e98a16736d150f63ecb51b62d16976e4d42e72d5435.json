@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Unknown section 'nope'. Valid sections": "accounts, agents, conditions, content, entities, events, features, infrastructure, injects, nodes, objectives, relationships, scripts, stories, variables, workflows"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

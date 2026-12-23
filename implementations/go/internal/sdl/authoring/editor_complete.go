@@ -101,6 +101,9 @@ func (t editorTables) fieldTarget(path []string, field string) string {
 	if len(path) >= 6 && path[0] == behaviorSection && path[2] == participantInjectDeliveriesField && path[4] == "control" && field == "evidence_refs" {
 		return termTargetable
 	}
+	if len(path) == 4 && path[0] == nodesSection && path[2] == guestWallClockField {
+		return guestWallClockTargets()[field]
+	}
 	target := t.FieldTargets[path[0]][field]
 	switch target {
 	case "derived:controller_authority_anchors":

@@ -30,26 +30,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "accounts": [
-          "operator"
-        ],
-        "agents": [
-          "red-agent"
-        ],
-        "content": [
-          "scanner-package"
-        ],
-        "entities": [
-          "red-team"
-        ],
-        "nodes": [
-          "lan",
-          "web"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

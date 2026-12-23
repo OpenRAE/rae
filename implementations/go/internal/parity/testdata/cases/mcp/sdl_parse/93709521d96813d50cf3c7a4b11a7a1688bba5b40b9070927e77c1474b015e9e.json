@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.mapping_key_type",
-            "path": "/nodes/1",
-            "range": {
-              "end": {
-                "column": 4,
-                "line": 3
-              },
-              "start": {
-                "column": 3,
-                "line": 3
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

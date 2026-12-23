@@ -2,7 +2,7 @@
 
 Find the exact SDL rules and formal contracts in this directory.
 Normative prose follows the
-[RAES SDL authority boundary](authority/authority-boundary.yaml).
+[OpenRAE SDL authority boundary](authority/authority-boundary.yaml).
 Its authority does not depend on a reference implementation or generator.
 
 For an authoring task, start with the [SDL guide](../docs/public/sdl/index.md).

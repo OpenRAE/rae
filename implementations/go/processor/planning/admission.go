@@ -135,3 +135,12 @@ func checkNativeOptions(options Options) error {
 	}
 	return nil
 }
+
+// CopyTarget checks a scope and its artifact availability with the limits of the
+// planner. The copies share no memory with the caller.
+func CopyTarget(scope *Scope, availability []ArtifactAvailability) (*Scope, []ArtifactAvailability, error) {
+	if err := checkNativeOptions(Options{Scope: scope, ArtifactAvailability: availability}); err != nil {
+		return nil, nil, err
+	}
+	return copyScope(scope), copyAvailability(availability), nil
+}

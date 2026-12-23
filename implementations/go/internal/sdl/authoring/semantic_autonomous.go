@@ -141,7 +141,7 @@ func (a semanticAutonomousCheck) declaredAuthority() {
 	}{{"proof_producer_refs", a.policy.Authority.Proofs}, {"score_authority_refs", a.policy.Authority.Scores}, {"receipt_authority_refs", a.policy.Authority.Receipts}} {
 		for _, ref := range group.refs {
 			if !variable(ref) {
-				a.reportf("evaluation-authority %s ref '%s' cannot resolve because RAES SDL declares no such authority namespace", group.field, ref)
+				a.reportf("evaluation-authority %s ref '%s' cannot resolve because OpenRAE SDL declares no such authority namespace", group.field, ref)
 			}
 		}
 	}

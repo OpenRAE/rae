@@ -6,17 +6,17 @@ from collections.abc import Sequence
 from graphlib import TopologicalSorter
 from typing import Annotated, Literal, Self
 
-from pydantic import ConfigDict, Field, ValidationError, model_validator
+from pydantic import Field, ValidationError, model_validator
 
 from .._canonical import canonical_json_digest
 from ..errors import InvalidInputError
 from ..json_ingress import StrictJsonIngressError, parse_bounded_json_object
-from .base import ContractModel
+from .base import ContractModel, FrozenContractModel
 from .participant_control_coordinates import (
     ControlArtifactReferenceModel,
     ControlRef,
     ParticipantControlContextModel,
-    require_unique,
+    require_unique_control_identities,
 )
 from .participant_control_effect_composition import control_effect_blockers
 from .participant_control_effects import ControlEffectRequestModel
@@ -38,8 +38,7 @@ def control_digest(record: ContractModel) -> str:
     return canonical_json_digest(record.model_dump(mode="json"))
 
 
-class ParticipantControlRequestModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ParticipantControlRequestModel(FrozenContractModel):
     selection: ParticipantControlSelectionModel
     context: ParticipantControlContextModel
 
@@ -77,10 +76,9 @@ class ParticipantControlRequestModel(ContractModel):
         return self
 
 
-class ParticipantControlEvaluationModel(ContractModel):
+class ParticipantControlEvaluationModel(FrozenContractModel):
     """Complete contributor record. Eligibility is not authorization or dispatch."""
 
-    model_config = ConfigDict(frozen=True)
     schema_version: Literal["participant-control-evaluation/v1"]
     evaluation_id: ControlRef
     request: ParticipantControlRequestModel
@@ -146,8 +144,8 @@ def _result_index(
     results: Sequence[ControlMechanismResultModel],
 ) -> dict[str, ControlMechanismResultModel]:
     index = {result.slot_id: result for result in results}
-    require_unique(tuple(result.slot_id for result in results))
-    require_unique(tuple(result.result_id for result in results))
+    require_unique_control_identities(tuple(result.slot_id for result in results))
+    require_unique_control_identities(tuple(result.result_id for result in results))
     if index.keys() != {slot.slot_id for slot in selection.slots}:
         raise ValueError("every selected slot requires an explicit result or absence record")
     return index
@@ -274,7 +272,7 @@ def _support_blockers(
 ) -> set[str]:
     bindings = request.selection.bindings
     index = {item.instance_id: item for item in support}
-    require_unique(tuple(item.instance_id for item in support))
+    require_unique_control_identities(tuple(item.instance_id for item in support))
     if index.keys() != {binding.instance_id for binding in bindings}:
         raise ValueError("support must cover every selected instance exactly")
     blockers = set()

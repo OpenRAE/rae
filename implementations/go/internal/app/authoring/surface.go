@@ -14,7 +14,7 @@ func (s *Service) ToolSurface() string { return s.surface }
 func surfaceText() (string, error) {
 	return jsonText(map[string]any{
 		"surface": "raes",
-		"intent":  "Author, parse, validate, inspect, assess, and dry-run RAES scenarios for researchers and range designers.",
+		"intent":  "Author, parse, validate, inspect, assess, and dry-run OpenRAE scenarios for researchers and range designers.",
 		"recommended_workflow": []string{"raes_agent_guidance", "raes_intended_use_profiles", termSDLOverview, termSDLSectionReference, "sdl_scaffold or user-authored SDL",
 			"sdl_completions / sdl_diagnostics / sdl_apply_edit while authoring", "sdl_parse", termSDLValidate, termSDLDesignAssessment, "sdl_compile", termSDLPlan, termSDLClaimsAssessment},
 		"tool_families": map[string][]string{

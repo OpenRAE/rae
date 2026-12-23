@@ -10,7 +10,7 @@ These instructions use local files and the existing composed command tree.
 
 Save the [first scenario](../_static/examples/first-scenario.sdl.yaml) as `scenario.sdl.yaml`.
 For the portable-record check, save the
-[successful operation fixture](https://github.com/OpenRAE/rae/blob/go-cutover/contracts/fixtures/control-plane/operation-status-v1/valid/succeeded.json)
+[successful operation fixture](https://github.com/OpenRAE/sdl/blob/go-cutover/contracts/fixtures/control-plane/operation-status-v1/valid/succeeded.json)
 as `operation-status.json`. You need read access to both files.
 Run these commands from the directory that holds your input files.
 
@@ -65,7 +65,7 @@ raes semantic normalize scenario.sdl.yaml \
 ```
 
 An accepted result uses current semantics. Normalization does not authorize a legacy semantic conversion.
-For rejected legacy data, select its [owning migration](https://github.com/OpenRAE/rae/blob/main/docs/migration/README.md).
+For rejected legacy data, select its [owning migration](https://github.com/OpenRAE/sdl/blob/main/docs/migration/README.md).
 
 ## Summarize compiled resources
 

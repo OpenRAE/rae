@@ -1,0 +1,37 @@
+{
+  "args": [
+    "sdl",
+    "resolve",
+    "main.yaml"
+  ],
+  "command": "sdl resolve",
+  "files": {
+    "main.yaml": "sha256:affb523923591ea9aa5b4be4645c08843e17bb0e1e5ab5a0c5ed366026b26f45",
+    "module.yaml": "sha256:641dbdcaea223c0a88d1c3754a4b7a4230a50487f035b13f9d3f8ff4d012ad65"
+  },
+  "name": "guest-clock/import",
+  "result": {
+    "exit_code": 0,
+    "generated_files": {
+      "raes.lock.json": {
+        "imports": [
+          {
+            "content_digest": "sha256:641dbdcaea223c0a88d1c3754a4b7a4230a50487f035b13f9d3f8ff4d012ad65",
+            "export_hash": "b41b0d4c88fcb8a33233cde7d31996890a81d54de7040c830b0aab03f20d0525",
+            "manifest_digest": "",
+            "module_id": "example/guest-clock",
+            "module_version": "1.0.0",
+            "namespace": "shared",
+            "requested_version": "1.0.0",
+            "resolved_source": "module.yaml",
+            "signer_id": "",
+            "source": "local:module.yaml"
+          }
+        ],
+        "schema_version": "raes-lock/v1"
+      }
+    },
+    "stdout": null
+  },
+  "surface": "cli"
+}

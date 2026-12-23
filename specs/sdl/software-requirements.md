@@ -26,7 +26,7 @@ existing service, condition, proposition and participant-contract owners.
 `model` names the model that a software component uses. The field is optional.
 A value MUST be a string with at least one non-whitespace character.
 
-RAES treats it as an opaque name. RAES does not select a provider, fetch the model or run inference.
+OpenRAE treats it as an opaque name. OpenRAE does not select a provider, fetch the model or run inference.
 Authors MAY use a literal or `${variable}`.
 
 Existing parameter variation points can choose the value.

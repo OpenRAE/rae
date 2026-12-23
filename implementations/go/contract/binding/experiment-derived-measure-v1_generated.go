@@ -21,6 +21,14 @@ type ExperimentDerivedMeasureV1 struct {
 	ValueStatus        Field[string]                    "json:\"value_status,omitzero\""
 }
 
+type dfc5ca27ceb1419e6f495f0 struct {
+	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
+	RefId      Field[string]          "json:\"ref_id,omitzero\""
+	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
+	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
+	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
+}
+
 type dfc5ca27ceb184850ca314a struct {
 	Name      Field[string]          "json:\"name,omitzero\""
 	Redaction Field[string]          "json:\"redaction,omitzero\""
@@ -36,15 +44,7 @@ type dfc5ca27ceb3fa69ac38784 struct {
 	Parameters    Field[[]dfc5ca27ceb8eced4b551bc] "json:\"parameters,omitzero\""
 }
 
-type dfc5ca27ceb46b39e3a7b83 struct {
-	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
-	RefId      Field[string]          "json:\"ref_id,omitzero\""
-	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
-	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
-	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
-}
-
-type dfc5ca27ceb7309c63d7f9b dfc5ca27ceb46b39e3a7b83
+type dfc5ca27ceb7309c63d7f9b dfc5ca27ceb1419e6f495f0
 
 type dfc5ca27ceb78835c06a5cd dfc5ca27cebd6aaf08fb1b4
 

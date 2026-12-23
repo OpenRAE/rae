@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: changed\nnodes:\n  shared:\n    type: switch\n  reuse:\n    type: switch\n",
-        "diagnostics": [],
-        "status": "edited"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

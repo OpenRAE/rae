@@ -1,7 +1,7 @@
 # Reference eligibility changes
 
 This reference records the purpose-specific eligibility change in issue #1339.
-It applies to the Python contract retained in RAES 11.0.2.
+It applies to the Python contract retained in OpenRAE 11.0.2.
 Use [rewrite and validate references](../../migration/reference-eligibility.md#rewrite-and-validate) for the operating task.
 The inventory below describes its named historical revisions only.
 

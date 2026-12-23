@@ -46,42 +46,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [
-            "Node 'target' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults."
-          ],
-          "description_present": false,
-          "name": "unsatisfiable-control",
-          "populated_sections": {
-            "infrastructure": 1,
-            "nodes": 1
-          },
-          "source_diagnostics": [
-            {
-              "code": "sdl.legacy_node_type_vm",
-              "path": "/nodes/target/type",
-              "range": {
-                "end": {
-                  "column": 13,
-                  "line": 9
-                },
-                "start": {
-                  "column": 11,
-                  "line": 9
-                }
-              },
-              "severity": "warning",
-              "stage": "parse"
-            }
-          ],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

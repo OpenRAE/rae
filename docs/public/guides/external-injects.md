@@ -19,10 +19,10 @@ effect on its own.
 
 ## Configure an executing provider
 
-RAES ships no executing inject provider. The default stub target refuses
-occurrence commands. A backend distribution supplies the provider. RAES 7.0.0
+OpenRAE ships no executing inject provider. The default stub target refuses
+occurrence commands. A backend distribution supplies the provider. OpenRAE 7.0.0
 was the last release to bundle the reference OCI provider. Read the
-[concrete backends migration](https://github.com/OpenRAE/rae/blob/main/docs/migration/concrete-backends.md).
+[concrete backends migration](https://github.com/OpenRAE/sdl/blob/main/docs/migration/concrete-backends.md).
 
 Configure the provider through the existing control-plane seams:
 
@@ -112,12 +112,12 @@ World execution needs no participant declaration. Correlation grants no
 participant disclosure, delivery, observation or controller authority. Existing
 consumers must authorize their exact join and final sink on their own.
 Legacy plan-start receipts, authoring and participant anchors retain their
-original meaning. See the [contract reference](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/inject-occurrence-contracts.md)
+original meaning. See the [contract reference](https://github.com/OpenRAE/sdl/blob/dev/docs/explain/reference/inject-occurrence-contracts.md)
 and [control-plane guide](control-plane.md) for the transport/host boundary.
 
 ## Evidence
 
-The RAES unit tests use substituted providers. They check runtime and binding
+The OpenRAE unit tests use substituted providers. They check runtime and binding
 behavior, not concrete native support.
 Concrete provider evidence belongs to the backend distribution's own release
 gate. Full integration runs remain in CI/CD.
@@ -224,6 +224,6 @@ Use the original key for a transport retry. A new effect needs separately admitt
 Preserve failed and unknown outcomes. Reconcile uncertain effects before native cleanup.
 The backend distribution owns cleanup of its resources.
 
-Native execution remains unverified without the exact provider release, RAES pairing, installed capabilities, authorized invocation, readback, and cleanup evidence.
+Native execution remains unverified without the exact provider release, OpenRAE pairing, installed capabilities, authorized invocation, readback, and cleanup evidence.
 Read the [Go runtime API](../api/runtime.md)
-and [inject contract explanation](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/inject-occurrence-contracts.md).
+and [inject contract explanation](https://github.com/OpenRAE/sdl/blob/main/docs/explain/reference/inject-occurrence-contracts.md).

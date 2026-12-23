@@ -6,7 +6,7 @@
   ],
   "command": "sdl verify-imports",
   "files": {
-    "repo/examples/scenarios/techvault-guest-certified.sdl.yaml": "sha256:99c69fd34eb13f8633818c9a78341d351e2dc942e5ff51d5925a36ee02387eec",
+    "repo/examples/scenarios/techvault-guest-certified.sdl.yaml": "sha256:d0b36ad3e29a07306fff509a7222c9c3ede27b9eb27504082725b143fbc8d04d",
     "setup.json": "sha256:8f0a9a4b68ae9ea7a67dbd4adf54537dfa0d660fb17519ce79b233683fc02300"
   },
   "name": "examples/scenarios/techvault-guest-certified.sdl.yaml/resolved",

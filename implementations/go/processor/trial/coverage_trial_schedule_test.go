@@ -47,7 +47,9 @@ func TestTrialPlanConsumersRejectUnadmittedAndUnknownEntries(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			instantiated, err := InstantiateEntry(test.plan, test.entry, request.Family)
 			requireTrialConsumerRefusal(t, instantiated != nil, err, test.category)
-			realized, err := RealizeEntry(RealizationInputs{Plan: test.plan, Family: request.Family}, test.entry, RealizationOptions{})
+			inputs, _ := batchInputs(t, fixture)
+			inputs.Plan = test.plan
+			realized, err := RealizeEntry(inputs, test.entry, RealizationOptions{})
 			requireTrialConsumerRefusal(t, realized.ExecutionPlan != nil || realized.Instantiated != nil, err, test.category)
 		})
 	}

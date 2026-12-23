@@ -11,7 +11,7 @@ from pydantic_core import CoreSchema
 
 from raes_contracts.identifiers import PortableIdentifier
 
-from .base import ContractModel, NonEmptyString, NonNegativeInteger
+from .base import ContractModel, NonEmptyString, NonNegativeInteger, resolved_json_schema
 from .experiment_references import ExperimentReferenceModel
 
 DifficultyThresholdValue = StrictStr | StrictInt | StrictFloat | StrictBool
@@ -48,7 +48,7 @@ class DifficultySourceDefinitionReferenceModel(ExperimentReferenceModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "required": ["ref_version", "ref_digest"],

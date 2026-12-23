@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.identifier.invalid",
-            "path": "/forwarding_agents/0/forwarding_agent_id",
-            "range": {
-              "end": {
-                "column": 34,
-                "line": 3
-              },
-              "start": {
-                "column": 26,
-                "line": 3
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -55,6 +55,28 @@ type d40744b549440c6c22db2fb struct {
 	VerificationScope   Field[d40744b5494fef02dfcc812] "json:\"verification_scope,omitzero\""
 }
 
+type d40744b549443b6ca0cf823 struct {
+	Constraints                             Field[map[string]string]         "json:\"constraints,omitzero\""
+	MaxTotalNodes                           Field[json.RawMessage]           "json:\"max_total_nodes,omitzero\""
+	Name                                    Field[string]                    "json:\"name,omitzero\""
+	OperatingSystems                        Field[[]d40744b5494fca0e927f252] "json:\"operating_systems,omitzero\""
+	SupportedAccountFeatures                Field[[]string]                  "json:\"supported_account_features,omitzero\""
+	SupportedContentTypes                   Field[[]string]                  "json:\"supported_content_types,omitzero\""
+	SupportedDomainProfiles                 Field[[]json.RawMessage]         "json:\"supported_domain_profiles,omitzero\""
+	SupportedGeneratedArtifactDeliveryModes Field[[]d40744b54943d3854040975] "json:\"supported_generated_artifact_delivery_modes,omitzero\""
+	SupportedGeneratedArtifactKinds         Field[[]json.RawMessage]         "json:\"supported_generated_artifact_kinds,omitzero\""
+	SupportedNodeArchitectures              Field[[]string]                  "json:\"supported_node_architectures,omitzero\""
+	SupportedNodeTypes                      Field[[]string]                  "json:\"supported_node_types,omitzero\""
+	SupportedOsFamilies                     Field[[]string]                  "json:\"supported_os_families,omitzero\""
+	SupportedRegenerationScopes             Field[[]d40744b5494649ea24dbe9b] "json:\"supported_regeneration_scopes,omitzero\""
+	SupportedServiceMaterializationProfiles Field[[]json.RawMessage]         "json:\"supported_service_materialization_profiles,omitzero\""
+	SupportsAccounts                        Field[bool]                      "json:\"supports_accounts,omitzero\""
+	SupportsAcls                            Field[bool]                      "json:\"supports_acls,omitzero\""
+	SupportsGeneratedArtifacts              Field[bool]                      "json:\"supports_generated_artifacts,omitzero\""
+	SupportsGuestWallClock                  Field[bool]                      "json:\"supports_guest_wall_clock,omitzero\""
+	SupportsPersistentVolumes               Field[bool]                      "json:\"supports_persistent_volumes,omitzero\""
+}
+
 type d40744b549446c2295dd3d4 struct {
 	Name    Field[string] "json:\"name,omitzero\""
 	Version Field[string] "json:\"version,omitzero\""
@@ -81,27 +103,6 @@ type d40744b549478f8d7270e98 struct {
 }
 
 type d40744b54947ade7c6c8146 d40744b549478f8d7270e98
-
-type d40744b549499136ea99bfb struct {
-	Constraints                             Field[map[string]string]         "json:\"constraints,omitzero\""
-	MaxTotalNodes                           Field[json.RawMessage]           "json:\"max_total_nodes,omitzero\""
-	Name                                    Field[string]                    "json:\"name,omitzero\""
-	OperatingSystems                        Field[[]d40744b5494fca0e927f252] "json:\"operating_systems,omitzero\""
-	SupportedAccountFeatures                Field[[]string]                  "json:\"supported_account_features,omitzero\""
-	SupportedContentTypes                   Field[[]string]                  "json:\"supported_content_types,omitzero\""
-	SupportedDomainProfiles                 Field[[]json.RawMessage]         "json:\"supported_domain_profiles,omitzero\""
-	SupportedGeneratedArtifactDeliveryModes Field[[]d40744b54943d3854040975] "json:\"supported_generated_artifact_delivery_modes,omitzero\""
-	SupportedGeneratedArtifactKinds         Field[[]json.RawMessage]         "json:\"supported_generated_artifact_kinds,omitzero\""
-	SupportedNodeArchitectures              Field[[]string]                  "json:\"supported_node_architectures,omitzero\""
-	SupportedNodeTypes                      Field[[]string]                  "json:\"supported_node_types,omitzero\""
-	SupportedOsFamilies                     Field[[]string]                  "json:\"supported_os_families,omitzero\""
-	SupportedRegenerationScopes             Field[[]d40744b5494649ea24dbe9b] "json:\"supported_regeneration_scopes,omitzero\""
-	SupportedServiceMaterializationProfiles Field[[]json.RawMessage]         "json:\"supported_service_materialization_profiles,omitzero\""
-	SupportsAccounts                        Field[bool]                      "json:\"supports_accounts,omitzero\""
-	SupportsAcls                            Field[bool]                      "json:\"supports_acls,omitzero\""
-	SupportsGeneratedArtifacts              Field[bool]                      "json:\"supports_generated_artifacts,omitzero\""
-	SupportsPersistentVolumes               Field[bool]                      "json:\"supports_persistent_volumes,omitzero\""
-}
 
 type d40744b5494a270769ac52d struct {
 	ArtifactMechanisms             Field[[]d40744b54947ade7c6c8146]          "json:\"artifact_mechanisms,omitzero\""
@@ -148,7 +149,7 @@ type d40744b5494e294f721668e d40744b549427b5f8a6d2fa
 
 type d40744b5494e55c9cfc82f1 d40744b549401c9cb762d12
 
-type d40744b5494e68827260bc0 d40744b549499136ea99bfb
+type d40744b5494e68827260bc0 d40744b549443b6ca0cf823
 
 type d40744b5494fca0e927f252 d40744b5494570792d78b4d
 

@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_references",
   "files": {
-    "arguments.json": "sha256:29e3f8b6be808777baa2f8af797fbadd78c8200215e5729235920b14fcef423a"
+    "arguments.json": "sha256:0cade9ea4f6f192cad203f1246809834279ebb027279a7daff23180ca1862f7c"
   },
   "name": "examples/library/catalog.yaml",
   "result": {
@@ -18,14 +18,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "definitions": [],
-        "occurrences": [],
-        "status": "ok",
-        "symbol": "web"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

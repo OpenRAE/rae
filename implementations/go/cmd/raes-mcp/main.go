@@ -1,4 +1,4 @@
-// Command raes-mcp serves the RAES authoring tools over the Model Context
+// Command raes-mcp serves the OpenRAE authoring tools over the Model Context
 // Protocol on standard input and output. Standard output carries only the
 // protocol; value-free log records go to standard error.
 package main

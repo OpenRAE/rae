@@ -6,7 +6,7 @@
   ],
   "command": "sdl format",
   "files": {
-    "repo/examples/scenarios/techvault-guest-certified.sdl.yaml": "sha256:99c69fd34eb13f8633818c9a78341d351e2dc942e5ff51d5925a36ee02387eec"
+    "repo/examples/scenarios/techvault-guest-certified.sdl.yaml": "sha256:d0b36ad3e29a07306fff509a7222c9c3ede27b9eb27504082725b143fbc8d04d"
   },
   "name": "examples/scenarios/techvault-guest-certified.sdl.yaml",
   "result": {
@@ -21,7 +21,7 @@
           "type": "file"
         }
       },
-      "description": "Minimal guest-certified realization scenario. One bounded appliance node boots through the production apply path and is certified from inside the guest - resource allocation, network addressing, file content, and service state are read back from the realized guest, freshness-bound to a per-run challenge, with verified teardown. RAES 7.0.0 used it for the removed libvirt guest certification; a backend distribution can use it for its own proof.\n",
+      "description": "Minimal guest-certified realization scenario. One bounded appliance node boots through the production apply path and is certified from inside the guest - resource allocation, network addressing, file content, and service state are read back from the realized guest, freshness-bound to a per-run challenge, with verified teardown. OpenRAE 7.0.0 used it for the removed libvirt guest certification; a backend distribution can use it for its own proof.\n",
       "infrastructure": {
         "guest-net": {
           "properties": {

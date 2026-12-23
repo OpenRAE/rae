@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "materialized-example",
-          "populated_sections": {
-            "accounts": 1,
-            "action_contracts": 1,
-            "agents": 2,
-            "content": 1,
-            "entities": 1,
-            "features": 1,
-            "infrastructure": 2,
-            "nodes": 3,
-            "observation_boundaries": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "skipped",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

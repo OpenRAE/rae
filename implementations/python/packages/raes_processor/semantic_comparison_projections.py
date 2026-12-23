@@ -92,7 +92,7 @@ def _owner_semantic_payload(artifact: ArtifactForProjection, *, projection_versi
     elif isinstance(artifact, ExternalConceptBindingDocumentModel):
         payload = {"bindings": artifact.model_dump(mode="json", include={"bindings"})["bindings"]}
     if payload is None:
-        raise TypeError("semantic projection requires an admitted RAES artifact model")
+        raise TypeError("semantic projection requires an admitted OpenRAE artifact model")
     return payload
 
 
@@ -267,7 +267,7 @@ def _owner_structural_payload(artifact: ArtifactForProjection, *, projection_ver
     elif isinstance(artifact, ExternalConceptBindingDocumentModel):
         payload = _external_bindings_structural_payload(artifact)
     if payload is None:
-        raise TypeError("structural projection requires an admitted RAES artifact model")
+        raise TypeError("structural projection requires an admitted OpenRAE artifact model")
     return payload
 
 

@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_compile",
   "files": {
-    "arguments.json": "sha256:e46581285fe8054eb8bfa855deb6fa7baddeeabf78b3d3605b51fdfc574812f5"
+    "arguments.json": "sha256:9ee5bcc4d0d11624c2b0b494a0f0fb1211d2c0166e435bfa2d9b9c9f1d8f880f"
   },
   "name": "examples/scenarios/enterprise-participant-evidence-loop.sdl.yaml",
   "result": {
@@ -88,84 +88,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [],
-        "runtime_model": {
-          "diagnostic_count": 0,
-          "domains": {
-            "evaluation": {
-              "condition_bindings": 1,
-              "objectives": 1
-            },
-            "orchestration": {
-              "events": 0,
-              "inject_bindings": 0,
-              "injects": 0,
-              "scripts": 0,
-              "stories": 0,
-              "workflows": 1
-            },
-            "participant": {
-              "action_contracts": 1,
-              "observation_boundaries": 1,
-              "outcome_interpretation_rules": 1,
-              "participant_behaviors": 1
-            },
-            "provisioning": {
-              "account_placements": 0,
-              "content_placements": 6,
-              "feature_bindings": 0,
-              "networks": 4,
-              "nodes": 6
-            }
-          },
-          "metadata": {
-            "agents": 1,
-            "capability_constraints": 0,
-            "entities": 3,
-            "relationships": 0
-          },
-          "templates": {
-            "conditions": 5,
-            "features": 0,
-            "injects": 0
-          }
-        },
-        "scenario": {
-          "instantiation": {
-            "binding_count": 0,
-            "import_count": 0,
-            "profile": null
-          },
-          "name": "enterprise-participant-evidence-loop"
-        },
-        "source_diagnostics": [],
-        "stages": [
-          {
-            "detail": "ok",
-            "stage": "parse",
-            "status": "ok"
-          },
-          {
-            "detail": "ok",
-            "stage": "semantic_validation",
-            "status": "ok"
-          },
-          {
-            "detail": "ok",
-            "stage": "instantiation",
-            "status": "ok"
-          },
-          {
-            "detail": "ok",
-            "stage": "compilation",
-            "status": "ok"
-          }
-        ],
-        "status": "compiled"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

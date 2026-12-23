@@ -3,7 +3,7 @@
 For executable bounded replacement of failed or invalid trials, see
 [trial replacement and author migration](trial-replacement-migration.md).
 
-This reference defines the RAES path from an authored scenario family
+This reference defines the OpenRAE path from an authored scenario family
 to archival experiment provenance. It applies ADR-084.
 The package and artifact boundaries come from ADR-036, ADR-053, ADR-055,
 ADR-065, ADR-068, ADR-074, and ADR-078.
@@ -730,6 +730,7 @@ schedule reports its inclusive `admitted_parallelism_floor` and
 
 The ceiling is the exact count, the maximum, or
 the number of trials (at most 4096) when the value is open or has no maximum. A coordinator
+
 selects an effective capacity inside this interval. A minimum above the number
 of trials fails before dispatch. A serial executor
 refuses a minimum above one; use the assigned-trial API with an allocator grant.
@@ -857,6 +858,19 @@ It then calls the ordinary SDL selector and runtime compiler/planner.
 Its public processor-plan projections are provisioning, orchestration, and evaluation references bound by digest.
 The internal execution plan is not a portable authority.
 
+`admitted_trial_batch_realizer` and `admitted_trial_batch_instantiator` validate one complete plan once.
+Each returns a one-entry executor bound to that owned, reconstructed plan.
+Each executor call realizes or instantiates one `plan_entry_id` from the owned plan.
+The executor repeats no whole-plan reconstruction between entries.
+It keeps per-entry semantic admission, provenance, and digests.
+The single-entry functions call the same boundary for one entry.
+
+For a whole-plan traversal, iterate `canonical_entry_order(plan)` or use `dispatch_batch_schedule`.
+The executor owns its validated plan.
+It does not accept a replacement plan, family, or entry object with an entry ID.
+`RuntimeExperiment` builds one realizer and one read-only plan view for its schedule.
+Its trial requests share that view and repeat no complete-plan work.
+
 Optional node `os_distribution` and `architecture` retain JSON `null` when their typed source values are absent.
 Compilation, desired resources, operation payloads, and recursive commitments preserve the same values.
 Explicit supported values keep their canonical form.
@@ -902,6 +916,7 @@ It also declares ordered threshold rules and a closed action allowlist.
 It states cadence, cooldown, and intervention limits.
 
 The policy states its guardrails and validity effect.
+
 The reference resolver supports `adaptive-threshold-v1@1.0.0`.
 It consumes one exact state cut and the exact source definition admitted by the policy.
 It also consumes an evidence instance independently bound by version and digest.
@@ -942,6 +957,7 @@ It should explain stopping, cooldown, and missing-intervention handling.
 It should state whether follow-up runs use independent or intentionally common random streams.
 
 These records make the analysis auditable.
+
 They do not prove a universal difficulty scale or competence.
 They do not prove causal identification, policy optimality, or training benefit.
 The literature and simulation transfer is documented in

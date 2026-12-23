@@ -119,10 +119,10 @@ type claim struct {
 
 func claims(fields map[string]any, planned pipeline.Result) map[string][]claim {
 	supported := []claim{
-		{"authoring-syntax", "SDL YAML parses into the closed RAES SDL model.", "parse_sdl completed successfully."},
+		{"authoring-syntax", "SDL YAML parses into the closed OpenRAE SDL model.", "parse_sdl completed successfully."},
 		{"semantic-validation", "Static SDL semantic validation passed.", "parse_sdl completed with semantic validation enabled."},
 		{termInstantiation, "Variables/defaults can be resolved into a concrete scenario.", "instantiate_scenario completed successfully."},
-		{"runtime-compilation", "The scenario can be compiled into the RAES runtime model.", "compile_runtime_model completed successfully."},
+		{"runtime-compilation", "The scenario can be compiled into the OpenRAE runtime model.", "compile_runtime_model completed successfully."},
 	}
 	basis := "Planning produced diagnostics that must be resolved."
 	if planned.Plan.Plan.Valid() {

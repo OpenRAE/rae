@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import ConfigDict, Field, StrictBool, model_validator
 
+from .._validation import require_distinct
 from ..addressing import CompiledAddress
 from ..diagnostics import Diagnostic, DiagnosticModel
 from ..operation_lifecycle import (
@@ -52,7 +53,6 @@ def _terminal_diagnostic_schema(state: OperationState) -> dict[str, Any]:
 
 class OperationStatusModel(ContractModel):
     model_config = ConfigDict(
-        extra="forbid",
         json_schema_extra={
             "allOf": [
                 *[
@@ -107,7 +107,7 @@ class OperationStatusModel(ContractModel):
                     }
                 },
             ]
-        },
+        }
     )
 
     schema_version: Literal[OPERATION_SCHEMA_VERSION] = OPERATION_SCHEMA_VERSION
@@ -122,8 +122,7 @@ class OperationStatusModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_status(self) -> OperationStatusModel:
-        if len(self.changed_addresses) != len(set(self.changed_addresses)):
-            raise ValueError("changed addresses must be unique")
+        require_distinct(self.changed_addresses, "changed addresses must be unique")
         require_operation_terminal_diagnostics(
             self.state,
             [

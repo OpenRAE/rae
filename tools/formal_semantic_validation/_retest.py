@@ -9,43 +9,35 @@ from pathlib import Path
 from raes_contracts.errors import InvalidInputError
 
 from tools.formal_semantic_validation._production import (
-    _ProductionObservationContext,
-    _validate_production_evidence_observation,
+    ProductionObservationContext,
+    validate_production_evidence_observation,
 )
 from tools.formal_semantic_validation._release_revisions import source_bound_revision
 from tools.formal_semantic_validation._replay import (
-    _participant_test_refs,
-    _replay_observation_matches,
+    participant_test_refs,
     replay_case,
+    replay_observation_matches,
 )
-from tools.formal_semantic_validation._retest_header import _validate_retest_header
+from tools.formal_semantic_validation._retest_header import validate_retest_header
 from tools.formal_semantic_validation._retest_participants import (
-    _retained_fixture_paths,
-    _validate_retest_participant_observations,
+    retained_fixture_paths,
+    validate_retest_participant_observations,
 )
-from tools.formal_semantic_validation._shape import (
-    _closed_object,
-    _failure,
-    _hashable,
-    _is_sequence,
-    _member,
-    _members,
-    _stable_ids,
-    _string_list,
-)
+from tools.formal_semantic_validation._shape import closed_object, is_sequence, stable_ids, string_list
 from tools.formal_semantic_validation._types import (
-    _COMMAND_KEYS,
-    _OBSERVATION_V2_KEYS,
-    _SHA256_RE,
-    _SNAPSHOT_V2_KEYS,
+    COMMAND_KEYS,
+    OBSERVATION_V2_KEYS,
     PRODUCTION_EVIDENCE_REPLAY_MODES,
+    SHA256_RE,
+    SNAPSHOT_V2_KEYS,
     EvidenceRelease,
 )
 from tools.policy.common import PolicyFailure
+from tools.policy.record_shape import hashable, member, members
 
 
 @dataclasses.dataclass(frozen=True)
-class _RetestScope:
+class RetestScope:
     """Read-only inputs shared by the v2 retest-snapshot validators."""
 
     repo_root: Path
@@ -57,8 +49,8 @@ class _RetestScope:
     replay_current: bool = True
 
 
-def _validate_retest_snapshot(
-    scope: _RetestScope,
+def validate_retest_snapshot(
+    scope: RetestScope,
     failures: list[PolicyFailure],
     path: str,
 ) -> None:
@@ -67,19 +59,19 @@ def _validate_retest_snapshot(
     corpus = scope.corpus
     snapshot = scope.snapshot
     cases_by_id = scope.cases_by_id
-    if not _closed_object(
+    if not closed_object(
         snapshot,
-        _SNAPSHOT_V2_KEYS | ({"source_state"} if source_bound_revision(release.manifest.get("revision")) else set()),
+        SNAPSHOT_V2_KEYS | ({"source_state"} if source_bound_revision(release.manifest.get("revision")) else set()),
         rule_id="formal-validation-snapshot-shape",
         label="retest snapshot",
         failures=failures,
         path=path,
     ):
         return
-    _validate_retest_header(protocol, corpus, snapshot, failures, path)
+    validate_retest_header(protocol, corpus, snapshot, failures, path)
     command_ids, commands_by_id = _validate_retest_commands(protocol, snapshot, failures, path)
 
-    release_artifacts = [item for item in _members(release.manifest.get("artifacts", [])) if isinstance(item, Mapping)]
+    release_artifacts = [item for item in members(release.manifest.get("artifacts", [])) if isinstance(item, Mapping)]
     release_artifacts_by_path = {
         item.get("path"): item for item in release_artifacts if isinstance(item.get("path"), str)
     }
@@ -87,13 +79,13 @@ def _validate_retest_snapshot(
         scope, (release_artifacts_by_path, commands_by_id), failures, path
     )
     if source_bound_revision(release.manifest.get("revision")):
-        expected_release_paths.update(_retained_fixture_paths(cases_by_id))
+        expected_release_paths.update(retained_fixture_paths(cases_by_id))
     _validate_release_selection(scope, command_ids, expected_release_paths, failures, path)
-    _validate_retest_participant_observations(protocol, snapshot, failures, path)
+    validate_retest_participant_observations(protocol, snapshot, failures, path)
 
 
 def _validate_release_selection(
-    scope: _RetestScope,
+    scope: RetestScope,
     command_ids: set[object],
     expected_paths: set[str],
     failures: list[PolicyFailure],
@@ -102,11 +94,11 @@ def _validate_release_selection(
     required_commands = {
         case_id
         for case_id, case in scope.cases_by_id.items()
-        if _member(case.get("replay_mode"), PRODUCTION_EVIDENCE_REPLAY_MODES)
+        if member(case.get("replay_mode"), PRODUCTION_EVIDENCE_REPLAY_MODES)
     }
     if not command_ids.issuperset(required_commands):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-production-command",
                 "every production evidence case needs one fixed command",
                 path,
@@ -114,12 +106,12 @@ def _validate_release_selection(
         )
     selected_release_paths = {
         str(item.get("path"))
-        for item in _members(scope.release.manifest.get("artifacts", []))
-        if isinstance(item, Mapping) and _member(item.get("kind"), {"corpus-input", "production-evidence"})
+        for item in members(scope.release.manifest.get("artifacts", []))
+        if isinstance(item, Mapping) and member(item.get("kind"), {"corpus-input", "production-evidence"})
     }
     if selected_release_paths != expected_paths:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-production-evidence-join",
                 "the atomic release must select exactly every production input and evidence artifact",
                 scope.release.manifest_path,
@@ -128,7 +120,7 @@ def _validate_release_selection(
 
 
 def _retest_observation_failures(
-    scope: _RetestScope,
+    scope: RetestScope,
     pins: tuple[Mapping[object, Mapping[str, object]], Mapping[object, object]],
     failures: list[PolicyFailure],
     path: str,
@@ -137,10 +129,10 @@ def _retest_observation_failures(
     cases_by_id = scope.cases_by_id
     expected_release_paths: set[str] = set()
     observations = snapshot.get("observations")
-    observation_ids, unique_observation_ids = _stable_ids(observations, "case_id")
-    if not _is_sequence(observations) or not unique_observation_ids:
+    observation_ids, unique_observation_ids = stable_ids(observations, "case_id")
+    if not is_sequence(observations) or not unique_observation_ids:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-observation-coverage",
                 "retest observations must have unique case ids",
                 path,
@@ -159,7 +151,7 @@ def _retest_observation_failures(
         )
     if observation_ids != set(cases_by_id) or len(observation_ids) != len(cases_by_id):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-observation-coverage",
                 "retest snapshot must contain exactly one observation per v2 corpus case",
                 path,
@@ -175,19 +167,19 @@ def _validate_retest_commands(
     path: str,
 ) -> tuple[set[object], dict[object, Mapping[str, object]]]:
     commands = snapshot.get("commands")
-    command_ids, unique_command_ids = _stable_ids(commands, "command_id")
+    command_ids, unique_command_ids = stable_ids(commands, "command_id")
     commands_by_id = (
         {
             item.get("command_id"): item
             for item in commands
-            if isinstance(item, Mapping) and _hashable(item.get("command_id"))
+            if isinstance(item, Mapping) and hashable(item.get("command_id"))
         }
-        if _is_sequence(commands)
+        if is_sequence(commands)
         else {}
     )
-    if not _is_sequence(commands) or not unique_command_ids:
+    if not is_sequence(commands) or not unique_command_ids:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-commands",
                 "retest command ids must be a unique bounded list",
                 path,
@@ -201,18 +193,18 @@ def _validate_retest_commands(
 
 
 def _validate_retest_command(command: object, failures: list[PolicyFailure], path: str) -> None:
-    if not _closed_object(
+    if not closed_object(
         command,
-        _COMMAND_KEYS,
+        COMMAND_KEYS,
         rule_id="formal-validation-command-shape",
         label="retest command",
         failures=failures,
         path=path,
     ):
         return
-    if not _string_list(command.get("argv")) or command.get("network") != "disabled":
+    if not string_list(command.get("argv")) or command.get("network") != "disabled":
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-commands",
                 f"command {command.get('command_id')!r} must use fixed argv with network disabled",
                 path,
@@ -230,11 +222,11 @@ def _validate_retest_participant_command(
     expected_argv = [
         "implementations/python/.venv/bin/pytest",
         "-q",
-        *_participant_test_refs(protocol),
+        *participant_test_refs(protocol),
     ]
     if not isinstance(participant_command, Mapping) or participant_command.get("argv") != expected_argv:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-participant-command",
                 "retest snapshot must retain the complete participant fixture command",
                 path,
@@ -243,7 +235,7 @@ def _validate_retest_participant_command(
 
 
 def _validate_retest_observation(
-    scope: _RetestScope,
+    scope: RetestScope,
     replay_context: tuple[
         Mapping[object, Mapping[str, object]],
         Mapping[object, Mapping[str, object]],
@@ -253,9 +245,9 @@ def _validate_retest_observation(
     path: str,
 ) -> set[str]:
     expected_paths: set[str] = set()
-    if not _closed_object(
+    if not closed_object(
         observation,
-        _OBSERVATION_V2_KEYS,
+        OBSERVATION_V2_KEYS,
         rule_id="formal-validation-observation-shape",
         label="retest observation",
         failures=failures,
@@ -266,7 +258,7 @@ def _validate_retest_observation(
     case = scope.cases_by_id.get(str(case_id))
     if case is None:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-observation-case",
                 f"observation references unknown case {case_id!r}",
                 path,
@@ -274,10 +266,10 @@ def _validate_retest_observation(
         )
     else:
         _validate_retest_observation_metadata(scope.snapshot, case, observation, failures, path)
-        if _member(case.get("replay_mode"), PRODUCTION_EVIDENCE_REPLAY_MODES):
+        if member(case.get("replay_mode"), PRODUCTION_EVIDENCE_REPLAY_MODES):
             release_artifacts_by_path, commands_by_id = replay_context
-            _validate_production_evidence_observation(
-                _ProductionObservationContext(scope.repo_root, release_artifacts_by_path, scope.replay_current),
+            validate_production_evidence_observation(
+                ProductionObservationContext(scope.repo_root, release_artifacts_by_path, scope.replay_current),
                 case,
                 observation,
                 commands_by_id.get(case_id),
@@ -316,7 +308,7 @@ def _validate_retest_observation_metadata(
         "configuration_id"
     ) != snapshot.get("configuration_id"):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-observation-join",
                 f"observation {case_id!r} must bind the retest execution and configuration",
                 path,
@@ -325,15 +317,15 @@ def _validate_retest_observation_metadata(
     expected_replayable = case.get("replay_mode") != "unsupported"
     if observation.get("replayable") is not expected_replayable:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-observation-replayable",
                 f"observation {case_id!r} misstates replayability",
                 path,
             )
         )
-    if not _string_list(observation.get("evidence_refs")) or not _string_list(observation.get("limitations")):
+    if not string_list(observation.get("evidence_refs")) or not string_list(observation.get("limitations")):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-observation-evidence",
                 f"observation {case_id!r} needs evidence refs and explicit limitations",
                 path,
@@ -362,7 +354,7 @@ def _validate_retained_retest_observation(
     )
     if any(observation.get(key) is not None for key in evidence_fields):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-production-evidence-join",
                 f"retained case {case_id!r} must not synthesize a production envelope",
                 path,
@@ -374,7 +366,7 @@ def _validate_retained_retest_observation(
     if not replay_current:
         if not _historical_observation_matches(case, observation):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "formal-validation-replay-drift",
                     "historical outcome differs from its control",
                     path,
@@ -385,16 +377,16 @@ def _validate_retained_retest_observation(
         replayed = replay_case(repo_root, case)
     except (OSError, InvalidInputError) as exc:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-replay-error",
                 f"retained case {case_id!r} could not replay ({type(exc).__name__})",
                 path,
             )
         )
     else:
-        if not _replay_observation_matches(observation, replayed):
+        if not replay_observation_matches(observation, replayed):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "formal-validation-replay-drift",
                     f"retained case {case_id!r} drifted without a matching observation",
                     path,
@@ -407,7 +399,7 @@ def _historical_observation_matches(case: Mapping[str, object], observation: Map
     diagnostic_kind = observation.get("diagnostic_kind")
     return (
         observation.get("actual_outcome") == case.get("expected_outcome")
-        and (digest is None or (isinstance(digest, str) and bool(_SHA256_RE.fullmatch(digest))))
+        and (digest is None or (isinstance(digest, str) and bool(SHA256_RE.fullmatch(digest))))
         and (diagnostic_kind is None or isinstance(diagnostic_kind, str))
     )
 
@@ -423,7 +415,7 @@ def _validate_unsupported_retest_observation(
         or observation.get("result_digest") is not None
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-unsupported-observation",
                 f"historical unsupported case {observation.get('case_id')!r} must remain unsupported",
                 path,

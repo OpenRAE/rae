@@ -166,7 +166,7 @@ its diagnostics.
 
 ## 6. Portable identifiers and declaration identity
 
-Every RAES-local **declaration identity** uses one portable local-identifier
+Every OpenRAE-local **declaration identity** uses one portable local-identifier
 grammar:
 
 ```text
@@ -190,7 +190,7 @@ It covers these identities:
 - Nested entity, role, and workflow-step keys.
 - Named services, ACLs, and content items.
 - Scenario-level forwarding-agent ids.
-- Every RAES-local primary or child id in the runtime-family registry.
+- Every OpenRAE-local primary or child id in the runtime-family registry.
 
 It does **not** apply merely because a field is called `name` or ends in `_id`.
 Display labels, usernames, DNS names, URLs, paths, LDAP DNs, environment names,

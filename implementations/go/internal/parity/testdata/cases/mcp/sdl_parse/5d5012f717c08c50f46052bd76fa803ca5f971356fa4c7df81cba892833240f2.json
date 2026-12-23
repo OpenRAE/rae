@@ -31,27 +31,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "shared-boundary-toolkit",
-          "populated_sections": {
-            "action_contracts": 1,
-            "agents": 2,
-            "content": 2,
-            "entities": 2,
-            "nodes": 1,
-            "observation_boundaries": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

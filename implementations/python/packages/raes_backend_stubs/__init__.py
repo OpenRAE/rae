@@ -1,1 +1,1 @@
-"""Reference and test backends for RAES SDL."""
+"""Reference and test backends for OpenRAE SDL."""

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -20,7 +20,7 @@ _JSON_POINTER_PATTERN = r"^(?:/(?:[^~/]|~[01])*)*$"
 _JSON_POINTER_RE = re.compile(_JSON_POINTER_PATTERN)
 
 
-class AuthorRealizationPosture(str, Enum):
+class AuthorRealizationPosture(StrEnum):
     """Authored default posture, distinct from capability support modes."""
 
     CLOSED = "closed"
@@ -28,13 +28,13 @@ class AuthorRealizationPosture(str, Enum):
     UNSPECIFIED = "unspecified"
 
 
-class ComputeRealizationConcern(str, Enum):
+class ComputeRealizationConcern(StrEnum):
     """Portable compute concerns whose mechanisms remain backend-selected."""
 
     COMPUTE_SUBSTRATE = "compute-substrate"
 
 
-class RealizationConstraintPosture(str, Enum):
+class RealizationConstraintPosture(StrEnum):
     """Exact, finite-constrained, or delegated author mechanism intent."""
 
     OPEN = "open"

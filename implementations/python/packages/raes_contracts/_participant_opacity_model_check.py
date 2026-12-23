@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -25,12 +25,13 @@ from ._participant_opacity_model import (
     _validate_model_check_claim_scope,
 )
 from ._sealing import sealing_active
+from ._validation import require_sorted_unique
 from .canonical import canonical_json_digest
 from .diagnostics import DiagnosticModel
 from .versions import PARTICIPANT_OPACITY_MODEL_CHECK_EVIDENCE_SCHEMA_VERSION
 
 
-class ParticipantOpacityModelCheckOutcome(str, Enum):
+class ParticipantOpacityModelCheckOutcome(StrEnum):
     """Closed finite-state model-check outcomes."""
 
     HOLDS = "holds-on-exact-complete-finite-model"
@@ -110,8 +111,7 @@ class ParticipantOpacityModelCheckCoverageModel(ContractModel):
         if self.reachable_secret_points > self.reachable_evaluation_points:
             raise ValueError("reachable secret points cannot exceed evaluation points")
         strategy_refs = tuple(item.strategy_ref for item in self.strategy_coverage)
-        if strategy_refs != tuple(sorted(set(strategy_refs))):
-            raise ValueError("strategy coverage must be unique and sorted")
+        require_sorted_unique(strategy_refs, "strategy coverage must be unique and sorted")
         if sum(item.explored_states for item in self.strategy_coverage) != self.explored_states:
             raise ValueError("per-strategy explored states must sum to total explored states")
         if sum(item.explored_transitions for item in self.strategy_coverage) != self.explored_transitions:
@@ -147,8 +147,7 @@ class UnsupportedParticipantOpacityModelCheckModel(ContractModel):
     def _validate_reasons(
         self,
     ) -> UnsupportedParticipantOpacityModelCheckModel:
-        if self.reason_codes != tuple(sorted(set(self.reason_codes))):
-            raise ValueError("unsupported model-check reason codes must be unique and sorted")
+        require_sorted_unique(self.reason_codes, "unsupported model-check reason codes must be unique and sorted")
         return self
 
 

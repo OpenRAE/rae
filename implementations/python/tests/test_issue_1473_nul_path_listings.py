@@ -107,7 +107,7 @@ def test_changed_path_listings_keep_every_name(repo: Path, runner: ModuleType, m
 
     assert sorted(listed) == _NAMES
     assert sorted(runner._changed_paths(**options)) == _NAMES
-    assert sorted(runner._parse_hygiene_posargs(hygiene_args, default_all_files=False).paths) == _NAMES
+    assert sorted(runner.parse_hygiene_posargs(hygiene_args, default_all_files=False).paths) == _NAMES
     assert _oversized_paths(repo, listed) == _MODULES
 
 
@@ -116,7 +116,7 @@ def test_repository_listings_keep_every_name(repo: Path, runner: ModuleType) -> 
     tracked = sorted((*_BASE_FILES, *_NAMES))
 
     assert sorted(runner._tracked_repo_paths()) == tracked
-    assert sorted(runner._parse_hygiene_posargs(["--all-files"], default_all_files=False).paths) == tracked
+    assert sorted(runner.parse_hygiene_posargs(["--all-files"], default_all_files=False).paths) == tracked
     assert check_schema_publication._git_paths(repo, "HEAD", _RECORDS_DIR) == _RECORDS
     entries, error = check_schema_publication._load_base_manifest(repo, "HEAD")
     assert error is None
@@ -143,8 +143,8 @@ def test_merge_listing_keeps_every_name(repo: Path, monkeypatch: pytest.MonkeyPa
 
 _LISTINGS: dict[str, Callable[[Path, ModuleType], object]] = {
     "policy changes": lambda repo, _runner: changed_paths(repo, base_rev="HEAD~1"),
-    "hygiene changes": lambda _repo, runner: runner._parse_hygiene_posargs(_SINCE_BASE, default_all_files=False),
-    "hygiene all files": lambda _repo, runner: runner._parse_hygiene_posargs(["--all-files"], default_all_files=False),
+    "hygiene changes": lambda _repo, runner: runner.parse_hygiene_posargs(_SINCE_BASE, default_all_files=False),
+    "hygiene all files": lambda _repo, runner: runner.parse_hygiene_posargs(["--all-files"], default_all_files=False),
     "schema publication records": lambda repo, _runner: check_schema_publication._load_base_manifest(repo, "HEAD"),
 }
 

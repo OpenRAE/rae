@@ -1,29 +1,30 @@
-# Canonical Reference Map
+# Canonical reference map
 
-This page identifies the current repository locations for Reproducible Agentic
-Environments System (RAES) and RAES SDL reference material. RAES is the overall
-system for agentic environments; SDL is its authored scenario language. This
-page is an index, not a replacement for the linked artifacts.
+This page shows where the repository keeps the reference material for Open
+Reproducible Agentic Environments (OpenRAE) and the OpenRAE SDL. OpenRAE is the
+full system for agentic environments. SDL is the language that you write
+scenarios in. This page is an index. It does not replace the linked files.
 
-## How To Use This Map
+## How to use this map
 
-- Scenario authors: start with the SDL guide, section reference, parser
-  behavior, validation rules, and limitations.
-- Agentic-environment users: start with the glossary, getting-started guide,
-  runtime architecture, realization semantics, and conformance notes to follow
-  the path from authored scenario to realized environment and evidence.
-- Backend implementers: start with the contract root, schema inventory,
-  runtime architecture, and backend conformance notes.
-- Researchers: start with lineage, design precedents, formal specifications,
-  glossary, and current materialization notes.
-- Reviewers: use the authority boundary, ADRs, and documentation style guide
-  to distinguish normative claims from explanatory prose.
+- Scenario authors: Read the SDL guide first. Then read the section reference,
+  the parser notes, the validation rules, and the limits.
+- Users of agentic environments: Read the glossary and the getting-started
+  guide first. Then read the runtime architecture, the realization semantics,
+  and the conformance notes. These pages follow the path from a written
+  scenario to a real environment and its evidence.
+- Backend developers: Read the contract root first. Then read the schema list,
+  the runtime architecture, and the backend conformance notes.
+- Researchers: Read the lineage page first. Then read the design precedents,
+  the formal specifications, the glossary, and the current state notes.
+- Reviewers: Use the authority boundary, the ADRs, and the documentation style
+  guide. They help you tell normative claims from explanatory text.
 
-## RAES Lifecycle And Boundaries
+## OpenRAE lifecycle and boundaries
 
 | Surface | Current reference |
 |---------|-------------------|
-| RAES and agentic-environment terminology | [`glossary.md`](glossary.md) |
+| OpenRAE and agentic-environment terminology | [`glossary.md`](glossary.md) |
 | Current system boundary and entrypoints | [`docs/public/index.md`](../../public/index.md) |
 | Authored scenario language | [`docs/explain/sdl/index.md`](../sdl/index.md) |
 | Instantiation, planning, and realization path | [`docs/explain/sdl/runtime-architecture.md`](../sdl/runtime-architecture.md) |
@@ -33,7 +34,7 @@ page is an index, not a replacement for the linked artifacts.
 | Backend conformance | [`backend-conformance.md`](backend-conformance.md) |
 | Evidence-bounded claim guidance | [`docs/explain/sdl/agent-guidance.md`](../sdl/agent-guidance.md), [`docs/explain/sdl/scientific-scenario-completeness.md`](../sdl/scientific-scenario-completeness.md) |
 
-## Repository Authority
+## Repository authority
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -44,7 +45,7 @@ page is an index, not a replacement for the linked artifacts.
 | Coding policy | [`coding-standards.md`](coding-standards.md) |
 | Documentation policy | [`documentation-style-guide.md`](documentation-style-guide.md) |
 
-## SDL And Experiments
+## SDL and experiments
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -62,7 +63,7 @@ page is an index, not a replacement for the linked artifacts.
 | Scenario variation and trial realization design | [`scenario-variation-and-trial-realization.md`](scenario-variation-and-trial-realization.md), [ADR-084](../../decisions/adrs/adr-084-scenario-variation-and-deterministic-trial-realization.md) |
 | Cross-plane experiment binding and configuration | [`experiment-binding-contracts.md`](experiment-binding-contracts.md), [ADR-094](../../decisions/adrs/adr-094-authoritative-cross-plane-experiment-bindings.md) |
 
-## Contracts And Processing
+## Contracts and processing
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -75,7 +76,7 @@ page is an index, not a replacement for the linked artifacts.
 | Runtime architecture | [`docs/explain/sdl/runtime-architecture.md`](../sdl/runtime-architecture.md) |
 | Backend conformance | [`backend-conformance.md`](backend-conformance.md) |
 
-## Formal And Semantic Material
+## Formal and semantic material
 
 | Surface | Current reference |
 |---------|-------------------|
@@ -91,14 +92,15 @@ page is an index, not a replacement for the linked artifacts.
 | Whole-scenario finite-domain satisfiability | `specs/formal/scenario-satisfiability/`, ADR-086 |
 | Planner semantics | `specs/formal/planner/` |
 
-## Current Materialization Notes
+## Current materialization notes
 
-- SDL authoring, parsing, validation, instantiation, compilation, planning,
-  runtime manager/control-plane APIs, published JSON schemas, and a
-  non-normative template/pattern library are present in the repository.
-- Participant-implementation manifests, evidence-capture contracts, and
-  provenance contract surfaces are described at the architecture level and are
-  not fully materialized as published schemas.
-- Legacy `v1` backend and processor manifest schemas remain checked in as
-  deprecated reference artifacts; current conformance material uses the shared
-  `v2` apparatus manifest envelope.
+- The repository has these parts: SDL authoring, parsing, validation,
+  instantiation, compilation, and planning. It also has the runtime manager and
+  control-plane APIs. It also has the published JSON schemas and a
+  non-normative library of templates and patterns.
+- The architecture describes manifests for the participant implementation. It
+  also describes contracts for evidence capture and provenance. Published
+  schemas do not fully cover these items yet.
+- The old `v1` backend and processor manifest schemas stay in the repository.
+  They are deprecated reference files. The current conformance material uses
+  the shared `v2` apparatus manifest envelope.

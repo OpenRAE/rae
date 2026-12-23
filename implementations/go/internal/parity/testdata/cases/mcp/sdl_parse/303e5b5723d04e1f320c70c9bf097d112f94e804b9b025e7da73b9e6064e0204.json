@@ -41,37 +41,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "port-authority-surge-response",
-          "populated_sections": {
-            "accounts": 7,
-            "action_contracts": 12,
-            "agents": 3,
-            "conditions": 17,
-            "content": 5,
-            "entities": 5,
-            "events": 3,
-            "features": 12,
-            "infrastructure": 21,
-            "injects": 3,
-            "nodes": 21,
-            "objectives": 5,
-            "relationships": 7,
-            "scripts": 3,
-            "stories": 1,
-            "workflows": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "skipped",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

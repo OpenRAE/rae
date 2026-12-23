@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: noncanonical-field\n",
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "Name",
-              "name"
-            ],
-            "code": "sdl.noncanonical_field",
-            "path": "/name",
-            "range": {
-              "end": {
-                "column": 5,
-                "line": 1
-              },
-              "start": {
-                "column": 1,
-                "line": 1
-              }
-            },
-            "severity": "warning",
-            "stage": "parse"
-          }
-        ],
-        "status": "formatted_with_diagnostics"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

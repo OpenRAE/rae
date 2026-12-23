@@ -226,14 +226,21 @@ func TestSDLTransferDeltaRefusesDrift(t *testing.T) {
 // These SDL edits are absent from the completed extraction. The #1897 change inventory records them.
 func approvedTransferDelta() map[string][2]string {
 	return map[string][2]string{
-		"docs/public/api/http.md":                                                   {"ce8a2d8d2806a99b4021362ae3ec353782d40062", "a1d28eb379b3efd7739c376550cc1c63d73107ab"},
+		"docs/migration/runtime-lifetime.md":                                        {"74aade0052d4465281ba1d4caea62fec7e332cd2", "c0afa2934f0897999e118b84c088fb886878b13c"},
+		"docs/public/api/http.md":                                                   {"ce8a2d8d2806a99b4021362ae3ec353782d40062", "64cef24ce642a4d2d395e5970312f1205858c30e"},
 		"docs/public/api/runtime.md":                                                {"37b9dd447e4b2ebf4798682468bb621ec9df41b1", "9a20ff405f7be48b95b29de5cd24ce594812881d"},
-		"docs/public/guides/assigned-trials.md":                                     {"16765ee111fa3d5788c4b80f9bb517eee2eb4734", "26d54c793475d106894f4dc57a50e1b2866b8b03"},
+		"docs/public/guides/assigned-trials.md":                                     {"16765ee111fa3d5788c4b80f9bb517eee2eb4734", "ffefb5a303d9599f3f0dd589194cf94731711748"},
+		"docs/public/guides/control-plane.md":                                       {"5e52f6f2847e89645ce86aea080d5eed2932753e", "e17300fd6d550ef762e5023a11ee8484bf3c7491"},
+		"docs/public/guides/external-injects.md":                                    {"2e2892a5cc99170313fdbb2fec464d54580b93a4", "7342ccbfc4b727e28be4c8717c3edfb892754115"},
+		"docs/public/guides/supervised-execution.md":                                {"d88f70bd01591d8fc2a3b15354b2eafea9da7dcd", "79fec04e8b6affd0cfe2de941ca89703e00269b3"},
+		"implementations/go/internal/parity/adapter_operations.go":                  {"518387392aadd8a03e2ccac69bf27af49784ab04", "cbf7c8829820105fc60f22160288fa2e32dc0fb0"},
+		"implementations/go/runtime/command/command.go":                             {"7ea342ba0b80fdb64961650be26698010f48e3d9", "34dc4e7a79fe294850b3e514baa81927a54201f9"},
 		"implementations/go/runtime/conformance/target_test.go":                     {"6f50b998c654c6d914fceeccaad39f3c9d30cc6d", "52bd2bc78fd2361d1ad31cc30459f423318201e0"},
 		"implementations/go/runtime/control/inject_delivery_runtime_test.go":        {"362c3912cc6a10dc5c6beae10864cf235b0dcdf2", "327f4811ca9d1ba33f70d0028996f677949fcd5b"},
 		"implementations/go/runtime/experiment/experiment_terms.go":                 {"73d4ad7ef9511aa2831dbf9ac8ef2de742fc3d32", "9dcd12c1e9adc930894d89a109b6c506c5d56775"},
 		"implementations/go/runtime/experiment/record_authority_boundaries_test.go": {"f3fbb31b7b639e6b669aa36426399638d4a66d8d", "d956c5055d787c7739a2e6cb72167b1b29be579a"},
 		"implementations/go/runtime/experiment/record_validation.go":                {"d47c03c5245203b4cde928cb2c7910cbf16222da", "c9874b21dcbfa4f4dab75ecd406f1e2fd294fc3f"},
+		"implementations/go/runtime/httpapi/openapi.json":                           {"f8c753959ad32e64c8a85c74dd2ebcf2c55d075d", "7d4c0d8ff39c4d14597362689fd647e8812edf96"},
 	}
 }
 

@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/nodes/host/runtime/repository_state/trust_bindings/0/refinements/0/purpose",
-            "range": {
-              "end": {
-                "column": 33,
-                "line": 41
-              },
-              "start": {
-                "column": 22,
-                "line": 41
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

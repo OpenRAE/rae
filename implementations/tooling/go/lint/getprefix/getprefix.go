@@ -36,7 +36,7 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-// ADR-123 gives published interfaces precedence over naming rules. The SDK
+// ADR-125 gives published interfaces precedence over naming rules. The SDK
 // exposes this interface through the HeadersProvider field of client.Options.
 func temporalHeadersProviderMethod(pass *analysis.Pass, decl *ast.FuncDecl) bool {
 	if pass.Pkg.Path() != "github.com/OpenRAE/rae/implementations/go/runtime/temporal" || decl.Name.Name != "GetHeaders" || decl.Recv == nil {

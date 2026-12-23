@@ -10,7 +10,7 @@ customer records in a database, planted credentials in shared
 directories, CTF flag files.
 """
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
@@ -25,7 +25,7 @@ from raes_contracts.variable_references import normalize_enum_value, parse_bool_
 from ._source import Source
 
 
-class ContentType(str, Enum):
+class ContentType(StrEnum):
     """Kind of content placed into a system."""
 
     FILE = "file"
@@ -87,7 +87,7 @@ class ServiceMaterialization(_ServiceMaterializationBase):
     requirements: ServiceMaterializationRequirements
 
 
-class SearchIndexFieldSemantic(str, Enum):
+class SearchIndexFieldSemantic(StrEnum):
     """Portable top-level search-index field behavior."""
 
     EXACT_MATCH = "exact-token"

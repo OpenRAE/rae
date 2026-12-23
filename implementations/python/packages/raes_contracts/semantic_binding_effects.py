@@ -36,7 +36,7 @@ def uco_alignment_binding_effects(
 ) -> dict[str, SemanticBindingEffectRecord]:
     """Resolve SEM-217 effects for the checked-in UCO alignment catalog.
 
-    UCO class links always annotate the native RAES family with reviewed
+    UCO class links always annotate the native OpenRAE family with reviewed
     external evidence. Adopted families additionally align with UCO meaning;
     adapted families refine it and must carry explicit divergences.
     """

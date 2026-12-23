@@ -17,23 +17,23 @@ The optional P2 HTTP adapter serves one durable P1 control-plane core. It is an
 administration and service interface for a trusted host application. It is not
 a participant API.
 
-[API-404](https://github.com/OpenRAE/rae/blob/main/docs/requirements/API-404/requirement.md)
+[API-404](https://github.com/OpenRAE/sdl/blob/main/docs/requirements/API-404/requirement.md)
 owns the guarantees. The
-[trust-boundary decision](https://github.com/OpenRAE/rae/blob/main/docs/decisions/issue-1356-control-plane-participant-access-preflight.md)
+[trust-boundary decision](https://github.com/OpenRAE/sdl/blob/main/docs/decisions/issue-1356-control-plane-participant-access-preflight.md)
 owns the route and release rules. Follow them if this guide seems to differ.
 
 ## Keep participants behind your host
 
-Participant clients call your application, not RAES. Your host authenticates
+Participant clients call your application, not OpenRAE. Your host authenticates
 its own caller. It selects the run, participant, exact episode, audience, and
-operation that caller may use. It calls RAES with a private service identity.
+operation that caller may use. It calls OpenRAE with a private service identity.
 It releases only an authorized, governed result.
 
 Never give a browser, participant agent, plugin, or mobile client a P2 token or
 proxy identity. Never give one the `control.ControlPlane` object or its store.
 Possession of any of these is administrative access.
 
-RAES does not authenticate your end users. An organizational host keeps its
+OpenRAE does not authenticate your end users. An organizational host keeps its
 users, groups, tenants, sessions, and policy. A local host applies its own
 caller boundary. A P2 identity is not an SDL participant, controller, or role.
 
@@ -61,7 +61,7 @@ The core applies further checks after admission:
   Another actor gets the same `404` as an unknown operation.
 - A control occurrence requires a matching participant/controller binding.
 - With a crossing-policy resolver, a participant view requires exactly one
-  matching participant/audience binding. RAES commits the API-423 crossing
+  matching participant/audience binding. OpenRAE commits the API-423 crossing
   before it writes the view.
 
 A read role admits the full snapshot, even when the identity also carries an
@@ -197,12 +197,12 @@ Your Go HTTP server and proxy own the rest of this boundary:
   caching for this API.
 - Scope any host cache by caller or session, run, participant, episode,
   audience, policy, and source revision. Invalidate it when any of them changes.
-- Return your own participant-safe errors. Do not forward RAES errors, and do
+- Return your own participant-safe errors. Do not forward OpenRAE errors, and do
   not let `403` or `404` reveal whether another participant exists.
 - Keep the store directory private. Treat store backups as privileged.
 
 The adapter is one process that owns one store. It provides no high
-availability and no operation by several owners or workers. RAES does not
+availability and no operation by several owners or workers. OpenRAE does not
 guarantee that a backend effect happens exactly once, and it never replays one.
 After a crash, an operation whose effect cannot be established becomes
 `INDETERMINATE` and keeps that state.

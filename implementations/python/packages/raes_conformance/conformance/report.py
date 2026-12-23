@@ -593,7 +593,7 @@ def conformance_tool_version() -> str:
     """Identify the installed producer without changing its release version."""
 
     try:
-        return version("raes")
+        return version("openrae-sdl")
     except PackageNotFoundError:
         return "0.0.0+unknown"
 

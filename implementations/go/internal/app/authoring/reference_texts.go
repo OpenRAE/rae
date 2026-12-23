@@ -3,14 +3,14 @@ package authoring
 // The reference texts are prose and examples served unchanged.
 
 // overviewText is the language overview.
-const overviewText = `# RAES Scenario Description Language (SDL) Overview
+const overviewText = `# OpenRAE Scenario Description Language (SDL) Overview
 
 ## What is the SDL?
 
-Reproducible Agentic Environments System (RAES) supports agentic environments across non-exhaustive application areas. RAES SDL is the **YAML-based, backend-agnostic authored scenario language** within that system. It defines what authored scenarios mean — not how to deploy them. Backend implementations produce realized environments through runtime contracts.
+Open Reproducible Agentic Environments (OpenRAE) supports agentic environments across non-exhaustive application areas. OpenRAE SDL is the **YAML-based, backend-agnostic authored scenario language** within that system. It defines what authored scenarios mean — not how to deploy them. Backend implementations produce realized environments through runtime contracts.
 
 Its topology and exercise-narrative core descends from the Open Cyber Range
-(OCR) SDL. RAES adds composition, participant, evidence, objective, workflow,
+(OCR) SDL. OpenRAE adds composition, participant, evidence, objective, workflow,
 and runtime-inventory semantics; the exact live surface is governed by the
 normative section catalog rather than a historical count.
 

@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "cyborg-cage2-agents",
-          "populated_sections": {
-            "accounts": 3,
-            "action_contracts": 16,
-            "agents": 3,
-            "conditions": 2,
-            "entities": 3,
-            "events": 2,
-            "features": 1,
-            "infrastructure": 9,
-            "nodes": 9,
-            "objectives": 2,
-            "relationships": 1,
-            "scripts": 1,
-            "stories": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

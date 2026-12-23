@@ -36,7 +36,7 @@ jobs:
         with:
           python-version: "3.14.7"
       - name: Install uv for CI toolchain provisioning
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
           version: "0.13.4"
@@ -49,5 +49,7 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
           echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+      - name: Check reviewed consumer license policy
+        run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.check_tooling_artifact_policy --json
       - name: Validate and build public docs
         run: make -C docs docs

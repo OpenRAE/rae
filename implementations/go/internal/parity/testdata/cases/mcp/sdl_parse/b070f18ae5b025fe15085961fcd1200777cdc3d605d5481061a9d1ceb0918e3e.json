@@ -31,27 +31,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [
-            "Node 'host' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults."
-          ],
-          "description_present": false,
-          "name": "recovery",
-          "populated_sections": {
-            "entities": 1,
-            "nodes": 1,
-            "objectives": 1,
-            "workflows": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

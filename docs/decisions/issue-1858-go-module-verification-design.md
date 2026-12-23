@@ -13,7 +13,7 @@ It requires one unique matrix name and at least one test group per module.
 Each module must have exactly its declared number of rows in the `go-test` matrix.
 Each test group row must name its module and the module path.
 
-The ADR-123 workflow tests own the gate commands.
+The ADR-125 workflow tests own the gate commands.
 The adapter owns the reach of those commands.
 A module step runs in `${{ matrix.path }}` in the `go` or `go-test` job.
 Each module step must reach every module and fail the job on error.
@@ -42,7 +42,7 @@ A missing or invalid workflow entry fails with the name of that entry.
 The command adds checkout package paths before it imports repository code.
 `--scan-reports` requires each expected OSV report after successful scans.
 No Go package, schema, architecture dependency, or runtime interface changes.
-ADR-123 and ADR-124 already require these gates; this change enforces their coverage.
+ADR-125 and ADR-126 already require these gates; this change enforces their coverage.
 
 ## Security and data flows
 
@@ -101,7 +101,7 @@ The check also reconciles Sonar source roots and OSV report uploads.
 
 Explicit lint configuration supports module directories at different depths.
 `GOWORK=off` prevents a local workspace from changing dependency resolution.
-ADR-124 version 2 rejects declared package cycles in `archcheck`.
+ADR-126 version 2 rejects declared package cycles in `archcheck`.
 A two-package code import cycle must fail the common compiler command.
 The `go-architecture` job runs that proof with `RAES_GO_COMPILER_GATE=required`.
 
@@ -111,8 +111,8 @@ Local runs use focused tests only. CI runs full module and mutation verification
 
 - [Go Modules Reference](https://go.dev/ref/mod), Go 1.27: module roots and readonly build commands.
 - [GitHub matrix jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations): matrix includes and job failure behavior.
-- [ADR-123](adrs/adr-123-go-engineering-standards.md): common module gates.
-- [ADR-124](adrs/adr-124-go-architecture-model.md): module discovery and compiler enforcement.
+- [ADR-125](adrs/adr-125-go-engineering-standards.md): common module gates.
+- [ADR-126](adrs/adr-126-go-architecture-model.md): module discovery and compiler enforcement.
 
 The document uses short sentences and consistent technical names.
 The official STE website refused automated access with HTTP 403; no claim of certified STE compliance is made.

@@ -23,19 +23,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.edit",
-            "severity": "error",
-            "stage": "edit"
-          }
-        ],
-        "stage": "edit",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

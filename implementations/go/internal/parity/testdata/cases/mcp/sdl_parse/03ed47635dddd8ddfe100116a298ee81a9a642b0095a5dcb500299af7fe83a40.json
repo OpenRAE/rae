@@ -35,31 +35,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [
-            "Node 'outside' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults.",
-            "Node 'workspace' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults."
-          ],
-          "description_present": false,
-          "name": "abstract-participant-relationships",
-          "populated_sections": {
-            "action_contracts": 2,
-            "agents": 2,
-            "entities": 2,
-            "nodes": 2,
-            "observation_boundaries": 1,
-            "relationships": 1,
-            "workflows": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

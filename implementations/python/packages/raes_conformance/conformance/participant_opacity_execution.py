@@ -311,7 +311,7 @@ def measure_point(
 
 def _raes_version() -> str:
     try:
-        return distribution_version("raes")
+        return distribution_version("openrae-sdl")
     except PackageNotFoundError:
         return "0.0.0+unknown"
 
@@ -360,7 +360,7 @@ def _qualified_name_of(kind: type) -> str:
 
 
 def tool_digest() -> str:
-    """Digest the probe-family revision and the RAES distribution that ran it."""
+    """Digest the probe-family revision and the OpenRAE distribution that ran it."""
 
     return canonical_json_digest({"tool": _TOOL_REVISION, "raes_version": _raes_version()})
 

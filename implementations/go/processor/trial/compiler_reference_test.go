@@ -33,7 +33,11 @@ type referenceRequest struct {
 	CaptureSpecs map[string]binding.ExperimentCaptureSpecV1 `json:"capture_specs"`
 }
 type referenceCompilation struct {
-	Realization   json.RawMessage  `json:"realization"`
+	Realization json.RawMessage `json:"realization"`
+	Batch       map[string]struct {
+		Snapshot    string  `json:"snapshot_digest"`
+		Realization *string `json:"realization_digest"`
+	} `json:"batch"`
 	Name          string           `json:"name"`
 	Request       referenceRequest `json:"request"`
 	Plan          json.RawMessage  `json:"plan"`

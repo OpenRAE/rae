@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: canonical-minimal\n",
-        "diagnostics": [],
-        "status": "formatted"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

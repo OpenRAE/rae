@@ -9,7 +9,7 @@ Enum-sentinel discipline (DSL-139): OPEN taxonomy carries both ``unknown`` and
 ``other``; CLOSED structural/standard-fixed vocab carries neither.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 __all__ = [
     "RuntimeDatastoreDataModel",
@@ -25,7 +25,7 @@ __all__ = [
 ]
 
 
-class RuntimeDatastoreEngine(str, Enum):
+class RuntimeDatastoreEngine(StrEnum):
     """Observed product family for a datastore service.
 
     OPEN taxonomy: real-world datastore engines are unbounded, so both
@@ -43,7 +43,7 @@ class RuntimeDatastoreEngine(str, Enum):
     OTHER = "other"
 
 
-class RuntimeDatastoreDataModel(str, Enum):
+class RuntimeDatastoreDataModel(StrEnum):
     """The logical data model of a datastore — the spine discriminator.
 
     OPEN taxonomy (per the SCN-010 adversarial verdict): carries both
@@ -60,7 +60,7 @@ class RuntimeDatastoreDataModel(str, Enum):
     OTHER = "other"
 
 
-class RuntimeDatastorePartitionKind(str, Enum):
+class RuntimeDatastorePartitionKind(StrEnum):
     """The kind of a datastore partition/namespace primitive.
 
     OPEN taxonomy: carries both ``unknown`` and ``other``. An ``index`` is the
@@ -77,7 +77,7 @@ class RuntimeDatastorePartitionKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeDatastoreNodeRole(str, Enum):
+class RuntimeDatastoreNodeRole(StrEnum):
     """A role a cluster node fulfils.
 
     OPEN taxonomy: carries both ``unknown`` and ``other``. Covers OpenSearch
@@ -96,7 +96,7 @@ class RuntimeDatastoreNodeRole(str, Enum):
     OTHER = "other"
 
 
-class RuntimeDatastoreNodeEndpointRole(str, Enum):
+class RuntimeDatastoreNodeEndpointRole(StrEnum):
     """The role a datastore node's published listener fulfils.
 
     OPEN taxonomy: carries both ``unknown`` and ``other``. ``client`` is the
@@ -113,7 +113,7 @@ class RuntimeDatastoreNodeEndpointRole(str, Enum):
     OTHER = "other"
 
 
-class RuntimeDatastoreEvictionPolicy(str, Enum):
+class RuntimeDatastoreEvictionPolicy(StrEnum):
     """A key-value eviction policy.
 
     OPEN taxonomy: carries both ``unknown`` and ``other``. Covers Redis
@@ -132,7 +132,7 @@ class RuntimeDatastoreEvictionPolicy(str, Enum):
     OTHER = "other"
 
 
-class RuntimeDatastoreReplicationStrategy(str, Enum):
+class RuntimeDatastoreReplicationStrategy(StrEnum):
     """A wide-column replication strategy — the spine discriminator's geometry.
 
     OPEN taxonomy (per the SCN-010 verdict): carries both ``unknown`` and
@@ -145,7 +145,7 @@ class RuntimeDatastoreReplicationStrategy(str, Enum):
     OTHER = "other"
 
 
-class RuntimeDatastoreTransportSecurityMode(str, Enum):
+class RuntimeDatastoreTransportSecurityMode(StrEnum):
     """The transport-security posture of a datastore service.
 
     CLOSED structural vocab: the observable TLS posture is a fixed three-way
@@ -158,7 +158,7 @@ class RuntimeDatastoreTransportSecurityMode(str, Enum):
     MUTUAL_TLS = "mutual_tls"
 
 
-class RuntimeDatastoreSettingScope(str, Enum):
+class RuntimeDatastoreSettingScope(StrEnum):
     """The scope a datastore runtime setting applies at.
 
     CLOSED structural vocab: the scope lattice (cluster / node / partition /
@@ -171,7 +171,7 @@ class RuntimeDatastoreSettingScope(str, Enum):
     ENGINE = "engine"
 
 
-class RuntimeDatastoreSettingProvenance(str, Enum):
+class RuntimeDatastoreSettingProvenance(StrEnum):
     """Where an observed datastore runtime setting value came from.
 
     OPEN taxonomy: provenance sources are extensible, so both ``unknown`` and

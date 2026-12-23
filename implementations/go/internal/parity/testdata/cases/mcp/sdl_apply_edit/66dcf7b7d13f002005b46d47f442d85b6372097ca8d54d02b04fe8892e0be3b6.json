@@ -23,19 +23,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: changed\nimports:\n- source: local:context-kit.sdl.yaml\n  namespace: alpha\n- source: local:context-kit.sdl.yaml\n  namespace: bravo\n",
-        "diagnostics": [
-          {
-            "code": "sdl.parse",
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "status": "edited_with_diagnostics"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

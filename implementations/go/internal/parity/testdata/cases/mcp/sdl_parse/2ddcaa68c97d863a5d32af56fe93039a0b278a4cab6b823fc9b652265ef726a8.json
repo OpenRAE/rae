@@ -28,24 +28,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "b0rtvrv7i0tyw6-mat-st",
-          "populated_sections": {
-            "features": 3,
-            "infrastructure": 5,
-            "nodes": 5
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "skipped",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+from tools import REPO_ROOT
+
 PROJECT_ROOT = REPO_ROOT / "implementations" / "python"
 # A changed module whose tests all belong to another lane, for example
 # integration, collects nothing in a fast lane: pytest exits 5. That lane runs it.

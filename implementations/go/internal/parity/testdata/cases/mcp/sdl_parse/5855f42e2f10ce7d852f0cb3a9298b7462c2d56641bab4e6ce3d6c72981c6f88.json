@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/behavior_specifications/red-briefing/participant_inject_deliveries/briefing/failure_disposition",
-            "range": {
-              "end": {
-                "column": 38,
-                "line": 112
-              },
-              "start": {
-                "column": 30,
-                "line": 112
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

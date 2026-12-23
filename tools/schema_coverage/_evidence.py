@@ -13,7 +13,7 @@ import yaml
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 from raes_contracts.errors import InvalidInputError
-from raes_contracts.json_pointer import array_index
+from raes_contracts.json_pointer import array_index, unescape_token
 from referencing.exceptions import Unresolvable
 
 from tools.policy.common import PolicyFailure, load_bounded_json_object, load_yaml, safe_repo_path
@@ -278,7 +278,7 @@ def resolve_pointer(payload: object, pointer: str) -> tuple[object, bool]:
 
     node = payload
     for raw_token in pointer.split("/")[1:]:
-        token = raw_token.replace("~1", "/").replace("~0", "~")
+        token = unescape_token(raw_token)
         if isinstance(node, dict) and token in node:
             node = node[token]
         elif isinstance(node, list) and (index := array_index(token, len(node))) is not None:

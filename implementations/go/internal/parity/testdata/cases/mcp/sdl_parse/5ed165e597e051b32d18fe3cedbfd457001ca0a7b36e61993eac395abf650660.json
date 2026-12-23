@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.identifier.invalid",
-            "path": "/nodes/vm/roles/${role_name}",
-            "range": {
-              "end": {
-                "column": 19,
-                "line": 8
-              },
-              "start": {
-                "column": 7,
-                "line": 8
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

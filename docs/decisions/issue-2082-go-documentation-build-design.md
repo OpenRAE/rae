@@ -198,7 +198,7 @@ The Python example and prose checks stay in the canonical verification graph dur
 The Nox documentation sessions call the same build entry point.
 
 ADR-014 continues to own the Python verification graph until cutover.
-ADR-106 governs tool admission. ADR-124 governs the Go package model.
+ADR-106 governs tool admission. ADR-126 governs the Go package model.
 The site build uses the existing tooling packages and adds no Go package boundary.
 The architecture model remains the source of the consumer package selection.
 The existing release policy keeps the release identity and publication decision.

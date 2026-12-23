@@ -1,0 +1,49 @@
+{
+  "args": [
+    "semantic",
+    "normalize",
+    "--output",
+    "json",
+    "--contract",
+    "sdl-yaml/v1",
+    "input.yaml"
+  ],
+  "command": "semantic normalize",
+  "files": {
+    "input.yaml": "sha256:0fa01d66658c75e406c01213adfca4fb320fbf51d9a44a962c0d9a6d72fed96f"
+  },
+  "name": "guest-clock/second-offset",
+  "result": {
+    "exit_code": 0,
+    "stdout": {
+      "contract_id": "sdl-yaml/v1",
+      "diagnostics": [],
+      "migration_policy": "reject",
+      "normalization_profile": "raes-sdl-semantic/v2",
+      "operation": "normalize",
+      "payload": {
+        "content": "name: guest-clock\nnodes:\n  workstation:\n    type: compute\n    resources:\n      ram: 1073741824\n      cpu: 1\n    guest_wall_clock:\n      clock_ref: guest\n      mapping_ref: real-to-guest\ninfrastructure:\n  workstation:\n    count: 1\ntime_domains:\n  real:\n    kind: wall_clock\n    tick_period_seconds:\n      numerator: 1\n      denominator: 1\n    epoch: unix\n    visibility: runtime_only\n    description: Real time in Unix seconds\n  guest:\n    kind: wall_clock\n    tick_period_seconds:\n      numerator: 1\n      denominator: 1\n    epoch: unix\n    visibility: participant_visible\n    description: Guest time in Unix seconds\nclocks:\n  guest:\n    time_domain_ref: guest\n    authority_kind: backend\n    authority_ref: apparatus.guest-clock\n    monotonicity: non_decreasing\n    description: Clock that the guest follows\ntime_domain_mappings:\n  real-to-guest:\n    source_domain_ref: real\n    target_domain_ref: guest\n    mapping_kind: affine_rational\n    scale:\n      numerator: 1\n      denominator: 1\n    offset_ticks: ${guest_offset}\n    description: Boot offset in guest ticks\ntime_progression_policies:\n  guest-policy:\n    clock_ref: guest\n    advancement_mode: real_time\n    synchronization_mode: authority\n    reset_behavior: unsupported\n    replay_behavior: unsupported\n    description: Let the clock authority advance guest time\nvariables:\n  guest_offset:\n    type: integer\n    default: 2\n    allowed_values:\n    - 1\n    - 2\n",
+        "digest": {
+          "algorithm": "sha256",
+          "profile": "raes-sdl-semantic/v2",
+          "value": "sha256:64dc12e42d63e01268f2294175977fafe97f9a2360fc1958f0a2f8748b97eebc"
+        },
+        "field_count": 8,
+        "phase": "normalized-authoring",
+        "root_type": "object",
+        "scenario_name": "guest-clock",
+        "semantic_validated": true
+      },
+      "processor_profile": null,
+      "provenance": {
+        "filesystem": "read-only",
+        "network": "disabled"
+      },
+      "source_format": "sdl-yaml/v1",
+      "status": "success",
+      "transform_profile": null,
+      "validation_strength": "semantic"
+    }
+  },
+  "surface": "cli"
+}

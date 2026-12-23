@@ -392,7 +392,7 @@ def test_native_client_results_cover_reviewed_linux_and_macos_capabilities(
 
     monkeypatch.setattr(bootstrap_profile, "observe_executable", observe)
     monkeypatch.setattr(bootstrap_profile, "inspect_executable", inspect)
-    monkeypatch.setattr(bootstrap_profile, "_sha256", file_identity)
+    monkeypatch.setattr(bootstrap_profile, "sha256_file", file_identity)
     linux_capabilities = {
         "git",
         "curl-unknown-length-max-filesize",
@@ -447,7 +447,7 @@ def test_native_client_results_cover_reviewed_linux_and_macos_capabilities(
     def unavailable(_path: Path) -> str:
         raise OSError("unavailable")
 
-    monkeypatch.setattr(bootstrap_profile, "_sha256", unavailable)
+    monkeypatch.setattr(bootstrap_profile, "sha256_file", unavailable)
     assert bootstrap_profile._file_identity_result("fonts", Path("missing"), "font-unavailable") == {
         "capability_id": "fonts",
         "outcome": "failed",
@@ -644,7 +644,7 @@ def test_bootstrap_python_install_extracts_only_the_locked_relocatable_archive(
             "raw_manifest": [
                 {
                     "path": archive.name,
-                    "sha256": bootstrap_profile._sha256(archive),
+                    "sha256": bootstrap_profile.sha256_file(archive),
                     "size": archive.stat().st_size,
                 }
             ]

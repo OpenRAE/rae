@@ -5,7 +5,7 @@ Entities form a recursive hierarchy with exercise roles
 dot-notation (e.g., ``blue-team.bob``).
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator
 from raes_contracts.identifiers import PortableIdentifier
@@ -14,7 +14,7 @@ from raes_contracts.variable_references import parse_enum_or_var
 from ._classification_guard import LegacyClassificationGuard
 
 
-class ExerciseRole(str, Enum):
+class ExerciseRole(StrEnum):
     """Role in the exercise."""
 
     WHITE = "white"

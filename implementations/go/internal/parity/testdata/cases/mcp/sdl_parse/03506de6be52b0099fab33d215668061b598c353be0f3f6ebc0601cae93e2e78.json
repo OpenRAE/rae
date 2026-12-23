@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.legacy_node_type_vm",
-            "path": "/nodes/endpoint/type",
-            "range": {
-              "end": {
-                "column": 22,
-                "line": 4
-              },
-              "start": {
-                "column": 20,
-                "line": 4
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

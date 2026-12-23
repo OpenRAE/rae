@@ -37,15 +37,15 @@ type d77bec420fa102c7f92c437 d77bec420fa958b9d639c04
 
 type d77bec420fa12fe522bb601 d77bec420faa639a4295393
 
-type d77bec420fa2f1666a3ff60 d77bec420fa84ce1123027e
-
-type d77bec420fa46b39e3a7b83 struct {
+type d77bec420fa1419e6f495f0 struct {
 	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
 	RefId      Field[string]          "json:\"ref_id,omitzero\""
 	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
 	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
 	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
 }
+
+type d77bec420fa2f1666a3ff60 d77bec420fa84ce1123027e
 
 type d77bec420fa4c670345fb76 d77bec420faf756b5d7eb34
 
@@ -65,7 +65,7 @@ type d77bec420fa6704a62ef5c6 struct {
 
 type d77bec420fa699807b1c5d1 d77bec420faf75d0643adce
 
-type d77bec420fa7309c63d7f9b d77bec420fa46b39e3a7b83
+type d77bec420fa7309c63d7f9b d77bec420fa1419e6f495f0
 
 type d77bec420fa772e8ff1c093 d77bec420fab656335ed92d
 

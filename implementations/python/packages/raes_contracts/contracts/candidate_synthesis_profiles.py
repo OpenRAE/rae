@@ -11,11 +11,12 @@ from pydantic_core import CoreSchema
 from raes_contracts.canonical import canonical_json_digest
 
 from .._sealing import sealing_active
+from .._validation import require_sorted_unique
 from ..versions import (
     SDL_CANDIDATE_SYNTHESIS_INPUT_SCHEMA_VERSION,
     SDL_CANDIDATE_SYNTHESIS_PROFILE_SCHEMA_VERSION,
 )
-from .base import ContractModel, NonEmptyString, PrefixedDigestString
+from .base import ContractModel, NonEmptyString, PrefixedDigestString, resolved_json_schema
 from .schema_invariants import add_raes_invariant
 
 StableId = Annotated[
@@ -92,8 +93,7 @@ class CandidateSynthesisProfileDefinitionModel(ContractModel):
             (self.default_ids, "default_ids"),
             (self.refusal_reason_codes, "refusal_reason_codes"),
         ):
-            if values != tuple(sorted(set(values))):
-                raise ValueError(f"candidate synthesis profile {label} must be sorted and unique")
+            require_sorted_unique(values, "candidate synthesis profile {label} must be sorted and unique", label=label)
         expected = canonical_json_digest(self.model_dump(mode="json", exclude={"profile_digest"}))
         if not sealing_active() and self.profile_digest != expected:
             raise ValueError("candidate synthesis profile_digest does not match the complete profile artifact")
@@ -112,7 +112,7 @@ class CandidateSynthesisProfileDefinitionModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        schema = handler.resolve_ref_schema(handler(core_schema))
+        schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             schema,
             "candidate-synthesis-complete-profile-digest",

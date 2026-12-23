@@ -1,0 +1,67 @@
+{
+  "schema_version": "raes-native-build-review/v1",
+  "component_id": "protobuf",
+  "version": "7.36.2",
+  "target": "linux-arm64-cp314",
+  "inspection": "Read wheel ZIP members without extraction or execution; verify every RECORD-owned file SHA-256 and size against RECORD and the wheel archive against the locked target wheelhouse.",
+  "scope_limitations": "Archive evidence only. No target binary was loaded or executed. Platform binary names and digests are recorded exactly; dynamic linkage was not inspected.",
+  "wheel_artifact": {
+    "filename": "protobuf-7.36.2-cp310-abi3-manylinux2014_aarch64.whl",
+    "name": "protobuf",
+    "sha256": "e11e1f0180583a2af89db6a2ecd9e8dc40aa6d2988ca175bfd0e6d12ea72d74e",
+    "size": 344219,
+    "url": "https://files.pythonhosted.org/packages/b6/ea/91fdf7c2b8bbd49cde056f00a9df6773532987e1c00fe2830b895af95c7e/protobuf-7.36.2-cp310-abi3-manylinux2014_aarch64.whl",
+    "version": "7.36.2"
+  },
+  "supplier_metadata": {
+    "record_member": "protobuf-7.36.2.dist-info/METADATA",
+    "sha256": "445916389cc3a87d5f815d763192372a17a221339d474cb661523157bf07d61c",
+    "size": 595,
+    "record_sha256_verified": true,
+    "text": "Metadata-Version: 2.1\nName: protobuf\nAuthor: protobuf@googlegroups.com\nAuthor-email: protobuf@googlegroups.com\nHome-page: https://developers.google.com/protocol-buffers/\nLicense: 3-Clause BSD License\nClassifier: Programming Language :: Python\nClassifier: Programming Language :: Python :: 3\nClassifier: Programming Language :: Python :: 3.10\nClassifier: Programming Language :: Python :: 3.11\nClassifier: Programming Language :: Python :: 3.12\nClassifier: Programming Language :: Python :: 3.13\nClassifier: Programming Language :: Python :: 3.14\nRequires-Python: >=3.10\nVersion: 7.36.2\n\nUNKNOWN\n"
+  },
+  "supplier_record": {
+    "record_member": "protobuf-7.36.2.dist-info/RECORD",
+    "sha256": "add78a1531c2bf8b97c5a2b4c55be965afc894f9201dad1c05925ad65fd51e16",
+    "size": 5706,
+    "record_sha256_verified": false,
+    "text": "google/_upb/_message.abi3.so,sha256=-GnUbX2ELxA_WSJqdLehhgF99JSP2piq9cNvoHiq9Hc,446816\ngoogle/protobuf/__init__.py,sha256=X4dhtW7ekShbkVs76D3Tuk7ocr24VvrnMUHSJAHHrac,346\ngoogle/protobuf/any.py,sha256=1WPbQGHxdxPhdjGN1ADwAzrjkmfEcDzpkAtR57mO04A,1318\ngoogle/protobuf/compiler/__init__.py,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0\ngoogle/protobuf/descriptor.py,sha256=mxI5tOywDqwqErSh0V2QpyqjhWQg4TV-5koWRlB0uJQ,53315\ngoogle/protobuf/descriptor_database.py,sha256=0n-w-NQgrdQiMeZ6LnCwLAiwooHjFwwDcJVpFmVfouc,6339\ngoogle/protobuf/descriptor_pool.py,sha256=MZMi0BtL3hZSIdQyPz_jVrxQ5Aga2ujIc-w8g1u8fpo,49021\ngoogle/protobuf/duration.py,sha256=vQTwVyiiyGm3Wy3LW8ohA3tkGkrUKoTn_p4SdEBU8bM,2672\ngoogle/protobuf/internal/__init__.py,sha256=uT4BgsjyKDFS3Lq6VrtAAN-lSsehfJxg1gClX5ThZNE,271\ngoogle/protobuf/internal/api_implementation.py,sha256=5lH3CcF7wDQ0RyajpoY71AS_j7JUxMVYpQoatOLhvio,4618\ngoogle/protobuf/internal/builder.py,sha256=pt0hWD1BN4AyWS98Uf-m2mqO7iXoElTMfs9rgh1Tv_A,4157\ngoogle/protobuf/internal/containers.py,sha256=Mnui4c6gMEMh7nQ28vkZbpiT0mZGIZ1bwi_RGIPfJcg,25617\ngoogle/protobuf/internal/decoder.py,sha256=Fs05FXrr938CD7Y1ovZbuwWao-B-CtYK67DSBVPrKAY,37849\ngoogle/protobuf/internal/encoder.py,sha256=VKuBJk5SyMd5xgEjiTbGoEFOc5yMGjfFl7_Lehjb2sI,27013\ngoogle/protobuf/internal/enum_type_wrapper.py,sha256=1cqzB1tYbNEs0kNqOGmmvCIAAvFq01dJ2rhepXjAde8,3896\ngoogle/protobuf/internal/extension_dict.py,sha256=gtfBlsdvutEKg8LDF6BN17ED6LApnh93k-1YuhIZqog,7262\ngoogle/protobuf/internal/field_mask.py,sha256=ZRx_50YIg8kUzD6DqRuZaQ3qkNLmR0wRcClk8o6jR4g,11317\ngoogle/protobuf/internal/json_format_benchmark.py,sha256=vWYxDqEggnQdqn0CbnhYNoK7Do0-zr_RsiERTSQiCz4,7465\ngoogle/protobuf/internal/message_benchmark.py,sha256=wZuOmgSLXDDIw3oVSXqBsSZg1-a_i-IOphn4zNYYcd0,8324\ngoogle/protobuf/internal/message_listener.py,sha256=hAT0Egp2q1CS0uimKDHW38NSUQmqPE2Oh27gjWyhv_Q,2002\ngoogle/protobuf/internal/python_edition_defaults.py,sha256=f7cHG2vEhFNHwfMxLcuN4EUZSaR2y_-Ur3p5P6MJcRg,645\ngoogle/protobuf/internal/python_message.py,sha256=fogr1R3a8TPh1v0jpjv0hf6sPuKEZNvWvFDzeyPML9E,59716\ngoogle/protobuf/internal/testing_refleaks.py,sha256=OaNmQrLmlcwZeRBK9f4XGP4tr0gW-vhJ7WRLFe9PVmY,4531\ngoogle/protobuf/internal/type_checkers.py,sha256=TGo_pXbIEicJUVb4jah4-MQGsp1AFk0Tq_8OFryr0-Q,16826\ngoogle/protobuf/internal/well_known_types.py,sha256=oP2sjnbzJlf2xBTFGykE4GK_q42YxuaJEcUbhkktdpw,23336\ngoogle/protobuf/internal/wire_format.py,sha256=OqZMmdDOqVearmCIsYtVFfdREAbzPwV05pVkVoBMwWc,7109\ngoogle/protobuf/json_format.py,sha256=KTdwYbP0ErEysiialVj3Ov-MjTmx5Iv-ekEJTKexVRU,43249\ngoogle/protobuf/message.py,sha256=ZeAMEH-UIquy3zBePc5HcLCwI0rI8_VbVpIbkl9X9wA,15602\ngoogle/protobuf/message_factory.py,sha256=W4qM99DZwH69T7e09rAMJERSOerSRlg_7vFyhd6yLG8,6605\ngoogle/protobuf/proto.py,sha256=cg_k9mj1J4cGmnt9-e4rFnk3xqiaZqQzJ8C8CowyvVc,4400\ngoogle/protobuf/proto_builder.py,sha256=7pQX_cwkbPM-Y7P6XqH0OQz4lqVK0TXzAycrBhzL4Fo,4246\ngoogle/protobuf/proto_json.py,sha256=z_oSi1ynL_QvccIK_2yPEXMnQJsEwIjotKQCEr4z_8A,2963\ngoogle/protobuf/proto_text.py,sha256=gakZHs0ZSsB49f3YyNFqhErj80ZoQsvWgMnov6YsVIY,4646\ngoogle/protobuf/pyext/__init__.py,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0\ngoogle/protobuf/pyext/cpp_message.py,sha256=MyFablGmFCJHTSBOouzaOKfGJQnOjeGOJJ_K_o73gjA,1712\ngoogle/protobuf/reflection.py,sha256=dNGZDRlbT6Eu27CB7BvXxXVmeARP7nRILKriQsA2rNY,1241\ngoogle/protobuf/runtime_version.py,sha256=op7gfJ2Bx4njpiDIlc_IOvCy377M3m3Dgzj__CVSst0,3034\ngoogle/protobuf/service_reflection.py,sha256=qY18iorFbnzcYabQuffvV4dsDxahINQPr9tV2u5GJm8,10102\ngoogle/protobuf/symbol_database.py,sha256=YdqRiNi-aG9UcolHOzmuwUT_8hrWm3hfMk73rbYXaSg,5749\ngoogle/protobuf/testdata/__init__.py,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0\ngoogle/protobuf/text_encoding.py,sha256=mnYoCrY-XNrB2NIdVuHJJhYzg1UBvcXnDyX1VqxfOCU,3625\ngoogle/protobuf/text_format.py,sha256=esaSoHmha1AswXUZWR4jTF-ktm8bprF3eBAINOIP_Pg,66516\ngoogle/protobuf/timestamp.py,sha256=s23LWq6hDiFIeAtVUn8LwfEc5aRM7WAwTz_hCaOVndk,3133\ngoogle/protobuf/unknown_fields.py,sha256=wTYw02WHaSC5fDfjw5Tl9c2poyWQPQqBFRYgFpMDVCs,3047\ngoogle/protobuf/util/__init__.py,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0\ngoogle/protobuf/any_pb2.py,sha256=AxkWEiRpvp0igSeLrxDKFXvDQFSoXGyHbE_uySarotU,1725\ngoogle/protobuf/api_pb2.py,sha256=JXkhdxYXLXmdVIg751owvUUVQZfp5SSEjKUpllCjI5E,3600\ngoogle/protobuf/compiler/plugin_pb2.py,sha256=o-_dBZXciaPtFWUGB9f_rAl3IqHYGcxaHgB8e3KQfjk,3797\ngoogle/protobuf/descriptor_pb2.py,sha256=PAHt0_xvIfSzaP3uXWdU6Sw_ZxYptAAasvqNCa3NlYc,380231\ngoogle/protobuf/duration_pb2.py,sha256=h_5nE2E4KRUv7sAysOGLGGL4PqdzY6Rvntyw_SmEl-c,1805\ngoogle/protobuf/empty_pb2.py,sha256=bNifqpR5skb6984bvKSRGU2BXefvBMWEtmWALCjzFzk,1669\ngoogle/protobuf/field_mask_pb2.py,sha256=I2K4tpPbokzZBJm0AEfe-AUiI8ENMiXF9OfUMdhhU8c,1765\ngoogle/protobuf/json_enumvalue_options_pb2.py,sha256=sVm7oooOQojfp7lXDsnvQiIAdeHFFozFpeW-7Ao_tD4,1967\ngoogle/protobuf/json_options_pb2.py,sha256=5cVDiPDTNEHJu320Bp6laNlt6Kyta4eqtIomn9P3h60,1566\ngoogle/protobuf/source_context_pb2.py,sha256=aUYlUE1pwitavDuJfY6Vr18yWB5GS7-AMYh5kl3C2u8,1791\ngoogle/protobuf/struct_pb2.py,sha256=mfGFBiXi5fWBKGduGjlklvOjBATLHzUXjn6SIM9VJQ8,3061\ngoogle/protobuf/timestamp_pb2.py,sha256=cRTfuac1LCEW3IsWnJxfiQj5H4JnSqUXGr_RhAIQbHI,1815\ngoogle/protobuf/type_pb2.py,sha256=kiGqQpiwYsAhJbU1iSX8G4Sgb8MinW481r5uGNMqbyE,5438\ngoogle/protobuf/wrappers_pb2.py,sha256=J3WYfKwsIb21qrBHHApjHS87XFg_bX3DlNnnDnQREjc,3037\nprotobuf-7.36.2.dist-info/WHEEL,sha256=VGz9LHuQhNGoVvB-Ml9C_FNmHs1rx7kL3eafwkJvs_M,112\nprotobuf-7.36.2.dist-info/METADATA,sha256=RFkWOJzDqH1fgV12MZI3KheiITOdR0y2YVIxV78H1hw,595\nprotobuf-7.36.2.dist-info/LICENSE,sha256=bl4RcySv2UTc9n82zzKYQ7wakiKajNm7Vz16gxMP6n0,1732\nprotobuf-7.36.2.dist-info/RECORD,,\n"
+  },
+  "supplier_wheel": {
+    "record_member": "protobuf-7.36.2.dist-info/WHEEL",
+    "sha256": "546cfd2c7b9084d1a856f07e325f42fc53661ecd6bc7b90bdde69fc2426fb3f3",
+    "size": 112,
+    "record_sha256_verified": true,
+    "text": "Wheel-Version: 1.0\nGenerator: bazel-wheelmaker 1.0\nRoot-Is-Purelib: false\nTag: cp310-abi3-manylinux2014_aarch64\n"
+  },
+  "licenses": [
+    {
+      "record_member": "protobuf-7.36.2.dist-info/LICENSE",
+      "sha256": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d",
+      "size": 1732,
+      "record_sha256_verified": true,
+      "text": "Copyright 2008 Google Inc.  All rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are\nmet:\n\n    * Redistributions of source code must retain the above copyright\nnotice, this list of conditions and the following disclaimer.\n    * Redistributions in binary form must reproduce the above\ncopyright notice, this list of conditions and the following disclaimer\nin the documentation and/or other materials provided with the\ndistribution.\n    * Neither the name of Google Inc. nor the names of its\ncontributors may be used to endorse or promote products derived from\nthis software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS\n\"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT\nLIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR\nA PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT\nOWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,\nSPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT\nLIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY\nTHEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n\nCode generated by the Protocol Buffer compiler is owned by the owner\nof the input file used when generating it.  This code is not\nstandalone and requires a support library to be linked with it.  This\nsupport library is itself covered by the above license.\n"
+    }
+  ],
+  "sboms": [],
+  "binaries": [
+    {
+      "record_member": "google/_upb/_message.abi3.so",
+      "sha256": "f869d46d7d842f103f59226a74b7a186017df4948fda98aaf5c36fa078aaf477",
+      "size": 446816,
+      "record_sha256_verified": true
+    }
+  ],
+  "native_inputs": [
+    {
+      "component_id": "native:protobuf:upb",
+      "name": "upb",
+      "upstream_version": null,
+      "expression": "BSD-3-Clause",
+      "selected": "BSD-3-Clause",
+      "upstream_sha256": null,
+      "containing_binaries_sha256": "5cf7b410153d460ceb881006ae0dc50203948f158964f3ac91078707dd581159",
+      "basis": "Target wheel evidence; supplier SBOM where present, otherwise shared upstream review in x86_64 manifest."
+    }
+  ]
+}

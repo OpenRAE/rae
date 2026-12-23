@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "accounts.admin-acct -> web agents.red-agent -> red-team assertions.web-alive -> web-alive content.seed -> db events.attack -> brief infrastructure.db -> corp-net infrastructure.web -> corp-net injects.brief -> blue-team, red-team nodes.db -> pg nodes.web -> alive, app objectives.red-access -> red-agent, scan, web, web-alive propositions.web-alive -> nodes.web, web-health-evidence relationships.web-to-db -> app, pg scripts.timeline -> attack stories.exercise -> timeline"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

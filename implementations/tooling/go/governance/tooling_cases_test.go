@@ -88,6 +88,8 @@ func documentCases() []toolingCase {
 	return []toolingCase{
 		{name: "clean"},
 		{name: "schema file missing", mutate: fileDelete(toolingSchemas[artifactAdmissionPath]), rules: []string{"tooling-json-file"}},
+		{name: "license policy missing", mutate: fileDelete(licensePolicyPath), rules: []string{"tooling-json-file"}},
+		{name: "license inventory malformed", mutate: fileSet(licenseInventoryPath, "{"), rules: []string{"tooling-json-parse"}},
 		{name: "duplicate key", mutate: fileSet(artifactAdmissionPath, `{"policies": [], "policies": []}`), rules: []string{"tooling-json-parse"}},
 		{name: "not an object", mutate: fileSet(selectorBindingsPath, `[]`), rules: []string{"tooling-json-parse"}},
 		{name: "remote schema reference", mutate: func(t *testing.T, f *toolingFixture) {
@@ -300,6 +302,7 @@ func workflowCases() []toolingCase {
 		{name: "PR write permission", mutate: workflowCase(header + "  a:\n    permissions:\n      contents: write\n    steps: []\n"), rules: []string{ruleActionPerms}},
 		{name: "protected main job", mutate: workflowCase(header + "  a:\n    if: ${{ github.ref ==   'refs/heads/main' }}\n    permissions:\n      contents: write\n    steps: []\n")},
 		{name: "PR credential", mutate: workflowCase(header + "  a:\n    env:\n      T: ${{ SECRETS.TOKEN }}\n    steps: []\n"), rules: []string{ruleActionCreds}},
+		{name: "retired secret scan", mutate: fileSet(".github/workflows/secret-scan.yml", header+"  ggshield:\n    permissions:\n      contents: read\n    steps:\n      - uses: docker://gitguardian/ggshield@sha256:"+strings.Repeat("a", 64)+"\n        env:\n          KEY: ${{ secrets.GITGUARDIAN_API_KEY }}\n"), rules: []string{ruleActionCreds}},
 		{name: "workflow credential env", mutate: workflowCase(header[:len(header)-6] + "env:\n  T: ${{ secrets.X }}\njobs:\n  a:\n    steps: []\n"), rules: []string{ruleActionCreds}},
 		{name: "secret word boundary", mutate: workflowCase(header + "  a:\n    env:\n      T: ${{ mysecrets.TOKEN }}\n    steps: []\n")},
 		{name: "inherit secrets", mutate: workflowCase("on: push\npermissions: {}\njobs:\n  a:\n    uses: ./.github/workflows/zz-case.yml\n    secrets: inherit\n"), rules: []string{ruleActionCreds, "tooling-reusable-workflow"}},

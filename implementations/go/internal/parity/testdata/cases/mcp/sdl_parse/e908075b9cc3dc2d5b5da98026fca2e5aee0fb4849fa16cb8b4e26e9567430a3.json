@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "ocr-full-exercise",
-          "populated_sections": {
-            "conditions": 2,
-            "entities": 2,
-            "events": 1,
-            "features": 3,
-            "infrastructure": 3,
-            "injects": 1,
-            "nodes": 3,
-            "scripts": 1,
-            "stories": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

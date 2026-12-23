@@ -30,26 +30,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "accounts": [
-          "domain-admin"
-        ],
-        "nodes": [
-          "dc",
-          "idp",
-          "carrier",
-          "workforce",
-          "inference"
-        ],
-        "relationships": [
-          "dc-role",
-          "workforce-federation",
-          "workforce-placement",
-          "shared-inference"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

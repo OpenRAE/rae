@@ -9,7 +9,7 @@ These instruments check that evidence and the repository facts that support it.
 give the project purpose. This revision has no root `PURPOSE.md`.
 The [acceptance proof][proof] sets the comparison and provenance requirements.
 The inspected tree is commit `7d84639e2d`.
-[ADR-124][architecture] governs package declarations and design checks.
+[ADR-126][architecture] governs package declarations and design checks.
 The [repository split][split] assigns runtime-specific replay to the runtime owner.
 
 ## Package ownership
@@ -538,7 +538,7 @@ The existing capture owner binds saved results to those builds and their source 
 Historical observations keep their original bytes and identities.
 Go candidates stay outside the active Python evidence index until #1804.
 
-[architecture]: adrs/adr-124-go-architecture-model.md
+[architecture]: adrs/adr-126-go-architecture-model.md
 [captures]: ../develop/research-captures.md
 [split]: issue-1891-runtime-repository-boundary.md
 [issue]: https://github.com/OpenRAE/rae/issues/1800

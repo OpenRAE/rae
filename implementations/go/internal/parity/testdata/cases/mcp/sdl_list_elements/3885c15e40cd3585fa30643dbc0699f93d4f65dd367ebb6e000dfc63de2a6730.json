@@ -29,25 +29,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "alice",
-          "bob"
-        ],
-        "entities": [
-          "team-a",
-          "team-b"
-        ],
-        "relationships": [
-          "coordination",
-          "delegation",
-          "cooperation",
-          "competition",
-          "supervision"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -1,6 +1,6 @@
 # Realization envelopes and observation provenance
 
-This page explains how RAES states, per backend configuration, **which scenario
+This page explains how OpenRAE states, per backend configuration, **which scenario
 concerns it can realize and where its proof for each one comes from**. It is
 non-normative explanation; the governing decision is
 [ADR-070](../../decisions/adrs/adr-070-realization-envelope-semantics.md) and the
@@ -74,7 +74,7 @@ Changing a concern's claimed source requires a *new* configuration and envelope
 ## The published libvirt-qemu configurations
 
 The `contracts/realization-envelopes/libvirt-qemu/` envelopes describe three
-material configurations. RAES 7.0.0 was the last release to bundle the libvirt
+material configurations. OpenRAE 7.0.0 was the last release to bundle the libvirt
 backend that produced them. Issue #967 removed that backend
 ([ADR-115](../../decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md)).
 The envelopes stay as published contract data. A backend that claims one of

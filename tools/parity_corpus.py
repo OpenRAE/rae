@@ -57,7 +57,7 @@ from raes_contracts.operational_logging import run_application  # noqa: E402
 from raes_schemas.bundle import schema_bundle  # noqa: E402
 from typer.testing import CliRunner  # noqa: E402
 
-from tools import parity_primitives, parity_shared  # noqa: E402
+from tools import parity_guest_clock, parity_primitives, parity_shared  # noqa: E402
 from tools.parity_records import case_document  # noqa: E402
 from tools.parity_support import (  # noqa: E402
     REQUEST_FILE,
@@ -371,6 +371,7 @@ def all_cases(repo: Path) -> list[Case]:
         *randstream_cases(repo),
         *primitive_cases(),
         *shared_cases(),
+        *parity_guest_clock.cases(),
     ]
     existing_sdl = {case.name for case in cases if case.command == "semantic parse"}
     for source in sources:

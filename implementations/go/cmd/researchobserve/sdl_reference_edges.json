@@ -158,6 +158,8 @@
   {"source": "evidence_requirements.*.trigger_ref", "target": "targetable", "phase": "semantic validation", "owner": "observability-and-evidence.md", "failure": "fatal dangling or ambiguous"},
   {"source": "evidence_requirements.*.boundary_ref", "target": "targetable", "phase": "semantic validation", "owner": "observability-and-evidence.md", "failure": "fatal dangling or ambiguous"},
   {"source": "clocks.*.time_domain_ref", "target": "time_domains", "phase": "semantic validation", "owner": "../formal/time-model/README.md", "failure": "fatal dangling"},
+  {"source": "nodes.*.guest_wall_clock.clock_ref", "target": "clocks", "phase": "semantic validation", "owner": "../formal/time-model/README.md#guest-wall-clock-binding", "failure": "fatal dangling or unavailable at boot"},
+  {"source": "nodes.*.guest_wall_clock.mapping_ref", "target": "time_domain_mappings", "phase": "semantic validation", "owner": "../formal/time-model/README.md#guest-wall-clock-binding", "failure": "fatal dangling, incompatible endpoints, or conflicting mappings for one clock"},
   {"source": "time_domain_mappings.*.source_domain_ref", "target": "time_domains", "phase": "semantic validation", "owner": "../formal/time-model/README.md", "failure": "fatal dangling, duplicate, or cyclic mapping"},
   {"source": "time_domain_mappings.*.target_domain_ref", "target": "time_domains", "phase": "semantic validation", "owner": "../formal/time-model/README.md", "failure": "fatal dangling, duplicate, or cyclic mapping"},
   {"source": "time_progression_policies.*.clock_ref", "target": "clocks", "phase": "semantic validation", "owner": "../formal/time-model/README.md", "failure": "fatal dangling or incompatible reset/replay lifecycle"},

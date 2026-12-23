@@ -114,3 +114,5 @@ type RealizationOptions struct {
 
 func InstantiateEntry(plan binding.AdmittedTrialPlanV1, entryID string, family sdl.Scenario) (sdl.InstantiatedScenario, error)
 func RealizeEntry(inputs RealizationInputs, entryID string, options RealizationOptions) (Realization, error)
+func NewBatchInstantiator(plan binding.AdmittedTrialPlanV1, family sdl.Scenario) (func(entryID string) (sdl.InstantiatedScenario, error), error)
+func NewBatchRealizer(inputs RealizationInputs, options RealizationOptions) (func(entryID string) (Realization, error), error)

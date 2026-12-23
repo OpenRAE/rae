@@ -1,4 +1,4 @@
-"""Schema-first re-export facade for RAES artifact-boundary contracts."""
+"""Schema-first re-export facade for OpenRAE artifact-boundary contracts."""
 
 # ruff: noqa: F401, F403
 from raes_contracts.behavioral_claims import (

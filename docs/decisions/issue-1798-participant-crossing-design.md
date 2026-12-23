@@ -192,7 +192,7 @@ No result establishes runtime realization, backend conformance, opacity, noninte
 
 The architecture model declares each new package and its imports before code.
 The current Go architecture view records these owners and their data flows.
-ADR-124 already defines the design gate; no new ADR or policy authority is required.
+ADR-126 already defines the design gate; no new ADR or policy authority is required.
 The existing canonical workflow retains Python gates and extends the Go model-check lane.
 The Go job budget must include the complete producer budget and setup.
 Hosted jobs retain exact binary and source identities and collect native coverage.

@@ -165,7 +165,7 @@ Sources at the inspected v1.14.0 revision:
   use the released runner's waiver-evaluation evidence to verify the manual path.
   Preserve the original records and issue state. Report manual success separately from automatic workflow behavior.
 - Use the requirement-free route in `.ground-control.yaml` and `.gc/plan-rules.md`.
-  The existing ADR-124 tooling package, CLI, imports, and API commitment cover
+  The existing ADR-126 tooling package, CLI, imports, and API commitment cover
   the private mutation binding. Run the existing design check. Local tests stay
   targeted. CI owns full test, fuzz, and mutation runs.
 - Scope ends at verification tooling and workflow pins. Runtime semantics,

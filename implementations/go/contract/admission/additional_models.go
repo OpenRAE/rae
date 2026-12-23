@@ -25,11 +25,11 @@ func (e *Validator) additionalModel(name string, v any) (bool, error) {
 	case "RealizationConstraintDesignation":
 		return true, e.substrateDomain(stringAt(v, "posture"), at(v, "domain"))
 	case "provisioning-plan-v1", "ProvisioningPlanModel":
-		return true, planModel(v, termProvisioning)
+		return true, e.planModel(v, termProvisioning)
 	case "orchestration-plan-v1", "OrchestrationPlanModel":
-		return true, planModel(v, termOrchestration)
+		return true, e.planModel(v, termOrchestration)
 	case "evaluation-plan-v1", "EvaluationPlanModel":
-		return true, planModel(v, termEvaluation)
+		return true, e.planModel(v, termEvaluation)
 	case "backend-realization-preparation-v1":
 		return true, require(len(rowSet(at(v, "operations"), "address")) == len(array(at(v, "operations"))))
 	case "backend-augmentation-scope-v1", "AugmentationPreparation":

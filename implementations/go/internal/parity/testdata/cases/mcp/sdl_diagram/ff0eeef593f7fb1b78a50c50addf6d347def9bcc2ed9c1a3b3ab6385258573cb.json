@@ -13,9 +13,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": null
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

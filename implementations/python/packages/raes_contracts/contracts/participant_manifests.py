@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
 from pydantic import Field, GetJsonSchemaHandler, SerializerFunctionWrapHandler, model_serializer, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..concept_binding_scopes import BACKEND_CONCEPT_BINDING_SCOPES, PARTICIPANT_IMPLEMENTATION_CONCEPT_BINDING_SCOPES
 from ..execution_policy import ExecutionPolicyCapabilities
 from ..manifest_authority import (
@@ -30,6 +31,8 @@ from .base import (
     ContractModel,
     NonEmptyString,
     Sha256DigestString,
+    drop_absent_fields,
+    resolved_json_schema,
 )
 from .capabilities import (
     ApparatusIdentityModel,
@@ -54,7 +57,7 @@ class BackendManifestV2Model(ContractModel):
     compatibility: BackendCompatibilityModel
     realization_support: list[RealizationSupportDeclarationModel] = Field(min_length=1)
     realization_envelope: RealizationEnvelopeIdentityModel | None = None
-    domain_profile_context_digest: Annotated[str, Field(pattern=r"^sha256:[a-f0-9]{64}$")] | None = Field(
+    domain_profile_context_digest: Sha256DigestString | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     concept_bindings: list[ConceptBindingEntryModel] = Field(min_length=1)
@@ -154,8 +157,7 @@ class BackendManifestV2Model(ContractModel):
 
     def _validate_concept_bindings(self) -> None:
         scopes = [binding.scope for binding in self.concept_bindings]
-        if len(scopes) != len(set(scopes)):
-            raise ValueError("concept_bindings must not contain duplicate scopes")
+        require_distinct(scopes, "concept_bindings must not contain duplicate scopes")
         validate_canonical_concept_bindings(self, allowed_scopes=BACKEND_CONCEPT_BINDING_SCOPES)
 
     @model_serializer(mode="wrap")
@@ -163,10 +165,7 @@ class BackendManifestV2Model(ContractModel):
         self,
         handler: SerializerFunctionWrapHandler,
     ) -> dict[str, object]:
-        payload = handler(self)
-        if self.configuration_registry is None:
-            payload.pop("configuration_registry", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "configuration_registry")
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -174,8 +173,7 @@ class BackendManifestV2Model(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema["properties"]["supported_contract_versions"]["items"]["enum"] = list(BACKEND_SUPPORTED_CONTRACT_IDS)
         json_schema.setdefault("allOf", []).extend(
             [
@@ -337,8 +335,7 @@ class ParticipantImplementationManifestModel(ContractModel):
             if missing:
                 raise ValueError("configuration_registry requires supported_contract_versions: " + ", ".join(missing))
         scopes = [binding.scope for binding in self.concept_bindings]
-        if len(scopes) != len(set(scopes)):
-            raise ValueError("concept_bindings must not contain duplicate scopes")
+        require_distinct(scopes, "concept_bindings must not contain duplicate scopes")
         validate_canonical_concept_bindings(
             self,
             allowed_scopes=PARTICIPANT_IMPLEMENTATION_CONCEPT_BINDING_SCOPES,
@@ -350,10 +347,7 @@ class ParticipantImplementationManifestModel(ContractModel):
         self,
         handler: SerializerFunctionWrapHandler,
     ) -> dict[str, object]:
-        payload = handler(self)
-        if self.configuration_registry is None:
-            payload.pop("configuration_registry", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "configuration_registry")
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -361,21 +355,17 @@ class ParticipantImplementationManifestModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema["properties"]["supported_contract_versions"]["items"]["enum"] = list(
             PARTICIPANT_IMPLEMENTATION_SUPPORTED_CONTRACT_IDS
         )
         return json_schema
 
 
-DigestString = Sha256DigestString
-
-
 class ParticipantExposurePolicyModel(ContractModel):
     policy_id: NonEmptyString
     policy_version: NonEmptyString | None = None
-    policy_digest: DigestString | None = None
+    policy_digest: Sha256DigestString | None = None
     exposure_policy_kinds: list[NonEmptyString] = Field(
         min_length=1,
         json_schema_extra={"uniqueItems": True},
@@ -406,9 +396,9 @@ class ParticipantImplementationSelectionModel(ContractModel):
     participant_address: NonEmptyString
     implementation_identity: ApparatusIdentityModel
     manifest_ref: NonEmptyString
-    manifest_digest: DigestString
+    manifest_digest: Sha256DigestString
     configuration_ref: NonEmptyString | None = None
-    configuration_digest: DigestString | None = None
+    configuration_digest: Sha256DigestString | None = None
     selected_decision_surface_mode: NonEmptyString
     participant_contract_versions: list[NonEmptyString] = Field(
         min_length=1,
@@ -434,8 +424,7 @@ class ParticipantImplementationSelectionModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("oneOf", []).extend(
             [
                 {

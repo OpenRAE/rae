@@ -31,6 +31,27 @@ type d1aaae7d2360bc3f3c6b7b2 struct {
 	RefId Field[string]                  "json:\"ref_id,omitzero\""
 }
 
+type d1aaae7d23611a0b743fc7b struct {
+	AffectedIdentities      Field[[]string]                  "json:\"affected_identities,omitzero\""
+	ArtifactKind            Field[d1aaae7d236a41f3204c0b2]   "json:\"artifact_kind,omitzero\""
+	CanonicalizationProfile Field[string]                    "json:\"canonicalization_profile,omitzero\""
+	DerivationDigest        Field[string]                    "json:\"derivation_digest,omitzero\""
+	Diagnostics             Field[[]d1aaae7d236089c0172b025] "json:\"diagnostics,omitzero\""
+	IdentityMap             Field[[]d1aaae7d236965210f781d2] "json:\"identity_map,omitzero\""
+	Losses                  Field[[]d1aaae7d2367f49efa9982c] "json:\"losses,omitzero\""
+	OperationProfile        Field[string]                    "json:\"operation_profile,omitzero\""
+	PolicyDigest            Field[string]                    "json:\"policy_digest,omitzero\""
+	Postconditions          Field[[]d1aaae7d23628def531115b] "json:\"postconditions,omitzero\""
+	Preconditions           Field[[]d1aaae7d23628def531115b] "json:\"preconditions,omitzero\""
+	Preservation            Field[d1aaae7d2360028b3677956]   "json:\"preservation,omitzero\""
+	SchemaVersion           Field[string]                    "json:\"schema_version,omitzero\""
+	SourceDigest            Field[string]                    "json:\"source_digest,omitzero\""
+	SourceProfile           Field[string]                    "json:\"source_profile,omitzero\""
+	Status                  Field[d1aaae7d236a02730bb05fa]   "json:\"status,omitzero\""
+	TargetDigest            Field[json.RawMessage]           "json:\"target_digest,omitzero\""
+	TargetProfile           Field[string]                    "json:\"target_profile,omitzero\""
+}
+
 type d1aaae7d23616045967d42d struct {
 	Contributions Field[[]d1aaae7d23642f08d3139e6] "json:\"contributions,omitzero\""
 	TargetRef     Field[string]                    "json:\"target_ref,omitzero\""
@@ -84,27 +105,6 @@ type d1aaae7d23653036db0ff9d struct {
 	TransformationProfile Field[d1aaae7d23694476697798b]   "json:\"transformation_profile,omitzero\""
 }
 
-type d1aaae7d23668cb58694b0d struct {
-	AffectedIdentities      Field[[]string]                  "json:\"affected_identities,omitzero\""
-	ArtifactKind            Field[d1aaae7d236a41f3204c0b2]   "json:\"artifact_kind,omitzero\""
-	CanonicalizationProfile Field[string]                    "json:\"canonicalization_profile,omitzero\""
-	DerivationDigest        Field[string]                    "json:\"derivation_digest,omitzero\""
-	Diagnostics             Field[[]d1aaae7d236089c0172b025] "json:\"diagnostics,omitzero\""
-	IdentityMap             Field[[]d1aaae7d236965210f781d2] "json:\"identity_map,omitzero\""
-	Losses                  Field[[]d1aaae7d2367f49efa9982c] "json:\"losses,omitzero\""
-	OperationProfile        Field[string]                    "json:\"operation_profile,omitzero\""
-	PolicyDigest            Field[string]                    "json:\"policy_digest,omitzero\""
-	Postconditions          Field[[]d1aaae7d23628def531115b] "json:\"postconditions,omitzero\""
-	Preconditions           Field[[]d1aaae7d23628def531115b] "json:\"preconditions,omitzero\""
-	Preservation            Field[d1aaae7d2360028b3677956]   "json:\"preservation,omitzero\""
-	SchemaVersion           Field[string]                    "json:\"schema_version,omitzero\""
-	SourceDigest            Field[string]                    "json:\"source_digest,omitzero\""
-	SourceProfile           Field[string]                    "json:\"source_profile,omitzero\""
-	Status                  Field[d1aaae7d236a02730bb05fa]   "json:\"status,omitzero\""
-	TargetDigest            Field[json.RawMessage]           "json:\"target_digest,omitzero\""
-	TargetProfile           Field[string]                    "json:\"target_profile,omitzero\""
-}
-
 type d1aaae7d2367f49efa9982c d1aaae7d236ff811b280e3c
 
 type d1aaae7d23681aa67e03989 struct {
@@ -152,7 +152,7 @@ type d1aaae7d236ab5da65f566f struct {
 	Severity Field[d1aaae7d236093478cbbb3b] "json:\"severity,omitzero\""
 }
 
-type d1aaae7d236b6e21ebbf7fe d1aaae7d23668cb58694b0d
+type d1aaae7d236b6e21ebbf7fe d1aaae7d23611a0b743fc7b
 
 type d1aaae7d236b6fce1571549 string
 

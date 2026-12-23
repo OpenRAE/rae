@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: changed\nentities:\n  team-a:\n    role: red\n  team-b:\n    role: blue\nagents:\n  alice:\n    affiliations:\n    - team-a\n  bob:\n    affiliations:\n    - team-b\nrelationships:\n  coordination:\n    type: participant\n    source: agents.alice\n    target: bob\n    participant:\n      kind: coordination\n  delegation:\n    type: participant\n    source: agents.alice\n    target: bob\n    participant:\n      kind: delegation\n  cooperation:\n    type: participant\n    source: agents.alice\n    target: bob\n    participant:\n      kind: cooperation\n  competition:\n    type: participant\n    source: agents.alice\n    target: bob\n    participant:\n      kind: competition\n  supervision:\n    type: participant\n    source: agents.alice\n    target: bob\n    participant:\n      kind: supervision\n",
-        "diagnostics": [],
-        "status": "edited"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

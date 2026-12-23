@@ -6,7 +6,7 @@
 
 Source: `Historical MixedEdgeExecutionBinding and MixedHandoffBinding callbacks`.
 Target: `Explicit mixed-backend-execution-binding-v1 and mixed-backend-stage-report-v1 installations`.
-This is a compatibility reference for the Python implementation in RAES 11.0.2.
+This is a compatibility reference for the Python implementation in OpenRAE 11.0.2.
 The contracts below retain their separate identities and obligations.
 This page does not supply a standalone converter or deployment procedure.
 
@@ -91,7 +91,7 @@ stage:
 Execution, delivery and observation are separate facts. One success value
 cannot create another stage, and partial or unknown execution keeps its own
 status. The reports are evidence proposals. A reader must validate them as
-described below, and only RAES may commit operation state, composition history
+described below, and only OpenRAE may commit operation state, composition history
 and terminal outcomes.
 
 ## Digests
@@ -167,7 +167,7 @@ owning authorities. They then call these pure validators from
      time requirement.
    - `time_state`: the committed time readback that the coordinator received.
      It must validate against `time_model` and cover both bound clocks.
-   - `post_time_state`: RAES's own time readback after the invocation, or
+   - `post_time_state`: OpenRAE's own time readback after the invocation, or
      `None` when none was taken. When present, it must validate against
      `time_model`.
    - `composition_state`: the committed composition state of the invocation's
@@ -341,7 +341,7 @@ independent oracle, exposed by `established_mixed_backend_state()`.
 | Claim | Atomically retain invocation and owning decision/attempt. |
 | Coordinate | Read committed clocks and validate the pinned coordinator's grant. |
 | Dispatch | Recheck willingness and apparatus admission; the durable one-use attempt precedes the pinned provider call. |
-| Read | Retain authenticated stages after their prerequisites and RAES's own post-invocation time. |
+| Read | Retain authenticated stages after their prerequisites and OpenRAE's own post-invocation time. |
 | Settle | Join contract-established state, shared effect/outcome evidence and native result gates; atomically commit through the owning history CAS. |
 | Interrupt/reopen | Retain consumed authority, known stages and residuals; perform no redispatch or inferred completion. |
 

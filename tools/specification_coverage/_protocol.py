@@ -5,35 +5,25 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 
-from tools.policy.common import PolicyFailure, safe_repo_path
+from tools.policy.common import PolicyFailure, safe_repo_path, sha256_file
+from tools.policy.record_shape import bounded_text, exact_keys, hashable, member, valid_id
 from tools.specification_coverage._keys import (
-    _CARRIER_KEYS,
-    _EXECUTION_RULE_KEYS,
-    _PROTOCOL_KEYS,
-    _REQUEST_KEYS,
-    _SHA256_RE,
-    _SOURCE_KEYS,
-    _STAGE_KEYS,
-    _STRATUM_KEYS,
+    CARRIER_KEYS,
+    EXECUTION_RULE_KEYS,
     EXPECTED_CLASSIFICATIONS,
     EXPECTED_STRATA,
+    PROTOCOL_KEYS,
     PROTOCOL_PATH,
+    REQUEST_KEYS,
+    SHA256_RE,
+    SOURCE_KEYS,
+    STAGE_KEYS,
+    STRATUM_KEYS,
 )
-from tools.specification_coverage._primitives import (
-    _bounded_list,
-    _bounded_text,
-    _exact_keys,
-    _failure,
-    _hashable,
-    _member,
-    _record_ids,
-    _sha256,
-    _valid_id,
-    _validate_https_locator,
-)
+from tools.specification_coverage._primitives import bounded_list, record_ids, validate_https_locator
 from tools.specification_coverage._protocol_concepts import (
-    _request_concept_join_failures,
-    _validated_concepts,
+    request_concept_join_failures,
+    validated_concepts,
 )
 
 _HEADER_TEXT_FIELDS = (
@@ -50,12 +40,12 @@ _HEADER_TEXT_FIELDS = (
 
 def _protocol_header_failures(protocol: dict[str, object], failures: list[PolicyFailure], path: str) -> None:
     for field in _HEADER_TEXT_FIELDS:
-        if not _bounded_text(protocol.get(field)):
-            failures.append(_failure("specification-coverage-protocol-shape", f"{field} is invalid", path))
+        if not bounded_text(protocol.get(field)):
+            failures.append(PolicyFailure("specification-coverage-protocol-shape", f"{field} is invalid", path))
     classification_rules = protocol.get("classification_rules")
     if not isinstance(classification_rules, dict) or set(classification_rules) != EXPECTED_CLASSIFICATIONS:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-classifications",
                 f"classification rules must be exactly {sorted(EXPECTED_CLASSIFICATIONS)}",
                 path,
@@ -68,7 +58,7 @@ def _validated_strata(
     failures: list[PolicyFailure],
     path: str,
 ) -> tuple[list[object], set[str]]:
-    strata = _bounded_list(
+    strata = bounded_list(
         protocol.get("coverage_strata"),
         failures,
         rule_id="specification-coverage-strata",
@@ -76,15 +66,15 @@ def _validated_strata(
         path=path,
     )
     for index, stratum in enumerate(strata):
-        _exact_keys(
+        exact_keys(
             stratum,
-            _STRATUM_KEYS,
+            STRATUM_KEYS,
             failures,
             rule_id="specification-coverage-strata",
             label=f"coverage_strata[{index}]",
             path=path,
         )
-    stratum_ids = _record_ids(
+    stratum_ids = record_ids(
         strata,
         "stratum_id",
         failures,
@@ -94,7 +84,7 @@ def _validated_strata(
     )
     if stratum_ids != EXPECTED_STRATA:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-strata",
                 f"coverage strata must be exactly {sorted(EXPECTED_STRATA)}; got {sorted(stratum_ids)}",
                 path,
@@ -104,7 +94,7 @@ def _validated_strata(
 
 
 def _validated_stage_ids(protocol: dict[str, object], failures: list[PolicyFailure], path: str) -> set[str]:
-    stages = _bounded_list(
+    stages = bounded_list(
         protocol.get("artifact_stages"),
         failures,
         rule_id="specification-coverage-stage-catalog",
@@ -112,15 +102,15 @@ def _validated_stage_ids(protocol: dict[str, object], failures: list[PolicyFailu
         path=path,
     )
     for index, stage in enumerate(stages):
-        _exact_keys(
+        exact_keys(
             stage,
-            _STAGE_KEYS,
+            STAGE_KEYS,
             failures,
             rule_id="specification-coverage-stage-catalog",
             label=f"artifact_stages[{index}]",
             path=path,
         )
-    return _record_ids(
+    return record_ids(
         stages,
         "stage_id",
         failures,
@@ -137,19 +127,19 @@ def _source_entry_failures(
     failures: list[PolicyFailure],
     path: str,
 ) -> None:
-    if not _member(source.get("stratum_id"), stratum_ids):
-        failures.append(_failure("specification-coverage-sources", "source has unknown stratum", path))
-    if not _validate_https_locator(source.get("locator")):
+    if not member(source.get("stratum_id"), stratum_ids):
+        failures.append(PolicyFailure("specification-coverage-sources", "source has unknown stratum", path))
+    if not validate_https_locator(source.get("locator")):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-source-locator",
                 f"source {source.get('source_id')!r} has an unsafe or secret-bearing locator",
                 path,
             )
         )
     sha = source.get("content_sha256")
-    if not isinstance(sha, str) or not _SHA256_RE.fullmatch(sha):
-        failures.append(_failure("specification-coverage-sources", "source digest is invalid", path))
+    if not isinstance(sha, str) or not SHA256_RE.fullmatch(sha):
+        failures.append(PolicyFailure("specification-coverage-sources", "source digest is invalid", path))
     _source_artifact_failures(repo_root, source, sha, failures, path)
 
 
@@ -166,15 +156,15 @@ def _source_artifact_failures(
     resolved = safe_repo_path(repo_root, artifact_path) if isinstance(artifact_path, str) else None
     if resolved is None or not resolved.is_file():
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-source-path",
                 "source path is unsafe or missing",
                 path,
             )
         )
-    elif isinstance(sha, str) and _SHA256_RE.fullmatch(sha) and _sha256(resolved) != sha:
+    elif isinstance(sha, str) and SHA256_RE.fullmatch(sha) and sha256_file(resolved) != sha:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-source-digest",
                 "source digest is stale",
                 artifact_path,
@@ -189,7 +179,7 @@ def _validated_sources(
     failures: list[PolicyFailure],
     path: str,
 ) -> tuple[list[object], set[str]]:
-    sources = _bounded_list(
+    sources = bounded_list(
         protocol.get("sources"),
         failures,
         rule_id="specification-coverage-sources",
@@ -197,16 +187,16 @@ def _validated_sources(
         path=path,
     )
     for index, source in enumerate(sources):
-        if _exact_keys(
+        if exact_keys(
             source,
-            _SOURCE_KEYS,
+            SOURCE_KEYS,
             failures,
             rule_id="specification-coverage-sources",
             label=f"sources[{index}]",
             path=path,
         ):
             _source_entry_failures(repo_root, source, stratum_ids, failures, path)
-    source_ids = _record_ids(
+    source_ids = record_ids(
         sources,
         "source_id",
         failures,
@@ -226,17 +216,17 @@ def _stratum_floor_failures(
     counts = Counter(
         source.get("stratum_id")
         for source in sources
-        if isinstance(source, dict) and _hashable(source.get("stratum_id"))
+        if isinstance(source, dict) and hashable(source.get("stratum_id"))
     )
     for stratum in strata:
         if not isinstance(stratum, dict):
             continue
         minimum = stratum.get("minimum_sources")
         stratum_id = stratum.get("stratum_id")
-        count = counts[stratum_id] if _hashable(stratum_id) else 0
+        count = counts[stratum_id] if hashable(stratum_id) else 0
         if not isinstance(minimum, int) or minimum < 1 or count < minimum:
             failures.append(
-                _failure(
+                PolicyFailure(
                     "specification-coverage-strata",
                     f"stratum {stratum.get('stratum_id')!r} does not meet its source floor",
                     path,
@@ -253,17 +243,17 @@ def _request_entry_failures(
     path: str,
 ) -> None:
     refs = request.get("source_refs")
-    if not isinstance(refs, list) or not refs or not all(_member(ref, source_ids) for ref in refs):
+    if not isinstance(refs, list) or not refs or not all(member(ref, source_ids) for ref in refs):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-requests",
                 "request source refs are invalid",
                 path,
             )
         )
-    if not _member(request.get("stratum_id"), stratum_ids):
+    if not member(request.get("stratum_id"), stratum_ids):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-requests",
                 "request has unknown stratum",
                 path,
@@ -286,7 +276,7 @@ def _request_source_mismatch_failures(
         )
         if source is not None and source.get("stratum_id") != request.get("stratum_id"):
             failures.append(
-                _failure(
+                PolicyFailure(
                     "specification-coverage-requests",
                     "request/source stratum mismatch",
                     path,
@@ -302,7 +292,7 @@ def _validated_requests(
     failures: list[PolicyFailure],
     path: str,
 ) -> tuple[list[object], set[str]]:
-    requests = _bounded_list(
+    requests = bounded_list(
         protocol.get("requests"),
         failures,
         rule_id="specification-coverage-requests",
@@ -310,16 +300,16 @@ def _validated_requests(
         path=path,
     )
     for index, request in enumerate(requests):
-        if _exact_keys(
+        if exact_keys(
             request,
-            _REQUEST_KEYS,
+            REQUEST_KEYS,
             failures,
             rule_id="specification-coverage-requests",
             label=f"requests[{index}]",
             path=path,
         ):
             _request_entry_failures(request, sources, source_ids, stratum_ids, failures, path)
-    request_ids = _record_ids(
+    request_ids = record_ids(
         requests,
         "request_id",
         failures,
@@ -335,7 +325,7 @@ def _validated_carriers(
     failures: list[PolicyFailure],
     path: str,
 ) -> tuple[set[str], dict[str, dict[str, object]]]:
-    carriers = _bounded_list(
+    carriers = bounded_list(
         protocol.get("carriers"),
         failures,
         rule_id="specification-coverage-carriers",
@@ -343,15 +333,15 @@ def _validated_carriers(
         path=path,
     )
     for index, carrier in enumerate(carriers):
-        _exact_keys(
+        exact_keys(
             carrier,
-            _CARRIER_KEYS,
+            CARRIER_KEYS,
             failures,
             rule_id="specification-coverage-carriers",
             label=f"carriers[{index}]",
             path=path,
         )
-    carrier_ids = _record_ids(
+    carrier_ids = record_ids(
         carriers,
         "carrier_id",
         failures,
@@ -360,7 +350,7 @@ def _validated_carriers(
         path=path,
     )
     carriers_by_id = {
-        item["carrier_id"]: item for item in carriers if isinstance(item, dict) and _valid_id(item.get("carrier_id"))
+        item["carrier_id"]: item for item in carriers if isinstance(item, dict) and valid_id(item.get("carrier_id"))
     }
     return carrier_ids, carriers_by_id
 
@@ -368,9 +358,9 @@ def _validated_carriers(
 def _execution_rule_failures(protocol: dict[str, object], failures: list[PolicyFailure], path: str) -> None:
     rules = protocol.get("execution_rules")
     if (
-        _exact_keys(
+        exact_keys(
             rules,
-            _EXECUTION_RULE_KEYS,
+            EXECUTION_RULE_KEYS,
             failures,
             rule_id="specification-coverage-execution-rules",
             label="execution_rules",
@@ -379,7 +369,7 @@ def _execution_rule_failures(protocol: dict[str, object], failures: list[PolicyF
         and rules.get("normal_execution_network_access") is not False
     ):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "specification-coverage-execution-rules",
                 "normal execution must be offline",
                 path,
@@ -387,15 +377,15 @@ def _execution_rule_failures(protocol: dict[str, object], failures: list[PolicyF
         )
 
 
-def _validate_protocol(
+def validate_protocol(
     repo_root: Path,
     protocol: dict[str, object],
     failures: list[PolicyFailure],
 ) -> dict[str, object]:
     path = PROTOCOL_PATH
-    if not _exact_keys(
+    if not exact_keys(
         protocol,
-        _PROTOCOL_KEYS,
+        PROTOCOL_KEYS,
         failures,
         rule_id="specification-coverage-protocol-shape",
         label="protocol",
@@ -409,10 +399,10 @@ def _validate_protocol(
     _stratum_floor_failures(strata, sources, failures, path)
     requests, request_ids = _validated_requests(protocol, sources, source_ids, stratum_ids, failures, path)
     carrier_ids, carriers_by_id = _validated_carriers(protocol, failures, path)
-    concepts, concept_ids = _validated_concepts(
+    concepts, concept_ids = validated_concepts(
         protocol, request_ids, carrier_ids, carriers_by_id, stage_ids, failures, path
     )
-    _request_concept_join_failures(requests, concepts, concept_ids, failures, path)
+    request_concept_join_failures(requests, concepts, concept_ids, failures, path)
     _execution_rule_failures(protocol, failures, path)
     return {
         "stratum_ids": stratum_ids,
@@ -423,8 +413,6 @@ def _validate_protocol(
         "carriers": carriers_by_id,
         "concept_ids": concept_ids,
         "concepts": {
-            item["concept_id"]: item
-            for item in concepts
-            if isinstance(item, dict) and _valid_id(item.get("concept_id"))
+            item["concept_id"]: item for item in concepts if isinstance(item, dict) and valid_id(item.get("concept_id"))
         },
     }

@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Propose a focused improvement to RAES
+about: Propose a focused improvement to OpenRAE
 title: "[FEATURE] "
 labels: enhancement
 assignees: ''

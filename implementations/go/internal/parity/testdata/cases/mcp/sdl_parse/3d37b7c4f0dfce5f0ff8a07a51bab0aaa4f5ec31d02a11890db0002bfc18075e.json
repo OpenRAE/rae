@@ -53,49 +53,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "Type",
-              "type"
-            ],
-            "code": "sdl.mapping_key_conflict",
-            "path": "/nodes/sw/type",
-            "range": {
-              "end": {
-                "column": 9,
-                "line": 5
-              },
-              "start": {
-                "column": 5,
-                "line": 5
-              }
-            },
-            "related": [
-              {
-                "message": "First authored key 'Type'.",
-                "range": {
-                  "end": {
-                    "column": 9,
-                    "line": 4
-                  },
-                  "start": {
-                    "column": 5,
-                    "line": 4
-                  }
-                }
-              }
-            ],
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

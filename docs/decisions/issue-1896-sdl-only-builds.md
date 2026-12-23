@@ -15,7 +15,7 @@ The architecture owner key stays `rae`.
 Any conformant runtime can use the public SDL packages.
 The reference implementation has no authority over SDL admission.
 
-The [architecture decision](adrs/adr-124-go-architecture-model.md#sdl-consumer-boundary-for-1897) separates two inventories.
+The [architecture decision](adrs/adr-126-go-architecture-model.md#sdl-consumer-boundary-for-1897) separates two inventories.
 The package inventory describes the combined checkout until source removal.
 The consumer inventory describes only the SDL public interface.
 A consumer label describes use of that interface.
@@ -30,8 +30,8 @@ The tooling module keeps the existing interfaces of `arch`, `internal/verificati
 Their existing commands own the checks.
 
 The [Go component view](../develop/go-architecture.md) and [runtime view](../explain/sdl/runtime-architecture.md) show the product boundaries.
-ADR-124 and ADR-107 still govern architecture and release admission.
-ADR-124 defines the scope of the consumer checks.
+ADR-126 and ADR-107 still govern architecture and release admission.
+ADR-126 defines the scope of the consumer checks.
 
 ## Source and evidence flow
 

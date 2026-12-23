@@ -1,23 +1,22 @@
 """Install the reviewed Temporal CLI input for hosted integration tests only."""
 
 import argparse
-import hashlib
 import os
+import runpy
 import sys
 import tarfile
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+# A launch by path or by module must import this checkout. The tools launch module selects its roots (ADR-123).
+runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools" / "direct_launch.py"))
 
+from raes_contracts.digests import sha256_hex  # noqa: E402
 from raes_contracts.errors import InvalidInputError  # noqa: E402
 from raes_contracts.operational_logging import run_application  # noqa: E402
 
+from tools import REPO_ROOT  # noqa: E402
 from tools.check_tooling_artifact_policy import select_tooling_artifact  # noqa: E402
 
 _TEMPORAL_ARTIFACT_ID = "temporal-cli-runtime-test"
@@ -48,10 +47,7 @@ def install_temporal_cli(archive_path: Path, destination: Path, *, repo_root: Pa
         # A reviewed lock entry can carry an installed identity instead of an executable manifest.
         raise InvalidInputError(_UNPINNED_INPUT)
     raw, binary = selected["raw_manifest"][0], installed_manifest[0]
-    if (
-        archive_path.stat().st_size != raw["size"]
-        or hashlib.sha256(archive_path.read_bytes()).hexdigest() != raw["sha256"]
-    ):
+    if archive_path.stat().st_size != raw["size"] or sha256_hex(archive_path.read_bytes()) != raw["sha256"]:
         raise InvalidInputError("Temporal CLI input does not match its reviewed identity")
     with tarfile.open(archive_path) as archive:
         members = [item for item in archive.getmembers() if item.name in {"temporal", "./temporal"}]
@@ -60,7 +56,7 @@ def install_temporal_cli(archive_path: Path, destination: Path, *, repo_root: Pa
         stream = archive.extractfile(members[0])
         assert stream is not None
         content = stream.read(binary["size"] + 1)
-    if len(content) != binary["size"] or hashlib.sha256(content).hexdigest() != binary["sha256"]:
+    if len(content) != binary["size"] or sha256_hex(content) != binary["sha256"]:
         raise InvalidInputError("Temporal CLI executable does not match its reviewed identity")
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = None

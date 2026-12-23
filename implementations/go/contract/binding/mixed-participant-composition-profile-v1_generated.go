@@ -29,6 +29,14 @@ type MixedParticipantCompositionProfileV1 struct {
 
 type d85e2e33983011ae76f8166 d85e2e33983231c38239d7f
 
+type d85e2e339831419e6f495f0 struct {
+	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
+	RefId      Field[string]          "json:\"ref_id,omitzero\""
+	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
+	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
+	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
+}
+
 type d85e2e3398317187f0cb729 d85e2e339835a0200983877
 
 type d85e2e339831cf2384b6847 struct {
@@ -73,14 +81,6 @@ type d85e2e3398329dae12588b0 struct {
 type d85e2e3398342e07fd18c34 struct {
 	EvidenceRef   Field[string] "json:\"evidence_ref,omitzero\""
 	ObligationRef Field[string] "json:\"obligation_ref,omitzero\""
-}
-
-type d85e2e3398346b39e3a7b83 struct {
-	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
-	RefId      Field[string]          "json:\"ref_id,omitzero\""
-	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
-	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
-	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
 }
 
 type d85e2e3398352b870dfea9b struct {
@@ -135,7 +135,7 @@ type d85e2e339836aae6d4e0eb0 d85e2e33983b33406830daf
 
 type d85e2e339836ca5405408c6 d85e2e3398352b870dfea9b
 
-type d85e2e339837309c63d7f9b d85e2e3398346b39e3a7b83
+type d85e2e339837309c63d7f9b d85e2e339831419e6f495f0
 
 type d85e2e339837a98f1bbccef d85e2e33983cb6d63c64146
 

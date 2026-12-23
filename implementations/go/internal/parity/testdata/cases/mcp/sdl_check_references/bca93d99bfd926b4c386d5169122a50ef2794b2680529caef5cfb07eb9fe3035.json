@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "agents.red-agent -> red-team content.briefing -> web events.briefing-event -> briefing-inject scripts.briefing-script -> briefing-event stories.briefing-story -> briefing-script"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

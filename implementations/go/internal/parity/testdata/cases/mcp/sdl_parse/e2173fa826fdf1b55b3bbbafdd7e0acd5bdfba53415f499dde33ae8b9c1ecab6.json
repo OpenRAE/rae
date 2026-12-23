@@ -35,31 +35,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "dsl-142",
-          "populated_sections": {
-            "action_contracts": 1,
-            "agents": 1,
-            "content": 1,
-            "entities": 1,
-            "events": 1,
-            "injects": 1,
-            "nodes": 1,
-            "observation_boundaries": 1,
-            "scripts": 1,
-            "stories": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

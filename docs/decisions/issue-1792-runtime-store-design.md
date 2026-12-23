@@ -174,7 +174,7 @@ Issue #1797 owns composition of that executable.
 
 ADR-104 governs runtime guarantees and limits.
 ADR-116 governs faults and operational logs.
-ADR-123 and ADR-124 govern Go dependencies, typed interfaces, and verification.
+ADR-125 and ADR-126 govern Go dependencies, typed interfaces, and verification.
 Their decisions cover this store implementation.
 The architecture model declares the packages, imports, and SQL drivers.
 

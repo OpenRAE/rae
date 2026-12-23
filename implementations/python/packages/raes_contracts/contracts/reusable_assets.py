@@ -10,7 +10,7 @@ from pydantic_core import CoreSchema
 
 from ..backend_profiles import BackendProfileModel
 from ..versions import REUSABLE_ASSET_TRUST_POLICY_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, PositiveInteger
+from .base import ContractModel, NonEmptyString, PositiveInteger, resolved_json_schema
 from .schema_constraints import _JSON_SCHEMA_DRAFT_2020_12, _JSON_SCHEMA_KEY
 from .schema_invariants import _DEFS_KEY
 
@@ -96,7 +96,7 @@ ReusableAssetEnforcement = Literal["required", "recommended", "optional"]
 class ReusableAssetEvidenceRequirementModel(ContractModel):
     """One evidence-class expectation an asset family must satisfy.
 
-    ``mechanism_ref`` names the *existing* RAES mechanism that carries the
+    ``mechanism_ref`` names the *existing* OpenRAE mechanism that carries the
     evidence (e.g. ``raes.lock.json`` digest pins, ``ExperimentChecksumModel``,
     ``controlled-vocabularies-v1.source``). GOV-913 declares policy over the
     incumbent mechanisms; it does not introduce a parallel evidence store, so
@@ -210,8 +210,7 @@ class ReusableAssetFamilyTrustPolicyModel(ContractModel):
         # The published schema is the portable contract external consumers
         # validate against; the security invariants must live in the schema
         # itself, not only in these Python validators (issue #115 review).
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         constraints: list[dict[str, Any]] = []
         # Every family MUST require at least one integrity evidence class.
         constraints.append(
@@ -303,7 +302,7 @@ class ReusableAssetTrustPolicyModel(ContractModel):
 
     A declarative, expectation-based policy: it declares, per asset family, the
     integrity/authenticity/provenance/governance evidence the ecosystem requires,
-    referencing the existing RAES mechanisms that carry that evidence. It is not a
+    referencing the existing OpenRAE mechanisms that carry that evidence. It is not a
     per-asset trust record and it invents no cryptography. See
     ``specs/authority/reusable-asset-trust-integrity.md`` (normative) and ADR-071.
     """
@@ -338,8 +337,7 @@ class ReusableAssetTrustPolicyModel(ContractModel):
         # asset_family enum bounded to these values, min/max-items pinned to the
         # family count, and a `contains` clause per family, the only conforming
         # shape is a bijection onto the canonical set — matching the validator.
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         families = json_schema.get("properties", {}).get("families")
         if isinstance(families, dict):
             family_count = len(REUSABLE_ASSET_FAMILIES)

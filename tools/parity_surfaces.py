@@ -20,12 +20,11 @@ from urllib.parse import urlsplit
 import click
 import httpx
 import yaml
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.exceptions import ToolError
 from raes.module_registry import LOCKFILE_NAME, TRUST_POLICY_NAME
 from raes_backend_stubs.stubs import create_stub_target
 from raes_cli.main import app
 from raes_mcp.server import create_server
+from raes_mcp.stdio import StdioServer, ToolError
 from raes_runtime.control_plane import RuntimeControlPlane
 from raes_runtime.control_plane_api import create_control_plane_app
 from raes_runtime.control_plane_security import ControlPlaneIdentity, ControlPlaneRole, ControlPlaneSecurityConfig
@@ -88,7 +87,7 @@ def cli_registry() -> dict[str, object]:
 
 
 @lru_cache(maxsize=1)
-def mcp_server() -> FastMCP:
+def mcp_server() -> StdioServer:
     return create_server()
 
 
@@ -392,15 +391,13 @@ def run_mcp(case: Case) -> dict[str, object]:
             document["text"] = machine_text(document["text"])
         blocks.append(document)
     structured = machine_payload(structured)
-    if isinstance(structured, dict) and isinstance(structured.get("result"), str):
-        structured["result"] = machine_text(structured["result"])
     reference = {"is_error": False, "content": blocks, "structured_content": structured}
     if not prose or not any(isinstance(block.get("text"), dict) for block in blocks):
         return reference
     go = {
         "is_error": False,
         "content": [{**block, "text": None} for block in blocks],
-        "structured_content": {"result": None},
+        "structured_content": structured,
     }
     return {"decision": PROSE_REFUSAL_DECISION, "go": go, "reference": reference}
 

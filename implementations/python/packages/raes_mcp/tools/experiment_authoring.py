@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
 from raes_contracts.errors import OperationalError
 from raes_contracts.experiment_spec import MAX_EXPERIMENT_SPEC_BYTES
+
+from raes_mcp.stdio import StdioServer
 
 # Compatibility alias retained for callers/tests; the canonical loader owns
 # the bound so non-MCP ingress cannot bypass it.
@@ -26,12 +27,16 @@ def _find_repo_root(start: Path) -> Path:
     for candidate in (start, *start.parents):
         if (candidate / ".git").exists() or (candidate / ".ground-control.yaml").exists():
             return candidate
-    # An installed distribution has no repository checkout, so the example documents are unavailable.
-    raise OperationalError(f"could not locate RAES repo root from {start}")
+    raise OperationalError("could not locate OpenRAE repo root")
 
 
-_REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
-_EXAMPLES_DIR = _REPO_ROOT / "examples" / "experiments"
+try:
+    _REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
+except OperationalError:
+    # Installed distributions can start without the optional repository documents.
+    _REPO_ROOT = None
+
+_EXAMPLES_DIR = _REPO_ROOT / "examples" / "experiments" if _REPO_ROOT else None
 
 _ALLOWED_EXAMPLES = {
     "sweep": "techvault-red-tactic-sweep.exp.yaml",
@@ -94,13 +99,13 @@ def _run_experiment_get_example(name: str) -> str:
     filename = _ALLOWED_EXAMPLES.get(name.lower().strip())
     if filename is None:
         return f"Unknown example '{name}'. Available: {', '.join(sorted(_ALLOWED_EXAMPLES))}"
+    if _EXAMPLES_DIR is None:
+        return f"Example file not available: {filename}"
     path = _EXAMPLES_DIR / filename
-    if not path.exists():
-        return f"Example file not found: {filename}"
-    return path.read_text(encoding="utf-8")
+    return path.read_text(encoding="utf-8") if path.exists() else f"Example file not found: {filename}"
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register experiment authoring tools on the MCP server."""
 
     @mcp.tool(

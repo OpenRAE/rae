@@ -45,25 +45,25 @@ experiment/evaluator plane (ADR-055/064/069). Declarative `conditions` remain.
 | `scripts` | `dict[str, Script]` | Timed event sequences with human-readable durations |
 | `stories` | `dict[str, Story]` | Top-level exercise orchestration grouping scripts |
 
-### RAES extensions
+### OpenRAE extensions
 
 | Section | Type | Purpose | Adapted From |
 |---------|------|---------|--------------|
 | `content` | `dict[str, Content]` | Data placed into systems (files, datasets, emails) | CyRIS `copy_content` |
 | `accounts` | `dict[str, Account]` | Curated scenario/provisioning accounts on nodes, not full runtime identity inventory | CyRIS `add_account` |
-| `identity_domains` | `dict[str, IdentityDomain]` | Authored domain identity and authority for controller/join realization | RAES ADR-082 |
+| `identity_domains` | `dict[str, IdentityDomain]` | Authored domain identity and authority for controller/join realization | OpenRAE ADR-082 |
 | `relationships` | `dict[str, Relationship]` | Typed edges between elements (auth, trust, federation) | STIX Relationship SRO |
-| `forwarding_agents` | `list[RuntimeForwardingAgent]` | Scenario-level forwarding and shipping agents with element-carried identity | RAES ADR-050 |
-| `agents` | `dict[str, Agent]` | Autonomous participants (actions, knowledge, scope) | CybORG Agents, extended by RAES |
-| `action_contracts` | `dict[str, ParticipantActionContract]` | Preconditions, effects, failures, interactions, and fidelity claims for participant actions | RAES participant model |
-| `observation_boundaries` | `dict[str, ParticipantObservationBoundary]` | Participant-visible, hidden, discovered, and evidence-bearing information projections | RAES participant model |
-| `outcome_interpretation_rules` | `dict[str, OutcomeInterpretationRule]` | Rules connecting action observations and evidence to scenario-local outcomes | RAES participant model |
-| `behavior_specifications` | `dict[str, ParticipantBehaviorSpecification]` | Versioned aggregates over participant action, observation, outcome, authority, and mode surfaces | RAES ACT-606 |
-| `evidence_requirements` | `dict[str, EvidenceRequirement]` | Portable authored capture obligations, distinct from captured evidence | RAES DSL-124, ADR-066 |
+| `forwarding_agents` | `list[RuntimeForwardingAgent]` | Scenario-level forwarding and shipping agents with element-carried identity | OpenRAE ADR-050 |
+| `agents` | `dict[str, Agent]` | Autonomous participants (actions, knowledge, scope) | CybORG Agents, extended by OpenRAE |
+| `action_contracts` | `dict[str, ParticipantActionContract]` | Preconditions, effects, failures, interactions, and fidelity claims for participant actions | OpenRAE participant model |
+| `observation_boundaries` | `dict[str, ParticipantObservationBoundary]` | Participant-visible, hidden, discovered, and evidence-bearing information projections | OpenRAE participant model |
+| `outcome_interpretation_rules` | `dict[str, OutcomeInterpretationRule]` | Rules connecting action observations and evidence to scenario-local outcomes | OpenRAE participant model |
+| `behavior_specifications` | `dict[str, ParticipantBehaviorSpecification]` | Versioned aggregates over participant action, observation, outcome, authority, and mode surfaces | OpenRAE ACT-606 |
+| `evidence_requirements` | `dict[str, EvidenceRequirement]` | Portable authored capture obligations, distinct from captured evidence | OpenRAE DSL-124, ADR-066 |
 | `objectives` | `dict[str, Objective]` | Scenario-local ownership, assignment, action constraints, targets, windows, and success assertions; not EXP task records | CACAO action/target/agent |
 | `workflows` | `dict[str, Workflow]` | Branching and parallel control graphs over declared objectives | CACAO workflow graph patterns; semantics tightened using Step Functions / Argo / SCXML style control-flow rules |
 | `variables` | `dict[str, Variable]` | Parameterization (types, defaults, substitution) | CACAO playbook_variables |
-| `variation_points` | `dict[str, VariationPoint]` | Named bounded scenario-family domains and typed targets | RAES ADR-084 |
+| `variation_points` | `dict[str, VariationPoint]` | Named bounded scenario-family domains and typed targets | OpenRAE ADR-084 |
 
 ---
 
@@ -79,6 +79,11 @@ coupled compatibility rows; they must not infer support by cross-pairing values
 from different rows. Runtime proof for these fields is guest-observed evidence
 bound to the executing operation and selected realization envelope. It is not an
 image tag, boot success, or a copied plan/snapshot value.
+
+A compute node can bind its guest clock at boot with `guest_wall_clock`.
+`clock_ref` names a clock in `clocks`.
+The optional `mapping_ref` names a mapping in `time_domain_mappings` that sets the initial time.
+The [time model](../../../specs/formal/time-model/README.md#guest-wall-clock-binding) gives the rules.
 
 ```yaml
 nodes:
@@ -800,7 +805,7 @@ or options classified as
 `redacted` or `operator_secret` must omit the raw value.
 
 This sensitivity
-vocabulary is an RAES runtime contract, not an adopted taxonomy from Docker,
+vocabulary is an OpenRAE runtime contract, not an adopted taxonomy from Docker,
 Compose, or the cited scenario-language precedents. `filesystem_inventory` records
 runtime-observed filesystem entries with absolute path, entry type, ownership,
 UID/GID, mode, size, digest algorithm/value pairs, source-package path,
@@ -882,7 +887,7 @@ repository or executable value. New acquisition semantics use optional pinned
 domain profiles; they do not extend the legacy APT options surface.
 
 `software_components` records node-local software identity at component
-granularity with stable RAES ids, component type, version, and purl/CPE/hash
+granularity with stable OpenRAE ids, component type, version, and purl/CPE/hash
 identifiers. It also records package or manifest lineage, and runtime paths when
 required. `dependency_manifests` records required manifest files. Software components are required final state, not
 invocation surfaces, process snapshots, HTTP route inventory, or scanner
@@ -971,7 +976,7 @@ counts belong in `ExperimentDerivedMeasureModel`; they do not automatically
 become native weakness facts. Authored classifications use standalone external concept bindings.
 
 `runtime.service_manager_units` records portable unit identity plus selected
-service-manager state. Each entry carries a stable RAES `unit_id`, used as the
+service-manager state. Each entry carries a stable OpenRAE `unit_id`, used as the
 key for comparison, and may carry a governed `manager_kind` and an exact native
 `unit_name`. Native names are preserved without normalization or a fabricated
 suffix, so OpenRC or private names such as `nginx` remain valid. Omitted
@@ -1261,7 +1266,7 @@ may reference same-node `Node.services[].name` transport bindings,
 identity-bearing subjects, and policies. It also has typed relationships for
 membership, trust, federation, delegation, ownership, synchronization, and
 association. Stable
-RAES ids (`identity_authority_id`, `service_id`, `subject_id`, `policy_id`, and
+OpenRAE ids (`identity_authority_id`, `service_id`, `subject_id`, `policy_id`, and
 `relationship_id`) are the portable reference surface and must be unique across
 the owning authority's local namespace.
 

@@ -75,7 +75,7 @@ Keep the finite checker in `processor/analysis`. Live enforcement uses the insta
 | Durable state and recovery | Use the `runtime/provider` lease, sealed records, atomic claims and terminal commits, and revision and history-head checks. Keep origin authority, claim keys, request commitments, budgets, and append-only evidence through restart. A matching authorized retry reads the stored result. Apply the replay rule to changed or stale requests. Read back uncertain commits. Block uncertain effects until recovery settles them. Preserve the P0, P1, and P2 boundaries. |
 | Final sinks | Use `CrossingResolver`, `FlowSinkResolver`, `admission.FlowControlContext`, and the information and opacity contexts. Check the subject, destination, current cut, release authority, evidence, and support at the final sink. Include views, injects, streams, and errors. An earlier permit cannot satisfy this check. Commit required evidence before release or effect. |
 | Environment, secrets, and OS | Use `ValueFreeAccountPlacement`, `processor/generated_consumers.go`, and `contract/admission/sdl_environment.go`. Follow `backend_account_credentials.py` and `runtime_fact_*`. Require unique environment names and a literal or `value_from`. Keep generated value, reference, classification, scope, and freshness checks. Resolve authorized secrets only at the existing sink. Leave process, file, network, and lease behavior with host, backend, and store adapters. Core decisions need no new environment keys or OS access. Keep secrets out of argv, URLs, environment dumps, child output, and stored records. |
-| Errors, logs, and evidence | Use `base/fault`, `contract/diagnostic`, and `log/slog` under ADR-116 and ADR-123. Use fixed, bounded diagnostics for callback errors, including the stored copy. Keep the audit allowlist in `control_plane_audit.py` and the provider audit checks. Omit raw causes, secrets, policy bodies, host paths, payloads, and private assurance data from public errors, logs, and evidence. Keep logs separate from committed audit. |
+| Errors, logs, and evidence | Use `base/fault`, `contract/diagnostic`, and `log/slog` under ADR-116 and ADR-125. Use fixed, bounded diagnostics for callback errors, including the stored copy. Keep the audit allowlist in `control_plane_audit.py` and the provider audit checks. Omit raw causes, secrets, policy bodies, host paths, payloads, and private assurance data from public errors, logs, and evidence. Keep logs separate from committed audit. |
 
 ## Evidence and gate ownership
 
@@ -106,7 +106,7 @@ Include allowed behavior alongside refusal, and verify state, audit, call counts
 
 Before code, record the exact changed package, import, and exported API commitments in `implementations/architecture.json` and the planned declarations.
 The implementation must pass #1775 `archcheck -design` on that model. After coding, use the standard architecture and module verification lanes.
-Use `.ground-control.yaml`, `.gc/plan-rules.md`, ADR-124, and the requirement-free route. Do not assign a requirement UID.
+Use `.ground-control.yaml`, `.gc/plan-rules.md`, ADR-126, and the requirement-free route. Do not assign a requirement UID.
 
 Use the checked-in `.github/workflows/canonical-verification.yml` lanes and the rules in `implementations/.golangci.yml` and `implementations/.gremlins.yaml`.
 Keep local checks narrow. CI runs the full tests, fuzzing, mutation checks, and completion gates.

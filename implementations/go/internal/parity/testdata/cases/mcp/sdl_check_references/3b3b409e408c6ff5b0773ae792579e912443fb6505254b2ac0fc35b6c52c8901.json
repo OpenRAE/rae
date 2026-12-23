@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "agents.red-agent -> red-team assertions.web-down-at-end -> web-alive assertions.web-up-at-end -> web-alive infrastructure.web -> lab-network infrastructure.workstation -> lab-network nodes.web -> web-alive objectives.keep-web-online -> blue-team, nodes.web.services.http, web-up-at-end objectives.take-web-offline -> nodes.web.services.http, red-agent, stop-web, web-down-at-end propositions.web-alive -> nodes.web.services.http, web-health-evidence"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

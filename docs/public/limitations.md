@@ -14,7 +14,7 @@ The historical evidence below does not qualify its native execution or final rel
 | --- | --- |
 | SDL validation checks structure and implemented semantic rules. | The [first scenario](quickstart.md) creates no hosts. A valid document can exceed backend support. |
 | The processor checks selected backend declarations during planning. | The [planner tests][realization-tests] reject unsupported exact requests. A valid plan does not prove that a run succeeds. |
-| RAES supplies contracts, portable interfaces, stubs, and conformance checks. | It supplies no concrete deployment backend or managed service. An external project owns its native resources. It owns credentials and teardown too. See the [backend guide](backends.md). |
+| OpenRAE supplies contracts, portable interfaces, stubs, and conformance checks. | It supplies no concrete deployment backend or managed service. An external project owns its native resources. It owns credentials and teardown too. See the [backend guide](backends.md). |
 
 ## Realization and composition
 
@@ -73,7 +73,7 @@ The [schema publication manifest][schema-manifest] assigns stability labels to
 schemas. A versioned name alone does not mean that a schema is stable.
 Check the entry for every contract used in your result.
 
-RAES is an academic and engineering project.
+OpenRAE is an academic and engineering project.
 The inspected [maintainer record][maintainers] names one maintainer.
 The [governance record][governance] does not require a second maintainer or
 independent review for every change. Do not infer service guarantees from a release.
@@ -81,16 +81,16 @@ independent review for every change. Do not infer service guarantees from a rele
 Use the [citation guide](citation.md) to identify the exact artifacts you used.
 State how readers can access evidence. State which conditions remain untested.
 
-[realization-tests]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_sem_218_realization.py
-[explicitness]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/explicitness-and-realization.md
-[envelopes]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/envelope-semantics.md
-[control-support]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/explain/reference/revised-control-semantics.md
-[opacity-tests]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_issue_961_participant_opacity.py
-[opacity-proof]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/participant-opacity-proof-evidence.json
-[opacity-history]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/research/participant-opacity/current-state-assessment.md#correction-through-issue-1374
-[evidence-code]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_evidence.py
-[evidence-validator]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_run_evidence_validation.py
-[experiment]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/experiment-core/README.md
-[schema-manifest]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/contracts/schema-publication-manifest.json
-[maintainers]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/MAINTAINERS.md
-[governance]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/GOVERNANCE.md
+[realization-tests]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_sem_218_realization.py
+[explicitness]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/explicitness-and-realization.md
+[envelopes]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/envelope-semantics.md
+[control-support]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/explain/reference/revised-control-semantics.md
+[opacity-tests]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_issue_961_participant_opacity.py
+[opacity-proof]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/participant-opacity-proof-evidence.json
+[opacity-history]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/research/participant-opacity/current-state-assessment.md#correction-through-issue-1374
+[evidence-code]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_evidence.py
+[evidence-validator]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/packages/raes_contracts/contracts/experiment_run_evidence_validation.py
+[experiment]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/experiment-core/README.md
+[schema-manifest]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/contracts/schema-publication-manifest.json
+[maintainers]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/MAINTAINERS.md
+[governance]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/GOVERNANCE.md

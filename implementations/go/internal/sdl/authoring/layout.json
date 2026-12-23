@@ -2339,6 +2339,21 @@
       "omit": {},
       "scalar": {}
     },
+    "#/$defs/GuestWallClockBinding": {
+      "factory_defaults": {},
+      "fields": [
+        "clock_ref",
+        "mapping_ref"
+      ],
+      "model_type": "GuestWallClockBinding",
+      "native_sdl": true,
+      "omit": {
+        "mapping_ref": [
+          "null"
+        ]
+      },
+      "scalar": {}
+    },
     "#/$defs/IdentityDomain": {
       "factory_defaults": {},
       "fields": [
@@ -2949,11 +2964,16 @@
         "services",
         "asset_value",
         "endpoint_persona",
-        "runtime"
+        "runtime",
+        "guest_wall_clock"
       ],
       "model_type": "Node",
       "native_sdl": true,
-      "omit": {},
+      "omit": {
+        "guest_wall_clock": [
+          "null"
+        ]
+      },
       "scalar": {
         "architecture": {
           "convert": [
@@ -13550,7 +13570,8 @@
       "scalar": {
         "offset_ticks": {
           "shapes": [
-            "integer"
+            "integer",
+            "string"
           ]
         }
       }

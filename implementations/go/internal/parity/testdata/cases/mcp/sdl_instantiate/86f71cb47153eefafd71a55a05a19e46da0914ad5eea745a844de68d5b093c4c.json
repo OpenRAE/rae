@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "VALIDATION ERRORS": [
-          "Behavior specification 'red-briefing' participant inject delivery 'leak' result_item_ref 'content.answer-key' must be disclosed or observable through observation_boundary_ref 'red-view'"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

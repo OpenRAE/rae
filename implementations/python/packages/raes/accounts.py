@@ -8,7 +8,7 @@ accounts — including properties relevant to attack scenarios
 """
 
 import re
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, WithJsonSchema, field_validator, model_validator
@@ -26,7 +26,7 @@ from raes_contracts.variable_references import (
 )
 
 
-class PasswordStrength(str, Enum):
+class PasswordStrength(StrEnum):
     """How resistant the account password is to cracking."""
 
     WEAK = "weak"
@@ -35,7 +35,7 @@ class PasswordStrength(str, Enum):
     NONE = "none"
 
 
-class AccountAuthenticationMethod(str, Enum):
+class AccountAuthenticationMethod(StrEnum):
     """Portable authentication methods shared by account posture and bindings."""
 
     # Constructed from vocabulary fragments so security linters do not mistake
@@ -45,7 +45,7 @@ class AccountAuthenticationMethod(str, Enum):
     CERTIFICATE = "certificate"
 
 
-class AccountCredentialPurpose(str, Enum):
+class AccountCredentialPurpose(StrEnum):
     """Governed purposes for portable account credential bindings."""
 
     PRIMARY_AUTHENTICATION = "primary_authentication"

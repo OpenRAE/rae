@@ -66,6 +66,7 @@ type NodeCapabilities struct {
 	Kind, OSFamily, OSDistribution, OSVersion, Architecture string
 	Count                                                 *json.Number
 	NetworkNamespaceTarget                                string
+	GuestWallClock                                        bool
 }
 type Resource struct {
  SelectedProfiles []binding.DomainProfileBindingV1

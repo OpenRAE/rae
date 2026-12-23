@@ -10,7 +10,7 @@
   ],
   "command": "semantic conformance",
   "files": {
-    "input.yaml": "sha256:5c6a5e183613186cd679a0f06fd4ba417b38c7fcc92b132d8b80fa8df2f30aa2"
+    "input.yaml": "sha256:6cd9786805fe702b981634dc2859792da4090ab798d28e2c8edfa28300853762"
   },
   "name": "examples/scenarios/techvault-operational.sdl",
   "result": {

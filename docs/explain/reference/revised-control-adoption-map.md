@@ -1,6 +1,6 @@
 # Revised-control producer and reader map
 
-Use this reference with Python RAES 11.0.2.
+Use this reference with Python OpenRAE 11.0.2.
 Policy semantics, wire contracts, and installed owners have separate identities.
 Use [migrate revised control](../../migration/revised-control.md) for the operating task.
 

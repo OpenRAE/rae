@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Self
 
-from pydantic import ConfigDict, Field, StrictFloat, model_validator
+from pydantic import Field, StrictFloat, model_validator
 
-from .base import ContractModel, PrefixedDigestString
+from .._validation import require_sorted_unique
+from .base import FrozenContractModel, PrefixedDigestString
 from .participant_control_coordinates import (
     Artifacts,
     ControlArtifactReferenceModel,
@@ -15,7 +16,7 @@ from .participant_control_coordinates import (
     Evidence,
     ResolutionStatus,
     require_kind,
-    require_unique,
+    require_unique_control_identities,
 )
 from .participant_control_effects import ControlEffectRequestModel
 from .participant_control_profiles import validate_control_profile_reference
@@ -23,8 +24,7 @@ from .participant_flow_control_semantics import ParticipantFlowFinalDisposition
 from .participant_owner_flow import OWNER_FLOW_PROFILE_ID
 
 
-class ControlTeachingFactModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlTeachingFactModel(FrozenContractModel):
     kind: Literal["ifc-fact"]
     domain: Literal["teaching-influence-domain/rev1"]
     tokens: Annotated[tuple[Literal["coached-hint", "worked-example"], ...], Field(max_length=2)]
@@ -32,15 +32,13 @@ class ControlTeachingFactModel(ContractModel):
 
     @model_validator(mode="after")
     def _canonical_tokens(self) -> Self:
-        if self.tokens != tuple(sorted(set(self.tokens))):
-            raise ValueError("teaching influence tokens must be canonical and unique")
+        require_sorted_unique(self.tokens, "teaching influence tokens must be canonical and unique")
         return self
 
 
-class ControlSecurityFactModel(ContractModel):
+class ControlSecurityFactModel(FrozenContractModel):
     """Reference the exact incumbent SEM-233 label and owning relation."""
 
-    model_config = ConfigDict(frozen=True)
     kind: Literal["ifc-fact"]
     domain: Literal["sem-233/rev1"]
     relation: ControlArtifactReferenceModel
@@ -78,8 +76,7 @@ ControlIFCFactV2 = Annotated[
 ]
 
 
-class ControlDecisionModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlDecisionModel(FrozenContractModel):
     kind: Literal["decision"]
     disposition: Literal["permit", "deny", "withhold", "abstain"]
     rule: ControlArtifactReferenceModel
@@ -90,8 +87,7 @@ class ControlDecisionModel(ContractModel):
         return self
 
 
-class ControlAdvisoryModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlAdvisoryModel(FrozenContractModel):
     kind: Literal["advisory"]
     assessment: Literal["positive", "negative", "abstain"]
     score: Annotated[StrictFloat, Field(ge=0, le=1, allow_inf_nan=False)]
@@ -104,8 +100,7 @@ ControlResultPayload = Annotated[
 ]
 
 
-class ControlMechanismResultModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlMechanismResultModel(FrozenContractModel):
     result_id: ControlRef
     slot_id: ControlRef
     instance_id: ControlRef
@@ -127,8 +122,7 @@ class ControlMechanismResultModel(ContractModel):
         return self
 
 
-class ControlEffectiveSupportModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlEffectiveSupportModel(FrozenContractModel):
     instance_id: ControlRef
     feature: Literal["participant_modular_control"]
     declaration_ref: ControlArtifactReferenceModel
@@ -168,8 +162,7 @@ class ControlEffectiveSupportModel(ContractModel):
                 raise ValueError("unsupported or exact support is not an authorized downgrade")
 
 
-class ControlCompositionModel(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlCompositionModel(FrozenContractModel):
     rule_revision: Literal["sem-235/rev1"]
     disposition: Literal["eligible", "deny", "withhold", "unsupported", "stale", "failed", "weakened", "conflict"]
     blockers: ControlRefs
@@ -179,16 +172,14 @@ class ControlCompositionModel(ContractModel):
 
     @model_validator(mode="after")
     def _contributors(self) -> Self:
-        require_unique(self.contributing_result_ids)
-        if self.blockers != tuple(sorted(set(self.blockers))):
-            raise ValueError("composition blockers must be canonical and unique")
+        require_unique_control_identities(self.contributing_result_ids)
+        require_sorted_unique(self.blockers, "composition blockers must be canonical and unique")
         return self
 
 
-class ControlRealizationBindingModel(ContractModel):
+class ControlRealizationBindingModel(FrozenContractModel):
     """An out-of-line owner outcome, never a provider result or permission."""
 
-    model_config = ConfigDict(frozen=True)
     effect_id: ControlRef
     disposition: Literal["applied", "failed", "indeterminate", "unsupported", "withheld"]
     receipt: ControlArtifactReferenceModel

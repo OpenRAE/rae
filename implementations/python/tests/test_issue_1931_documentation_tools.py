@@ -68,7 +68,7 @@ def prose_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         if result.returncode:
             raise subprocess.CalledProcessError(result.returncode, args, result.stdout, result.stderr)
 
-    monkeypatch.setattr(lanes, "_run", invoke)
+    monkeypatch.setattr(lanes, "run_external", invoke)
 
     def git(*args: str) -> str:
         return subprocess.check_output(["git", *args], cwd=tmp_path, env=env, text=True).strip()
@@ -87,7 +87,7 @@ def prose_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         session = SimpleNamespace(posargs=posargs, log=state["logs"].append)
         reporter = lanes.SessionReporter(session, "docs-prose")
         try:
-            lanes._run_docs_prose(session, reporter)
+            lanes.run_docs_prose(session, reporter)
         except subprocess.CalledProcessError:
             pass
         except (InvalidInputError, OperationalError) as exc:
@@ -296,11 +296,11 @@ def test_changed_prose_check_accepts_explicit_paths(prose_check) -> None:
 def test_shared_docs_lane_runs_prose_check(prose_check, monkeypatch: pytest.MonkeyPatch) -> None:
     lanes = prose_check.lanes
     calls = []
-    monkeypatch.setattr(lanes, "_sync_project", lambda _session: None)
-    monkeypatch.setattr(lanes, "_run", lambda *_a, **_k: None)
-    monkeypatch.setattr(lanes, "_run_docs_prose", lambda session, _reporter: calls.append(session.posargs))
+    monkeypatch.setattr(lanes, "sync_project", lambda _session: None)
+    monkeypatch.setattr(lanes, "run_external", lambda *_a, **_k: None)
+    monkeypatch.setattr(lanes, "run_docs_prose", lambda session, _reporter: calls.append(session.posargs))
     session = SimpleNamespace(posargs=["--base-rev", "verified-base"], log=lambda _text: None)
-    lanes._run_docs(session, lanes.SessionReporter(session, "docs-local"), include_external_links=False)
+    lanes.run_docs(session, lanes.SessionReporter(session, "docs-local"), include_external_links=False)
     assert calls == [["--base-rev", "verified-base"]]
 
 

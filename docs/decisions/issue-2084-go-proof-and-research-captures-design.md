@@ -4,7 +4,7 @@ RAES checks authored environments and keeps evidence of what a run showed.
 [#2084](https://github.com/OpenRAE/rae/issues/2084) brings proof replay, installation checks, and capture handling into the Go tooling layer.
 The [acceptance proof](https://github.com/OpenRAE/rae/issues/2084#issuecomment-7569250520) requires live replay and a comparison with Python.
 [ADR-106](adrs/adr-106-developer-package-and-artifact-management.md) governs tool admission.
-[ADR-124](adrs/adr-124-go-architecture-model.md) governs the design check.
+[ADR-126](adrs/adr-126-go-architecture-model.md) governs the design check.
 
 ## Ownership and entry points
 

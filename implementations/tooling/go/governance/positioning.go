@@ -84,13 +84,13 @@ func positioningTerms(text string, terms ...string) bool {
 
 func positioningFraming(surfaces map[string]string, findings *[]Finding) {
 	for _, name := range positioningPrimary() {
-		if !positioningTerms(surfaces[name], "reproducible agentic environments system", agenticEnvironment) {
-			*findings = append(*findings, finding(positioningFramingRule, "primary entrypoint must introduce RAES and agentic environments", name))
+		if !positioningTerms(surfaces[name], "open reproducible agentic environments", agenticEnvironment) {
+			*findings = append(*findings, finding(positioningFramingRule, "primary entrypoint must introduce OpenRAE and agentic environments", name))
 		}
 	}
 	for _, name := range positioningSupporting() {
-		if !positioningTerms(surfaces[name], "RAES") {
-			*findings = append(*findings, finding(positioningFramingRule, "supporting entrypoint must connect its subject to RAES", name))
+		if !positioningTerms(surfaces[name], "OpenRAE") {
+			*findings = append(*findings, finding(positioningFramingRule, "supporting entrypoint must connect its subject to OpenRAE", name))
 		}
 	}
 	readme := surfaces[positioningReadme]
@@ -111,12 +111,12 @@ func positioningMetadata(ctx context.Context, r *repository, findings *[]Finding
 		}
 	}
 	configPath, project, title := positioningDocsIdentity(ctx, r, findings)
-	if project != "Reproducible Agentic Environments System" || title != "RAES Documentation" {
+	if project != "Open Reproducible Agentic Environments" || title != "OpenRAE Documentation" {
 		renderer := "Sphinx"
 		if configPath == nativeDocsConfig {
 			renderer = "Hugo"
 		}
-		*findings = append(*findings, finding(positioningMetadataRule, renderer+" metadata must identify the RAES system and documentation surface", configPath))
+		*findings = append(*findings, finding(positioningMetadataRule, renderer+" metadata must identify the OpenRAE system and documentation surface", configPath))
 	}
 	const catalogPath = "examples/library/catalog.yaml"
 	source := positioningText(r, catalogPath, findings)
@@ -129,8 +129,8 @@ func positioningMetadata(ctx context.Context, r *repository, findings *[]Finding
 	for _, assignment := range [][2]string{{"implementations/python/packages/raes_mcp/server.py", "_INSTRUCTIONS"}, {"implementations/python/packages/raes_mcp/tools/reference.py", "_OVERVIEW_TEXT"}} {
 		source = positioningText(r, assignment[0], findings)
 		value := pythonLiteralAssignments(ctx, source, assignment[1])[assignment[1]]
-		if !positioningTerms(value, agenticEnvironment, "RAES SDL", "authored scenario") {
-			*findings = append(*findings, finding(positioningMetadataRule, "MCP positioning must distinguish RAES agentic environments from authored RAES SDL scenarios", assignment[0]))
+		if !positioningTerms(value, agenticEnvironment, "OpenRAE SDL", "authored scenario") {
+			*findings = append(*findings, finding(positioningMetadataRule, "MCP positioning must distinguish OpenRAE agentic environments from authored OpenRAE SDL scenarios", assignment[0]))
 		}
 	}
 }

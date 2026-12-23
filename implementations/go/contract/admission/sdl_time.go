@@ -26,7 +26,8 @@ func sdlTimeMapping(v any) error {
 		return invalid()
 	}
 	if stringAt(v, "mapping_kind") == termIdentity {
-		return require(unitRatio(at(v, "scale")) && countEqual(defaultMember(v, "offset_ticks", jsonZero), 0))
+		offset := defaultMember(v, "offset_ticks", jsonZero)
+		return require(unitRatio(at(v, "scale")) && (variableRef(text(offset)) || countEqual(offset, 0)))
 	}
 	return nil
 }

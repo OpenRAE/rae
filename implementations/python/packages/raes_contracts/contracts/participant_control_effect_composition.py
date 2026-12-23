@@ -11,7 +11,7 @@ from .._canonical import canonical_json_digest
 from .participant_control_coordinates import (
     ControlLogicalEffectKeyModel,
     ParticipantControlContextModel,
-    require_unique,
+    require_unique_control_identities,
 )
 from .participant_control_effects import ControlEffectRequestModel, ControlEffectTarget
 from .participant_control_selection import ControlCausalBoundsModel
@@ -186,7 +186,7 @@ def control_effect_blockers(
         for right in variants[index + 1 :]:
             if _effect_pair_conflicts(left, right, ancestors, context):
                 blockers.add("effect-conflict")
-    require_unique(tuple(r.effect_id for r in realizations))
+    require_unique_control_identities(tuple(r.effect_id for r in realizations))
     if any(r.effect_id not in by_id for r in realizations):
         raise ValueError("realization references an absent requested effect")
     return blockers

@@ -22,7 +22,7 @@ DISHONEST_LITERAL = "0.1.0"
 def test_raes_namespace_version_derives_from_distribution() -> None:
     import raes
 
-    assert raes.__version__ == version("raes")
+    assert raes.__version__ == version("openrae-sdl")
 
 
 def test_cli_version_reports_installed_distribution() -> None:
@@ -31,7 +31,7 @@ def test_cli_version_reports_installed_distribution() -> None:
     result = CliRunner().invoke(app, ["--version"])
 
     assert result.exit_code == 0
-    assert result.stdout == f"raes {version('raes')}\n"
+    assert result.stdout == f"raes {version('openrae-sdl')}\n"
 
 
 def test_cli_help_uses_raes_project_identity() -> None:
@@ -40,7 +40,7 @@ def test_cli_help_uses_raes_project_identity() -> None:
     result = CliRunner().invoke(app, ["--help"])
 
     assert result.exit_code == 0
-    assert "RAES" in result.stdout
+    assert "OpenRAE" in result.stdout
 
 
 def test_cli_version_callback_is_noop_when_not_requested() -> None:
@@ -77,7 +77,7 @@ def test_cli_version_fallback_is_honest_sentinel(monkeypatch) -> None:
 def test_control_plane_api_version_derives_from_distribution() -> None:
     from raes_runtime.control_plane_api import _control_plane_api_version
 
-    assert _control_plane_api_version() == version("raes")
+    assert _control_plane_api_version() == version("openrae-sdl")
 
 
 def test_control_plane_api_version_fallback_is_honest_sentinel(monkeypatch) -> None:
@@ -98,5 +98,5 @@ def test_control_plane_app_openapi_version_matches_distribution() -> None:
 
     app = create_control_plane_app(RuntimeControlPlane(create_stub_target()))
 
-    assert app.title == "RAES Runtime Control Plane"
-    assert app.version == version("raes")
+    assert app.title == "OpenRAE Runtime Control Plane"
+    assert app.version == version("openrae-sdl")

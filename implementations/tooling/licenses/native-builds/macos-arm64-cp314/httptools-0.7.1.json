@@ -1,0 +1,73 @@
+{
+  "schema_version": "raes-native-build-review/v1",
+  "component_id": "httptools",
+  "version": "0.7.1",
+  "target": "macos-arm64-cp314",
+  "inspection": "Read wheel ZIP members without extraction or execution; verify every RECORD-owned file SHA-256 and size against RECORD and the wheel archive against the locked target wheelhouse.",
+  "scope_limitations": "Archive evidence only. No target binary was loaded or executed. Platform binary names and digests are recorded exactly; dynamic linkage was not inspected.",
+  "wheel_artifact": {
+    "filename": "httptools-0.7.1-cp314-cp314-macosx_11_0_arm64.whl",
+    "name": "httptools",
+    "sha256": "7aea2e3c3953521c3c51106ee11487a910d45586e351202474d45472db7d72d3",
+    "size": 108714,
+    "url": "https://files.pythonhosted.org/packages/07/f0/89720dc5139ae54b03f861b5e2c55a37dba9a5da7d51e1e824a1f343627f/httptools-0.7.1-cp314-cp314-macosx_11_0_arm64.whl",
+    "version": "0.7.1"
+  },
+  "supplier_metadata": {
+    "record_member": "httptools-0.7.1.dist-info/METADATA",
+    "sha256": "28203e137533b97c1ac002b264ebe2834c055a18af76e91fba0a5907a8ff3c21",
+    "size": 3472,
+    "record_sha256_verified": true,
+    "text": "Metadata-Version: 2.4\nName: httptools\nVersion: 0.7.1\nSummary: A collection of framework independent HTTP protocol utils.\nAuthor-email: Yury Selivanov <yury@magic.io>\nLicense-Expression: MIT\nProject-URL: Homepage, https://github.com/MagicStack/httptools\nPlatform: macOS\nPlatform: POSIX\nPlatform: Windows\nClassifier: Intended Audience :: Developers\nClassifier: Programming Language :: Python :: 3\nClassifier: Operating System :: POSIX\nClassifier: Operating System :: MacOS :: MacOS X\nClassifier: Environment :: Web Environment\nClassifier: Development Status :: 5 - Production/Stable\nRequires-Python: >=3.9\nDescription-Content-Type: text/markdown\nLicense-File: LICENSE\nProvides-Extra: test\nDynamic: license-file\nDynamic: platform\n\n![Tests](https://github.com/MagicStack/httptools/workflows/Tests/badge.svg)\n\nhttptools is a Python binding for the nodejs HTTP parser.\n\nThe package is available on PyPI: `pip install httptools`.\n\n\n# APIs\n\nhttptools contains two classes `httptools.HttpRequestParser`,\n`httptools.HttpResponseParser` (fulfilled through\n[llhttp](https://github.com/nodejs/llhttp)) and a function for\nparsing URLs `httptools.parse_url` (through\n[http-parse](https://github.com/nodejs/http-parser) for now).\nSee unittests for examples.\n\n\n```python\n\nclass HttpRequestParser:\n\n    def __init__(self, protocol):\n        \"\"\"HttpRequestParser\n\n        protocol -- a Python object with the following methods\n        (all optional):\n\n          - on_message_begin()\n          - on_url(url: bytes)\n          - on_header(name: bytes, value: bytes)\n          - on_headers_complete()\n          - on_body(body: bytes)\n          - on_message_complete()\n          - on_chunk_header()\n          - on_chunk_complete()\n          - on_status(status: bytes)\n        \"\"\"\n\n    def get_http_version(self) -> str:\n        \"\"\"Return an HTTP protocol version.\"\"\"\n\n    def should_keep_alive(self) -> bool:\n        \"\"\"Return ``True`` if keep-alive mode is preferred.\"\"\"\n\n    def should_upgrade(self) -> bool:\n        \"\"\"Return ``True`` if the parsed request is a valid Upgrade request.\n\tThe method exposes a flag set just before on_headers_complete.\n\tCalling this method earlier will only yield `False`.\n\t\"\"\"\n\n    def feed_data(self, data: bytes):\n        \"\"\"Feed data to the parser.\n\n        Will eventually trigger callbacks on the ``protocol``\n        object.\n\n        On HTTP upgrade, this method will raise an\n        ``HttpParserUpgrade`` exception, with its sole argument\n        set to the offset of the non-HTTP data in ``data``.\n        \"\"\"\n\n    def get_method(self) -> bytes:\n        \"\"\"Return HTTP request method (GET, HEAD, etc)\"\"\"\n\n\nclass HttpResponseParser:\n\n    \"\"\"Has all methods except ``get_method()`` that\n    HttpRequestParser has.\"\"\"\n\n    def get_status_code(self) -> int:\n        \"\"\"Return the status code of the HTTP response\"\"\"\n\n\ndef parse_url(url: bytes):\n    \"\"\"Parse URL strings into a structured Python object.\n\n    Returns an instance of ``httptools.URL`` class with the\n    following attributes:\n\n      - schema: bytes\n      - host: bytes\n      - port: int\n      - path: bytes\n      - query: bytes\n      - fragment: bytes\n      - userinfo: bytes\n    \"\"\"\n```\n\n\n# Development\n\n1. Clone this repository with\n   `git clone --recursive git@github.com:MagicStack/httptools.git`\n\n2. Create a virtual environment with Python 3:\n   `python3 -m venv envname`\n\n3. Activate the environment with `source envname/bin/activate`\n\n4. Run `make` and `make test`.\n\n\n# License\n\nMIT.\n"
+  },
+  "supplier_record": {
+    "record_member": "httptools-0.7.1.dist-info/RECORD",
+    "sha256": "42f04c11e3be52b6f871c151bb21ee7e5f6609a578e0073deda03fdf9df79c5a",
+    "size": 1641,
+    "record_sha256_verified": false,
+    "text": "httptools/_version.py,sha256=Yk1-X6eDU4hz1WslzAhZspK9gGNybULdq2TPINdaWwA,575\r\nhttptools/__init__.py,sha256=plt3MIbueJdco9Dy7zoH3ksLNeyirqWagat5rwRmAjo,147\r\nhttptools/parser/parser.pyx,sha256=x0BUY9EzHNKCDaw-U8bkZ1MaKGtrOQ8iVCm1IuOtEQI,15140\r\nhttptools/parser/url_parser.cpython-314-darwin.so,sha256=Ru2SJ-v0-VWT2eVqtyWIBaGO5zdfJw8ZbwzuEuqoEaM,130768\r\nhttptools/parser/url_parser.pyi,sha256=JxsXm4dlIH-OK1dz6_h3Kle63eJzh_AyAPOixbqlRmc,565\r\nhttptools/parser/url_cparser.pxd,sha256=X5dDI8A7T0l5HL_Czt0mTs0l_d2lXnUDHx1TN8LeiCM,779\r\nhttptools/parser/protocol.py,sha256=lMU6OZfKi59cFYDM_yId7YFOu-zflHGeGl2dI3iFm1Y,542\r\nhttptools/parser/__init__.py,sha256=j6BrDPUt_nQDIeHnlAQzlR7mIihef0FKEoUsZFjXU-U,201\r\nhttptools/parser/cparser.pxd,sha256=4qBxnma83Vz86Z9sOZRxjqYj20A-aLSWVGXZgTVLJqE,4977\r\nhttptools/parser/parser.pyi,sha256=KuVXCsQrOEVhATJ760pCv6MnC_jFoSjtqws6Chqve9I,1861\r\nhttptools/parser/url_parser.pyx,sha256=ZJVUZqrIDdhzVodA7tTtoFb570av-SczIyh2oAZXKzM,3758\r\nhttptools/parser/errors.py,sha256=ZVrtN1smPIb_opQ2Ud3uCbGlNLMlECYM2-6S7r5LnHs,566\r\nhttptools/parser/parser.cpython-314-darwin.so,sha256=A7ohKa1qvlPxWhRGm_DDmgJuWiofvDWDukGzhmjov1c,211936\r\nhttptools/parser/python.pxd,sha256=zWCdGZh34fyQNt3BUHIUjPqY8a5sodRUkfdABxqYHgQ,138\r\nhttptools-0.7.1.dist-info/RECORD,,\r\nhttptools-0.7.1.dist-info/WHEEL,sha256=2Id6qreet5t4wZv58bZfijJ58qrc2xkw6OVvWfeqxV0,136\r\nhttptools-0.7.1.dist-info/top_level.txt,sha256=APjJKTbZcj0OQ4fdgf2eTCk82nK1n2BFXOD7ky41MPY,10\r\nhttptools-0.7.1.dist-info/METADATA,sha256=KCA-E3UzuXwawAKyZOvig0wFWhivdukfugpZB6j_PCE,3472\r\nhttptools-0.7.1.dist-info/licenses/LICENSE,sha256=9Fc-fLdnZ0X7W402-lSKqT45HPtoct2s1lEwxF6mqS0,1093\r\n"
+  },
+  "supplier_wheel": {
+    "record_member": "httptools-0.7.1.dist-info/WHEEL",
+    "sha256": "d8877aaab79eb79b78c19bf9f1b65f8a3279f2aadcdb1930e8e56f59f7aac55d",
+    "size": 136,
+    "record_sha256_verified": true,
+    "text": "Wheel-Version: 1.0\nGenerator: setuptools (80.9.0)\nRoot-Is-Purelib: false\nTag: cp314-cp314-macosx_11_0_arm64\nGenerator: delocate 0.13.0\n\n"
+  },
+  "licenses": [
+    {
+      "record_member": "httptools-0.7.1.dist-info/licenses/LICENSE",
+      "sha256": "f4573e7cb7676745fb5b8d36fa548aa93e391cfb6872ddacd65130c45ea6a92d",
+      "size": 1093,
+      "record_sha256_verified": true,
+      "text": "The MIT License\n\nCopyright (c) 2015 MagicStack Inc.  http://magic.io\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n"
+    }
+  ],
+  "sboms": [],
+  "binaries": [
+    {
+      "record_member": "httptools/parser/url_parser.cpython-314-darwin.so",
+      "sha256": "46ed9227ebf4f95593d9e56ab7258805a18ee7375f270f196f0cee12eaa811a3",
+      "size": 130768,
+      "record_sha256_verified": true
+    },
+    {
+      "record_member": "httptools/parser/parser.cpython-314-darwin.so",
+      "sha256": "03ba2129ad6abe53f15a14469bf0c39a026e5a2a1fbc3583ba41b38668e8bf57",
+      "size": 211936,
+      "record_sha256_verified": true
+    }
+  ],
+  "native_inputs": [
+    {
+      "component_id": "native:httptools:llhttp",
+      "name": "llhttp",
+      "upstream_version": null,
+      "expression": "MIT",
+      "selected": "MIT",
+      "upstream_sha256": null,
+      "containing_binaries_sha256": "9dad18c439a0ced16474b0f15aa2ed473424d4419e9495befcc59a177b943c00",
+      "basis": "Target wheel evidence; supplier SBOM where present, otherwise shared upstream review in x86_64 manifest."
+    }
+  ]
+}

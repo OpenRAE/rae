@@ -28,24 +28,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "dsl-115-specificity",
-          "populated_sections": {
-            "agents": 1,
-            "entities": 1,
-            "objectives": 1
-          },
-          "source_diagnostics": [],
-          "version": "${scenario_version}"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

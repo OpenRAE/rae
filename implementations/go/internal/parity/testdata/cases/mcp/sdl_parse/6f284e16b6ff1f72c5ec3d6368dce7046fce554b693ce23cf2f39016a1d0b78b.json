@@ -40,36 +40,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "hospital-ransomware-surgery-day",
-          "populated_sections": {
-            "accounts": 9,
-            "action_contracts": 16,
-            "agents": 4,
-            "conditions": 19,
-            "content": 5,
-            "entities": 4,
-            "events": 3,
-            "features": 12,
-            "infrastructure": 18,
-            "injects": 3,
-            "nodes": 18,
-            "objectives": 5,
-            "relationships": 10,
-            "scripts": 3,
-            "stories": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

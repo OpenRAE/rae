@@ -3,7 +3,7 @@
 The validator joins stage reports to their installed binding, the shared
 backend operation request and response transcript, and trusted inputs resolved
 by the caller: the time-model declaration with the reference and digest it was
-resolved under, the committed time readback the coordinator received, RAES's
+resolved under, the committed time readback the coordinator received, OpenRAE's
 own time readback after the invocation and, for a native handoff, the committed
 composition state. It performs no I/O, dispatch or state mutation, and passing
 it proves neither backend truth nor runtime adoption.
@@ -87,7 +87,7 @@ class MixedBackendStageContext:
     ``time_model`` is the declaration that the caller resolved under
     ``time_model_ref`` and ``time_model_digest``, which must equal the binding's
     time requirement. ``time_state`` is the committed time readback that the
-    coordinator received. ``post_time_state`` is RAES's own time readback after
+    coordinator received. ``post_time_state`` is OpenRAE's own time readback after
     the invocation, or ``None`` when none was taken. ``composition_state`` is
     the committed composition state of the invocation's run and binding's profile: it must activate
     a bound edge, or hold a handoff's source component but not its destination.
@@ -189,7 +189,7 @@ def _time_confirmed(
     before: tuple[TimeCoordinateModel, TimeCoordinateModel],
     post_time_state: TimeRuntimeStateModel | None,
 ) -> bool:
-    # RAES's own post-invocation readback confirms time only when it matches the
+    # OpenRAE's own post-invocation readback confirms time only when it matches the
     # declaration and neither bound clock moved backwards.
     if post_time_state is None:
         return False

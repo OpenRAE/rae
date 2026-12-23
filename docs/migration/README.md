@@ -2,7 +2,7 @@
 
 Select your source and target first.
 Then edit the artifact or replace its runtime owner.
-These routes apply to Python RAES 11.0.2.
+These routes apply to Python OpenRAE 11.0.2.
 Keep contract, semantic, profile, and store revisions separate.
 None is a package version.
 No universal migration command combines them.
@@ -45,7 +45,7 @@ It does not change meanings inside a live episode.
 | [Declare participant execution controls](participant-execution-control.md) | Match action, target, and implementation offers. Supply `participant-shared-time/v1` evidence when required. |
 | [Retain one runtime owner](runtime-lifetime.md) | Keep scoped runs. Use local schema 12 or PostgreSQL schema 5. |
 | [Update an opacity harness](participant-opacity-observed-evidence.md) | Supply fresh independent readback and exact probe points. Compare reports with measured evidence. |
-| [Replace removed concrete backends](concrete-backends.md) | Start from RAES 7.0.0. Use an external distribution for current native work. |
+| [Replace removed concrete backends](concrete-backends.md) | Start from OpenRAE 7.0.0. Use an external distribution for current native work. |
 
 Stop affected admission first.
 Reconcile pending work through its original owner before changing a live binding.
@@ -81,7 +81,7 @@ The Python import API has no Python replacement.
 
 ## Read retained historical records
 
-The [RAES identity cutover record](raes-rename.md) retains the 1.1.0-to-2.0.0 boundary and later naming history.
+The [OpenRAE identity cutover record](raes-rename.md) retains the 1.1.0-to-2.0.0 boundary and later naming history.
 Its retirement plans do not confirm a published package.
 Use the current guides above for current commands.
 

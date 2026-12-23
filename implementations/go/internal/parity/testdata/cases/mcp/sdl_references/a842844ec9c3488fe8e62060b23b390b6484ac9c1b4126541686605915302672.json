@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_references",
   "files": {
-    "arguments.json": "sha256:61d238bbb2657b9935d183e101ec00a34f7a2e38751756e04433ffa4a1c6335d"
+    "arguments.json": "sha256:cb8cb5979c2d168495b5d52f1b493a6ba727ec1548fe105af865151a98c210b4"
   },
   "name": "examples/scenarios/techvault.sdl.yaml",
   "result": {
@@ -18,14 +18,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "definitions": [],
-        "occurrences": [],
-        "status": "ok",
-        "symbol": "web"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

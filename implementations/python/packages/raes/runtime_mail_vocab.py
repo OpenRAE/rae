@@ -1,6 +1,6 @@
 """Controlled vocabularies for runtime mail-service inventory."""
 
-from enum import Enum
+from enum import StrEnum
 
 __all__ = [
     "RuntimeMailAuthMechanism",
@@ -20,7 +20,7 @@ __all__ = [
 ]
 
 
-class RuntimeMailProtocol(str, Enum):
+class RuntimeMailProtocol(StrEnum):
     """Portable protocol family for a runtime mail listener or relationship."""
 
     SMTP = "smtp"
@@ -37,7 +37,7 @@ class RuntimeMailProtocol(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailListenerRole(str, Enum):
+class RuntimeMailListenerRole(StrEnum):
     """Observed role a mail listener plays for the node-scoped mail service."""
 
     INBOUND_MX = "inbound_mx"
@@ -52,7 +52,7 @@ class RuntimeMailListenerRole(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailTlsMode(str, Enum):
+class RuntimeMailTlsMode(StrEnum):
     """Observed TLS/STARTTLS posture for a mail listener or relationship."""
 
     NONE = "none"
@@ -64,7 +64,7 @@ class RuntimeMailTlsMode(str, Enum):
     OTHER = "other"
 
 
-class RuntimeMailAuthMechanism(str, Enum):
+class RuntimeMailAuthMechanism(StrEnum):
     """Portable mail authentication mechanism vocabulary."""
 
     NONE = "none"
@@ -81,7 +81,7 @@ class RuntimeMailAuthMechanism(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailComponentKind(str, Enum):
+class RuntimeMailComponentKind(StrEnum):
     """Portable component kind inside a runtime mail service."""
 
     MTA = "mta"
@@ -99,7 +99,7 @@ class RuntimeMailComponentKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailDomainRole(str, Enum):
+class RuntimeMailDomainRole(StrEnum):
     """Role of a domain known to the mail service."""
 
     LOCAL_DELIVERY = "local_delivery"
@@ -112,7 +112,7 @@ class RuntimeMailDomainRole(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailMailboxStoreKind(str, Enum):
+class RuntimeMailMailboxStoreKind(StrEnum):
     """Observed mailbox storage backing kind."""
 
     MAILDIR = "maildir"
@@ -124,7 +124,7 @@ class RuntimeMailMailboxStoreKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailMailboxRole(str, Enum):
+class RuntimeMailMailboxRole(StrEnum):
     """Portable role/classification of a service-local mailbox."""
 
     USER = "user"
@@ -138,7 +138,7 @@ class RuntimeMailMailboxRole(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailMailboxStatus(str, Enum):
+class RuntimeMailMailboxStatus(StrEnum):
     """Observed account status for a service-local mailbox."""
 
     ENABLED = "enabled"
@@ -149,7 +149,7 @@ class RuntimeMailMailboxStatus(str, Enum):
     OTHER = "other"
 
 
-class RuntimeMailCredentialClassification(str, Enum):
+class RuntimeMailCredentialClassification(StrEnum):
     """Semantic classification of a mailbox credential, never its raw value."""
 
     NO_CREDENTIAL = "no_credential"
@@ -162,7 +162,7 @@ class RuntimeMailCredentialClassification(str, Enum):
     OTHER = "other"
 
 
-class RuntimeMailRoutingKind(str, Enum):
+class RuntimeMailRoutingKind(StrEnum):
     """Portable mail routing/aliasing rule kind."""
 
     ALIAS = "alias"
@@ -176,7 +176,7 @@ class RuntimeMailRoutingKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailQueueKind(str, Enum):
+class RuntimeMailQueueKind(StrEnum):
     """Observed mail queue kind."""
 
     INCOMING = "incoming"
@@ -191,7 +191,7 @@ class RuntimeMailQueueKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeMailQueueStability(str, Enum):
+class RuntimeMailQueueStability(StrEnum):
     """Stability class for dynamic mail queue facts."""
 
     STEADY_STATE = "steady_state"
@@ -202,7 +202,7 @@ class RuntimeMailQueueStability(str, Enum):
     OTHER = "other"
 
 
-class RuntimeMailSettingProvenance(str, Enum):
+class RuntimeMailSettingProvenance(StrEnum):
     """Origin/provenance class for a mail-service configuration setting."""
 
     CONFIGURATION_FILE = "configuration_file"

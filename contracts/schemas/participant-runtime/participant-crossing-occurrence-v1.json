@@ -214,7 +214,7 @@
     },
     "EventClassificationModel": {
       "additionalProperties": false,
-      "description": "RAES-native normalized event classification tuple (ADR-054).",
+      "description": "OpenRAE-native normalized event classification tuple (ADR-054).",
       "properties": {
         "activity_id": {
           "title": "Activity Id",

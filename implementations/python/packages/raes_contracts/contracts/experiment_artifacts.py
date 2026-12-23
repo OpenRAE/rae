@@ -18,6 +18,7 @@ from .base import (
     NonNegativeInteger,
     Rfc3339DateTimeString,
     casefold_digest,
+    resolved_json_schema,
 )
 from .capabilities import ApparatusIdentityModel
 from .experiment_manifest_references import (
@@ -98,8 +99,7 @@ class ExperimentConditionAssignmentReferenceModel(ExperimentReferenceModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).append(
             {
                 "properties": {
@@ -258,8 +258,7 @@ class ExperimentChecksumModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {

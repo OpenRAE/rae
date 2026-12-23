@@ -4,22 +4,15 @@ from __future__ import annotations
 
 import re
 import stat
-import sys
 from collections.abc import Mapping
 from contextlib import suppress
 from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError
 
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-
-from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path  # noqa: E402
+from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
 
 TOOLING_ROOT = "implementations/tooling"
 ARTIFACT_LOCK_PATH = f"{TOOLING_ROOT}/artifacts.lock.json"
@@ -28,6 +21,8 @@ ADMISSION_POLICY_PATH = f"{TOOLING_ROOT}/admission-policy.json"
 SELECTOR_BINDINGS_PATH = f"{TOOLING_ROOT}/selector-bindings.json"
 
 POLICY_SCHEMAS = {
+    f"{TOOLING_ROOT}/license-policy.json": f"{TOOLING_ROOT}/schemas/license-policy.schema.json",
+    f"{TOOLING_ROOT}/license-inventory.json": f"{TOOLING_ROOT}/schemas/license-inventory.schema.json",
     ARTIFACT_LOCK_PATH: f"{TOOLING_ROOT}/schemas/artifact-lock.schema.json",
     PROFILES_PATH: f"{TOOLING_ROOT}/schemas/profiles.schema.json",
     ADMISSION_POLICY_PATH: f"{TOOLING_ROOT}/schemas/admission-policy.schema.json",
@@ -215,7 +210,11 @@ def _schema_errors(
         # base image uses, resolves references itself and raises RefResolutionError.
         from jsonschema.exceptions import RefResolutionError as Unresolvable
 
-    malformed = failure("tooling-schema", "internal tooling schema is malformed or nested too deeply", schema_path)
+    malformed = failure(
+        "tooling-schema",
+        "internal tooling schema is malformed or nested too deeply",
+        schema_path,
+    )
     try:
         Draft202012Validator.check_schema(schema)
     except (SchemaError, RecursionError):
@@ -232,7 +231,11 @@ def _schema_errors(
         errors = malformed
     except RecursionError:
         # The validator descends once for each level where the schema and the document nest together.
-        errors = failure("tooling-schema", "policy document nests too deeply to validate", policy_path)
+        errors = failure(
+            "tooling-schema",
+            "policy document nests too deeply to validate",
+            policy_path,
+        )
     return errors
 
 
@@ -289,13 +292,21 @@ def string_set(value: object) -> set[str]:
 
 
 def _policy_compatibility_failures(
-    subject: object, evidence_compatible: bool, expected_subjects: set[str], path: str, context: str
+    subject: object,
+    evidence_compatible: bool,
+    expected_subjects: set[str],
+    path: str,
+    context: str,
 ) -> list[PolicyFailure]:
     failures: list[PolicyFailure] = []
     # The expected subjects are text, so a subject of another type, also one that cannot be hashed, is incompatible.
     if not isinstance(subject, str) or subject not in expected_subjects:
         failures.append(
-            failure("tooling-policy-subject", f"{context} admission policy has an incompatible subject", path)
+            failure(
+                "tooling-policy-subject",
+                f"{context} admission policy has an incompatible subject",
+                path,
+            )
         )
     if not evidence_compatible:
         message = f"{context} does not supply evidence accepted by its admission policy"

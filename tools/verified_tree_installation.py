@@ -18,8 +18,6 @@ trust.
 from __future__ import annotations
 
 import errno
-import hashlib
-import json
 import os
 import platform
 import shutil
@@ -30,10 +28,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from raes_contracts.digests import sha256_hex
+
 from tools import verified_tool_installation as installation
 from tools import verified_tree_archive as archive
 from tools import verified_tree_validation as validation
-from tools.verified_tool_installation import ToolInstallationError
+from tools.verified_tool_installation import ToolInstallationError, installation_policy_identity
 from tools.verified_tree_archive import TreeEntry, manifest_bytes
 from tools.verified_tree_validation import (
     TREE_CONTENT_NAME,
@@ -58,15 +58,7 @@ class LegacyTreeInputs:
 
 
 def _policy_identity(selection: TreeSelection) -> str:
-    encoded = json.dumps(
-        {
-            "installation_policy": INSTALLATION_TREE_POLICY_ID,
-            "policy_refs": list(selection.policy_refs),
-        },
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode()
-    return hashlib.sha256(encoded).hexdigest()
+    return installation_policy_identity(INSTALLATION_TREE_POLICY_ID, selection.policy_refs)
 
 
 def _raw_parent(installation_root: Path, selection: TreeSelection) -> Path:
@@ -98,6 +90,8 @@ def describe_archive_tree(
 ) -> dict[str, object]:
     """Return the reviewable installed-tree descriptor of one lock-verified archive."""
 
+    # The archive is an operator path; use its normalized absolute form without following links.
+    archive_path = Path(os.path.abspath(archive_path))
     try:
         with validation.opened_verified_raw(archive_path, raw_entry, mode="input") as stream:
             entries = archive.admit_archive_stream(stream, archive.CEILING_LIMITS, None, archive_format=archive_format)
@@ -182,7 +176,7 @@ def _install_from_raw(target: Path, raw_object: Path, selection: TreeSelection) 
                 stream, limits, archive.StageSink(content), archive_format=descriptor.format
             )
         payload = archive.bounded_manifest_bytes(entries, archive_format=descriptor.format)
-        if hashlib.sha256(payload).hexdigest() != descriptor.manifest_sha256:
+        if sha256_hex(payload) != descriptor.manifest_sha256:
             raise _failure("installed-manifest-mismatch")
         validation.require_installed_manifest(selection, {entry.path: entry for entry in entries})
         installation._write_file(stage / TREE_MANIFEST_NAME, payload)

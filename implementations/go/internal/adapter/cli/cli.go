@@ -82,9 +82,9 @@ func Leaves(host Host) []Leaf {
 		host.semantic("normalize", "Emit a deterministic normalized representation and provenance."),
 		host.semantic("resolve", "Resolve and inspect local SDL declarations without acquisition or writes."),
 		host.semantic("compile", "Compile SDL and emit a bounded typed runtime-model summary."),
-		host.semantic("transform", "Apply one explicitly selected RAES-owned transformation."),
+		host.semantic("transform", "Apply one explicitly selected OpenRAE-owned transformation."),
 		host.semantic("inspect", "Inspect admitted typed artifacts without exposing raw values."),
-		host.semantic(groupConformance, "Run RAES-owned local conformance checks without invoking a target."),
+		host.semantic(groupConformance, "Run OpenRAE-owned local conformance checks without invoking a target."),
 		host.leaf(manifestSpec()), host.leaf(planSpec()), host.leaf(reconcileSpec()),
 		host.leaf(satisfiabilitySpec()), host.leaf(exploitPathSpec()), host.leaf(conformanceSpec()), host.leaf(backendFixturesSpec()),
 	}

@@ -1,0 +1,23 @@
+{
+  "args": [],
+  "command": "sdl_diagnostics",
+  "files": {
+    "arguments.json": "sha256:eb6628751046b04a6b8e7b73c42e1a3473ac8b94cf5703b2aa5fabae4edd5000"
+  },
+  "name": "guest-clock/bound",
+  "result": {
+    "content": [
+      {
+        "text": {
+          "diagnostics": [],
+          "stage": "semantic_validation",
+          "status": "valid"
+        },
+        "type": "text"
+      }
+    ],
+    "is_error": false,
+    "structured_content": null
+  },
+  "surface": "mcp"
+}

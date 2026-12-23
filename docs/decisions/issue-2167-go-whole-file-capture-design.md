@@ -202,7 +202,7 @@ Structured parsing retains its existing 64 MiB bound and bounded aggregate accou
 Contract selection, media alternatives, caller limits, and future supported check methods are the extension seams.
 Multiple required windows remain unsupported until admission and final proof can establish all-window coverage together.
 
-ADR-066, ADR-077, ADR-117, ADR-123, and ADR-124 retain their respective plane, artifact, ownership, and Go model rules.
+ADR-066, ADR-077, ADR-117, ADR-125, and ADR-126 retain their respective plane, artifact, ownership, and Go model rules.
 They cover this change, so it needs no new ADR.
 
 `implementations/architecture.json` and its typed API records declare the interfaces above.

@@ -30,26 +30,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "ccdc-2007-burnsodyne",
-          "populated_sections": {
-            "conditions": 6,
-            "entities": 3,
-            "features": 8,
-            "infrastructure": 6,
-            "nodes": 6
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

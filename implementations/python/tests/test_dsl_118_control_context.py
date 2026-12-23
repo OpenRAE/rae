@@ -8,26 +8,13 @@ from pathlib import Path
 
 import pytest
 import yaml
+from dsl_118_control_context_fixture import ROOT as ROOT
+from dsl_118_control_context_fixture import asset_payload as asset_payload
+from dsl_118_control_context_fixture import selection as selection
 from raes import SDLParseError, SDLValidationError, instantiate_scenario, parse_sdl, parse_sdl_file
 from raes.language_service import language_completions, language_references
-from raes_contracts.contracts.participant_control_context import ParticipantControlContextAssetModel
 from raes_contracts.participant_control_context import control_context_asset_reference
 from raes_processor.compiler import compile_runtime_model
-
-ROOT = Path(__file__).resolve().parents[3]
-
-
-def asset_payload(*, version: str = "one", roles: list[str] | None = None) -> dict:
-    path = ROOT / "contracts/fixtures/participant-runtime/participant-control-context-asset-v1/valid/instruction.json"
-    asset = json.loads(path.read_text())
-    asset["asset_version"] = version
-    asset["role_refs"] = roles if roles is not None else ["red", "blue"]
-    return asset
-
-
-def selection(asset: dict, reference: str = "shared", *, disposition: str = "selected") -> dict:
-    pin = control_context_asset_reference(ParticipantControlContextAssetModel.model_validate(asset))
-    return {"declaration_ref": reference, "asset_ref": pin.model_dump(mode="json"), "disposition": disposition}
 
 
 def source_payload() -> dict:

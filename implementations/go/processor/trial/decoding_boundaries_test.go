@@ -24,7 +24,7 @@ func TestCompilerReconstructionRefusesIncompleteCarriersAndUnownedAuthority(t *t
 			r.RealizationEnvelope = validation.Value{}
 			return input.realizationEnvelope(r)
 		}},
-		{"authority-profile", func() error { r := request; r.ExecutionAuthority = nil; return input.authorityFragments(r) }},
+		{"authority-profile", func() error { r := request; r.ExecutionAuthority = nil; return input.entryFragments(r) }},
 		{"family-pins", func() error { r := request; r.Family = nil; return validateInputPins(r, input, nil) }},
 		{"authoring-bytes", func() error { return validateInputPins(request, input, []byte(`{`)) }},
 		{"task-carrier", func() error { _, _, err := admitTaskPins(input.owner, binding.ExperimentTaskV1{}); return err }},
@@ -54,8 +54,8 @@ func TestCompilerReconstructionRefusesIncompleteCarriersAndUnownedAuthority(t *t
 			r.RealizationEnvelope = validation.Value{}
 			return admitApparatusEnvelope(r, apparatusBinding{}, apparatusSelection{backends: map[ApparatusManifestKey]binding.BackendManifestV2{{}: {}}})
 		}},
-		{"instantiation-owner", func() error { _, _, err := instantiationFamily(reference{}, nil); return err }},
-		{"instantiation-pin", func() error { _, _, err := instantiationFamily(reference{}, request.Family); return err }},
+		{"instantiation-owner", func() error { _, _, err := instantiationFamily(reference{}, nil, nil); return err }},
+		{"instantiation-pin", func() error { _, _, err := instantiationFamily(reference{}, nil, request.Family); return err }},
 		{"plan-carrier", func() error {
 			_, err := InstantiateEntry(binding.AdmittedTrialPlanV1{}, "entry", request.Family)
 			return err

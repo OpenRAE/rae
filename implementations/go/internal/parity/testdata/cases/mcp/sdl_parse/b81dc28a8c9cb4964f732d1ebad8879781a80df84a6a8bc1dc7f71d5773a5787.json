@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/materialization_provenance/inventory/descendants/0/creation",
-            "range": {
-              "end": {
-                "column": 3369,
-                "line": 1
-              },
-              "start": {
-                "column": 3131,
-                "line": 1
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

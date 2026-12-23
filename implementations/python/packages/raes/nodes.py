@@ -4,7 +4,7 @@ Ports the OCR SDL Node/Compute/Switch/Resources/Role structs with
 backend-agnostic Source references.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from pydantic.json_schema import GetJsonSchemaHandler, JsonSchemaValue
@@ -114,6 +114,7 @@ __all__ = [
     "ContainerImageBuildProvenance",
     "DockerfileInstruction",
     "DockerfileInstructionKind",
+    "GuestWallClockBinding",
     "ImageAttestation",
     "ImageAttestationStatus",
     "ImageAttestationType",
@@ -189,7 +190,7 @@ __all__ = [
 MAX_NODE_NAME_LENGTH = 35
 
 
-class NodeType(str, Enum):
+class NodeType(StrEnum):
     """Structural resource kind, independent of its realization mechanism."""
 
     COMPUTE = "compute"
@@ -224,7 +225,7 @@ class Role(SDLModel):
     entities: list[str] = Field(default_factory=list)
 
 
-class OSFamily(str, Enum):
+class OSFamily(StrEnum):
     """Operating system family. Vocabulary from OCSF Device.os."""
 
     WINDOWS = "windows"
@@ -234,7 +235,7 @@ class OSFamily(str, Enum):
     OTHER = "other"
 
 
-class AssetValueLevel(str, Enum):
+class AssetValueLevel(StrEnum):
     """CIA triad value level. Adapted from CybORG ConfidentialityValue."""
 
     NONE = "none"
@@ -305,7 +306,23 @@ COMPUTE_ONLY_NODE_FIELDS: tuple[str, ...] = (
     "asset_value",
     "endpoint_persona",
     "runtime",
+    "guest_wall_clock",
 )
+_EMPTY_SWITCH_FIELD_SCHEMAS = {
+    "os_version": {"maxLength": 0},
+    "features": {"maxProperties": 0},
+    "conditions": {"maxProperties": 0},
+    "injects": {"maxProperties": 0},
+    "roles": {"maxProperties": 0},
+    "services": {"maxItems": 0},
+}
+
+
+class GuestWallClockBinding(SDLModel):
+    """Select a clock and optional boot-time mapping for a compute node."""
+
+    clock_ref: str = Field(min_length=1)
+    mapping_ref: str | None = Field(default=None, min_length=1, exclude_if=lambda value: value is None)
 
 
 class Node(LegacyClassificationGuard):
@@ -339,6 +356,10 @@ class Node(LegacyClassificationGuard):
     asset_value: AssetValue | None = None
     endpoint_persona: EndpointPersona | str | None = None
     runtime: RuntimeConfiguration | None = None
+    # Retained formal replays include the textual representation of the instantiated scenario.
+    guest_wall_clock: GuestWallClockBinding | None = Field(
+        default=None, repr=False, exclude_if=lambda value: value is None
+    )
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -346,11 +367,20 @@ class Node(LegacyClassificationGuard):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        """Publish the same OS dependency chain enforced by semantic validation."""
+        """Publish OS dependencies and the switch variant's field restrictions."""
 
         json_schema = handler.resolve_ref_schema(handler(core_schema))
         json_schema.setdefault("allOf", []).extend(
             [
+                {
+                    "if": {"properties": {"type": {"const": "switch"}}, "required": ["type"]},
+                    "then": {
+                        "properties": {
+                            field: _EMPTY_SWITCH_FIELD_SCHEMAS.get(field, {"type": "null"})
+                            for field in COMPUTE_ONLY_NODE_FIELDS
+                        }
+                    },
+                },
                 {
                     "if": {
                         "required": ["os_version"],
@@ -427,6 +457,7 @@ class Node(LegacyClassificationGuard):
             "asset_value": self.asset_value is not None,
             "endpoint_persona": self.endpoint_persona is not None,
             "runtime": self.runtime is not None,
+            "guest_wall_clock": self.guest_wall_clock is not None,
         }
         return [field_name for field_name in COMPUTE_ONLY_NODE_FIELDS if fields[field_name]]
 

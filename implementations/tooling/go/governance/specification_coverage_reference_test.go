@@ -267,7 +267,7 @@ func TestSpecificationCoveragePortableReplay(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = repo.root.Close() })
 	t.Run("retained-snapshot", func(t *testing.T) {
-		const path = specificationCoverageTestDir + "execution-snapshot-v75.json"
+		const path = specificationCoverageTestDir + "captures/capture-ad1a2e0e41c59e3c499d52ae8adbf5dd59fa0430a1a7b010deb7366e9f21c413/snapshot.json"
 		document, err := researchBundleObject(repo, path)
 		if err != nil {
 			t.Fatal(err)

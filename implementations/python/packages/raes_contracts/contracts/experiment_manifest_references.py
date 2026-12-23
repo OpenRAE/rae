@@ -9,6 +9,7 @@ from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
 from ..versions import BACKEND_MANIFEST_V2_SCHEMA_VERSION, PROCESSOR_MANIFEST_V2_SCHEMA_VERSION
+from .base import resolved_json_schema
 from .experiment_references import ExperimentReferenceModel, PrunedReferenceFieldsMixin
 from .schema_invariants import add_raes_invariant
 
@@ -73,8 +74,7 @@ class ExperimentManifestReferenceModel(ExperimentReferenceModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {"properties": {"ref_path": {"type": "null"}}},

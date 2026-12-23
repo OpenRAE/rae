@@ -1,6 +1,6 @@
 # Scenario description language (SDL) reference
 
-RAES SDL is the YAML-based authored scenario language within Reproducible
+OpenRAE SDL is the YAML-based authored scenario language within Reproducible
 Agentic Environments System. It describes declared intent for agentic
 environments: settings in which participants can receive observations, take
 actions, interact, and be evaluated under stated controls. The SDL is

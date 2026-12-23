@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: changed\nvariation_points: {}\n",
-        "diagnostics": [],
-        "status": "edited"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

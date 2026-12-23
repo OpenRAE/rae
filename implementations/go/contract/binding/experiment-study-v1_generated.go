@@ -60,19 +60,19 @@ type d2a8fbdb91f0f67c527d930 struct {
 
 type d2a8fbdb91f102c7f92c437 d2a8fbdb91f958b9d639c04
 
-type d2a8fbdb91f1f4fb5873622 d2a8fbdb91f8801e1dec875
-
-type d2a8fbdb91f2f1666a3ff60 d2a8fbdb91f84ce1123027e
-
-type d2a8fbdb91f43c76d9f4e6e d2a8fbdb91f0de75cc1f835
-
-type d2a8fbdb91f46b39e3a7b83 struct {
+type d2a8fbdb91f1419e6f495f0 struct {
 	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
 	RefId      Field[string]          "json:\"ref_id,omitzero\""
 	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
 	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
 	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
 }
+
+type d2a8fbdb91f1f4fb5873622 d2a8fbdb91f8801e1dec875
+
+type d2a8fbdb91f2f1666a3ff60 d2a8fbdb91f84ce1123027e
+
+type d2a8fbdb91f43c76d9f4e6e d2a8fbdb91f0de75cc1f835
 
 type d2a8fbdb91f4c670345fb76 d2a8fbdb91ff756b5d7eb34
 
@@ -82,7 +82,7 @@ type d2a8fbdb91f596eb51a6523 d2a8fbdb91fa5c057000715
 
 type d2a8fbdb91f699807b1c5d1 d2a8fbdb91ff75d0643adce
 
-type d2a8fbdb91f7309c63d7f9b d2a8fbdb91f46b39e3a7b83
+type d2a8fbdb91f7309c63d7f9b d2a8fbdb91f1419e6f495f0
 
 type d2a8fbdb91f772e8ff1c093 d2a8fbdb91fb656335ed92d
 

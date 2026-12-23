@@ -12,7 +12,7 @@ Choose the v1 or v2 composition below before constructing the request.
 Dispatch grants permission for a native effect. Use only an authorized target and verified cleanup procedure.
 This guide supplies an integration procedure; it does not install a tool runtime.
 
-RAES checks each tool call before it can have effects. Each child has its own
+OpenRAE checks each tool call before it can have effects. Each child has its own
 ID, a grant to act once, a typed result, and a saved history.
 
 Choose one of two ways to host tool calls:
@@ -23,8 +23,8 @@ Choose one of two ways to host tool calls:
 | `participant-invocation-tool-actions/v2` | Runtime-owned delivery invocation | `backend.DeliveryInvocationParticipantRuntime.InvokeDelivery` |
 
 V1 keeps its policy and outer action history. V2 starts from a saved delivery
-and has its own scope. V2 needs no autonomous policy or outer action contract. [ADR-092 section 10](https://github.com/OpenRAE/rae/blob/main/docs/decisions/adrs/adr-092-autonomous-benign-participants-under-shared-time.md)
-and the [delivery-tool contract](https://github.com/OpenRAE/rae/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md)
+and has its own scope. V2 needs no autonomous policy or outer action contract. [ADR-092 section 10](https://github.com/OpenRAE/sdl/blob/main/docs/decisions/adrs/adr-092-autonomous-benign-participants-under-shared-time.md)
+and the [delivery-tool contract](https://github.com/OpenRAE/sdl/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md)
 define the rules.
 
 ## Declare the relation and capability
@@ -48,7 +48,7 @@ for each action and implementation, and the concurrent-call limit:
 An absent or null call count leaves the number of calls unrestricted.
 
 Each offer must cover all shared-time contract digests for its action.
-RAES checks that the claimed method exists. V1 also needs support for
+OpenRAE checks that the claimed method exists. V1 also needs support for
 autonomous execution.
 
 ## Invoke a retained delivery
@@ -60,11 +60,11 @@ saved delivery, a stable request key, and the exact manifest and selection for
 the participant.
 
 Install the delivery resolver's `control.InvocationCutResolver.ResolveInvocationCut` method. It returns a typed `control.LiveCut` for the
-child request and current order, grants, scopes, and evidence. RAES
+child request and current order, grants, scopes, and evidence. OpenRAE
 checks the cut against its authority and control rules.
 
 The participant runtime implements
-`backend.DeliveryInvocationParticipantRuntime.InvokeDelivery`. RAES passes a detached
+`backend.DeliveryInvocationParticipantRuntime.InvokeDelivery`. OpenRAE passes a detached
 typed context and a `backend.DeliveryToolActionPort`. Return a
 `binding.ParticipantDeliveryInvocationOutcomeV1`; the outer result cannot replace
 runtime history or claim a child's success.
@@ -106,7 +106,7 @@ It needs no outer action. If the outer call fails or is cancelled, the child
 history stays.
 
 Read child state with `ControlPlane.Operation(ctx, identity, actionID)` and history through the
-existing participant history views. After a restart, RAES uses saved bindings to settle
+existing participant history views. After a restart, OpenRAE uses saved bindings to settle
 children. It never repeats an effect. Use the existing recovery process to
 resolve unknown effects.
 
@@ -123,5 +123,5 @@ Closing an invocation withholds pending children but does not undo native effect
 The tool implementation owns native cleanup after verified cessation.
 
 External tool behavior is unverified without the exact implementation release, admitted binding, dispatch receipt, native readback, and cleanup evidence.
-Read the [Go backend interfaces](https://github.com/OpenRAE/rae/blob/go-cutover/implementations/go/backend/optional.go)
-and [delivery-tool semantics](https://github.com/OpenRAE/rae/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md).
+Read the [Go backend interfaces](https://github.com/OpenRAE/sdl/blob/go-cutover/implementations/go/backend/optional.go)
+and [delivery-tool semantics](https://github.com/OpenRAE/sdl/blob/main/specs/formal/participant-semantics/delivery-tool-actions.md).

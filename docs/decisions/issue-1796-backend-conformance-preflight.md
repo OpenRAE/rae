@@ -3,7 +3,7 @@
 Issue [#1796](https://github.com/OpenRAE/rae/issues/1796) covers the checks left after #2079.
 This review uses source revision `e10987428296472b747b48798721bcb1036f6cb8` and the current issue text.
 This note sets the design bounds. It gives no coding plan and claims no passing port.
-No new ADR is needed. ADR-104, ADR-116, ADR-123, ADR-124 and the runtime split already set these rules.
+No new ADR is needed. ADR-104, ADR-116, ADR-125, ADR-126 and the runtime split already set these rules.
 
 ## Ownership and scope
 
@@ -57,7 +57,7 @@ Those types and functions lack a live runner and shared report API.
 Do not drop these APIs, change their meaning or add empty bodies.
 Record any needed API addition through the current consumer-API workflow before code.
 
-Declare exact package imports and exported signatures under ADR-124. Bind their hashes and API evidence, then pass `archcheck -design`.
+Declare exact package imports and exported signatures under ADR-126. Bind their hashes and API evidence, then pass `archcheck -design`.
 This note does not change those APIs. It does not pass that gate for a new package.
 
 Two runtime rules need a clear setup contract:

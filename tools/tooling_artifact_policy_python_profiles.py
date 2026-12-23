@@ -2,28 +2,24 @@
 
 from __future__ import annotations
 
-import hashlib
-import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.digests import sha256_hex
+from raes_contracts.errors import InvalidInputError
 
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-
-from tools.policy.common import PolicyFailure  # noqa: E402
-from tools.tooling_artifact_policy_common import (  # noqa: E402
+from tools.policy.common import PolicyFailure
+from tools.tooling_artifact_policy_common import (
     PROFILES_PATH,
     as_list,
     failure,
     is_regular_repo_file,
     read_tooling_document,
 )
+
+_PYTHON_PROJECTION = "tooling-python-projection"
+
 
 PYTHON_PROJECT_LOCK_PATH = "implementations/python/uv.lock"
 PYTHON_TOOL_LOCK_PATH = "implementations/tooling/python/uv.lock"
@@ -56,7 +52,7 @@ def _context_set_failures(context_ids: Sequence[str]) -> list[PolicyFailure]:
     ]
 
 
-def _context_failures(contexts: Sequence[Mapping[str, Any]]) -> list[PolicyFailure]:
+def context_failures(contexts: Sequence[Mapping[str, Any]]) -> list[PolicyFailure]:
     """Validate credential, mirror, and fallback policy for each context."""
 
     failures: list[PolicyFailure] = []
@@ -81,7 +77,7 @@ def _context_failures(contexts: Sequence[Mapping[str, Any]]) -> list[PolicyFailu
     return failures
 
 
-def _closure_binding_failures(
+def closure_binding_failures(
     value: Mapping[str, Any],
     *,
     host_ids: set[str],
@@ -101,18 +97,11 @@ def _closure_binding_failures(
                 PROFILES_PATH,
             )
         )
-    python = value.get("python", {})
-    if isinstance(python, Mapping) and str(python.get("abi", "")) != "cp" + str(python.get("version", "")).replace(
-        ".", ""
-    ):
-        failures.append(
-            failure(
-                "tooling-python-abi",
-                "Python ABI must match the selected CPython feature release",
-                PROFILES_PATH,
-            )
-        )
-    if not project_scoped and _value_set(value.get("purposes", [])) != {"tool", "build"}:
+    failures.extend(_abi_failures(value))
+    if not project_scoped and _value_set(value.get("purposes", [])) != {
+        "tool",
+        "build",
+    }:
         failures.append(
             failure(
                 "tooling-python-purposes",
@@ -120,8 +109,14 @@ def _closure_binding_failures(
                 PROFILES_PATH,
             )
         )
-    expected_extras = {"dev", "docs", "distributed"} if project_scoped else set()
+    expected_extras = {"distributed"} if project_scoped else set()
     for field, expected, rule_id, message in (
+        (
+            "project_groups",
+            {"dev", "docs"} if project_scoped else set(),
+            "tooling-python-project-groups",
+            "project smoke closures must bind dev and docs groups",
+        ),
         (
             "project_extras",
             expected_extras,
@@ -155,7 +150,7 @@ def _projection_read_failure(
 
     if not is_regular_repo_file(repo_root, manifest_path) or not is_regular_repo_file(repo_root, requirements_path):
         return failure(
-            "tooling-python-projection",
+            _PYTHON_PROJECTION,
             "Python closure projection is missing or non-regular",
             manifest_path,
         )
@@ -164,7 +159,7 @@ def _projection_read_failure(
     ).stat().st_size > _PROJECTION_SIZE_LIMIT
     if oversized:
         return failure(
-            "tooling-python-projection",
+            _PYTHON_PROJECTION,
             "Python closure projection exceeds the size limit",
             manifest_path,
         )
@@ -187,18 +182,18 @@ def _projection_drift_failures(
     except (OSError, InvalidInputError):
         return [
             failure(
-                "tooling-python-projection",
+                _PYTHON_PROJECTION,
                 "Python closure projection could not be parsed",
                 manifest_path,
             )
         ]
     selected_lock_path = PYTHON_PROJECT_LOCK_PATH if project_scoped else PYTHON_TOOL_LOCK_PATH
-    selected_lock_digest = hashlib.sha256((repo_root / selected_lock_path).read_bytes()).hexdigest()
+    selected_lock_digest = sha256_hex((repo_root / selected_lock_path).read_bytes())
     bound = (
         manifest.get("python_closure_profile_id") == profile_id
         and manifest.get("lock_path") == selected_lock_path
         and manifest.get("lock_sha256") == selected_lock_digest
-        and manifest.get("requirements_sha256") == hashlib.sha256(requirements).hexdigest()
+        and manifest.get("requirements_sha256") == sha256_hex(requirements)
     )
     if bound:
         return []
@@ -211,7 +206,7 @@ def _projection_drift_failures(
     ]
 
 
-def _closure_projection_failures(
+def closure_projection_failures(
     repo_root: Path,
     value: Mapping[str, Any],
     *,
@@ -265,7 +260,7 @@ def _closure_profile_failures(
         seen.add(profile_id)
         project_scoped = bool((_value_set(value.get("purposes", [])) or set()) & _PROJECT_SCOPED_PURPOSES)
         failures.extend(
-            _closure_binding_failures(
+            closure_binding_failures(
                 value,
                 host_ids=host_ids,
                 context_ids=context_ids,
@@ -273,7 +268,7 @@ def _closure_profile_failures(
             )
         )
         failures.extend(
-            _closure_projection_failures(
+            closure_projection_failures(
                 repo_root,
                 value,
                 profile_id=profile_id,
@@ -298,9 +293,25 @@ def profile_semantic_failures(repo_root: Path, profiles: Mapping[str, Any]) -> l
     context_ids = [str(value.get("context_id", "")) for value in contexts]
     return [
         *_context_set_failures(context_ids),
-        *_context_failures(contexts),
+        *context_failures(contexts),
         *_closure_profile_failures(repo_root, profiles, context_ids),
     ]
 
 
 __all__ = ("profile_semantic_failures",)
+
+
+def _abi_failures(value: Mapping[str, Any]) -> list[PolicyFailure]:
+    failures: list[PolicyFailure] = []
+    python = value.get("python", {})
+    if isinstance(python, Mapping) and str(python.get("abi", "")) != "cp" + str(python.get("version", "")).replace(
+        ".", ""
+    ):
+        failures.append(
+            failure(
+                "tooling-python-abi",
+                "Python ABI must match the selected CPython feature release",
+                PROFILES_PATH,
+            )
+        )
+    return failures

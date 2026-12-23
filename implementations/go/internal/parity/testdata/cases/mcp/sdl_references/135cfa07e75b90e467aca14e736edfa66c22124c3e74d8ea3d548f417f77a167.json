@@ -81,77 +81,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "definitions": [
-          {
-            "name": "app",
-            "path": "/features/app",
-            "qualified_name": "features.app",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 20
-              },
-              "start": {
-                "column": 3,
-                "line": 20
-              }
-            },
-            "section": "features"
-          }
-        ],
-        "occurrences": [
-          {
-            "kind": "mapping_key",
-            "path": "/nodes/web/features/app",
-            "range": {
-              "end": {
-                "column": 71,
-                "line": 11
-              },
-              "start": {
-                "column": 68,
-                "line": 11
-              }
-            },
-            "value": "app"
-          },
-          {
-            "kind": "mapping_key",
-            "path": "/features/app",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 20
-              },
-              "start": {
-                "column": 3,
-                "line": 20
-              }
-            },
-            "value": "app"
-          },
-          {
-            "kind": "scalar",
-            "path": "/relationships/web-to-db/source",
-            "range": {
-              "end": {
-                "column": 45,
-                "line": 100
-              },
-              "start": {
-                "column": 42,
-                "line": 100
-              }
-            },
-            "value": "app"
-          }
-        ],
-        "status": "ok",
-        "symbol": "app"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

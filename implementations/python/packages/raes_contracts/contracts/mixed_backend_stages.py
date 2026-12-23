@@ -6,7 +6,7 @@ native handoff or owner readback. Every stage names the pinned service that
 produced it. Execution, delivery and observation are separate stages, so one
 success flag cannot imply another; partial and unknown execution keep their own
 status. A reader must validate reports against the installed binding, the
-shared operation transcript and its own trusted readbacks; only RAES may commit
+shared operation transcript and its own trusted readbacks; only OpenRAE may commit
 operation state, composition history and terminal outcomes.
 """
 

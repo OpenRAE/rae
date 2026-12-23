@@ -164,7 +164,7 @@ Full test, fuzz, mutation, and corpus lanes remain in CI.
 
 `.ground-control.yaml` selects `go-cutover` for this checkout.
 Use the issue's requirement UIDs; set `RAES_REQUIREMENT_UID` when the branch lacks one.
-Before Go implementation, ADR-124 requires intended APIs, declarations, design
+Before Go implementation, ADR-126 requires intended APIs, declarations, design
 commitments, and any changed imports in `implementations/architecture.json`.
 The proposed helper changes the authoring and `sdl` APIs; the analysis API and its
 existing `sdl` dependency need no new public operation or direct authoring import.

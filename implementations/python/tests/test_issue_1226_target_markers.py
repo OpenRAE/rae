@@ -127,7 +127,7 @@ def test_patch_sensitive_selection_reaches_the_locked_closure() -> None:
     lock = {
         "package": [
             {
-                "name": "raes",
+                "name": "openrae-sdl",
                 "version": "0",
                 "dependencies": [
                     {"name": "always"},
@@ -145,7 +145,7 @@ def test_patch_sensitive_selection_reaches_the_locked_closure() -> None:
             for package in locked_closure(
                 lock,
                 target_environment("3.14", _LINUX_X86, full_version=full_version),
-                root_name="raes",
+                root_name="openrae-sdl",
                 include_root_optional=False,
             )
         }

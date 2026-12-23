@@ -16,7 +16,7 @@ digest, not a local serializer.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from enum import Enum
+from enum import StrEnum
 
 from raes_contracts.behavioral_claims import BehavioralClaimBindingModel
 from raes_contracts.behavioral_relations import validate_behavioral_claim_binding
@@ -172,7 +172,7 @@ class RepeatabilityConsistencyCase:
         return canonical_json_digest(payload)
 
 
-class RepeatabilityConsistencyOutcome(str, Enum):
+class RepeatabilityConsistencyOutcome(StrEnum):
     """Finite decision for one admitted repeatability comparison."""
 
     CONSISTENT = "consistent"

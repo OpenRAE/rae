@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from mcp.server.fastmcp import FastMCP
+from raes_mcp.stdio import StdioServer
 
 from ._helpers import _section_summary
 from ._templates import _SCAFFOLD_FULL, _SCAFFOLD_MINIMAL, _SCAFFOLD_STANDARD
@@ -81,7 +81,7 @@ _INSTANTIATE_DESC = (
 )
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: StdioServer) -> None:
     """Register SDL authoring tools on the MCP server."""
 
     @mcp.tool(name="sdl_validate", description=_VALIDATE_DESC)

@@ -3,7 +3,7 @@
 Issue [#1801](https://github.com/OpenRAE/rae/issues/1801) is the delivery contract.
 This review uses commit `d0a0fd403108ec94942763abe0da9693ab0923b1`.
 It records implementation boundaries, not an implementation plan or acceptance evidence.
-ADR-125 and the [existing graph design](issue-2081-go-verification-graph-design.md) already supply the architecture.
+ADR-127 and the [existing graph design](issue-2081-go-verification-graph-design.md) already supply the architecture.
 No new ADR, product schema, service, or graph engine is needed.
 
 ## Repository surfaces in scope
@@ -225,7 +225,7 @@ Passing runs alone cannot prove parity.
 Exercise malformed inputs, unavailable dependencies, partial coverage, missing reports, cancellation, and altered trust conditions.
 Full test, regression, mutation, and fuzz suites remain CI-only.
 
-ADR-124 requires a checked model before implementation adds packages, imports, external entries, or exported API changes.
+ADR-126 requires a checked model before implementation adds packages, imports, external entries, or exported API changes.
 Keep changes in the existing owners where possible.
 Declare necessary new imports and interfaces in `implementations/architecture.json` and pass `archcheck -design` before code changes.
 This preflight does not certify a future model or claim that check has passed.

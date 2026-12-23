@@ -53,49 +53,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "password-strength",
-              "Password_Strength"
-            ],
-            "code": "sdl.mapping_key_conflict",
-            "path": "/accounts/alice/password_strength",
-            "range": {
-              "end": {
-                "column": 22,
-                "line": 9
-              },
-              "start": {
-                "column": 5,
-                "line": 9
-              }
-            },
-            "related": [
-              {
-                "message": "First authored key 'password-strength'.",
-                "range": {
-                  "end": {
-                    "column": 22,
-                    "line": 8
-                  },
-                  "start": {
-                    "column": 5,
-                    "line": 8
-                  }
-                }
-              }
-            ],
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

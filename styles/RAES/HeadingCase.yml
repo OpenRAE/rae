@@ -5,11 +5,12 @@ scope: heading
 match: $sentence
 exceptions:
   - Go
-  - ADR-124
+  - ADR-126
   - ASR-530
   - MOD-001
   - GOV-928
   - API
+  - BigRAE
   # The vocabulary lists lowercase 'backend', so a heading's first word needs this exception.
   - Backend
   - CLI
@@ -17,31 +18,49 @@ exceptions:
   - GitHub
   - JSON
   - MCP
+  - Open Reproducible Agentic Environments
+  - OpenRAE
   - OpenSSF
   - PyPI
   - Python
-  - RAES
-  - Reproducible Agentic Environments System
   - Release
   - Please
+  - PostgreSQL
   - SDL
   - URI
   - UCO
   - SARIF
+  - TLS
   - Vale
-  # Proper nouns and acronyms that SDL reference headings name.
+  # Acronyms, requirement and finding IDs, and proper nouns used in headings.
+  - '(?-i:[A-Z]{2,}(?:-[A-Z0-9]+)+)'
+  - '(?-i:FM\d)'
+  # Canonical assurance level names. tools/check_assurance_policy.py requires them verbatim.
+  - '(?-i:FM0 Structural)'
+  - '(?-i:FM1 Static Semantic)'
+  - '(?-i:FM2 Semantic Graph / Constraint)'
+  - '(?-i:FM3 Stateful / Control Semantics)'
+  - AD
   - ADR
-  - CAGE Challenge
   - CACAO
+  - CAGE
+  - CAGE Challenge
+  - Cassandra
   - CybORG
   - CyRIS
+  - DNS
   - Docker
+  - DSL
+  - IDs
+  - IFC
+  - MISP
   - OCR
   - OCSF
   - Open Cyber Range
+  - RBAC
+  - Redis
   - STIX
-  # Formal-method classes from the coding standard.
-  - FM0
-  - FM1
-  - FM2
-  - FM3
+  - TechVault
+  - TheHive
+  - TIP
+  - UCO

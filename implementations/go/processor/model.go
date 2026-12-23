@@ -39,6 +39,8 @@ type NodeCapabilities struct {
 	Kind, OSFamily, OSDistribution, OSVersion, Architecture string
 	Count                                                   *json.Number
 	NetworkNamespaceTarget                                  string
+	// GuestWallClock reports a resolved guest wall clock request in the payload.
+	GuestWallClock bool
 }
 
 // Resource retains compiled operation facts and separate ordering and refresh dependencies.

@@ -53,49 +53,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "k884epxf54xpdoy871",
-              "k884epxf54xpdoy871"
-            ],
-            "code": "sdl.mapping_key_conflict",
-            "path": "/nodes/k884epxf54xpdoy871",
-            "range": {
-              "end": {
-                "column": 21,
-                "line": 4
-              },
-              "start": {
-                "column": 3,
-                "line": 4
-              }
-            },
-            "related": [
-              {
-                "message": "First authored key 'k884epxf54xpdoy871'.",
-                "range": {
-                  "end": {
-                    "column": 21,
-                    "line": 3
-                  },
-                  "start": {
-                    "column": 3,
-                    "line": 3
-                  }
-                }
-              }
-            ],
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

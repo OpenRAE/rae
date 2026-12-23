@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from .base import ContractModel, NonEmptyString, PrefixedDigestString
 
 PARTICIPANT_EXECUTION_BINDING_SCHEMA_VERSION = "participant-execution-binding/v1"
@@ -59,8 +60,7 @@ class ParticipantExecutionBindingModel(ContractModel):
     def _validate_unique_refs(self) -> ParticipantExecutionBindingModel:
         for field_name in ("target_addresses", "constraint_refs", "evidence_refs", "temporal_contract_digests"):
             values = getattr(self, field_name)
-            if len(values) != len(set(values)):
-                raise ValueError(f"{field_name} must contain unique values")
+            require_distinct(values, "{field_name} must contain unique values", field_name=field_name)
         return self
 
 
@@ -152,8 +152,7 @@ class ParticipantExecutionServiceStateModel(ContractModel):
             "evidence_refs",
         ):
             values = getattr(self, field_name)
-            if len(values) != len(set(values)):
-                raise ValueError(f"{field_name} must contain unique values")
+            require_distinct(values, "{field_name} must contain unique values", field_name=field_name)
 
 
 __all__ = [

@@ -426,7 +426,7 @@
         "constraints": {},
         "identity": {
           "name": "provisioning-only-double",
-          "version": "12.0.0"
+          "version": "0.15.0"
         },
         "realization_envelope": {
           "configuration_digest": "sha256:cf7e5b0d28c25293d254c463a23958f66f92776579872fce8abbeb1227347b4b",

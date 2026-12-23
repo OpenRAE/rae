@@ -1,18 +1,23 @@
 # Typed domain profiles
 
-Typed domain profiles let standard and private domain structure travel through
-RAES contracts without making every domain a core catalog, every backend
-choice an authoring obligation, or profile data executable. The reference
-contract and offline admission engine live in
+Typed domain profiles let standard and private domain structure move through
+OpenRAE contracts. They do this with no side effects:
+
+- A domain does not become a core catalog.
+- A backend choice does not become an authoring obligation.
+- Profile data does not become executable.
+
+The reference contract and the offline admission engine are in
 `raes_contracts.domain_profiles`.
 
-This is a neutral contract seam. It does not add an SDL field, migrate the
-legacy identity-domain profile vocabulary, register plugins, discover files,
-fetch schemas, invoke backends, or authorize capture and retention.
+This is a neutral contract seam. It does not add an SDL field. It does not
+migrate the legacy vocabulary of identity-domain profiles. It does not register
+plugins, find files, get schemas, or call backends. It does not authorize
+capture or retention.
 
 ## Contract roles
 
-The implementation keeps four roles distinct:
+The implementation keeps four roles separate:
 
 | Role | Meaning |
 | --- | --- |
@@ -21,94 +26,109 @@ The implementation keeps four roles distinct:
 | Resolution context | Immutable caller-supplied namespace admissions, locally admitted definitions with separate trust provenance, operation support, and resource limits. |
 | Support declaration | Exact support for a profile coordinate and semantic-contract coordinate, split by structural validation, semantic validation, refinement, comparison, interpretation, execution, and typed reporting. |
 
-Standard and private profiles use the same models. A private definition is not
-less complete because it is absent from a public catalog. Namespace ownership
-comes from `DomainProfileNamespaceAdmissionModel`, not from a self-asserted
-name inside profile data.
+Standard and private profiles use the same models. A private definition is
+complete even when a public catalog does not have it. Namespace ownership comes
+from `DomainProfileNamespaceAdmissionModel`. It does not come from a name that
+the profile data gives for itself.
 
-`seal_domain_profile_definition()` computes the definition digest from its
-semantic projection without self-reference. `DomainProfileSchemaModel`
-separately binds the embedded schema to its schema id, revision, and digest.
-Digest equality proves content identity; it does not prove trust, semantic
-equivalence, support, execution, or observation.
+`seal_domain_profile_definition()` calculates the definition digest from its
+semantic projection. The calculation does not refer to itself.
+`DomainProfileSchemaModel` binds the embedded schema to its schema ID,
+revision, and digest.
+
+This is a separate step. Equal digests prove that the
+content is the same. They do not prove trust or semantic equivalence. They do
+not prove support, execution, or observation.
 
 ## Offline resolution and admission
 
 `resolve_domain_profile_definition()` searches only the supplied
-`DomainProfileResolutionContextModel`. It diagnoses unadmitted or colliding
-namespace authorities, absent definitions, incompatible revisions, digest
-mismatches, and same-coordinate/different-digest collisions. It never uses
-ambient filesystem search, environment variables, package entry points,
-network retrieval, or revision fallback.
+`DomainProfileResolutionContextModel`. It reports these problems:
+
+- Namespace authorities that are not admitted or that collide.
+- Missing definitions.
+- Incompatible revisions.
+- Digests that do not match.
+- Collisions where the coordinate is the same but the digest is different.
+
+It never searches the filesystem. It never uses environment variables, package
+entry points, or the network. It never falls back to a different revision.
 
 `admit_domain_profile_bindings()` resolves and negotiates the complete binding
-tree before a caller performs mutation. Constraint bindings require structural
-and semantic-validation support; typed reports require structural-validation
-and typed-report support. Callers can require additional operations through
-`DomainProfileAdmissionPolicyModel`. A support row contains data only—it cannot
-name a Python object, import path, command, callback, or package installer.
-Semantic handlers and interpreters remain pre-installed caller code selected by
-the exact semantic-contract coordinate after admission.
+tree. It does this before a caller changes anything. Constraint bindings need
+support for structural and semantic validation. Typed reports need support for
+structural validation and typed reports.
 
-Each binding admission retains its exact resolution outcome. Callers can
-therefore distinguish an unavailable definition, incompatible revision, digest
-mismatch, namespace refusal, and coordinate collision even when admission maps
-them to the common `resolution-refused` safety outcome.
+Callers can require more operations
+through `DomainProfileAdmissionPolicyModel`. A support row has data only. It
+cannot name a Python object, import path, command, callback, or package
+installer. Semantic handlers and interpreters stay caller code that is
+installed before the run. After admission, the exact semantic-contract
+coordinate selects them.
+
+Each binding admission keeps its exact resolution outcome. Thus callers can tell these problems apart. The problems are a definition that is not available, an incompatible revision, and a digest that does not match. They also include a namespace refusal and a coordinate collision. They can do this even when admission maps all of them
+to the common `resolution-refused` safety outcome.
 
 Structural validation is deliberately narrow and inert:
 
-- JSON ingress is byte-bounded and rejects duplicate members and non-finite
-  values.
+- JSON input has a byte limit. It rejects duplicate members and values that
+  are not finite.
 - Definitions use the pinned `jsonschema==4.26.0` Draft 2020-12 validator.
-- Required schema vocabularies and used keywords must be explicitly supported.
-- Only bounded, acyclic local JSON Pointer references are admitted; remote
-  references are refused before the validator runs.
-- Regex-bearing and unknown/custom keywords are outside the initial safe
-  subset, so profile data cannot activate custom format or keyword code.
-- Depth, node, scalar-byte, reference, evaluation, binding, definition, and
-  diagnostic limits are host-owned.
-- Diagnostics contain stable codes and generic messages, not private values,
-  schemas, locators, or native exceptions.
+- The required schema vocabularies and the keywords in use must have explicit
+  support.
+- Only local JSON Pointer references with limits and no cycles are admitted.
+  Remote references are refused before the validator runs.
+- Keywords with regex, and unknown or custom keywords, are not in the first
+  safe subset. Thus profile data cannot start custom format or keyword code.
+- The host owns the limits for depth, nodes, scalar bytes, references,
+  evaluation, bindings, definitions, and diagnostics.
+- Diagnostics have stable codes and generic messages. They do not have private
+  values, schemas, locators, or native exceptions.
 
 ## Unknown profiles and provenance
 
-An absent definition may be preserved only when all of these conditions hold:
+A missing definition can be kept only when all of these conditions are true:
 
-1. the binding use is `opaque-exchange`;
-2. the host explicitly enables `allow_opaque_exchange`;
-3. no validation, comparison, execution, reporting, or other semantic
-   operation is required; and
-4. the value stays within the configured limits.
+1. The binding use is `opaque-exchange`.
+2. The host explicitly turns on `allow_opaque_exchange`.
+3. No validation, comparison, execution, reporting, or other semantic
+   operation is required.
+4. The value stays in the configured limits.
 
-The resulting `opaque-preserved` outcome is not structurally valid,
-semantically supported, comparable, executable, or observed. Namespace
-collisions, incompatible revisions, and digest conflicts are never converted
-to opaque success.
+The result is the `opaque-preserved` outcome. This outcome is not structurally
+valid. It is not semantically supported, comparable, executable, or observed.
+Namespace collisions, incompatible revisions, and digest conflicts never become
+opaque success.
 
-Definition source/trust provenance and binding provenance are independent.
-Bindings distinguish `author-supplied`, `backend-selected`, and `observed`
-bases. Only an observed binding may carry observation evidence, and an observed
-binding must carry it. A backend-selected typed report therefore describes the
-backend's choice without pretending that an independent scanner observed it.
+The source and trust provenance of a definition is separate from the binding
+provenance. Bindings have three bases: `author-supplied`, `backend-selected`,
+and `observed`. Only an observed binding can carry observation evidence. An
+observed binding must carry it. Thus a typed report that the backend selected
+describes the choice of the backend. It does not show that an independent
+scanner observed it.
 
 ## Backend-owned choices
 
-An unmentioned private repository, generator, or other backend-internal
-materialization choice creates no profile binding, registry entry, report, or
-provenance requirement. When an author explicitly constrains that detail, or a
-caller requests it in a typed report, it uses the shared coordinate, schema,
-context, provenance, and support contract. Missing required meaning then fails
-honestly before backend or store mutation.
+A backend can make internal choices that the scenario does not mention. An
+example is a private repository or a generator. Such a choice makes no profile
+binding, registry entry, report, or provenance requirement. An author can
+explicitly constrain that detail.
 
-The existing `capabilities.provisioner.supported_domain_profiles` field remains
+A caller can ask for it in a typed report.
+In these cases, the detail uses the shared contract for coordinates, schemas,
+context, provenance, and support. Then, if required meaning is missing, the
+operation fails honestly. It fails before the backend or the store changes.
+
+The current `capabilities.provisioner.supported_domain_profiles` field stays
 the compatibility surface for authored identity-domain topology. It is not the
-authority for this contract and is not automatically projected into these
-operation-specific support declarations.
+authority for this contract. OpenRAE does not automatically project it into
+these support declarations for each operation.
 
-Issue #1203 owns recursive public authoring syntax. Issue #1204 owns
-compiler/planner/runtime carriage and mutation-boundary integration. Later
-profile-specific migrations can reuse this seam without changing its exact
-identity or offline-resolution rules. The
-[typed selection contract](../../../specs/sdl/profile-selections.md) applies
-that seam to artifact generation, service and account materialization,
-identity/access descriptions and participant resource measures.
+Issue #1203 owns the recursive public authoring syntax. Issue #1204 owns the
+carriage through compiler, planner, and runtime. It also owns the integration
+with the mutation boundary. Later migrations for specific profiles can use this
+seam again. They do not change its exact identity rules or offline resolution
+rules. The [typed selection contract](../../../specs/sdl/profile-selections.md)
+applies this seam to these areas: artifact generation, materialization of
+services and accounts, identity and access descriptions, and participant
+resource measures.

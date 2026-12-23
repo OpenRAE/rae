@@ -13,7 +13,7 @@ from .parameter_derivations import capture_parameter_derivation
 from .phase_contracts import CapabilityConstraint, ParameterDerivation
 from .runtime_resource_limits import RuntimeProcessResourceLimit
 from .scenario import ExpandedScenario, Scenario
-from .variables import Variable
+from .variables import Variable, parameter_identity
 
 
 def _finite_domain_constraint(
@@ -24,11 +24,11 @@ def _finite_domain_constraint(
 ) -> CapabilityConstraint | None:
     variable_ref = extract_variable_name(value) if isinstance(value, str) else None
     variable = variables.get(variable_ref) if variable_ref is not None else None
-    if variable is None or not variable.allowed_values:
+    if variable_ref is None or variable is None or not variable.allowed_values:
         return None
     return CapabilityConstraint(
         field_pointer=field_pointer,
-        parameter=(variable_ref,),
+        parameter=parameter_identity(variable_ref),
         allowed_values=tuple(variable.allowed_values),
     )
 
@@ -212,16 +212,19 @@ def capture_bound_parameter_provenance(
     scenario: Scenario | ExpandedScenario, preserved: set[str]
 ) -> tuple[tuple[CapabilityConstraint, ...], tuple[ParameterDerivation, ...]]:
     """Retain constraints and derivations for parameters bound in this phase."""
+    preserved_identities = {parameter_identity(name) for name in preserved}
     constraints = tuple(
         constraint
         for constraint in capture_capability_constraints(scenario)
-        if not constraint.parameter or constraint.parameter[0] not in preserved
+        if constraint.parameter not in preserved_identities
     )
     derivations = tuple(
         derivation
         for derivation in capture_parameter_derivations(scenario)
         if not any(
-            segment.parameter[0] in preserved for segment in derivation.segments if hasattr(segment, "parameter")
+            segment.parameter in preserved_identities
+            for segment in derivation.segments
+            if hasattr(segment, "parameter")
         )
     )
     return constraints, derivations

@@ -10,7 +10,7 @@ func (e *Validator) capabilityModel(name string, v any) (bool, error) {
 		return true, require(declaredManifestContracts(at(v, "supported_sdl_versions"), "sdl"))
 	case "ProcessorParticipantToolsModel":
 		return true, processorTools(v)
-	case "ProvisionerCapabilitiesModel":
+	case modelProvisionerCapabilities:
 		return true, e.provisionerCapability(v)
 	case "OperatingSystemCompatibilityModel":
 		return true, e.operatingSystemCapability(v)

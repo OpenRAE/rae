@@ -1,4 +1,4 @@
-# Understand the RAES model
+# Understand the OpenRAE model
 
 Use these ideas to distinguish a scenario, its realization, and the evidence
 from an investigation. Start with the [first scenario](quickstart.md), then
@@ -49,7 +49,7 @@ The [envelope specification][envelopes] defines that comparison.
 Neither equal scenario files nor equal observations establish equal environments.
 The [backend guide](backends.md) explains support declarations and reports.
 
-At this source snapshot, `OpenRAE/rae` contains the Python runtime and processor.
+At this source snapshot, `OpenRAE/sdl` contains the Python runtime and processor.
 It supplies portable backend interfaces and stubs, but no concrete deployment backend.
 An external backend project, such as [LilRAE](https://github.com/OpenRAE/lilrae),
 owns its native resources and credentials. The planned repository split does
@@ -80,7 +80,7 @@ Equal visible payloads alone do not establish secrecy.
 ## Bounded reproduction
 
 A reproduction attempt checks a stated result under known conditions.
-RAES can describe inputs and the apparatus for that attempt.
+OpenRAE can describe inputs and the apparatus for that attempt.
 It can also describe observations and provenance.
 **Provenance** records where an artifact came from and how it relates to other
 artifacts. It identifies a history. It does not establish the artifact's truth.
@@ -93,7 +93,7 @@ A study relates runs to an analysis.
 An authored evidence requirement states what should be collected.
 An evidence record describes supplied captured material.
 Neither a valid requirement nor a valid record proves that collection occurred.
-RAES does not promise equal outcomes, exact replay, or scientific reproducibility.
+OpenRAE does not promise equal outcomes, exact replay, or scientific reproducibility.
 Use the [evidence research route](research.md#what-evidence-supports-another-attempt)
 to examine what a particular check establishes.
 
@@ -110,12 +110,12 @@ It does not establish support for every SDL feature, backend security, or
 scientific validity. The [current limits](limitations.md) and
 [citation guide](citation.md) help you describe that boundary.
 
-[document-model]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/sdl/document-model.md
-[explicitness]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/explicitness-and-realization.md
-[realization-tests]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_sem_218_realization.py
-[envelopes]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/envelope-semantics.md
-[participants]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/README.md
-[control-support]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/explain/reference/revised-control-semantics.md
-[opacity]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/participant-predicate-opacity.md
-[experiment]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/experiment-core/README.md
-[conformance]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/explain/reference/backend-conformance.md
+[document-model]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/sdl/document-model.md
+[explicitness]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/explicitness-and-realization.md
+[realization-tests]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/implementations/python/tests/test_sem_218_realization.py
+[envelopes]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/realization/envelope-semantics.md
+[participants]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/README.md
+[control-support]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/explain/reference/revised-control-semantics.md
+[opacity]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/participant-semantics/participant-predicate-opacity.md
+[experiment]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/experiment-core/README.md
+[conformance]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/docs/explain/reference/backend-conformance.md

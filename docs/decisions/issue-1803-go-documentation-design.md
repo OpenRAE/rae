@@ -137,5 +137,5 @@ Review rendered instructions, source claims, links, fragments, Vale findings, an
 The existing native source and output guards remain enabled.
 No new ADR, schema, policy gate, architecture framework, or documentation framework is needed.
 
-<!-- go-api implementations/go/runtime/experiment 6847dfed073f961bd26f78ed9ef48be4026c9f0fe4514ac7789c7719c0ee1cfb -->
-<!-- go-api implementations/go/runtime/control 5a5b5594713e5bc509b34fa852cc3b5142b9aa588c17869ee1a9bcc202bf671b -->
+<!-- go-api implementations/go/runtime/experiment d81381b71fbf8cfdc4e2236d0c588d8d4117688adb8172d474e2d6f795800d73 -->
+<!-- go-api implementations/go/runtime/control b9ca7d8e438a8e657e16c7306648e6d79e08f93945aa94eab98c895d0d6c8f58 -->

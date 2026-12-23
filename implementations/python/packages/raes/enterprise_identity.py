@@ -1,6 +1,6 @@
 """Authored enterprise identity intent above individual identity domains."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator
 from raes_contracts.domain_profiles import DomainProfileBindingModel
@@ -10,7 +10,7 @@ from raes_contracts.variable_references import WholeFieldVariableReference, pars
 from .profile_selections import parse_profile_or_enum
 
 
-class IdentityFacadeProtocol(str, Enum):
+class IdentityFacadeProtocol(StrEnum):
     """Challenge-facing identity protocol exposed by an authored facade."""
 
     OIDC = "oidc"
@@ -44,13 +44,13 @@ class IdentityFacade(SDLModel):
         return parse_profile_or_enum(value, IdentityFacadeProtocol, field_name="protocol")
 
 
-class ForestTrustType(str, Enum):
+class ForestTrustType(StrEnum):
     """Closed forest-to-forest trust profiles."""
 
     FOREST = "forest"
 
 
-class ForestTrustDirection(str, Enum):
+class ForestTrustDirection(StrEnum):
     """Authority direction for one forest trust edge."""
 
     ONE_WAY_OUTBOUND = "one_way_outbound"
@@ -75,26 +75,26 @@ class RelationshipForestTrust(SDLModel):
         return parse_enum_or_var(value, ForestTrustDirection, field_name="direction")
 
 
-class FederationDirection(str, Enum):
+class FederationDirection(StrEnum):
     """Portable direction for workforce authority federation."""
 
     AUTHORITY_TO_FACADE = "authority_to_facade"
 
 
-class FederationProtocol(str, Enum):
+class FederationProtocol(StrEnum):
     """Portable directory-to-facade synchronization protocols."""
 
     LDAP_TLS = "ldap_tls"
     SCIM = "scim"
 
 
-class FederationMappingIntent(str, Enum):
+class FederationMappingIntent(StrEnum):
     """Portable outcome of identity mapping without provider mapper syntax."""
 
     GROUPS_TO_ROLES = "groups_to_roles"
 
 
-class TenantClaimOwner(str, Enum):
+class TenantClaimOwner(StrEnum):
     """Authority allowed to issue the server-controlled tenant claim."""
 
     FACADE = "facade"

@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [
-            "Node 'stateful' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults."
-          ],
-          "description_present": false,
-          "name": "limited",
-          "populated_sections": {
-            "accounts": 1,
-            "conditions": 1,
-            "entities": 1,
-            "events": 1,
-            "infrastructure": 2,
-            "nodes": 3,
-            "objectives": 1,
-            "relationships": 1,
-            "scripts": 1,
-            "stories": 1,
-            "workflows": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

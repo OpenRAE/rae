@@ -125,8 +125,8 @@ Scientific conclusions require evidence beyond this exercise.
 ## Explore a larger scenario
 
 Continue with [validate, compile, and inspect a scenario plan](../sdl/validate-compile-plan.md) to examine a planning result.
-For exact fields, use the [SDL schema](https://github.com/OpenRAE/rae/tree/go-cutover/contracts/schemas/sdl).
-For the relationship between declarations and execution, read [RAES concepts](../concepts.md).
+For exact fields, use the [SDL schema](https://github.com/OpenRAE/sdl/tree/go-cutover/contracts/schemas/sdl).
+For the relationship between declarations and execution, read [OpenRAE concepts](../concepts.md).
 
-The [example catalogue](https://github.com/OpenRAE/rae/blob/main/examples/README.md) gives purposes, required support, and limits for larger examples.
+The [example catalogue](https://github.com/OpenRAE/sdl/blob/main/examples/README.md) gives purposes, required support, and limits for larger examples.
 [Backend ownership](../backends.md) identifies the separate distributions responsible for concrete deployment and native execution.

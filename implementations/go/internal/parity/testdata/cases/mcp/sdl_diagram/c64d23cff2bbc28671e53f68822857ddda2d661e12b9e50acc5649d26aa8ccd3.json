@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_diagram",
   "files": {
-    "arguments.json": "sha256:e46581285fe8054eb8bfa855deb6fa7baddeeabf78b3d3605b51fdfc574812f5"
+    "arguments.json": "sha256:9ee5bcc4d0d11624c2b0b494a0f0fb1211d2c0166e435bfa2d9b9c9f1d8f880f"
   },
   "name": "examples/scenarios/enterprise-participant-evidence-loop.sdl.yaml",
   "result": {
@@ -13,9 +13,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": null
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

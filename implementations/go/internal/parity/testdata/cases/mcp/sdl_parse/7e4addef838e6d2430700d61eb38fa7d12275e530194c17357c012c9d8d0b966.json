@@ -53,49 +53,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "jge-",
-              "jge-"
-            ],
-            "code": "sdl.mapping_key_conflict",
-            "path": "/nodes/jge-",
-            "range": {
-              "end": {
-                "column": 7,
-                "line": 4
-              },
-              "start": {
-                "column": 3,
-                "line": 4
-              }
-            },
-            "related": [
-              {
-                "message": "First authored key 'jge-'.",
-                "range": {
-                  "end": {
-                    "column": 7,
-                    "line": 3
-                  },
-                  "start": {
-                    "column": 3,
-                    "line": 3
-                  }
-                }
-              }
-            ],
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -15,7 +15,7 @@ subject, never intrinsic route classification fields.
 """
 
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Any
 
 from pydantic import AfterValidator, Field, ValidationInfo, WithJsonSchema, field_validator, model_validator
@@ -102,7 +102,7 @@ HttpMethod = Annotated[
 ]
 
 
-class RuntimeApplicationProtocol(str, Enum):
+class RuntimeApplicationProtocol(StrEnum):
     """Application-layer protocol class for an observed application surface."""
 
     HTTP = "http"
@@ -113,7 +113,7 @@ class RuntimeApplicationProtocol(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeApplicationParameterLocation(str, Enum):
+class RuntimeApplicationParameterLocation(StrEnum):
     """Where a request input is carried on an observed route."""
 
     PATH = "path"
@@ -127,7 +127,7 @@ class RuntimeApplicationParameterLocation(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeApplicationRouteUpstreamScheme(str, Enum):
+class RuntimeApplicationRouteUpstreamScheme(StrEnum):
     """Wire scheme a reverse proxy uses to reach a route's upstream origin.
 
     This is a CLOSED taxonomy: an upstream is reached over either cleartext

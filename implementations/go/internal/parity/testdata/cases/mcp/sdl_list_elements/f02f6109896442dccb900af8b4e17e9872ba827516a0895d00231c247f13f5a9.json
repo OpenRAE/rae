@@ -21,17 +21,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": [
-          "payload"
-        ],
-        "nodes": [
-          "primary",
-          "secondary"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

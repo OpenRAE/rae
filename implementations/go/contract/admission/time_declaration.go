@@ -19,7 +19,7 @@ func reducedRatio(v any) bool {
 	return nok && dok && n.IsInt() && d.IsInt() && n.Sign() > 0 && d.Sign() > 0 && new(big.Int).GCD(nil, nil, n.Num(), d.Num()).Cmp(big.NewInt(1)) == 0
 }
 func timeDeclaration(v any) error {
-	for _, section := range []string{termDomains, "clocks", fieldMappings, fieldProgressionPolicies, "temporal_constraints"} {
+	for _, section := range []string{termDomains, fieldClocks, fieldMappings, fieldProgressionPolicies, "temporal_constraints"} {
 		if !keyed(at(v, section), "address") {
 			return invalid()
 		}

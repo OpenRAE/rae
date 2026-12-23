@@ -137,6 +137,7 @@ func manifestFactoryDefaults(document map[string]any) {
 	omitManifestNulls(document, []string{"execution_policy", "domain_profile_context_digest"})
 	capabilities := object(document["capabilities"])
 	omitManifestNulls(capabilities, []string{termOperationSupervision, "recovery_observation"})
+	omitUnsupportedGuestClock(object(capabilities["provisioner"]))
 	factoryFields(object(capabilities["provisioner"]), []string{"operating_systems", "supported_account_features", "supported_content_types", "supported_domain_profiles", "supported_generated_artifact_delivery_modes", "supported_generated_artifact_kinds", "supported_node_architectures", "supported_regeneration_scopes", "supported_service_materialization_profiles"}, []string{termConstraints})
 	factoryFields(object(capabilities["evaluator"]), []string{"supported_evidence_channels", "supported_predicate_families", "supported_quantifiers", "supported_time_domains", "supported_truth_outcomes"}, []string{termConstraints})
 	factoryFields(object(capabilities["orchestrator"]), []string{"supported_workflow_features", "supported_workflow_state_predicates"}, []string{termConstraints})

@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "red-agent"
-        ],
-        "conditions": [
-          "web-alive"
-        ],
-        "entities": [
-          "red-team",
-          "blue-team"
-        ],
-        "infrastructure": [
-          "lab-network",
-          "web",
-          "workstation"
-        ],
-        "nodes": [
-          "lab-network",
-          "web",
-          "workstation"
-        ],
-        "objectives": [
-          "take-web-offline",
-          "keep-web-online"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

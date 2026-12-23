@@ -8,6 +8,7 @@ from pydantic import Field, GetJsonSchemaHandler, SerializerFunctionWrapHandler,
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..addressing import require_compiled_address
 from ..concept_binding_scopes import PROCESSOR_CONCEPT_BINDING_SCOPES
 from ..manifest_authority import (
@@ -19,7 +20,7 @@ from ..manifest_authority import (
 from ..operation_lifecycle import OperationKind
 from ..versions import PROCESSOR_MANIFEST_V2_SCHEMA_VERSION
 from ..vocabulary import ConceptFamilyId, ParticipantFeatureSupportLevel
-from .base import ContractModel, NonEmptyString
+from .base import ContractModel, NonEmptyString, drop_absent_fields, resolved_json_schema
 from .capabilities import (
     ApparatusIdentityModel,
     EvaluatorCapabilitiesModel,
@@ -420,8 +421,7 @@ class RecoveryObservationCapabilitiesModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_supported_kinds(self) -> RecoveryObservationCapabilitiesModel:
-        if len(self.supported_operation_kinds) != len(set(self.supported_operation_kinds)):
-            raise ValueError("recovery supported_operation_kinds must be unique")
+        require_distinct(self.supported_operation_kinds, "recovery supported_operation_kinds must be unique")
         if OperationKind.INDETERMINATE_RESOLUTION in self.supported_operation_kinds:
             raise ValueError("administrative resolution is not a recoverable backend effect")
         return self
@@ -463,8 +463,7 @@ class ProcessorManifestV2Model(ContractModel):
         ):
             raise ValueError("configuration_registry requires experiment-binding-descriptors-v1 support")
         scopes = [binding.scope for binding in self.concept_bindings]
-        if len(scopes) != len(set(scopes)):
-            raise ValueError("concept_bindings must not contain duplicate scopes")
+        require_distinct(scopes, "concept_bindings must not contain duplicate scopes")
         validate_canonical_concept_bindings(self, allowed_scopes=PROCESSOR_CONCEPT_BINDING_SCOPES)
         return self
 
@@ -473,10 +472,7 @@ class ProcessorManifestV2Model(ContractModel):
         self,
         handler: SerializerFunctionWrapHandler,
     ) -> dict[str, object]:
-        payload = handler(self)
-        if self.configuration_registry is None:
-            payload.pop("configuration_registry", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "configuration_registry")
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -484,8 +480,7 @@ class ProcessorManifestV2Model(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema["properties"]["supported_contract_versions"]["items"]["enum"] = list(
             PROCESSOR_SUPPORTED_CONTRACT_IDS
         )

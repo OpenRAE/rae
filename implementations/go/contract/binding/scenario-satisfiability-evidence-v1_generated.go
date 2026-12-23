@@ -32,19 +32,9 @@ type d2ef6ac826b187ce0b417c6 d2ef6ac826b92770f0ae3da
 
 type d2ef6ac826b18c75ecd3468 d2ef6ac826bf1deab5907d2
 
-type d2ef6ac826b2a4552131f35 d2ef6ac826b41609675ec42
+type d2ef6ac826b2a4552131f35 d2ef6ac826bb3590d07a561
 
 type d2ef6ac826b3fa08bebe1a1 d2ef6ac826b8c06a8a22a49
-
-type d2ef6ac826b41609675ec42 struct {
-	AuthoredDigest     Field[d2ef6ac826b854a6802abc1]   "json:\"authored_digest,omitzero\""
-	Clauses            Field[[]d2ef6ac826b187ce0b417c6] "json:\"clauses,omitzero\""
-	Profile            Field[string]                    "json:\"profile,omitzero\""
-	SourceDigest       Field[string]                    "json:\"source_digest,omitzero\""
-	Symbols            Field[[]d2ef6ac826b42b9f9db54cc] "json:\"symbols,omitzero\""
-	TheoryProfile      Field[string]                    "json:\"theory_profile,omitzero\""
-	TranslationProfile Field[string]                    "json:\"translation_profile,omitzero\""
-}
 
 type d2ef6ac826b42b9f9db54cc d2ef6ac826b7afc7755dda2
 
@@ -116,6 +106,16 @@ type d2ef6ac826bab45b117f11c struct {
 	TimeoutMs        Field[json.Number] "json:\"timeout_ms,omitzero\""
 	UnsatCore        Field[bool]        "json:\"unsat_core,omitzero\""
 	WitnessSelection Field[string]      "json:\"witness_selection,omitzero\""
+}
+
+type d2ef6ac826bb3590d07a561 struct {
+	AuthoredDigest     Field[d2ef6ac826b854a6802abc1]   "json:\"authored_digest,omitzero\""
+	Clauses            Field[[]d2ef6ac826b187ce0b417c6] "json:\"clauses,omitzero\""
+	Profile            Field[string]                    "json:\"profile,omitzero\""
+	SourceDigest       Field[string]                    "json:\"source_digest,omitzero\""
+	Symbols            Field[[]d2ef6ac826b42b9f9db54cc] "json:\"symbols,omitzero\""
+	TheoryProfile      Field[string]                    "json:\"theory_profile,omitzero\""
+	TranslationProfile Field[string]                    "json:\"translation_profile,omitzero\""
 }
 
 type d2ef6ac826bbd3514f8da90 d2ef6ac826bab45b117f11c

@@ -149,3 +149,15 @@ func TestFindingWritesItsSource(t *testing.T) {
 		t.Errorf("Finding JSON = %s, %v; want the source member", raw, err)
 	}
 }
+
+// TestApplyEditRefusesAnEmptyDocumentFirst keeps the parse refusal of an empty
+// document before the checks of the operation and the pointer.
+func TestApplyEditRefusesAnEmptyDocumentFirst(t *testing.T) {
+	for _, edit := range []Edit{{Operation: "set", Pointer: "/name", Value: "x"}, {Operation: "replace", Pointer: "name"}} {
+		_, err := newService(t).ApplyEdit(t.Context(), Request{Source: []byte(" \n")}, edit)
+		var refusal *RefusalError
+		if !errors.As(err, &refusal) || refusal.Stage != termParse || len(refusal.Findings) != 1 || refusal.Findings[0].Code != "sdl.parse" {
+			t.Errorf("ApplyEdit(%+v) error = %v, want a parse refusal", edit, err)
+		}
+	}
+}

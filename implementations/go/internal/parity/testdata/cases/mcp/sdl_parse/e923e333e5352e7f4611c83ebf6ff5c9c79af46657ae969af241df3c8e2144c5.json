@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/behavior_specifications/analyst-triage/episode_policy/initialization/assertion_refs",
-            "range": {
-              "end": {
-                "column": 55,
-                "line": 151
-              },
-              "start": {
-                "column": 25,
-                "line": 151
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

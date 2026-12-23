@@ -25,21 +25,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "accounts": [
-          "sync-api"
-        ],
-        "infrastructure": [
-          "sync",
-          "sensor"
-        ],
-        "nodes": [
-          "sync",
-          "sensor"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

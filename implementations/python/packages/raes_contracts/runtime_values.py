@@ -3,7 +3,7 @@
 import ipaddress
 import re
 from collections.abc import Iterable
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 from raes_contracts.controlled_vocabularies import (
@@ -19,7 +19,7 @@ from .variable_references import (
 )
 
 
-class RuntimeSensitivityClassification(str, Enum):
+class RuntimeSensitivityClassification(StrEnum):
     """Sensitivity/redaction class for observed runtime facts."""
 
     PLAIN = "plain"

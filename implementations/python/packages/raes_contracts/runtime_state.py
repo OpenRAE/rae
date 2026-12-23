@@ -37,6 +37,7 @@ from raes_contracts.realization_observation import RealizationObservationDisclos
 from raes_contracts.snapshot_histories import seal_history
 from raes_contracts.versions import OPERATION_SCHEMA_VERSION, RUNTIME_SNAPSHOT_SCHEMA_VERSION
 
+from ._validation import require_distinct
 from .immutable_history import HistoryMap
 
 if TYPE_CHECKING:
@@ -156,8 +157,7 @@ class RuntimeSnapshot:
             (entry.address, entry.field_path, entry.domain, entry.requirement_kind)
             for entry in self.realization_observations
         ]
-        if len(observation_keys) != len(set(observation_keys)):
-            raise ValueError("RuntimeSnapshot realization_observations must identify unique concerns")
+        require_distinct(observation_keys, "RuntimeSnapshot realization_observations must identify unique concerns")
 
     def get(self, address: str) -> SnapshotEntry | None:
         return self.entries.get(address)
@@ -280,8 +280,7 @@ def _portable_operation_diagnostics(diagnostics: list[Diagnostic]) -> list[Diagn
 def validate_changed_addresses(addresses: list[str]) -> None:
     for address in addresses:
         require_compiled_address(address, field_name="changed address")
-    if len(addresses) != len(set(addresses)):
-        raise ValueError("changed addresses must be unique")
+    require_distinct(addresses, "changed addresses must be unique")
 
 
 @dataclass(frozen=True)

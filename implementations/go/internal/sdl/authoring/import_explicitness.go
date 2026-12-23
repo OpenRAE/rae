@@ -12,26 +12,29 @@ func (c *composition) captureBoundExplicitness(value map[string]any, facts *impo
 		return err
 	}
 	explicitPayload := maps.Clone(value)
-	delete(explicitPayload, variablesSection)
+	kept := map[string]any{}
+	identities := map[string]bool{}
+	for name := range preserved {
+		kept[name] = object(value[variablesSection])[name]
+		identities[parameterIdentity(variableIdentity(name))] = true
+	}
+	explicitPayload[variablesSection] = kept
 	records, err := instantiatedExplicitness(model, explicitPayload)
 	if err != nil {
 		return err
 	}
-	kept := []any{}
+	selected := []any{}
 	for _, raw := range records {
 		record := object(raw)
 		preserve := false
 		for _, parameter := range array(record["parameters"]) {
-			parts := array(parameter)
-			if len(parts) == 1 && preserved[text(parts[0])] {
-				preserve = true
-			}
+			preserve = preserve || identities[parameterIdentity(stringItems(array(parameter)))]
 		}
 		if !preserve {
-			kept = append(kept, raw)
+			selected = append(selected, raw)
 		}
 	}
-	facts.explicitness = append(kept, facts.explicitness...)
+	facts.explicitness = append(selected, facts.explicitness...)
 	facts.document = nil
 	return nil
 }
@@ -80,7 +83,9 @@ func mergeExpandedExplicitness(records []any, root map[string]any) []any {
 			used[path] = true
 			continue
 		}
-		if !slices.ContainsFunc(prefixes, func(prefix string) bool { return modelPathWithin(path, prefix) }) {
+		// A record that names a parameter comes from the selected binding, so the
+		// import has no equivalent record.
+		if len(array(object(record)["parameters"])) > 0 || !slices.ContainsFunc(prefixes, func(prefix string) bool { return modelPathWithin(path, prefix) }) {
 			result = append(result, record)
 		}
 	}

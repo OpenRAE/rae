@@ -35,38 +35,38 @@ var boolWords = map[string]bool{ //nolint:gochecknoglobals // Immutable lookup t
 }
 
 // bind applies the reference argument rules: required properties, schema
-// defaults, lax boolean conversion and ignored unknown properties. It returns
-// the error code of each refused property, in schema order.
-func bind(properties []property, raw json.RawMessage) (arguments, []string, map[string]string) {
+// defaults, lax Boolean conversion and refused undeclared properties. It returns
+// nil arguments after a refusal, with the error code of each declared property.
+func bind(properties []property, raw json.RawMessage) (arguments, map[string]string) {
 	supplied := map[string]any{}
-	if trimmed := bytes.TrimSpace(raw); len(trimmed) > 0 && !bytes.Equal(trimmed, []byte("null")) {
-		decoder := json.NewDecoder(bytes.NewReader(trimmed))
+	if len(bytes.TrimSpace(raw)) > 0 {
+		decoder := json.NewDecoder(bytes.NewReader(raw))
 		decoder.UseNumber()
 		if decoder.Decode(&supplied) != nil || supplied == nil {
-			return nil, nil, nil
+			return nil, nil
 		}
 	}
-	bound := arguments{}
-	codes := map[string]string{}
-	var refused []string
+	bound, codes := arguments{}, map[string]string{}
 	for _, item := range properties {
 		value, present := supplied[item.name]
+		delete(supplied, item.name)
 		if !present {
-			if item.required {
-				refused, codes[item.name] = append(refused, item.name), codeMissing
-				continue
-			}
 			bound[item.name] = item.fallback
+			if item.required {
+				codes[item.name] = codeMissing
+			}
 			continue
 		}
 		converted, code := convert(item.kind, value)
 		if code != "" {
-			refused, codes[item.name] = append(refused, item.name), code
-			continue
+			codes[item.name] = code
 		}
 		bound[item.name] = converted
 	}
-	return bound, refused, codes
+	if len(codes) > 0 || len(supplied) > 0 {
+		return nil, codes
+	}
+	return bound, codes
 }
 
 func convert(kind string, value any) (any, string) {
@@ -88,16 +88,7 @@ func convert(kind string, value any) (any, string) {
 	}
 }
 
-// textBool applies the reference pre-parse: text that is JSON for an object,
-// an array or null takes that value, so it is not a boolean.
 func textBool(text string) (any, string) {
-	var decoded any
-	if json.Unmarshal([]byte(text), &decoded) == nil {
-		switch decoded.(type) {
-		case nil, map[string]any, []any:
-			return nil, codeBoolType
-		}
-	}
 	if value, ok := boolWords[strings.ToLower(text)]; ok {
 		return value, ""
 	}
@@ -129,15 +120,15 @@ func numberBool(number json.Number) (any, string) {
 
 // argumentError renders the reference argument-error text. It names each
 // refused field, its declared type and its error code, never its value.
-func argumentError(tool string, properties []property, refused []string, codes map[string]string) string {
-	if len(refused) == 0 {
-		return "Invalid arguments for tool " + tool + ": arguments do not match the tool input schema"
-	}
-	lines := make([]string, 0, len(refused))
+func argumentError(tool string, properties []property, codes map[string]string) string {
+	lines := make([]string, 0, len(codes))
 	for _, item := range properties {
 		if code, ok := codes[item.name]; ok {
 			lines = append(lines, item.name+": expected "+item.kind+" ("+code+")")
 		}
+	}
+	if len(lines) == 0 {
+		lines = append(lines, "arguments do not match the tool input schema")
 	}
 	return "Invalid arguments for tool " + tool + ": " + strings.Join(lines, "; ")
 }

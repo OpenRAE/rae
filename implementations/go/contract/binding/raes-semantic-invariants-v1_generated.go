@@ -15,12 +15,7 @@ type RaesSemanticInvariantsV1 struct {
 	Uri                    Field[string]                    "json:\"uri,omitzero\""
 }
 
-type d5a02debc554fb505b3ed3f struct {
-	ContractId   Field[string] "json:\"contract_id,omitzero\""
-	InstancePath Field[string] "json:\"instance_path,omitzero\""
-}
-
-type d5a02debc55b13b0f404d61 d5a02debc554fb505b3ed3f
+type d5a02debc55b13b0f404d61 d5a02debc55ed58bf758148
 
 type d5a02debc55c1d1849bf471 struct {
 	Description Field[string]                    "json:\"description,omitzero\""
@@ -30,5 +25,10 @@ type d5a02debc55c1d1849bf471 struct {
 }
 
 type d5a02debc55e546bcec4e11 d5a02debc55c1d1849bf471
+
+type d5a02debc55ed58bf758148 struct {
+	ContractId   Field[string] "json:\"contract_id,omitzero\""
+	InstancePath Field[string] "json:\"instance_path,omitzero\""
+}
 
 var _ json.RawMessage

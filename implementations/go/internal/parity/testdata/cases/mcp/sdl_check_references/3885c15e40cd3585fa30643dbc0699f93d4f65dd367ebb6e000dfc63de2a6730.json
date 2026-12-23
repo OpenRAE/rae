@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "agents.alice -> team-a agents.bob -> team-b relationships.competition -> agents.alice, bob relationships.cooperation -> agents.alice, bob relationships.coordination -> agents.alice, bob relationships.delegation -> agents.alice, bob relationships.supervision -> agents.alice, bob"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

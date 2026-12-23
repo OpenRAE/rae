@@ -62,6 +62,14 @@ type d201d4390bc127329573c3d struct {
 	VariationPointId  Field[string]                  "json:\"variation_point_id,omitzero\""
 }
 
+type d201d4390bc1419e6f495f0 struct {
+	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
+	RefId      Field[string]          "json:\"ref_id,omitzero\""
+	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
+	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
+	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
+}
+
 type d201d4390bc184850ca314a struct {
 	Name      Field[string]          "json:\"name,omitzero\""
 	Redaction Field[string]          "json:\"redaction,omitzero\""
@@ -124,14 +132,6 @@ type d201d4390bc41db9b866d96 struct {
 	RunId       Field[string]                  "json:\"run_id,omitzero\""
 }
 
-type d201d4390bc46b39e3a7b83 struct {
-	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
-	RefId      Field[string]          "json:\"ref_id,omitzero\""
-	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
-	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
-	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
-}
-
 type d201d4390bc4c670345fb76 d201d4390bcf756b5d7eb34
 
 type d201d4390bc5343e9cf4771 d201d4390bccfc51be5fc35
@@ -147,7 +147,7 @@ type d201d4390bc6f79d9f43959 struct {
 	TimeDomain      Field[string]          "json:\"time_domain,omitzero\""
 }
 
-type d201d4390bc7309c63d7f9b d201d4390bc46b39e3a7b83
+type d201d4390bc7309c63d7f9b d201d4390bc1419e6f495f0
 
 type d201d4390bc7428cfcdce6b struct {
 	BlockId     Field[json.RawMessage] "json:\"block_id,omitzero\""

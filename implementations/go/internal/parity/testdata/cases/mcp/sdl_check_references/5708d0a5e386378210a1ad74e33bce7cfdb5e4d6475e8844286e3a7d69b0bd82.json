@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "accounts.operator -> web agents.red-agent -> operator, red-team content.scanner-package -> web"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

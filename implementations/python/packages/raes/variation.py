@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
@@ -36,7 +36,7 @@ ScalarDomain = Annotated[
 ]
 
 
-class ReferenceTargetSlot(str, Enum):
+class ReferenceTargetSlot(StrEnum):
     """Closed scalar-reference slots whose owners authorize replacement."""
 
     CONDITION_PROPOSITION = "conditions.proposition"
@@ -48,7 +48,7 @@ class ReferenceTargetSlot(str, Enum):
     OBJECTIVE_OWNER = "objectives.owner"
 
 
-class CollectionTargetSlot(str, Enum):
+class CollectionTargetSlot(StrEnum):
     """Closed finite collection slots whose owning model permits selection."""
 
     NODE_FEATURES = "nodes.features"
@@ -63,7 +63,7 @@ class CollectionTargetSlot(str, Enum):
     OBJECTIVE_DEPENDS_ON = "objectives.depends_on"
 
 
-class TimingTargetSlot(str, Enum):
+class TimingTargetSlot(StrEnum):
     """Closed logical-time fields; none denotes host or scheduler time."""
 
     CONDITION_INTERVAL = "conditions.interval"
@@ -73,7 +73,7 @@ class TimingTargetSlot(str, Enum):
     STORY_SPEED = "stories.speed"
 
 
-class LogicalTimingUnit(str, Enum):
+class LogicalTimingUnit(StrEnum):
     SECONDS = "seconds"
     LOGICAL_TICKS = "logical-ticks"
     MULTIPLIER = "multiplier"

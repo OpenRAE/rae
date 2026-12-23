@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from raes_contracts.runtime_state import RuntimeSnapshot
@@ -23,7 +23,7 @@ def _snapshot_from_payload(payload: dict[str, Any]) -> RuntimeSnapshot:
     return _decode_snapshot_payload(payload)
 
 
-class ParticipantCrossingHistoryPresence(str, Enum):
+class ParticipantCrossingHistoryPresence(StrEnum):
     """Source-level API-423 history presence before snapshot defaults apply."""
 
     ABSENT = "absent"
@@ -31,7 +31,7 @@ class ParticipantCrossingHistoryPresence(str, Enum):
     PRESENT = "present"
 
 
-class TerminalCommitMode(str, Enum):
+class TerminalCommitMode(StrEnum):
     """Whether one terminal operation advances the authoritative snapshot."""
 
     SNAPSHOT_BEARING = "snapshot-bearing"

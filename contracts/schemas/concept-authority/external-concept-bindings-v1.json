@@ -99,7 +99,7 @@
     },
     "ExperimentReferenceModel": {
       "additionalProperties": false,
-      "description": "Typed reference to an experiment-core or adjacent RAES artifact.",
+      "description": "Typed reference to an experiment-core or adjacent OpenRAE artifact.",
       "properties": {
         "ref_digest": {
           "anyOf": [
@@ -820,7 +820,7 @@
     },
     "ExternalConceptSubjectModel": {
       "additionalProperties": false,
-      "description": "Exact, digest-pinned coordinate for one RAES subject.",
+      "description": "Exact, digest-pinned coordinate for one OpenRAE subject.",
       "properties": {
         "artifact_digest": {
           "minLength": 1,
@@ -858,7 +858,7 @@
       "type": "object"
     },
     "ExternalKnowledgeBindingEffect": {
-      "description": "Portable SEM-217 effects a binding may claim about native RAES meaning.",
+      "description": "Portable SEM-217 effects a binding may claim about native OpenRAE meaning.",
       "enum": [
         "annotates",
         "constrains",

@@ -52,6 +52,7 @@ def provisioner_capability_payload(provisioner: ProvisionerCapabilities) -> dict
         ),
         "supported_regeneration_scopes": sorted(scope.value for scope in provisioner.supported_regeneration_scopes),
         "supports_persistent_volumes": provisioner.supports_persistent_volumes,
+        **({"supports_guest_wall_clock": True} if provisioner.supports_guest_wall_clock else {}),
         "constraints": dict(provisioner.constraints),
     }
 
@@ -84,6 +85,7 @@ def provisioner_from_model(model: ProvisionerCapabilitiesModel) -> ProvisionerCa
         supported_generated_artifact_delivery_modes=frozenset(model.supported_generated_artifact_delivery_modes),
         supported_regeneration_scopes=frozenset(model.supported_regeneration_scopes),
         supports_persistent_volumes=model.supports_persistent_volumes,
+        supports_guest_wall_clock=model.supports_guest_wall_clock,
         constraints=dict(model.constraints),
     )
 

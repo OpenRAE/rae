@@ -69,7 +69,7 @@ func sdlProtocol(value string) string {
 	return cases.Lower(language.Und).String(value)
 }
 func sdlSwitch(v any) error {
-	for _, field := range []string{termSource, "resources", "os", "os_distribution", "architecture", "asset_value", "endpoint_persona", "runtime"} {
+	for _, field := range []string{termSource, "resources", "os", "os_distribution", "architecture", "asset_value", "endpoint_persona", "runtime", fieldGuestWallClock} {
 		if at(v, field) != nil {
 			return invalid()
 		}

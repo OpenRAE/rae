@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "red-agent"
-        ],
-        "content": [
-          "answer-key"
-        ],
-        "entities": [
-          "red-team"
-        ],
-        "events": [
-          "environment-event"
-        ],
-        "injects": [
-          "environment-inject"
-        ],
-        "nodes": [
-          "web"
-        ],
-        "scripts": [
-          "environment-script"
-        ],
-        "stories": [
-          "environment-story"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

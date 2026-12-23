@@ -29,6 +29,7 @@ from pydantic import Field, GetJsonSchemaHandler, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
+from .._validation import require_distinct
 from ..versions import BATCH_EXECUTION_RECEIPT_SCHEMA_VERSION
 from .admitted_trial_plan import (
     AdmittedTrialPlanModel,
@@ -42,6 +43,7 @@ from .base import (
     PositiveInteger,
     PrefixedDigestString,
     Rfc3339DateTimeString,
+    resolved_json_schema,
 )
 from .schema_invariants import add_raes_invariant
 from .trial_cleanup import (
@@ -85,13 +87,12 @@ class BatchExecutionReceiptModel(ContractModel):
         # retry is a new attempt, never a silently new trial.
         if self.execution_attempt_id in {self.run_id, self.plan_entry_id, self.plan_id}:
             raise ValueError("execution_attempt_id must be distinct from run_id, plan_entry_id, and plan_id")
-        if len(self.operation_refs) != len(set(self.operation_refs)):
-            raise ValueError("operation_refs must not contain duplicates")
+        require_distinct(self.operation_refs, "operation_refs must not contain duplicates")
         return self
 
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        json_schema = handler.resolve_ref_schema(handler(core_schema))
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "batch-execution-receipt-binds-plan-schedule-and-attempt",

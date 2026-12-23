@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Validate the domain-neutral, evidence-bounded RAES positioning surfaces."""
+"""Validate the domain-neutral, evidence-bounded OpenRAE positioning surfaces."""
 
 from __future__ import annotations
+
+if __spec__ is None:
+    import direct_launch  # noqa: F401
 
 import argparse
 import ast
@@ -11,22 +14,13 @@ import tomllib
 from pathlib import Path
 
 import yaml
+from raes_contracts.operational_logging import run_application
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.policy.common import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.policy.checker_cli import add_json_option, apply_repository_waivers, run_failure_check
+from tools.policy.common import (
     YAML_CONTENT_FAILURES,
     PolicyFailure,
-    apply_exceptions,
-    failures_to_json,
-    load_exceptions,
     safe_repo_path,
 )
 
@@ -114,7 +108,7 @@ def _validate_entrypoints(
     surfaces: dict[str, str],
     failures: list[PolicyFailure],
 ) -> None:
-    full_name = "reproducible agentic environments system"
+    full_name = "open reproducible agentic environments"
     for relative_path in PRIMARY_ENTRYPOINTS:
         text = surfaces[relative_path]
         missing = _missing_terms(text, (full_name, "agentic environment"))
@@ -122,17 +116,17 @@ def _validate_entrypoints(
             failures.append(
                 PolicyFailure(
                     RULE_FRAMING,
-                    "primary entrypoint must introduce RAES and agentic environments",
+                    "primary entrypoint must introduce OpenRAE and agentic environments",
                     relative_path,
                 )
             )
 
     for relative_path in SUPPORTING_DOCS:
-        if _missing_terms(surfaces[relative_path], ("RAES",)):
+        if _missing_terms(surfaces[relative_path], ("OpenRAE",)):
             failures.append(
                 PolicyFailure(
                     RULE_FRAMING,
-                    "supporting entrypoint must connect its subject to RAES",
+                    "supporting entrypoint must connect its subject to OpenRAE",
                     relative_path,
                 )
             )
@@ -207,12 +201,12 @@ def _validate_structured_metadata(repo_root: Path, failures: list[PolicyFailure]
 
 def _validate_documentation_metadata(repo_root: Path, failures: list[PolicyFailure]) -> None:
     conf_path, project_name, html_title = _documentation_identity(repo_root, failures)
-    if project_name != "Reproducible Agentic Environments System" or html_title != "RAES Documentation":
+    if project_name != "Open Reproducible Agentic Environments" or html_title != "OpenRAE Documentation":
         renderer = "Hugo" if conf_path == NATIVE_DOCS_CONFIG else "Sphinx"
         failures.append(
             PolicyFailure(
                 RULE_METADATA,
-                f"{renderer} metadata must identify the RAES system and documentation surface",
+                f"{renderer} metadata must identify the OpenRAE system and documentation surface",
                 conf_path,
             )
         )
@@ -246,11 +240,11 @@ def _validate_mcp_metadata(repo_root: Path, failures: list[PolicyFailure]) -> No
     for relative_path, assignment in assignments:
         source = _read_required(repo_root, relative_path, failures)
         value = _literal_assignment(source, assignment)
-        if not value or _missing_terms(value, ("agentic environment", "RAES SDL", "authored scenario")):
+        if not value or _missing_terms(value, ("agentic environment", "OpenRAE SDL", "authored scenario")):
             failures.append(
                 PolicyFailure(
                     RULE_METADATA,
-                    "MCP positioning must distinguish RAES agentic environments from authored RAES SDL scenarios",
+                    "MCP positioning must distinguish OpenRAE agentic environments from authored OpenRAE SDL scenarios",
                     relative_path,
                 )
             )
@@ -270,20 +264,16 @@ def validate_project_positioning(repo_root: Path) -> list[PolicyFailure]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true", help="Emit failures as JSON.")
+    add_json_option(parser, help="Emit failures as JSON.")
     args = parser.parse_args()
 
-    try:
-        failures = apply_exceptions(validate_project_positioning(REPO_ROOT), load_exceptions(REPO_ROOT))
-    except InvalidInputError as exc:
-        print(f"project-positioning: {exc}", file=sys.stderr)
-        return 1
-    if args.json:
-        print(failures_to_json(failures))
-    else:
-        for failure in failures:
-            print(failure.render())
-    return 1 if failures else 0
+    return run_failure_check(
+        lambda: apply_repository_waivers(validate_project_positioning(REPO_ROOT), REPO_ROOT),
+        label="project-positioning",
+        as_json=args.json,
+        stream=sys.stdout,
+        empty_json=True,
+    )
 
 
 if __name__ == "__main__":

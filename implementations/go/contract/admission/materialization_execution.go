@@ -181,7 +181,7 @@ func (r *materializationExecution) binding() error {
 	if err != nil {
 		return err
 	}
-	planDigest, err := jsonDigest(map[string]any{"domain": r.domain, "plan": plan})
+	planDigest, err := jsonDigest(map[string]any{fieldDomain: r.domain, "plan": plan})
 	if err != nil {
 		return err
 	}

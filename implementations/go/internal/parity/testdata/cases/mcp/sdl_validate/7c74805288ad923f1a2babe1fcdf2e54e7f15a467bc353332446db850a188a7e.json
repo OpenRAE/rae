@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_validate",
   "files": {
-    "arguments.json": "sha256:2feb85f48df7f26409a508642a61d1459cccd07d4d4f42e7dcf8d80a0899c491"
+    "arguments.json": "sha256:4ad39b5d2f9a6fe3422c55e3f2609fab060c73b7ba3b9caa9c8077c61a874026"
   },
   "name": "examples/library/catalog.yaml",
   "result": {
@@ -13,9 +13,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": null
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

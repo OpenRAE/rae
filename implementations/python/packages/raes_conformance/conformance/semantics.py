@@ -41,7 +41,7 @@ _SEMANTIC_CONTEXT_REQUIRED_MESSAGES = {
         "the generic fixture runner establishes structural validity only"
     ),
     "external-concept-bindings-v1": (
-        "full external-concept binding conformance requires explicit exact RAES subjects and pinned local "
+        "full external-concept binding conformance requires explicit exact OpenRAE subjects and pinned local "
         "scheme snapshots; the generic fixture runner establishes structural validity only"
     ),
     "participant-information-state-record-v1": (

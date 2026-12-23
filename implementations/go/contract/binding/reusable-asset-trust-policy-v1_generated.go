@@ -11,6 +11,13 @@ type ReusableAssetTrustPolicyV1 struct {
 	SchemaVersion Field[string]                    "json:\"schema_version,omitzero\""
 }
 
+type d07f579cc850fcbaf1ad68a struct {
+	Description   Field[string] "json:\"description,omitzero\""
+	Enforcement   Field[string] "json:\"enforcement,omitzero\""
+	EvidenceClass Field[string] "json:\"evidence_class,omitzero\""
+	MechanismRef  Field[string] "json:\"mechanism_ref,omitzero\""
+}
+
 type d07f579cc854d6d8e30038f d07f579cc858c7b9dbf7705
 
 type d07f579cc858c7b9dbf7705 struct {
@@ -20,13 +27,6 @@ type d07f579cc858c7b9dbf7705 struct {
 	IdentityBasis        Field[string]                    "json:\"identity_basis,omitzero\""
 }
 
-type d07f579cc85c39678478d82 d07f579cc85fc18a0b67f1f
-
-type d07f579cc85fc18a0b67f1f struct {
-	Description   Field[string] "json:\"description,omitzero\""
-	Enforcement   Field[string] "json:\"enforcement,omitzero\""
-	EvidenceClass Field[string] "json:\"evidence_class,omitzero\""
-	MechanismRef  Field[string] "json:\"mechanism_ref,omitzero\""
-}
+type d07f579cc85c39678478d82 d07f579cc850fcbaf1ad68a
 
 var _ json.RawMessage

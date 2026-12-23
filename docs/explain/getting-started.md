@@ -1,7 +1,7 @@
-# Getting started with RAES
+# Getting started with OpenRAE
 
 Use this page to choose a task in the Python reference checkout.
-RAES describes agentic environments. SDL records authored scenario and experiment intent.
+OpenRAE describes agentic environments. SDL records authored scenario and experiment intent.
 Processors, runtimes, and backends have separate responsibilities.
 The repository is not a managed environment service or a production backend.
 

@@ -11,6 +11,7 @@ from pathlib import Path
 import nox
 from raes_contracts.errors import InvalidInputError, OperationalError
 
+from tools import REPO_ROOT
 from tools.nox_support.config import (
     EXPECT_FREE_THREADED_ENV,
     EXPECTED_PYTHON_ENV,
@@ -18,13 +19,12 @@ from tools.nox_support.config import (
     PYTHON_CLOSURE_PROFILE_ENV,
     PYTHON_CLOSURE_WHEELHOUSE_ENV,
     PYTHON_COMPATIBILITY_SMOKE_ONLY_ENV,
-    REPO_ROOT,
 )
 from tools.nox_support.runner import (
     SessionReporter,
-    _run,
-    _run_pytest,
-    _sync_project,
+    run_external,
+    run_pytest,
+    sync_project,
 )
 
 _BUILD_CONSTRAINTS = "implementations/tooling/python/build-constraints.txt"
@@ -73,7 +73,7 @@ for module in (
 # Concrete backends ship in their own distributions (issue #967).
 for module in ("raes_backend_libvirt", "raes_reference_backend"):
     assert importlib.util.find_spec(module) is None, module
-requires_python = metadata("raes")["Requires-Python"]
+requires_python = metadata("openrae-sdl")["Requires-Python"]
 support = SpecifierSet(requires_python)
 assert Version("3.13") not in support
 assert Version("3.14") in support
@@ -100,7 +100,7 @@ def _compatibility_runtime_stages(
         )
         reporter.run(
             "python compatibility / exact runtime",
-            lambda: _run(
+            lambda: run_external(
                 session,
                 selector,
                 "-c",
@@ -112,18 +112,23 @@ def _compatibility_runtime_stages(
         return
     reporter.run(
         "python compatibility / frozen sync",
-        lambda: _sync_project(session),
+        lambda: sync_project(session),
         detail=f"selector={selector}",
     )
     reporter.run(
         "python compatibility / exact runtime",
-        lambda: _run(
+        lambda: run_external(
             session,
             "uv",
             "run",
             "--project",
             str(PROJECT_ROOT),
-            "--all-extras",
+            "--group",
+            "dev",
+            "--group",
+            "docs",
+            "--extra",
+            "distributed",
             "--frozen",
             "python",
             "-c",
@@ -135,7 +140,7 @@ def _compatibility_runtime_stages(
     if not smoke_only:
         reporter.run(
             "python compatibility / hermetic tests",
-            lambda: _run_pytest(session, "-q", xdist="worksteal"),
+            lambda: run_pytest(session, "-q", xdist="worksteal"),
             detail="xdist auto, max 8, worksteal",
         )
 
@@ -150,7 +155,7 @@ def _uv_build(
 ) -> None:
     """Run one constrained uv build of the project or a source distribution."""
 
-    _run(
+    run_external(
         session,
         "uv",
         "build",
@@ -178,12 +183,24 @@ def _build_compatibility_distributions(
     reporter.run(
         "python compatibility / build distributions",
         lambda: (
-            _uv_build(session, selector=selector, kind="--wheel", out_dir=dist_dir, target=PROJECT_ROOT),
-            _uv_build(session, selector=selector, kind="--sdist", out_dir=dist_dir, target=PROJECT_ROOT),
+            _uv_build(
+                session,
+                selector=selector,
+                kind="--wheel",
+                out_dir=dist_dir,
+                target=PROJECT_ROOT,
+            ),
+            _uv_build(
+                session,
+                selector=selector,
+                kind="--sdist",
+                out_dir=dist_dir,
+                target=PROJECT_ROOT,
+            ),
         ),
     )
-    wheels = sorted(dist_dir.glob("raes-*.whl"))
-    source_distributions = sorted(dist_dir.glob("raes-*.tar.gz"))
+    wheels = sorted(dist_dir.glob("openrae_sdl-*.whl"))
+    source_distributions = sorted(dist_dir.glob("openrae_sdl-*.tar.gz"))
     if len(wheels) != 1 or len(source_distributions) != 1:
         raise OperationalError("compatibility build must produce exactly one wheel and one source distribution")
     reporter.run(
@@ -196,7 +213,7 @@ def _build_compatibility_distributions(
             target=source_distributions[0],
         ),
     )
-    sdist_wheels = sorted((dist_dir / "from-sdist").glob("raes-*.whl"))
+    sdist_wheels = sorted((dist_dir / "from-sdist").glob("openrae_sdl-*.whl"))
     if len(sdist_wheels) != 1:
         raise OperationalError("compatibility sdist build must produce exactly one wheel")
     return wheels[0], sdist_wheels[0]
@@ -228,7 +245,7 @@ def _verify_compatibility_install(
 
     reporter.run(
         f"python compatibility / install {label}",
-        lambda: _run(
+        lambda: run_external(
             session,
             sys.executable,
             "-m",
@@ -250,25 +267,30 @@ def _verify_compatibility_install(
     raes = scripts_dir / ("raes.exe" if os.name == "nt" else "raes")
     reporter.run(
         f"python compatibility / {label} metadata and imports",
-        lambda: _run(session, str(python), "-c", _INSTALLED_ASSERTION, expected),
+        lambda: run_external(session, str(python), "-c", _INSTALLED_ASSERTION, expected),
     )
     reporter.run(
         f"python compatibility / {label} CLI version",
-        lambda: _run(session, str(raes), "--version"),
+        lambda: run_external(session, str(raes), "--version"),
     )
     reporter.run(
         f"python compatibility / {label} CLI help",
-        lambda: _run(session, str(raes), "--help"),
+        lambda: run_external(session, str(raes), "--help"),
     )
     # The installed candidate compiles its own consumer inputs; no compiled plan is committed (#1944).
     inputs_dir = environment_dir.parent / f"{environment_dir.name}-assigned-trial"
     reporter.run(
         f"python compatibility / {label} assigned trial inputs",
-        lambda: _run(session, str(python), str(PROJECT_ROOT / "tests" / "assigned_trial_inputs.py"), str(inputs_dir)),
+        lambda: run_external(
+            session,
+            str(python),
+            str(PROJECT_ROOT / "tests" / "assigned_trial_inputs.py"),
+            str(inputs_dir),
+        ),
     )
     reporter.run(
         f"python compatibility / {label} assigned trial processes",
-        lambda: _run(
+        lambda: run_external(
             session,
             str(python),
             "-I",
@@ -302,7 +324,7 @@ def _compatibility_distribution_stages(
         wheelhouse_operation = "wheelhouse-verify" if configured_wheelhouse else "materialize"
         reporter.run(
             f"python compatibility / {wheelhouse_operation} dependency wheelhouse",
-            lambda: _run(
+            lambda: run_external(
                 session,
                 sys.executable,
                 "-m",
@@ -328,7 +350,7 @@ def _compatibility_distribution_stages(
             )
 
 
-def _run_python_compatibility(session: nox.Session, reporter: SessionReporter) -> None:
+def run_python_compatibility(session: nox.Session, reporter: SessionReporter) -> None:
     expected = os.environ.get(EXPECTED_PYTHON_ENV, "")
     selector = os.environ.get("UV_PYTHON", "")
     if expected not in _SUPPORTED_FEATURE_RELEASES:
@@ -363,4 +385,4 @@ def _run_python_compatibility(session: nox.Session, reporter: SessionReporter) -
     _compatibility_distribution_stages(session, reporter, selector=selector, expected=expected)
 
 
-__all__ = ("_run_python_compatibility",)
+__all__ = ("run_python_compatibility",)

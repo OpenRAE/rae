@@ -24,7 +24,7 @@ The exit statuses are stable for automation:
 
 Semantic commands do not fetch remote modules or search pack layouts. They do
 not write lockfiles or caches. They do not publish data, call backends, or
-manage experiments. `resolve` reads the RAES declarations and references in an
+manage experiments. `resolve` reads the OpenRAE declarations and references in an
 accepted scenario. env-packs owns module fetch and lockfile workflows.
 
 Operations are available only when the selected contract has an owning semantic
@@ -65,6 +65,6 @@ backend-contract surfaces.
 Both commands accept `--format text`; JSON remains the default.
 The report separates requested scope, achieved scope, support gaps, and evidence limits.
 Fixture success proves no native backend execution.
-See the [Go command source](https://github.com/OpenRAE/rae/tree/go-cutover/implementations/go/command/authoring) for the command implementation.
+See the [Go command source](https://github.com/OpenRAE/sdl/tree/go-cutover/implementations/go/command/authoring) for the command implementation.
 
 Read [artifact concepts](concepts.md) for the boundary between accepted structure and realized behavior.
