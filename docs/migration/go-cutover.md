@@ -48,14 +48,16 @@ The [release reference](../explain/reference/go-release.md) stays the authority 
 ### Activate the source
 
 1. Make sure that `parity-corpus` and `go-test` passed for the candidate. This is the last comparison before removal.
-2. Remove the Python distribution and the staged runtime source in one change.
-3. Replace `implementations/go/go.mod` and `go.sum` with `sdl.mod` and `sdl.sum` from `implementations/tooling/release/sdl/`.
-4. Move the migration harness outside `implementations/go`, because release admission refuses it in the module. Keep its checks until #1872.
-5. Give each check in `implementations/tooling/release/sdl-checks.json` to its recorded owner.
-6. Install the prepared workflows and Release Please settings from `implementations/tooling/release/`.
-7. Replace the release commands `build` and `verify` with `build-sdl` and `verify-sdl`.
-8. Add `--candidate-root "${GITHUB_WORKSPACE}/candidate"` to `verify-sdl`.
-9. Set the first Go version and the reviewed `bootstrap-sha`.
+2. Move the tool-profile fixtures that the `processor` tests read out of `implementations/python/tests/fixtures/tool-profiles/`. These are `two-role-toolkit`, `imports-profile-twice`, and `profile-module`. Update `processor/testdata/tool-support-reference.json`.
+3. Make the research recordings of `cmd/researchobserve` current. Its source pins must not name Python files.
+4. Remove the Python distribution and the staged runtime source in one change.
+5. Replace `implementations/go/go.mod` and `go.sum` with `sdl.mod` and `sdl.sum` from `implementations/tooling/release/sdl/`.
+6. Move the migration harness outside `implementations/go`, because release admission refuses it in the module. Keep its checks until #1872.
+7. Give each check in `implementations/tooling/release/sdl-checks.json` to its recorded owner.
+8. Install the prepared workflows and Release Please settings from `implementations/tooling/release/`.
+9. Replace the release commands `build` and `verify` with `build-sdl` and `verify-sdl`.
+10. Add `--candidate-root "${GITHUB_WORKSPACE}/candidate"` to `verify-sdl`.
+11. Set the first Go version and the reviewed `bootstrap-sha`.
 
 The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) gives the reasons.
 

@@ -207,6 +207,12 @@ These four differences under `implementations/go/runtime/` remain open.
 | `experiment/record_validation.go` | Binding to the admitted backend manifest |
 | `experiment/record_authority_boundaries_test.go` | `TestRecordEvidenceUsesOnlyTheAdmittedBackendManifest` |
 
+Issue #1897 adds four differences:
+
+- supervision budgets in `runtime/conformance/target_test.go`;
+- three pages below `docs/public/`, which no longer name the removed runtime check.
+
+The runtime repository keeps its own copy of these files.
 The comparison permits only the recorded before and after blobs at those paths.
 It rejects any other addition, deletion, edit, missing test or stale exception.
 The combined checks still exercise the additional test.

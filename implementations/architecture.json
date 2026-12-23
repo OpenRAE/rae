@@ -3998,7 +3998,7 @@
     "docs/decisions/issue-1775-go-architecture-model-design.md": "ecec300b7fa695ba7c549e91379a4fccfaee90bf899e37fbcf6636c328064be5",
     "docs/decisions/issue-1779-shared-primitives-completion.md": "3a1f75caee0cbdafd1810d93b8a3f31dcc800ebfde9152f5efb505e045a29335",
     "docs/decisions/issue-1780-contract-validation-design.md": "c755152efb3f648c1bc47f819276f773154f02200145164fa4b0f4161b78b9a0",
-    "docs/decisions/issue-1896-sdl-only-builds.md": "fb4c1f4dd1e6f6bc02050855e7f5141a3d15ad3fa114c43340e009372272da22",
+    "docs/decisions/issue-1896-sdl-only-builds.md": "2949675a667dddd3882cf5187b782b8052ad9e303a8b9c35e62c5374f4757309",
     "docs/decisions/issue-1891-runtime-repository-boundary.md": "e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406",
     "docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md": "c5201fa70c4ec42ba652acd92b92bb98493c107f273ec3e319477ad58d9febb9",
     "docs/decisions/issue-1825-public-go-api.md": "b0f8f164a5a5b3e6e795eebc86f7a755feef9ac325c8669fd467bdf6b956e1a2",

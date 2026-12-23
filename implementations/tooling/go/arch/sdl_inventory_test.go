@@ -229,6 +229,7 @@ func approvedTransferDelta() map[string][2]string {
 		"docs/public/api/http.md":                                                   {"ce8a2d8d2806a99b4021362ae3ec353782d40062", "a1d28eb379b3efd7739c376550cc1c63d73107ab"},
 		"docs/public/api/runtime.md":                                                {"37b9dd447e4b2ebf4798682468bb621ec9df41b1", "9a20ff405f7be48b95b29de5cd24ce594812881d"},
 		"docs/public/guides/assigned-trials.md":                                     {"16765ee111fa3d5788c4b80f9bb517eee2eb4734", "26d54c793475d106894f4dc57a50e1b2866b8b03"},
+		"implementations/go/runtime/conformance/target_test.go":                     {"6f50b998c654c6d914fceeccaad39f3c9d30cc6d", "52bd2bc78fd2361d1ad31cc30459f423318201e0"},
 		"implementations/go/runtime/control/inject_delivery_runtime_test.go":        {"362c3912cc6a10dc5c6beae10864cf235b0dcdf2", "327f4811ca9d1ba33f70d0028996f677949fcd5b"},
 		"implementations/go/runtime/experiment/experiment_terms.go":                 {"73d4ad7ef9511aa2831dbf9ac8ef2de742fc3d32", "9dcd12c1e9adc930894d89a109b6c506c5d56775"},
 		"implementations/go/runtime/experiment/record_authority_boundaries_test.go": {"f3fbb31b7b639e6b669aa36426399638d4a66d8d", "d956c5055d787c7739a2e6cb72167b1b29be579a"},
