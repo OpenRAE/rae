@@ -280,22 +280,26 @@ func TestSDLTestGroupOwnership(t *testing.T) {
 // SDL verification needs the staging result. No workflow obtains an external runtime.
 func TestSDLReleaseDoesNotNeedTheRuntime(t *testing.T) {
 	workflows, _ := readOwnership(t)
-	var steps strings.Builder
 	for name, workflow := range workflows {
-		for job, body := range workflow.Jobs {
-			for _, step := range body.Steps {
-				if strings.Contains(step.Run, "sdl-runtime-integration") || strings.Contains(step.Run, "OpenRAE/runtime") {
-					t.Errorf("job %s/%s uses an external runtime", name, job)
-				}
-				if name == "canonical-verification" && job == "native-graph" {
-					steps.WriteString(step.Run)
-				}
+		for job := range workflow.Jobs {
+			run := workflow.jobCommands(job)
+			if strings.Contains(run, "sdl-runtime-integration") || strings.Contains(run, "OpenRAE/runtime") {
+				t.Errorf("job %s/%s uses an external runtime", name, job)
 			}
 		}
 	}
-	if !strings.Contains(steps.String(), "goverify\" "+laneSDLStaging) {
+	if !strings.Contains(workflows["canonical-verification"].jobCommands("native-graph"), "goverify\" "+laneSDLStaging) {
 		t.Fatal("release verification lost the SDL staging build")
 	}
+}
+
+// jobCommands joins the shell commands of one job.
+func (w ownershipWorkflow) jobCommands(job string) string {
+	var commands strings.Builder
+	for _, step := range w.Jobs[job].Steps {
+		commands.WriteString(step.Run + "\n")
+	}
+	return commands.String()
 }
 
 type groupAssignment struct{ group, owner, pattern string }

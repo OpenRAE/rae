@@ -25,12 +25,13 @@ Concrete backend distributions retain their own setup, credentials, native effec
 Use the checked-out module for these preparation exercises.
 Do not install another `raes` from the SDL release after extraction.
 The repositories have independent versions; matching version numbers do not establish compatibility.
-The [release rehearsal](https://github.com/OpenRAE/sdl/blob/go-cutover/docs/decisions/issue-1897-sdl-cutover-rehearsal.md) records the SDL candidate, contract identities, checksums, and installation results.
+
+The release rehearsal records the SDL candidate, contract identities, checksums, and installation results.
+The [cutover reference](https://github.com/OpenRAE/sdl/blob/go-cutover/docs/migration/go-cutover.md) links to that record.
 No Go release exists before #1804.
 Do not select `latest` or treat this checkout as a release.
 
-For deployment migration, read the
-[cutover reference](https://github.com/OpenRAE/rae/blob/go-cutover/docs/migration/go-cutover.md).
+For deployment migration, read the same cutover reference.
 Go does not read Python-written control-plane stores.
 The cutover assumes no in-flight Python Temporal histories and reconfirms that premise before activation.
 
