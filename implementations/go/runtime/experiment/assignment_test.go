@@ -2,13 +2,11 @@ package experiment
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"testing"
 	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
-	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/processor/trial"
 )
@@ -578,29 +576,8 @@ func TestAssignedTrialRequiresAllocatorForAdmittedParallelFloor(t *testing.T) {
 
 func parallelAssignmentCoordinator(t *testing.T) (*coordinator, *testHost, *testJournal) {
 	t.Helper()
-	input := runtimeInputs(t)
-	view, err := transportView(input.Plan)
-	if err != nil {
-		t.Fatal(err)
-	}
-	view["trial_parallelism"] = map[string]any{"posture": "exact", "count": 2}
-	raw, err := json.Marshal(view)
-	if err != nil {
-		t.Fatal(err)
-	}
-	owner, err := experimentOwner()
-	if err != nil {
-		t.Fatal(err)
-	}
-	sealed, err := admission.SealTrialPlan(owner, raw, runtimeIngress())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = convert(json.RawMessage(sealed.JSON()), &input.Plan); err != nil {
-		t.Fatal(err)
-	}
 	host, journal := &testHost{}, &testJournal{}
-	c := runtimeCoordinator(t, newRuntimeWithInputs(t, host, journal, input))
+	c := runtimeCoordinator(t, newRuntimeWithInputs(t, host, journal, parallelRuntimeInputs(t)))
 	c.options.Journal = atomicTestJournal{journal}
 	c.options.TargetScope = "target:stub"
 	return c, host, journal
