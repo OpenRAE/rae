@@ -45,29 +45,23 @@ def test_native_release_preserves_protected_code_and_complete_dependencies(path:
     for name in ("build", "admit"):
         job = jobs[name]
         assert job["permissions"] == {"contents": "read"}
-        if path == ACTIVE or name == "build":
-            sandbox = next(
-                step for step in job["steps"] if step.get("name") == "Require the candidate execution sandbox"
-            )
-            assert "bubblewrap util-linux apparmor-profiles" in sandbox["run"]
-            assert "/usr/bin/bwrap --unshare-all --unshare-user --disable-userns" in sandbox["run"]
+        sandbox = next(step for step in job["steps"] if step.get("name") == "Require the candidate execution sandbox")
+        assert "bubblewrap util-linux apparmor-profiles" in sandbox["run"]
+        assert "/usr/bin/bwrap --unshare-all --unshare-user --disable-userns" in sandbox["run"]
         assert job["env"] == {"GOENV": "off", "GOWORK": "off", "GOTOOLCHAIN": "local", "GOFLAGS": "-mod=readonly"}
         checkout = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@"))
         assert checkout["with"]["ref"] == "${{ github.workflow_sha }}"
         assert checkout["with"]["persist-credentials"] is False
-        if path == ACTIVE:
-            assert checkout["with"]["fetch-depth"] == 0
-            candidate = [step for step in job["steps"] if step.get("with", {}).get("path") == "candidate"]
-            assert len(candidate) == 1
-            assert candidate[0]["with"] == {
-                "ref": "${{ needs.resolve.outputs.source_sha }}",
-                "fetch-depth": 0,
-                "path": "candidate",
-                "persist-credentials": False,
-            }
-    candidate = [step for step in jobs["build"]["steps"] if step.get("with", {}).get("path") == "candidate"]
-    assert len(candidate) == 1
-    assert candidate[0]["with"]["ref"] == "${{ needs.resolve.outputs.source_sha }}"
+        # build-sdl and verify-sdl read Git history from both checkouts.
+        assert checkout["with"]["fetch-depth"] == 0
+        candidate = [step for step in job["steps"] if step.get("with", {}).get("path") == "candidate"]
+        assert len(candidate) == 1
+        assert candidate[0]["with"] == {
+            "ref": "${{ needs.resolve.outputs.source_sha }}",
+            "fetch-depth": 0,
+            "path": "candidate",
+            "persist-credentials": False,
+        }
     admission = next(
         step
         for step in jobs["admit"]["steps"]
@@ -93,6 +87,9 @@ def test_active_release_prepares_sdl_inputs_without_activation() -> None:
     assert sandboxes[0] == sandboxes[1]
     activation = (ROOT / "docs/migration/go-cutover.md").read_text(encoding="utf-8")
     assert 'Add `--candidate-root "${GITHUB_WORKSPACE}/candidate"` to `verify-sdl`.' in activation
+    # The active dry run cannot publish, so it must precede the prepared publisher.
+    assert activation.index("### Run the protected dry run") < activation.index("### Install the publisher")
+    assert "Replace `.github/workflows/go-release.yml`" in activation[activation.index("### Install the publisher") :]
 
 
 def test_native_dry_run_and_prepared_publisher_have_separate_authority() -> None:
@@ -165,6 +162,14 @@ def test_native_provenance_script_binds_candidate_and_run(tmp_path: Path, path: 
     assert predicate["buildDefinition"]["resolvedDependencies"] == [
         {"uri": "git+https://github.com/OpenRAE/rae", "digest": {"gitCommit": "a" * 40}}
     ]
+    # GitHub refuses an attestation when the branch, repository and path are not separate.
+    assert predicate["buildDefinition"]["externalParameters"] == {
+        "workflow": {
+            "ref": "refs/heads/main",
+            "repository": "https://github.com/OpenRAE/rae",
+            "path": ".github/workflows/go-release.yml",
+        }
+    }
     assert predicate["buildDefinition"]["internalParameters"] == {"workflow_sha": "b" * 40}
     assert (
         predicate["runDetails"]["metadata"]["invocationId"]

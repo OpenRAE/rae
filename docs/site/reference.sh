@@ -15,7 +15,6 @@ module=$(jq -er --arg dir "$module_dir" '.modules[] | select(.dir == $dir).path'
 inventory=$(jq -er --arg dir "$module_dir" '
     [.packages[] | select(.api["linux-amd64"] or .api_files["linux-amd64"]) | .dir] as $built
     | .consumer_api.packages[]
-    | select(.path != "runtime/provider/providertest")
     | select(($dir + "/" + .path) as $p | $built | index($p))
     | [.owner, .path, (.symbols | join(","))] | @tsv
 ' "$model")
@@ -35,7 +34,7 @@ check_sources() {
 
 [[ ! -L implementations && ! -L "$module_dir" && ! -L "$module_dir/go.mod" ]]
 while IFS=$'\t' read -r owner package symbols; do
-    [[ "$owner" =~ ^(rae|runtime)$ && "$package" =~ ^[a-z][a-z0-9]*(/[a-z][a-z0-9]*)*$ ]]
+    [[ "$owner" =~ ^rae$ && "$package" =~ ^[a-z][a-z0-9]*(/[a-z][a-z0-9]*)*$ ]]
     [[ "/$package/" != *"/internal/"* ]]
     check_sources "$package"
     case "$package" in
@@ -43,7 +42,6 @@ while IFS=$'\t' read -r owner package symbols; do
         sdl/*) topic=sdl-semantics ;;
         processor/analysis|processor/comparison) topic=processor-semantics ;;
         processor|processor/*) topic=processor ;;
-        runtime/*) topic=runtime ;;
         command/*) topic=cli ;;
         base/*|contract/*|backend|backend/*|conformance|conformance/*) topic=contracts ;;
         *) printf 'No documentation topic for %s.\n' "$package" >&2; exit 1 ;;

@@ -5,7 +5,7 @@ Execute one original plan entry on another trusted host and return checked obser
 ## Before you start
 
 Use the same tested Go checkout on both hosts during preparation.
-Use the exact qualified SDL/runtime pair after the #1897 release rehearsal.
+After the Go release, use the same SDL and runtime versions on both hosts.
 Keep the original `trial.RealizationInputs`, processor commitments, and a separate store for each run.
 Install the selected target, settings, capture, execution, and cleanup owners on each host.
 Authorize the coordinator and worker identities through the host application.

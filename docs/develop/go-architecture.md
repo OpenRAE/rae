@@ -8,9 +8,9 @@ An empty layer is planned, not implemented.
 Python remains the behavioral reference for components not yet ported.
 
 The [runtime repository split](../decisions/issue-1891-runtime-repository-boundary.md) takes effect at the common #1804 Go launch.
-The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) defines the source selection and integration boundary.
+The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) defines the source selection and admission boundary.
 `OpenRAE/sdl` retains SDL, the processor, canonical contracts, portable backend interfaces, stubs and pure conformance.
-`OpenRAE/runtime` owns execution, control, HTTP, stores, workers and live conformance.
+The reference runtime in `OpenRAE/runtime` owns execution, control, HTTP, stores, workers and live conformance.
 Runtime imports the public SDL APIs.
 Released SDL products have no runtime dependency.
 
@@ -60,7 +60,7 @@ flowchart TB
         Backend[Backend interfaces - planned]
         Base[Shared base primitives - implemented, required types public]
     end
-    subgraph RuntimeRepo[OpenRAE/runtime - execution authority]
+    subgraph RuntimeRepo[Reference runtime - execution authority]
         Runtime[Shared runtime control plane - implemented in this checkout]
         HTTP[HTTP adapter - implemented in this checkout]
         CLI[Combined raes command - implemented in this checkout]
@@ -214,7 +214,7 @@ Its typed harnesses supply inputs and independent observations.
 The runner owns invocation, measured facts and verdicts.
 
 The current graph shows the combined checkout until #1804.
-The approved runtime module is `github.com/OpenRAE/runtime/implementations/go`.
+The [SDL consumer boundary](../decisions/adrs/adr-124-go-architecture-model.md#sdl-consumer-boundary-for-1897) permits any conformant runtime.
 The SDL module remains `github.com/OpenRAE/rae/implementations/go`.
 
 The layer descriptions and the split decision define future ownership.
@@ -461,7 +461,6 @@ flowchart BT
 | Consumer repository owner | Module |
 | --- | --- |
 | rae | `github.com/OpenRAE/rae/implementations/go` |
-| runtime | `github.com/OpenRAE/runtime/implementations/go` |
 
 | Planned public package | Owner | Operations / types | Public dependencies | Consumers | Delivery issues |
 | --- | --- | --- | --- | --- | --- |
@@ -489,30 +488,15 @@ flowchart BT
 | `github.com/OpenRAE/rae/implementations/go/backend/stub` | rae | Configuration, DefaultOptions, Evaluator, Manifest, ManifestWithVersion, NewEvaluator, NewEvaluatorWithConfiguration, NewOrchestrator, NewOrchestratorWithConfiguration, NewParticipantRuntime, NewParticipantRuntimeWithConfiguration, NewProvisioner, NewProvisionerWithConfiguration, Options, Orchestrator, ParticipantRuntime, Provisioner | rae:backend, rae:base/clock, rae:contract/binding | environment-packs, lilrae, runtime | #1790 |
 | `github.com/OpenRAE/rae/implementations/go/conformance` | rae | ValidateFixture, ValidateProcessor, ValidateModularReport, ModularControlEvidence, ModularOwnerObservation, NewChecker, Checker, Report, Case, Claim, Fixtures, BoundedClaim, ClaimScope | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic, rae:contract/validation, rae:processor, rae:processor/planning | lilrae, runtime | #1796 |
 | `github.com/OpenRAE/rae/implementations/go/command/authoring` | rae | Command, Commands, Parameter, Streams |  | runtime | #2083, #1797 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/control` | runtime | AdmissionAudit, AdmitTrialUnitRequest, ApparatusSummary, AssignedTrial, AssignedTrialRequest, AugmentationContentCompiler, Authority, Command, Components, ControlInstallation, ControlPlane, ControlPlane.AdvanceTrial, ControlPlane.AssignTrial, ControlPlane.AssignedTrialControl, ControlPlane.Audit, ControlPlane.BindAssignedTrial, ControlPlane.ExperimentRecords, ControlPlane.IngestTrialOutcome, ControlPlane.Operation, ControlPlane.Snapshot, ControlPlane.Submit, ControlPlane.TransitionParticipant, ControlResolution, ControlResolver, ControlResolverV2, ControlStageBinding, CrossingActionTransformer, CrossingControlTransformer, CrossingCut, CrossingEvidence, CrossingGates, CrossingIntent, CrossingResolution, CrossingResolver, CrossingTransformation, CrossingValidation, CrossingView, CrossingViewTransformer, CutResolver, DefaultSupervision, DeliveryCutResolver, EffectKind, EffectOperation, EffectRealization, ExperimentProgress, ExperimentReplacement, ExperimentRequest, FlowSinkRequest, FlowSinkResolution, FlowSinkResolver, Health, Identity, InjectAdmission, InjectCaptureResult, InjectDeliveryBinding, InjectDeliveryResolver, InjectExecutionResolver, InjectResolution, InvocationCutResolver, LiveCut, Liveness, MaterializationArchivePublisher, MixedBackendInstallation, MixedBackendService, MixedControlBinding, MixedRuntimeBinding, MixedRuntimeInstallation, MixedRuntimeRequest, MixedRuntimeService, MixedRuntimeServiceFor, MixedServiceIdentity, MixedTransitionEvaluation, MixedTransitionEvaluator, New, NewInjectDeliveryBinding, NewMixedControlBinding, NewMixedRuntimeBinding, NewParticipantControlBinding, NewParticipantEpisodeBinding, NewSchedulingBinding, NewTarget, NewTargetWithOptions, ObservationCapability, ObservationItem, ObservationProvider, ObservationReader, ObservationRequest, ObservationSelector, OperationalSummary, Options, OwnerDescription, OwnerInfo, Pacer, ParticipantAudienceBinding, ParticipantCancellationStatus, ParticipantCommand, ParticipantCommandInput, ParticipantContextRequest, ParticipantContexts, ParticipantControlBinding, ParticipantControlSubmission, ParticipantDecisionResolver, ParticipantDecisionSelection, ParticipantEpisodeBinding, ParticipantEpisodeImplementation, ParticipantOutcomeRequest, ParticipantSelectionRequest, ParticipantService, ParticipantServiceFor, ParticipantTransition, ParticipantViewScope, PlanCommand, PlanDocumentCommand, PlanPhase, Readiness, ReconcileWorkflowTimeouts, RecordAdmissionAudit, RecordParticipantControls, RecordWorkerObservation, RegisteredPlan, Request, ResolutionDisposition, ResolutionRequest, ResolvedInjectOutcome, RetryTrialRuntimeServices, RunContext, RunProgress, SchedulingBinding, SchedulingRequest, SchedulingService, SchedulingServiceFor, SequenceOptions, Supervision, SupervisionAction, SupervisionRequest, Target, TargetOptions, TimeAction, TimeControl, TimeRequest, TrialArchiveOwner, TrialCaptureObservation, TrialCleanupObservation, TrialConfigurationObservation, TrialExecutionObservation, TrialObservation, TrialOutcomeVerifier, TrialRetryObservation, TrialRuntimeServices, TrialUnitRequest, TrialUnitRequest.CleanupPlan, TrialUnitRequest.ExecutionControls, TrialUnitRequest.ParticipantConfigurations, TrialUnitRequest.RunID, TrialUnitResult, ViewEvidenceRequest, WorkerReference | rae:backend, rae:base/clock, rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, rae:processor, rae:processor/planning, rae:processor/realization, rae:processor/trial, rae:sdl, runtime:runtime/execution, runtime:runtime/experiment, runtime:runtime/profile, runtime:runtime/provider, runtime:runtime/result | coldlight, lilrae | #1791, #1794, #1795, #1796, #1797, #1803 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/provider` | runtime | Store, AtomicStore, OperationChangeReader, OperationChanges, LeaseProvider, OwnerLease, Capabilities, SnapshotState, AuditEvent, OperationRecord, OperationAdmissionContext, ClaimIdentity, ClaimState, Transition, NewClaimBlock, ClaimOptions, TerminalCommitMode, TerminalCommit, DecodeOperationRecord, RecordsEqual, IdempotencyClaimIdentity, ValidateIdempotencyReplay, ValidateNewClaim, ValidateInvocationTransition, LedgerIdentity, SequenceDecision, RuntimeDecision, RuntimeStoreDigest, NewSequenceDecision, DecodeRuntimeDecision, ValidateIdenticalDecision, ObservationMetadata, ObservationResult, InvocationState, WorkflowState, OperationRecordData, NewOperationRecord, OperationData, RetainedObservation, ValidateOperationTransition, HistoryHead, OwnerBinding, OwnerBinding.MatchesOwner | rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, runtime:runtime/execution, runtime:runtime/profile | coldlight, lilrae | #1791, #1792, #1794 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/execution` | runtime | Adapter, Request, LocalAdapter, Lane, EngineReference, DeliveryBinding, RuntimeSequenceReference, Dispatcher, InvocationGrant, ControlDeliveryGrant, WorkerAuthority, NewLocal | rae:contract/binding | coldlight, lilrae | #1793 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/temporal` | runtime | New, Adapter, Configuration, Worker, ClientOptions, Client, WorkerOptions, DefaultConfiguration, Dial, NewWorker, Configuration.Validate, RuntimeWorkerOptions, NewRuntimeWorker | rae:backend, runtime:runtime/execution | coldlight | #1793 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/result` | runtime | AdmitResult, Context, EvidenceResolver, WorkflowStepEvidenceResolver, AdmitApplyResult, AdmitStepResult | rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, rae:processor | lilrae, coldlight | #1791, #1794, #1795 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/profile` | runtime | ID, P0, P1, P2, P3, Capability, Claim, Declaration, StoreCapabilities, DeclarationFor, Select, RequireCapabilities, CoreCapabilities, ErrProfileUnavailable, NewStoreCapabilities, StoreCapabilities.Values, ActorBoundary, RecoveryObservationRequirement |  | coldlight, lilrae | #1791, #1792 |
 | `github.com/OpenRAE/rae/implementations/go/contract/runtime` | rae | ApplyResult, BindParticipantAction, CheckParticipantOutcomeHistory, CheckSnapshotResults, EpisodeInitializeRequest, EpisodeResetRequest, EpisodeRestartRequest, EpisodeTerminateRequest, InvocationToolIdentity, MarshalParticipantAction, MaterializationSubmission, NativeActionExecution, NativeActionInvoker, NativeActionOutcome, NewMaterializationSubmission, NormalizeParticipantBehaviorEvent, ObservedOperatingSystemIdentity, ParticipantActionApplyResult, ParticipantActionInput, ParticipantActionInputFor, ParticipantActionRequest, ParticipantBehaviorHistoryDigest, ParticipantModelOmitsEmpty, ParticipantModelWireForm, ParticipantOutcomeObservationRef, ParticipantOutcomeProjection, PrepareForRequest, ProjectParticipantOutcome, ProvisionOperation, RealizationObservationDisclosure, RealizationPreparation, RecoveryObservationRequest, RecoveryObservationResult, ToolActionDecision, ToolActionReceipt, ToolActionRequest, UnmarshalParticipantAction | rae:contract/admission, rae:contract/binding, rae:contract/diagnostic | lilrae, runtime | #1790, #1791 |
 | `github.com/OpenRAE/rae/implementations/go/processor/comparison` | rae | Artifact, Options, FromScenario, FromDocument, FromModule, Coordinate, BuildImpactScope, Analyze | rae:contract/admission, rae:contract/profile, rae:contract/validation, rae:sdl | environment-packs, lilrae, runtime | #1787 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/experiment` | runtime | Accounting, Archive, AssignedTrial, AtomicJournal, BindAssigned, Coordinator, Decision, DecodeDecision, EvidenceInputs, EvidenceReader, Host, Identity, Journal, New, Observation, Options, OutcomeVerifier, OwnerCaller, Phase, Progress, RecordBundle, RecordOptions, RecordSource, RunMetadata, Trial | rae:base/clock, rae:contract/admission, rae:contract/binding, rae:processor/trial | lilrae, coldlight | #1788, #1791, #1803 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/store` | runtime | DurableStore, PostgreSQLConfig, NewMemory, NewSQLite, NewPostgreSQL, InitializePostgreSQL, ClaimRuntimeDecisions, RunMaintenance, DurableStore.MatchesOwner | runtime:runtime/provider | coldlight, lilrae | #1792 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/provider/providertest` | runtime | TestStore | runtime:runtime/provider | coldlight, lilrae | #1792 |
 | `github.com/OpenRAE/rae/implementations/go/conformance/realization` | rae | Request, Evidence, Harness, OperationInventoryDiagnostics, ObservationDiagnostics, TransformationDiagnostics | rae:contract/binding, rae:contract/diagnostic | runtime | #1796 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/conformance` | runtime | New, Runner, Target, TargetOptions, Runner.CheckTarget, Runner.CheckModular, Runner.CheckMixed, Runner.CheckTemporal, PolicyHarness, OpacityHarness, ModularHarness, MixedHarness | rae:backend, rae:conformance, rae:conformance/realization, rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:processor, rae:processor/planning, runtime:runtime/archive, runtime:runtime/control | lilrae | #1796 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/httpapi` | runtime | New, Options, Security, DefaultSecurity, Principal, Role, SubjectBinding, Handler | rae:base/address, rae:base/canonjson, rae:base/fault, rae:base/ingress, rae:contract/admission, rae:contract/binding, rae:contract/runtime, rae:contract/validation, runtime:runtime/control, runtime:runtime/execution, runtime:runtime/profile, runtime:runtime/release | runtime | #1797 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/archive` | runtime | Open, Archive | rae:base/digest, rae:base/fault, rae:base/ingress, rae:contract/admission, rae:contract/binding, rae:contract/validation, rae:sdl | runtime | #1797 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/command` | runtime | Commands, Run | rae:command/authoring, runtime:runtime/store | runtime | #1797 |
-| `github.com/OpenRAE/runtime/implementations/go/runtime/release` | runtime | Version |  | runtime | #1797 |
 
 | Executable | Publisher | Entry point | Public composition dependencies |
 | --- | --- | --- | --- |
-| `raes` | runtime | `github.com/OpenRAE/runtime/implementations/go/cmd/raes` | rae:command/authoring, runtime:runtime/command, runtime:runtime/release |
 | `raes-mcp` | rae | `github.com/OpenRAE/rae/implementations/go/cmd/raes-mcp` | rae:sdl/language, rae:processor, rae:contract/admission |
 
-<!-- go-consumer 7c13c818c0fdc279d84349b9f0d7d40b329a657094042417de4c54ce8bb94c2a -->
+<!-- go-consumer d21a1cb86175a8cdcb0ef245e3199eecaf0c42a3a3b615c9202201bbf3d6c3c7 -->
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -525,7 +509,7 @@ flowchart BT
 | `docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md` | `e7994a017f64937bfa48edfb8600b933e2acca330a2d5ebaef8a6ae95fcc91be` |
 | `docs/decisions/adrs/adr-116-shared-exceptions-and-operational-logging.md` | `a4e20904762d23ff25162b910ab91032fdaac84b38ef727401c7fe501dde6ffa` |
 | `docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md` | `b29df4c1c6dcb690d540532011f498a0a1afbe794877ec38e5b80d8cb66b5442` |
-| `docs/decisions/adrs/adr-124-go-architecture-model.md` | `7c03ad0a5c1717dda3b2c66a86ffa5194f1141ef60182648903a9f0857c6ab70` |
+| `docs/decisions/adrs/adr-124-go-architecture-model.md` | `4629e7735c51bd7c68f65c16846be9a94186f17c95ab5a051f5281dc2b1aff03` |
 | `docs/decisions/issue-1775-go-architecture-model-design.md` | `ecec300b7fa695ba7c549e91379a4fccfaee90bf899e37fbcf6636c328064be5` |
 | `docs/decisions/issue-1778-parity-corpus-design.md` | `c3197d51b64c8b2684096ad8d4ed4df223457b2e811a16e68bf31e9babc15830` |
 | `docs/decisions/issue-1779-canonical-json-design.md` | `28f5cff66fdc26e01392d143e5ad52ba23072c2bd6010a35fb4f1e0c0162e8f0` |
@@ -546,36 +530,36 @@ flowchart BT
 | `docs/decisions/issue-1790-backend-design.md` | `67848a6b441850276e831c9193a2ac09ee32ce2aee2e48f5082ee0061c484379` |
 | `docs/decisions/issue-1794-participant-semantics-design.md` | `121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee` |
 | `docs/decisions/issue-1795-participant-runtime-design.md` | `69ffde08c88b2532c60f2e2973c74073c8dd3256cac9f1eae25e9968e169f0c3` |
-| `docs/decisions/issue-1796-public-api-proposal.md` | `830c1ac0956e2423429a3bee8315fb26821ebe87451355c3602c07eeaaf18138` |
+| `docs/decisions/issue-1796-public-api-proposal.md` | `6d892a40ccd06d7a531c9b00912343a6294937b3668b98b41c07cf65109ef817` |
 | `docs/decisions/issue-1797-cli-completion-decision.md` | `888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea` |
 | `docs/decisions/issue-1797-runtime-transport-api-proposal.md` | `8684453c1eef2259f024df803d9e0b9fb19864fdbf015edb15cff3367e2f7f72` |
 | `docs/decisions/issue-1798-participant-crossing-design.md` | `c51a59bc9e8c137ad57eb61b7795123db71c6caed4665e8286fb0eacabd4205e` |
 | `docs/decisions/issue-1799-go-governance-design.md` | `8d6942e51ff6a25a4bddf073f85c8d7f07ed6b8abb37ad0e03c1c3d3b8cc996d` |
 | `docs/decisions/issue-1800-research-instruments-design.md` | `c138c50fafc5c7fb63d84c7f1f1863457d2e5173f02feb162668425ac32c15a8` |
 | `docs/decisions/issue-1802-go-release-design.md` | `404e1fd3289fd8783c45ff89fb0407cc854955f345b618f8d90793cbabac1181` |
-| `docs/decisions/issue-1803-go-documentation-design.md` | `a3c048a61864e0e4d3667a63fe65fc1cb187718af5beeab5cb4441261442109b` |
-| `docs/decisions/issue-1825-public-go-api.md` | `b929812e519a7f82bae3eb0a11234d4995300e1d4b874ce92f8479d3ba1fd36b` |
+| `docs/decisions/issue-1803-go-documentation-design.md` | `eaa52d9b507ac826c023b3a0385e6619b1904756e473b48d0f96f514c3df0994` |
+| `docs/decisions/issue-1825-public-go-api.md` | `b0f8f164a5a5b3e6e795eebc86f7a755feef9ac325c8669fd467bdf6b956e1a2` |
 | `docs/decisions/issue-1859-go-architecture-contract-design.md` | `83d4bcf9bc2dfd9b311d529311c9fb2474cefe2de0b9a3f495dfd3d4bd2e6c5f` |
 | `docs/decisions/issue-1891-runtime-repository-boundary.md` | `e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406` |
 | `docs/decisions/issue-1892-public-go-packages-design.md` | `edef70ce16e60d2d92ea261e00693b513c71d3ff7b47b81d4f85a386b1519547` |
-| `docs/decisions/issue-1896-sdl-only-builds.md` | `c827ffeab576ea5f5d2ffd8a64793f929bbea5ad1b0ba89e86f8952c4adc00f8` |
+| `docs/decisions/issue-1896-sdl-only-builds.md` | `2949675a667dddd3882cf5187b782b8052ad9e303a8b9c35e62c5374f4757309` |
 | `docs/decisions/issue-2008-sdl-semantic-fixtures-design.md` | `93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6` |
 | `docs/decisions/issue-2084-go-proof-and-research-captures-design.md` | `d70ad5e7149edf40ebe1b75fe554e5dfd8b61cfe960fb6f6248c1e4c1e6746f7` |
 | `docs/decisions/issue-2116-numeric-parameter-derivations-design.md` | `548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `aa417cd591477a475189da692a0959955fdb38959769c47183fb91577c6e4e88` |
-<!-- go-component base 81f217620568c65edb6c537850cf5884501a231559889a4e1b93b0119a9ceaa5 -->
-<!-- go-component contract 3d33da026500653b37fa62fce70314c40b1311638b4e3fd9f5c4182af5198c99 -->
-<!-- go-component sdl 0b4db306c5389233a55db0bf6506eb2503ab2ec97246bce36cf476c04b859c1f -->
-<!-- go-component processor 3c7befbe7475ff842f16e4eccf88f19bfe18266ff3268e074df9c2e1ebb14ea6 -->
-<!-- go-component backend 537fc2cb0bf85ceac648fe4914c465786af2f83e39eeaa8577cb7f687d6246cd -->
-<!-- go-component runtime 3d4c15e5a29a53b5c96dd8108abfdafd117c90719ff8bd4cc677a5ac9995e2e2 -->
-<!-- go-component conformance bcb788c925190eaff6fb5c14d1b9d4ea95fb83eaa4ea89d5d1dc5dd44a5e6204 -->
-<!-- go-component app 1eb1baebbd0aa0854b4509ff15d6057a5b222f80f60804dffb0d45028a5efd2f -->
-<!-- go-component adapter 7dc5ecd726cbc6415991f26a87ffcae66c23d172e5761dd1b715ea4c47352f21 -->
-<!-- go-component command c24e9fce41542afc56da780aa467c03b47272abad58b50ea51e8db06904a9f99 -->
-<!-- go-component parity f7eccc56ef2ba8313054212e91aab0de3af1328a8a94ae241614ee5d7688e506 -->
-<!-- go-component tooling 7c4ffbf063c86d790bcc0e6cc3223096ac1dc8e70a53656da390801baa91669f -->
+<!-- go-component base 6319293ad0fc353900d912a06abbf0542a1342505c9bd2114e6c2e3ba9a105b8 -->
+<!-- go-component contract 29060be37ea91c40fe75981df7ec70f921db8d7264eb98d8eada5ecc3c9a85e4 -->
+<!-- go-component sdl 2a01e0105a11a449f75a8b4fc5a28dc813629f47ba7ea86926dd2a858abb2a68 -->
+<!-- go-component processor 54f26469bd4027131fa960711bb83875452166c33440deb4356c7791accef48d -->
+<!-- go-component backend bec0c080cd18fbb2e59dd5ebaf186c81ac480eda8849b28306f84a343981610d -->
+<!-- go-component runtime 1b56051969e676d620590b025b2ea6e828c26ef53998256cbe311ffbaba70a2f -->
+<!-- go-component conformance 934f5e1536bc6abcd5ea7896ea93f26f450fc8389c8e144e29c2fd7c0fa88a37 -->
+<!-- go-component app 197ee36bd9363d012858f01c97bc8aa86e8b948ce47f7aba825ba62a217f534c -->
+<!-- go-component adapter 9538c759ff777b454423235e0b4d643129a104542dd695318dd4f8d53630f781 -->
+<!-- go-component command bf5a4478fa7ff6b7583fa219d28be88f78649de6a6d2d7ec206de16b64afcc7d -->
+<!-- go-component parity 7a2b8926fa602e41b0df28309d0b6eb7529fb87b872caa6b388ad420e007de84 -->
+<!-- go-component tooling ce9c64fac96749c8cc116fab5b42f9b4698fdfb9f39e9f3179d8b565818e4ecb -->
 
 <!-- /go-view -->
 

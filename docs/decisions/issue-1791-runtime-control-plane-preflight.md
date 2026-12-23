@@ -2,7 +2,7 @@
 
 Issue #1791 ports one runtime authority for operation admission, execution and publication.
 The [public Go API](issue-1825-public-go-api.md) already defines `runtime/control`,
-`runtime/profile` and their [typed seams](../../implementations/architecture-api/planned/runtime/runtime/).
+`runtime/profile` and their [typed seams](https://github.com/OpenRAE/sdl/tree/91c414c9f177ffdba01d92405f9248c0e2567ff7/implementations/architecture-api/planned/runtime/runtime).
 The [repository split](issue-1891-runtime-repository-boundary.md) keeps this code
 and its live tests together for #1894. Its dependencies on `rae` use public APIs
 while it is staged on `go-cutover`. Normative contracts stay in `rae`.
@@ -102,7 +102,7 @@ Use the existing invocation tool port for authorized child work. Its grants bind
 the live parent invocation and expire when that scope closes. A foreign callback
 has no general right to reenter the state writer.
 
-The [planned provider API](../../implementations/architecture-api/planned/runtime/runtime/provider.go.txt)
+The [planned provider API](https://github.com/OpenRAE/sdl/blob/91c414c9f177ffdba01d92405f9248c0e2567ff7/implementations/architecture-api/planned/runtime/runtime/provider.go.txt)
 seals operation records. It exposes receipt, status and claim data. The design
 must show how the core writes and reads invocation and checkpoint facts for recovery.
 
@@ -112,7 +112,7 @@ time port, but `ControlPlane` has no caller entry for explicit time control or
 live readback. Resolve these parity gaps through the #1825 API boundary.
 An omitted collaborator must not silently disable an advertised capability.
 
-The [planned result context](../../implementations/architecture-api/planned/runtime/runtime/result.go.txt)
+The [planned result context](https://github.com/OpenRAE/sdl/blob/91c414c9f177ffdba01d92405f9248c0e2567ff7/implementations/architecture-api/planned/runtime/runtime/result.go.txt)
 must carry the trusted step request through settlement. Check the response against
 that request and the active checkpoint. Resolve any gaps with the existing API
 owners before coding. A private JSON channel, record setters or another ledger

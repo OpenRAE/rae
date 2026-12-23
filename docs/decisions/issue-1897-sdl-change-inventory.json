@@ -1,0 +1,3825 @@
+{
+  "schema_version": "raes-sdl-change-inventory/v1",
+  "source_repository": "OpenRAE/sdl",
+  "baseline_revision": "67d84de8d17366c0b25d124ef85662d6ccd7f2bf",
+  "baseline_tree": "a518625fd581617661680242537f439ae671486f",
+  "rehearsed_revision": "2f3be8f2ba0282b1088f2e55fbfab89088688672",
+  "rehearsed_tree": "4c3b91f4124453bbd902e59aaf078081bf99242f",
+  "counts": {
+    "status": {
+      "A": 105,
+      "D": 24,
+      "M": 270,
+      "R": 8
+    },
+    "staged": 117,
+    "class": {
+      "architecture": 22,
+      "documentation": 44,
+      "fixture": 167,
+      "generated": 31,
+      "module-metadata": 5,
+      "source": 39,
+      "test": 53,
+      "tooling": 46
+    }
+  },
+  "files": [
+    {
+      "status": "M",
+      "path": ".github/workflows/canonical-verification.yml",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "5716178528e270e74938530f82fddc7d72283870",
+      "mode": "100644",
+      "blob": "3061b25b8c57d3666c940ebed9793fce4fa0a81f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": ".github/workflows/go-release.yml",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "1d3a3117b19f3439fbdd82a8b58c1a130ef65426",
+      "mode": "100644",
+      "blob": "fcef825679c35bb187e2df67d87c5cda86f59b02",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": ".gitleaks.toml",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "f1b10276219867334498c024100ccfbc511babfa",
+      "mode": "100644",
+      "blob": "c9a1f07a6147675c67818b856558c8da7007593c",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": ".ground-control.yaml",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "233031d585efbb136f79835f31d498d7a611831d",
+      "mode": "100644",
+      "blob": "93387cfcead5ba1bb972b2f58c5356b908ff3970",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": ".mcp.json",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "39b3d68372d6ae746ba0101cda29373738f80ea2",
+      "mode": "100644",
+      "blob": "3742f3b817860893ab966c71080047ef763c0dfb",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "CONTRIBUTING.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "486e5556a48c218b888d5189a343e38075ab9726",
+      "mode": "100644",
+      "blob": "b68da8994f350f3e56db2d5eae52bd98511a0bb0",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "Makefile",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "5b83cde054ff1e93bf2a0bc0f44413729d1c6c41",
+      "mode": "100644",
+      "blob": "5a06a2720103ec094f985cfa6301ade292d364ab",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "contracts/README.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "3d78228afb73cc19bf7d20d7c38d04d687504d18",
+      "mode": "100644",
+      "blob": "5503ff2a29f38df3c30e5697197c7a85052f1aac",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "b5e257bd0168feb4b20c95c2fd6d1c343577fe24",
+      "mode": "100644",
+      "blob": "5ab313325bb29bd61e755c2217215cfc6887f84a",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "contracts/fixtures/experiment-core/experiment-capture-spec-v1/valid/whole-file-binary.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "c5b604988951f28943f4805ecade575099f36ece",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "contracts/fixtures/experiment-core/experiment-capture-spec-v1/valid/whole-file-pcap.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "65428fdc6bf9785054b2515d12015a4b3149f239",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "contracts/fixtures/experiment-core/experiment-evidence-record-v1/payloads/retained-file.bin",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "0dae8abbb0012456d078faa4fe40a1346f445b58",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-binary.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "f759cfdd1f353ffdf49ff34469c7dd14dc2206ba",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "contracts/fixtures/experiment-core/experiment-evidence-record-v1/valid/whole-file-pcap.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "cfa0d50ab3916b634e66f65558f64dbfb77339be",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "contracts/schemas/backend-manifest/backend-manifest-v2.json",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "2659057da1075355f76bb128711c5e100cd2cd55",
+      "mode": "100644",
+      "blob": "ced2d1f654aa8d3c7ba1efdb4370c95e2f8a9c0e",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "contracts/schemas/control-plane/trial-outcome-v1.json",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "b9b886be35b48da049d0899391878bd29ea83ed9",
+      "mode": "100644",
+      "blob": "8c0f16a913920cc3f73d217ae2905e492855aa07",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "contracts/schemas/experiment-core/experiment-capture-spec-v1.json",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "9d83de62737fe739dae4c137b021d1c4988eb71c",
+      "mode": "100644",
+      "blob": "67aeeb0c76993d520bd6c934dfca8e96c7283dbf",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "contracts/schemas/experiment-core/experiment-evidence-record-v1.json",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "03a3e8d909f5e9ea78aeaea7bb9cd05850e593da",
+      "mode": "100644",
+      "blob": "2edd0ce4a7e580e4d010f9b856f57fe2ef7c3237",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "contracts/schemas/experiment-core/experiment-run-v1.json",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "3548e7e3ed638351f62580b6785703cb367880cb",
+      "mode": "100644",
+      "blob": "a73459e8d112708d778c7c399a3d17f08f576183",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "contracts/schemas/profiles/backend-profile-v1.json",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "56fe5dbca5af7ca26a7d1d829d2efbc7457e0239",
+      "mode": "100644",
+      "blob": "2e240651c0711d00f5ad1e1dd960185e44eaa48a",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "docs/DEVELOPMENT_WORKFLOW.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "b04fb67b584874b837ddea21a1d051340fb7469c",
+      "mode": "100644",
+      "blob": "712496d510a21ffaa14dff1212bb3857e9f95cbe",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/adrs/adr-124-go-architecture-model.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "8a693335f1f3898473029c0aaae4a0f37c11d2a1",
+      "mode": "100644",
+      "blob": "cb727e88de9bbdb7aa66c31b05dcff657463d4d0",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/adrs/adr-index.yaml",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "4b6de47ca3437e5c965f533531174ce196fca4e8",
+      "mode": "100644",
+      "blob": "9d491fb5b08b0343799ebfe21d6b824c59e4230d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1787-processor-design.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "b8da35fffb76cdce08c34273988b8031ad3c7a10",
+      "mode": "100644",
+      "blob": "fe7513bc30d7479e5c791e4542ba4754f04dba47",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1788-experiments-design.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "eb766875761a05a31f0c0588f2157adc6bd7b2c8",
+      "mode": "100644",
+      "blob": "e835cdbe5b4a597f3d092fc7dca47dd903464988",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1789-processor-analysis-design.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "4384366f507b0973191a57ffd137c1a4a8326a7d",
+      "mode": "100644",
+      "blob": "5055516e48171a55da0eaec0332d55226e205e32",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1791-runtime-control-plane-preflight.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "969cee0e15b27f1cf9b944b4ca43b12234faa04c",
+      "mode": "100644",
+      "blob": "39f94f4a63783e6cbde7b9a6519ac8b6ff4e8f26",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1796-public-api-proposal.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "8439aa1e7991934ce6798c591ba0d9e063acef57",
+      "mode": "100644",
+      "blob": "a3afb1461e85b2e470f5e46c3fc1cb354cb37773",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1797-runtime-transport-api-proposal.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "a0c2bc2214f293f394dad5b2b1f3233d4061809c",
+      "mode": "100644",
+      "blob": "322d267065c650fc063ee5b6e6ea0869a9da9de3",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1799-go-governance-design.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "6d8711dd9372ab96109b82a7defa21f13829a174",
+      "mode": "100644",
+      "blob": "c669a3f7aeeb38e5107659d4dca558edadd87f93",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1803-go-documentation-design.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "c90e4d62dd56e9c79d3974e5d9f20b500dd77d8c",
+      "mode": "100644",
+      "blob": "e76bbbe9ad3a6f161d326e42c91c09d30ce7af56",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1803-go-documentation-preflight.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "6962fd042194efd2d180fba9475c01766a8fceee",
+      "mode": "100644",
+      "blob": "42555f0ea0f62a695ef3616aa72d7fe37d518a4c",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1825-public-go-api.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "89b2e40de836bfed6298f5ce60b556aecc4a3e39",
+      "mode": "100644",
+      "blob": "12b1aec2f10aceca27eec9a778ddedbb2b3dcbc8",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "docs/decisions/issue-1896-sdl-only-builds.md",
+      "class": "documentation",
+      "mode": "100644",
+      "blob": "0bac7f0186edf744b895ac5f1decec1f6784d52f",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "docs/decisions/issue-1897-sdl-change-inventory.json",
+      "class": "documentation",
+      "mode": "100644",
+      "blob": "8be25b751140cee1a5729596d28de2831568a4c0",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "docs/decisions/issue-1897-sdl-cutover-rehearsal.md",
+      "class": "documentation",
+      "mode": "100644",
+      "blob": "abf392336f584d4a43ec37580e00e7d991e3bea5",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-1983-go-patterns-design.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "518cbde5cfd5caa408c926309fa359967b1de550",
+      "mode": "100644",
+      "blob": "ebf212317054c6ad97aadf8fa75330ef651a11c4",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/decisions/issue-2079-portable-conformance-design.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "0bab079305589eec616386dc98e7769bf9506fd8",
+      "mode": "100644",
+      "blob": "c7f162c7644a914ef9573b5d4b9cafcb661053db",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "docs/decisions/issue-2163-required-file-capture-design.md",
+      "class": "documentation",
+      "mode": "100644",
+      "blob": "d3ac1aa257e7d31b56193e4bd50ddd66ea5943c9",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "docs/decisions/issue-2167-go-whole-file-capture-design.md",
+      "class": "documentation",
+      "mode": "100644",
+      "blob": "bb0b646145fc6ec5ca08c2eb64eae0d31e872179",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/develop/go-architecture.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "e1651a385a81c98a27dd5906aae64fa68ca1a35f",
+      "mode": "100644",
+      "blob": "1dfb50dcb497361473cedf9ab1d44c9e03e7ac6e",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/develop/native-verification.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "1e3b3fa7947cf76eff4d2db1f204f696c4251686",
+      "mode": "100644",
+      "blob": "372363a3c1988f2341f965c50219470f81a632ca",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/explain/sdl/runtime-architecture.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "7a8507474b7dcfd10bceb429134e63e04487d700",
+      "mode": "100644",
+      "blob": "5f916c706ac42159e30c7f50b2f124cb89240747",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/migration/go-cutover.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "2e71d46bdac644f2f1b42880913c6f1f644d3025",
+      "mode": "100644",
+      "blob": "3a2c879fba1b55d41a1668690e8ef52643c92c84",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/migration/required-capture-admission.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "8e16dc8b6d9c79a5748275262def603c987e21ec",
+      "mode": "100644",
+      "blob": "4c16c0678a1b7f233bdc3b2243d4dbeeb047ff0e",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/public/api/http.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "ce8a2d8d2806a99b4021362ae3ec353782d40062",
+      "mode": "100644",
+      "blob": "a1d28eb379b3efd7739c376550cc1c63d73107ab",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/public/api/runtime.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "37b9dd447e4b2ebf4798682468bb621ec9df41b1",
+      "mode": "100644",
+      "blob": "9a20ff405f7be48b95b29de5cd24ce594812881d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/public/guides/assigned-trials.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "16765ee111fa3d5788c4b80f9bb517eee2eb4734",
+      "mode": "100644",
+      "blob": "26d54c793475d106894f4dc57a50e1b2866b8b03",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/public/guides/cli.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "613574628c7aaca69031af8d822f6b73dadd8c92",
+      "mode": "100644",
+      "blob": "1338527d0759d5a57fe0ec0bae754e4373650bb2",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/public/guides/go.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "fc677aa6dd1b45041ad0c87425015deab19233e9",
+      "mode": "100644",
+      "blob": "c18516a27e6cf16f69d72e4eaae79842cb6d1669",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/public/participant-control.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "56cd628cef3fa3b365a204ec73a494a1d3344900",
+      "mode": "100644",
+      "blob": "468de821fd59da6c0fca5561af4e82ba35055488",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/requirements/API-404/requirement.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "bf23b6f2cf5c3b50ae592e2e0d42ba0f530d0e70",
+      "mode": "100644",
+      "blob": "51fc817774aafd659d45e775728c9594a87e4720",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/requirements/DSL-101/requirement.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "1956316332fbd51ae6fcf1df65f8345facc02f3e",
+      "mode": "100644",
+      "blob": "829eeca094ffde193d01d958434b30afafebca3d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/requirements/DSL-111/requirement.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "a92b326d1ea16fdef507e89926ac45fcfe90ab80",
+      "mode": "100644",
+      "blob": "62f09d8c0de30fa95fc77f843147ef06b37e638c",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/requirements/DSL-142/requirement.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "eec165f8a29fd4e552973254d57e556903495e88",
+      "mode": "100644",
+      "blob": "5e410ec4198966e5f8d1dc704e9e99ac334e3101",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/requirements/EXP-708/requirement.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "69fe849bd9ede9d80049cbbbcf40e19fbbc4d736",
+      "mode": "100644",
+      "blob": "f9f5084b849719f0515f32c792d853ad0fd3e589",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/requirements/SEM-218/requirement.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "28e06a2e0a287985d63c7d1309d0a325aafc2c59",
+      "mode": "100644",
+      "blob": "4aaa3d54962f12e6874594738e67840f6360d133",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/requirements/SEM-225/requirement.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "b598f6a2e0cca911020b39c5950e480768765594",
+      "mode": "100644",
+      "blob": "1cf6c1a3b478739c2d6ba3d2b2e9a198d5dd04bb",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "docs/site/reference.sh",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "301a871f789fc832cd3bd1ec9a587aa4068525b9",
+      "mode": "100644",
+      "blob": "b52ece171ef9eff111793764ff3ef3dfbb2571cc",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/architecture-api/planned/rae/contract/admission.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "dab483eb235754b1c5522383b0fade40ed6daf30",
+      "mode": "100644",
+      "blob": "599a86bc4c862d7d50e926dda5966ab8a0b9d1a2",
+      "staged": false
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/archive.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "35f89dbe9ed241499edb2182aa245e4388ecfe2f"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/command.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "cc7ba034edc7af94d8ba134d0f86cabde8d1ded2"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/conformance.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "6ee6a0cd8e91a4c35526af51ba113e03ab06e5ac"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/control.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "e5dd1c1198c8ad5082b8af987b01b7ef28a74b0f"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/execution.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "e7188f4ff07df133a88d76a2e6ca345e914b4005"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/experiment.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "b7fedc5153828817889f8bee6140a40c584eb3c3"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/httpapi.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "60105ca7008bddb4770d61af596a06a71cdf0921"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/profile.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "11700594213483038b1c76f41fce3198c68b32f2"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/provider.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "fd60daedf51d2ea84aa27762c30228fcfadf1d98"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/provider/providertest.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "1a55b5d3db606e8d36c730a73c773c4587feb0da"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/release.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "4ff5c06ed19cef1bc63e790fff0e4fbe7b060eb2"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/result.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "e4fb173e6bc0c52be641fd91410d539fd63afcc2"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/store.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "1e3633c8e74ca6ee61901f48362765329aef6554"
+    },
+    {
+      "status": "D",
+      "path": "implementations/architecture-api/planned/runtime/runtime/temporal.go.txt",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "8bc8067c4133d098c765ea7cb1d6409259c92f6f"
+    },
+    {
+      "status": "A",
+      "path": "implementations/architecture-api/shared/037e977a15cf24548d5dbb3462ff7d81e2275fffd81dee730478704a842a8e72.json",
+      "class": "architecture",
+      "mode": "100644",
+      "blob": "78a76cb74bca35f981105e8624f17fd487b21dbd",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/architecture-api/shared/1b28081bb2509b28d3b3243f43ccf4849c3febb81b9d258653f05bcfa5d2287c.json",
+      "class": "architecture",
+      "mode": "100644",
+      "blob": "3d43b4c48c369a7f548c19e61da5360337c2f6a7",
+      "staged": false
+    },
+    {
+      "status": "R",
+      "previous_path": "implementations/architecture-api/shared/5a5c0127a1ae34807bcb89800f569b84d14120751a710a0341636954c566d06b.json",
+      "path": "implementations/architecture-api/shared/43f60a140d4980436ca911e05831ed862304c249024268cc837f4f9cc6aa6c08.json",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "791e778f5c818cfefde561981427d8a6e1c9bd7d",
+      "mode": "100644",
+      "blob": "0b05f92dabfce827c4d5788c2498f3f5a142d6f3",
+      "staged": false
+    },
+    {
+      "status": "R",
+      "previous_path": "implementations/architecture-api/shared/e258207beab2340fbb883596c6affb63b001177ff4a62e467d4b6089f735904f.json",
+      "path": "implementations/architecture-api/shared/8054e1781d35ce395868ab9aec2741945ee91c726cb69ca34f1d82d4512afd1a.json",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "f6b50e85c0f4a0b5f825178959d9f7a20b7c5f71",
+      "mode": "100644",
+      "blob": "b3ca454912b3e515507ae6e7004850b38371ec4a",
+      "staged": false
+    },
+    {
+      "status": "R",
+      "previous_path": "implementations/architecture-api/shared/8af7fbcc4b6c8f470a932ac7e8cd270d957753514ae0da1750708fad0c6da865.json",
+      "path": "implementations/architecture-api/shared/8125686432514f6668f4929b282cd4f560588899d0a6f3437d9a6afcc19b5f2f.json",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "652fb5ea935d4b8bfe411b5d2ac08bcfc601bb58",
+      "mode": "100644",
+      "blob": "c97de6addd6ed981415491ddc48a9ba66bdacdfe",
+      "staged": false
+    },
+    {
+      "status": "R",
+      "previous_path": "implementations/architecture-api/shared/c11ff852314f449beec170ecef431c3e3c0da23e6e7e3d65a915483d74abbd88.json",
+      "path": "implementations/architecture-api/shared/c31fd3c95acff61378177f36efb07b1e98d6e446d166875d6da9fff4d666a2b9.json",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "0b35bdae8aa35de8c96a4cb5eab0e36655629c42",
+      "mode": "100644",
+      "blob": "3d107ba51db40a838112530f1f89247fcf08d656",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/architecture.json",
+      "class": "architecture",
+      "previous_mode": "100644",
+      "previous_blob": "991d5a320df09de75da533b4cacae076d26512cd",
+      "mode": "100644",
+      "blob": "a107c3a84c4bc58bc59dc8a54c6be9e5f7f89b29",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/backend/stub/testdata/manifest-reference.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "fc8b2b5e2048ba1d2a2dc1658cd29b4e482a9dcc",
+      "mode": "100644",
+      "blob": "fcc055fbd4963d1be70c0f64499d7e99be1c6ea6",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/README.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "801bee37017c136284d142f91d8c3888873883fa",
+      "mode": "100644",
+      "blob": "a724d027837a24462eb426af7bdd26f253197bca",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/contract/admission/artifact_reader.go",
+      "class": "source",
+      "mode": "100644",
+      "blob": "3bb98a78b705fa7fe35d1c74b4902799b3dc0e9c",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/associated.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "c339cddcbc7edd484be2e388db8310bbfd24416f",
+      "mode": "100644",
+      "blob": "faf330fc7aaa09358a9a48be8cb05836ac74a3a3",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/associated_public.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "890eef9062e5e1eaabb1472156b7021d4eb8821a",
+      "mode": "100644",
+      "blob": "24c40f2671b4962bbc3b2cc117b54a29cb079042",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/backend_capability_models.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "62a8f7cb0e540a0ef1f0b336d42d739d1af6e05b",
+      "mode": "100644",
+      "blob": "3a4558eb8020124864e86393ca7487345314b15f",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/capability_authority.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "e418cdb173f294f05be9a51430fc65e027dc394f",
+      "mode": "100644",
+      "blob": "cdde574af87330ab25a8fd1c1510b360db566efa",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/evidence_acquisition_boundaries_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "ce6a753d488079e818d0b02dd39294b584806338",
+      "mode": "100644",
+      "blob": "e8fb494405b5bb51cad9c7f82807475e95406135",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/evidence_binding_boundaries_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "2288f7f54d8c0004aa54fe92003707f1ce7dc64e",
+      "mode": "100644",
+      "blob": "2ca34935f20bf01a19329d8a79900bf888441b1f",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_evidence.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "ee7ed4e982f16ec4fe4308001a452ab7dd4974db",
+      "mode": "100644",
+      "blob": "97b416e4aa3968c527a8b39fd0ed0fb7e4600cf5",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_evidence_content.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "accc6ab6a1dac3127a578b538e3eb3d9d2bd2bb1",
+      "mode": "100644",
+      "blob": "325c0795a3c75c8583d22c935f27d51c34355611",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/contract/admission/experiment_evidence_files.go",
+      "class": "source",
+      "mode": "100644",
+      "blob": "05d145a9c61e1cf4951358e48e4fd724fa7a9dc4",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_evidence_readers_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "ec6b03360063e0070fbfb9763027c562721c0ead",
+      "mode": "100644",
+      "blob": "015364eff8519b647f00f1244fe50143ae2d37bb",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_evidence_records.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "875a92f8cab8b1dea5779079310dff07502ac8ca",
+      "mode": "100644",
+      "blob": "fcc8ef7d25131e27260ee56bd12c09224dd41dfa",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_factories.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "bba981831074b7fbb8a33fa247b4d9dcb973c497",
+      "mode": "100644",
+      "blob": "9b610f06b9c1fe494af49d0dc6212eb2652b7374",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_integrity_boundaries_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "e3ce99be680e249799aa3775d51accb08578e9f5",
+      "mode": "100644",
+      "blob": "f257226b2bb7953fcdb6c2aed36fbec4241fa77d",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_local.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "593cd795aaf155838d08f68199055a0c381a1fa5",
+      "mode": "100644",
+      "blob": "8cb61b450387813f1e9ee9f566f34cdba9f3ee7e",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_projection.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "8b508d38fef7e2f2c2bf8b6bb2af2f9d89654b67",
+      "mode": "100644",
+      "blob": "baa5402bac858a15e7f155cebac8f02b1d7aece2",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/experiment_terms.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "63e0663c8dd39f0da60d70834a4abb64594f2510",
+      "mode": "100644",
+      "blob": "26e4c52eaf28d35c7cb657578b4f871c775e6c6c",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/full_reference_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "b2446cfb6b14eb37c48bff68a8f268cca9456c78",
+      "mode": "100644",
+      "blob": "3d630ce5b834d786a959bcd7134d7b2e600490a9",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/model_validators.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "1feb0b15c916afd277b63fdc7a5d7472230e9494",
+      "mode": "100644",
+      "blob": "2103ac3913b6a0d43eda545ce509ab9f5475a5b6",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/models.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "dd5c285a49b9bcfc8be4ba5502ebf03862c0922d",
+      "mode": "100644",
+      "blob": "b143e3e6e27a0d220732aec85af12ff5ffd9027d",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/plan_commitment_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "f31e3e2af4e63fc3d10ae9407af09d04e8a532ea",
+      "mode": "100644",
+      "blob": "1276355bcbd3dedb8406941899509286abe1c26d",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/study_model.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "80139247513a8d0440fd19f619336ecb751970b8",
+      "mode": "100644",
+      "blob": "1f5e9c15405800a4fb0a3a7b2e55e235c8dee959",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/testdata/capability-authority-reference.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "dfccaa99a1b72dc865cc461c5678827d39352af6",
+      "mode": "100644",
+      "blob": "41a90076949dcd32d126141d5691e7e86a50653d",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/testdata/experiment-constructor-projections.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "d0db2ad7968a52900620746e259196ef6c9a61ce",
+      "mode": "100644",
+      "blob": "2ad9bb64f42797a46dda23548572892fbd648c87",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/testdata/experiment-factories-reference.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "513ca48d2d01c03e2c08e2bde1afd8ffef1dc4bb",
+      "mode": "100644",
+      "blob": "0c58c680c987db6457cf311ccc41d42e1c13865c",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/testdata/full-admission-cases-01.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "16c1ce9a73599bdbaa01ca9e981a31bc56a81f75",
+      "mode": "100644",
+      "blob": "23a76e034c357afe8f455d9477025c2eea5dc9a8",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/testdata/full-admission-cases-02.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "f152822cb5c41b1f6a2887f5135dc821c749ade2",
+      "mode": "100644",
+      "blob": "9d3e57b0d5282ef795f2568ea97221c242ebb142",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/testdata/full-admission-verdicts.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "91fa9c6d78d1f005d0138d3bd6a43ee5f2c569f9",
+      "mode": "100644",
+      "blob": "f41660ee942969fa58193b94d2d8b5cfe95660cf",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/contract/admission/testdata/materialization-live-vectors.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "99473d6c1aa09d690226868542726aa751915378",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/admission/testdata/model-rule-vectors.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "b1a4c4132343249c8a6b54956971b959b5c0d3cf",
+      "mode": "100644",
+      "blob": "97b30a73b118552f27f578e0f7e5c62e71374507",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/contract/admission/whole_file_evidence_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "40f0f48dcd14a7b5e7d336027ebeb77de6272dbd",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/binding/experiment-capture-spec-v1_generated.go",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "9217fe778a0cbdfcc1f52ffbdb75400036fb875d",
+      "mode": "100644",
+      "blob": "c9071979b719b59830aa842939cf29b4fdb2b80a",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/binding/experiment-evidence-record-v1_generated.go",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "15cbdecc63563eeb58a05244596fefc1487a3a68",
+      "mode": "100644",
+      "blob": "26d21d4bb8a4b0d169776ba3fc56dfcd649fbfba",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/runtime/coverage_participant_wire_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "e9464302e2ba0927674a15af0a713461afdaadd9",
+      "mode": "100644",
+      "blob": "1cf730b110c504f997504d5f8ed4e685e71c8c7d",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/contract/runtime/participant_wire_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "2b69588ea1117193e906c75eaf5b4e053655f37a",
+      "mode": "100644",
+      "blob": "408263ae031c0a90b6ab7214fa96100e3a57e874",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/contract/runtime/testdata/delivery-records.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "52b3842202258511789f9818f093874c931cdf6b",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/go.mod",
+      "class": "module-metadata",
+      "previous_mode": "100644",
+      "previous_blob": "3deeda547f319c2bae957c3c48289045f22b1a3f",
+      "mode": "100644",
+      "blob": "2df84451d7d59948c9293a98cafe218439177817",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/go.sum",
+      "class": "module-metadata",
+      "previous_mode": "100644",
+      "previous_blob": "3dd6010173a56064d9cf018539b1ac509d2288b7",
+      "mode": "100644",
+      "blob": "da36b993a686e74fb60f9a740088c347022305fd",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/adapter/mcp/server_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "9905a7e731b5a555f8dac7ae2a52a208aa90a1c3",
+      "mode": "100644",
+      "blob": "fefd2cd2373486fbc332a93ddaba9efe9ae19db6",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/adapter/mcp/testdata/registry.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "f53bb9a06cbc0e3cb60134b2d020e8f7059a728f",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/base/urisafety/urisafety.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "05de212ff8354edc43264857b645ca94affb3221",
+      "mode": "100644",
+      "blob": "25d536ca296527639e116cfb3e6a7864889d0034",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/base/urisafety/urisafety_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "d13984c90ff5b67f4a6890c4a7ac2a62981ed89d",
+      "mode": "100644",
+      "blob": "bb93e63c9bb31c5cf8d2a8ecc75017233f7e3338",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/contract/capture/capture.go",
+      "class": "source",
+      "mode": "100644",
+      "blob": "68cfcdddf460f306185f74990ee02f1783a212bc",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/contract/capture/capture_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "692cf7406b73a773fd27f9a25c0a1ba9e9fd687f",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0000",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "6905135eb86e3fe4f011f498345adedcabc9fe21",
+      "mode": "100644",
+      "blob": "20989748a8a3a18ba06cf35a9e4600b2ee22809d",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0001",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "73b8c91f435291419c042311100dc8a1c798c703",
+      "mode": "100644",
+      "blob": "fcd88261036ca16e309a4c25cbc8edc0f1971afe",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0002",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "3f2bdbc0ab25bfc132f510ab5be4ac38ab31b9e7",
+      "mode": "100644",
+      "blob": "ddec5af456b1f7bb4e2c795f9ab6ced14ea3579a",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0003",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "d589ba90571110718dbc93ea3df019442b9f31cf",
+      "mode": "100644",
+      "blob": "710e2277cb2f974fc09319e2fd5b9ba10bf61784",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0004",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "f80f2280c5d881e5c32eac4fff5835b603ed1c88",
+      "mode": "100644",
+      "blob": "d3fb913a5ad4c397dab1abc8bc6f84ae27f417c5",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0005",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "2bd9995dc91a52d7641fc92b39e52081b47b3752",
+      "mode": "100644",
+      "blob": "07fd6fc8fa2f793786c5c989a82c9f936d7e6fa5",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0006",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "5ea9eb3c6196f2e4d3b877b069f9d3e0ef58758e",
+      "mode": "100644",
+      "blob": "0751786762cef84e4ccf2d7cdcd054accefb9e44",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0007",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "8d590efa97bfe61f6212aceca15eaf677fd0da09",
+      "mode": "100644",
+      "blob": "5c488c426f2f23bfa538f4227eba57318ff02201",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0008",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "7ab338e49b3d6f5d1af8da33070f5f9daebd4e20",
+      "mode": "100644",
+      "blob": "1e58dcef8b522f23db120b411adc79469962b23a",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0009",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "0c85d65c1b63d45a51ed780f285b4c221a6b0062",
+      "mode": "100644",
+      "blob": "b5a91026234ea41ff74a07f3cc90a3261940f1c2",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0010",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "51e17c46223639368aa045d769eb979ad12b5959",
+      "mode": "100644",
+      "blob": "909d23cdb83a223d0253e48c86e25df9c293a24c",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0011",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "183db7cb0e03acb08f766625927eddb5e5c07c9b",
+      "mode": "100644",
+      "blob": "007b4f60e43c38a2d48749d62b5cb962cdd42ace",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0012",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "f8efd8d9bb6240143b36d445f63d10248e6f75b5",
+      "mode": "100644",
+      "blob": "6a6758a1cf30e9737afd016e9bb864935608ba4e",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0013",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "8d14a2687d317a3509abff954e2a97e255f119fe",
+      "mode": "100644",
+      "blob": "10e5750eae66f5a27aac24a9b0c67f1306dec6a1",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0014",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "75773abd33982c2d4595f7c287383bf73b4ab813",
+      "mode": "100644",
+      "blob": "b288076d1e836d1be16ed8b99fcfc015213a961c",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0015",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "88aff0373b6b212f1f79e07b680e77cfc970cdbb",
+      "mode": "100644",
+      "blob": "5f38eed2c45e37360a54a1c2e3c62c76a79baf0c",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0016",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "069887e3924fd0728484880822b6eee8076a4f96",
+      "mode": "100644",
+      "blob": "ccb5a6355a6880601601bc3549a0b2a0cf46f34c",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0017",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "d01ecc2621d62f856f53a9bfe4199af6671a92e3",
+      "mode": "100644",
+      "blob": "b8836fff0b154b2d5972e169de6a4e623078c2ac",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0018",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "b6382a90a9c10974b44a60f0ad8d1988893dd9a2",
+      "mode": "100644",
+      "blob": "11ff0c13339cf2d1223be115fa7e68b0b4e6aa7e",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0019",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "e90f0037a65acdc2ddb9d15a671d14cdc3da2905",
+      "mode": "100644",
+      "blob": "5e9067712b982ea4320cdf1cec7b1955150e3512",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0020",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "dd2a07018b0d7f6f169cdfb9903ec7f315abeae4",
+      "mode": "100644",
+      "blob": "b13ef96b3e4bb30e27ef3e4d69313b87451015a1",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0021",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "b873ac14081e65bbec384c3a0d4fb965b4ff0201",
+      "mode": "100644",
+      "blob": "550cbabcd475e6d155c6e6c56fb2d32a3c8e6b9f",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/contract/corpus/data/0022",
+      "class": "generated",
+      "previous_mode": "100644",
+      "previous_blob": "c803beb1d20d8ad86dd921fd068c456b27f14ce7",
+      "mode": "100644",
+      "blob": "446e70148961112fc6576543393c67c85e3fc923",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/admission-inventory.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "cfc0651a839da01548c92c1bfec3ec79178dd6e5",
+      "mode": "100644",
+      "blob": "f4ff5dae1499a7fad93f335f6f549ad345175638",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/canonical/encode/4f8ea67d052e8b2fdc24947ecd185b5f396da18d76f6a2268ffe4624b42b3a64.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "be431ad3b8688db26d169fe67d8cf1771967895f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/canonical/encode/67df66e78854d04758cb655338b53a35e1a8c7fdb969b7e3dac7641d658deb96.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "9b2a5d8fe392983ff924ed17c90508edc06cd429",
+      "mode": "100644",
+      "blob": "77af4240ef9a0b7bb536495ec0d9b56c7306fd0d",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/canonical/encode/7bb1d613c8c87fe6447b6f46045c0dec9cd3d2acc220d64acc1c919cec2ccbd7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "baa50571a22058a16cadbc2f9a5f2c35d6c5d395",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/canonical/encode/e900c777eb7fafae3f4038483d513091695b539c0f6050a32c92386047b318c7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "6435a7d2966443b9301e55c3534c80a702edb9ff",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/canonical/encode/fe8bb5f983266057b9353b1efadb2a1f2efbfb3375928c83a99ed96fbfb77dcb.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "b6c6bb53c4b9047f60281fc55bbf4f782968995d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/3486d3af564c3ece9923862508ed96108fb7180d0ea104004c8e904a771cc9cf.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "2212d73dc7c7810fd2049d8e7c2538cc5bb93803",
+      "mode": "100644",
+      "blob": "b52904872a7633fe63609f09589689bf22c73a01",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "40e0752c9daf31e511f1f808859fa2cc03c96e1d",
+      "mode": "100644",
+      "blob": "788d498068659af6b0b3a5f5406efc87a45a4f0c",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/6a66e20f8b066b4b9c1a67d5e6e3d4ca1545ead3f5979e7333a689dc42f0943a.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "39690e1d56e516c1a31b707c547ca05dbb238792",
+      "mode": "100644",
+      "blob": "36fb73b94afb7444024c93fe06226a9dc48b373d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/b039204337644f483d9f03f06183be665b8da90fe8d2d6dafa5a77247694d6be.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "432cdcb76706a0f9abd5a9597c8ad2985d23025e",
+      "mode": "100644",
+      "blob": "45273be1900f91fbb83390d0eaf6124762b32c00",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/c467deb4ce5a708802f892bc1fc9b306d296694be0e8e6fcead41b923ae853ed.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "a4e0d67fde82474ae2833c4da687c68ed5cfe09b",
+      "mode": "100644",
+      "blob": "8a9b5bcff44a730ea4994ce238c6461f6578c5ea",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/c7dd81c74e6d9875f681da63ce9e743e001326cac1bdd0b96b1d56dedc569271.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "6e34f913ab190d6ff5afacc7c7fb8aa9c1dbbb32",
+      "mode": "100644",
+      "blob": "00a463f486fb97a428f3f631a21ee2461b362946",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/da59c4b99532671f10b9aaf5b86d93a53b20646c1a8c8bedb2b7d38b71057031.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "744ad3c37c9e4851f1babdf6c0a60754a7c2f4df",
+      "mode": "100644",
+      "blob": "16dea55b7747e590b05cada72a92e08aa5d1cbc7",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/dcbb914d50bfadca9eae914a0e698aa3d089a9e0c5182d3541a0af66302fef06.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "70571d87e9aef80d1a998718b713f1505b2ebad5",
+      "mode": "100644",
+      "blob": "cf145c72fd61e8afd8ecf459a85cdc79e94ccd1e",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-backend/fcd6345432041c656ef5d9e03ac2713812c20b379914f9124e3ca699e71afbfd.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "d9bfc81e3af09a59abc5d3a74c598ce9b1693b61",
+      "mode": "100644",
+      "blob": "466610fa3bbdb608be79813a0a01fe1d39e7a9e5",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-processor/52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "6cf6f0a121dd7e690306af413be1e9f09298baef",
+      "mode": "100644",
+      "blob": "8f53fdc58d7b8775b73e9415154600009dc5e091",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-processor/52d74be3c6042f42ff8a26d2f5e4e3baba1b54f0338424763edd74c186b739ed.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "f1676bbea206b250c0b8011b4c5588ce2df751b8",
+      "mode": "100644",
+      "blob": "cb2a6892d8d45f85b5cf671602cf2987a946a72e",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/conformance-processor/d7fcc92777e74aaa0abec2b9202c5f670076fca3d934b58385cb37c0a42f238c.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "eb2f449b054f0175d31e5528f2fd4ad95e694a55",
+      "mode": "100644",
+      "blob": "ffd17ff4b4035c7d0937850428f6bb7f64ac084f",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-conformance/4f8ea67d052e8b2fdc24947ecd185b5f396da18d76f6a2268ffe4624b42b3a64.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "72eb83c99e4a193b97c6393062c2ad8ea7e36e8a",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-conformance/67df66e78854d04758cb655338b53a35e1a8c7fdb969b7e3dac7641d658deb96.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "4b1ba5c19437620fae08e008f98f4bedbd6c4438",
+      "mode": "100644",
+      "blob": "961ea62c9ac8bc6f7758daa910cc4443debdbbeb",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-conformance/7bb1d613c8c87fe6447b6f46045c0dec9cd3d2acc220d64acc1c919cec2ccbd7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "3e600c747f2f49c02a7972aea958de633c954c61",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-conformance/e900c777eb7fafae3f4038483d513091695b539c0f6050a32c92386047b318c7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "247f32efab625d131d6134ee85491a5d32a2d13d",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-conformance/fe8bb5f983266057b9353b1efadb2a1f2efbfb3375928c83a99ed96fbfb77dcb.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "72fa19ac6a35532277d75e30fcc02ad8ff9167f2",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-inspect/4f8ea67d052e8b2fdc24947ecd185b5f396da18d76f6a2268ffe4624b42b3a64.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "f6710b0bc14387f7d8c84597fd18195f967e50fb",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-inspect/67df66e78854d04758cb655338b53a35e1a8c7fdb969b7e3dac7641d658deb96.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "394b00d34122e7ffb11c87840c958aafeeb1f7ac",
+      "mode": "100644",
+      "blob": "30758ee2738fa6d773de3a4e0c06e37691c95784",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-inspect/7bb1d613c8c87fe6447b6f46045c0dec9cd3d2acc220d64acc1c919cec2ccbd7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "3e64e1af8bb42021966ca0e379042f3887b92875",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-inspect/e900c777eb7fafae3f4038483d513091695b539c0f6050a32c92386047b318c7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "2edd3fb6ba99001622142d6b01b529a29ab19e1e",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-inspect/fe8bb5f983266057b9353b1efadb2a1f2efbfb3375928c83a99ed96fbfb77dcb.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "08826218986014afbcefa72deab31464046e1a7a",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-validate/4f8ea67d052e8b2fdc24947ecd185b5f396da18d76f6a2268ffe4624b42b3a64.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "8d33f3d2868cceb15c63ba668a8ad95080a9f401",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-validate/67df66e78854d04758cb655338b53a35e1a8c7fdb969b7e3dac7641d658deb96.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "4fe348d18b0508ee3ce1fa5dcb26a4ba6bf3c66a",
+      "mode": "100644",
+      "blob": "f9a983d7f7aba2f233574bd4b992e10c4040cfd1",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-validate/7bb1d613c8c87fe6447b6f46045c0dec9cd3d2acc220d64acc1c919cec2ccbd7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "1e7fd3c754ec74d925a00d7d64f971364a5a2704",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-validate/e900c777eb7fafae3f4038483d513091695b539c0f6050a32c92386047b318c7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "3cc4d239022c829c30e39c6730adc3daa6d9cb67",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/cli/semantic-validate/fe8bb5f983266057b9353b1efadb2a1f2efbfb3375928c83a99ed96fbfb77dcb.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "fc53a52efe40a9e2895fe650e49fca3bbc996dfd",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/raes_reference_manifests/43e2261fb04ae929b90c0c3c02a8ac8bb8d71784f68fe660ab4aeb08ee81e6b4.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "1103a2a73179e97487a86938428ae75995e8fc22",
+      "mode": "100644",
+      "blob": "cd362dae6c566f80149c8de1abf92f05b83d7817",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/raes_reference_manifests/52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "648e70214333e26d4c3ee70a3cbfcb2586972c6a",
+      "mode": "100644",
+      "blob": "9e4a76c8825110c81b34e35081d7beb1992eedef",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/raes_reference_manifests/972d47908c8f147b00eeea06fad5ca67022e793131783c2b3b2f9de02b7f17c4.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "734f6c575f20a326fdabb5f01cc70c6c93a91557",
+      "mode": "100644",
+      "blob": "75d0bb02e8bbc1e8183983b655ef886cf9322337",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/01424badb473335a179c9f9f6933d5b5bbe8b2fce62e47dbfd56e8cd014ffc22.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "2a96c38195c463d1d165c5568f71c1b33128b211",
+      "mode": "100644",
+      "blob": "02ee94ccbe34d8e69fb361e043725d317dbec480",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/01448d523c3b7e3f9b04f3f2a220dc6670b40579f2a5906fe7331da05014b99a.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "b0a5062794314772cb60a07d2ecd933b8ba05c81",
+      "mode": "100644",
+      "blob": "b2fa94968597c61d956332a1528c64766ed9e30a",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/0714202ed7ff10c55c5dac39a0d459724009488e3ab628cceac6564b54d05b24.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "650e1532ac9123bf917ef5ee6da3da4d5f7259e6",
+      "mode": "100644",
+      "blob": "6da0457cbf56d46a95a15b0c8c3f0526e09e9266",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/079e20dc62a14ad9c44113c3f51063ffac5c8ffd25ec5a43a55f330d959c991e.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "144b31fcf32326beed2d90cb79559c86715b482a",
+      "mode": "100644",
+      "blob": "248d7df3cde89c6ede805c2c1ef79994ee2ddd7f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/0e878b2729f1430283f830a659ba4c6e1162a2c8640a0d8e0e2e9ef7383522fd.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "d334d9ff4c8ae052173a0fbfa1880fb8f58a9c28",
+      "mode": "100644",
+      "blob": "b143a4860ec5b7ca588c5e03c2d7414c5a7187f3",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/0f2f2425dd25ab02beb0f4841c7d201cf567aeedd3f5e806f6c3350138f0c6cf.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "c9b8d4501ed9faad6e9135e48e7a1d2760fc50d9",
+      "mode": "100644",
+      "blob": "f339f78435a70bcf6324918fa6780d5bf7a64a6a",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/1627e7a46ff7fafca182672fe9bdff9efe2550ef2e5a56e11675d085cc4adddc.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "d5c5dabd6bdb75f295ab29adc3cb5a56e05a3f01",
+      "mode": "100644",
+      "blob": "59fc35e69200da00f30a5516bec5176fc9cb7507",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/2a95c68f3490faf66bb426ae2405d871a92e3b10b30d73ccc8e6710b012ff7f8.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "d39f61230605305886b7079a39f1a84a5520c8d4",
+      "mode": "100644",
+      "blob": "82fab2d89720fae56b0546d52e29a40e82c28a2f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/31394f4f575d79d26f7eeed53d00a28bbd2593f5ec1a2d989b0cbb3f652fb2ab.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "c427df975979fe183059f171d85e60a81c65bad8",
+      "mode": "100644",
+      "blob": "2117b506e8ef510a5823bbcefc618a1f27d4fcac",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/35c254226c559450c528dedf0ad589c298f7e8d9b8ff08db93161f3b6ba8f0fc.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "8e5b7a8cf10203196cde47081872580f7508173d",
+      "mode": "100644",
+      "blob": "6fb2fb6e3707cd6b3a4aa26114a0c11d4a78faad",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/3885c15e40cd3585fa30643dbc0699f93d4f65dd367ebb6e000dfc63de2a6730.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "fc84f1f1f7f29364720508ad621b3c791eb259e1",
+      "mode": "100644",
+      "blob": "67a7b12e616d5c3d7e40ea4eafebde1e09820123",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/38d8ed45b0de299c6a0f85fdbab6209d90840c9ad2407330e9046882d4816c46.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "a8f1b908597a984703772ea441db293ca65c93df",
+      "mode": "100644",
+      "blob": "8a37e4a230436dd20f81d87e49a3475a287c9a1a",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/3b3b409e408c6ff5b0773ae792579e912443fb6505254b2ac0fc35b6c52c8901.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "2259049fd748c5c83c8f296217387fed4dc5b329",
+      "mode": "100644",
+      "blob": "1c937fa2f5e06d58ff0139442e202d424596e50c",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/3bc6346a6f69db22013633acfc48f424c069395d9c45d97b0dd443bab91b9ac4.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "57e85b87462bf1bbcf1ac9c2e6faa525a9fc63fc",
+      "mode": "100644",
+      "blob": "b50846edcd4c63785cc1722ff2ba60f05131e83b",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/41b60c7885c212c7d01cb55a69a4b3d7a72da074bc5bd57a9cf78c0cccc6228c.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "7debc45c32236c462d9f51bcc233ffc78c1b7ce5",
+      "mode": "100644",
+      "blob": "318a1203253896deecdc49934e0fe40e58f311f8",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/4470ebf4e4033aec3cbfb6463fbb5186324fcec99e50ebda273ae3778bbdeb9c.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "07dad951a6bbbca73b21b2d43685093dad093451",
+      "mode": "100644",
+      "blob": "de3f1427454c4c518202abf3092437945e8d06da",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "038d1502610f2a264f2dc5085bfde097070c3e33",
+      "mode": "100644",
+      "blob": "bcaf0c7f0bfa31ca1fdccc64b110d560f9ccd5cd",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/52ca3a15c8552b39c6a3bedcb197adefca5ceac8f75d483c612ef1a9a8906638.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "8f5d51d7738f27ca0395d5309a54072f27548313",
+      "mode": "100644",
+      "blob": "9f4559f2914024f7daa58f9e53d99c092c0b211c",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/5481786fd6fe3fd6d5e77d2fcd323a3e77a347f634f5d1700b9946d718e9e820.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "a4b46b84b60170f85caf1971cde450fa29811144",
+      "mode": "100644",
+      "blob": "904ca59b29b19650ef38786540ecb7fe0a826a39",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/5708d0a5e386378210a1ad74e33bce7cfdb5e4d6475e8844286e3a7d69b0bd82.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "bc4f27e6e66150c3634b17f857603db84aa0bef7",
+      "mode": "100644",
+      "blob": "3e80995ca378ea56476dafa16893915415cf3291",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/601d93649d65ea77f8e6ec146c0abf5d5340f87ffa9040da0099d18a719b5cea.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "c271fc7bb86e1e2f056835e7c9994a99e3c743dc",
+      "mode": "100644",
+      "blob": "d21c2a2de71d75d5cb88248f39675f8b85a1cc7d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/6c0fa0312ae8c5b9c8946d9173a7aaf668eba16fb3bc6cf3c40b1e46d5b0c91b.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "c1b288c96f8addca5c14fccd0f5d2357f5d0c5e0",
+      "mode": "100644",
+      "blob": "8570b639bfc0fd444ee2c26ae1f21eae6e42af3f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/760f6ec783090fc7d1d0d57a9d1616ca42220c5d2ae7751866796d0e7201ad21.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "766c37202bd9f1dbbdcc638937d2e375d693d667",
+      "mode": "100644",
+      "blob": "f4cb7541d9abbaea5ddea6c740892fb5217ecf1a",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/76c5b7858971d352735383c7a98b9f69c098ad208b6e9c3ddc5351bdcfd9ec23.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "50690441f309db74f8a8b251a4e9da233c2dba3b",
+      "mode": "100644",
+      "blob": "eea4af39d11d8cf2a32f4a388c4af52d4c265b44",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/861f5a11a2663ac9dcc296a5deed50662a5b2c007bc4fe63476c208da5e215a8.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "6f3dc3ac043e0efe691e8beadde3188fa55d7ee4",
+      "mode": "100644",
+      "blob": "38f5857e3462723dbc38e00b3a505feea4e12941",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/8723119ffb3d7335edc6ae82191bc4723d067d931a2950a5ac07edd66358f062.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "08cf7cfcf602584482e06001112fb93fb6cd0396",
+      "mode": "100644",
+      "blob": "4a6e47dc315de5a0383d7c72d3670e1a76ec7d41",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/8903e488af117f996610597acc18796a18977c822444aae3454e4b86bcc0dc89.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "4f1bc51ac091c8b015a42911344e88747faf8bb5",
+      "mode": "100644",
+      "blob": "eb4457891afcb9a5ea489e3a04c6ae661fee1775",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/99859e53bc946e9af90e75c81565c4538adc85571007d39ca9f41d1397d0bbbb.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "0ec5137a155aa9aed02eb556df95df8b15fd06f3",
+      "mode": "100644",
+      "blob": "f4eff4c84fe24cc068230c2309b85e6bd44cd4a7",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/9e30834ad7e83cd7509cc88b6916a058428bbdef53b677712c211cb58cac81c3.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "a1d4fb69529a69486ce76f7492a8863c976a929c",
+      "mode": "100644",
+      "blob": "e3b7b8be4caac1c41f66db484538c6803cac9e58",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/9ea9ceeb9bd4fd1a21cf627fdccbbe50a37f2d335d022a6524f6721386024fb8.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "b847403f0810498ece3be5911fb324724dff3633",
+      "mode": "100644",
+      "blob": "2c3f5119dccbb31e1662a38095df43f18c1afc0d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/a0c9990e1413a904be9e6f595ac4d58d6fd70f41755c4a38b8752a7f995008e1.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "b001fb412fae4711a690f3bf67ce2f76839fd230",
+      "mode": "100644",
+      "blob": "d71ce122f2a50558ae0c5078cf827b2c3503cec0",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/a38c85d7548bdd3e7d8ae5130fe00436ce3a5adc54331d4c9cc42fbf77b01d1a.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "6801ae2549cd87b20a21fd1d634609c89d5ab6bc",
+      "mode": "100644",
+      "blob": "da0182fee30de17d2a4e651027880db57d493a88",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/ab510dbbc6cb735f7158926d98cc2e6dcd37f9edc904cf2fedf33f7fde498481.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "4e725b732fc32adf754bb4da054a276f76af05ad",
+      "mode": "100644",
+      "blob": "4cc6a5b09e81a7c5f0d1cb978ff66fd8e5d9c5d6",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/b09a00f606e4dde87f1c2ea3c648935f3bc3671b7991982c6fe6a462860d0584.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "74b4a2f1c709e814b617828a9f752d7191e01776",
+      "mode": "100644",
+      "blob": "52287209297127190bb247ba08bbdb451734ee73",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/b7acee5158fb7eff2eb985a23a6d37d5f3d07c27087242c439a0b4fe80c704a8.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "6b54813605e3c360d332fe65e2c75fe53d3143b9",
+      "mode": "100644",
+      "blob": "d612ba081039ad717ea9d876cf18593f7424baec",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/b8c69370b77390f95a5361d1b0eaf48d719333a04aba836b1f65e8986a26a846.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "225aef8028d116ae90312e51ecc70641b6fc72d0",
+      "mode": "100644",
+      "blob": "20f02f946d3a29aff58c5e28cd1e7094df5500ed",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/bca93d99bfd926b4c386d5169122a50ef2794b2680529caef5cfb07eb9fe3035.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "a5361e12ffca2d5225635d204e6a6a1426065d6b",
+      "mode": "100644",
+      "blob": "4c704fbffa6cb350b53b9711f6b583f092fbed07",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/c64d23cff2bbc28671e53f68822857ddda2d661e12b9e50acc5649d26aa8ccd3.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "930ab182b8df183a1f0f835f0c7a5a77cae9e9aa",
+      "mode": "100644",
+      "blob": "fcfbfe9920e28aac037318d100b76c3bbd0db392",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/d3821ae085805728eeac673817e0df3796e36fd2dc3e30bab0dfaab3654c69e4.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "958b2a6d240ba4412c440fcb0d9449d20f7dc8bf",
+      "mode": "100644",
+      "blob": "2611acf110cfba98c4df32d1d31460b770a262b4",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/d66ff4e29451ec8abcf9d5b2b779d521810e7af11c088eb1b1ee846ecc25e77c.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "dcc0a4e564496d3d21d64d8fa10a6bb3552b8dcc",
+      "mode": "100644",
+      "blob": "60d76b7437284021d8eb88e316f887184b24c9df",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/dee72b3d257450828a7c51ce1e4871f97bc4ec2cde492cbe0039f2a29a120f2e.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "bc15f5a488b352f5e74d6849f98ef5d338033e88",
+      "mode": "100644",
+      "blob": "d18515b35da76f35cacce098e4b39aa75d4e8a6d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/e43b90b186ea82b6e34c3f805337d3b5b45839d2d99e2dbccc092283b643a2e1.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "d41275e22e67c4ad9c621ba9ea5857c28ce9043a",
+      "mode": "100644",
+      "blob": "209135e93793c3f97115a0e9cd7cbe1dc0ed91e0",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/f165d85e8f8f81e3a3d46bfa5ba846797cd5e64d54464f38c6b99c6c235a5cd0.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "562f53203bfd339a2cf08c362edcf1455e25cbda",
+      "mode": "100644",
+      "blob": "babfa05f471466367d45ecc97f330ff5be62897d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/f1b90e172103fadafb55fb7691407edd52bbe0f542d96a82487f4b2a61765a7a.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "901553b97776e1645dfdb46f508bfe0f831f0d8d",
+      "mode": "100644",
+      "blob": "d5ad191530be2f39517a12bad0dc64c5960b43f5",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/fe5a80e91dd8f502f36653aa3d49546a418a9471524bf7642a9661eb284e73be.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "5762e12e2b1d13b42c8ccb3511b80ddec8e7260e",
+      "mode": "100644",
+      "blob": "b1f5e6027be1d01680a8fafa49a11a66e1c2fb6c",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/mcp/sdl_plan/ff0eeef593f7fb1b78a50c50addf6d347def9bcc2ed9c1a3b3ab6385258573cb.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "c45d52f2b6d62afc78277dedcf2a5f28c401ca74",
+      "mode": "100644",
+      "blob": "ad30c809642813f367fdd3a767c65942ed7e6d62",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/primitive/uri/ef5d09370b7d88ddeb984d24d8437545ad054c50fd2d0dfcc654dd48c2a24f44.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "316e69e14b0076643b81c6501ef56987803c44b1",
+      "mode": "100644",
+      "blob": "a7571658a9b748783bf4357debb57628ae3ad3b5",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/4f8ea67d052e8b2fdc24947ecd185b5f396da18d76f6a2268ffe4624b42b3a64.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "a51a35628a157325832f7d3f86fd231c38ac343b",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/67df66e78854d04758cb655338b53a35e1a8c7fdb969b7e3dac7641d658deb96.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "02c8f891f5a52f2ef6bfae03db1f205ec1c39a53",
+      "mode": "100644",
+      "blob": "03e21bd5ccdc7a350481193ffddd78c3cbad1959",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/6b2b4c323a5583fe44e95a3702b5560d54c4af9ee7ca6444b3deb5147a1cfdd3.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "e2eb35c83cc89fc0e0878ceb8c283523bc318bdf",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/7bb1d613c8c87fe6447b6f46045c0dec9cd3d2acc220d64acc1c919cec2ccbd7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "587d7390638ec040285c00c2e2c9b4c0a2b16175",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/7c886bbed95f2119b9ba0791c4e4e516bda5e62d015c219401e6232289cd5e5d.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "32ed925183b59b3ea1d872f39a1f31dfb9844a4e",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/9fe20932699df1666666ab2cf639b807b9e218145fe8e37fb705bee714b7b5ff.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "5b0de71c6bb5bd2ca5a887b126394b8967cc45b6",
+      "mode": "100644",
+      "blob": "b619e3ed188f767608f278a17639bc0a6ad7f639",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/dfea8a1e9dabf8a2d9b66a23244b44534fa1a975d57afb3cc3611ed02a1648da.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "9102f43257a6c5fd66e8096cfed931299e9c8eea",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/e900c777eb7fafae3f4038483d513091695b539c0f6050a32c92386047b318c7.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "cf7dacc5dad4678e92051aec9c4c26b0a4d19eb1",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/f73aafad0e213f593e61be7de3756b0ccddc7018d5f4c2aecc68637a0dfd4c68.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "e58b0e7c1ac5df18f9200cc41fc0569d727a6337",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/cases/schema/validate/fe8bb5f983266057b9353b1efadb2a1f2efbfb3375928c83a99ed96fbfb77dcb.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "d07bafb31b1315eca6d9065cec296f281e47c2f6",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/inputs/137cef5a7a30cfc4b150dc58dfed419a81666863bd5cc556d811dba857ec5da9",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "91a5d1e89887e4e648fe9b7fc76ee9ddf02e61c6",
+      "staged": false
+    },
+    {
+      "status": "R",
+      "previous_path": "implementations/go/internal/parity/testdata/inputs/4814b7368c495d5613c192e3ca1391c67a6158de8b46dcc03d091b344cd624be",
+      "path": "implementations/go/internal/parity/testdata/inputs/15c05e8fdf8cb3d8aa7198d11325663d66247fb19eb61b065ea7c0a4d678f64d",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "af6767284ba455f1f9a77c679af71da7fe0e1328",
+      "mode": "100644",
+      "blob": "8ffcf4cdc8c0c4289fa99156f9e38d3efff92998",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/inputs/1cd7cc87e19e4a957312402bf25610169b16f107e3979fced3e4e2605ca98b3c",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "9b897bb5cb03dbfa09ddb43c767c0d8e3ce5a1dc",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/inputs/25ab1f2fe8e101adbe41b2f431c518d7dbc8e28be3169f523588a1906ecb85e9",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "efbff6a43ab65da48d12350afe1daaeb1fe93bbf",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/inputs/33f5f867c924ca33b37c01fa135ae152b4287b08dc234f085c22784653f2c465",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "8ccb8ea9e1505ba6f8bc2377c6649db9db983386",
+      "staged": false
+    },
+    {
+      "status": "R",
+      "previous_path": "implementations/go/internal/parity/testdata/inputs/3d0f22093bb947c0fba99fd9a6d3de80637ed8b8c7b3e9860bbf90dcea71b8ea",
+      "path": "implementations/go/internal/parity/testdata/inputs/50b771cb38a758a51982404b8475de6c34d27cd52bd11660ac142ed5cdd7294f",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "f1458419a3cd2a74e9fe54c1785bfa8d9796d0db",
+      "mode": "100644",
+      "blob": "ba0cd307f555e57bc2d9fae5f775536aa66a5722",
+      "staged": false
+    },
+    {
+      "status": "R",
+      "previous_path": "implementations/go/internal/parity/testdata/inputs/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1",
+      "path": "implementations/go/internal/parity/testdata/inputs/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "1c79719519f7f878ee1759444f6e3fcd31bd9cf3",
+      "mode": "100644",
+      "blob": "1c79719519f7f878ee1759444f6e3fcd31bd9cf3",
+      "staged": false
+    },
+    {
+      "status": "R",
+      "previous_path": "implementations/go/internal/parity/testdata/inputs/a991f53e08071e1593fe400645450a9d38dfd7c6550bcb57daa566f6e1002a30",
+      "path": "implementations/go/internal/parity/testdata/inputs/97f8e4a3f03040ee30cf8f59fb292766dfbb9795f8c7855ed94489572c47bc47",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "7eb713eff70ea26af0e646030d30f24299d369a0",
+      "mode": "100644",
+      "blob": "b125dc3557ff4ecad10e8295119223ff3e9cba7c",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/inputs/cb03045618603c348735dfc85bfc370b2132c2b4eee550e18771b72be1c0cfbd",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "32403813ec5b8f0cd2b8f113d54f59c774470a2b",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/inventory.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "0eef421f4be574c3e3412000713aee5b514ae077",
+      "mode": "100644",
+      "blob": "fbe815d44c34bf520740538cdf9a50ce84595afd",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/internal/parity/testdata/manifest.json",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "d5d54f797a976c5d10b78cf547783f0c149a19bc",
+      "mode": "100644",
+      "blob": "684f8104f610e3d67f2cff08cf0c813335aa38ee",
+      "staged": false
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/0",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "0a2cd9f6300e60a628e8f1aacb47ee496243edd1"
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/1",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "a210159a5e81308a987cd6a36a5485cb1f59e805"
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/2",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "3fd1da0cb7f09dcaccd685f381235f4b9075e423"
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/3",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "8c0af5a96243dc525838058a1743cadf86c5034e"
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/4",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "fc6e45aa8ff7674cf596026054e8e4bc2a231e03"
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/5",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "d9bb6a41fa46d0ce008d1b258d50833d392fad69"
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/6",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "ac42a24dfeedb1c6bc820b769b6471e6aab4e58a"
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/7",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "5ece67570a1a5a497bb015daeb3ab7258e905318"
+    },
+    {
+      "status": "D",
+      "path": "implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/8",
+      "class": "fixture",
+      "previous_mode": "100644",
+      "previous_blob": "b458f10ea8b4b4bfbc21b96ebd2731ab47201ebb"
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/0",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "f5fe056681c185b58268ac8a80a3cca5bc8e3dd5",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/1",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "ae189e495b7a423a8a61728498fbc9b2a19fe0aa",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/2",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "2f5f615c74cdd4f1a9cb84f6129ddf39844d0b95",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/3",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "c2f3c6481655db926c6707a1230a986369ca7c31",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/4",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "6880519fab700840c3909b900ad544662d5d9321",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/5",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "5ff34cb283ef48d1b238fd0d9cfad0c1e3bf5711",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/6",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "2bc8e4f2f9909f33ae842575bdc88bb7bed700b7",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/7",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "733fc788f122a2705c460c130f1c4fe3f5500c04",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/internal/parity/testdata/pieces/85affdaecceb1c8fb5d1359e2fb4401024d80e5962c9fe95d31417e608fc7134/8",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "10ff4587663186cffb9b40575db49d82594f0c0d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/processor/analysis/exploit_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "4a40ff02ff9d763b777220118a95dfc6c22bb375",
+      "mode": "100644",
+      "blob": "ca4d1700d02418bf48d5645153f76de85e313b27",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/processor/analysis/satisfiability_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "cc97c286c4ca96c70e3c1970e7370b972e96039e",
+      "mode": "100644",
+      "blob": "4d073adbb7ef04a69f8e02330b41b084acb23108",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/0480e3541ff9f48e8d13cce52415ec9c69dfa02515efad4651080627a78772bf.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "c5c14492268eb5d703277baa383d765db9263f52",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/0a3371e29022f5c33ceb4080c6d02b98b9d46140c23cb6eac321733877ef4122.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "543e606bfa798dc787394a43cf9a6d4db16ef8b6",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/0b36a9565f638ebd328ea0ef3521fd505ece76636db854500e636edf45dde52f.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "4fa29719bb1388b15f4a81b796a2a827c757b96a",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/1a9087cd23d034f165ba83ff329fdb1b0f5a817dc908c13a8db7152dc83a9a6b.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "d1068f8cab3a35c7c4f6537b5772ecc348b5dc65",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/2411881e22aa2150051ee1933426858c0fd2a1cca81a1672f691f132b64b4cc8.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "e6d85dcc5c0e64cbbfda8dad4ae529145493e2a2",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/3175e90b8e2f3f9d2f3fdc7b011ac63856a3e97c0be2bd63f3a6f8b36376b30f.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "b1c14a63ba21aa48519885ef495d2e86990b5562",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/42addca04cf3b31f03f15ae2cb31ed3f5aec361b31f26a63cd5308b3b379c13d.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "9c83ef2396a9a7dfa033a7ea3a0c2ac6e0d86938",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/507fec457c6778abff23bd2cafc6ef6623bee33459aaf646a4da80f9493d38e8.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "3a81018ba346cac4fd2bc71f8d630bfa588ac4d4",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/9b8e71fa59f6ec4e5103b1a7956e560502cb7369ffffa66a48feea62d76d6b96.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "9c4bda96837ced724f8c1bbb30df8e4aed6bede5",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/aa5408f94f795b3ca6845da9a111fdd9eb6b3d3250d6c85ca8948ccf945c60da.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "ea4de589e8c9537602bffbc58b6b6b45fba8fbb4",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/c062c1d493b7f13e6f1f7992172a1396d4a36a345f6eaec84bbc0fef96f79cc6.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "46eea0ed95ecd720f6d21e7173ccc921fb38bd6e",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/c5e71a111ad2c38f4a355b7a2e56786bb0ba98b9bd7b307f9d7727610ab455a0.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "ce0b49bfd574a64341bcec9fca3f947282a32565",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/eb1d4d9e3a356a97ba0284b20e832bd295bed3f4e1b47ba8e27523a6c05fb448.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "575d623d6e2bab701a66bcb5eae08cb69a07d942",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/exploit-path/f6be01535d52c6718df070f329a4b884986612fd5bffff760cbacfa1e82f2a46.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "3406122cd0797f4f31b95791806f73b6ee34b902",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/074e3ec5bf8de2c3ad4295597180d35ba5644f585fe6fa9e46fcba570f2ebf8e",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "ded0f6740ad5978d38f7b4d3f4e79180ad65c658",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/0afe635a63db5b6e6380ac70982fd61d09790745d51a10d670321304121e7c39",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "4668cf1de57e8e6569e1a8083bf8d1c0243d1d87",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/0b2293d4a8983515ff05c516be6e6b418a4f3f09e055250a00bf15fda861aab3",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "cdf24fd210f51ebce74d3736078cfaaf2b402415",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/18fa726c9a8e431c4248a2985fd5d9372f80f8261f2b4845adfe303f67653239",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "0b543ecb1f146a5306d4cf7e6319ec898461980e",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/28e94e6916c6fbe0c42f3fc709e9317c64a5c828f4ea2fd435d7bade8d919394",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "f58f9948a37aede24fa0afbe606c5935923a81bf",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/345fe738c8dd98604d85ef887736dfca3511c1e9de18db4ac38bdfb45791af87",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "a45e6c0c1ce47f0a054723f9b3820a3b2e93dba5",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/44b6caaec46284be8ecad00b5994bd38ff4be16b7550aa3941ed935ae9160c97",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "51c0ff027f00437788728d7b47a9cc6559a0ae7c",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/6b617f0e1be7321ecd84c65fd126823053c98f168e0a06c93911c90530f5c1b2",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "3060522426eb21afb4d6eeb6ca00f891a25559ad",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/79868a0c5053e74d400d7dc1e8d631a9b7cb12fef2766111bc9bf6f41bba27e0",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "235813aa5ba42cee7fd9beac3bb3e6463c322456",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/874db8820ee57b006afb484169880f84e90d1543c1de27769a645258655885d9",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "3ae9c5dd0d3cfe980ca2a118f39d8535364d2cae",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/8949246c7d41d4af7538658961f4684e531750f309e3ec9f565dbc1fdd2b8bf9",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "b610d60046edd11d8d5cd18fc9ef2a2ae9000947",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/bd8d17446e4130f6996a10c242d72d849d72fb45df0bd0efe912de655c20a5bf",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "7e5a8458066705c2589c7f86f150264ebd73af01",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/inputs/c31c255ed0c866ad9faad339d1dd2f4d071c87f67826ec27024797ac6d986058",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "e099d8dbe199dbb9dd24c87489e08bfac1971bc4",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "implementations/go/processor/analysis/testdata/satisfiability/841ddf9e2252dfa2f7b2742960b36fc11ba2b8e17ee4dea1bcfdf4027c5b9421.json",
+      "class": "fixture",
+      "mode": "100644",
+      "blob": "9fae273c081c2d36405b33952f6003f10599792d",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/processor/capture_spec.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "1fa948c4083d3d5c2a1b5b51b3528238cdb30250",
+      "mode": "100644",
+      "blob": "959a32a1253187fe53f1e257d1b984eff7bbd578",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/processor/planning/capture.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "38fc7329b09d64328f431a9332b50528023a2f7b",
+      "mode": "100644",
+      "blob": "344fc0ec8702b27cf31aaa7fc6c58a3f2f656ce2",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/processor/planning/capture_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "e332129ea8dd9e8c187a0818110745306f62ee11",
+      "mode": "100644",
+      "blob": "f506e97b93aecbb282e85b40bdc5f8ecb021885c",
+      "staged": true
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/runtime/conformance/target_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "6f50b998c654c6d914fceeccaad39f3c9d30cc6d",
+      "mode": "100644",
+      "blob": "52bd2bc78fd2361d1ad31cc30459f423318201e0",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/runtime/control/inject_delivery_runtime_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "362c3912cc6a10dc5c6beae10864cf235b0dcdf2",
+      "mode": "100644",
+      "blob": "327f4811ca9d1ba33f70d0028996f677949fcd5b",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/runtime/experiment/experiment_terms.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "73d4ad7ef9511aa2831dbf9ac8ef2de742fc3d32",
+      "mode": "100644",
+      "blob": "9dcd12c1e9adc930894d89a109b6c506c5d56775",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/runtime/experiment/record_authority_boundaries_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "f3fbb31b7b639e6b669aa36426399638d4a66d8d",
+      "mode": "100644",
+      "blob": "d956c5055d787c7739a2e6cb72167b1b29be579a",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/go/runtime/experiment/record_validation.go",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "d47c03c5245203b4cde928cb2c7910cbf16222da",
+      "mode": "100644",
+      "blob": "c9874b21dcbfa4f4dab75ecd406f1e2fd294fc3f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_backend_protocols/observation_capture.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "861f2f29082835dea720e111fd318d4005b10c51",
+      "mode": "100644",
+      "blob": "0e229d50574b4130a2498beab3125179361dc9f8",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/python/packages/raes_contracts/artifact_bytes.py",
+      "class": "source",
+      "mode": "100644",
+      "blob": "5041fb38aa33769dcad9592ba5b538093449cbb7",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/associated_artifacts.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "d0bdcf2e8bd06ad5871b819ec34387a9e3c49ed5",
+      "mode": "100644",
+      "blob": "0f4f34cc9f35575e23b3b330b912a7f34518a936",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/capture_dimensions.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "f6141608be70f24ec3849ffea13e73f6086e673c",
+      "mode": "100644",
+      "blob": "62f140ebe1ebdbd541c9b504b39f951f72d18492",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/contracts/evidence_output_contracts.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "fc0e8ff040579cd82fe2d3676dbc2cfdc57d152f",
+      "mode": "100644",
+      "blob": "648051533e570ec377560218568f5d471b2faa8f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/contracts/evidence_satisfaction.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "489eee347d311771686d317e021ce74004c777bd",
+      "mode": "100644",
+      "blob": "db9482eb5ac4bd5dc29bc6a2a6a01c1d5f07f1f9",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/contracts/experiment_apparatus.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "04d01510fb088133420bb1d701b3294c5744b37a",
+      "mode": "100644",
+      "blob": "6b4092641dec978bfd4d1c07424d249480990623",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/contracts/experiment_capture.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "9daf4c7355ae51723e23d146eeca884ec9d73d6f",
+      "mode": "100644",
+      "blob": "0db7fe91ca1b8f6cfb1124f705bc7aeee5f3a18f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/contracts/experiment_evidence.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "c441a463467943d4a7397eb12bc81944c8e730c3",
+      "mode": "100644",
+      "blob": "efdfcf8a341b6373d15f60f0687c46644681fb38",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/contracts/experiment_run_evidence_validation.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "f035487058f798d258661030803fc4e641ced22c",
+      "mode": "100644",
+      "blob": "857a0b4620324880871716ed35d0e3bb334a9a85",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/contracts/observation_capture.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "4dd12dcf989275792589baca63504802fcb09381",
+      "mode": "100644",
+      "blob": "f4e608ed11b9014332846da3a245b1f7e94668de",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/evidence_output_validation.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "1542f77c8a107d9cb879a67d747793ff7cae7cd6",
+      "mode": "100644",
+      "blob": "6e8b0329449da5d2dce44f8f314c06ffa8e35452",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/evidence_requirements.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "045f3bb369f980c59912299e4cd6bac8c844125e",
+      "mode": "100644",
+      "blob": "4c8e0c7e104d3bc1dc2c45cd6d5328ae85dff804",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/manifest_authority.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "3daa5c50e23da8f5050f067f37476978fa0747e0",
+      "mode": "100644",
+      "blob": "14cc86201c3bdec16b6d6333c3cc87d09a1231a0",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_contracts/uri_safety.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "355621da4951efe748e843c1ac0598f35dae2769",
+      "mode": "100644",
+      "blob": "bdc0d8ef2c326de3ff60dc68826970726394eae3",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_processor/capture_admission.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "e34e742adf173bc334e3122cdcc7453929dd8afb",
+      "mode": "100644",
+      "blob": "0c2da3241a1c60c6829edde9c79113f8d2b500b7",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/packages/raes_runtime/runtime_record_validation.py",
+      "class": "source",
+      "previous_mode": "100644",
+      "previous_blob": "3fbb015f8853937e927cf31580d42b5d9d58e5c7",
+      "mode": "100644",
+      "blob": "16b3eb060ee399fc0330977ea4148c9db0163382",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/tests/test_go_release_workflows.py",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "780f82eb33136ee5b8dab54087b3e827915fabee",
+      "mode": "100644",
+      "blob": "0eca5cbcd944c4d9d4231062f760bc9c5156d908",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/tests/test_issue_1628_trial_control_admission.py",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "602cf220932d7ee54dbd3b2e41c87f9181348be3",
+      "mode": "100644",
+      "blob": "125b56fd41148ba34f42fcf8613ecdfcd6947fe1",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/tests/test_issue_1629_run_contexts.py",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "a0b335dc9ccf8da735b2757f6b657b32e5972138",
+      "mode": "100644",
+      "blob": "8f30f7a054bf7d47c717729d843386db77b9c763",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/python/tests/test_issue_1896_checksum_secret_scan.py",
+      "class": "test",
+      "mode": "100644",
+      "blob": "95638b6ada8f9e762dfbc4de268aa22dfbb86106",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/python/tests/test_issue_2163_required_file_capture.py",
+      "class": "test",
+      "mode": "100644",
+      "blob": "654ef8332c084de210f3939aa161b77dafd6150c",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/python/tests/test_issue_2163_review.py",
+      "class": "test",
+      "mode": "100644",
+      "blob": "67e7b6f601a172696d94d784eabf785e3f508ebe",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/tests/test_public_project_readiness.py",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "a9dcb2bf61f1b7905a9766d07341c6874b457a7d",
+      "mode": "100644",
+      "blob": "f8c129fc66947c2def2663409d1805b21ca57c6d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/tests/test_release_workflows.py",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "22e611604267b8358297d4455d740e9c3b4c7d72",
+      "mode": "100644",
+      "blob": "3d27f36d56ad35721de67b0240b5eb6caab7a7f5",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/python/uv.lock",
+      "class": "module-metadata",
+      "previous_mode": "100644",
+      "previous_blob": "21ab603ec0b4bacbd3c837cb671124258313aa0b",
+      "mode": "100644",
+      "blob": "defcd01bf2439beb5d3ce09411f9beb14c2359b7",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/api.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "a6dc3605e8b97b8a374501ce05e66184d960af86",
+      "mode": "100644",
+      "blob": "eae456eea5a06f19787d467b9e04b7ab291b76be",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/code.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "975b6004c64c935290d59909f783224c764bf1af",
+      "mode": "100644",
+      "blob": "58b9720463bd59aefab201ade5cbe0fad857f5a4",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/consumer.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "c85e9fc453127a51c920fb78429a032d455ab0c8",
+      "mode": "100644",
+      "blob": "0cf20dd164e0d244feaad76f347354fc7797bd17",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/consumer_contracts_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "ab98c6abacc4b92c19b26c5451858fdf710979c5",
+      "mode": "100644",
+      "blob": "cc9fdb67347d753542e745e6d86174e806ccdffe",
+      "staged": false
+    },
+    {
+      "status": "D",
+      "path": "implementations/tooling/go/arch/consumer_ownership_regression_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "6833e4159f2e21cc5ded2829aa82bf3688682210"
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/consumer_ownership_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "32797c171573ff377b278d8cbb6f393cc767f440",
+      "mode": "100644",
+      "blob": "49555f3b3b2157ba2ed4b26475be5f64b8c0e6b9",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/consumer_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "c79122af83fbe4dd66d8b3ba31dd4ce5f725150e",
+      "mode": "100644",
+      "blob": "24edcebd3736b582e2e08799699b6ebe07d53962",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/consumer_types.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "ce342b7c38e62290f37b00fd705bcf9f0299441b",
+      "mode": "100644",
+      "blob": "a0832475be37d64b1dee950184dfa3ea1aab34c1",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/consumer_types_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "b0d41efe7ee775fe0f23dc7b0bdcfa0639379c2d",
+      "mode": "100644",
+      "blob": "a87b2b6cc31daba90495e1cce8a81a9a0ab2c262",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/documents.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "4bba6de38483869c8bab90783d505e9af45cbd5f",
+      "mode": "100644",
+      "blob": "147394d055f58207b53289494f32f9f9c9fcea44",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/arch/extraction_inventory_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "dc39f271938a1578dafb80f17c47e612a12d0492",
+      "mode": "100644",
+      "blob": "06d26ceba691989810cb237dbf807312069199e2",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/arch/sdl_inventory_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "c340bfd5994d93638d4847d86cef6e291b31999e",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/cmd/prooftool/build_boundary_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "9e394759bb975088687534267c9e967f1de39310",
+      "mode": "100644",
+      "blob": "2f94c623d2647ef4addf58b7e868248925325a9e",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/cmd/prooftool/evidence.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "fe336cc48c3d313818dc995ca7f021812151927a",
+      "mode": "100644",
+      "blob": "0739ad43de20ebf2a8107af612bb0f518837c973",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/cmd/prooftool/evidence_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "20ff504f4e3035f7ae869993d5c108c07f756fb0",
+      "mode": "100644",
+      "blob": "6341e408dd5efaf5c7bbc45669d792e2db0948a3",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/cmd/researchcheck/capture_replay.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "5050ab5d745a2e4dc037539abf24c8239425cb7c",
+      "mode": "100644",
+      "blob": "62d227e4198e676b104cafbaf259d8de7b552352",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/cmd/researchcheck/capture_replay_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "1ce1e6d585a2974ea1382e219b9cc5210ef7227e",
+      "mode": "100644",
+      "blob": "d7d41b4fa8f9c5cf60149b9d3130440145570b1c",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/governance/contract.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "2ce24e66c11c634ef636671496633249eb0bb332",
+      "mode": "100644",
+      "blob": "e91296890cc289ab3f1001eecb4b0db186525c8f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/governance/json_artifacts.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "977e6750a3c2c1d70d3809e96f3ff6d5b80926c2",
+      "mode": "100644",
+      "blob": "31eba594af578b80c0fd35fab08c836d5a714744",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/governance/schema_formats_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "334b3d2c0f42d7e0af451c03ac821105c1e3f103",
+      "mode": "100644",
+      "blob": "7b93e8c96401607f3216001ae1682168e4526189",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/governance/schema_pattern.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "7db3adc69432ea5befc76115e6f82496ee69a0e6",
+      "mode": "100644",
+      "blob": "6aca846bf80ecc19b6810afe2ca62b25206ad12d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/governance/schema_pattern_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "7210994e714b65338e72b84aa2ad48c1a5a44dad",
+      "mode": "100644",
+      "blob": "92c568c31cb3214b71fefb21983d3b4650278296",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/governance/schema_validation_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "83ec0e35d0666d143b6a5803c25e38b71aef7920",
+      "mode": "100644",
+      "blob": "cb1c952e8ede4eb4a7ca702c7592007f953f6d4f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/admission.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "730928faf1982bc563c2916e7520fcae4ebb1ecd",
+      "mode": "100644",
+      "blob": "592b6762e2c504388018dd9815a7330ac2ebd0ad",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/archives.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "169c184d02f2505732af60686028c86368d05912",
+      "mode": "100644",
+      "blob": "500328cf489ab094d6ebc41d4fff70556cb93c02",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/build.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "a2f0c847dcb6479067f9a6cb537935f570f58f8b",
+      "mode": "100644",
+      "blob": "932efc4a4e2b3a03e356f80a18de8cebd6385a14",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/build_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "dc4afa92df28ae110621c246677617a99f8fcd1d",
+      "mode": "100644",
+      "blob": "4217c8d78106d380a8aa99e1faf25bd424b99ca4",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/command.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "5161671083db7d3a65d6ee6d376f4d22f625d615",
+      "mode": "100644",
+      "blob": "8f3063d3f90472ee6708f85d33e771e99e24cd9b",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/command_failures_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "a59b38363ebb1821a504af99630f063685c45258",
+      "mode": "100644",
+      "blob": "7e2f7bffb613a64c12c17cadd8123d36fc142c4d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/profile_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "f3d5983ff968f9e24591c194cfdb882f5ff01c5d",
+      "mode": "100644",
+      "blob": "bd1fc7282d3c4eb645f201b12152b1b770ad3890",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/sbom.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "8c9bcb87334164474120410680c4473d62ab60b9",
+      "mode": "100644",
+      "blob": "d4ccd78cf76a4b8cc1d06c0bb071360d7f48d58c",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/internal/release/sdl_build_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "1a1e5ff7d12d689687021083f4721a5b985f7e16",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/internal/release/sdl_refusal_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "1fca9e53951f8d5b17636c5896c34891d2143897",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/internal/release/sdl_source.go",
+      "class": "tooling",
+      "mode": "100644",
+      "blob": "b1608a33c26c868167a6362a446ea5de81fed3af",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/internal/release/sdl_source_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "fdc22f39f90191273a873cdb995cb974d8a93b83",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/release/types.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "f4d0dbc24dc25277e9d0f702b85ae0f4f10865ac",
+      "mode": "100644",
+      "blob": "63de8f120e20b6f17e8784a3ef9c2ed8b2434b47",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/crossing.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "d4102c22635b1060a6bc923900b36f15de989de8",
+      "mode": "100644",
+      "blob": "cef1e33c4e537145ebe164f3c875a5f580e42a9b",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/crossing_build.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "768443860f5b6b05eedd29b147ad937c53b77cfc",
+      "mode": "100644",
+      "blob": "a8d4317d296385e087bf37792aae641da82dcade",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/crossing_mapping.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "75441de9cd0948593950d43a5fa99389c6864253",
+      "mode": "100644",
+      "blob": "3e3853ab6a8e1a76f2c80acfd1b8b0d04422b6e6",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/crossing_sources.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "badaed789d32d50659d954bd11e6b6ea89d73707",
+      "mode": "100644",
+      "blob": "204f968bd31175aae4907f8f6cbeafb5663badc2",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/crossing_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "abf782830257c973c6d63e5e4c53908b4127b567",
+      "mode": "100644",
+      "blob": "888b80d01d44a4ef151993171b30a0f2223be250",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/limits_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "c9bb0449eed1237e8542357dca36f7f08a0e154f",
+      "mode": "100644",
+      "blob": "08e7f5faff5861bd1f998cf52b41afea7ad987d6",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/prepare.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "16f8596b7e6dedfcbef65b521196346e7489bbe5",
+      "mode": "100644",
+      "blob": "eaaed7ef7a30bf74b7b77f4d72bf47dad6d06954",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/source.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "0040c6b2f55a4159fb6090c1614901c84ee16be6",
+      "mode": "100644",
+      "blob": "18d7178ddd24a9360615f13d66dd58dbbee2ea1a",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/source_identity_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "5e54140210608ee0405366a6793cab670b497a50",
+      "mode": "100644",
+      "blob": "3a9ee9104a6d3851ddfaf769d9730b6e0f952435",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/researchcapture/source_inventory.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "a8cbbbc75eedf0110abb52e965b9ebe3eb77ca87",
+      "mode": "100644",
+      "blob": "ae45dd609cbbd6d641ed697d2a3af162d91557b0",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/verification/entrypoints_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "d067e2513c74cc1a455434ecd0d76eed024661c8",
+      "mode": "100644",
+      "blob": "422f97088efd75a68d49fc82d79f3140cc52072f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/verification/reduction.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "eeafd39cbf0791e723b4df777b0b9e2a33e1aeba",
+      "mode": "100644",
+      "blob": "c9ea8f442a6c229840f7f657effde2101f421ac8",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/verification/reduction_test.go",
+      "class": "test",
+      "previous_mode": "100644",
+      "previous_blob": "46185fe198350be3346bc3ec52533feaa02421cf",
+      "mode": "100644",
+      "blob": "c4fda7a75c9bf52fe9d0b2d7201912d405568b6e",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/verification/remaining.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "9c3205304db3d362c2a78772f8e1abb3f8139661",
+      "mode": "100644",
+      "blob": "66be27da5895d885fc79945217960a45383cf4d0",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/go/internal/verification/run.go",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "5b553d6b0b50ec762903ed9aefcf03f081b74309",
+      "mode": "100644",
+      "blob": "f67f313e288f9784d2f3b0db633b7b66df9473d4",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/internal/verification/sdl.go",
+      "class": "tooling",
+      "mode": "100644",
+      "blob": "076f4222aff8f9b0c8aa85ff844a85249a6e1c9e",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/internal/verification/sdl_lane_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "d482546fabe5706890fdacc0d9bcabda4ddc4667",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/internal/verification/sdl_ownership_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "9b0a1ee361a559721f5cbaf5d0a69b5c75af7565",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/go/internal/verification/sdl_test.go",
+      "class": "test",
+      "mode": "100644",
+      "blob": "2774234ac58727eb15a4fcf2e3968f06fbbeb207",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/python/smoke/linux-arm64-cp314.txt",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "565bd519f9537e1f712e525e82ade12e97cfea96",
+      "mode": "100644",
+      "blob": "b9c42720865d12746982863ff06d2c5a89e51423",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/python/smoke/linux-arm64-cp314.wheelhouse-manifest.json",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "db32a83f9b6e54a0e9da6812227378f3d4d58eb9",
+      "mode": "100644",
+      "blob": "bdf517137c17da87af4b295599d6be89cd34a5ed",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/python/smoke/linux-x86_64-cp314.txt",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "ce5d913461bf503ab77d8eb86f67d2b8159d2d50",
+      "mode": "100644",
+      "blob": "6efbf81683d27edb408676f86b2de6a4231f9f8f",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/python/smoke/linux-x86_64-cp314.wheelhouse-manifest.json",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "cc1b4b0364246f9e9909b6cebe50d15898017afa",
+      "mode": "100644",
+      "blob": "a28b02066785aac000a109139773e4ccd5f23c83",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/python/smoke/macos-arm64-cp314.txt",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "7a6f5c7e7659c8764aa8c54d47137b835202f807",
+      "mode": "100644",
+      "blob": "eedbe76c7a4410934926439c4d9cbec9ab9413d1",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/python/smoke/macos-arm64-cp314.wheelhouse-manifest.json",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "7c33c85b71f1f73ede566764c17fc8944a0e9c55",
+      "mode": "100644",
+      "blob": "3f73dbf8c7e8c912d463eec6d06850ec054b5afc",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/release/go-release.yml",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "a60ba2c6b9bf9b76258d56dc4dfd06827402542d",
+      "mode": "100644",
+      "blob": "60d68937a77e669e18165698f735a2a7f1e763ba",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/release/profile.json",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "fe0ef038163051135d14028b37596ff451ff45f0",
+      "mode": "100644",
+      "blob": "b89199bdfccabe064a0d45f9dacd7f94b30b2212",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "implementations/tooling/release/reference-cases.json",
+      "class": "tooling",
+      "previous_mode": "100644",
+      "previous_blob": "f1a9916a066e3600dbdfd3fa94e1dbe381a5712e",
+      "mode": "100644",
+      "blob": "b57e09f86b7ccf6fddc5c7f36e2ee27420fe264c",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/release/sdl-checks.json",
+      "class": "tooling",
+      "mode": "100644",
+      "blob": "619fca35c32e233f2a4a726b737be1af41985454",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/release/sdl-source.json",
+      "class": "tooling",
+      "mode": "100644",
+      "blob": "a04131d58b30bce29f246cf6171f84cef45be334",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/release/sdl/candidate.sh",
+      "class": "tooling",
+      "mode": "100755",
+      "blob": "c358deb5b5a2f5d9c93970680fd48c9096cc6be0",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/release/sdl/sdl.mod",
+      "class": "module-metadata",
+      "mode": "100644",
+      "blob": "a2393a1da64892764d04c400359e55e49ebe0946",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/release/sdl/sdl.sum",
+      "class": "module-metadata",
+      "mode": "100644",
+      "blob": "bb8c0c0114aeb9b4d3fed1753f5568cbce5f041d",
+      "staged": false
+    },
+    {
+      "status": "M",
+      "path": "specs/sdl/observability-and-evidence.md",
+      "class": "documentation",
+      "previous_mode": "100644",
+      "previous_blob": "18926ef347c14357cb8b93b97f06a8930dbcab5e",
+      "mode": "100644",
+      "blob": "b3546ee235ec8268aa13898b7f8b5499fcb6b8db",
+      "staged": true
+    },
+    {
+      "status": "A",
+      "path": "specs/sdl/required-file-capture.md",
+      "class": "documentation",
+      "mode": "100644",
+      "blob": "93bf5e89dcf7a1713b4fd37bd829778a41553a1b",
+      "staged": true
+    }
+  ]
+}

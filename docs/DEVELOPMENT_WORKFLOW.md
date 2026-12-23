@@ -12,7 +12,7 @@ Use Linux x86_64 for the documented preparation path.
 Issue #2155 tracks the current macOS and Windows build failure.
 
 Issue #1894 imports the completed runtime into its repository.
-The staged source copy stays here until #1804 removes it after pair qualification.
+The staged source copy stays here until #1804 removes it.
 The [consumer API decision](decisions/issue-1825-public-go-api.md) identifies public packages and their future owners.
 Issue #1804 activates the prepared Go gates, hooks, releases, and documentation together.
 The active Python gate remains in force before then.
@@ -132,4 +132,4 @@ Its Phase E workflow records completion and closes the issue after a verified me
 Release Please owns `CHANGELOG.md`, package versions, releases, and the release pull request.
 Use a Conventional Commit PR title because the squash title becomes its input.
 Do not edit versions or the changelog by hand.
-The [Go migration](migration/go-cutover.md) gives extraction and joint-launch order.
+The [Go migration](migration/go-cutover.md) gives the extraction and launch order.

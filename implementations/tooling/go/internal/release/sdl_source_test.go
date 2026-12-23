@@ -70,6 +70,7 @@ func newSDLFixture(t *testing.T) *sdlFixture {
 		"implementations/go/internal/testdata/consoleworker/main.go": []byte("package main\n"),
 		"implementations/go/testdata/consumer/go.mod":                []byte("module example.org/consumer\n"),
 		"implementations/go/cmd/raes/main.go":                        []byte("package main\n"),
+		"implementations/go/runtime/httpapi/value.go":                []byte("package httpapi\n"),
 		"contracts/schema.json":                                      []byte("{}\n"), "specs/example": []byte("spec\n"),
 		"LICENSE": []byte("license\n"), "THIRD_PARTY_NOTICES.md": []byte("notices\n"),
 	}}
@@ -79,7 +80,8 @@ func newSDLFixture(t *testing.T) *sdlFixture {
 		map[string]any{"dir": "implementations/go/runtime/provider", "layer": "runtime"},
 		map[string]any{"dir": "implementations/go/internal/parity", "layer": "parity"},
 		map[string]any{"dir": "implementations/go/cmd/raes", "layer": "command"},
-	}, "consumer_api": map[string]any{"packages": []any{map[string]any{"path": "contract/runtime", "owner": "rae"}, map[string]any{"path": "runtime/provider", "owner": "runtime"}}, "commands": []any{map[string]any{"entrypoint": "cmd/raes", "owner": "runtime"}}}}
+		map[string]any{"dir": "implementations/go/runtime/httpapi", "layer": "adapter"},
+	}}
 	fixtureJSON(t, filepath.Join(root, "implementations/architecture.json"), model)
 	fixtureJSON(t, filepath.Join(root, "docs/decisions/issue-1891-runtime-extraction-inventory.json"), map[string]any{"rules": []any{map[string]any{"old_prefix": "implementations/go", "owner": "rae", "disposition": "retained"}, map[string]any{"old_prefix": "implementations/go/internal/parity", "owner": "rae", "disposition": "migration-only"}}})
 	f.selection = map[string]any{
@@ -544,5 +546,21 @@ func checkSDLUnlistedTagFiles(t *testing.T, f *sdlFixture, opts options, raw []b
 			t.Errorf("unlisted tag module or helper was admitted: %s", name)
 		}
 		delete(f.files, name)
+	}
+}
+
+func TestRuntimeModuleUsesPathBoundaries(t *testing.T) {
+	for name, want := range map[string]bool{
+		"github.com/OpenRAE/runtime":                    true,
+		"github.com/OpenRAE/runtime/implementations/go": true,
+		"github.com/OpenRAE/runtime-tools":              false,
+		"github.com/jackc/pgx/v5":                       true,
+		"go.temporal.io/sdk":                            true,
+		"modernc.org/sqlite":                            true,
+		"modernc.organization/sqlite":                   false,
+	} {
+		if got := runtimeModule(name); got != want {
+			t.Errorf("runtimeModule(%q) = %t, want %t", name, got, want)
+		}
 	}
 }

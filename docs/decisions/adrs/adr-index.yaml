@@ -734,3 +734,6 @@ adrs:
       - date: 2026-12-17
         ref: "#1797"
         summary: "Share snapshot declarations and parsed fragments. Remove custom metadata resource budgets in favor of CI execution limits. Keep runtime ownership separate from dependency layers."
+      - date: 2026-12-23
+        ref: "#1897"
+        summary: "`consumer_api` describes only the SDL packages and `raes-mcp`. ARCH-015 refuses a second owner and names no approved runtime. Package paths and layers identify the runtime code."

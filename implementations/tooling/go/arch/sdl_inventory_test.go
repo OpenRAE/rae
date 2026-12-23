@@ -16,7 +16,7 @@ func sdlInventoryFixture(t *testing.T) (*Model, string) {
 	t.Helper()
 	m := validModel()
 	m.Modules = append(m.Modules, Module{Dir: consumerProductDir, Path: "github.com/OpenRAE/rae/implementations/go"})
-	m.Layers = append(m.Layers, Layer{Name: "runtime", Dir: consumerProductDir + "/runtime", Doc: "execution"}, Layer{Name: "helper", Dir: consumerProductDir + "/internal/helper", Doc: "test helper"})
+	m.Layers = append(m.Layers, Layer{Name: "runtime", Dir: consumerProductDir + "/runtime", Doc: "execution"}, Layer{Name: "helper", Dir: consumerProductDir + "/internal/helper", Doc: "test helper", External: []External{{Path: "example.org/library", Reason: "the library"}}})
 	for _, pkg := range []Package{
 		{Dir: consumerProductDir + "/runtime/control", Layer: "runtime", Doc: "execution", Public: true},
 		{Dir: consumerProductDir + "/internal/helper", Layer: "helper", Doc: "test helper"},
@@ -30,11 +30,9 @@ func sdlInventoryFixture(t *testing.T) (*Model, string) {
 		Design: "docs/design.md",
 		Modules: []ConsumerModule{
 			{Owner: consumerRAE, Repository: "OpenRAE/sdl", Module: "github.com/OpenRAE/rae/implementations/go"},
-			{Owner: consumerRuntime, Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go"},
 		},
 		Packages: []ConsumerPackage{{Owner: consumerRAE, Path: "example", Layer: "base", Symbols: []string{"Value"}, Issues: []int{1896}, Consumers: []string{consumerRuntime}, Declarations: "implementations/architecture-api/planned/rae/example.go.txt"}},
 		Commands: []ConsumerCommand{
-			{Name: "raes", Owner: consumerRuntime, EntryPoint: "cmd/raes", Uses: []string{"rae:example"}},
 			{Name: "raes-mcp", Owner: consumerRAE, EntryPoint: "cmd/raes-mcp", Uses: []string{"rae:example"}},
 		},
 	}
@@ -113,17 +111,11 @@ func transferredPath(m *Model, inventory extractionInventory, name string) bool 
 }
 
 func transferredModelPath(m *Model, inventory extractionInventory, name string) bool {
-	for _, pkg := range m.ConsumerAPI.Packages {
-		if pkg.Owner == consumerRuntime {
-			root, _, _ := strings.Cut(pkg.Path, "/")
-			if within(name, consumerProductDir+"/"+root) {
-				return true
-			}
-		}
+	if within(name, consumerProductDir+"/runtime") {
+		return true
 	}
-	b := m.boundary(m.ConsumerAPI)
 	for _, pkg := range m.Packages {
-		if b.runtimeOwned(pkg.Dir) && within(name, pkg.Dir) {
+		if m.runtimeOwned(pkg.Dir) && within(name, pkg.Dir) {
 			return true
 		}
 	}
@@ -231,9 +223,13 @@ func TestSDLTransferDeltaRefusesDrift(t *testing.T) {
 	}
 }
 
-// These SDL edits are absent from runtime 1aee4a4. Reconcile them before #1897.
+// These SDL edits are absent from the completed extraction. The #1897 change inventory records them.
 func approvedTransferDelta() map[string][2]string {
 	return map[string][2]string{
+		"docs/public/api/http.md":                                                   {"ce8a2d8d2806a99b4021362ae3ec353782d40062", "a1d28eb379b3efd7739c376550cc1c63d73107ab"},
+		"docs/public/api/runtime.md":                                                {"37b9dd447e4b2ebf4798682468bb621ec9df41b1", "9a20ff405f7be48b95b29de5cd24ce594812881d"},
+		"docs/public/guides/assigned-trials.md":                                     {"16765ee111fa3d5788c4b80f9bb517eee2eb4734", "26d54c793475d106894f4dc57a50e1b2866b8b03"},
+		"implementations/go/runtime/conformance/target_test.go":                     {"6f50b998c654c6d914fceeccaad39f3c9d30cc6d", "52bd2bc78fd2361d1ad31cc30459f423318201e0"},
 		"implementations/go/runtime/control/inject_delivery_runtime_test.go":        {"362c3912cc6a10dc5c6beae10864cf235b0dcdf2", "327f4811ca9d1ba33f70d0028996f677949fcd5b"},
 		"implementations/go/runtime/experiment/experiment_terms.go":                 {"73d4ad7ef9511aa2831dbf9ac8ef2de742fc3d32", "9dcd12c1e9adc930894d89a109b6c506c5d56775"},
 		"implementations/go/runtime/experiment/record_authority_boundaries_test.go": {"f3fbb31b7b639e6b669aa36426399638d4a66d8d", "d956c5055d787c7739a2e6cb72167b1b29be579a"},
@@ -252,6 +248,12 @@ func sdlInventoryCases() []sdlInventoryCase {
 		{"portable runtime vocabulary", "contract/runtime/value.go", "package runtime; import _ \"runtime\"", true},
 		{"direct runtime import", "example/value.go", "package example; import _ \"github.com/OpenRAE/rae/implementations/go/runtime/control\"", false},
 		{"runtime module import", "example/value.go", "package example; import _ \"github.com/OpenRAE/runtime/implementations/go/runtime/control\"", false},
+		{"other runtime import", "example/value.go", "package example; import _ \"example.org/other/runtime\"", false},
+		{"undeclared test import", "example/value_test.go", "package example; import _ \"example.org/other/runtime\"", false},
+		{"undeclared tagged import", "example/tagged.go", "//go:build hidden\n\npackage example; import _ \"example.org/other/runtime\"", false},
+		{"declared library prefix", "internal/helper/value.go", "package helper; import _ \"example.org/library2\"", false},
+		{"declared library", "internal/helper/value.go", "package helper; import _ \"example.org/library/sub\"", true},
+		{"consumer module import", "testdata/consumer/value.go", "package consumer; import _ \"example.org/library\"", false},
 		{"transitive runtime import", "example/value.go", "package example; import _ \"github.com/OpenRAE/rae/implementations/go/internal/helper\"", false},
 		{"test runtime import", "example/value_test.go", "package example; import _ \"github.com/OpenRAE/rae/implementations/go/runtime/control\"", false},
 		{"tagged runtime import", "example/tagged.go", "//go:build hidden\n\npackage example; import _ \"github.com/OpenRAE/rae/implementations/go/runtime/control\"", false},

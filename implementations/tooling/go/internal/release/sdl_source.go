@@ -58,16 +58,6 @@ type sdlOwnership struct {
 		Dir   string `json:"dir"`
 		Layer string `json:"layer"`
 	} `json:"packages"`
-	ConsumerAPI struct {
-		Packages []struct {
-			Path  string `json:"path"`
-			Owner string `json:"owner"`
-		} `json:"packages"`
-		Commands []struct {
-			EntryPoint string `json:"entrypoint"`
-			Owner      string `json:"owner"`
-		} `json:"commands"`
-	} `json:"consumer_api"`
 }
 
 type sdlSourcePolicy struct {
@@ -159,22 +149,17 @@ func (p sdlSourcePolicy) validateModuleFiles() error {
 	return nil
 }
 
-func (model sdlOwnership) packageOwner(dir, layer string) string {
-	owner := sdlOwner
-	if layer == runtimeOwner {
-		owner = runtimeOwner
+// packageOwner finds runtime code by its layer, its public path or its entrypoint.
+func packageOwner(dir, layer string) string {
+	if layer == runtimeOwner || within(dir, productPathPrefix+"runtime") || dir == productPathPrefix+"cmd/raes" {
+		return runtimeOwner
 	}
-	for _, public := range model.ConsumerAPI.Packages {
-		if dir == productPathPrefix+public.Path {
-			owner = public.Owner
-		}
-	}
-	for _, cmd := range model.ConsumerAPI.Commands {
-		if dir == productPathPrefix+cmd.EntryPoint {
-			owner = cmd.Owner
-		}
-	}
-	return owner
+	return sdlOwner
+}
+
+// within reports whether the slash-separated path name is root or is below it.
+func within(name, root string) bool {
+	return name == root || strings.HasPrefix(name, root+"/")
 }
 
 func (p sdlSourcePolicy) loadOwners(model sdlOwnership) error {
@@ -182,11 +167,10 @@ func (p sdlSourcePolicy) loadOwners(model sdlOwnership) error {
 		if !sourcePath(pkg.Dir) {
 			return refuse(sdlSourceInvalid)
 		}
-		owner := model.packageOwner(pkg.Dir, pkg.Layer)
-		if _, ok := p.owners[pkg.Dir]; ok || owner != sdlOwner && owner != runtimeOwner {
+		if _, ok := p.owners[pkg.Dir]; ok {
 			return refuse(sdlSourceInvalid)
 		}
-		p.owners[pkg.Dir] = owner
+		p.owners[pkg.Dir] = packageOwner(pkg.Dir, pkg.Layer)
 	}
 	return nil
 }
@@ -248,8 +232,8 @@ func (p sdlSourcePolicy) loadSelectionOwners() error {
 }
 
 func runtimeModule(name string) bool {
-	for _, prefix := range []string{"github.com/OpenRAE/runtime", "github.com/jackc/", "go.temporal.io/", "modernc.org/"} {
-		if name == strings.TrimSuffix(prefix, "/") || strings.HasPrefix(name, prefix) {
+	for _, prefix := range []string{"github.com/OpenRAE/runtime", "github.com/jackc", "go.temporal.io", "modernc.org"} {
+		if within(name, prefix) {
 			return true
 		}
 	}
@@ -260,7 +244,7 @@ func (p sdlSourcePolicy) owner(name string) string {
 	owner := ""
 	longest := 0
 	for prefix, value := range p.owners {
-		if name == prefix || strings.HasPrefix(name, prefix+"/") {
+		if within(name, prefix) {
 			if len(prefix) > longest {
 				owner, longest = value, len(prefix)
 			}

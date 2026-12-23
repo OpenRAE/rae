@@ -16,7 +16,6 @@ type crossingOptions struct {
 	observer, observerSHA, observations, observationsSHA                       string
 	model, modelSHA, validator, validatorSHA, proof, proofSHA, export, archive string
 	source                                                                     captureOptions
-	runtimeSource                                                              captureOptions
 	observerIdentity                                                           document
 }
 
@@ -84,12 +83,11 @@ func crossingCommand(ctx context.Context, repoPath string, args []string) (strin
 }
 
 func (s evidenceStore) crossingRun(ctx context.Context, opts crossingOptions) (string, error) {
-	opts, err := crossingSplitBuilds(ctx, opts)
-	if err != nil {
+	if err := crossingLocalBuilds(ctx, opts.source); err != nil {
 		return "", err
 	}
 	required := []string{"github.com/OpenRAE/rae/implementations/tooling/go/cmd/crossingcheck", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/researchcapture", "github.com/OpenRAE/rae/implementations/tooling/go/cmd/prooftool"}
-	if opts.observer != "" && len(opts.runtimeSource.buildClosures) == 0 {
+	if opts.observer != "" {
 		required = append(required, "github.com/OpenRAE/rae/implementations/go/internal/runtime/crossingobserve")
 	}
 	state, inventory, err := s.prepareSourceStateFor(ctx, opts.source, required)

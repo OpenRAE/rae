@@ -65,7 +65,6 @@ routing:
     architecture_preflight: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
     codebase_assessment: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
     design_architecture: {provider: codex, model: gpt-6.3-astra, effort: medium, access_program: standard}
-    planning: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
     implementation: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
     clause_mapping: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}
     quality_assurance: {provider: codex, model: gpt-6.1-sol, effort: high, access_program: standard}

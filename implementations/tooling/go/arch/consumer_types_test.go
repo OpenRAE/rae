@@ -95,25 +95,15 @@ func TestConsumerTypesBindSourceAndPaths(t *testing.T) {
 		t.Run(tc, func(t *testing.T) { checkConsumerSourceCase(t, tc) })
 	}
 
-	for _, prefix := range []string{"RUNTIME/", "github.com/OpenRAE/runtime/implementations/go/", "RUNTIME2/", "RUNTIME", "github.com/OpenRAE/example/"} {
+	// A declaration cannot name a runtime, symbolically or by module.
+	for _, prefix := range []string{"RUNTIME/", "RUNTIME", "github.com/OpenRAE/runtime/implementations/go/", "github.com/OpenRAE/example/"} {
 		t.Run(prefix, func(t *testing.T) {
-			source := "package example; import dep \"" + prefix + "runtime/dep\"; type Value struct { Field dep.Value }"
-			m, repo := typedConsumerFixture(source)
-			m.ConsumerAPI.Modules = append(m.ConsumerAPI.Modules, ConsumerModule{Owner: "runtime", Repository: "OpenRAE/runtime", Module: "github.com/OpenRAE/runtime/implementations/go"})
-			m.ConsumerAPI.Packages[0].Owner = "runtime"
-			m.ConsumerAPI.Packages[0].Uses = []string{"runtime:runtime/dep"}
-			name := "implementations/architecture-api/planned/runtime/dep.go.txt"
-			declaration := []byte("package dep; type Value struct{}")
-			repo[name] = &fstest.MapFile{Data: declaration}
-			m.ConsumerAPI.Packages = append(m.ConsumerAPI.Packages, ConsumerPackage{Owner: "runtime", Path: "runtime/dep", Symbols: []string{"Value"}, Declarations: name, DeclarationsSHA256: contentDigest(declaration)})
-			c := newConsumerTypes(m, repo)
-			err := c.checkPackages()
-			valid := prefix == "RUNTIME/" || prefix == "github.com/OpenRAE/runtime/implementations/go/"
-			if (err == nil) != valid {
-				t.Fatalf("runtime declaration check = %v, want valid=%t", err, valid)
+			m, repo := typedConsumerFixture("package example; import dep \"" + prefix + "runtime/dep\"; type Value struct { Field dep.Value }")
+			if err := newConsumerTypes(m, repo).checkPackages(); err == nil {
+				t.Fatal("runtime declaration import was accepted")
 			}
-			if valid && c.checked[m.consumerImport(m.ConsumerAPI.Packages[0])].Path() != "github.com/OpenRAE/runtime/implementations/go/example" {
-				t.Fatal("runtime type has a different module identity")
+			if _, err := newConsumerTypes(m, repo).standardImports(); prefix == "RUNTIME/" && err == nil {
+				t.Fatal("symbolic runtime import was accepted as a standard package")
 			}
 		})
 	}

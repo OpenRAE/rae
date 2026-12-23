@@ -1,4 +1,5 @@
 # Runtime packages
 
-These packages support execution, state, and results.
+This reference covers the SDL module only.
+The [reference runtime](https://github.com/OpenRAE/runtime) owns its packages for execution, state, and results.
 See the [HTTP control plane](http.md) for the transport boundary.

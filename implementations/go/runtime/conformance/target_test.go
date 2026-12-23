@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/OpenRAE/rae/implementations/go/backend"
 	"github.com/OpenRAE/rae/implementations/go/backend/stub"
@@ -62,7 +63,12 @@ func targetFixture(t *testing.T, flags stub.Options) (Target, TargetOptions) {
 			t.Fatal(err)
 		}
 	}
-	options := TargetOptions{Envelope: &envelope, Runtime: control.Options{Store: store.NewMemory(), Authority: authority{}}, Identity: operator("target:" + name), ReferenceSource: []byte("name: conformance\nnodes: {vm: {type: compute}}\n")}
+	budget := control.DefaultSupervision()
+	// Cold schema loading under the race detector must not use the product budgets.
+	for _, limit := range []*time.Duration{&budget.Admission, &budget.Execution, &budget.Observation, &budget.Commit, &budget.Drain} {
+		*limit = 2 * time.Minute
+	}
+	options := TargetOptions{Envelope: &envelope, Runtime: control.Options{Store: store.NewMemory(), Authority: authority{}, Supervision: budget}, Identity: operator("target:" + name), ReferenceSource: []byte("name: conformance\nnodes: {vm: {type: compute}}\n")}
 	return target, options
 }
 

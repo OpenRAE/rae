@@ -63,24 +63,15 @@ func selects(pattern, name string) bool {
 	return name == pattern || recursive && (name == prefix || strings.HasPrefix(name, prefix+"/"))
 }
 
-// modelOwner derives the owner of one product package from the architecture model.
-func modelOwner(model *arch.Model, pkg arch.Package) string {
-	name := strings.TrimPrefix(pkg.Dir, productDir+"/")
-	owner := map[string]string{"runtime": "runtime", "parity": "migration"}[pkg.Layer]
-	for _, public := range model.ConsumerAPI.Packages {
-		if public.Path == name {
-			owner = public.Owner
-		}
+// modelOwner derives the owner of one product package from its layer and path.
+func modelOwner(pkg arch.Package) string {
+	switch {
+	case pkg.Layer == "parity":
+		return "migration"
+	case pkg.Layer == "runtime", selects(productDir+"/runtime/...", pkg.Dir), pkg.Dir == productDir+"/cmd/raes":
+		return "runtime"
 	}
-	for _, cmd := range model.ConsumerAPI.Commands {
-		if cmd.EntryPoint == name {
-			owner = cmd.Owner
-		}
-	}
-	if owner == "" || owner == "rae" {
-		return "sdl"
-	}
-	return owner
+	return "sdl"
 }
 
 // groupProblems compares the reviewed owner of each Go test group with the active matrix and the model.
@@ -286,32 +277,29 @@ func TestSDLTestGroupOwnership(t *testing.T) {
 	}
 }
 
-// An SDL release needs the staging result. It must not need the pinned runtime.
+// SDL verification needs the staging result. No workflow obtains an external runtime.
 func TestSDLReleaseDoesNotNeedTheRuntime(t *testing.T) {
 	workflows, _ := readOwnership(t)
-	var steps strings.Builder
-	for job, body := range workflows["canonical-verification"].Jobs {
-		for _, step := range body.Steps {
-			if strings.Contains(step.Run, "sdl-runtime-integration") {
-				t.Fatalf("release verification job %s runs the runtime integration", job)
-			}
-			if job == "native-graph" {
-				steps.WriteString(step.Run)
+	for name, workflow := range workflows {
+		for job := range workflow.Jobs {
+			run := workflow.jobCommands(job)
+			if strings.Contains(run, "sdl-runtime-integration") || strings.Contains(run, "OpenRAE/runtime") {
+				t.Errorf("job %s/%s uses an external runtime", name, job)
 			}
 		}
 	}
-	if !strings.Contains(steps.String(), "goverify\" "+laneSDLStaging) {
+	if !strings.Contains(workflows["canonical-verification"].jobCommands("native-graph"), "goverify\" "+laneSDLStaging) {
 		t.Fatal("release verification lost the SDL staging build")
 	}
-	run := ""
-	var runSb345 strings.Builder
-	for _, step := range workflows["ci"].Jobs["sdl-runtime-integration"].Steps {
-		runSb345.WriteString(step.Run)
+}
+
+// jobCommands joins the shell commands of one job.
+func (w ownershipWorkflow) jobCommands(job string) string {
+	var commands strings.Builder
+	for _, step := range w.Jobs[job].Steps {
+		commands.WriteString(step.Run + "\n")
 	}
-	run += runSb345.String()
-	if !strings.Contains(run, "go-"+laneSDLRuntime) {
-		t.Fatal("the PR workflow lost the pinned runtime check")
-	}
+	return commands.String()
 }
 
 type groupAssignment struct{ group, owner, pattern string }
@@ -329,7 +317,7 @@ func packageOwnerProblems(model *arch.Model, products map[string]bool, assigned 
 				owners = append(owners, a.owner)
 			}
 		}
-		if want := modelOwner(model, pkg); !slices.Equal(owners, []string{want}) {
+		if want := modelOwner(pkg); !slices.Equal(owners, []string{want}) {
 			problems = append(problems, fmt.Sprintf("package %s has test owners %v, want %s", name, owners, want))
 		}
 	}
@@ -421,5 +409,43 @@ func checkChangedSupervision(t *testing.T, target integrationTarget, change stri
 	workflow.Jobs[supervisionJob] = job
 	if len(ownershipProblems(workflows, record)) == 0 {
 		t.Fatal("incomplete supervision was admitted")
+	}
+}
+
+// The SDL candidate result uses no other verification job and no runtime input.
+func TestSDLCandidateResultNeedsNoRuntime(t *testing.T) {
+	workflows, _ := readOwnership(t)
+	job, ok := workflows["canonical-verification"].Jobs["sdl-candidate"]
+	if !ok {
+		t.Fatal("the SDL candidate has no result")
+	}
+	var needs []string
+	if err := job.Needs.Decode(&needs); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(needs, []string{"trust-ref"}) {
+		t.Errorf("the SDL candidate waits for %v", needs)
+	}
+	var steps strings.Builder
+	for _, step := range job.Steps {
+		if strings.Contains(step.Uses, "download-artifact") {
+			t.Error("the SDL candidate reads the result of another job")
+		}
+		steps.WriteString(step.Run)
+	}
+	script, err := os.ReadFile("../../../release/sdl/candidate.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps.Write(script)
+	for _, required := range []string{"stage-sdl", "go clean -modcache", "candidate.sh", "/runtime\"", "/internal/parity\"", "mod verify", "call sdl_compile", "call sdl_plan", "test -count=1 -timeout 20m ./..."} {
+		if !strings.Contains(steps.String(), required) {
+			t.Errorf("the SDL candidate check lost %q", required)
+		}
+	}
+	for _, runtime := range []string{"docker", "postgres", "crossingobserve", "cmd/raes ", "RAES_TEMPORAL"} {
+		if strings.Contains(steps.String(), runtime) {
+			t.Errorf("the SDL candidate check uses %q", runtime)
+		}
 	}
 }
