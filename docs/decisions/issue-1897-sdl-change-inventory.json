@@ -3,11 +3,11 @@
   "source_repository": "OpenRAE/sdl",
   "baseline_revision": "67d84de8d17366c0b25d124ef85662d6ccd7f2bf",
   "baseline_tree": "a518625fd581617661680242537f439ae671486f",
-  "rehearsed_revision": "e27f7994661601e58cc2ab792aa1064d3f9e2012",
-  "rehearsed_tree": "0ea03cb8e6f094c62a661ed0ed5a536df5b85c0c",
+  "rehearsed_revision": "2f3be8f2ba0282b1088f2e55fbfab89088688672",
+  "rehearsed_tree": "4c3b91f4124453bbd902e59aaf078081bf99242f",
   "counts": {
     "status": {
-      "A": 102,
+      "A": 105,
       "D": 24,
       "M": 270,
       "R": 8
@@ -15,13 +15,13 @@
     "staged": 117,
     "class": {
       "architecture": 22,
-      "documentation": 42,
+      "documentation": 44,
       "fixture": 167,
       "generated": 31,
       "module-metadata": 5,
       "source": 39,
       "test": 53,
-      "tooling": 45
+      "tooling": 46
     }
   },
   "files": [
@@ -32,7 +32,7 @@
       "previous_mode": "100644",
       "previous_blob": "5716178528e270e74938530f82fddc7d72283870",
       "mode": "100644",
-      "blob": "fd174f9390e8dacbea8f4b3def2e60ce944b84d4",
+      "blob": "3061b25b8c57d3666c940ebed9793fce4fa0a81f",
       "staged": false
     },
     {
@@ -350,7 +350,23 @@
       "path": "docs/decisions/issue-1896-sdl-only-builds.md",
       "class": "documentation",
       "mode": "100644",
-      "blob": "2cf8cae08fef47e801ce07c5826a7e03858be30d",
+      "blob": "0bac7f0186edf744b895ac5f1decec1f6784d52f",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "docs/decisions/issue-1897-sdl-change-inventory.json",
+      "class": "documentation",
+      "mode": "100644",
+      "blob": "8be25b751140cee1a5729596d28de2831568a4c0",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "docs/decisions/issue-1897-sdl-cutover-rehearsal.md",
+      "class": "documentation",
+      "mode": "100644",
+      "blob": "abf392336f584d4a43ec37580e00e7d991e3bea5",
       "staged": false
     },
     {
@@ -396,7 +412,7 @@
       "previous_mode": "100644",
       "previous_blob": "e1651a385a81c98a27dd5906aae64fa68ca1a35f",
       "mode": "100644",
-      "blob": "9dcaf97b81d3418c98b3334b24c1e149ae9d71a5",
+      "blob": "1dfb50dcb497361473cedf9ab1d44c9e03e7ac6e",
       "staged": false
     },
     {
@@ -406,7 +422,7 @@
       "previous_mode": "100644",
       "previous_blob": "1e3b3fa7947cf76eff4d2db1f204f696c4251686",
       "mode": "100644",
-      "blob": "36489774f9bdd8bee3f71bbb936f1e66dd035baf",
+      "blob": "372363a3c1988f2341f965c50219470f81a632ca",
       "staged": false
     },
     {
@@ -426,7 +442,7 @@
       "previous_mode": "100644",
       "previous_blob": "2e71d46bdac644f2f1b42880913c6f1f644d3025",
       "mode": "100644",
-      "blob": "c9ef555c410801717d629584f09509c2138a30b7",
+      "blob": "3a2c879fba1b55d41a1668690e8ef52643c92c84",
       "staged": false
     },
     {
@@ -754,7 +770,7 @@
       "previous_mode": "100644",
       "previous_blob": "991d5a320df09de75da533b4cacae076d26512cd",
       "mode": "100644",
-      "blob": "686cbd99fa14e1494a5eb446d03d2ba57288b656",
+      "blob": "a107c3a84c4bc58bc59dc8a54c6be9e5f7f89b29",
       "staged": false
     },
     {
@@ -3051,7 +3067,7 @@
       "previous_mode": "100644",
       "previous_blob": "780f82eb33136ee5b8dab54087b3e827915fabee",
       "mode": "100644",
-      "blob": "fa474f65a67d70a537861c870c9501f7c0142789",
+      "blob": "0eca5cbcd944c4d9d4231062f760bc9c5156d908",
       "staged": false
     },
     {
@@ -3115,7 +3131,7 @@
       "previous_mode": "100644",
       "previous_blob": "22e611604267b8358297d4455d740e9c3b4c7d72",
       "mode": "100644",
-      "blob": "e4f0df081b1586a116039563524f26ad8f76aa15",
+      "blob": "3d27f36d56ad35721de67b0240b5eb6caab7a7f5",
       "staged": false
     },
     {
@@ -3240,7 +3256,7 @@
       "path": "implementations/tooling/go/arch/sdl_inventory_test.go",
       "class": "test",
       "mode": "100644",
-      "blob": "fef5824eb8db5f8b19af22facda8f4cdadf4fb4a",
+      "blob": "c340bfd5994d93638d4847d86cef6e291b31999e",
       "staged": false
     },
     {
@@ -3646,7 +3662,7 @@
       "path": "implementations/tooling/go/internal/verification/sdl_ownership_test.go",
       "class": "test",
       "mode": "100644",
-      "blob": "8fd05732e279f6914dcc207ee2852990bf3ab1d7",
+      "blob": "9b0a1ee361a559721f5cbaf5d0a69b5c75af7565",
       "staged": false
     },
     {
@@ -3724,7 +3740,7 @@
       "previous_mode": "100644",
       "previous_blob": "a60ba2c6b9bf9b76258d56dc4dfd06827402542d",
       "mode": "100644",
-      "blob": "1501c47501218d8d28c62d48b207d9f5cc26e46c",
+      "blob": "60d68937a77e669e18165698f735a2a7f1e763ba",
       "staged": false
     },
     {
@@ -3752,7 +3768,7 @@
       "path": "implementations/tooling/release/sdl-checks.json",
       "class": "tooling",
       "mode": "100644",
-      "blob": "370385c45e8a66012e0ca886cbd5f098f8a20504",
+      "blob": "619fca35c32e233f2a4a726b737be1af41985454",
       "staged": false
     },
     {
@@ -3761,6 +3777,14 @@
       "class": "tooling",
       "mode": "100644",
       "blob": "a04131d58b30bce29f246cf6171f84cef45be334",
+      "staged": false
+    },
+    {
+      "status": "A",
+      "path": "implementations/tooling/release/sdl/candidate.sh",
+      "class": "tooling",
+      "mode": "100755",
+      "blob": "c358deb5b5a2f5d9c93970680fd48c9096cc6be0",
       "staged": false
     },
     {

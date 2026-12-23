@@ -9,8 +9,8 @@ The [SDL activation runbook](../migration/go-cutover.md#sdl-activation-runbook) 
 
 | Item | Value |
 | --- | --- |
-| Rehearsed commit | `e27f7994661601e58cc2ab792aa1064d3f9e2012` |
-| Git tree | `0ea03cb8e6f094c62a661ed0ed5a536df5b85c0c` |
+| Rehearsed commit | `2f3be8f2ba0282b1088f2e55fbfab89088688672` |
+| Git tree | `4c3b91f4124453bbd902e59aaf078081bf99242f` |
 | Extraction baseline | `67d84de8d17366c0b25d124ef85662d6ccd7f2bf` |
 | Module path | `github.com/OpenRAE/rae/implementations/go` |
 | Module version | None. #1804 selects the first version. |
@@ -27,16 +27,16 @@ CI checks the pull-request commit.
 | Artifact | SHA-256 |
 | --- | --- |
 | `sdl-source.tar.gz`, 19,100,499 bytes, 9,554 files | `e59c60f9d43491724282a68c256059485b67c58ec8bdedc0dc7b1ce64275789b` |
-| `sdl-stage.json` | `6513e130e31a9dbdb094fb3e25d8bc15e8c392e89026f9a64d9605d448f8caa2` |
+| `sdl-stage.json` | `589cb74cda72d7955556e04d87e81206504c7ce45695cab9205a5caaa920bf1d` |
 | `raes-mcp` | `0934fbd41967e6c6dbb5b7bf662dc8026bfa69c17b4789407d8e186e4e829c5d` |
 | `sdl/sdl.mod` | `00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743` |
 | `sdl/sdl.sum` | `7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69` |
 | `sdl-source.json` | `ee602bc93ee5f1f8aaa473a6bd84758242c5d3a71b93189a3d4609c4f6fc286f` |
-| `sdl-checks.json` | `79565ddb8657ca1b0ef74194e73d53bb0bb84faedcee140f8241c93925d09495` |
+| `sdl-checks.json` | `4a5ee3a5bef2f444db6a776f94f841fc81ad1271f9caa713b52a0b5581e62735` |
 
 The `raes-mcp` build used `CGO_ENABLED=0`, `-trimpath`, and `-buildvcs=false`.
 The staged source and the combined checkout gave the same bytes.
-That build ran at `f628cf4614e4a03d76c4647b465ace304ecdcf91` and `1c480d36f7330822d0557fdfef9871a87e7c9b04`.
+Some checks below ran on earlier commits of this pull request.
 Their staged archives have the same digest as the archive in the table.
 
 ## Contract bundle identities
@@ -60,6 +60,7 @@ The staged `contracts/`, `specs/`, and embedded corpus have the same bytes as th
 | --- | --- |
 | `make go-sdl-staging` | Source, dependencies, build, and vet passed |
 | Module graph of the staged source | No runtime, PostgreSQL, Temporal, or SQLite module |
+| `candidate.sh` on the staged source | The installation, one compilation, one plan, the external consumer, and the tests of all packages passed |
 | `raes-mcp` from both builds, 7,214 recorded MCP requests | No difference in responses, error flags, tool list, or exit status |
 | Consumer fixture at its recorded version | Passed |
 | Consumer fixture against the staged module | Passed |
@@ -77,18 +78,47 @@ That copy is not release evidence.
 
 ### Tests in the staged module
 
-The rehearsal ran the tests of every package in the staged module.
-Some tests read repository files outside the archive, such as `examples/` and `docs/`.
-Those tests failed until the rehearsal supplied the files, and then they passed.
+`implementations/tooling/release/sdl/candidate.sh` makes a checkout that has the staged module in place of the combined module.
+That checkout contains no runtime source, runtime service, or migration harness.
+Every package test passed there.
 Four cases did not run, because CI supplies their solver or independent oracle.
+The `sdl-candidate` job runs the same script on a new runner with an empty module cache.
 
-Two groups of tests read files below `implementations/python/`. The findings give them.
-The module excludes `internal/parity`, because the migration harness stays outside the SDL product.
+## Golden corpus comparison
+
+The first comparison is Python with the combined Go build.
+`parity-inputs` and `parity-corpus` do it in CI for the complete corpus.
+
+The second comparison is the combined Go build with the staged SDL source.
+The compiled packages are the same. The 59 SDL packages and their dependencies are 130 packages with equal build identities.
+Thus, a corpus result for the combined build applies to the same compiled SDL packages in the staged module.
+The sorted package, version, and build identity list has SHA-256 `0a7afe4e16831093111660ff8c5fb0532caa3fb047bf687b6ff87210fdf41131`.
+The two lists have no difference.
+
+| Corpus family | Cases | Selection |
+| --- | --- | --- |
+| Schema validation | 16,033 | SDL |
+| MCP tools | 7,214 | SDL. The rehearsal also replayed each case on both servers. |
+| MCP registry | 1 | SDL |
+| Canonical encoding | 782 | SDL |
+| Primitives | 452 | SDL |
+| Shared values | 279 | SDL |
+| Random streams | 19 | SDL |
+| Language, processor, and conformance commands | 2,784 | SDL packages. The combined `raes` command runs them. |
+| Runtime store commands | 22 | Excluded. The runtime owns them. |
+| Root command and command registry | 11 | Excluded. The runtime composes the `raes` command. |
+| HTTP requests, registry, and traces | 725 | Excluded. The runtime owns the HTTP API. |
+
+The SDL selection has 27,564 of the 28,322 cases.
+#1872 removes the comparison.
 
 ## Findings
 
 | Finding | Repair or required step |
 | --- | --- |
+| The prepared release workflow lacked the checkouts and the sandbox that `build-sdl` and `verify-sdl` need. | The prepared workflow now has them. |
+| The runbook replaced the dry-run workflow before it used that workflow. | The runbook now runs the dry run before it installs the publisher. |
+| CI did not install or test the SDL candidate. | The `sdl-candidate` job is a required check. |
 | GitHub refused the attestation in [two](https://github.com/OpenRAE/sdl/actions/runs/50370470228) [dry runs](https://github.com/OpenRAE/sdl/actions/runs/50407167557). The provenance put the repository, path, and branch in one field. | Both release workflows now write the three fields separately. |
 | A conformance test used all of its commit budget in the [latest dry run](https://github.com/OpenRAE/sdl/actions/runs/51119966981). | The test fixture now sets explicit budgets. Product budgets did not change. |
 | Tests in `processor` read three fixtures below `implementations/python/`. | The runbook moves the fixtures before it removes Python. |
@@ -100,7 +130,7 @@ The module excludes `internal/parity`, because the migration harness stays outsi
 | --- | --- | --- |
 | Release admission of the SDL artifacts | Admission refuses a tree that contains runtime source | #1804 must admit the activated tree |
 | Accepted attestation with the corrected provenance | The dry run starts only from a protected branch | The next `go-cutover` dry run must pass |
-| Installation with an empty module cache | The local checks used the shared module cache | CI must supply this evidence |
+| Installation with an empty module cache | The local checks used the shared module cache | `sdl-candidate` must pass for the pull request |
 | Published module and archive installation | No SDL release exists | #1804 must verify it after publication |
 | Complete Python-to-Go comparison | The complete corpus runs only in CI | `parity-inputs` and `parity-corpus` must pass for the pull request |
 
@@ -125,7 +155,7 @@ An SDL release does not wait for those changes.
 ## Source changes
 
 The [change inventory](issue-1897-sdl-change-inventory.json) lists every repository path that changed from the baseline to the rehearsed commit.
-It records 404 paths: 102 additions, 270 changes, 24 deletions, and 8 renames.
+It records 407 paths: 105 additions, 270 changes, 24 deletions, and 8 renames.
 Each entry gives the Git modes, the blob identities, and the class.
 The `staged` field shows that the SDL source archive contains the path.
 
